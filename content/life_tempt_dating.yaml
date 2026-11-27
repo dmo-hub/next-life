@@ -1,0 +1,110 @@
+# การ์ดล่อใจตอนมีแฟน (ใบ 179 · decisions ข้อ 307 · กติกานอกใจ B114 ของใบ 94): มีแฟนแล้วมีคนมาจีบ ปฏิเสธได้ทุกใบ · ทางรับลงหมวด adultery เท่าการ์ดล่อใจของคู่
+# มีคู่แล้วใช้การ์ดของ life_infidelity.yaml · ใบนี้เฉพาะแฟน (partner) ที่ยังไม่แต่ง · ตอนโสดจีบซ้อน ≤2 คนอยู่ที่การ์ดเจอของใบ 173 ไม่นับนอกใจ
+# ธง date_cheated แยกจาก we_cheated: ใช้ร่วมแล้วชีวิตที่เคยแอบคบตอนเป็นแฟนจะไม่เจอการ์ดล่อใจหลังแต่ง และปนอัตรานอกใจของชีวิตคู่
+# ถูกจับได้ = นัด date_cheat_found_01 ตามโอกาส · แต่งก่อนถึงคิว (ไม่มีแฟนแล้ว) = การ์ดไม่ออก
+events:
+  - id: date_tempt_young_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {family: [{role: spouse, count: [0, 0]}, {role: partner, alive: true, count: [1, 1]}], flags: {not: [married, date_cheated]}}
+    title: "คนที่ส่งขนมมาทุกเช้า"
+    text: "สองสัปดาห์แล้วที่มีขนมวางอยู่บนโต๊ะคุณทุกเช้า วันนี้มีกระดาษแปะมาด้วย เจ้าของลายมือเดินมาบอกเองว่ารู้ว่าคุณมีแฟนแล้ว แต่ก็ยังอยากชวนไปดูหนังสักเรื่อง"
+    choices:
+      - id: date_young_say_taken
+        text: "บอกว่ามีแฟนแล้ว ขอบคุณที่ให้ขนม"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: date_young_tell_partner
+        text: "เอาขนมไปแบ่งแฟนกิน"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: date_young_movie_once
+        text: "ไปดูหนังด้วย ไม่บอกแฟน"
+        sets_flags: [date_cheated]
+        effects: {happiness: 1, relations: -1}
+        schedules: [{event: date_cheat_found_01, after_years: [1, 2], chance: 0.5}]
+        merit: [{cat: adultery, level: 1}]
+      - id: date_young_see_both
+        text: "คุยกับเขาต่อ ทั้งที่ยังมีแฟน"
+        sets_flags: [date_cheated]
+        effects: {happiness: 2, relations: -2}
+        schedules: [{event: date_cheat_found_01, after_years: [1, 2], chance: 0.8}]
+        merit: [{cat: adultery, level: 2}]
+
+  - id: date_tempt_work_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 6
+    when: {family: [{role: spouse, count: [0, 0]}, {role: partner, alive: true, count: [1, 1]}], flags: {not: [married, date_cheated]}}
+    title: "ลูกค้าที่ขอเบอร์ส่วนตัว"
+    text: "ลูกค้าประจำคนหนึ่งขอเบอร์ส่วนตัวของคุณหลังปิดงานรอบที่สาม เขาพูดยิ้ม ๆ ว่ารู้อยู่ว่ามีคนรอรับกลับบ้าน แต่คนเราก็เปลี่ยนใจกันได้"
+    choices:
+      - id: date_work_keep_work
+        text: "ให้แค่เบอร์ที่ทำงาน"
+        effects: {happiness: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: date_work_say_taken
+        text: "บอกว่าแฟนมารับแล้ว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: date_work_dinner
+        text: "ไปกินข้าวด้วย ไม่ให้ใครรู้"
+        sets_flags: [date_cheated]
+        effects: {happiness: 1, relations: -1}
+        schedules: [{event: date_cheat_found_01, after_years: [1, 2], chance: 0.5}]
+        merit: [{cat: adultery, level: 1}]
+      - id: date_work_two_sides
+        text: "คบเขาไปด้วย ไม่เลิกกับแฟน"
+        sets_flags: [date_cheated]
+        effects: {happiness: 2, relations: -2}
+        schedules: [{event: date_cheat_found_01, after_years: [1, 2], chance: 0.8}]
+        merit: [{cat: adultery, level: 2}]
+
+  # ← เลือกรับการ์ดล่อใจแล้วแฟนรู้ (นัดจากตัวเลือกรับ · ไม่อยู่กองสุ่ม)
+  - id: date_cheat_found_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: spouse, count: [0, 0]}, {role: partner, alive: true, count: [1, 1]}], flags: {has: [date_cheated], not: [date_cheat_found]}}
+    title: "รูปที่เพื่อนส่งมา"
+    text: "เพื่อนของ{ชื่อแฟน}ถ่ายรูปคุณกับอีกคนไว้ได้ที่ร้านกาแฟ {ชื่อแฟน}เปิดรูปให้ดูแล้วถามเสียงเรียบ ๆ ว่าจะอธิบายเองหรือให้เดา"
+    choices:
+      - id: date_found_confess
+        text: "ยอมรับ ขอโทษ ขอโอกาสอีกครั้ง"
+        sets_flags: [date_cheat_found]
+        effects: {happiness: -2, relations: -1}
+        outcomes:
+          - {weight: 1, ok: true, text: "{ชื่อแฟน}เงียบไปหลายวัน แล้วกลับมาบอกว่าให้โอกาสครั้งเดียว ครั้งหน้าไม่ต้องอธิบาย", merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อแฟน}ฟังจนจบ แล้วบอกว่าขอบคุณที่พูดความจริง แต่เลิกกันเถอะ", effects: {happiness: -2}, family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: date_found_deny
+        text: "บอกว่าแค่เพื่อน ไม่มีอะไร"
+        sets_flags: [date_cheat_found]
+        effects: {happiness: -2, relations: -2}
+        outcomes:
+          - {weight: 1, ok: true, text: "{ชื่อแฟน}ไม่ถามต่อ แต่หลังจากวันนั้นก็เช็กมือถือคุณทุกคืน", merit: [{cat: neutral}]}
+          - {weight: 3, text: "เพื่อนคนเดิมส่งรูปมาอีกใบ {ชื่อแฟน}เก็บของออกจากห้องคุณในคืนนั้น", effects: {happiness: -3}, family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: date_found_choose
+        text: "ตัดอีกคนทิ้งต่อหน้า"
+        sets_flags: [date_cheat_found]
+        effects: {happiness: -1, relations: -1}
+        outcomes:
+          - {weight: 1, ok: true, text: "{ชื่อแฟน}ดูคุณบล็อกเบอร์นั้นจนเสร็จ แล้วบอกว่าจะลองดูอีกสักพัก", merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อแฟน}บอกว่าบล็อกได้ก็ปลดบล็อกได้ แล้วขอเลิก", effects: {happiness: -2}, family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: date_found_end
+        text: "บอกว่าคงไม่ได้รักกันแล้ว ขอเลิก"
+        sets_flags: [date_cheat_found]
+        effects: {happiness: -2}
+        family: [{breakup: partner}]
+        merit: [{cat: neutral}]
