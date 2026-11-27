@@ -47,7 +47,8 @@ const f = (v) => v.toFixed(2);
 let failed = false;
 const verdict = (label, stat, df, wantFail = false) => {
   const over = stat > critical(df);
-  const ok = over === wantFail;
+  // NaN เทียบอะไรก็เป็นเท็จ — ค่าที่คำนวณไม่ได้ต้องตก ไม่ใช่ "ไม่เกินค่าวิกฤต"
+  const ok = Number.isFinite(stat) && over === wantFail;
   failed ||= !ok;
   console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${label} · chi-square ${f(stat)} · df ${df} · วิกฤต ${f(critical(df))}${wantFail ? ' (ตัวควบคุม ต้องเกิน)' : ''}`);
 };
@@ -75,6 +76,9 @@ let picks = 0;
 function record(t, stage, pool, w, got, v) {
   let cards = t.stage.get(stage);
   if (!cards) t.stage.set(stage, (cards = new Map()));
+  // เช็กรายใบที่ต้นทาง: ช่วงวัยที่เหลือช่องเดียวถูกข้ามตอนรวมผล ค่าเสียจึงไม่ถึง verdict
+  const bad = w.findIndex((x) => !Number.isFinite(x) || x < 0);
+  if (bad >= 0) throw new Error(`pick-fair: น้ำหนักใบ ${pool[bad].id} = ${w[bad]} (${stage})`);
   const total = sum(w);
   let below = 0, found = false;
   pool.forEach((e, i) => {
