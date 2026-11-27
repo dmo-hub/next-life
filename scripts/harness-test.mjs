@@ -2158,6 +2158,25 @@ const f2 = (v) => v.toFixed(2);
   check('ผู้นำท้องถิ่น: อายุ 60 พ้นตำแหน่ง การ์ดผลป้าย retire', bye.text?.includes('ผู้นำท้องถิ่น (กำนัน)') && bye.tag === 'retire' && !old.office, `${bye.tag} · ${bye.text}`);
 }
 
+// ใบ 326: ป้ายนิสัยที่สืบมาบนการ์ดเปิดชีวิต · ขึ้นเฉพาะทายาทที่ได้แต้มจริง (ตัวควบคุม: พ่อแม่ไม่มีนิสัย · เริ่มเกินอายุล็อก · แต้ม 0)
+{
+  const { introCard } = await import('../src/engine/intro.mjs');
+  const content = loadContent();
+  const bot = Object.values(BOTS)[0];
+  const { heir } = playAfterlife(playLife(mixSeed(1, 326), content, bot).state, bot);
+  const born = (nature) => newLife(mixSeed(1, 327), content, { ...heir, nature, start: undefined });
+  const chip = (st) => st.due.find((c) => c.kind === 'intro')?.heirNature;
+  const got = born('bold');
+  check('ใบ 326 ทายาทที่ได้แต้มนิสัย: การ์ดเปิดชีวิตมีป้ายคำระดับ ไม่มีเลข', chip(got)?.startsWith(`${content.nature.natures.bold.name} · จาง ๆ`) && !/\d/.test(chip(got)), String(chip(got)));
+  check('ใบ 326 ตัวควบคุม: พ่อแม่ไม่มีนิสัย = ไม่มีช่องป้าย', !('heirNature' in born(undefined).due.find((c) => c.kind === 'intro')));
+  const late = { ...got, age: content.nature.nature_age + 1 };
+  check('ใบ 326 ตัวควบคุม: เริ่มเกินอายุล็อกนิสัย (ไม่ได้แต้ม) = ไม่มีป้าย', introCard(late, { ...heir, nature: 'bold' }).heirNature === undefined);
+  const keep = content.nature.heir_nature;
+  content.nature.heir_nature = 0;
+  check('ใบ 326 ตัวควบคุม: heir_nature 0 = ไม่มีป้าย', chip(born('bold')) === undefined);
+  content.nature.heir_nature = keep;
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ตัวเลือกฝืนใจ (dynasty-4): ขาดแค่ค่าสถานะไม่เกิน RELUCT.gap ทุกตัว = กดได้ + ป้าย · ขาดเกินเพดาน/ขาดธงด้วย/ไม่ติด reluctant = ล็อกเหมือนเดิม
