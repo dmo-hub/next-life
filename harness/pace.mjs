@@ -127,7 +127,8 @@ function intensity() {
   const bots = Object.entries(BOTS);
   const lives = [];
   let taps = 0;
-  for (let i = 0; i < n; i++) {
+  // injectFrom = ลำดับใบที่เริ่มยัดผลหนัก · null = ชีวิตจริง
+  function runLife(i, injectFrom = null) {
     const [botName, bot] = bots[i % bots.length];
     const beats = [];
     let open = null, prev = null, inCourt = false;
@@ -138,13 +139,24 @@ function intensity() {
       // การ์ดผลเป็นหางของตัวเลือกก่อนหน้า — นับแยกจะกลายเป็น "ช่วงพัก" ปลอมหลังใบหนักทุกใบ
       const last = beats.at(-1);
       if (open.kind === 'result' && last) last.why = [...new Set([...last.why, ...why])];
-      else beats.push({ why, stage: open.stage, era: open.era });
+      else beats.push({ why, stage: open.stage, era: open.era, forced: open.forced });
       prev = after;
       open = null;
     };
+    let injected = 0;
     globalThis.__afterChoose = (st) => {
       taps++;
-      if (open) open.after = snap(st);
+      if (!open) return;
+      const force = injectFrom !== null && beats.length >= injectFrom && open.kind !== 'result' && injected < INJECT;
+      // ยัดที่ state ตอนถ่าย แล้วคืนค่า — ผลหนักต้องวิ่งผ่านตัวดัก ตัวถ่าย และตัวจัดชั้นเดียวกับการ์ดจริง โดยเกมไม่เปลี่ยน
+      const health = st.health;
+      if (force) {
+        st.health = open.at.health - HEAVY.health;
+        open.forced = true;
+        injected++;
+      }
+      open.after = snap(st);
+      st.health = health;
     };
     playLife(mixSeed(seed, i), content, bot, (card, st) => {
       close();
@@ -158,9 +170,10 @@ function intensity() {
       open = { at, kind: card.court ? 'court' : card.kind, stage: stageOf(age), era: Math.floor(year / ERA_SPAN) * ERA_SPAN };
     });
     close();
-    lives.push({ bot: botName, beats });
+    delete globalThis.__afterChoose;
+    return { bot: botName, beats };
   }
-  delete globalThis.__afterChoose;
+  for (let i = 0; i < n; i++) lives.push(runLife(i));
 
   const heavy = (b) => b.why.length > 0;
   const longest = (beats) => {
@@ -212,9 +225,12 @@ function intensity() {
   const all = lives.flatMap((l) => l.beats);
   console.log(`\nเหตุที่ทำให้หนัก (% ของใบทั้งหมด · ใบเดียวนับได้หลายเหตุ): ${Object.entries(WHY).map(([id, label]) => `${label} ${f((all.filter((b) => b.why.includes(id)).length / all.length) * 100)}`).join(' · ')}`);
 
-  // ตัวควบคุม: ใบที่สร้างผ่านตัวจัดชั้นเดียวกันที่เกณฑ์พอดีต้องหนัก ต่ำกว่าเกณฑ์หนึ่งหน่วยต้องเบา แล้วยัดติดกันกลางชีวิตจริง
+  // ตัวควบคุมสองชั้น: เดินชีวิตเดิมซ้ำโดยยัดผลสุขภาพ พิสูจน์ท่อวัดถึงตัวจัดชั้น · ยัดใบหนักติดกันที่ระดับรายการ พิสูจน์ตัวนับช่วงติด
+  // (ชีวิตจริงมีใบที่ไม่มีตัวเลือกคั่น จึงบังคับให้หนักติดกันผ่านการเดินเกมไม่ได้)
   const base = { health: 80, net: 0, unit: 1000, lost: 0, near: false };
   const made = (drop) => ({ why: reasons(base, base, { ...base, health: base.health - drop }, 'event'), stage: 'ตัวควบคุม', era: 0 });
+  const piped = lives.flatMap(({ beats }, i) => runLife(i, beats.length >> 1).beats.filter((b) => b.forced));
+  const seen = piped.filter((b) => b.why.includes('health')).length;
   const forced = lives.map(({ beats }) => {
     const mid = beats.length >> 1;
     return [...beats.slice(0, mid), ...Array.from({ length: INJECT }, () => made(HEAVY.health)), ...beats.slice(mid)];
@@ -224,6 +240,7 @@ function intensity() {
   const checks = [
     [`ตัวดัก choose ทำงาน (${taps.toLocaleString('en-US')} ครั้ง)`, taps > 0],
     [`สุขภาพลด ${HEAVY.health} = หนัก · ${HEAVY.health - 1} = เบา`, made(HEAVY.health).why.length > 0 && made(HEAVY.health - 1).why.length === 0],
+    [`ยัดผลหนักผ่านท่อวัดจริง: ใบที่ยัดขึ้นว่าสุขภาพลด ${seen} จาก ${piped.length}`, piped.length > 0 && seen === piped.length],
     [`ยัดใบหนัก ${INJECT} ใบติด: ยาวสุดเฉลี่ย ${f(mean(before))} → ${f(mean(after))} · ต่ำสุด ${Math.min(...after)}`, after.every((v, i) => v >= INJECT && v >= before[i]) && mean(after) > mean(before)],
     [`ยัดแล้วใบไม่ได้พักรวม ${rest(lives.map((l) => l.beats))} → ${rest(forced)}`, rest(forced) > rest(lives.map((l) => l.beats))],
   ];
