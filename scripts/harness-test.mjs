@@ -2096,6 +2096,31 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ฝืนใจ: ขาดเกินเพดาน 1 = ล็อก (soft ไม่เท่า why)', far.locked[0] === 'ฝืนไปก่อน' && !far.reluctant, JSON.stringify([far.locked, far.reluctant]));
   check('ฝืนใจ: ถึงเกณฑ์แล้ว = ตัวเลือกปกติ ไม่มีป้าย', ok.locked[0] === null && !ok.reluctant, JSON.stringify([ok.locked, ok.reluctant]));
 }
+
+// การ์ดล่อใจตอนมีแฟน (ใบ 179 · decisions 307 · กติกานอกใจ B114): ขึ้นเฉพาะมีแฟนที่ยังไม่แต่ง · ปฏิเสธได้ทุกใบ · ทางรับลง adultery + ธง date_cheated
+{
+  const content = loadContent();
+  const cards = ['date_tempt_young_01', 'date_tempt_work_01'].map((id) => content.events.find((e) => e.id === id));
+  const found = content.events.find((e) => e.id === 'date_cheat_found_01');
+  const at = (fam) => {
+    const st = newLife(mixSeed(1, 1790), content);
+    st.age = 24;
+    if (fam) applyFamily(st, { family: [{ add: fam }] });
+    return st;
+  };
+  const single = at(null), courting = at('courter'), dating = at('partner'), wed = at('spouse');
+  const show = (st) => cards.map((c) => whenOk(st, c.when));
+  check('ใบ 179 การ์ดล่อใจแฟน: ขึ้นเฉพาะมีแฟน · โสด/กำลังจีบ/มีคู่ไม่ขึ้น', show(dating).every(Boolean) && [single, courting, wed].every((st) => show(st).every((x) => !x)), JSON.stringify([show(single), show(courting), show(dating), show(wed)]));
+  const adult = (c) => c.merit?.some((m) => m.cat === 'adultery');
+  const refuse = (c) => !adult(c) && !(c.sets_flags ?? []).length;
+  check('ใบ 179 การ์ดล่อใจแฟน: ทุกใบมีทางปฏิเสธ ≥1 · ทางรับลง adultery และตั้งธง date_cheated เท่านั้น (ไม่แตะ we_cheated)', cards.every((c) => c.choices.some(refuse) && c.choices.filter(adult).length >= 1 && c.choices.filter(adult).every((x) => x.sets_flags?.includes('date_cheated') && !x.sets_flags.includes('we_cheated'))));
+  dating.flags.date_cheated = true;
+  check('ใบ 179 รับแล้ว: การ์ดล่อใจแฟนไม่ขึ้นซ้ำ · การ์ดแฟนรู้ขึ้น · แต่งแล้วการ์ดแฟนรู้ไม่ขึ้น', show(dating).every((x) => !x) && whenOk(dating, found.when) && (applyFamily(dating, { sets_flags: ['married'] }), !whenOk(dating, found.when)));
+  const quit = found.choices.find((c) => c.family?.some((o) => o.breakup === 'partner'));
+  const st = at('partner');
+  applyFamily(st, { family: quit.family });
+  check('ใบ 179 แฟนรู้: ทางขอเลิกเลิกจริง (ไม่มีแฟนในบ้านแล้ว) · ทุกทางบาปเป็นกลาง', !familyOk(st, { role: 'partner', alive: true }) && found.choices.every((c) => !adult(c) && (c.outcomes ?? []).every((o) => !adult(o))));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
