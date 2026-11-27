@@ -12,9 +12,10 @@ import { rules as afterlife } from './afterlife.mjs';
 import { rules as kin } from './kin.mjs';
 import { rules as natureRules } from './nature.mjs';
 import { rules as office } from './office.mjs';
+import { rules as religion } from './religion.mjs';
 import { isObj } from './util.mjs';
 
-export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office];
+export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion];
 const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 

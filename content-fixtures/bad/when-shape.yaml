@@ -1,4 +1,4 @@
-# ผิดกติกาเดียว: ภาค/จังหวัดที่ไม่มีในข้อมูล · blood_heir ที่ไม่ใช่ true
+# ผิดกติกาเดียว: ภาค/จังหวัดที่ไม่มีในข้อมูล · blood_heir ที่ไม่ใช่ true · ศาสนาที่ไม่มีในข้อมูล
 events:
   - id: bad_case_01
     type: A
@@ -28,6 +28,17 @@ events:
     years: [2500, 2650]
     text: "ข้อความการ์ด"
     when: {blood_heir: yes}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_religion
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {religion: [ฮินดู]}
     choices:
       - {text: "ตกลง", merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}

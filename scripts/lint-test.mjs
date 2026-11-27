@@ -19,6 +19,7 @@ import { checkTree } from '../src/node/lint/tree.mjs';
 import { sillyGaps } from '../src/node/lint/heavy.mjs';
 import { officeGaps, hasWord } from '../src/node/lint/office.mjs';
 import { checkNature } from '../src/node/lint/nature.mjs';
+import { RELIGION_MOCK, mockHits } from '../src/node/lint/religion.mjs';
 
 const root = new URL('../', import.meta.url);
 const dir = (d) => readdirSync(new URL(d, root)).filter((n) => n.endsWith('.yaml')).sort();
@@ -50,6 +51,13 @@ for (const f of dir('content-fixtures/good/')) {
   rows.push([`good/${f}`, ps.length ? `ตก ${ps.length} ข้อ` : 'ผ่าน']);
   for (const p of ps) fails.push(`good: ${formatProblem(p)}`);
 }
+
+// คำล้อเลียนศาสนา: ทุกวลีต้องจับ bad ของตัวเอง และปล่อย ok
+for (const m of RELIGION_MOCK) {
+  if (!mockHits(m.bad).includes(m)) fails.push(`religion-mock "${m.word}": bad ต้องตก "${m.bad}"`);
+  if (mockHits(m.ok).length) fails.push(`religion-mock "${m.word}": ok ต้องผ่าน "${m.ok}"`);
+}
+rows.push(['คำล้อเลียนศาสนา', `${RELIGION_MOCK.length} วลี`]);
 
 // ตารางบุญบาป: ของจริงผ่าน · ตัวควบคุมที่ผิดทีละอย่างต้องตก (กันด่านที่ไม่เคยตก)
 const table = checkMeritTable(MERIT_CATS);
