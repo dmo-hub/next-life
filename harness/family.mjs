@@ -59,6 +59,13 @@ const wedAges = [];
 const kidsAt50 = [];
 const roles = { spouse: 0, child: 0, grandchild: 0 };
 const fmt = (v) => v.toFixed(2);
+// ธง married ต้องตรงกับแถวคู่เสมอ รวมชีวิตที่ไม่เคยมีแถวคู่ (ธงลอย) · แยกทาง (ใบ 89/92) = ออกจากบ้านแต่ยังเป็นคู่ตามกฎหมาย ธงคง
+// อายุที่ได้ธง (flagAge) ค้างได้หลังหย่า/คู่ตาย แต่ต้องไม่มีถ้าไม่เคยมีคู่ — #9 นับ "เคยแต่ง" จากช่องนี้
+const marriedBad = (st) => {
+  const rows = st.kin.filter((m) => m.role === 'spouse');
+  const kept = rows.some((m) => m.alive && (!m.left || m.status === 'apart'));
+  return !!st.flags.married !== kept || (!rows.length && st.flagAge.married !== undefined);
+};
 
 for (const [bot, pick] of Object.entries(BOTS)) {
   for (let i = 0; i < n; i++) {
@@ -112,9 +119,7 @@ for (const [bot, pick] of Object.entries(BOTS)) {
         }
       }
       const has = (role) => st.kin.some((m) => m.role === role && m.alive && !m.left);
-      // แยกทาง (ใบ 89/92) = ออกจากบ้านแต่ยังเป็นคู่ตามกฎหมาย ธง married คง
-      const spouseKept = has('spouse') || st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart');
-      if (st.kin.some((m) => m.role === 'spouse') && !!st.flags.married !== spouseKept) flagBad++;
+      if (marriedBad(st)) flagBad++;
       if (st.kin.some((m) => m.role === 'child') && !!st.flags.has_kids !== has('child')) flagBad++;
     };
     const { state: st } = playLife(mixSeed(seed, i * 7 + 1), content, pick, check);
@@ -224,6 +229,7 @@ check('การ์ดไม่เรียกชื่อคนที่จา�
 }
 check(`ชื่อในบ้านไม่ซ้ำ (${households} บ้าน)`, nameDup);
 check('ธง married/has_kids ตรงสมาชิกจริงทุกการ์ด', flagBad);
+check('  ตัวควบคุม ธง married ที่ไม่มีคู่ ต้องถูกจับ', marriedBad({ kin: [], flags: { married: true }, flagAge: {} }) && marriedBad({ kin: [], flags: {}, flagAge: { married: 30 } }) ? 0 : 1);
 check('ทางในตระกูลเกิดเป็นลูก/หลานจริง', heirChecks ? heirBad : 1, ` ${heirChecks - heirBad}/${heirChecks}`);
 check(`bond อยู่ใน ${BOND_FLOOR}–100 ทุกการ์ด (ลูกที่ตัดขาด ${NOT_MINE.cutTo}–100)`, bondBad);
 check('การ์ดดูแลพา bond เกินค่าเริ่มได้', bondUp ? 0 : 1, ` ${bondUp} คน`);
