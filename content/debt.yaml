@@ -453,7 +453,7 @@ events:
       - id: sell_clear
         text: "ขายบ้าน ปิดหนี้ให้หมด"
         effects: {invest: {asset: deposit, share: 0.9}, settle: mortgage}
-        clears_flags: [home_owner, in_debt, loan_shark]
+        clears_flags: [home_owner, home_inherited, in_debt, loan_shark]
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, text: "ปิดหนี้ได้หมด เหลือเงินก้อนไปเช่าห้องใกล้ที่ทำงาน ไม่ต้องตื่นตีห้าอีกต่อไป", effects: {settle: informal, happiness: 2, health: 1}, merit: [{cat: neutral}]}
@@ -462,7 +462,7 @@ events:
         text: "ขายแล้วเอาเงินไปเปิดร้าน"
         gate: mo5
         effects: {invest: {asset: deposit, share: 0.9}, settle: mortgage}
-        clears_flags: [home_owner]
+        clears_flags: [home_owner, home_inherited]
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ร้านติดตลาดตั้งแต่เดือนแรก ลูกค้าประจำเรียกชื่อคุณได้ทั้งซอย", effects: {money: {unit: income_x, amount: 2}, happiness: 2}, sets_flags: [own_business], merit: [{cat: neutral}]}

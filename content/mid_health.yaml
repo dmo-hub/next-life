@@ -447,7 +447,7 @@ events:
         text: "ขายบ้านมารักษาที่ดีที่สุด"
         requires: {flags: {has: [home_owner]}, reason: "ไม่มีบ้านของตัวเองให้ขาย"}
         effects: {health: 2, money: {unit: income_x, amount: 3}, happiness: -1}
-        clears_flags: [home_owner]
+        clears_flags: [home_owner, home_inherited]
         merit: [{cat: neutral}]
       - id: public_rights
         text: "ใช้สิทธิ์ รพ.รัฐรักษาต่อ"

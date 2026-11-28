@@ -579,7 +579,7 @@ function makeHeir(af, r) {
   const rng = af.rng;
   const lastBirth = era.births.from + era.births.w.length - 1;
   let sex = rng.next() < 0.5 ? 'ชาย' : 'หญิง', name = null;
-  let cls, region, birthYear, parents = null, legacy = null, tier = null, occupation = null, familyLadder = null, province = null, religion = null, parentFlags = {}, homeFlags = {}, letter = null, taboos = {};
+  let cls, region, birthYear, parents = null, legacy = null, tier = null, occupation = null, familyLadder = null, province = null, religion = null, parentFlags = {}, homeFlags = {}, letter = null, taboos = {}, house = false;
   const death = deathStanding(st);
   // เป้าตระกูลที่เพิ่งสำเร็จรุ่นนี้ ได้ชื่อเสียง +1 ต่อข้อ (ครั้งเดียวต่อตระกูล)
   const goals = goalsMet(st, (st.estate?.money ?? 0) < 0);
@@ -605,6 +605,8 @@ function makeHeir(af, r) {
     taboos = heirTaboos(st, tier.tier);
     // ธงนี้ไม่มาจาก st.flags ของรุ่นก่อน: เฉพาะลูกสายเลือดที่มีพี่น้องตามมาและมีกองให้แย่ง (หลานเป็นคนละรุ่นกับคนแบ่งมรดก)
     if (blood?.role === 'child' && st.estate?.money > 0 && willFeud(st) && heirSibs(st, blood).length) parentFlags.sib_feud = tier.tier;
+    // บ้านที่ผ่อนหมดตกที่คนเล็กของบ้าน (ลูก: เล็กสุดในลูกที่ยังอยู่ · หลาน: เล็กสุดในหมู่หลานพ่อ/แม่เดียวกัน) · รุ่นก่อนล้มละลายไม่มีบ้านให้ · ไม่ดึงเลขสุ่ม
+    house = !!st.flags.home_owner && !st.bankruptcies && (me ? (me.role === 'child' ? kids : grand.filter((g) => g.of === me.of)).every((k) => k.born <= me.born) : tier.tier === 1);
     const kidAge = me?.role === 'child' ? me.born - st.birthYear : link ? link.born - st.birthYear : Math.min(st.age, st.flagAge?.has_kids ?? KID_AGE_DEFAULT);
     region = { name: st.region, ses: st.ses };
     province = st.province;
@@ -710,6 +712,7 @@ function makeHeir(af, r) {
     tier: tier?.tier ?? null,
     parentFlags,
     homeFlags,
+    ...(house && { house }),
     letter,
     taboos,
     // ส่วนที่บ้านส่งต่อ แยกจาก bonus (ซึ่งรวมผลกรรม) ให้การ์ดเปิดชีวิตเล่าทิศได้โดยไม่เผยบัญชี

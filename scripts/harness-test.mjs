@@ -1064,6 +1064,52 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ tld15 ลูกคนเดียว ส่วนสูงกว่าพื้นอยู่แล้วไม่ขยับ', !one.err && one.share > one.floor && eq(one.got, one.share), show(one));
 }
 
+// ใบ tld335 บ้านเกิดสืบทอด: บ้านที่ถือ home_owner ตกที่คนเล็กของบ้าน (ลูกเล็กสุดที่ยังอยู่ · หลานเล็กสุดในหมู่หลานพ่อ/แม่เดียวกัน) · ล้มละลาย/ไม่มีบ้าน = ไม่มีช่อง
+// ธงขึ้นเมื่อผู้ใหญ่ (≥19) พร้อม home_inherited · คนที่ไม่ใช่คนเล็กไม่ได้ธง (ได้การ์ดเลือกแทน)
+{
+  const { startAfterlife, nextAfterCard, chooseAfter } = await import('../src/engine/index.mjs');
+  const { addMember } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const bot = BOTS['สายครอบครัว'];
+  // pick = ดัชนีทายาทในลิสต์ที่สร้าง (เกิด: ลูก i เกิดก่อนลูก i+1 ⇒ ลำดับสุดท้ายคือคนเล็ก)
+  const run = ({ home = true, broke = false, grand = false, pick }) => {
+    let st = null;
+    for (let i = 0; i < 50 && !st; i++) {
+      const { state } = playLife(mixSeed(0x335, i), content, bot);
+      if (state.kin && !state.tripLost) st = state;
+    }
+    if (!st) return { err: 'ไม่มีชีวิตที่มีครอบครัว' };
+    for (const m of st.kin.filter((k) => k.role === 'child' || k.role === 'grandchild')) { m.alive = false; m.diedAge = 1; }
+    if (home) st.flags.home_owner = true; else delete st.flags.home_owner;
+    st.bankruptcies = broke ? 1 : 0;
+    const year = st.birthYear + st.age;
+    const kids = [0, 1, 2].map((i) => addMember(st, 'child', { born: year - 22 + i }));
+    const gs = grand ? [0, 1].map((i) => addMember(st, 'grandchild', { born: year - 20 + i, of: kids[0].id })) : [];
+    const heir = (grand ? gs : kids)[pick];
+    const af = startAfterlife(st);
+    for (let g = 0; g < 400 && !af.heir; g++) {
+      const card = nextAfterCard(af);
+      if (card.done) break;
+      if (af.pending?.path) {
+        const b = (card.manual ?? []).findIndex(Boolean);
+        if (b < 0) return { err: 'การ์ดทางเกิดไม่มีปุ่มสายเลือด' };
+        chooseAfter(af, b, heir.id);
+      } else if (card.choices?.length) chooseAfter(af, bot(card, af.botRng, af));
+    }
+    if (!af.heir) return { err: 'ไม่ถึงการ์ดส่งต่อ' };
+    const nl = nextLife(af);
+    return { house: af.heir.house === true, hasKey: 'house' in af.heir, own: !!nl.flags.home_owner, inh: !!nl.flags.home_inherited, parent: !!nl.parentFlags.home_owner, age: nl.age };
+  };
+  const show = (r) => r.err ?? JSON.stringify(r);
+  const youngest = run({ pick: 2 }), mid = run({ pick: 1 }), oldest = run({ pick: 0 });
+  check('ใบ tld335 ลูกเล็กสุดได้บ้าน: heir.house · ธง home_owner + home_inherited เมื่อเริ่มที่อายุ ≥19', !youngest.err && youngest.house && youngest.own && youngest.inh && youngest.age >= 19, show(youngest));
+  check('ใบ tld335 ลูกที่ไม่ใช่คนเล็กไม่ได้บ้าน (ตัวควบคุม) · ยังเห็น parent_flags ให้การ์ดเลือก', !mid.err && !oldest.err && !mid.hasKey && !oldest.hasKey && !mid.own && !oldest.own && mid.parent && oldest.parent, show(mid) + show(oldest));
+  const none = run({ home: false, pick: 2 }), broke = run({ broke: true, pick: 2 });
+  check('ใบ tld335 ไม่มี home_owner หรือล้มละลาย = ไม่มีช่อง house ไม่ได้ธง', !none.err && !broke.err && !none.hasKey && !broke.hasKey && !none.own && !broke.own, show(none) + show(broke));
+  const gy = run({ grand: true, pick: 1 }), go = run({ grand: true, pick: 0 });
+  check('ใบ tld335 หลานเล็กสุดในหมู่หลานพ่อ/แม่เดียวกันได้บ้าน · หลานคนโตไม่ได้', !gy.err && !go.err && gy.house && gy.own && !go.hasKey && !go.own, show(gy) + show(go));
+}
+
 // ใบ tld14 พี่น้องตามมาในชาติทายาท (เจ้าของเคาะ 11-23): ทายาทสายเลือด = ลูกคนอื่นที่ยังอยู่ตามมาเป็น sibling ชื่อเดิม · ไม่ดึง kinRng · ไม่เข้า KIN_HOUSEHOLD · ทางอื่นไม่มี
 {
   const { startAfterlife, nextAfterCard, chooseAfter, heirCandidates, HEIR_AGE } = await import('../src/engine/index.mjs');

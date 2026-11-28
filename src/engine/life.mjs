@@ -408,6 +408,9 @@ export function newLife(seed, content, heir = null) {
   petsAtBirth(st, heir, CLASSES.indexOf(cls));
   sibsAtBirth(st, heir);
   if (heir?.start) skipToAge(st, heir.start.age);
+  // บ้านที่รับมาเป็นของผู้ใหญ่ ไม่ใช่ของเด็ก — ธงขึ้นเมื่ออายุถึง · ช่องมีเฉพาะทายาทที่ได้บ้าน
+  if (heir?.house) st.houseDue = true;
+  inheritHouse(st);
   // เริ่มกลางวัย = เงินของบ้านเป็นบาทของปีที่เริ่ม (yearlySaving อ่านปีจาก st.age)
   st.money = era.birth.startMoney[CLASSES.indexOf(cls)] * yearlySaving(st);
   // การ์ดเปิดชีวิตมาก่อนการ์ดมรดกตอนแรกเกิด — ต้องเล่ามรดกก่อน receiveLegacy ล้าง st.legacy
@@ -1224,6 +1227,16 @@ function dueJob(st) {
 // เกณฑ์เดียวกับด่านสอบโรงเรียนดัง (career.mjs) — มหาวิทยาลัยรัฐเองไม่มีเกณฑ์ล็อก มีแต่โอกาสสอบติด
 const HEIR_UNI_KNOW = 55;
 
+// home_inherited แยกบ้านรับมาออกจากบ้านที่หาเอง (ฉายา homeowner ไม่นับ) · ล้มละลายก่อนถึงวัย = ไม่ได้
+const HOUSE_AGE = 19;
+function inheritHouse(st) {
+  if (!st.houseDue || st.age < HOUSE_AGE) return;
+  delete st.houseDue;
+  if (st.bankruptcies) return;
+  raiseFlag(st, 'home_owner');
+  raiseFlag(st, 'home_inherited');
+}
+
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 function stepYear(st) {
   const prevStage = stageOf(st.age);
@@ -1250,6 +1263,7 @@ function stepYear(st) {
   }
 
   st.age += 1;
+  inheritHouse(st);
   const year = st.birthYear + st.age;
   st.price *= 1 + inflationRate(st.content.era, st.seed, year) / 100;
 
