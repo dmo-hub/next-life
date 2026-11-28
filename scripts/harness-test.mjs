@@ -1431,7 +1431,9 @@ const f2 = (v) => v.toFixed(2);
     applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
     return st;
   };
-  const wedOk = (st) => whenOk(st, wedding.when);
+  // การ์ดขอแต่งงานต้องมีแฟนคบ ≥1 ปี (ใบ 174) · แถวแฟนยืมจากชีวิตสำรองที่เพิ่งคบตอนอายุ 24
+  const lover = (() => { const p = newLife(7, content); p.age = 24; applyFamily(p, { family: [{ add: 'partner' }] }); return p.kin.find((m) => m.role === 'partner'); })();
+  const wedOk = (st) => whenOk({ ...st, kin: [...st.kin, lover] }, wedding.when);
   const a = fresh();
   const was = wedOk({ ...a, age: 25 });
   applyFamily(a, { family: [{ separate: 'spouse' }] });
@@ -2074,9 +2076,11 @@ const f2 = (v) => v.toFixed(2);
   const free = (age) => { st.age = age; return whenOk(st, { love_free: true }); };
   check('ใบ 96 พักใจ: ปีที่หย่าการ์ดหาคู่ไม่ขึ้น · ปีถัดไปขึ้น', !free(24) && free(25));
   st.age = 24;
-  const y0 = whenOk(st, ev('young_wedding_01').when);
+  // แฟนใหม่ต้องคบ ≥1 ปีก่อนการ์ดขอแต่ง (ใบ 174) · เพิ่มตอนหย่าปี 24 ⇒ ปี 25 คบครบปี
+  const withLover = (s) => { const q = newLife(7, content); q.age = 24; applyFamily(q, { family: [{ add: 'partner' }] }); return { ...s, kin: [...s.kin, q.kin.find((m) => m.role === 'partner')] }; };
+  const y0 = whenOk(withLover(st), ev('young_wedding_01').when);
   st.age = 25;
-  check('ใบ 96 young_wedding_01: หย่าปีนี้ไม่ขึ้น · ปีถัดไปขึ้น', !y0 && whenOk(st, ev('young_wedding_01').when));
+  check('ใบ 96 young_wedding_01: หย่าปีนี้ไม่ขึ้น · ปีถัดไปขึ้น', !y0 && whenOk(withLover(st), ev('young_wedding_01').when));
   const single = newLife(9, content);
   single.age = 24;
   check('ใบ 96 คนไม่เคยหย่า: love_free ผ่าน · ไม่ใช่คนหย่า', whenOk(single, { love_free: true }) && !whenOk(single, { divorced: { after: 0, within: 60 } }));
@@ -2254,7 +2258,9 @@ const f2 = (v) => v.toFixed(2);
     st.age = age;
     return Object.assign(st, over);
   };
-  const open = (age, over) => evs.map((e) => whenOk(at(age, over), e.when));
+  // การ์ดแต่งหลัง 30 ต้องมีแฟนคบ ≥1 ปี (ใบ 174) · ใส่แฟนที่คบมาปีหนึ่งก่อนเช็กช่วงวัย
+  const lovers = (age) => { const q = newLife(9200, content); q.age = age - 1; applyFamily(q, { family: [{ add: 'partner' }] }); return q.kin.filter((m) => m.role === 'partner'); };
+  const open = (age, over) => evs.map((e) => whenOk(Object.assign(at(age, over), { kin: [...at(age, over).kin, ...lovers(age)] }), e.when));
   const pick = (a) => JSON.stringify(open(a));
   check('ใบ 100 การ์ดแต่งหลัง 30 ครบ 3 ใบ', evs.every(Boolean));
   check('ใบ 100 ออกเฉพาะช่วงวัยของใบ: 35 → ใบแรก · 36 และ 45 → ใบสอง · 46 และ 50 → ใบสาม · 30 และ 51 ไม่ออกเลย',
