@@ -9,6 +9,7 @@ import { BOTS, readFx, random, withSpend, SPEND_WAY } from '../harness/bots.mjs'
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
+import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
 
 const fails = [];
 const rows = [];
@@ -2040,8 +2041,36 @@ const f2 = (v) => v.toFixed(2);
 {
   const content = loadContent();
   const withTable = (provinces, def = 'พุทธ') => ({ ...content, era: { ...content.era, birth: { ...content.era.birth, religion: { default: def, provinces } } } });
-  const base0 = newLife(31, content);
+  const { religion: realTable, ...noTable } = content.era.birth;
+  const base0 = newLife(31, { ...content, era: { ...content.era, birth: noTable } });
   check('ศาสนา: ไม่มีตารางในข้อมูล = พุทธ', base0.religion === 'พุทธ', String(base0.religion));
+  // ตารางจริง: จังหวัดที่ชื่อไม่ตรงข้อมูลเกิดจะได้พุทธเงียบ ๆ และน้ำหนักเสียทำให้สุ่มตกตัวท้ายแถว จึงต้องตรวจทั้งสองอย่าง
+  const names = content.era.birth.regions.flatMap((r) => r.provinces.map((x) => x.name));
+  const badRows = (t) => [
+    ...names.filter((n) => !t[n]),
+    ...Object.keys(t).filter((n) => !names.includes(n)),
+    ...Object.entries(t).filter(([, row]) => {
+      const w = Object.entries(row);
+      return !w.every(([k, v]) => Object.hasOwn(RELIGION_CLOSING, k) && Number.isInteger(v) && v >= 0) || !(w.reduce((s, [, v]) => s + v, 0) > 0);
+    }).map(([n]) => n),
+  ];
+  const real = realTable?.provinces ?? {};
+  check('ศาสนา: ทุกจังหวัดในข้อมูลเกิดมีแถวศาสนาที่ใช้ได้', names.length === 77 && badRows(real).length === 0, badRows(real).slice(0, 5).join(' '));
+  const { ปัตตานี: dropped, ...missingOne } = real;
+  check('ศาสนา: ตัวควบคุม ลบแถว 1 จังหวัดต้องถูกจับ', !!dropped && badRows(missingOne).join() === 'ปัตตานี', badRows(missingOne).join(' '));
+  const nanRow = { ...real, ปัตตานี: { ...dropped, อิสลาม: NaN } };
+  check('ศาสนา: ตัวควบคุม น้ำหนัก NaN ต้องถูกจับ', badRows(nanRow).join() === 'ปัตตานี', badRows(nanRow).join(' '));
+  const south = new Set(['ปัตตานี', 'ยะลา', 'นราธิวาส']);
+  let buddhist = 0, southAll = 0, southMuslim = 0;
+  for (let i = 0; i < 3000; i++) {
+    const s = newLife(mixSeed(93, i), content);
+    if (s.religion === 'พุทธ') buddhist++;
+    if (!south.has(s.province)) continue;
+    southAll++;
+    if (s.religion === 'อิสลาม') southMuslim++;
+  }
+  check('ศาสนา: ข้อมูลจริง เกิดพุทธราว 93% (0.90–0.96)', buddhist / 3000 > 0.9 && buddhist / 3000 < 0.96, `${buddhist}/3000`);
+  check('ศาสนา: ข้อมูลจริง ปัตตานี ยะลา นราธิวาส เป็นอิสลามส่วนใหญ่', southAll > 0 && southMuslim / southAll > 0.6, `${southMuslim}/${southAll}`);
   const onlyMuslim = withTable({ [base0.province]: { อิสลาม: 1 } });
   const m = newLife(31, onlyMuslim);
   check('ศาสนา: จังหวัดที่ตารางว่าอิสลามล้วน เกิดที่นั่น = อิสลาม', m.religion === 'อิสลาม', String(m.religion));

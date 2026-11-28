@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { brassLx, e0FromLx, stdFor, MAX_AGE } from '../engine/era.mjs';
-import { normCdf } from '../engine/birth.mjs';
+import { normCdf, DEFAULT_RELIGION } from '../engine/birth.mjs';
 import { CLASSES, RESULT_TAGS } from '../engine/life.mjs';
 import { lintDocs, formatProblem } from './lint/index.mjs';
 import { MERIT_CATS } from './lint/vocab.mjs';
@@ -169,6 +169,11 @@ export function loadBirth() {
     backcastGrowth: rules.before_2524.growth,
     saveRate: rules.save_rate.v,
     startMoney: classList(rules.start_money.by_class, 'เงินติดตัว', rules.classes.cuts.length + 1),
+    // ตัดช่องบอกที่มาออก เหลือแต่น้ำหนัก — pickReligion ถือว่าทุกคีย์ของแถวคือชื่อศาสนา
+    religion: {
+      default: DEFAULT_RELIGION,
+      provinces: Object.fromEntries(Object.entries(b.religion.provinces).map(([p, { source, assumption, note, ...weights }]) => [p, weights])),
+    },
   };
 }
 
