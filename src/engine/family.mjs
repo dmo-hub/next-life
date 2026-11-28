@@ -426,7 +426,6 @@ export function applyFamily(st, c, care = 0) {
     if (op.marry) {
       const m = livingOf(st, op.marry).at(-1);
       if (m) marryPartner(st, m);
-      else if (!livingOf(st, 'spouse').length) addMember(st, 'spouse');
     }
     // แยกทาง: ออกจากบ้านแต่ยังเป็นคู่ (ธง married ไม่หาย) · หย่า: จบความเป็นคู่ + ธง divorced ให้เนื้อหาแต่งใหม่/คืนดีอ่าน
     if (op.separate) for (const m of livingOf(st, op.separate)) {
@@ -511,7 +510,8 @@ export function applyFamily(st, c, care = 0) {
       marryPartner(st, livingOf(st, 'partner').at(-1));
       continue;
     }
-    if (role === 'spouse' && (livingOf(st, 'spouse').length || st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))) continue;
+    // ธง married ไม่มีแฟนให้แต่ง = ไม่สร้างคู่ลอย (kinSyncFlags ถอดธงต่อ) · คู่ใหม่ต้องผ่านแฟน (ใบ 174)
+    if (role === 'spouse') continue;
     addMember(st, role);
   }
   if (care > 0) bondAdd(st, bondTargets(st, 'all'), care * BOND_CARE_PER_REL);

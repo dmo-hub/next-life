@@ -18,7 +18,7 @@ events:
       sex: [ชาย, หญิง]
       stats: {knowledge: {min: 40}, happiness: {min: 10, max: 90}}
       flags: {has: [own_business], not: [in_debt]}
-      family: [{role: parent, age: [50, 90], alive: true}]
+      family: [{role: parent, age: [50, 90], alive: true}, {role: partner, alive: true, count: [1, 1], years: [1, 99]}]
     weight: 2
     multipliers: {class: {ร่ำรวย: 1.5}, stats: {knowledge: 1.2}, karma: 1.1, family_fame: 1.05}
     hidden: [money]
