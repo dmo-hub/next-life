@@ -905,6 +905,19 @@ export const rules = [
     },
   },
   {
+    id: 'wed-gate',
+    desc: 'การ์ดที่ตั้งธง married · op marry · add spouse ต้องมี when.family แฟนที่ยังอยู่ (alive: true) คบมาแล้ว ≥ 1 ปี (years เริ่ม ≥ 1) — ไม่ให้คู่ลอยจากธงเปล่า · remarry/reconcile คืนคู่เดิม ไม่นับ (ใบ 174)',
+    event(e, ctx, r) {
+      const parts = (Array.isArray(e.choices) ? e.choices : []).flatMap((c) => (isObj(c) ? [c, ...(Array.isArray(c.outcomes) ? c.outcomes.filter(isObj) : [])] : []));
+      const makes = parts.some((p) => (Array.isArray(p.sets_flags) && p.sets_flags.includes('married'))
+        || (Array.isArray(p.family) ? p.family : []).some((o) => isObj(o) && (o.add === 'spouse' || o.marry !== undefined)));
+      if (!makes) return;
+      const fam = isObj(e.when) && Array.isArray(e.when.family) ? e.when.family : [];
+      const gated = fam.some((f) => isObj(f) && f.role === 'partner' && f.alive === true && Array.isArray(f.years) && f.years[0] >= 1 && !(f.count && f.count[1] === 0));
+      if (!gated) r('.when.family', 'การ์ดที่ทำให้แต่งต้องมี family: [{role: partner, alive: true, years: [1, ...]}] (แฟนคบ ≥ 1 ปี)');
+    },
+  },
+  {
     id: 'kin-illness',
     desc: `when.kin_illness = {roles?: [${KIN_ILL_ROLES.join('|')}], causes?: [${CHRONIC.join('|')}], left?: [lo, hi] 0–${ILL_YEARS[1] - 1}} — พ่อแม่/คนในบ้านที่รู้แล้วว่าป่วยโรคเรื้อรังที่นัดตาย`,
     event(e, ctx, r) {
