@@ -207,6 +207,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ศูนย์พระเครื่อง"
     text: "เพื่อนร่วมงานชวนไปเดินศูนย์พระเครื่องช่วงพักเที่ยง แผงเรียงยาวสุดตา คนส่องพระกันเงียบ ๆ เหมือนอยู่ในห้องสมุด"
     lore_ref: lore-finance-belief.md#B
@@ -282,6 +283,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ทอดผ้าป่า"
     text: "วัดใกล้บ้านจัดงานทอดผ้าป่า เพื่อนบ้านเดินถือซองมาชวนแต่เช้า บอกว่าใครอยากอธิษฐานอะไรก็เขียนใส่ซองไว้ได้"
     lore_ref: lore-finance-belief.md#B
@@ -316,6 +318,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ทำบุญวันเกิด"
     text: "เช้าวันเกิดปีนี้ตื่นเร็วกว่าปกติ ตั้งใจจะแวะวัดถวายสังฆทานก่อนเข้างาน ระหว่างเลือกของในร้านก็คิดว่าจะอธิษฐานอะไรดี"
     lore_ref: lore-finance-belief.md#B
@@ -395,6 +398,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     prelude: {before: uni_exam, chance: 0.5}
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ศาลเจ้าก่อนสอบ"
     text: "พรุ่งนี้สอบเข้ามหาวิทยาลัย ผู้ใหญ่ในบ้านพาไปไหว้ศาลเจ้าประจำเมือง คนข้างหน้าจุดประทัดแก้บนดังสนั่นจนสะดุ้ง"
     lore_ref: lore-finance-belief.md#B
@@ -457,7 +461,7 @@ events:
     title: "บนให้คนที่บ้าน"
     text: "คนที่เลี้ยงเรามาเข้าโรงพยาบาลกลางดึก หมอยังบอกอะไรไม่ได้ ระหว่างนั่งรอหน้าห้อง เห็นศาลพระภูมิของโรงพยาบาลจุดธูปไว้ไม่ขาด"
     lore_ref: lore-finance-belief.md#B
-    when: {family: [{role: parent, alive: true}]}
+    when: {religion: [พุทธ, อื่น ๆ], family: [{role: parent, alive: true}]}
     belief:
       kind: vow
       tradition: ผสม
@@ -594,6 +598,7 @@ events:
     stage: เด็ก
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ไปวัดกับยาย"
     text: "เช้าวันพระ ยายถือถุงข้าวสารกับดอกไม้ธูปเทียนยืนรออยู่หน้าบ้าน ถามว่าอยากไปวัดด้วยกันไหม"
     lore_ref: lore-finance-belief.md#B
@@ -611,6 +616,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 3
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ชวนไปค่ายธรรมะปิดเทอม"
     text: "โรงเรียนแปะประกาศค่ายธรรมะปิดเทอม เพื่อนสนิทสองคนจะไป ครูประจำชั้นถามว่าสนใจไหม"
     lore_ref: lore-finance-belief.md#B
@@ -643,6 +649,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 3
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ใส่บาตรตอนเช้า"
     text: "ยายปลุกตั้งแต่ตีห้า บอกให้ช่วยถือถุงอาหารไปใส่บาตรหน้าปากซอย"
     lore_ref: lore-finance-belief.md#B

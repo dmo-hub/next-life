@@ -1,0 +1,122 @@
+# การ์ดทางปฏิบัติของชีวิตมุสลิม/คริสต์ แทนการ์ดพิธีพุทธที่กันไว้ · เล่าแบบเคารพ ไม่บอกว่าพิธีได้ผล ไม่ชี้ขาดข้อปฏิบัติ
+# หมวด society/family ไม่ใช่ belief — หมวด belief ผูกกับระบบดูดวง/บนบาน/ทำบุญเสริมดวง
+events:
+  - id: rel_islam_kid_quran
+    type: B
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [อิสลาม], age: [7, 12]}
+    title: "เรียนอ่านตอนเย็น"
+    text: "เลิกเรียนแล้วเด็กแถวบ้านเดินไปเรียนอ่านอัลกุรอานกับครูที่ใต้ถุนหลังมัสยิด ผู้ใหญ่ในบ้านยื่นผ้ากับหนังสือเล่มบางให้ บอกว่าถึงเวลาแล้ว"
+    choices:
+      - {id: study, text: "ตั้งใจสะกดตามครูทีละตัว", effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: help_teacher, text: "มาถึงก่อน ช่วยครูปูเสื่อ", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: with_friend, text: "ชวนเพื่อนข้างบ้านไปด้วยกัน", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: dawdle, text: "เดินอ้อมไปดูเขาเตะบอลก่อน", effects: {happiness: 1}, merit: [{cat: neutral}]}
+
+  - id: rel_islam_teen_fast
+    type: B
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [อิสลาม], age: [13, 18]}
+    title: "เดือนถือศีลอดช่วงสอบ"
+    text: "เดือนรอมฎอนปีนี้ตรงกับช่วงสอบพอดี ที่บ้านปลุกกินข้าวก่อนฟ้าสาง พอถึงคาบบ่ายตัวเลขในข้อสอบก็เริ่มลอย"
+    choices:
+      - {id: plan_read, text: "ย้ายมาอ่านหนังสือก่อนฟ้าสาง", effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: cook, text: "ช่วยที่บ้านเตรียมของละศีลอด", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: nap, text: "ของีบหลังเลิกเรียนก่อนค่อยว่ากัน", effects: {happiness: 1}, merit: [{cat: neutral}]}
+      - {id: explain, text: "เล่าให้เพื่อนฟังว่าถือกันยังไง", effects: {relations: 1}, merit: [{cat: neutral}]}
+
+  - id: rel_islam_work_zakat
+    type: B
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [อิสลาม], age: [25, 59]}
+    title: "ถึงรอบจ่ายซะกาต"
+    text: "ครบรอบปีอีกครั้ง กรรมการมัสยิดเตือนเรื่องซะกาตหลังละหมาดวันศุกร์ คืนนั้นคุณกางสมุดบัญชีบนโต๊ะกินข้าว นับว่ามีทรัพย์ถึงเกณฑ์เท่าไร"
+    choices:
+      - {id: pay_mosque, text: "คิดให้ครบแล้วจ่ายผ่านมัสยิด", cost: {unit: income_x, amount: 0.03}, effects: {happiness: 1}, merit: [{cat: dana, level: 2}]}
+      - {id: pay_near, text: "มอบเองให้บ้านที่ลำบากในละแวก", cost: {unit: income_x, amount: 0.03}, effects: {relations: 1}, merit: [{cat: dana, level: 2}]}
+      - {id: ask_teacher, text: "ถามผู้รู้ก่อนว่าต้องนับอะไร", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: postpone, text: "เดือนนี้ตึงมือ ขอคิดบัญชีทีหลัง", merit: [{cat: neutral}]}
+
+  - id: rel_islam_old_prayer
+    type: B
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [อิสลาม], age: [60, 85]}
+    title: "ทางเดินไปมัสยิด"
+    text: "เสียงอะซานช่วงย่ำค่ำดังมาตามลม เข่าวันนี้ตึงกว่าเมื่อวาน หลานวางรองเท้าแตะไว้หน้าบันไดแล้วมองหน้ารอคำตอบ"
+    choices:
+      - {id: walk, text: "ค่อย ๆ เดินไปละหมาดที่มัสยิด", effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: home_pray, text: "นั่งละหมาดที่บ้านเท่าที่ไหว", effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: with_grandchild, text: "ให้หลานจูง เล่าเรื่องเก่าไปด้วย", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: sit_porch, text: "นั่งพักชานบ้าน ฟังเสียงจนจบ", merit: [{cat: neutral}]}
+
+  - id: rel_christ_kid_sunday
+    type: B
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [คริสต์], age: [6, 12]}
+    title: "เช้าวันอาทิตย์"
+    text: "เช้าวันอาทิตย์เสื้อตัวที่ดีที่สุดถูกรีดวางไว้ปลายที่นอน ที่โบสถ์วันนี้ครูจะสอนเพลงใหม่ให้เด็ก ๆ ร้องหน้าที่ประชุม"
+    choices:
+      - {id: sing, text: "อาสายืนร้องแถวหน้า", effects: {happiness: 1}, merit: [{cat: neutral}]}
+      - {id: listen, text: "นั่งฟังเรื่องเล่าจากครูจนจบ", effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: tidy, text: "อยู่ช่วยเก็บเก้าอี้หลังเลิก", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: sleepy, text: "ขอนอนต่ออีกหน่อยแล้วค่อยตามไป", effects: {happiness: 1}, merit: [{cat: neutral}]}
+
+  - id: rel_christ_teen_carol
+    type: B
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [คริสต์], age: [13, 18]}
+    title: "คืนร้องเพลงคริสต์มาส"
+    text: "ใกล้คริสต์มาส กลุ่มเยาวชนจะเดินร้องเพลงตามบ้านสมาชิกจนดึก คนตีกีตาร์ยังขาด ส่วนตารางสอบก็รออยู่ปลายสัปดาห์"
+    choices:
+      - {id: join_all, text: "ไปร้องครบทุกบ้าน", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+      - {id: carry, text: "รับหน้าที่ถือไฟกับขนมของกลุ่ม", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: half, text: "ไปครึ่งคืน แล้วกลับมาอ่านหนังสือ", effects: {happiness: 1}, merit: [{cat: neutral}]}
+      - {id: study, text: "ปีนี้ขออยู่อ่านหนังสือ", merit: [{cat: neutral}]}
+
+  - id: rel_christ_work_offering
+    type: B
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [คริสต์], age: [25, 59]}
+    title: "หลังคาโบสถ์รั่ว"
+    text: "ฝนต้นฤดูทำให้ฝ้าโบสถ์เป็นดวง หลังนมัสการผู้ปกครองคริสตจักรชวนสมาชิกช่วยกันตามกำลัง มีทั้งซองบริจาคและรายชื่อคนลงแรง"
+    choices:
+      - {id: give, text: "ใส่ซองช่วยค่าซ่อม", cost: {unit: income_x, amount: 0.03}, effects: {happiness: 1}, merit: [{cat: dana, level: 2}]}
+      - {id: labor, text: "ลงชื่อขึ้นไปช่วยเปลี่ยนกระเบื้อง", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: cook, text: "ทำข้าวกลางวันเลี้ยงคนลงแรง", cost: {unit: income_x, amount: 0.01}, effects: {relations: 1}, merit: [{cat: dana, level: 1}]}
+      - {id: pray_only, text: "ตึงมืออยู่ ขออธิษฐานเผื่อก่อน", merit: [{cat: bhavana, level: 1}]}
+
+  - id: rel_christ_old_visit
+    type: B
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 3
+    when: {religion: [คริสต์], age: [60, 85]}
+    title: "เยี่ยมคนที่ไม่ได้มา"
+    text: "ม้านั่งตัวประจำของเพื่อนร่วมโบสถ์ว่างมาสามอาทิตย์ คนข้าง ๆ บอกว่าเขาเดินไม่ค่อยไหวแล้ว"
+    choices:
+      - {id: visit, text: "แวะไปเยี่ยมพร้อมแกงหนึ่งถุง", cost: {unit: fixed_baht, amount: 60, ref_year: 2560}, effects: {relations: 1, happiness: 1}, merit: [{cat: dana, level: 1}]}
+      - {id: read, text: "ไปนั่งอ่านพระคัมภีร์ให้ฟัง", effects: {relations: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: arrange, text: "จัดเวรให้คนในกลุ่มผลัดกันไป", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pray, text: "อธิษฐานเผื่อเขาอยู่ที่บ้าน", merit: [{cat: bhavana, level: 1}]}

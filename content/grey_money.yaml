@@ -138,7 +138,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 3
-    when: {flags: {has: [dirty_money]}}
+    when: {religion: [พุทธ, อื่น ๆ], flags: {has: [dirty_money]}}
     title: "ทำบุญก้อนใหญ่"
     text: "วัดใกล้บ้านกำลังสร้างโบสถ์ ใครถวายก้อนใหญ่ได้ชื่อจารึกบนป้าย ไม่มีใครถามว่าเงินมาจากไหน"
     choices:

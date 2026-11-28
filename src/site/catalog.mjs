@@ -22,7 +22,7 @@ export const CARD_GROUPS = [
   { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_debt', 'sex_roles'] },
   { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes'] },
-  { name: 'ความเชื่อ', files: ['belief'] },
+  { name: 'ความเชื่อ', files: ['belief', 'religion_practice'] },
   { name: 'การเรียน', files: ['teen', 'scholarship_bond', 'pali_monk'] },
   { name: AFTER, files: ['afterlife'] },
 ];
