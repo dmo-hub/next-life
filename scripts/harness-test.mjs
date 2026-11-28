@@ -2304,6 +2304,48 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ฝืนใจ: ขาดเกินเพดาน 1 = ล็อก (soft ไม่เท่า why)', far.locked[0] === 'ฝืนไปก่อน' && !far.reluctant, JSON.stringify([far.locked, far.reluctant]));
   check('ฝืนใจ: ถึงเกณฑ์แล้ว = ตัวเลือกปกติ ไม่มีป้าย', ok.locked[0] === null && !ok.reluctant, JSON.stringify([ok.locked, ok.reluctant]));
 }
+// ลูกติดของคู่ใหม่ (ใบ 101 · decisions ข้อ 155): บท stepchild ไม่ใช่ทายาทจนรับเป็นบุตรบุญธรรม · หย่าก่อนรับ = ตามคู่ไป
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const home = (age = 35) => {
+    const st = newLife(7, content);
+    st.age = age;
+    pickFocus(st);
+    applyFamily(st, { sets_flags: ['married'] });
+    return st;
+  };
+  const add = (st, age) => applyFamily(st, { family: [{ add: 'stepchild', age }] });
+  const steps = (st) => st.kin.filter((m) => m.role === 'stepchild');
+  const a = home();
+  const rng = () => JSON.stringify([a.kinRng, a.kinCauseRng, a.rng, a.kinSeq]);
+  const before = rng();
+  add(a, 9);
+  const [kid] = steps(a);
+  check('ใบ 101 ลูกติดเข้าบ้านอายุตามการ์ด · by = คู่ปัจจุบัน · ไม่ดึงเลขสุ่มของบ้าน', !!kid && E.memberAge(a, kid) === 9 && kid.by === E.spouseOf(a).id && rng() === before);
+  check('ใบ 101 ลูกติดไม่นับเป็นลูก/ทายาท ไม่ตั้ง has_kids', E.livingChildren(a) === 0 && !a.flags.has_kids);
+  add(a, 2);
+  check('ใบ 101 ลูกติดที่ยังอยู่มีได้คนเดียว', steps(a).length === 1);
+  const { id, name, bond } = kid;
+  applyFamily(a, { family: [{ adopt: 'stepchild' }] });
+  check('ใบ 101 รับเป็นบุตรบุญธรรม: คนเดิมกลายเป็น child (id ชื่อ ผูกพันเดิม) · adopted/adoptAge · นับทายาท · ติด has_kids ไม่เพิ่มคน',
+    kid.role === 'child' && kid.id === id && kid.name === name && kid.bond === bond && kid.adopted === true && kid.adoptAge === 9 && E.livingChildren(a) === 1 && a.flags.has_kids === true && a.kin.length === 2);
+  const young = home(23);
+  add(young, 9);
+  applyFamily(young, { family: [{ adopt: 'stepchild' }] });
+  check('ใบ 101 แก่กว่าเด็กไม่ถึง 15 ปี รับไม่ได้', steps(young).length === 1 && E.livingChildren(young) === 0);
+  const d = home();
+  add(d, 9);
+  applyFamily(d, { family: [{ divorce: 'spouse' }] });
+  applyFamily(d, { family: [{ adopt: 'stepchild' }] });
+  check('ใบ 101 หย่าก่อนรับ: ลูกติดออกไปกับคู่ (left) รับไม่ได้แล้ว', steps(d).length === 1 && steps(d)[0].left === true && E.livingChildren(d) === 0);
+  const cards = content.events.filter((e) => e.id.startsWith('fam_stepkid_'));
+  const intro = cards.filter((e) => e.id !== 'fam_stepkid_adopt_01');
+  check('ใบ 101 การ์ดแนะนำกั้นด้วย remarried และยังไม่มีลูกติด · ทุกตัวเลือกพาเด็กเข้าบ้าน',
+    cards.length === 3 && intro.every((e) => e.when.flags.has.includes('remarried') && e.when.flags.not.includes('has_stepchild') && e.choices.every((c) => c.family.some((o) => o.add === 'stepchild') && c.sets_flags.includes('has_stepchild'))));
+  const weds = content.events.filter((e) => /^(remarry|divlove)/.test(e.id)).flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])])).filter((c) => c.sets_flags?.includes('married'));
+  check(`ใบ 101 การ์ดแต่งใหม่ทุกทางติดธง remarried (${weds.length} ทาง)`, weds.length > 0 && weds.every((c) => c.sets_flags.includes('remarried')));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

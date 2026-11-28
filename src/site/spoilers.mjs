@@ -84,6 +84,8 @@ const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.un
 
 function family(f, L) {
   const who = FAMILY_ROLE_NAMES[f.add ?? f.bond ?? f.die ?? f.leave] ?? f.add ?? f.bond ?? f.die ?? f.leave;
+  if (f.adopt) return `รับ${FAMILY_ROLE_NAMES[f.adopt]}เป็นบุตรบุญธรรม`;
+  if (f.add === 'stepchild') return `ได้${who}อายุ ${f.age} ปี`;
   if (f.add) return f.n ? `มี${who}เพิ่ม ${f.n} คน` : `ได้${who}: ${esc(f.kind ?? '')}${f.life ? ` (อายุขัย ${range(f.life, ' ปี')})` : ''}`;
   if (f.bond) return `ความผูกพันกับ${who} ${sgn(f.d)}`;
   if (f.die) return `${who}ตาย`;

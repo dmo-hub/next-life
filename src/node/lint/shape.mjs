@@ -23,7 +23,7 @@ const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'only_sex', 'silly', 'breaks'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
-  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age'],
+  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity'],
   chronic: STAT_KEYS,
   invest: ['asset', 'share'],
@@ -745,23 +745,27 @@ export const rules = [
   {
     // ผลครอบครัวของตัวเลือก/ผลสุ่ม (B36a · B36a2): เพิ่มสมาชิก · คู่แยกทาง · คนในบ้านจากไป · ความผูกพันขึ้นลง — op ละอย่าง
     id: 'family-ops',
-    desc: 'family = [{add: spouse|child|grandchild|peer, n?: 1–3} | {add: pet|herd, kind, life: [จาก, ถึง], name?} | {leave: spouse|pet|herd} | {separate: spouse} | {divorce: spouse} | {breakup: partner, by?: us|them} | {drop: courter} | {marry: partner} | {die: role, cause?} | {bond: role|all, d: ±1–30}] — op ละอย่าง · cause = สาเหตุที่การ์ดเล่า (คน: กลุ่มใน data/death-causes.json ยกเว้น self_harm · pet: old|sick|accident · herd ไม่มี)',
+    desc: 'family = [{add: spouse|child|grandchild|peer, n?: 1–3} | {add: pet|herd, kind, life: [จาก, ถึง], name?} | {add: stepchild, age: 0–15} | {adopt: stepchild} | {leave: spouse|pet|herd} | {separate: spouse} | {divorce: spouse} | {breakup: partner, by?: us|them} | {drop: courter} | {marry: partner} | {die: role, cause?} | {bond: role|all, d: ±1–30}] — op ละอย่าง · cause = สาเหตุที่การ์ดเล่า (คน: กลุ่มใน data/death-causes.json ยกเว้น self_harm · pet: old|sick|accident · herd ไม่มี)',
     event(e, ctx, r) {
       for (const { node, path } of effectSites(e)) {
         if (node.family === undefined) continue;
         if (!Array.isArray(node.family) || !node.family.length) { r(`${path}.family`, 'family ต้องเป็นรายการไม่ว่าง'); continue; }
         node.family.forEach((o, i) => {
           const p = `${path}.family[${i}]`;
-          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond'].filter((k) => isObj(o) && o[k] !== undefined);
-          if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup drop marry far back die หรือ bond อย่างเดียว');
-          if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter');
+          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond', 'adopt'].filter((k) => isObj(o) && o[k] !== undefined);
+          if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup drop marry far back die bond หรือ adopt อย่างเดียว');
+          if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'stepchild'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter stepchild');
+          if (o.adopt !== undefined && o.adopt !== 'stepchild') r(`${p}.adopt`, 'adopt ใช้ได้กับ stepchild');
           // สัตว์ไม่มีตารางชีพในข้อมูล — อายุขัยของชนิดต้องมาจากเนื้อหา · ชนิดต้องอยู่ในตารางของแกน (ผลต่อปีอ่านจากตาราง ชนิดสะกดผิด = ไม่มีผลเงียบ)
           const animals = o.add === 'pet' ? PET_KINDS : o.add === 'herd' ? HERD_KINDS : null;
           if (animals && (!Object.hasOwn(animals, o.kind) || !isRange(o.life, 1, 40))) r(`${p}`, `add: ${o.add} ต้องมี kind (${Object.keys(animals).join(' ')}) และ life: [จาก, ถึง] ปี 1–40`);
           if (!animals && (o.kind !== undefined || o.life !== undefined || o.name !== undefined)) r(`${p}`, 'kind life name ใช้กับ add: pet/herd เท่านั้น');
           if (o.add === 'herd' && o.name !== undefined) r(`${p}.name`, 'ฝูงไม่มีชื่อรายตัว');
           // รับบุตรบุญธรรม (ใบ 99): adopted + age ไปด้วยกัน · กฎหมายผู้รับแก่กว่าเด็ก ≥15 ปี ⇒ ขอบล่างอายุของการ์ดต้อง ≥ อายุเด็ก+15
-          if ((o.adopted !== undefined) !== (o.age !== undefined)) r(p, 'adopted กับ age ต้องมาคู่กัน');
+          if (o.add === 'stepchild') {
+            if (o.adopted !== undefined || !isInt(o.age) || o.age < 0 || o.age > 15 || (o.n ?? 1) !== 1) r(p, 'add: stepchild ต้องมี age 0–15 ทีละคน ไม่ใส่ adopted');
+            else if (!isRange(e.when?.age, 0, 120) || e.when.age[0] < o.age + 15) r(p, `ลูกติดอายุ ${o.age} ต้องมี when.age ขอบล่าง ≥ ${o.age + 15} (รับเป็นบุตรบุญธรรมได้เมื่อแก่กว่าเด็ก ≥15 ปี)`);
+          } else if ((o.adopted !== undefined) !== (o.age !== undefined)) r(p, 'adopted กับ age ต้องมาคู่กัน');
           else if (o.adopted !== undefined) {
             if (o.add !== 'child' || o.adopted !== true || !isInt(o.age) || o.age < 0 || o.age > 17 || (o.n ?? 1) !== 1) r(p, 'adopted: true + age ใช้กับ add: child ทีละคน อายุเด็ก 0–17');
             else if (!isRange(e.when?.age, 0, 120) || e.when.age[0] < o.age + 15) r(p, `รับเด็กอายุ ${o.age} ต้องมี when.age ขอบล่าง ≥ ${o.age + 15} (ผู้รับต้องแก่กว่าเด็ก ≥15 ปี)`);

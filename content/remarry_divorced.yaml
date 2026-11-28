@@ -128,22 +128,22 @@ events:
       - id: quiet
         text: "จดเสร็จแล้วกินข้าวกันสองคน"
         effects: {happiness: 2}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: small_party
         text: "เลี้ยงโต๊ะจีนเฉพาะคนสนิท"
         effects: {relations: 2, money: {unit: income_x, amount: -0.4}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: monks
         text: "นิมนต์พระมาทำบุญบ้านใหม่"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: dana, level: 1}]
       - id: agree_money
         text: "ตกลงเรื่องเงินกันก่อนเซ็น"
         effects: {knowledge: 1, relations: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
 
   - id: divlove_wedding_mid_01
@@ -159,22 +159,22 @@ events:
       - id: quiet
         text: "ไม่ต้องบอกใคร รู้กันสองคน"
         effects: {happiness: 2, relations: -1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: family_meal
         text: "ชวนลูกหลานสองบ้านมากินข้าว"
         effects: {relations: 2, money: {unit: income_x, amount: -0.2}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: monks
         text: "ถวายสังฆทานเอาฤกษ์"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: dana, level: 1}]
       - id: agree_money
         text: "แบ่งบัญชีกันให้ชัดก่อนเซ็น"
         effects: {knowledge: 1, relations: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
 
   - id: divlove_wedding_old_01
@@ -189,20 +189,20 @@ events:
       - id: water
         text: "กลับไปรดผักด้วยกัน"
         effects: {happiness: 2, health: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: noodle
         text: "เลี้ยงก๋วยเตี๋ยวคนทั้งซอย"
         effects: {relations: 2, money: {unit: income_x, amount: -0.2}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: monks
         text: "ชวนกันไปถวายเพล"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: dana, level: 1}]
       - id: write_will
         text: "เขียนพินัยกรรมให้เรียบร้อยก่อน"
         effects: {knowledge: 1, relations: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]

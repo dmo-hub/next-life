@@ -1,0 +1,119 @@
+# ลูกติดของคู่ใหม่ (ใบ 101 · decisions ข้อ 155): มาเฉพาะแต่งใหม่หลังหย่าหรือคู่ตาย (ธง remarried) · บท stepchild ไม่ใช่ทายาทจนรับเป็นบุตรบุญธรรม
+# ผู้รับต้องแก่กว่าเด็ก ≥15 ปี ⇒ when.age ขอบล่าง ≥ อายุเด็ก+15 (lint family-ops ตรวจ) · ทุกตัวเลือกพาเด็กเข้าบ้าน ต่างที่ความผูกพัน
+events:
+  - id: fam_stepkid_small_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [30, 50], spouse: {status: together, together: [0, 3]}, flags: {has: [married, remarried], not: [has_stepchild]}}
+    title: "รองเท้าคู่เล็กหน้าประตู"
+    text: "คู่ชีวิตมีเด็กสองขวบจากบ้านเก่า ที่ผ่านมาฝากญาติเลี้ยงอยู่ เดือนนี้ญาติดูแลต่อไม่ไหว คู่ชีวิตถามว่าถ้าจะรับกลับมาอยู่ด้วยกัน คุณจะว่ายังไง ท่าทางเหมือนเตรียมใจฟังคำปฏิเสธมาแล้ว"
+    choices:
+      - id: welcome
+        text: "ไปรับเด็กกลับมาด้วยกัน"
+        result: "{ชื่อลูกติด}เกาะขากางเกงคู่ชีวิตแน่นตลอดทางกลับ พอถึงบ้านก็ยอมให้คุณถอดรองเท้าให้"
+        effects: {relations: 2, happiness: 1, money: {unit: income_x, amount: -0.3}}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 2}, {bond: stepchild, d: 8}]
+        merit: [{cat: neutral}]
+      - id: prepare_room
+        text: "ขอเก็บห้องเล็กให้เรียบร้อยก่อน"
+        result: "คุณทาสีห้องเก็บของใหม่ทั้งห้อง {ชื่อลูกติด}เดินเข้าไปแล้วนั่งลงกลางห้องเหมือนจองที่"
+        effects: {relations: 1, happiness: 1, money: {unit: income_x, amount: -0.4}}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 2}, {bond: stepchild, d: 4}]
+        merit: [{cat: neutral}]
+      - id: partner_job
+        text: "รับได้ แต่ให้คู่เป็นคนเลี้ยงหลัก"
+        result: "{ชื่อลูกติด}ย้ายเข้ามา คู่ชีวิตตื่นมาป้อนข้าวเองทุกเช้า คุณช่วยเฉพาะตอนถูกเรียก"
+        effects: {relations: -1}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 2}, {bond: stepchild, d: -4}]
+        merit: [{cat: neutral}]
+      - id: grudging
+        text: "ตอบรับทั้งที่ยังไม่พร้อม"
+        result: "{ชื่อลูกติด}มาอยู่บ้านได้ไม่กี่วันก็รู้ว่าเวลาไหนไม่ควรเสียงดังใกล้คุณ"
+        effects: {happiness: -2, relations: -1}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 2}, {bond: stepchild, d: -12}]
+        merit: [{cat: neutral}]
+
+  - id: fam_stepkid_older_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [40, 60], spouse: {status: together, together: [0, 3]}, flags: {has: [married, remarried], not: [has_stepchild]}}
+    title: "กระเป๋านักเรียนที่โต๊ะกินข้าว"
+    text: "เด็กเก้าขวบของคู่ชีวิตจากบ้านเก่าจะย้ายมาอยู่ด้วยตอนเปิดเทอม วันแรกที่เจอกันเด็กยกมือไหว้แล้วเรียกคุณว่าคุณ ไม่เรียกอย่างอื่น"
+    choices:
+      - id: take_to_school
+        text: "อาสาไปส่งโรงเรียนทุกเช้า"
+        result: "สองสัปดาห์แรกบนรถเงียบสนิท สัปดาห์ที่สาม{ชื่อลูกติด}เริ่มเล่าเรื่องครูประจำชั้น"
+        effects: {relations: 2, happiness: 1}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 9}, {bond: stepchild, d: 8}]
+        merit: [{cat: neutral}]
+      - id: give_space
+        text: "บอกว่าเรียกแบบที่สบายใจได้เลย"
+        result: "{ชื่อลูกติด}พยักหน้า แล้วเรียกคุณแบบเดิมต่อไปอีกนาน แต่เสียงเบาลง"
+        effects: {relations: 1}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 9}, {bond: stepchild, d: 3}]
+        merit: [{cat: neutral}]
+      - id: house_rules
+        text: "ตั้งกติกาบ้านให้ชัดตั้งแต่วันแรก"
+        result: "{ชื่อลูกติด}ทำตามทุกข้อ และไม่ทำอะไรเกินจากในกระดาษแผ่นนั้นเลย"
+        effects: {relations: -1}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 9}, {bond: stepchild, d: -6}]
+        merit: [{cat: neutral}]
+      - id: stay_late
+        text: "กลับบ้านดึกขึ้น เลี่ยงความอึดอัด"
+        result: "คุณกลับถึงบ้านตอนไฟห้องของ{ชื่อลูกติด}ปิดแล้วเกือบทุกคืน คู่ชีวิตเห็นแต่ไม่พูด"
+        effects: {happiness: -1, relations: -2}
+        sets_flags: [has_stepchild]
+        family: [{add: stepchild, age: 9}, {bond: stepchild, d: -12}]
+        merit: [{cat: neutral}]
+
+  - id: fam_stepkid_adopt_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    repeat: {gap: 3, max: 2}
+    when: {age: [33, 65], spouse: {status: together}, family: [{role: stepchild, alive: true, age: [4, 17]}], flags: {has: [married, has_stepchild]}}
+    title: "ช่องกรอกชื่อผู้ปกครอง"
+    text: "โรงเรียนส่งใบมาให้กรอก ช่องความสัมพันธ์ไม่มีคำไหนตรงกับคุณเลย {ชื่อลูกติด}เหลือบมองแล้วถามว่าจะเขียนว่าอะไร คู่ชีวิตบอกว่าถ้าอยากให้เป็นเรื่องเป็นราว ก็ยื่นเรื่องรับบุตรบุญธรรมได้"
+    choices:
+      - id: adopt
+        text: "ยื่นเรื่องรับเป็นบุตรบุญธรรม"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าดำเนินการ"}
+        result: "เอกสารผ่านครบทุกขั้น {ชื่อลูกติด}ถือสำเนาทะเบียนบ้านเล่มใหม่อ่านชื่อตัวเองซ้ำสองรอบ"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{adopt: stepchild}]
+        merit: [{cat: neutral}]
+      - id: ask_child
+        text: "ถามเด็กก่อนว่าอยากให้ทำไหม"
+        result: "{ชื่อลูกติด}บอกว่าขอคิดดูก่อน คืนนั้นเดินมาถามว่าถ้าตกลงแล้วต้องเปลี่ยนนามสกุลหรือเปล่า"
+        effects: {relations: 1}
+        family: [{bond: stepchild, d: 5}]
+        merit: [{cat: neutral}]
+      - id: guardian_only
+        text: "เขียนว่าผู้ปกครองก็พอแล้ว"
+        result: "ใบถูกส่งกลับโรงเรียนตามนั้น ไม่มีใครพูดถึงอีก"
+        effects: {money: {unit: income_x, amount: 0.1}}
+        merit: [{cat: neutral}]
+      - id: leave_to_partner
+        text: "ส่งใบให้คู่ชีวิตกรอกแทน"
+        result: "คู่ชีวิตกรอกจนเสร็จโดยไม่เงยหน้า {ชื่อลูกติด}เก็บใบใส่กระเป๋าแล้วเข้าห้อง"
+        effects: {relations: -1}
+        family: [{bond: stepchild, d: -6}]
+        merit: [{cat: neutral}]

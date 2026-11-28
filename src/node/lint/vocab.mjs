@@ -81,6 +81,7 @@ export const PLACEHOLDERS = {
   ชื่อแฟนเก่า: 'ก'.repeat(20),
   ชื่อคนจีบ: 'ก'.repeat(20),
   ชื่อคนจีบอีกคน: 'ก'.repeat(20),
+  ชื่อลูกติด: 'ก'.repeat(20),
   ชื่อหลาน: 'ก'.repeat(20),
   ผีญาติ: 'ก'.repeat(20),
   ผีญาติบทบาท: 'ญาติผู้ใหญ่',   // พ่อ · แม่ · คู่ชีวิต · ลูก · หลาน · เพื่อน · บรรพบุรุษ · ญาติผู้ใหญ่ · ญาติ
@@ -138,4 +139,4 @@ export const FLAG_RE = /^[a-z][a-z0-9_]*(:[a-z0-9_]+)?$/;
 export const ID_RE = /^[a-z][a-z0-9_]*$/;
 export const YEAR_MIN = 2400;
 export const YEAR_MAX = 2700;
-export const FAMILY_ROLES = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'sibling'];
+export const FAMILY_ROLES = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'sibling', 'stepchild'];

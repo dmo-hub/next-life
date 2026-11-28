@@ -127,22 +127,22 @@ events:
       - id: keep_ring
         text: "เก็บแหวนวงเก่าไว้ที่หิ้งพระ"
         effects: {happiness: 1, relations: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: return_ring
         text: "ส่งแหวนคืนญาติฝั่งคู่เก่า"
         effects: {relations: 2}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: merit_wed
         text: "ทำบุญอุทิศให้คู่เก่าก่อนแต่ง"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: dana, level: 1}]
       - id: quiet
         text: "จดทะเบียนเงียบ ๆ ไม่บอกใคร"
         effects: {happiness: 1, relations: -1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
 
   - id: remarry_wedding_mid_01
@@ -158,22 +158,22 @@ events:
       - id: keep_ring
         text: "เก็บแหวนวงเก่าไว้ที่หิ้งพระ"
         effects: {happiness: 1, relations: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: return_ring
         text: "ส่งแหวนคืนญาติฝั่งคู่เก่า"
         effects: {relations: 2}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: merit_wed
         text: "ทำบุญอุทิศให้คู่เก่าก่อนแต่ง"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: dana, level: 1}]
       - id: quiet
         text: "จดทะเบียนเงียบ ๆ ไม่บอกใคร"
         effects: {happiness: 1, relations: -1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
 
   - id: remarry_wedding_old_01
@@ -188,20 +188,20 @@ events:
       - id: keep_ring
         text: "เก็บแหวนวงเก่าไว้ที่หิ้งพระ"
         effects: {happiness: 1, relations: 1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: return_ring
         text: "ส่งแหวนคืนญาติฝั่งคู่เก่า"
         effects: {relations: 2}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
       - id: merit_wed
         text: "ทำบุญอุทิศให้คู่เก่าก่อนแต่ง"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: dana, level: 1}]
       - id: quiet
         text: "จดทะเบียนเงียบ ๆ ไม่บอกใคร"
         effects: {happiness: 1, relations: -1}
-        sets_flags: [married]
+        sets_flags: [married, remarried]
         merit: [{cat: neutral}]
