@@ -16,7 +16,7 @@ events:
       - id: ready
         text: "ตอบว่าลองดูกันจริงจัง"
         outcomes:
-          - {weight: 3, ok: true, text: "คบกันได้ไม่นาน ทั้งสองคนก็เริ่มคุยกันเรื่องจดทะเบียน", effects: {happiness: 2, relations: 1}, next: divlove_wedding_work_01, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "คบกันได้ไม่นาน ทั้งสองคนก็เริ่มคุยกันเรื่องจดทะเบียน", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: divlove_wedding_work_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "คนรอบตัวเอาเรื่องเก่าของคุณไปคุยกันสนุกปาก สองคนเลยคบกันเงียบ ๆ ไม่แต่ง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: slow
@@ -30,14 +30,14 @@ events:
       - id: tell_all
         text: "เล่าให้ฟังก่อนว่าหย่าเพราะอะไร"
         outcomes:
-          - {weight: 1, ok: true, text: "เขาฟังจนจบแล้วเล่าเรื่องของตัวเองบ้าง คืนนั้นตกลงกันว่าจะไม่ปิดกันอีก", effects: {happiness: 2, relations: 1}, next: divlove_wedding_work_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "เขาฟังจนจบแล้วเล่าเรื่องของตัวเองบ้าง คืนนั้นตกลงกันว่าจะไม่ปิดกันอีก", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: divlove_wedding_work_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ฟังจบเขาเงียบไปนาน วันพุธถัดมาไม่มีข้าวกล่องมาเผื่ออีก", effects: {happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: ask_kids
         text: "ถามลูกก่อนว่าคิดยังไง"
         requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้ถาม"}
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกบอกว่าขอเจอตัวก่อน กินข้าวด้วยกันมื้อเดียวก็ยอมเปิดใจ", effects: {happiness: 1, relations: 2}, next: divlove_wedding_work_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ลูกบอกว่าขอเจอตัวก่อน กินข้าวด้วยกันมื้อเดียวก็ยอมเปิดใจ", effects: {happiness: 1, relations: 2}, family: [{add: partner}], schedules: [{event: divlove_wedding_work_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกยังหวังให้บ้านกลับมาเหมือนเดิม ปิดประตูห้องไม่ยอมคุยต่อ", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
@@ -55,7 +55,7 @@ events:
       - id: ready
         text: "ตอบตกลง ขอเริ่มใหม่อีกรอบ"
         outcomes:
-          - {weight: 3, ok: true, text: "อีกฝ่ายบอกว่ารอบนี้จะคุยเรื่องเงินกันให้ชัดตั้งแต่วันแรก", effects: {happiness: 2, relations: 1}, next: divlove_wedding_mid_01, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "อีกฝ่ายบอกว่ารอบนี้จะคุยเรื่องเงินกันให้ชัดตั้งแต่วันแรก", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: divlove_wedding_mid_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "พอพูดเรื่องบ้านกับสมบัติ ต่างคนต่างระแวง เลยคบกันต่อโดยไม่จดทะเบียน", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: slow
@@ -74,7 +74,7 @@ events:
         text: "กลับไปถามลูกก่อน"
         requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้ถาม"}
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกโตพอจะเข้าใจ บอกว่าอยากให้มีคนอยู่เป็นเพื่อน", effects: {happiness: 1, relations: 2}, next: divlove_wedding_mid_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ลูกโตพอจะเข้าใจ บอกว่าอยากให้มีคนอยู่เป็นเพื่อน", effects: {happiness: 1, relations: 2}, family: [{add: partner}], schedules: [{event: divlove_wedding_mid_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกถามว่าบทเรียนรอบก่อนยังไม่พออีกหรือ คุยกันไม่จบ", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
@@ -91,7 +91,7 @@ events:
       - id: ready
         text: "ตอบว่ารื้อได้เลย"
         outcomes:
-          - {weight: 3, ok: true, text: "หลานสองบ้านช่วยกันถอนเสารั้ว เจ้าอาวาสรับจะดูฤกษ์ให้", effects: {happiness: 2, relations: 1}, next: divlove_wedding_old_01, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "หลานสองบ้านช่วยกันถอนเสารั้ว เจ้าอาวาสรับจะดูฤกษ์ให้", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: divlove_wedding_old_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ญาติฝั่งเขาห่วงเรื่องที่ดิน รั้วจึงหายไปแต่ทะเบียนไม่ได้จด", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: slow
@@ -110,7 +110,7 @@ events:
         text: "ปรึกษาลูกก่อน"
         requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้ถาม"}
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกบอกว่าอยู่คนเดียวมานานพอแล้ว มีคนดูกันก็เบาใจ", effects: {happiness: 1, relations: 2}, next: divlove_wedding_old_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ลูกบอกว่าอยู่คนเดียวมานานพอแล้ว มีคนดูกันก็เบาใจ", effects: {happiness: 1, relations: 2}, family: [{add: partner}], schedules: [{event: divlove_wedding_old_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกกลัวคนอื่นพูดว่าบ้านนี้มีเรื่องไม่จบ ขอให้คิดใหม่", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
@@ -121,7 +121,7 @@ events:
     category: family
     stage: ทำงาน
     years: [2500, 2650]
-    when: {divorced: {after: 1, within: 10}, flags: {not: [married]}}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "จดทะเบียนอีกครั้ง"
     text: "เจ้าหน้าที่อำเภอขอดูใบหย่าฉบับเดิมก่อนเปิดสมุดทะเบียน คนใหม่ยืนรออยู่ข้าง ๆ แล้วถามว่ารอบนี้อยากจัดงานแบบไหน"
     choices:
@@ -152,7 +152,7 @@ events:
     category: family
     stage: กลางคน
     years: [2500, 2650]
-    when: {divorced: {after: 1, within: 10}, flags: {not: [married]}}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "จดทะเบียนอีกครั้ง"
     text: "กลับมาที่ว่าการอำเภอม้านั่งตัวเดิม คราวนี้มาด้วยกันและถือบัตรคิวใบเดียว อีกฝ่ายถามว่าเสร็จแล้วจะบอกญาติยังไง"
     choices:
@@ -182,7 +182,7 @@ events:
     category: family
     stage: ชรา
     years: [2500, 2650]
-    when: {divorced: {after: 1, within: 10}, flags: {not: [married]}}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "จดทะเบียนตอนผมขาว"
     text: "ลูกจ้างอำเภอรุ่นหลานอ่านวันเกิดของทั้งคู่ซ้ำสองรอบแล้วยิ้ม คนข้างตัวกระซิบว่าเซ็นเสร็จจะกลับไปรดผักต่อหรือจะฉลองกันก่อน"
     choices:
