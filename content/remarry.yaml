@@ -17,7 +17,7 @@ events:
       - id: ready
         text: "บอกเขาว่าพร้อมแล้ว"
         outcomes:
-          - {weight: 3, ok: true, text: "เขาขอไปกราบรูป{ชื่อคู่เก่า}ก่อน แล้วค่อยคุยเรื่องงานแต่ง", effects: {happiness: 2, relations: 1}, next: remarry_wedding_work_01, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "เขาขอไปกราบรูป{ชื่อคู่เก่า}ก่อน แล้วค่อยคุยเรื่องงานแต่ง", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: remarry_wedding_work_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ญาติฝั่ง{ชื่อคู่เก่า}รู้ข่าวแล้วเงียบใส่ ทั้งสองตกลงคบกันไปก่อน ยังไม่แต่ง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: slow
@@ -36,7 +36,7 @@ events:
         text: "ถามลูกก่อนว่าคิดยังไง"
         requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้ถาม"}
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกบอกว่าอยากเห็นคุณยิ้มแบบเดิมอีกสักครั้ง", effects: {happiness: 1, relations: 2}, next: remarry_wedding_work_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ลูกบอกว่าอยากเห็นคุณยิ้มแบบเดิมอีกสักครั้ง", effects: {happiness: 1, relations: 2}, family: [{add: partner}], schedules: [{event: remarry_wedding_work_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกเดินหนีเข้าห้องเงียบ ๆ ยังไม่พร้อมให้ใครมาแทน", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
@@ -54,7 +54,7 @@ events:
       - id: ready
         text: "ตอบตกลง ไม่อยากเหงาอีกแล้ว"
         outcomes:
-          - {weight: 3, ok: true, text: "อีกฝ่ายจับมือแน่น บอกว่าจะไม่ขอให้ลืม{ชื่อคู่เก่า}", effects: {happiness: 2, relations: 1}, next: remarry_wedding_mid_01, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "อีกฝ่ายจับมือแน่น บอกว่าจะไม่ขอให้ลืม{ชื่อคู่เก่า}", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: remarry_wedding_mid_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ญาติทั้งสองฝ่ายพูดเรื่องมรดกก่อนเรื่องอื่น ทั้งคู่เลยคบกันไปเงียบ ๆ ไม่แต่ง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: slow
@@ -73,7 +73,7 @@ events:
         text: "กลับไปถามลูกก่อน"
         requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้ถาม"}
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกโตพอจะเข้าใจ บอกว่าดีใจที่มีคนอยู่ข้างคุณ", effects: {happiness: 1, relations: 2}, next: remarry_wedding_mid_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ลูกโตพอจะเข้าใจ บอกว่าดีใจที่มีคนอยู่ข้างคุณ", effects: {happiness: 1, relations: 2}, family: [{add: partner}], schedules: [{event: remarry_wedding_mid_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกกลัวเรื่องบ้านกับที่ดิน คุยกันทีไรเสียงดังทุกที", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
@@ -90,7 +90,7 @@ events:
       - id: ready
         text: "รับปิ่นโต แล้วตอบว่าตกลง"
         outcomes:
-          - {weight: 3, ok: true, text: "คนทั้งชมรมแซวกันยกใหญ่ เจ้าอาวาสบอกว่าจะหาฤกษ์ให้", effects: {happiness: 2, relations: 1}, next: remarry_wedding_old_01, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "คนทั้งชมรมแซวกันยกใหญ่ เจ้าอาวาสบอกว่าจะหาฤกษ์ให้", effects: {happiness: 2, relations: 1}, family: [{add: partner}], schedules: [{event: remarry_wedding_old_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "หลานบ่นว่าแก่แล้วจะแต่งทำไม สองคนเลยไปมาหาสู่กันโดยไม่แต่ง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: slow
@@ -109,7 +109,7 @@ events:
         text: "ปรึกษาลูกก่อน"
         requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้ถาม"}
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกบอกว่าตอนนี้ถึงเวลาคิดถึงตัวเองบ้างแล้ว", effects: {happiness: 1, relations: 2}, next: remarry_wedding_old_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ลูกบอกว่าตอนนี้ถึงเวลาคิดถึงตัวเองบ้างแล้ว", effects: {happiness: 1, relations: 2}, family: [{add: partner}], schedules: [{event: remarry_wedding_old_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกกลัวคนแปลกหน้ามาหวังสมบัติ ไม่ยอมคุยด้วยหลายเดือน", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
@@ -120,7 +120,7 @@ events:
     category: family
     stage: ทำงาน
     years: [2500, 2650]
-    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "แต่งรอบสอง"
     text: "งานรอบนี้ไม่มีซุ้มดอกไม้ ไม่มีขบวนขันหมาก แหวนวงเก่าที่ใส่มา {ปีคู่เก่า}กับ{ชื่อคู่เก่า}ยังอยู่ในกล่องข้างหัวนอน คนใหม่บอกว่าแล้วแต่คุณจะเก็บไว้แบบไหน"
     choices:
@@ -151,7 +151,7 @@ events:
     category: family
     stage: กลางคน
     years: [2500, 2650]
-    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "แต่งรอบสอง"
     text: "งานรอบนี้มีแค่ญาติสนิทสองบ้านกับพระเก้ารูป แหวนวงเก่าที่ใส่มา {ปีคู่เก่า}กับ{ชื่อคู่เก่า}ยังอยู่ในกล่องข้างหัวนอน คนใหม่บอกว่าแล้วแต่คุณจะเก็บไว้แบบไหน"
     choices:
@@ -181,7 +181,7 @@ events:
     category: family
     stage: ชรา
     years: [2500, 2650]
-    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "แต่งรอบสอง"
     text: "งานรอบนี้จัดที่ศาลาวัด คนในชมรมช่วยกันทำกับข้าว แหวนวงเก่าที่ใส่มา {ปีคู่เก่า}กับ{ชื่อคู่เก่า}ยังอยู่ในกล่องข้างหัวนอน คนใหม่บอกว่าแล้วแต่คุณจะเก็บไว้แบบไหน"
     choices:
