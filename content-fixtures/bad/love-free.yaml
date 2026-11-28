@@ -4,7 +4,7 @@ events:
     type: A
     stage: ทำงาน
     years: [2500, 2650]
-    when: {age: [20, 30]}
+    when: {age: [20, 30], family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}]}
     text: "ข้อความการ์ด"
     choices:
       - {text: "ทางที่หนึ่ง", sets_flags: [married], merit: [{cat: neutral}]}

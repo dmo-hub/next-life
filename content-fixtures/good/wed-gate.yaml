@@ -1,0 +1,24 @@
+# แต่งผ่านแฟนที่คบ ≥1 ปี (ใบ 174)
+events:
+  - id: good_wed_01
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {love_free: true, age: [20, 30], family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}]}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", sets_flags: [married], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: good_wed_02
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {love_free: true, age: [20, 30], family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}]}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{marry: partner}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
