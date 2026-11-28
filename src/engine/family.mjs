@@ -531,12 +531,17 @@ function adoptStepchild(st, m) {
 }
 
 // ธงเดิมตามสมาชิกจริง: married = มีคู่ที่ยังอยู่ด้วยกัน · has_kids = มีลูกที่ยังอยู่ · raised_grandkids เป็นเรื่องที่เคยทำ ไม่ถอด
+// ธง married จากตัวเลือกที่ไม่มีคู่จริงต้องไม่ค้าง รวมอายุที่ได้ธง ไม่งั้นนับเป็นคนเคยแต่ง
 function kinSyncFlags(st) {
   for (const [f, role] of [['married', 'spouse'], ['has_kids', 'child']]) {
     if (livingOf(st, role).length || (role === 'spouse' && st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))) {
       st.flags[f] = true;
       st.flagAge[f] ??= st.age;
     } else if (st.kin.some((m) => m.role === role)) delete st.flags[f];
+    else if (role === 'spouse') {
+      delete st.flags[f];
+      delete st.flagAge[f];
+    }
   }
 }
 

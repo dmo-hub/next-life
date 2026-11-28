@@ -1537,6 +1537,13 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 90 becomePartner: คนนอกบ้าน (peer) ย้ายเข้าเป็นแฟน id/ชื่อ/ปีเกิด/เพศเดิม · เริ่มนับปีคบ · แต่งต่อเป็นคู่ได้', moved === peer && peer.role === 'partner' && [peer.id, peer.name, peer.born, peer.sex].join('|') === was && peer.since === 24 && (applyFamily(h, { sets_flags: ['married'] }), h.kin.find((m) => m.id === peer.id).role === 'spouse'));
   check('ใบ 90 becomePartner: คู่/แฟนอยู่แล้ว = ไม่ทำอะไร (null)', becomePartner(h, peer) === null && becomePartner(h, null) === null);
   check('ใบ 90 ชีวิตไม่มีแฟน: แต่งตามเดิม (ธง married เพิ่มคู่ ไม่ผ่านทางแปลงบท)', g.kin.filter((m) => m.role === 'spouse').length === 1 && g.kin.some((m) => m.role === 'partner'));
+  const bare = newLife(7, content);
+  bare.age = 30;
+  bare.flags.married = true;
+  bare.flagAge.married = 30;
+  applyFamily(bare, {});
+  check('ใบ 174 ธง married ที่ไม่เคยมีคู่: ถอดทั้งธงและอายุที่ได้ธง', !bare.flags.married && bare.flagAge.married === undefined);
+  check('ใบ 174 ตัวควบคุม: หย่าแล้ว (มีแถวคู่) ถอดธงแต่ยังจำอายุที่แต่ง', (applyFamily(g, { family: [{ divorce: 'spouse' }] }), !g.flags.married && g.flagAge.married === 30));
 }
 
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
