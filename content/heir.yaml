@@ -337,13 +337,14 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 12
-    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [home_owner]}}
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [home_owner]}, flags: {not: [home_owner]}}
     title: "โฉนดชื่อคนที่จากไป"
     text: "เจ้าหน้าที่ที่ดินบอกว่าบ้านหลังนี้ยังเป็นชื่อคนที่จากไปแล้ว ต้องยื่นเรื่องโอนมรดกให้จบ ญาติผู้ใหญ่หลายคนเริ่มโทรมาถามว่าจะทำอย่างไรกับบ้าน"
     choices:
       - id: transfer_stay
         text: "โอนเป็นชื่อตัวเอง อยู่ต่อ"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
+        sets_flags: [home_owner, home_inherited]
         merit: [{cat: neutral}]
       - id: sell_home
         text: "ขายบ้าน แบ่งให้ญาติที่ช่วยดูแล"
@@ -356,6 +357,10 @@ events:
       - id: elder_stays
         text: "ให้ญาติผู้ใหญ่ที่ไร้บ้านมาอยู่"
         effects: {relations: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: give_sibling
+        text: "ยกให้คนที่ดูแลผู้ใหญ่มาตลอด"
+        effects: {relations: 2, happiness: -1}
         merit: [{cat: help_others, level: 1}]
 
   # caught_fraud
@@ -487,3 +492,54 @@ events:
         text: "ปรึกษาคลินิกแก้หนี้"
         effects: {knowledge: 1, money: {unit: income_x, amount: -0.3}}
         merit: [{cat: neutral}]
+
+  # built_hall — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_hall ของตัวเอง สร้างต่อกันหลายรุ่น
+  - id: built_hall_repair_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [16, 30], parent_flags: {has: [built_hall]}}
+    title: "ศาลาที่คนรุ่นก่อนสร้าง"
+    text: "หลังคาศาลาวัดรั่วเป็นแถบ ชาวบ้านบอกว่าหลังนี้คนในบ้านของ{ชื่อ}เคยลงเงินร่วมสร้างไว้ ตอนนี้กำลังเรี่ยไรเงินซ่อม"
+    choices:
+      - {id: repair, text: "ลงขันซ่อมหลังคา", cost: {unit: income_x, amount: 0.04}, effects: {relations: 1}, merit: [{cat: dana, level: 1}], sets_flags: [built_hall], schedules: [{event: bel_built_hall_later, after_years: [12, 25]}]}
+      - {id: look, text: "นั่งดูคนขึ้นมุงหลังคา", merit: [{cat: neutral}]}
+      - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}
+
+  # built_pond — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_pond ของตัวเอง สร้างต่อกันหลายรุ่น
+  - id: built_pond_repair_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [16, 30], parent_flags: {has: [built_pond]}}
+    title: "บ่อน้ำที่คนรุ่นก่อนขุด"
+    text: "หน้าแล้งน้ำในบ่อลดลงจนเห็นก้นบ่อ ผู้ใหญ่บ้านเล่าว่าบ่อนี้คนในบ้านของ{ชื่อ}เคยร่วมขุดไว้ แล้วชวนคนมาช่วยขุดลอก"
+    choices:
+      - {id: repair, text: "ลงขันขุดลอกบ่อ", cost: {unit: income_x, amount: 0.04}, effects: {relations: 1}, merit: [{cat: dana, level: 1}], sets_flags: [built_pond], schedules: [{event: bel_built_pond_later, after_years: [12, 25]}]}
+      - {id: look, text: "ยืนดูคนลงไปขุดโคลนในบ่อ", merit: [{cat: neutral}]}
+      - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}
+
+  # built_tree — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_tree ของตัวเอง สร้างต่อกันหลายรุ่น
+  - id: built_tree_repair_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [16, 30], parent_flags: {has: [built_tree]}}
+    title: "ต้นไม้ที่คนรุ่นก่อนปลูก"
+    text: "พายุเมื่อคืนหักกิ่งใหญ่ของต้นไม้ในลานวัดลงมาทับรั้ว คนแก่บอกว่าต้นนี้คนในบ้านของ{ชื่อ}เคยร่วมปลูกไว้ตั้งแต่ยังเป็นกล้า"
+    choices:
+      - {id: repair, text: "ลงขันซ่อมรั้วและค้ำกิ่งไว้", cost: {unit: income_x, amount: 0.04}, effects: {relations: 1}, merit: [{cat: dana, level: 1}], sets_flags: [built_tree], schedules: [{event: bel_built_tree_later, after_years: [12, 25]}]}
+      - {id: look, text: "ช่วยลากกิ่งไม้ที่หักออกจากรั้ว", merit: [{cat: neutral}]}
+      - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}

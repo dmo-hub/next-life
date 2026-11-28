@@ -89,6 +89,7 @@ flags:
   loan_shark: "ติดหนี้นอกระบบ ดอกรายวัน"
   guarantor: "เคยค้ำประกันให้คนอื่น"
   home_owner: "มีบ้านเป็นของตัวเอง"
+  home_inherited: "บ้านที่ถืออยู่ได้มาจากรุ่นก่อน (ไม่นับฉายา homeowner · ล้างพร้อม home_owner ตอนขาย)"
   scam_aware: "รู้ทันมิจฉาชีพ"
   has_car: "มีรถเป็นของตัวเอง"
   ponzi_victim: "เคยโดนแชร์ลูกโซ่"
@@ -385,6 +386,9 @@ prefixes:
 heir:
   own_business: {tier: 2, from_age: 13, tell: "ที่บ้านมีกิจการของตัวเอง"}
   home_owner: {tier: 2, from_age: 13, tell: "ที่บ้านมีบ้านเป็นของตัวเอง"}
+  built_hall: {tier: 2, from_age: 16, tell: "รุ่นก่อนเคยร่วมสร้างศาลาให้วัด"}
+  built_pond: {tier: 2, from_age: 16, tell: "รุ่นก่อนเคยร่วมขุดบ่อน้ำให้หมู่บ้าน"}
+  built_tree: {tier: 2, from_age: 16, tell: "รุ่นก่อนเคยร่วมปลูกต้นไม้ในลานวัด"}
   caught_fraud: {tier: 1, from_age: 13, tell: "คนในบ้านเคยโดนจับเรื่องโกง"}
   loan_shark: {tier: 1, tell: "ที่บ้านติดหนี้นอกระบบ"}
   guarantor: {tier: 1, tell: "คนในบ้านเคยค้ำประกันหนี้ให้คนอื่น"}
