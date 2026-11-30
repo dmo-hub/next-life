@@ -2359,6 +2359,67 @@ const f2 = (v) => v.toFixed(2);
   content.nature.heir_nature = keep;
 }
 
+// ใบ 29 วาระตามกฎหมาย: ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ · แพ้ตอนมีตำแหน่งได้ลงขั้นเดิมรอบหน้า · นายกฯ รวมไม่เกิน 8 ปี
+// บอทนักการเมืองลงสมัคร/ลงรักษาทุกครั้งที่กดได้ (ไม่ซื้อเสียง) — บอทสุ่มแทบไม่อยู่ถึงครบวาระ ตัวนับจึงว่างเปล่าแล้วผ่านเงียบ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const top = content.era.careers.office.steps.length - 1;
+  const txt = (c) => String(c?.text ?? c);
+  const pol = (card, rng, h) => {
+    if (/^office_\d/.test(card.id ?? '')) {
+      const i = card.choices.findIndex((c, k) => !card.locked?.[k] && /^(ลงสมัคร|ลงรักษา)/.test(txt(c)) && !txt(c).includes('ซื้อเสียง'));
+      if (i >= 0) return i;
+    }
+    return random(card, rng, h);
+  };
+  let localCards = 0, localKeep = 0, lost = 0, rerunRun = 0, pmLives = 0, maxPm = 0;
+  for (let i = 0; i < 60; i++) {
+    const seed = mixSeed(429, i);
+    const st = newLife(seed, content);
+    st.gates = [OFFICE_GATE];
+    const pmAges = new Set();
+    let back = false;
+    playLife(seed, content, pol, (c, s) => {
+      if (s.office?.rank === top) pmAges.add(s.age);
+      if (s.officeBack?.rank >= 0 && !back) { back = true; lost++; }
+      if (!/^office_\d/.test(c.id ?? '')) return;
+      if (s.office && content.era.careers.office.steps[s.office.rank].subs) { localCards++; if (c.choices.some((x) => txt(x).startsWith('ลงรักษา'))) localKeep++; }
+      if (!s.office && s.officeBack?.rank >= 0 && c.choices.some((x, k) => !c.locked?.[k] && txt(x).startsWith('ลงสมัคร'))) rerunRun++;
+    }, st);
+    if (pmAges.size) { pmLives++; maxPm = Math.max(maxPm, pmAges.size); }
+  }
+  check('ใบ 29 ผู้นำท้องถิ่น: ครบรอบมีแค่ใบชิงนายก อบต. ไม่มีปุ่มลงรักษาตำแหน่ง (60 ชีวิตบอทนักการเมือง)', localCards > 0 && localKeep === 0, `ใบของผู้นำท้องถิ่น ${localCards} · มีปุ่มรักษา ${localKeep}`);
+  check('ใบ 29 แพ้ตอนมีตำแหน่ง → พ้น → รอบหน้าได้ใบลงขั้นเดิมที่กดลงสมัครได้', lost > 0 && rerunRun > 0, `ชีวิตที่แพ้ ${lost} · ใบลงใหม่ ${rerunRun}`);
+  check('ใบ 29 นายกฯ ไม่เกิน 8 ปีในชีวิตไหน', maxPm <= E.OFFICE.cap, `ชีวิตที่เป็นนายกฯ ${pmLives} · นานสุด ${maxPm} ปี`);
+
+  // บังคับเส้นนายกฯ: ชนะวาระแรกแล้วลงรักษาทุกครั้ง — ครบ 8 ปีต้องพ้นด้วยการ์ดผล ไม่ใช่ใบเลือกตั้งใบที่ 3 · ชวนลงอีกไม่ได้
+  let pm = null, endCard = null, pmYears = 0;
+  for (let i = 0; i < 40 && !endCard; i++) {
+    const seed = mixSeed(430, i);
+    const st = newLife(seed, content);
+    st.ses = 'rural';
+    let c = nextCard(st);
+    for (let k = 0; k < 400 && st.age < 40 && c.kind !== 'death'; k++) { if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0); c = nextCard(st); }
+    if (c.kind === 'death' || st.age < 40) continue;
+    E.setOffice(st, top);
+    const from = st.age;
+    const rng = makeRng(seed);
+    for (let k = 0; k < 400 && c.kind !== 'death' && st.age < 60; k++) {
+      if (c.text?.includes('พ้นตำแหน่งตามกฎหมาย')) { endCard = c; pm = st; pmYears = st.age - from; break; }
+      if (c.choices?.length) {
+        const keep = /^office_\d/.test(c.id ?? '') ? c.choices.findIndex((x, j) => !c.locked?.[j] && txt(x).startsWith('ลงรักษา')) : -1;
+        const open = openChoices(c);
+        choose(st, keep >= 0 ? keep : open.length ? open[Math.floor(rng.next() * open.length)] : 0);
+      }
+      // บังคับชนะเลือกตั้งรอบสอง: ตำแหน่งหลุดเพราะแพ้ = ตั้งกลับ (วัดเพดานปี ไม่ได้วัดโอกาสชนะ)
+      if (!st.office && st.officeBack?.rank === top && st.topTerms === 1) E.setOffice(st, top);
+      c = nextCard(st);
+    }
+  }
+  check('ใบ 29 นายกฯ ครบ 8 ปี: การ์ดผลพ้นตำแหน่ง · ป้าย retire · ปิดสาย (ชวนลงอีกไม่ได้)', !!endCard && endCard.tag === 'retire' && pmYears === E.OFFICE.cap && !pm.office && pm.officeBack?.rank === -1 && !E.officeDue(pm), `${endCard?.text} · ${pmYears} ปี`);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ตัวเลือกฝืนใจ (dynasty-4): ขาดแค่ค่าสถานะไม่เกิน RELUCT.gap ทุกตัว = กดได้ + ป้าย · ขาดเกินเพดาน/ขาดธงด้วย/ไม่ติด reluctant = ล็อกเหมือนเดิม
