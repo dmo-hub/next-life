@@ -104,7 +104,7 @@ events:
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: keep
-        text: "ตั้งรูปลูกไว้ที่หิ้งพระ"
+        text: "ตั้งรูปลูกไว้ในบ้าน"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - id: back
