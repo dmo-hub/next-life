@@ -46,7 +46,7 @@ export function homeRefs(e) {
 // ── flag-unread (เตือนอย่างเดียว ไม่อยู่ใน rules จึงไม่หยุด build): ธงที่ตัวเลือกตั้งแต่ไม่มีใครอ่าน
 // ผู้อ่าน = เงื่อนไข/ตัวคูณในการ์ด · กติกา content/rules · ชื่อธงตรงตัวในแกน — เนื้อเรื่องตั้งธงปูอนาคตได้ จึงมีทะเบียนยกเว้น unread_ok ใน flags.yaml
 const EVENT_READERS = new Set(['flags', 'parent_flags', 'home_flags']);
-const RULE_READERS = new Set(['flags', 'flagsHas', 'flagsNot', 'anyFlags', 'ifFlags', 'riskFlags', 'from_life_flags', 'pool_focus_flag']);
+const RULE_READERS = new Set(['flags', 'flagsHas', 'flagsNot', 'anyFlags', 'ifFlags', 'riskFlags', 'from_life_flags', 'pool_focus_flag', 'from_flag']);
 // ค่าใต้คีย์ผู้อ่านมีสามรูป: ชื่อเดียว · รายการ (หรือ {has, not}) · ตาราง {ธง: ตัวคูณ}
 function readNames(v, add) {
   if (typeof v === 'string') add(v);
