@@ -246,6 +246,7 @@ const RELIGION_CLOSING = {
   คริสต์: 'ขอให้เขาหลับในความสงบ คนที่รักเขายังจดจำ',
   'อื่น ๆ': 'ชีวิตหนึ่งจบลง คนที่อยู่ต่อยังจดจำเขา',
 };
+const RELIGIONS = Object.keys(RELIGION_CLOSING);
 const closingOf = (religion) => RELIGION_CLOSING[religion] ?? RELIGION_CLOSING['อื่น ๆ'];
 
 // ชื่อจังหวัดบนจอ: กรุงเทพฯ ไม่ใช่ "จังหวัด" จึงไม่นำหน้า จ.
@@ -310,7 +311,7 @@ const pickRealName = (seed, sex, birthYear, names) => makeRng(seed ^ 0x2c4e1a77)
 
 
 const KIN_ROLES = ['partner', 'spouse', 'child', 'grandchild'];
-const FAMILY_ROLE_NAMES = { parent: 'พ่อแม่', partner: 'แฟน', spouse: 'คู่ครอง', child: 'ลูก', grandchild: 'หลาน', pet: 'สัตว์คู่ใจ', sibling: 'พี่น้อง', herd: 'ฝูงสัตว์', peer: 'เพื่อนรุ่น', courter: 'คนจีบ' };
+const FAMILY_ROLE_NAMES = { parent: 'พ่อแม่', partner: 'แฟน', spouse: 'คู่ครอง', child: 'ลูก', grandchild: 'หลาน', pet: 'สัตว์คู่ใจ', sibling: 'พี่น้อง', herd: 'ฝูงสัตว์', peer: 'เพื่อนรุ่น', courter: 'คนจีบ', stepchild: 'ลูกติด' };
 // ธงเดิมที่เนื้อหาอ่านอยู่ ↔ บทบาทที่ธงนั้นหมายถึง · ตั้งธงจากตัวเลือก = มีสมาชิกคนนั้นเพิ่มขึ้นจริง
 const KIN_FLAG_ROLE = { married: 'spouse', has_kids: 'child', raised_grandkids: 'grandchild' };
 // ลูกที่โตแล้วมีหลานให้เองปีละโอกาสนี้ ช่วงอายุนี้ ไม่เกินจำนวนนี้ต่อคน — ค่าตั้งของเกม (ไม่มีข้อมูลเจริญพันธุ์รายยุคในชุดข้อมูล)
@@ -318,12 +319,14 @@ const GRANDKID = { from: 22, to: 40, chance: 0.08, max: 3 };
 // คู่ครองอายุห่างจากเราได้เท่านี้ (ปีเกิด) · ค่าตั้งของเกม
 const KIN_SPOUSE_GAP = [-5, 5];
 // pet · herd (B44) · peer (B43) เป็นสมาชิกได้ แต่ไม่ใช่ทายาท ไม่ตั้งธง ไม่มีหลาน — สัตว์ตายตามอายุขัยของชนิด เพื่อนรุ่นตายตามตารางชีพแบบคน
-const KIN_EXTRA_ROLES = ['pet', 'herd', 'peer', 'courter', 'sibling'];
+const KIN_EXTRA_ROLES = ['pet', 'herd', 'peer', 'courter', 'sibling', 'stepchild'];
 // คนในบ้าน = คนที่การ์ดครอบครัวดูแลถึง และคนที่นับว่า "ยังมีใคร" ตอนแก่ · เพื่อนรุ่นไม่นับ
-const KIN_HOUSEHOLD = ['partner', 'spouse', 'child', 'grandchild', 'pet'];
+const KIN_HOUSEHOLD = ['partner', 'spouse', 'child', 'grandchild', 'pet', 'stepchild'];
+// รับลูกติดเป็นบุตรบุญธรรม (ใบ 101): ผู้รับต้องแก่กว่าเด็กอย่างน้อยเท่านี้ (เกณฑ์เดียวกับใบ 99)
+const ADOPT_GAP = 15;
 
 // ความผูกพันรายคน 0–100 (B36a2): ปีที่ไม่ได้ดูแลลดเอง 1 แต่การลดเองไม่พาต่ำกว่า floor — ผลร้ายจากเนื้อหาพาต่ำกว่าได้
-const BOND_START = { parent: 70, partner: 70, spouse: 70, child: 75, grandchild: 60, pet: 65, herd: 50, peer: 50, courter: 50, sibling: 60 };
+const BOND_START = { parent: 70, partner: 70, spouse: 70, child: 75, grandchild: 60, pet: 65, herd: 50, peer: 50, courter: 50, sibling: 60, stepchild: 50 };
 const BOND_FLOOR = 38;
 const BOND_LEVELS = [[80, 'ผูกพัน'], [60, 'สนิท'], [40, 'คุ้นเคย'], [20, 'เฉย ๆ'], [0, 'ห่างเหิน']];
 // การ์ดหมวด family ที่ตัวเลือกให้ความสัมพันธ์บวก = ดูแลคนในบ้านปีนั้น · bond ขึ้นเท่านี้ต่อระดับความสัมพันธ์ (1–3)
@@ -430,12 +433,13 @@ function addMember(st, role, extra = {}) {
   const year = kinYearOf(st);
   // จีบซ้อนได้ไม่เกิน COURT_MAX คน (ใบ 172 ข้อ 307) · คนที่ 3 ไม่เข้า
   if (role === 'courter' && livingOf(st, 'courter').length >= COURT_MAX) return null;
-  const own = role === 'partner' || role === 'courter' || role === 'sibling';
+  // ลูกติดใช้ id/เลขสุ่มชุด own ด้วย: เข้าบ้านแล้วเลขสุ่มของคนในบ้านคนอื่นไม่ขยับ
+  const own = role === 'partner' || role === 'courter' || role === 'sibling' || role === 'stepchild';
   const id = role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
   // สัตว์ติดบ้าน/ส่งต่อทายาทส่ง sex born maxAge มาเอง — ไม่ดึง kinRng ลำดับสุ่มของคนในบ้านจึงไม่ขยับ
   const mate = role === 'spouse' || role === 'partner' || role === 'courter';
-  const sex = extra.sex ?? (mate ? partnerSex(st) : st.kinRng.next() < 0.5 ? 'ชาย' : 'หญิง');
-  const born0 = extra.born ?? (extra.adopted ? year - extra.age : mate ? st.birthYear + (own ? makeRng(mixSeed(st.seed ^ 0x7a10, id)) : st.kinRng).int(...KIN_SPOUSE_GAP) : role === 'peer' ? st.birthYear : year);
+  const sex = extra.sex ?? (mate ? partnerSex(st) : (role === 'stepchild' ? makeRng(mixSeed(st.seed ^ 0x57e9, id)) : st.kinRng).next() < 0.5 ? 'ชาย' : 'หญิง');
+  const born0 = extra.born ?? (extra.age !== undefined ? year - extra.age : mate ? st.birthYear + (own ? makeRng(mixSeed(st.seed ^ 0x7a10, id)) : st.kinRng).int(...KIN_SPOUSE_GAP) : role === 'peer' ? st.birthYear : year);
   // คนจีบต้องถึงเกณฑ์แฟน (≥18) เท่าผู้เล่น (ข้อ 309) · ย้ายปีเกิดหลังสุ่มแล้ว ไม่ดึงเลขเพิ่ม
   // คู่ ≥20 ตอนแต่ง (ข้อ 309 · K4 เจ้าของเคาะ 11-23): ปีเกิดที่สุ่มได้ถูกย้ายให้ไม่น้อยกว่าเกณฑ์ ไม่ดึงเลขสุ่มเพิ่ม · ปีเกิดที่ส่งมาเอง (ทายาท) ไม่แตะ
   const born = role === 'courter' ? Math.min(born0, year - COURT_MIN.partner) : role === 'spouse' && extra.born === undefined ? Math.min(born0, year - COURT_MIN.spouse) : born0;
@@ -450,6 +454,8 @@ function addMember(st, role, extra = {}) {
   if (mate) m.since = st.age;
   // คนจีบ (ใบ 172 ขั้น 2): เจอ → จีบ → แฟน เดินด้วยนัดล่วงหน้า (ปีที่ครบกำหนดสุ่มจาก seed+id ไม่ดึง kinRng) · extra.after = [น้อย, มาก] ปีถึงขั้นถัดไป
   if (role === 'courter') { m.stage = 'met'; courtDue(st, m, extra.after); }
+  // พ่อ/แม่แท้ของลูกติด = คู่ที่พาเข้าบ้าน (หย่ากันแล้วเด็กตามคู่คนนั้นไป)
+  if (role === 'stepchild') m.by = spouseOf(st)?.id ?? null;
   if (role === 'child') {
     m.order = st.kin.filter((x) => x.role === 'child').length + 1;
     // พ่อ/แม่อีกคน (ใบ 91 ข้อ 149 154 166): id ของคู่ปัจจุบันตอนลูกเกิด · null = ไม่มีคู่ (พ่อ/แม่เลี้ยงเดี่ยว) · ลูกจากเซฟเก่าไม่มีช่อง by = คิดย้อนจากปีเกิด (parentSpouseOf)
@@ -628,7 +634,7 @@ const livingChildren = (st) => (st.kin ? st.kin.filter((m) => m.role === 'child'
 // ทอยเฉพาะบทบาทที่มีคนให้เลือก ≥2 — ชีวิตที่ไม่มีครอบครัว/มีคนเดียวไม่ดึงเลข
 function pickFocus(st) {
   st.kinFocus = {};
-  for (const role of ['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd']) {
+  for (const role of ['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'stepchild']) {
     const live = livingOf(st, role);
     if (live.length) st.kinFocus[role] = (live.length > 1 ? live[st.kinRng.int(0, live.length - 1)] : live[0]).id;
   }
@@ -702,8 +708,10 @@ function applyFamily(st, c, care = 0) {
   for (const op of ops) {
     // คู่ใจทีละ 1 ตัว — เนื้อหากั้นด้วย when อยู่แล้ว ตรงนี้กันเผื่อหลุด (ไม่เพิ่มตัวที่สอง)
     if (op.add === 'pet' && livingOf(st, 'pet').length) continue;
-    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : {});
+    if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
+    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
+    if (op.adopt) adoptStepchild(st, focusOf(st, op.adopt));
     // คนจีบหลุด (โดนปฏิเสธ/เราปฏิเสธ): เฉพาะคนเป้าของการ์ด — สั่งซ้ำบนใบเดียวไม่ลามไปอีกคน
     if (op.drop) {
       const m = focusOf(st, op.drop);
@@ -738,6 +746,10 @@ function applyFamily(st, c, care = 0) {
         m.leftAge ??= st.age;
         m.divorcedAge = st.age;
         splitMarital(st, m);
+        for (const c of livingOf(st, 'stepchild').filter((x) => x.by === m.id)) {
+          c.left = true;
+          c.leftAge = st.age;
+        }
       }
       st.flags.divorced = true;
       st.flagAge.divorced ??= st.age;
@@ -811,6 +823,18 @@ function applyFamily(st, c, care = 0) {
   kinSyncFlags(st);
 }
 
+// ลูกติดกลายเป็นลูก: คนเดิม (id ชื่อ ความผูกพัน) เปลี่ยนบทเป็น child จึงนับมรดก/ทายาท · ธง has_kids ตามจาก kinSyncFlags
+function adoptStepchild(st, m) {
+  if (m?.role !== 'stepchild' || !m.alive || m.left) return;
+  const age = memberAge(st, m);
+  if (st.age - age < ADOPT_GAP) return;
+  m.order = st.kin.filter((x) => x.role === 'child').length + 1;
+  m.role = 'child';
+  m.adopted = true;
+  m.adoptAge = age;
+  st.kinFocus.child = m.id;
+}
+
 // ธงเดิมตามสมาชิกจริง: married = มีคู่ที่ยังอยู่ด้วยกัน · has_kids = มีลูกที่ยังอยู่ · raised_grandkids เป็นเรื่องที่เคยทำ ไม่ถอด
 function kinSyncFlags(st) {
   for (const [f, role] of [['married', 'spouse'], ['has_kids', 'child']]) {
@@ -847,7 +871,7 @@ function kinLost(st, m, age, year, out) {
   m.diedAge = age;
   m.alive = false;
   if (!KIN_HOUSEHOLD.includes(m.role) && m.role !== 'herd') return;
-  if (isDivorced(m) || isEx(m)) return;
+  if (isDivorced(m) || isEx(m) || (m.role === 'stepchild' && m.left)) return;
   if (m.role === 'pet') st.happiness = bondClamp(st.happiness - PET_GRIEF);
   const loss = { id: m.id, role: m.role, name: m.name, age, year, ...(m.kind && { kind: m.kind }), ...(m.cause && { cause: m.cause }), ...(m.since !== undefined && { since: m.since }) };
   st.kinLoss.push(loss);
@@ -907,7 +931,7 @@ function ageKin(st, year, saving = 0) {
 }
 
 // ข้อความการ์ดแจ้งการจากไป (แกนออกเองทุกครั้ง — เนื้อหาต่อยอดด้วย when.loss ได้)
-const LOSS_WHO = { partner: 'แฟน', spouse: 'คู่ชีวิต', child: 'ลูก', grandchild: 'หลาน' };
+const LOSS_WHO = { partner: 'แฟน', spouse: 'คู่ชีวิต', child: 'ลูก', grandchild: 'หลาน', stepchild: 'ลูกติด' };
 const lossParentWord = (l) => (l.sex === 'หญิง' ? 'แม่' : 'พ่อ');
 const PET_LOSS_TEXT = {
   old: (who, age) => `${who}หลับไปอย่างสงบตามวัย ด้วยวัย ${age} ปี`,
@@ -4307,6 +4331,19 @@ function topCats(t, defs) {
   return cats;
 }
 const treeCardMul = (h, defs, mul, cat) => (treeCtl.passive && h?.tree?.done && mul > 1 && topCats(h.tree, defs).has(cat) ? mul : 1);
+// ถ่วงการ์ดรายใบที่โหนดระบุไว้ใน meet (ใบ 336) — ไม่เขียนลง st.tree จึงไม่เข้าเซฟ
+// คีย์ = ชุด id ที่ปลด ไม่ใช่จำนวน: สลับโหนดโดยจำนวนเท่าเดิมต้องได้รายการการ์ดใหม่
+const meetCache = new WeakMap();
+function meetIds(t, defs) {
+  const done = Object.keys(t.done);
+  const key = done.join();
+  const hit = meetCache.get(t);
+  if (hit && hit.key === key && hit.defs === defs) return hit.ids;
+  const ids = new Set(done.flatMap((id) => defs[id]?.meet ?? []));
+  meetCache.set(t, { key, defs, ids });
+  return ids;
+}
+const treeMeetMul = (h, defs, mul, eventId) => (treeCtl.passive && h?.tree?.done && mul > 1 && meetIds(h.tree, defs).has(eventId) ? mul : 1);
 const treeTopCats = (h, defs) => (h?.tree?.done ? [...topCats(h.tree, defs)] : []);
 
 // ตายสงบย้อนความทรงจำ (B168): ตายตอนขึ้นปีด้วยวัยชราหรือโรคเรื้อรังที่หมอบอกไว้ อายุ 60 ขึ้นไป → การ์ดย้อนชีวิตใบเดียวก่อนคำสั่งเสีย
@@ -5223,6 +5260,7 @@ const FILL = {
   ชื่อคนจีบ: (st) => focusOf(st, 'courter')?.name ?? 'คนที่คุยอยู่',
   // จีบพร้อมกัน 2 คน: อีกคนที่ไม่ใช่คนเป้าของการ์ดใบนี้
   ชื่อคนจีบอีกคน: (st) => st.kin?.find((m) => m.role === 'courter' && m.alive && !m.left && m.id !== focusOf(st, 'courter')?.id)?.name ?? 'อีกคน',
+  ชื่อลูกติด: (st) => focusOf(st, 'stepchild')?.name ?? 'เด็กคนนั้น',
   ชื่อหลาน: (st) => focusOf(st, 'grandchild')?.name ?? 'หลาน',
   // ผีญาติ (ใบ 26): คนที่การ์ดผีญาติเลือกจากรายชื่อคนตายของตระกูล — ว่างเมื่อไม่มีรายชื่อ (การ์ดไม่ออกอยู่แล้วเพราะ when.kin_ghost)
   ผีญาติ: (st) => pickKinGhost(st)?.name ?? 'ญาติ',
@@ -6758,8 +6796,9 @@ const GATE_LOCK = 'ยังไม่เคยทุ่มเทกับทา�
 const sexShut = (st, c) => !!c.only_sex && !c.only_sex.includes(st.sex);
 const SEX_LOCK = 'ไม่ใช่ทางของคุณ';
 function lifeFocusMul(st, e) {
-  const t = st.tree && st.content.tree ? treeCardMul(st, st.content.tree.nodes, st.content.tree.card_mul, e.category) : 1;
-  return t;
+  const T = st.tree && st.content.tree;
+  if (!T) return 1;
+  return Math.max(treeCardMul(st, T.nodes, T.card_mul, e.category), treeMeetMul(st, T.nodes, T.meet_mul, e.id));
 }
 
 // ไล่ทั้งกองเหตุการณ์ทุกปีกินเวลา harness ราวหนึ่งในห้า — จัดกลุ่มครั้งเดียวต่อชุดเนื้อหา (ผูกกับตัวอาเรย์ แทนทั้งอาเรย์ = กลุ่มใหม่)
@@ -6863,6 +6902,7 @@ function whenOk(st, when) {
   if (when.class && !when.class.includes(classNow(st))) return false;
   if (when.region && !when.region.includes(st.region)) return false;
   if (when.province && !when.province.includes(st.province)) return false;
+  if (when.religion && !when.religion.includes(st.religion)) return false;
   if (when.sex && !when.sex.includes(st.sex)) return false;
   if (when.identity && !when.identity.includes(identityOf(st))) return false;
   if (when.overlap_stage && !inRange(overlapStageOf(st), when.overlap_stage)) return false;
@@ -15734,7 +15774,7 @@ function helpRow(h) {
 
 // แผงครอบครัว (B36c): คนรอบตัวตอนนี้ แยกจากผังตระกูลที่เล่ารุ่นก่อน · อ่านอย่างเดียว ไม่มี token ในเซฟ
 // ใช้เฉพาะช่องที่ไล่ชื่อไว้ข้างล่าง — แกนเติมช่องใหม่ในสมาชิกก็ไม่หลุดขึ้นจอ · bond บอกเป็นป้ายคำ ไม่ใช่ตัวเลข
-const FAMILY_ORDER = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer'];
+const FAMILY_ORDER = ['parent', 'partner', 'spouse', 'child', 'stepchild', 'grandchild', 'pet', 'herd', 'peer'];
 const ANIMAL_ROLES = ['pet', 'herd'];
 const kinWord = (m) => {
   const male = m.sex === 'ชาย';
@@ -15743,6 +15783,7 @@ const kinWord = (m) => {
   // แยกทาง (apart) ยังเป็นคู่ตามกฎหมาย — ป้ายสามี/ภรรยาเดิม ไม่ใช่อดีตคู่
   if (m.role === 'spouse') return m.left && m.status !== 'apart' ? 'อดีตคู่' : male ? 'สามี' : 'ภรรยา';
   if (m.role === 'child') return male ? 'ลูกชาย' : 'ลูกสาว';
+  if (m.role === 'stepchild') return 'ลูกติด';
   if (m.role === 'grandchild') return male ? 'หลานชาย' : 'หลานสาว';
   if (m.role === 'pet') return m.kind ?? 'สัตว์เลี้ยง';
   if (m.role === 'herd') return `ฝูง${m.kind ?? 'สัตว์'}`;
