@@ -159,7 +159,8 @@ export function setOffice(st, rank) {
   if (rank >= 0) st.officeTop = Math.max(st.officeTop ?? -1, rank);
 }
 
-// แพ้เลือกตั้งตอนมีตำแหน่ง (เจ้าของเคาะข้อ 2): อีก term ปีได้ใบลงขั้นเดิมแน่นอน ไม่ต้องรอชาวบ้านชวน · ลงครั้งแรกแพ้ไม่ได้คิวนี้
+// แพ้เลือกตั้งตอนมีตำแหน่ง (เจ้าของเคาะข้อ 2): อีก term ปีได้ใบลงสนามที่แพ้แน่นอน ไม่ต้องรอชาวบ้านชวน · ลงครั้งแรกแพ้ไม่ได้คิวนี้
+// rank -1 = ปิดสาย (ไม่ลงบนใบลงใหม่ · นายกฯ ครบเพดาน) — officeDue ไม่ออกอีกทั้งชีวิต
 export function officeLost(st, rank) {
   st.officeBack = { rank, at: st.age + OFFICE.term };
 }
@@ -264,11 +265,11 @@ export function officeCard(st) {
   const localName = stay && (st.office.sub ?? curName);
   const odds = (r) => OFFICE.odds[r] ?? OFFICE.odds.at(-1);
   const lift = { stats: { network: 1.6, relations: 1.4 } };
-  // แพ้ตอนมีตำแหน่ง/ตอนลงใหม่รอบหน้า = ได้คิวลงขั้นที่หลุดมาอีกรอบ (rerun) — แพ้ตอนชิงขั้นบนก็กลับมาลงขั้นเดิม · ผู้นำท้องถิ่นลาออกมาลงจึงพ้นตำแหน่งเหมือนกัน
+  // แพ้ตอนมีตำแหน่ง/ตอนลงใหม่รอบหน้า = ได้คิวลงสนามที่แพ้อีกรอบ (rerun) — แพ้ตอนลาออกชิงขั้นบนก็กลับมาชิงขั้นบนนั้น · แพ้ตอนรักษาตำแหน่ง = ลงขั้นเดิม
   const lose = cur < 0 && back < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : cur < 0 ? 'แพ้อีกรอบ คะแนนตามหลังไม่มาก' : stay ? `แพ้ ต้องพ้นจากตำแหน่ง${localName}ที่ลาออกมาลงสมัคร` : `แพ้ หลุดจากตำแหน่ง${curName}`;
   const run = (r, w, multipliers = lift, text = `ชนะ ได้เป็น${won(r)}`) => [
     { weight: w, ok: true, multipliers, text, effects: { office: r, network: 1 } },
-    { weight: 1, text: lose, effects: { office: -1, happiness: -1, ...((cur >= 0 || back >= 0) && { rerun: cur >= 0 ? cur : back }) } },
+    { weight: 1, text: lose, effects: { office: -1, happiness: -1, ...((cur >= 0 || back >= 0) && { rerun: r }) } },
   ];
   const choices = [];
   if (canUp) {
@@ -289,7 +290,8 @@ export function officeCard(st) {
   // ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ: ไม่ลงชิงขั้นถัดไป = อยู่ต่ออีกรอบ (ตั้งตำแหน่งเดิมใหม่ ชื่อย่อยเดิม การ์ดงบกลางรอบยังออก)
   if (stay) choices.push({ text: `อยู่เป็น${localName}ต่อ ไม่ลงสมัคร`, effects: { office: cur } });
   else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
-  choices.push(cur < 0 ? { text: back >= 0 ? 'ไม่ลงแล้ว พอแค่นี้' : 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } } : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
+  // ไม่ลงบนใบลงใหม่ = ปิดสายการเมืองทั้งชีวิต (rerun -1) ไม่กลับเข้ากองชวนสุ่ม
+  choices.push(cur < 0 ? (back >= 0 ? { text: 'ไม่ลงแล้ว พอแค่นี้', effects: { office: -1, rerun: -1 } } : { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } }) : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
   // ตำแหน่งบนสุดไม่มีขั้นให้ลงต่อ เหลือแค่ลงรักษากับวางมือ ทางที่เติมจึงแยกเป็นเส้นขอพรกับส่งไม้ต่อ
   if (!canUp && cur >= 0) {
     choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });

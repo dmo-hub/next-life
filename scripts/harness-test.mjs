@@ -2390,8 +2390,37 @@ const f2 = (v) => v.toFixed(2);
     if (pmAges.size) { pmLives++; maxPm = Math.max(maxPm, pmAges.size); }
   }
   check('ใบ 29 ผู้นำท้องถิ่น: ครบรอบมีแค่ใบชิงนายก อบต. ไม่มีปุ่มลงรักษาตำแหน่ง (60 ชีวิตบอทนักการเมือง)', localCards > 0 && localKeep === 0, `ใบของผู้นำท้องถิ่น ${localCards} · มีปุ่มรักษา ${localKeep}`);
-  check('ใบ 29 แพ้ตอนมีตำแหน่ง → พ้น → รอบหน้าได้ใบลงขั้นเดิมที่กดลงสมัครได้', lost > 0 && rerunRun > 0, `ชีวิตที่แพ้ ${lost} · ใบลงใหม่ ${rerunRun}`);
+  check('ใบ 29 แพ้ตอนมีตำแหน่ง → พ้น → รอบหน้าได้ใบลงสนามที่แพ้ที่กดลงสมัครได้', lost > 0 && rerunRun > 0, `ชีวิตที่แพ้ ${lost} · ใบลงใหม่ ${rerunRun}`);
   check('ใบ 29 นายกฯ ไม่เกิน 8 ปีในชีวิตไหน', maxPm <= E.OFFICE.cap, `ชีวิตที่เป็นนายกฯ ${pmLives} · นานสุด ${maxPm} ปี`);
+
+  // สนามลงใหม่ = สนามที่แพ้: ลาออกชิงขั้นบนแล้วแพ้ = คิวขั้นบน · ตัวควบคุม: แพ้ตอนรักษาตำแหน่ง = คิวขั้นเดิม
+  const steps = content.era.careers.office.steps;
+  const mp = steps.findIndex((s) => s.full && !s.vacant);
+  const loseOf = (card, re) => card.choices.find((c) => re.test(txt(c)))?.outcomes?.find((o) => !o.ok)?.effects;
+  const u = newLife(mixSeed(431, 1), content);
+  u.ses = 'rural';
+  u.age = 40;
+  E.setOffice(u, 0);
+  const localUp = loseOf(E.officeCard(u), /^ลงสมัคร.*ผลงาน/)?.rerun;
+  E.setOffice(u, mp);
+  const mpCard = E.officeCard(u);
+  const mpUp = loseOf(mpCard, /^ลงสมัคร.*ผลงาน/)?.rerun;
+  const mpKeep = loseOf(mpCard, /^ลงรักษา/)?.rerun;
+  check('ใบ 29 แพ้ตอนลาออกชิงขั้นบน = รอบหน้าลงขั้นบนนั้น (ผู้นำท้องถิ่น→นายก อบต. · ส.ส.→นายกฯ) · ตัวควบคุม: แพ้รักษา ส.ส. = ลง ส.ส.', localUp === 1 && mpUp === top && mpKeep === mp, `ท้องถิ่น ${localUp} · ส.ส. ชิงขึ้น ${mpUp} · ส.ส. รักษา ${mpKeep}`);
+
+  // ไม่ลงบนใบลงใหม่ = ปิดสายทั้งชีวิต: ไม่มีใบการเมืองอีกแม้คอนเน็คชั่นสูงทุกปีจนพ้นวัยลงสมัคร
+  E.setOffice(u, -1);
+  E.officeLost(u, 1);
+  u.workFrom = 20;
+  u.network = 90;
+  u.age = u.officeBack.at;
+  const backCard = E.officeCard(u);
+  const decline = backCard.choices.find((c) => txt(c).startsWith('ไม่ลงแล้ว'));
+  E.setOffice(u, decline.effects.office);
+  if (decline.effects.rerun !== undefined) E.officeLost(u, decline.effects.rerun);
+  let reopened = 0;
+  for (; u.age <= E.OFFICE.ageTo; u.age++) if (E.officeDue(u)) reopened++;
+  check('ใบ 29 ใบลงใหม่ตรงสนาม + กด "ไม่ลงแล้ว" ปิดสาย: ไม่มีใบการเมืองอีกทั้งชีวิต', backCard.text.includes(steps[1].name) && decline.effects.rerun === -1 && reopened === 0, `${backCard.text} · ใบที่ออกอีก ${reopened}`);
 
   // บังคับเส้นนายกฯ: ชนะวาระแรกแล้วลงรักษาทุกครั้ง — ครบ 8 ปีต้องพ้นด้วยการ์ดผล ไม่ใช่ใบเลือกตั้งใบที่ 3 · ชวนลงอีกไม่ได้
   let pm = null, endCard = null, pmYears = 0;
