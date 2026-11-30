@@ -1,0 +1,173 @@
+// ภาพการ์ดหมวด samlor_* (สามล้อถีบ: เบาะหวาย · ประทุนผ้าใบ · คิวหน้าตลาด) — ใบ 210 ขั้น ② · ผืน 200×125 พื้น y=108 · บทบาทชิ้นดู parts.mjs
+// จุดเด่นแดงหนึ่งจุดต่อภาพ = สิ่งที่การ์ดถามผู้เล่น · การ์ด after_ สามวัย = คนถีบคันเดิมชะลอทัก ฉากถนนต่างกันตามวัย
+import { gl, s, a, al, k, l, f, n, circ, rect, GROUND } from './parts.mjs';
+
+const torso = (x, top, foot, w) => `M${x - w} ${foot}V${top + w}q0-${w} ${w}-${w}t${w} ${w}V${foot}z`;
+const body = (x, top, foot, w) => circ(x, top - 9, 8) + torso(x, top, foot, w);
+const kidBody = (x, top, foot = 108) => circ(x, top - 6, 6) + torso(x, top, foot, 7);
+// สามล้อมองข้าง คนถีบอยู่หน้า (ซ้าย) เบาะผู้โดยสารอยู่หลัง (ขวา) · x = ล้อหน้า
+const samlor = (x) => [
+  n(circ(x, 100, 8) + circ(x + 62, 100, 8)),
+  f(`M${x} 100l14-26h10M${x + 14} 74l-6-12h-6M${x + 24} 74l8 18h30M${x + 32} 92l10-12`, 2),
+  s(rect(x + 40, 72, 34, 12)),
+  s(`M${x + 38} 72V50q18-10 38 0V72h-4V54q-15-6-30 0V72z`),
+];
+const rider = (x, top = 54) => circ(x + 16, top - 9, 7) + torso(x + 16, top, 74, 8);
+const shelter = (x, w) => [s(`M${x} 40h${w}l-8-10H${x + 8}z`), f(`M${x + 6} 40V108M${x + w - 6} 40V108`, 3)];
+
+export default {
+  samlor_backseat_kid_01: [
+    GROUND,
+    ...samlor(30),
+    n(rider(30)),
+    s(circ(84, 64, 6) + torso(84, 70, 72, 6)),
+    n(circ(98, 66, 5)),
+    a(circ(26, 60, 4)),
+    f('M26 64v-6', 1),
+  ],
+  samlor_wipe_seat_01: [
+    GROUND,
+    gl('M178 26a10 10 0 1 1-8-14a8 8 0 0 0 8 14z', 1),
+    ...samlor(20),
+    a(rect(60, 72, 34, 12)),
+    k('M64 75h26M64 79h26'),
+    n(kidBody(130, 70)),
+    f('M122 78l-24-2', 1.6),
+  ],
+  samlor_rain_queue_01: [
+    GROUND,
+    gl('M12 14l-4 10M180 12l-4 10M160 16l-4 10', 1),
+    ...shelter(14, 120),
+    n(body(34, 66, 108, 8) + body(58, 66, 108, 8) + kidBody(80, 76) + body(120, 66, 108, 8)),
+    a('M90 108q-2-16 8-16h8q10 0 8 16z'),
+    s(kidBody(160, 70)),
+  ],
+  samlor_try_pedal_01: [
+    GROUND,
+    gl('M140 40l20-14l20 14M146 40v20M174 40v20', 1),
+    ...samlor(30),
+    n(circ(46, 50, 6) + torso(46, 56, 74, 7)),
+    s(circ(88, 60, 7) + torso(88, 66, 72, 8)),
+    al('M24 56q-12 6-10 20l4-4M14 76l-4-4', 1.8),
+  ],
+  samlor_two_bags_01: [
+    GROUND,
+    ...samlor(20),
+    n(rider(20)),
+    s(circ(70, 52, 8) + torso(70, 60, 72, 10) + circ(88, 54, 7) + torso(88, 62, 72, 8)),
+    al('M60 84q17 8 34 0', 2.4),
+    s('M104 108v-16h10v16zM118 108v-12h8v12z'),
+  ],
+  samlor_haggle_01: [
+    GROUND,
+    ...samlor(10),
+    n(rider(10)),
+    n(body(110, 62, 108, 9) + body(170, 62, 108, 9)),
+    s(body(140, 60, 108, 10)),
+    a(rect(118, 22, 44, 22)),
+    k('M122 28h36M122 34h28M122 40h32'),
+  ],
+  samlor_full_load_01: [
+    GROUND,
+    ...samlor(20),
+    n(rider(20)),
+    a('M56 72V46h44v26zM62 46v-8h30v8'),
+    k('M60 52h36M60 60h36'),
+    s(body(160, 62, 108, 10)),
+  ],
+  samlor_wait_market_01: [
+    GROUND,
+    a(circ(36, 26, 12)),
+    gl('M36 6v4M16 26h4M52 26h4M22 12l3 3M50 12l-3 3', 1),
+    ...samlor(30),
+    n(rider(30)),
+    s('M124 108V44h66V108z'),
+    k(rect(134, 60, 46, 48)),
+    s(body(156, 74, 108, 9)),
+  ],
+  samlor_chess_queue_01: [
+    GROUND,
+    ...samlor(110),
+    s(rect(30, 84, 70, 6)),
+    f('M36 90V108M94 90V108', 2),
+    a(rect(50, 76, 30, 8)),
+    k('M54 76h4v4h-4zM62 76h4v4h-4zM70 76h4v4h-4zM58 80h4v4h-4zM66 80h4v4h-4zM74 80h4v4h-4z'),
+    n(body(30, 60, 84, 9)),
+    s(body(96, 56, 84, 9)),
+  ],
+  samlor_wrong_regular_01: [
+    GROUND,
+    gl('M150 108V40M190 108V40', 1),
+    ...samlor(30),
+    n(rider(30)),
+    s(circ(88, 60, 7) + torso(88, 66, 72, 8)),
+    s('M110 18h50q6 0 6 6v14q0 6-6 6h-36l-8 6v-6h-6q-6 0-6-6V24q0-6 6-6z'),
+    a('M120 31q10-8 24 0q-14 8-24 0zM144 31l8-5v10z'),
+  ],
+  samlor_school_run_01: [
+    GROUND,
+    ...samlor(30),
+    n(rider(30)),
+    s(kidBody(88, 66, 72)),
+    al('M104 50v-12l8-2v12M104 50a3 3 0 1 1-1-2M112 48a3 3 0 1 1-1-2M124 40v-10l6-2v10', 1.6),
+  ],
+  samlor_spare_part_01: [
+    GROUND,
+    ...samlor(20),
+    al('M70 92l6-4l-4-4l6-4', 2.4),
+    n(body(140, 62, 108, 10)),
+    s(body(178, 64, 108, 8)),
+  ],
+  samlor_no_hurry_01: [
+    GROUND,
+    s('M120 108V30h70V108zM145 22h20v8h-20z'),
+    k('M150 40h10v4h-10zM153 37h4v10h-4z' + rect(130, 60, 50, 48)),
+    ...samlor(20),
+    n(rider(20)),
+    s(circ(76, 60, 7) + torso(76, 66, 72, 8)),
+    a(circ(156, 76, 8)),
+    k(circ(156, 76, 5)),
+  ],
+  samlor_knee_slope_01: [
+    gl('M12 108H40L130 60H188', 1.2),
+    n(circ(84, 88, 7) + circ(136, 62, 7)),
+    f('M84 88l12-20h8M104 68l26-14', 2),
+    s('M118 54l24-12l6 10l-24 12z'),
+    n(circ(98, 46, 6) + 'M92 56l8-4l4 10l-8 4z'),
+    al('M98 68q6 2 6 8', 2.4),
+  ],
+  samlor_regular_missing_01: [
+    GROUND,
+    gl('M12 92H188', 1),
+    s(body(30, 62, 108, 10)),
+    s('M44 82h14l-2 10H46z'),
+    al('M90 100a6 6 0 1 0 0.1 0M150 100a6 6 0 1 0 0.1 0M90 100l14-22h40v22M126 78V58q14-8 28 0v20', 1.4),
+    gl('M178 20a8 8 0 1 1 0.1 0', 1),
+  ],
+  samlor_after_ya_01: [
+    GROUND,
+    gl('M160 108V30M152 30h16v20h-16z', 1),
+    ...samlor(30),
+    a(rider(30)),
+    f('M54 48l6-10', 1.8),
+    n(body(130, 62, 108, 10)),
+  ],
+  samlor_after_work_01: [
+    GROUND,
+    s('M130 108V40h60V108z'),
+    f('M124 40h72', 3),
+    k(rect(140, 54, 40, 54)),
+    ...samlor(20),
+    a(rider(20)),
+    f('M44 48l6-10', 1.8),
+    n(body(110, 62, 108, 10)),
+  ],
+  samlor_after_mid_01: [
+    GROUND,
+    gl('M120 50l35-24l35 24M128 50V108M182 50V108', 1),
+    ...samlor(20),
+    a(rider(20)),
+    f('M44 48l6-10', 1.8),
+    n(body(110, 62, 108, 10)),
+  ],
+};
