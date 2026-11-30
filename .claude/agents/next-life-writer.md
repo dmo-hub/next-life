@@ -112,6 +112,7 @@ npm run lint:test
 node build.mjs
 ```
 - Fix every lint error. The error format is `<file> · <id>[path] · <rule>: <msg>`.
+- Then review the text of every new card with the `storyteller` skill (`.claude/skills/storyteller/SKILL.md`, mode ตรวจ): run its `scripts/scan.mjs` on the repo and read the new cards with placeholders filled. Fix what it flags in your own cards; list anything it flags in old cards for the owner.
 - Then run the harness gates the change touches:
   - `npm run density`: density per stage
   - `npm run continuity`

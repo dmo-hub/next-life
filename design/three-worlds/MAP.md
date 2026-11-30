@@ -20,10 +20,10 @@ repos: next-life · ตั้งเมื่อ 2026-10-28 · รวม isekai/M
 
 ### Notes ต่างโลก (เดิม isekai/MAP.md)
 
-- ทำงานในเลน D (`<local>` · branch `lane-d` · session `next-life-lane-d`) · ส่งตรวจผ่านผู้รวมงานตามกติกา `../build/LANES.md` (humanizer ข้อความผู้เล่นเห็น · ไม่รัน full เอง · cherry-pick + bump ถัดจาก main)
+- ทำงานในเลน D (`<local>` · branch `lane-d` · session `next-life-lane-d`) · ส่งตรวจผ่านผู้รวมงานตามกติกา `../build/LANES.md` (storyteller ข้อความผู้เล่นเห็น · ไม่รัน full เอง · cherry-pick + bump ถัดจาก main)
 - **แผนที่นี้รวมงานลงมือ** (override "plan, don't do") — ใบแบบ task ลงโค้ดได้ แต่ทุกใบที่แตะ `afterlife.mjs` · `app.mjs` · `life.mjs` ต้องเช็กใบเลนอื่นที่ชนก่อน (B66 · B54 · B55 · B67a · B38a · B67c · B26 · B37a/B58)
 - ศัพท์ (ใช้ตามนี้): **ต่างโลก** = โลกแฟนตาซีโลกที่สองของเกม · **ชาติต่างโลก** = ชีวิตหนึ่งชีวิตในต่างโลก นับเป็น 1 รุ่นในผังตระกูล · **เทพธิดาต่างโลก** = ผู้พาวิญญาณไปต่างโลก · **ทางเกิดที่ 3** = ตัวเลือกบนการ์ดทางเกิด · **ปรโลก** = ฉากตัดสินหลังตาย (B66 เปลี่ยนจาก "ศาลพญายม" — คอมเมนต์ `isekai.mjs` ยังใช้ "ศาล" ต้องตามแก้)
-- skill ที่ใช้: `grilling` + `domain-modeling` (ใบ grilling) · `humanizer` (ข้อความผู้เล่นเห็น) · `playwright-mcp`/smoke script (เบราว์เซอร์)
+- skill ที่ใช้: `grilling` + `domain-modeling` (ใบ grilling) · `storyteller` (ข้อความผู้เล่นเห็น) · `humanizer` (เอกสาร/ข้อความหาคน) · `playwright-mcp`/smoke script (เบราว์เซอร์)
 - ของที่มีแล้ว (ต้นแบบ ไม่ใช่คำตัดสิน · sha หลัง rebase ขึ้น main f9eb0e0 2026-10-26 · ก่อน rebase สำรองที่ branch `lane-d-pre-rebase-b68`): `docs/isekai.html` (fbd6514 + 7708dbb รอคิวขึ้นเว็บ) · `src/engine/isekai.mjs` (c615023 + 6b6cbcb: เล่นแบบ 4 บท ไม่ใช่ชีวิตเต็ม) · **โค้ดต่อเข้าเกม commit แล้วเป็น wip d869335 (ยังไม่ส่งตรวจ)**: `afterlife.mjs` (PATHS ทางที่ 3 · hook nextAfterCard/chooseAfter · makeHeir ต่อแถว lineage + gen) · `titles.mjs` (กรองแถวต่างโลก) · `intro.mjs` (inheritText) · `build.mjs`/`index.mjs` (ลงทะเบียนโมดูล) · `harness/lineage.mjs` (gen ข้ามรุ่น + ด่านต่างโลก) · `app.mjs` (renderIsekai) · `template.html` (CSS การ์ด `.i` — Edit ที่เจ้าของหยุดไว้ลงดิสก์ไปแล้ว รวมใน d869335) · lineage n=300 ผ่านทุกด่านใหม่ (ข้อมรดกตกเท่ากับตัวควบคุม c666e20 = ตัวอย่างน้อย)
 - ใบลงมือ: `../build/B68a…B68j-*.md` (เจ้าของเคาะ 2026-10-26) · ใบงานเดิม: `../build/B68-isekai.md` (ชิ้น 1 หน้าเดี่ยว · สถานะคิวเลขกับผู้รวมงาน)
 
