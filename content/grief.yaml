@@ -89,10 +89,10 @@ events:
     years: [2500, 2650]
     when: {loss: {roles: [child], within: 1}}
     title: "ไว้อาลัย"
-    text: "{แจ้งการจากไป} ไม่มีใครเตรียมใจกับงานแบบนี้ได้ ข้าวของของลูกยังอยู่ในห้องเดิม"
+    text: "{แจ้งการจากไป} พวงหรีดถูกขนออกไปหมด เหลือแต่รูปลูกที่ตั้งหน้าโลง ยังพิงผนังอยู่ที่เดิม"
     choices:
       - id: ordain
-        text: "{บวชหน้าไฟ}อุทิศให้ลูก"
+        text: "บวชอุทิศให้ลูก"
         hide_if: {religion: [อิสลาม, คริสต์]}
         only_sex: [ชาย]
         requires: {age: {min: 7}}
@@ -104,7 +104,7 @@ events:
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: keep
-        text: "เก็บของชิ้นโปรดของลูกไว้"
+        text: "ตั้งรูปลูกไว้ที่หิ้งพระ"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - id: back
