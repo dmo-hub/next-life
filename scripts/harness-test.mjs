@@ -1967,6 +1967,7 @@ const f2 = (v) => v.toFixed(2);
   const MOM = ['remarry_love_work_01', 'remarry_love_mid_01', 'remarry_love_old_01'];
   check('ใบ 174 หม้ายมีแฟนแล้ว: การ์ดแม่สายหม้ายไม่ขึ้น (แฟนไม่ซ้อน)', MOM.every((id, i) => !E.whenOk(widow(true, [40, 50, 65][i]), mom(id))));
   check('ใบ 174 ตัวควบคุม: หม้ายไม่มีแฟน การ์ดแม่ทั้ง 3 ใบขึ้นตามเดิม', MOM.every((id, i) => E.whenOk(widow(false, [40, 50, 65][i]), mom(id))));
+  check('ใบ 174 หม้ายที่แฟนตายไปแล้ว: การ์ดแม่ทั้ง 3 ใบยังขึ้น (กั้นเฉพาะแฟนที่ยังอยู่)', MOM.every((id, i) => { const st = widow(true, [40, 50, 65][i]); st.kin.find((m) => m.role === 'partner').alive = false; return E.whenOk(st, mom(id)); }));
 }
 
 // ใบ 369: การ์ดที่กรองอายุ/เพศลูกแล้วเรียกชื่อ ต้องได้ชื่อลูกคนที่ตรง ไม่ใช่คนที่สุ่มได้
