@@ -99,6 +99,7 @@ events:
         merit: [{cat: neutral}]
       - id: borrow_dowry
         text: "ตกลง แล้วกู้มาจ่ายสินสอด"
+        hide_if: {speech: [หญิง]}
         sets_flags: [married]
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ช่วยกันผ่อนจนปิดหนี้ได้ งานใหญ่สมหน้าทั้งสองบ้าน", effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
@@ -119,6 +120,12 @@ events:
         text: "ดูฤกษ์แต่งก่อน แล้วจัดใหญ่"
         requires: {money: {unit: income_x, amount: 2}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
         effects: {relations: 3, happiness: 3, money: {unit: income_x, amount: -2.1}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: receive_dowry
+        text: "ตกลง ให้ทางบ้านรับสินสอด"
+        show_if: {speech: [หญิง]}
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: 0.5}}
         sets_flags: [married]
         merit: [{cat: neutral}]
 
