@@ -2154,8 +2154,10 @@ function cardPic(id) {
 // ข้อ 429: ปุ่มล่างสุดต้องอยู่ในจอแรกก่อนภาพ (แนว B131) — ภาพดันปุ่มพ้นจอ = หดภาพพอให้ปุ่มขึ้น · หดถึงขั้นต่ำแล้วยังพ้น = ถอดภาพ
 // เฉพาะเมื่อภาพเป็นต้นเหตุ (ข้อ 493):ถอดภาพแล้วปุ่มก็ยังพ้นจอ (หัวเว็บ + แถบสถานะ + เรื่องยาวกินจอเอง) = คงภาพเต็มขนาด
 // ขอบล่างของจอแรก = ขอบบนเมนูล่าง (ลอยทับเนื้อการ์ด) · วัดเป็นพิกัดหน้า ไม่ขึ้นกับระยะเลื่อนตอนวาด
-// data-fit บอกผลให้ตัววัดนับได้: full · long (ปุ่มพ้นจอเพราะเรื่องยาว คงภาพ) · shrunk · hid
+// ภาพหมวดการ์ดผลไม่ถูกถอด: หดได้ถึงความสูงขั้นต่ำของมันแล้วคงไว้ แม้ปุ่มยังพ้นจอ (ใบ 350)
+// data-fit บอกผลให้ตัววัดนับได้: full · long (ปุ่มพ้นจอเพราะเรื่องยาว คงภาพ) · shrunk · floor (ภาพหมวดถึงขั้นต่ำ ปุ่มยังพ้น) · hid
 const PIC_MIN_H = 48;
+const CAT_MIN_H = 60;
 function fitPic(box) {
   const pic = box.querySelector('.cpic');
   if (!pic) return;
@@ -2179,10 +2181,17 @@ function fitPic(box) {
   }
   const { width, height } = pic.getBoundingClientRect();
   const keep = height - cut - 1;
-  if (keep >= PIC_MIN_H) {
+  const cat = pic.classList.contains('cat');
+  const min = cat ? CAT_MIN_H : PIC_MIN_H;
+  if (keep >= min) {
     pic.style.width = `${Math.floor((width * keep) / height)}px`;
     box.dataset.fit = 'shrunk';
     if (over() <= 0) return;
+  }
+  if (cat) {
+    pic.style.width = `${Math.ceil((width * CAT_MIN_H) / height)}px`;
+    box.dataset.fit = over() > 0 ? 'floor' : 'shrunk';
+    return;
   }
   pic.remove();
   box.dataset.fit = 'hid';
