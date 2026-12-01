@@ -1,4 +1,4 @@
-import { newLife, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, nextCard, causeWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach } from '../engine/index.mjs';
+import { newLife, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, nextCard, causeWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -2503,11 +2503,105 @@ const fxGate = (e) => {
 window.addEventListener('click', fxGate, true);
 window.addEventListener('keydown', (e) => [' ', 'Enter', 'ArrowRight', 'ArrowLeft'].includes(e.key) && fxGate(e), true);
 
+// ลองจุดเปลี่ยนอีกทางหลังตาย: ชาติละ 1 จุด · ลองแล้วเปิดดูผลเดิมได้ · ไม่แตะ st และเซฟชีวิต ไม่ตัดสินว่าทางไหนดีกว่า
+const TURN_LABEL = 'ถ้าตอนนั้นเลือกอีกทาง';
+const TURN_AGAIN = 'ดูอีกทางที่ลองไว้';
+function turnPoints(d) {
+  return d.list.filter((p) => {
+    try {
+      return turningOk(p, CONTENT);
+    } catch {
+      return false;
+    }
+  });
+}
+function turnEntry() {
+  const d = turnRead();
+  const points = turnPoints(d);
+  if (!points.length) return [];
+  const link = el('button', 'turn-link', points.some((p) => p.id === d.used?.id) ? TURN_AGAIN : TURN_LABEL);
+  link.type = 'button';
+  link.onclick = () => turnOpen(d, points, link);
+  return [link];
+}
+function turnOpen(d, points, link) {
+  const dlg = el('dialog', 'turn-dlg');
+  dlg.setAttribute('aria-label', TURN_LABEL);
+  dlg.tabIndex = -1;
+  dlg.onclose = () => {
+    dlg.remove();
+    link.focus();
+  };
+  const frame = (kicker, draw) => {
+    const box = el('article', 'card a yc');
+    const body = el('div', 'body');
+    const choices = el('div', 'choices');
+    body.append(el('span', 'kicker', kicker));
+    draw(body, choices);
+    choices.append(button('กลับไปหน้าอาลัย', null, () => dlg.close()));
+    box.append(body, choices);
+    dlg.replaceChildren(box);
+    // โฟกัสที่กล่อง ไม่ใช่ข้อแรก — ข้อที่ถูกเน้นจะดูเหมือนเกมแนะนำ
+    dlg.focus();
+  };
+  const list = () => frame(TURN_LABEL, (body, choices) => {
+    body.append(el('h3', null, 'เลือกได้จุดเดียวในชาตินี้'));
+    points.forEach((p, n) => {
+      const name = p.title ? `อายุ ${p.age} · ${p.title}` : p.text.startsWith('อายุ') ? p.text : `อายุ ${p.age} · ${p.text}`;
+      choices.append(numbered(button(name, null, () => ask(p)), n + 1));
+    });
+  });
+  const ask = (p) => frame(`อายุ ${p.age} · ช่วง${p.stage}`, (body, choices) => {
+    if (p.title) body.append(el('h3', null, p.title));
+    body.append(el(p.title ? 'p' : 'h3', p.title ? null : 'lead', p.text));
+    let n = 0;
+    p.choices.forEach((c, i) => {
+      if (c.hidden) return;
+      const was = i === p.picked;
+      const b = numbered(button(c.label, c.fx, () => {
+        d.used = { id: p.id, i };
+        turnWrite(d);
+        link.textContent = TURN_AGAIN;
+        result(p, i);
+      }, was ? 'ทางที่เลือกในชาตินั้น' : c.hint), ++n);
+      b.disabled = was || c.locked;
+      choices.append(b);
+    });
+    choices.append(button('กลับ', null, list));
+  });
+  const result = (p, i) => frame(`อีกทางหนึ่ง · อายุ ${p.age}`, (body) => {
+    const c = p.choices[i];
+    body.append(el('p', 'sub', `ครั้งนี้เลือก: ${c.label}`), el('p', 'sub', `ในชาตินั้นเลือก: ${p.choices[p.picked].label}`));
+    const r = turningTry(p, i, CONTENT);
+    if (r) {
+      body.append(el('h3', null, r.text));
+      if (r.story) body.append(el('p', null, r.story));
+    } else {
+      // ข้อที่เกมไม่มีการ์ดผล: บอกได้แค่ชื่อข้อกับป้ายผลที่การ์ดแสดงอยู่แล้ว
+      body.append(el('h3', null, c.label));
+      if (c.fx) {
+        const tag = button('ผลของทางนี้', c.fx, null);
+        tag.disabled = true;
+        body.append(tag);
+      } else body.append(el('p', 'sub', 'ข้อนี้ไม่มีการ์ดผลและไม่มีป้ายผล'));
+    }
+    body.append(el('p', 'note', 'ชีวิตจริงไม่เปลี่ยน'));
+  });
+  root.append(dlg);
+  dlg.showModal();
+  const done = points.find((p) => p.id === d.used?.id);
+  if (done) result(done, d.used.i);
+  else list();
+}
+
 function render(card) {
   // ไปกลับกลางชีวิต (B68m): ทริปยังเป็นชีวิตนี้ ปุ่มจึงเดินผ่านปุ่มชีวิต — จอเต็มของทริปเป็นงานเลน C
   if (card.kind === 'isekai') return renderIsekai(card);
   const prevBase = lastBase;
   if (card.kind !== 'result') lastBase = card;
+  // การ์ดเกิด = ชาติใหม่ (ตระกูลใหม่ที่ใช้เลขเกิดเดิมก็ต้องไม่เห็นของชาติก่อน)
+  if (card.kind === 'intro') turnClear();
+  turnSeen = card.kind === 'event' && !card.entry ? turningPoint(st, card, CONTENT) : null;
   root.replaceChildren();
   const s = statsOf(st);
   const box = el('article', `card ${styleOf(card)}`);
@@ -2591,7 +2685,7 @@ function render(card) {
     if (card.memo !== 'full') memo.push(shelfButton('เปิดสมุดอนุสรณ์', 'm'));
     rest.append(deathTabs(card, [sum, [chart, eraBox()].filter(Boolean), [fam], [clan], [titlesBox(card)], memo]));
     // ปุ่มหลักมีปุ่มเดียว · บันทึกภาพ/แชร์/คัดลอก/ชวนเพื่อนพับรวมในเมนูแชร์ท้ายการ์ด ไม่แย่งที่ปุ่มไปต่อ
-    choices.append(enter(button(BTN.toAfter, null, () => openBook(card))));
+    choices.append(enter(button(BTN.toAfter, null, () => openBook(card))), ...turnEntry());
     const share = el('details', 'd-share');
     const menu = el('div', 'd-share-in');
     menu.append(...shareButtons(card), copyButton(() => summaryText(card.age)));
@@ -3627,6 +3721,43 @@ const snapXor = (t) => {
 };
 const snapHide = snapXor;
 const snapShow = snapXor;
+// จุดเปลี่ยนของชาตินี้ เก็บคนละคีย์กับเซฟชีวิต — เขียนไม่ได้หรืออ่านไม่ออกก็แค่ไม่มีให้ลองอีกทาง
+const TURN_KEY = 'next-life-turning-v1';
+const TURN_MAX = 12;
+// การ์ดจุดเปลี่ยนที่ค้างบนจอ — ลงที่เก็บเมื่อเลือกจริง
+let turnSeen = null;
+const turnLife = () => `${st.seed}:${st.gen}`;
+function turnRead() {
+  try {
+    const d = JSON.parse(snapShow(localStorage.getItem(TURN_KEY)));
+    if (d?.life === turnLife() && Array.isArray(d.list)) return d;
+  } catch {
+    // ไม่มีหรืออ่านไม่ออก = เริ่มใหม่
+  }
+  return { life: turnLife(), list: [], used: null };
+}
+function turnClear() {
+  try {
+    localStorage.removeItem(TURN_KEY);
+  } catch {
+    // ไม่มีที่เก็บ ก็ไม่มีอะไรให้ลบ
+  }
+}
+function turnWrite(d) {
+  try {
+    localStorage.setItem(TURN_KEY, snapHide(JSON.stringify(d)));
+  } catch {
+    // ที่เก็บเต็ม: เซฟชีวิตสำคัญกว่า ทิ้งของเสริมนี้
+    turnClear();
+  }
+}
+function turnNote(picked) {
+  if (!turnSeen || st.pending?.id !== turnSeen.id) return;
+  const d = turnRead();
+  d.list = [...d.list.filter((p) => p.id !== turnSeen.id), { ...turnSeen, picked }].slice(-TURN_MAX);
+  turnWrite(d);
+  turnSeen = null;
+}
 // ปุ่มละตัวอักษร: เลือกในชีวิต = 0-9a-z · เลือกระหว่างชาติ = A-Z · ที่เหลือเป็นเครื่องหมาย
 const T = { next: '.', afterlife: '>', afterNext: ',', rebirth: '+' };
 const lifePick = (i) => i.toString(36);
@@ -3761,6 +3892,7 @@ function step(tok) {
   if (loan) {
     const kind = LOAN_KINDS[+loan[1]];
     if (!kind) throw new Error(`ปุ่มในเซฟไม่รู้จัก: ${tok}`);
+    turnNote(parseInt(loan[2], 36));
     choose(st, parseInt(loan[2], 36), kind);
     return nextCard(st);
   }
@@ -3768,11 +3900,13 @@ function step(tok) {
   if (spend) {
     const id = Object.keys(st.content.spending?.levels ?? {})[parseInt(spend[1], 36)];
     if (!id) throw new Error(`ปุ่มในเซฟไม่รู้จัก: ${tok}`);
+    turnNote(parseInt(spend[2], 36));
     chooseSpend(st, id);
     choose(st, parseInt(spend[2], 36));
     return nextCard(st);
   }
   if (!/^[0-9a-z]$/.test(tok)) throw new Error(`ปุ่มในเซฟไม่รู้จัก: ${tok}`);
+  turnNote(parseInt(tok, 36));
   choose(st, parseInt(tok, 36));
   return nextCard(st);
 }

@@ -2,7 +2,7 @@
 // · บอทอ่านป้ายถูก กดเฉพาะตัวที่เปิด และเล่นซ้ำได้ผลเดิม — ใครแก้ harness/gates.mjs หรือ bots.mjs จนด่านผ่านง่ายเกิน ไฟล์นี้ตก
 import { readFileSync } from "node:fs";
 import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
-import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend } from '../src/engine/index.mjs';
+import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap } from '../src/node/load.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY } from '../harness/bots.mjs';
@@ -2547,6 +2547,53 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const st = at('partner');
   applyFamily(st, { family: quit.family });
   check('ใบ 179 แฟนรู้: ทางขอเลิกเลิกจริง (ไม่มีแฟนในบ้านแล้ว) · ทุกทางบาปเป็นกลาง', !familyOk(st, { role: 'partner', alive: true }) && found.choices.every((c) => !adult(c) && (c.outcomes ?? []).every((o) => !adult(o))));
+}
+// ใบ 342 ลองจุดเปลี่ยนอีกทาง: ถ่ายก่อนเลือก → ทางเดิมได้การ์ดผลตรงที่เล่นจริง · ทางอื่นได้ผลของทางนั้น · ชีวิตจริงไม่ถูกแตะ
+{
+  const content = loadContent();
+  let points = 0, same = 0, withResult = 0, other = 0, otherDiff = 0, untouched = 0, tries = 0;
+  const ids = new Set();
+  let shown = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const st = newLife(mixSeed(seed, 342), content);
+    const rng = makeRng(seed);
+    let card = nextCard(st);
+    for (let k = 0; k < 700 && card.kind !== 'death'; k++) {
+      let point = null, mine = null;
+      if (card.choices?.length) {
+        const open = openChoices(card);
+        const picked = open[rng.int(0, open.length - 1)] ?? 0;
+        point = turningPoint(st, card, content);
+        if (point) {
+          points++;
+          ids.add(point.id);
+          const before = snapshot({ st }, content);
+          mine = turningTry(point, picked, content);
+          for (const i of open) {
+            const r = turningTry(point, i, content);
+            tries++;
+            if (i !== picked && r) {
+              other++;
+              if (r.text !== mine?.text) otherDiff++;
+            }
+          }
+          if (snapshot({ st }, content) === before) untouched++;
+        }
+        choose(st, picked);
+      }
+      const queued = point && st.queue.find((c) => c.kind === 'result' && c.evId === point.id && c.tag !== 'loot');
+      if (point) {
+        if ((mine?.text ?? null) === (queued?.text ?? null)) same++;
+        if (mine) withResult++;
+      }
+      card = nextCard(st);
+      // การ์ดผลที่ผู้เล่นเห็นจริง (ใบถัดไปหรือยังรออยู่ในคิว) ต้องเป็นข้อความเดียวกับที่ลองอีกทางอ่าน
+      if (point && mine && (card.text === mine.text || st.queue.some((c) => c.text === mine.text))) shown++;
+    }
+  }
+  check('ใบ 342 จุดเปลี่ยน: เจอครบ 3 กลุ่ม (แต่งงาน งาน ทางมืด) · ทางเดิมได้การ์ดผลตรงที่เล่นจริงทุกจุด', ['first_job', 'young_wedding_01'].every((i) => ids.has(i)) && [...ids].some((i) => /^(grey_|teen_gang|police_)/.test(i)) && points > 0 && same === points && withResult > 0 && shown === withResult, JSON.stringify({ points, same, withResult, shown, ids: [...ids] }));
+  check('ใบ 342 ตัวควบคุม: ทางอื่นได้ผลของทางนั้น (ต่างจากทางเดิม)', other > 0 && otherDiff > 0, JSON.stringify({ tries, other, otherDiff }));
+  check('ใบ 342 ลองอีกทางไม่แตะชีวิตจริง: ภาพถ่ายก่อน/หลังเท่ากันทุกตัวอักษร', untouched === points, `${untouched}/${points}`);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

@@ -72,6 +72,7 @@ events:
   - id: grey_land_01
     away_block: [abroad, monk]
     type: A
+    heavy: [turning]
     category: work_money
     stage: ทำงาน
     years: [2500, 2650]
@@ -104,6 +105,7 @@ events:
   - id: grey_front_shop_01
     away_block: [abroad, monk]
     type: A
+    heavy: [turning]
     category: work_money
     stage: ทำงาน
     years: [2500, 2650]

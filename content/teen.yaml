@@ -143,6 +143,7 @@ events:
   - id: teen_gang_01
     away_block: [monk]
     type: A
+    heavy: [turning]
     category: society
     stage: วัยรุ่น
     years: [2500, 2650]

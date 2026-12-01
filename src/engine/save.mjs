@@ -5,7 +5,7 @@ import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
 import { REALMS } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
-import { lifeTreeMigrate, lifeGatesMigrate } from './life.mjs';
+import { lifeTreeMigrate, lifeGatesMigrate, choose } from './life.mjs';
 import { OFFICE_V1 } from './rank.mjs';
 
 export const SNAP_V = 1;
@@ -123,4 +123,35 @@ export function repairLife(st, card) {
   // เซฟก่อน ft15: กลไกโฟกัสรายปีถูกตัดแล้ว — ล้างสถานะค้าง (focusYears แปลงเป็น st.gates ใน lifeGatesMigrate แล้วตัด)
   for (const k of ['focus', 'focusAt', 'focusMet', 'focusDoom', 'focusBorn', 'focusHeir', 'focusWarn']) delete st[k];
   return stale;
+}
+
+// จุดเปลี่ยนที่ลองอีกทางได้หลังตาย: การ์ดเนื้อหาติดป้าย heavy turning · การ์ดที่แกนสร้างเองใส่ป้ายในไฟล์ไม่ได้จึงระบุ id ที่นี่
+export const TURNING_ENGINE = ['first_job'];
+const isTurning = (ev) => !!ev && (TURNING_ENGINE.includes(ev.id) || !!ev.heavy?.includes('turning'));
+
+// เรียกตอนการ์ดรอเลือก: ถ่ายสถานะก่อนเลือกไว้ — เล่นซ้ำทั้งชีวิตไม่ได้เพราะเนื้อหาเปลี่ยนแล้วตัวสุ่มเดินคนละทาง
+export function turningPoint(st, card, content) {
+  const ev = st.pending;
+  if (!isTurning(ev) || card.id !== ev.id || !card.choices?.length) return null;
+  return {
+    id: ev.id, age: card.age, stage: card.stage, title: card.title ?? null, text: card.text,
+    choices: card.choices.map((label, i) => ({ label, fx: card.fx?.[i] ?? null, hint: card.hints?.[i] ?? null, locked: !!card.locked?.[i], hidden: !!card.hidden?.[i] })),
+    snap: snapshot({ st }, content),
+  };
+}
+
+// สถานะคืนใหม่ทุกครั้ง ชีวิตจริงจึงไม่ถูกแตะ · เนื้อหาเปลี่ยนจนการ์ดหรือจำนวนข้อไม่ตรง = null
+function turningState(point, content) {
+  const { st } = restore(point.snap, content);
+  return st.pending?.id === point.id && st.pending.choices.length === point.choices.length ? st : null;
+}
+export const turningOk = (point, content) => !!turningState(point, content);
+
+// การ์ดผลของทางนั้น · อ่านจากคิวตรง ๆ ไม่จั่วใบถัดไป (จั่วแล้วปีเดินต่อ ได้ผลของเรื่องอื่นปนมา) · ข้อที่ไม่มีการ์ดผล = null
+export function turningTry(point, idx, content) {
+  const st = turningState(point, content);
+  if (!st) return null;
+  choose(st, idx);
+  const r = st.queue.find((c) => c.kind === 'result' && c.evId === point.id && c.tag !== 'loot');
+  return r ? { text: r.text, story: r.story ?? null } : null;
 }
