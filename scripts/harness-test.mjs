@@ -1901,6 +1901,22 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 174 speech: ผู้ชายปกติเห็นกู้จ่ายสินสอด ไม่เห็นรับสินสอด', shown(man, 'borrow_dowry') && !shown(man, 'receive_dowry'));
   check('ใบ 174 speech: หญิง/หญิงข้ามเพศเห็นรับสินสอด ไม่เห็นกู้จ่าย', [woman, trans].every((s) => !shown(s, 'borrow_dowry') && shown(s, 'receive_dowry')));
   check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.at(-1).id === 'receive_dowry' && card.choices.findIndex((c) => c.id === 'borrow_dowry') < card.choices.length - 1);
+
+  // หม้ายที่มีแฟนอยู่แล้ว: การ์ดแม่ remarry_love_* ต้องไม่ขึ้น (ไม่งั้น add partner ทำแฟนซ้อน 2 คน การ์ดแต่งปิด)
+  const widow = (withPartner, age = 40) => {
+    const st = newLife(11, content);
+    st.age = age; st.flags = {};
+    applyFamily(st, { family: [{ add: 'spouse' }] });
+    const sp = st.kin.find((m) => m.role === 'spouse');
+    sp.alive = false; sp.diedAge = st.age - 4; delete st.flags.married;
+    (st.kinLoss ??= []).push({ role: 'spouse', year: st.birthYear + st.age - 4, id: sp.id });
+    if (withPartner) { applyFamily(st, { family: [{ add: 'partner' }] }); for (const m of st.kin) if (m.role === 'partner') m.since = st.age - 2; }
+    return st;
+  };
+  const mom = (id) => content.events.find((e) => e.id === id).when;
+  const MOM = ['remarry_love_work_01', 'remarry_love_mid_01', 'remarry_love_old_01'];
+  check('ใบ 174 หม้ายมีแฟนแล้ว: การ์ดแม่สายหม้ายไม่ขึ้น (แฟนไม่ซ้อน)', MOM.every((id, i) => !E.whenOk(widow(true, [40, 50, 65][i]), mom(id))));
+  check('ใบ 174 ตัวควบคุม: หม้ายไม่มีแฟน การ์ดแม่ทั้ง 3 ใบขึ้นตามเดิม', MOM.every((id, i) => E.whenOk(widow(false, [40, 50, 65][i]), mom(id))));
 }
 
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
