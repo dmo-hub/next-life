@@ -1,5 +1,5 @@
 import { newLife, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, nextCard, causeWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach } from '../engine/index.mjs';
-import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat } from './art.mjs';
+import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
 import { treeViewSvg, treeViewBranches, TREE_VIEW_BRANCH, treeViewNeed, treeViewNeedText } from './treeview.mjs';
@@ -1236,14 +1236,18 @@ const hasScene = (c) => !!c && (c.kind === 'era' || (c.kind === 'event' && (ERA_
 function catSvg(k) {
   const s = catArt(k);
   if (!s) return null;
-  const svg = artSvg('era-art scene-art scene-sm cat-art', ERA_ART_W, ERA_ART_H, s.parts);
+  const svg = cpSvg('cp cat-art', CAT_ART_W, CAT_ART_H, s.parts);
   svg.dataset.cat = k;
-  return svg;
+  // กล่อง .cpic ให้ fitPic ย่อได้เมื่อภาพเป็นต้นเหตุที่ปุ่มพ้นจอแรก (ข้อ 429)
+  const box = el('div', 'cpic cat');
+  box.dataset.pic = `cat-${k}`;
+  box.append(svg);
+  return box;
 }
 function sceneSvg(id, sm) {
   const s = sceneArt(id);
   if (!s) return null;
-  const svg = artSvg(`era-art scene-art${sm ? ' scene-sm' : ''}`, ERA_ART_W, ERA_ART_H, s.parts);
+  const svg = themedSvg(`era-art scene-art${sm ? ' scene-sm' : ''}`, s.parts);
   svg.dataset.scene = id;
   return svg;
 }
@@ -1602,7 +1606,7 @@ function picStrip(events, got, all) {
     const th = el('div', `pic-th${ev.met ? '' : ' lock'}${ev.fresh ? ' fresh' : ''}`);
     const pic = el('div', 'pic');
     if (ev.met) {
-      const svg = artSvg('era-art', ERA_ART_W, ERA_ART_H, eraArt(ev.id));
+      const svg = themedSvg('era-art', eraArt(ev.id));
       svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       pic.append(svg);
     } else pic.append(el('b', null, '???'));
@@ -1633,7 +1637,7 @@ function picShelf(body, fresh) {
     s.append(h, el('div', 'yr', `${ERA_KIND_LABEL[e.kind] ?? e.kind} · พ.ศ. ${e.from}${e.to !== e.from ? `–${e.to}` : ''}`));
     const grid = el('div', 'pic-slots');
     const main = el('div', `pic-slot main${met ? '' : ' lock'}`);
-    if (met) main.append(artSvg('era-art', ERA_ART_W, ERA_ART_H, eraArt(e.id)));
+    if (met) main.append(themedSvg('era-art', eraArt(e.id)));
     else main.append(el('b', null, '???'), el('span', null, 'ยังไม่เคยมีชีวิตไหนทันเห็น'));
     grid.append(main);
     for (const [k, label, cap] of slots) {
@@ -1641,7 +1645,7 @@ function picShelf(body, fresh) {
       const ok = p.s.includes(key);
       const slot = el('figure', `pic-slot${ok ? '' : ' lock'}`);
       if (ok) {
-        const svg = artSvg('era-art', ERA_ART_W, ERA_ART_H, eraPicArt(e.id, k));
+        const svg = themedSvg('era-art', eraPicArt(e.id, k));
         svg.removeAttribute('aria-hidden');
         svg.setAttribute('role', 'img');
         svg.setAttribute('aria-label', cap);
@@ -2104,6 +2108,12 @@ document.addEventListener('keydown', (e) => {
 // สีมืดทองเป็นของปรโลกที่เดียว (renderAfter) · ต่างโลกมีธีมของตัวเอง · มรณบัตร = หนังสืองานศพบนฐานทาง A
 const styleOf = (card) => (card.kind === 'death' ? 'a mem' : 'a yc');
 
+// ภาพยุค/ฉากบนจอ: สีเป็นตัวแปรธีม ต้องใส่ผ่าน style — attribute fill/stroke ไม่รับ var()
+function themedSvg(cls, parts) {
+  const svg = svgEl('svg', { class: cls, viewBox: `0 0 ${ERA_ART_W} ${ERA_ART_H}`, 'aria-hidden': 'true' });
+  for (const p of artThemed(parts)) svg.append(svgEl('path', { d: p.d, style: `fill:${p.fill ?? 'none'}${p.stroke ? `;stroke:${p.stroke};stroke-width:${p.w};stroke-linecap:round;stroke-linejoin:round` : ''}` }));
+  return svg;
+}
 // ภาพจาก art.mjs (B56) วาดเป็น SVG — ชุดรูปทรงเดียวกับที่ภาพแชร์วาดลง canvas
 function artSvg(cls, w, h, parts) {
   const svg = svgEl('svg', { class: cls, viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
@@ -2127,11 +2137,15 @@ function askArt(age) {
     document.head.append(sc);
   }
 }
+function cpSvg(cls, w, h, parts) {
+  const svg = svgEl('svg', { class: cls, viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
+  for (const [r, d, sw] of parts) svg.append(svgEl('path', { class: `r-${r}`, d, ...(sw !== undefined && { 'stroke-width': sw }) }));
+  return svg;
+}
 function cardPic(id) {
   const parts = cardArt?.pics?.[id];
   if (!parts) return null;
-  const svg = svgEl('svg', { class: 'cp', viewBox: `0 0 ${cardArt.w} ${cardArt.h}`, 'aria-hidden': 'true' });
-  for (const [r, d, w] of parts) svg.append(svgEl('path', { class: `r-${r}`, d, ...(w !== undefined && { 'stroke-width': w }) }));
+  const svg = cpSvg('cp', cardArt.w, cardArt.h, parts);
   const box = el('div', 'cpic');
   box.dataset.pic = id;
   box.append(svg);
@@ -2583,7 +2597,7 @@ function render(card) {
     const kicker = card.kind === 'event' ? (card.funeral ? 'งานศพ' : card.national ? KICKER.era : `ช่วง${card.stage}`) : KICKER[card.kind];
     // ภาพยุค (B56): การ์ดบ้านเมือง + การ์ดรับมือที่ผูกยุคไว้ (B58) ได้ภาพของยุคนั้น · ยุคที่ไม่มีภาพ = หน้าตาเดิม
     const eraPic = eraArt(card.kind === 'era' ? card.id : card.kind === 'event' ? ERA_OF.get(card.id) : null);
-    if (eraPic) body.append(artSvg('era-art', ERA_ART_W, ERA_ART_H, eraPic));
+    if (eraPic) body.append(themedSvg('era-art', eraPic));
     else if (card.kind === 'intro') {
       // พื้นหลังจางใต้เนื้อการ์ด (ui-redo 61) แทนภาพเล็กกลางบน — ภาพแชร์ยังวาดแผ่นเดิมจาก sceneArt
       const bg = sceneBg(BIRTH_SCENE[artTier(standingOf(st))], 'b-bg', true);

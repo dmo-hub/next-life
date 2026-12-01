@@ -619,7 +619,7 @@ check('ภาพฉากสำคัญ: ทุกชิ้นวาดได�
 // 9a3) ภาพหมวดการ์ดผล (ui-redo 62 · ข้อ 120): ครบ 10 หมวด ทุกชิ้นเป็น path จริง · ป้ายใบ 60 ทุกค่าตกหมวดที่มีภาพ · หน้าเล่นวาดภาพหมวดจริง (ภาพหมวดหาย = การ์ดผลไม่มีภาพเงียบ ๆ)
 // ตัวควบคุม: ถอดภาพ 1 หมวด · ชิ้นภาพซ้อน array · ป้ายที่ไม่มีหมวด · ถอดการวาดออกจาก app.mjs ⇒ ต้องถูกจับ
 const CAT_WANT = ['after', 'far', 'loss', 'ill', 'pet', 'self', 'luck', 'good', 'bad', 'mid'];
-const catBad = (ids, get) => ids.filter((k) => !get(k) || get(k).parts.some((x) => !x || typeof x.d !== 'string'));
+const catBad = (ids, get) => ids.filter((k) => !get(k) || cardPicGaps({ [k]: get(k).parts }, [k]).broken.length);
 const catTagBad = (tags, ok) => tags.filter((t) => !ok.includes(resultArtCat({ tag: t })));
 const catDrawn = (src) => /catSvg\(resultArtCat\(card\)\)/.test(src);
 const catMiss = [...catBad(CAT_WANT, catArt).map((k) => `ภาพ ${k} พัง/ไม่มี`), ...CAT_IDS.filter((k) => !CAT_WANT.includes(k)).map((k) => `หมวดเกิน ${k}`), ...catTagBad(RESULT_TAGS, CAT_IDS).map((t) => `ป้าย ${t} ไม่ตกหมวดที่มีภาพ`), ...(catDrawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพหมวด'])];
