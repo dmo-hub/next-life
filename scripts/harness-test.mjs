@@ -1072,7 +1072,7 @@ const f2 = (v) => v.toFixed(2);
   const content = loadContent();
   const bot = BOTS['สายครอบครัว'];
   // pick = ดัชนีทายาทในลิสต์ที่สร้าง (เกิด: ลูก i เกิดก่อนลูก i+1 ⇒ ลำดับสุดท้ายคือคนเล็ก)
-  const run = ({ home = true, broke = false, grand = false, pick }) => {
+  const run = ({ home = true, broke = false, grand = false, twin = false, pick }) => {
     let st = null;
     for (let i = 0; i < 50 && !st; i++) {
       const { state } = playLife(mixSeed(0x335, i), content, bot);
@@ -1083,8 +1083,8 @@ const f2 = (v) => v.toFixed(2);
     if (home) st.flags.home_owner = true; else delete st.flags.home_owner;
     st.bankruptcies = broke ? 1 : 0;
     const year = st.birthYear + st.age;
-    const kids = [0, 1, 2].map((i) => addMember(st, 'child', { born: year - 22 + i }));
-    const gs = grand ? [0, 1].map((i) => addMember(st, 'grandchild', { born: year - 20 + i, of: kids[0].id })) : [];
+    const kids = [0, 1, 2].map((i) => addMember(st, 'child', { born: year - 22 + (twin && i === 2 ? 1 : i) }));
+    const gs = grand ? [0, 1].map((i) => addMember(st, 'grandchild', { born: year - 20 + (twin ? 0 : i), of: kids[0].id })) : [];
     const heir = (grand ? gs : kids)[pick];
     const af = startAfterlife(st);
     for (let g = 0; g < 400 && !af.heir; g++) {
@@ -1107,6 +1107,10 @@ const f2 = (v) => v.toFixed(2);
   const none = run({ home: false, pick: 2 }), broke = run({ broke: true, pick: 2 });
   check('ใบ tld335 ไม่มี home_owner หรือล้มละลาย = ไม่มีช่อง house ไม่ได้ธง', !none.err && !broke.err && !none.hasKey && !broke.hasKey && !none.own && !broke.own, show(none) + show(broke));
   const gy = run({ grand: true, pick: 1 }), go = run({ grand: true, pick: 0 });
+  // ฝาแฝด: ลูกคนที่ 2 กับ 3 เกิดปีเดียวกัน (คนหลังในลิสต์ = น้อง) · หลานสองคนเกิดปีเดียวกัน ⇒ ได้บ้านคนเดียวทั้งสองกรณี · ไม่แฝด (ข้างบน) ผลเดิม
+  const t2 = run({ twin: true, pick: 1 }), t3 = run({ twin: true, pick: 2 }), tg0 = run({ twin: true, grand: true, pick: 0 }), tg1 = run({ twin: true, grand: true, pick: 1 });
+  check('ใบ tld335 ฝาแฝดลูก: ได้บ้านคนเดียว (คนหลังในลิสต์) อีกคนไม่ได้', !t2.err && !t3.err && !t2.hasKey && !t2.own && t3.house && t3.own, show(t2) + show(t3));
+  check('ใบ tld335 ฝาแฝดหลานพ่อ/แม่เดียวกัน: ได้บ้านคนเดียว', !tg0.err && !tg1.err && !tg0.hasKey && !tg0.own && tg1.house && tg1.own, show(tg0) + show(tg1));
   check('ใบ tld335 หลานเล็กสุดในหมู่หลานพ่อ/แม่เดียวกันได้บ้าน · หลานคนโตไม่ได้', !gy.err && !go.err && gy.house && gy.own && !go.hasKey && !go.own, show(gy) + show(go));
 }
 
