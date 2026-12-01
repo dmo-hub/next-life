@@ -1568,7 +1568,7 @@ export function loanOptions(st, gap) {
 function choiceGap(st, c) {
   const q = c.requires;
   if (!q?.money || lockReason(st, c) === null) return null;
-  if (st.pending?.id === FUNERAL.rite && st.funeralPick && c.id !== st.funeralPick) return null;
+  if (isRite(st.pending?.id) && st.funeralPick && c.id !== st.funeralPick) return null;
   if (q.age && (st.age < (q.age.min ?? 0) || st.age > (q.age.max ?? Infinity))) return null;
   const gap = moneyValue(st, q.money, true) - (st.dead ? deadPurse(st) : st.money);
   return gap > 0 ? gap : null;
@@ -1635,7 +1635,7 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
   // การ์ดเล่าเรื่อง (choices: [] ใบ 07) ไม่มีอะไรให้เลือก — ไม่ตั้ง pending ไม่งั้นใบถัดไปเปิดไม่ได้
   st.pending = ev.choices.length ? ev : null;
   // ตัดสินแบบงานศพตอนการ์ดออก (หลังคำสั่งเสียครบ) ครั้งเดียว — lockReason อ่านค่านี้ทั้งตอนวาดและตอนกด
-  if (ev.id === FUNERAL.rite) st.funeralPick ??= pickRite(st, ev);
+  if (isRite(ev.id)) st.funeralPick ??= pickRite(st, ev);
   if (ev.arc) arcFired(st, ev);
   return emit(st, {
     kind: 'event',
@@ -1651,7 +1651,7 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
     ...(ev.arc && { arc: { key: ev.arc, n: st.arcs[ev.arc].n, ...(st.arcs[ev.arc].gap && { gap: st.arcs[ev.arc].gap }) } }),
     ...parentFrom(st, ev),
     ...homeFrom(st, ev),
-    funeral: ev.id === FUNERAL.wishes || ev.id === FUNERAL.rite,
+    funeral: ev.id === FUNERAL.wishes || isRite(ev.id),
     ...(ev.id.startsWith(GRIEF.prefix) && st.grief && { loss: st.grief, ...(careHelp(st.grief.cause) && { help: careHelp(st.grief.cause) }) }),
     age: st.age,
     stage: stageOf(st.age),
@@ -1745,7 +1745,7 @@ export const greyLaunderLock = (st) => ((st.grey ?? 0) <= 0 ? 'ไม่มี�
 // ตัวเลือกที่ต้องมีเงิน/ค่าสถานะ/ธงถึงจะเลือกได้ (B14 A6) · ข้อความเหตุผลจากเนื้อหาทับข้อความตั้งต้น
 // extra = เงินที่จะกู้มาเติม — ถามว่ากู้แล้วกดได้ไหม โดยไม่แตะ state
 function lockReason(st, c, extra = 0) {
-  if (st.pending?.id === FUNERAL.rite && st.funeralPick && c.id !== st.funeralPick) return 'ไม่ใช่แบบที่ตกลงกัน';
+  if (isRite(st.pending?.id) && st.funeralPick && c.id !== st.funeralPick) return 'ไม่ใช่แบบที่ตกลงกัน';
   if (gateShut(st, c)) return GATE_LOCK;
   if (choiceHidden(st, c)) return HIDE_LOCK;
   if (sexShut(st, c)) return SEX_LOCK;
@@ -2559,7 +2559,7 @@ export function choose(st, idx, loan) {
   const c = ev.choices[idx];
   markTaboo(st, ev);
   payReluctance(st, c);
-  if (ev.id === FUNERAL.rite) {
+  if (isRite(ev.id)) {
     st.funeral = { id: c.id, text, cost: c.effects?.money ? -moneyValue(st, c.effects.money) : 0 };
     // คนมาส่งทำบุญอุทิศให้ — ลงบัญชีก่อนถึงปรโลก
     noteDeed(st, 'คนที่มาส่งทำบุญอุทิศให้ในงานศพ', () => addMerit(st.ledger, 'dana', Math.min(FUNERAL.guestMerit.cap, guestBase(st) / FUNERAL.guestMerit.ref)));
@@ -2733,7 +2733,13 @@ function deathCard(st) {
 export const FUNERAL = {
   wishes: 'funeral_wishes_01',
   rite: 'funeral_rite_01',
-  guests: { one_day: 0.3, chant_3: 0.7, chant_7: 1, grand: 1.6, body: 0.2, temple: 0.4 },
+  guests: { one_day: 0.3, chant_3: 0.7, chant_7: 1, grand: 1.6, body: 0.2, temple: 0.4, islam_day: 0.3, islam_tahlil: 0.8, islam_masjid: 0.4, christ_chapel: 0.4, christ_wake: 0.8, christ_church: 0.4 },
+  // ศาสนาที่ไม่ใช่พุทธ/อื่น ๆ มีใบงานศพของตัวเอง · short = ถึงต่ำกว่า love.low · long = ถึง love.low ขึ้นไป · temple = ไม่มีลูกหลานหรือจ่ายไม่ไหว
+  // ไม่ดึง rng — ชีวิตพุทธเดินเท่าเดิม
+  byReligion: {
+    อิสลาม: { card: 'funeral_rite_islam_01', short: 'islam_day', long: 'islam_tahlil', temple: 'islam_masjid' },
+    คริสต์: { card: 'funeral_rite_christ_01', short: 'christ_chapel', long: 'christ_wake', temple: 'christ_church' },
+  },
   // B25b ค่าตั้งของเกม: บุญจากแขกคิดจากฐานแขกไม่คูณขนาดงาน (กันซื้อบุญด้วยเงิน) หารด้วย ref เพดาน cap (= บาประดับ 1 ของงานใหญ่)
   guestMerit: { ref: 500, cap: 1 },
   // คนข้างหลังเลือกแบบงานตามความสัมพันธ์: ถึง high = งานแพงที่จ่ายไหว · ต่ำกว่า low = เผาวันเดียว · ระหว่างนั้น = สวด 3 คืน
@@ -2743,6 +2749,9 @@ export const FUNERAL = {
 };
 // จดหมายคำฝาก (afterfall-3): ใบเลือกคำฝากตามหลังคำสั่งเสีย · ใบที่ทายาทอ่านขึ้นต้นด้วย read (ใบละชนิดคำฝาก)
 export const LETTER = { pick: 'funeral_letter_01', read: 'heir_letter_', nobody: 'ไม่มีใครให้ฝาก' };
+// ใบงานศพที่ใช้กับชีวิตนี้ — ศาสนาที่ไม่มีใบของตัวเองใช้ใบเดิม (พุทธ · อื่น ๆ)
+export const riteOf = (st) => FUNERAL.byReligion[st.religion]?.card ?? FUNERAL.rite;
+const isRite = (id) => id === FUNERAL.rite || Object.values(FUNERAL.byReligion).some((r) => r.card === id);
 const guestBase = (st) => 20 + st.relations * 2 + st.network * 3;
 // แขกมาส่งตามความสัมพันธ์/คอนเน็คชั่น คูณขนาดงาน — ปัดสิบ ไม่ใช่ยอดนับจริง · ไม่มีงานศพ = 0
 export const funeralGuests = (st) => (st.funeral ? Math.round(((FUNERAL.guests[st.funeral.id] ?? 1) * guestBase(st)) / 10) * 10 : 0);
@@ -2754,17 +2763,19 @@ const deadPurse = (st) => Math.min(st.money, netWorth(st));
 // สุ่มจาก rng ของชีวิตครั้งเดียวเฉพาะตอนต้องเลือกระหว่างงานใหญ่กับสวด 7 คืน
 function pickRite(st, ev) {
   if (st.flags.wish_body) return 'body';
+  const rel = FUNERAL.byReligion[st.religion];
   const heirs = st.kin ? st.kin.some((m) => (m.role === 'child' || m.role === 'grandchild') && m.alive) : !!st.flags.has_kids;
-  if (!heirs) return 'temple';
+  if (!heirs) return rel?.temple ?? 'temple';
   const purse = deadPurse(st);
   const ok = (id) => {
     const c = ev.choices.find((x) => x.id === id);
     return !!c && (!c.requires?.money || purse >= moneyValue(st, c.requires.money, true));
   };
   let want = ['one_day'];
-  if (st.relations >= FUNERAL.love.high) want = [...(st.rng.next() < 0.5 ? ['grand', 'chant_7'] : ['chant_7', 'grand']), 'chant_3', 'one_day'];
+  if (rel) want = st.relations >= FUNERAL.love.low ? [rel.long, rel.short] : [rel.short];
+  else if (st.relations >= FUNERAL.love.high) want = [...(st.rng.next() < 0.5 ? ['grand', 'chant_7'] : ['chant_7', 'grand']), 'chant_3', 'one_day'];
   else if (st.relations >= FUNERAL.love.low) want = ['chant_3', 'one_day'];
-  return want.find(ok) ?? 'temple';
+  return want.find(ok) ?? rel?.temple ?? 'temple';
 }
 // ทริปจบ (การ์ดจบออกไปแล้ว): ตายในต่างโลก = ชีวิตไทยจบแบบหายตัว · กลับบ้าน = เวลาไทยเดินตามที่ทอยไว้แล้วเล่าการกลับ
 // ค่าจริงที่ต่างโลกสะท้อนกลับ เขียนลงชีวิตไทย (B136 · เจ้าของเคาะ): เงินมาทางนี้ทางเดียว (tripCarry ไม่มีเงิน)
@@ -2878,7 +2889,7 @@ function tripBack(st) {
 
 function queueFuneral(st) {
   if (st.age < STAGES[1].from) return false;
-  const evs = [FUNERAL.wishes, FUNERAL.rite].map((id) => st.content.events.find((e) => e.id === id)).filter(Boolean);
+  const evs = [FUNERAL.wishes, riteOf(st)].map((id) => st.content.events.find((e) => e.id === id)).filter(Boolean);
   if (!evs.length) return false;
   for (const ev of evs) {
     st.done[ev.id] = true;

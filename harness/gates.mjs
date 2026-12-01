@@ -251,6 +251,8 @@ export function stuckCard(card, byId) {
 // ตัวเลือก gate ที่ปิดเป็นทั้งล็อกและซ่อน (openChoices ตัดออก) — ถ้านับตัวที่ซ่อนกลับเข้าไปแล้วกดได้ ≥ 2 ปุ่มเดียวเกิดจาก gate
 export const ONE_OPEN_OK = new Map([
   ['funeral_rite_01', 'ล็อกตามแบบงานศพที่ตกลงไว้'],
+  ['funeral_rite_islam_01', 'ล็อกตามแบบงานศพที่ตกลงไว้'],
+  ['funeral_rite_christ_01', 'ล็อกตามแบบงานศพที่ตกลงไว้'],
   ['funeral_wishes_01', 'ล็อกคำสั่งเสียที่สั่งไปแล้ว'],
 ]);
 export function oneOpen(card, byId) {

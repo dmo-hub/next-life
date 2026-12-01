@@ -88,6 +88,70 @@ events:
         text: "ให้วัดหรือมูลนิธิช่วยจัดให้"
         merit: [{cat: neutral}]
 
+  # งานศพของศาสนาอิสลาม — แกนเลือกใบนี้แทน funeral_rite_01 เมื่อผู้ตายนับถืออิสลาม (riteOf ใน life.mjs) · "งานใหญ่" กับ "บริจาคร่าง" ใช้ร่วมกับใบพุทธ
+  - id: funeral_rite_islam_01
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    title: "งานศพ"
+    text: "ดวงวิญญาณของ{ชื่อ}ยังวนเวียนอยู่ในบ้าน ได้ยินคนที่อยู่ข้างหลังปรึกษากันเรื่องงานศพ ค่าใช้จ่ายทั้งหมดจะหักจากเงินที่ทิ้งไว้ สุดท้ายก็ตกลงกันได้"
+    choices:
+      - id: islam_day
+        text: "ฝังภายในวัน ละหมาดที่มัสยิด"
+        requires: {money: {unit: fixed_baht, amount: 20000, ref_year: 2566}, reason: "เงินที่ทิ้งไว้ไม่พอ"}
+        effects: {money: {unit: fixed_baht, amount: -20000, ref_year: 2566}}
+        merit: [{cat: neutral}]
+      - id: islam_tahlil
+        text: "ละหมาดศพ แล้วทำตะฮ์ลีล 3 คืน"
+        requires: {money: {unit: fixed_baht, amount: 80000, ref_year: 2566}, reason: "เงินที่ทิ้งไว้ไม่พอ"}
+        effects: {money: {unit: fixed_baht, amount: -80000, ref_year: 2566}}
+        merit: [{cat: neutral}]
+      - id: islam_masjid
+        text: "ให้มัสยิดช่วยจัดให้"
+        merit: [{cat: neutral}]
+      - id: grand
+        text: "งานใหญ่ เชิญแขกทั้งอำเภอ"
+        hint: "ราคา: บาปเบา"
+        requires: {money: {unit: fixed_baht, amount: 1500000, ref_year: 2566}, reason: "เงินที่ทิ้งไว้ไม่พอ"}
+        effects: {money: {unit: fixed_baht, amount: -1500000, ref_year: 2566}}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: body
+        text: "บริจาคร่างให้โรงเรียนแพทย์"
+        merit: [{cat: dana, level: 3}]
+
+  # งานศพของศาสนาคริสต์ — แกนเลือกใบนี้แทน funeral_rite_01 เมื่อผู้ตายนับถือคริสต์ (riteOf ใน life.mjs) · "งานใหญ่" กับ "บริจาคร่าง" ใช้ร่วมกับใบพุทธ
+  - id: funeral_rite_christ_01
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    title: "งานศพ"
+    text: "ดวงวิญญาณของ{ชื่อ}ยังวนเวียนอยู่ในบ้าน ได้ยินคนที่อยู่ข้างหลังปรึกษากันเรื่องงานศพ ค่าใช้จ่ายทั้งหมดจะหักจากเงินที่ทิ้งไว้ สุดท้ายก็ตกลงกันได้"
+    choices:
+      - id: christ_chapel
+        text: "พิธีที่โบสถ์วันเดียวแล้วฝัง"
+        requires: {money: {unit: fixed_baht, amount: 40000, ref_year: 2566}, reason: "เงินที่ทิ้งไว้ไม่พอ"}
+        effects: {money: {unit: fixed_baht, amount: -40000, ref_year: 2566}}
+        merit: [{cat: neutral}]
+      - id: christ_wake
+        text: "เฝ้าศพ 3 คืน พิธีที่โบสถ์แล้วฝัง"
+        requires: {money: {unit: fixed_baht, amount: 150000, ref_year: 2566}, reason: "เงินที่ทิ้งไว้ไม่พอ"}
+        effects: {money: {unit: fixed_baht, amount: -150000, ref_year: 2566}}
+        merit: [{cat: neutral}]
+      - id: christ_church
+        text: "ให้โบสถ์ช่วยจัดให้"
+        merit: [{cat: neutral}]
+      - id: grand
+        text: "งานใหญ่ เชิญแขกทั้งอำเภอ"
+        hint: "ราคา: บาปเบา"
+        requires: {money: {unit: fixed_baht, amount: 1500000, ref_year: 2566}, reason: "เงินที่ทิ้งไว้ไม่พอ"}
+        effects: {money: {unit: fixed_baht, amount: -1500000, ref_year: 2566}}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: body
+        text: "บริจาคร่างให้โรงเรียนแพทย์"
+        merit: [{cat: dana, level: 3}]
+
   # ---------- จดหมายคำฝาก (afterfall-3) · ไม่อยู่ในกองสุ่ม ----------
   # ใบเลือกคำฝาก: แกนต่อท้ายตัวเลือก letter ของคำสั่งเสีย · ธง wish_letter_* ส่งถึงทายาทผ่านทะเบียน heir:
   - id: funeral_letter_01
