@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
 import { siteFacts, injectFacts } from './facts.mjs';
 import { catalogHtml } from './spoilers.mjs';
-import { cardGroupRows } from './catalog.mjs';
+import { cardGroupRows, catalogArtHtml } from './catalog.mjs';
+import { cardPicCss } from './card-art.mjs';
 import { injectSpec, SPEC_PAGE } from './spec.mjs';
 import { guideHtml } from './guide.mjs';
 import { demoHtml } from './demo.mjs';
@@ -39,7 +40,8 @@ const put = (url, text, old = null) => {
   if (next !== old) writeFileSync(url, next);
 };
 
-export function buildSite(content, root = new URL('../../', import.meta.url), facts = siteFacts(content)) {
+// art = ผล cardArtBuild ของรอบ build นี้ — หน้ารวมการ์ดขอไฟล์ภาพด้วย hash เดียวกับหน้าเล่น
+export function buildSite(content, art, root = new URL('../../', import.meta.url), facts = siteFacts(content)) {
   const at = (p) => new URL(p, root);
   const out = [];
   for (const name of FACT_PAGES) {
@@ -58,7 +60,8 @@ export function buildSite(content, root = new URL('../../', import.meta.url), fa
   put(specFile, specNext, specOld);
   out.push('dev/spec');
   for (const [name, slot, html] of GEN_PAGES) {
-    const page = injectFacts(readFileSync(at(`src/site/${name}.html`), 'utf8'), facts, `src/site/${name}.html`).replace(slot, () => html(content)).replace('<!--__CARD_GROUPS__-->', () => cardGroupRows());
+    const page = injectFacts(readFileSync(at(`src/site/${name}.html`), 'utf8'), facts, `src/site/${name}.html`).replace(slot, () => html(content)).replace('<!--__CARD_GROUPS__-->', () => cardGroupRows())
+      .replace('<!--__CARD_ART__-->', () => catalogArtHtml(art.groups.map((g) => g.src), cardPicCss()));
     put(at(`docs/${name}.html`), injectNav(page, `${name}.html`));
     out.push(name);
   }

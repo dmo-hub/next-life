@@ -66,5 +66,5 @@ const playFaces = fontsCss(playFonts(), FONT_DIR).trimEnd();
 out(PLAY_FILES.sw, swJs(ver.version, playFonts().map(([, , f]) => `${FONT_DIR}${f}.woff2`), artHash));
 writeFileSync(new URL('./docs/play.html', import.meta.url), toLf(read('./src/ui/template.html').replace('/*__FONTS__*/', () => playFaces).replace('<!--__SCRIPTS__-->', () => playScripts(ver.version))));
 console.log(`docs/play.html: ${content.events.length} เหตุการณ์ · ข้อมูลยุค ${JSON.stringify(content.era).length.toLocaleString('en-US')} ตัวอักษร · ภาพการ์ด ${art.groups.map((g) => `${artFile(g.id)} ${g.count} ภาพ ${Buffer.byteLength(g.text).toLocaleString('en-US')} B`).join(' · ')}`);
-const site = buildSite(content);
+const site = buildSite(content, art);
 console.log(`docs/ หน้าเว็บ: ${site.pages.join(' · ')} · ${site.facts.version}`);

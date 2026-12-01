@@ -1,7 +1,7 @@
 // ภาพประจำการ์ด (ใบ 210 · ข้อ 492): แฟ้มละหมวดใน src/ui/cardpics/ คีย์ = id การ์ด · เนื้อหา content/*.yaml ไม่ถือภาพ
 // build ส่งเป็นไฟล์แยก docs/play-art-<วัย>.js (ข้อ 494) โหลดตามวัยที่ผู้เล่นถึง — ไม่อยู่ใน play.js และ CORE ของ service worker ⇒ หน้าเล่นเปิดเร็วเท่าเดิม
 // ชื่อไฟล์ต่อ ?h=hash เนื้อภาพ: bump รุ่นแต่ภาพไม่เปลี่ยน = แคชภาพเดิมใช้ต่อ ไม่โหลดใหม่ทุกรุ่น
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { CARD_PIC_W, CARD_PIC_H, CARD_PIC_ROLES } from '../ui/cardpics/parts.mjs';
 import { ART_GROUPS, artGroupOf, artSrc } from './play-files.mjs';
@@ -28,6 +28,13 @@ export async function loadCardPics() {
 // แต่ละไฟล์เติมภาพเข้าก้อนเดียวกัน — ไฟล์วัยไหนมาก่อนก็ได้ ไม่ทับภาพของไฟล์ที่มาถึงแล้ว
 export const cardPicText = (pics) => `(self.NL_CARD_ART ??= { w: ${CARD_PIC_W}, h: ${CARD_PIC_H}, pics: {} });\nObject.assign(self.NL_CARD_ART.pics, ${JSON.stringify(pics).replace(/</g, '\\u003c')});\n`;
 export const cardPicHash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+// กติกาสีของภาพมีที่เดียวคือแม่แบบหน้าเล่น หน้าอื่นที่วาดภาพดึงจากที่นั่น — เขียนซ้ำแล้วเพิ่มบทบาทใหม่จะไม่มีสีเงียบ ๆ
+export function cardPicCss(template = readFileSync(new URL('../ui/template.html', import.meta.url), 'utf8')) {
+  const rules = template.split(/\r?\n/).filter((x) => /^\.cp[ .{]/.test(x));
+  const bare = CARD_PIC_ROLES.filter((r) => !rules.some((x) => new RegExp('\\.r-' + r + '(?![a-z])').test(x)));
+  if (bare.length) throw new Error('src/ui/template.html: บทบาทภาพการ์ดไม่มีสี ' + bare.join(' '));
+  return rules.join('\n');
+}
 export const cardStages = (cards) => new Map(cards.map((e) => [e.id, e.stage]));
 
 // ชุดที่ build เขียนและ site-check เทียบ: ภาพแยกกลุ่มตามวัยของการ์ด · hash ต่อไฟล์ · hash รวมตั้งชื่อแคชของ sw · วัย → ไฟล์ที่เกมขอ
