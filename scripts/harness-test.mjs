@@ -1547,6 +1547,24 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 174 ธง married ที่ไม่เคยมีคู่: ถอดทั้งธงและอายุที่ได้ธง', !bare.flags.married && bare.flagAge.married === undefined);
   check('ใบ 174 ตัวควบคุม: หย่าแล้ว (มีแถวคู่) ถอดธงแต่ยังจำอายุที่แต่ง', (applyFamily(g, { family: [{ divorce: 'spouse' }] }), !g.flags.married && g.flagAge.married === 30));
 }
+// สินสอดตามเพศที่ใช้พูด (ใบ 174 C5 · Q4 ก): หญิงข้ามเพศเกิดชาย sex=ชาย แต่ speech=หญิง ⇒ ได้ตัวเลือกรับสินสอดแทนกู้จ่าย
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const card = content.events.find((e) => e.id === 'young_wedding_01');
+  const shown = (st, id) => { const c = card.choices.find((x) => x.id === id); return !E.choiceHidden(st, c); };
+  const man = newLife(7, content);
+  const trans = newLife(7, content);
+  trans.sex = 'ชาย';
+  trans.identity = 'หญิงข้ามเพศ';
+  const woman = newLife(8, content);
+  woman.sex = 'หญิง';
+  check('ใบ 174 speech: speechSex หญิงข้ามเพศ = หญิง ทั้งที่ sex = ชาย', E.speechSex(trans) === 'หญิง' && trans.sex === 'ชาย');
+  check('ใบ 174 speech: when.speech ตรงตาม speechSex ไม่ใช่ sex', E.whenOk(trans, { speech: ['หญิง'] }) && E.whenOk(woman, { speech: ['หญิง'] }) && !E.whenOk(man, { speech: ['หญิง'] }) && E.whenOk(man, { speech: ['ชาย'] }) && !E.whenOk(trans, { speech: ['ชาย'] }));
+  check('ใบ 174 speech: ผู้ชายปกติเห็นกู้จ่ายสินสอด ไม่เห็นรับสินสอด', shown(man, 'borrow_dowry') && !shown(man, 'receive_dowry'));
+  check('ใบ 174 speech: หญิง/หญิงข้ามเพศเห็นรับสินสอด ไม่เห็นกู้จ่าย', [woman, trans].every((s) => !shown(s, 'borrow_dowry') && shown(s, 'receive_dowry')));
+  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.at(-1).id === 'receive_dowry' && card.choices.findIndex((c) => c.id === 'borrow_dowry') < card.choices.length - 1);
+}
 
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
 {
