@@ -1,4 +1,4 @@
-import { makeRng, mixSeed } from './rng.mjs';
+import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
 import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk,childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, petArrivals, petArriveText, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText } from './family.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE } from './era.mjs';
@@ -592,6 +592,10 @@ function yearHazards(st, py, age) {
 // โอกาสที่เหตุหนึ่งครั้งฆ่าคนที่หลอดเหลือ h (hit สุ่มเท่ากันช่วง lo–hi เท่าของเส้นธรรมชาติ)
 const hitKills = (st) => Math.max(0, Math.min(1, (HIT.hi - st.health / Math.max(st.healthNatural, 1e-9)) / (HIT.hi - HIT.lo)));
 const hitRng = (st) => (st.hitRng ??= makeRng(st.seed ^ HIT.salt));
+// ด่านตายรายปีสุ่มจากคีย์ seed+รุ่น+อายุ ไม่ดึง st.rng (ใบ 18) — การ์ดดึงเลขเพิ่ม/ลดแล้วด่านตายปีถัดไปไม่เลื่อนตาม
+// ไม่เพิ่มช่อง state ⇒ เซฟเก่าโหลดได้ แต่ครึ่งหลังของชีวิตที่เซฟค้างเดินต่างจากเดิม (เจ้าของยอม)
+export const DEATH_ROLL_SALT = 0x3f84d5b5;
+export const deathU = (seed, gen, age) => makeRng(mixSeed(mixSeed(seed ^ DEATH_ROLL_SALT, gen), age)).next();
 
 // โอกาสตายรวมของปีนี้ (B110 · ใบ 190) — ปัจจัยเสี่ยงเอียงทั้งสาเหตุและโอกาสตาย · หลอดยิ่งต่ำยิ่งตายง่าย
 export function deathChance(st) {
@@ -602,11 +606,11 @@ export function deathChance(st) {
   return Math.min(1, cSum + event * hitKills(st));
 }
 
-// ตายปีนี้ด้วยสาเหตุอะไร · null = รอด — ดึง st.rng ครั้งเดียวต่อปีเท่าเดิม สาเหตุและนัดป่วยใช้ causeRng แยก
+// ตายปีนี้ด้วยสาเหตุอะไร · null = รอด — เลขด่านจาก deathU (คีย์อายุ) สาเหตุและนัดป่วยใช้ causeRng แยก
 // โรคเรื้อรังไม่ตายปีที่สุ่มโดน แต่นัดตายอีก 1–3 ปีข้างหน้าด้วยโอกาสของอายุนั้น (scheduleIllness) — ผลรวมยังตรงตารางชีพ
 // เหตุเฉียบพลัน (ใบ 190): กดหลอด เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล (st.wound ฟื้นใน stepYear)
-function deathRoll(st) {
-  const u = st.rng.next();
+export function deathRoll(st) {
+  const u = deathU(st.seed, st.gen ?? 1, st.age);
   if (st.terminal && st.age >= st.terminal.age) return st.terminal.cause;
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
@@ -2930,8 +2934,20 @@ const tripAny = (card, rng) => {
   return open[Math.floor(rng.next() * open.length)];
 };
 
+// บอทได้สายใหม่ทุกการ์ดจากคีย์ seed+อายุ+id การ์ด+ครั้งที่เจอ id นั้นในปีนั้น (ใบ 18) — การ์ดใหม่ที่บอทต้องเลือก
+// หรือบอทที่ดึงเลขมากขึ้นบนการ์ดหนึ่ง ไม่เลื่อนการเลือกของการ์ดใบหลัง · ตัวนับอยู่ในฟังก์ชัน ไม่เข้า state
+export const BOT_SALT = 0x5bd1e995;
+export const botRngFor = (seed, age, id, nth) => makeRng(mixSeed(mixSeed(seed ^ BOT_SALT, age), (hashStr(id) + nth) >>> 0));
+
 export function playLife(seed, content, pickChoice, onCard, st = newLife(seed, content)) {
-  const bot = makeRng(seed ^ 0x5bd1e995);
+  const met = new Map();
+  const botFor = (card) => {
+    const id = String(card.id ?? card.kind);
+    const k = `${st.age}|${id}`;
+    const nth = met.get(k) ?? 0;
+    met.set(k, nth + 1);
+    return botRngFor(seed, st.age, id, nth);
+  };
   let courtBot = null;
   for (;;) {
     const card = nextCard(st);
@@ -2947,18 +2963,18 @@ export function playLife(seed, content, pickChoice, onCard, st = newLife(seed, c
       continue;
     }
     if (card.trip && card.kind === 'isekai') {
-      if (card.choices.length) choose(st, warnPick(card) >= 0 ? warnPick(card) : pickChoice.trip ? pickChoice.trip(card, bot) : tripAny(card, bot));
+      if (card.choices.length) choose(st, warnPick(card) >= 0 ? warnPick(card) : pickChoice.trip ? pickChoice.trip(card, botFor(card)) : tripAny(card, botFor(card)));
       // ไม่มีใบทุ่มเทเข้าช่วงวัยแล้ว (ui-redo 83) — บอทตั้งโฟกัสตาแรกของช่วงจากใบเลือกรูปเดิม เหมือนผู้เล่นเปิดแผงตัวฉัน
       else if (card.entered) {
         const fc = isekaiFocusCard(st.trip);
-        isekaiFocusPick(st.trip, pickChoice.trip ? pickChoice.trip(fc, bot) : tripAny(fc, bot));
+        isekaiFocusPick(st.trip, pickChoice.trip ? pickChoice.trip(fc, botFor(fc)) : tripAny(fc, botFor(fc)));
       }
       continue;
     }
     // บอทคืนเลขตัวเลือก หรือ {i, loan} เมื่อกู้มาจ่าย (B111)
     if (card.choices?.length) {
       // การ์ดย้อนความทรงจำไม่ดึงเลขบอท — งานศพหลังจากนี้เลือกเหมือนไม่มีการ์ดนี้
-      const p = card.entry && !pickChoice.isekai ? ENTRY.decline : card.kind === 'memory' ? 0 : warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, bot, st);
+      const p = card.entry && !pickChoice.isekai ? ENTRY.decline : card.kind === 'memory' ? 0 : warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, botFor(card), st);
       if (typeof p === 'object') choose(st, p.i, p.loan);
       else choose(st, p);
     }

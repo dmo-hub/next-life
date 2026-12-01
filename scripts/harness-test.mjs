@@ -2,7 +2,7 @@
 // · บอทอ่านป้ายถูก กดเฉพาะตัวที่เปิด และเล่นซ้ำได้ผลเดิม — ใครแก้ harness/gates.mjs หรือ bots.mjs จนด่านผ่านง่ายเกิน ไฟล์นี้ตก
 import { readFileSync } from "node:fs";
 import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
-import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend } from '../src/engine/index.mjs';
+import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap } from '../src/node/load.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY } from '../harness/bots.mjs';
@@ -2594,6 +2594,54 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 342 จุดเปลี่ยน: เจอครบ 3 กลุ่ม (แต่งงาน งาน ทางมืด) · ทางเดิมได้การ์ดผลตรงที่เล่นจริงทุกจุด', ['first_job', 'young_wedding_01'].every((i) => ids.has(i)) && [...ids].some((i) => /^(grey_|teen_gang|police_)/.test(i)) && points > 0 && same === points && withResult > 0 && shown === withResult, JSON.stringify({ points, same, withResult, shown, ids: [...ids] }));
   check('ใบ 342 ตัวควบคุม: ทางอื่นได้ผลของทางนั้น (ต่างจากทางเดิม)', other > 0 && otherDiff > 0, JSON.stringify({ tries, other, otherDiff }));
   check('ใบ 342 ลองอีกทางไม่แตะชีวิตจริง: ภาพถ่ายก่อน/หลังเท่ากันทุกตัวอักษร', untouched === points, `${untouched}/${points}`);
+}
+
+// ใบ 18 RNG แยกสาย: ด่านตายรายปี + บอทใน playLife สุ่มจากคีย์ ไม่พันกับ st.rng ของการ์ด
+// ปักค่า 3 ตัวแรก = ใครเปลี่ยนสูตรคีย์/salt ต้องรู้ตัวว่า lifehash จะต่างทั้งกอง
+{
+  const content = loadContent();
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  check('ใบ 18 hashStr = FNV-1a ("" · "a")', hashStr('') === 0x811c9dc5 && hashStr('a') === 0xe40c292c);
+  const du = [0, 1, 2].map((a) => deathU(1, 1, a));
+  check('ใบ 18 ปักค่า 3 ตัวแรกสายด่านตาย (seed 1 รุ่น 1 อายุ 0–2)', same(du, [0.9450124700088054, 0.3841383911203593, 0.004305092617869377]), du.join(' '));
+  const br = botRngFor(1, 20, 'x', 0);
+  const bu = [br.next(), br.next(), br.next()];
+  check('ใบ 18 ปักค่า 3 ตัวแรกสายบอท (seed 1 อายุ 20 การ์ด x ครั้งแรก)', same(bu, [0.3185010403394699, 0.5757155069150031, 0.10455464175902307]), bu.join(' '));
+  check('ใบ 18 สายบอทต่างกันเมื่อคีย์ต่าง (อายุ · id · ครั้งที่)', new Set([botRngFor(1, 20, 'x', 0), botRngFor(1, 21, 'x', 0), botRngFor(1, 20, 'y', 0), botRngFor(1, 20, 'x', 1)].map((r) => r.next())).size === 4);
+
+  // ระบบ A = การ์ด (st.rng) ดึงเพิ่ม 7 ครั้ง → ระบบ B = ด่านตาย ผลทุกปีเท่าเดิม · ต้องมีปีที่ตายจริงไม่งั้นเทสว่าง
+  let deathSame = 0, deaths = 0;
+  const N = 30;
+  for (let i = 0; i < N; i++) {
+    const s = mixSeed(18, i);
+    const a = newLife(s, content), b = newLife(s, content);
+    for (let k = 0; k < 7; k++) b.rng.next();
+    const ra = [], rb = [];
+    for (let age = 30; age < 90; age++) {
+      a.age = b.age = age;
+      ra.push(deathRoll(a));
+      rb.push(deathRoll(b));
+    }
+    deaths += ra.filter(Boolean).length;
+    if (same(ra, rb)) deathSame++;
+  }
+  check('ใบ 18 การ์ดดึง st.rng เพิ่ม → ด่านตายอายุ 30–89 เท่าเดิมทุกปี', deathSame === N && deaths > N, `เท่าเดิม ${deathSame}/${N} · ปีที่ตาย ${deaths}`);
+
+  // ระบบ A = บอทดึงเลขเพิ่มหลังตัดสินใจ (ตัวเลือกใบนั้นเดิม) → ระบบ B = การเลือกของใบหลัง · ทั้งชีวิตต้องเท่าเดิม
+  const greedy = (card, rng, st) => {
+    const k = random(card, rng, st);
+    rng.next();
+    rng.next();
+    return k;
+  };
+  const trace = (s, bot) => {
+    const ids = [];
+    const r = playLife(s, content, bot, (c) => ids.push(c.id ?? c.kind));
+    return `${r.age}|${ids.join(',')}`;
+  };
+  let lifeSame = 0;
+  for (let i = 0; i < 20; i++) if (trace(mixSeed(18, i), random) === trace(mixSeed(18, i), greedy)) lifeSame++;
+  check('ใบ 18 บอทดึงเลขเพิ่มบนการ์ดหนึ่ง → ชีวิตทั้งชีวิตเท่าเดิม', lifeSame === 20, `${lifeSame}/20`);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
