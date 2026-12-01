@@ -2,7 +2,7 @@
 const APP_VERSION = "v0.6.188";
 const APP_BUILD = "2026-12-01";
 const RELEASE_NOTES = [{"v":"v0.6.188","items":["การ์ดตอนเสียพ่อแม่ คู่ชีวิต และลูก เขียนใหม่ให้อ่านง่ายขึ้น…","การ์ดเรื่องหนี้สินแต่ละแบบ ศาลหลังความตาย และทางจีบจนขอแต่งงาน มีภาพประกอบแล้ว"]},{"v":"v0.6.187","items":["การ์ดกระแสโซเชียลตามยุค เรื่องเงินในมือแต่ละวัย และสัตว์เลี้ยง มีภาพประกอบแล้ว"]},{"v":"v0.6.186","items":["การ์ดอีก 90 ใบมีภาพแล้ว มีทั้งควาญช้างในหมู่บ้าน ทางแยกของงานประจำ ของกินข้างทาง…"]},{"v":"v0.6.185","items":["ของตกทอดจากรุ่นก่อน ลูกหลานที่เกิดในตระกูลได้ของจากรุ่นก่อนติดตัวมา 1…","เรื่องสมัยเด็กของผู้สืบสายเลือด การ์ดเปิดชีวิตไม่ระบุว่าเป็นชั้นประถมหรือมัธยมแล้ว","พระเข้าเกตดันเจียนไม่ได้ ระหว่างบวชอยู่ การ์ดชวนเข้าเกตจะไม่ออก เหมือนตอนอยู่ต่างประเทศ","การ์ดจากอีกโลกออกตรงวัย การ์ดที่แทรกเข้ามาจากโลกอื่นถูกนัดไว้ในช่วงอายุที่ใบนั้นออกได้จริ…","การ์ดอีก 96 ใบมีภาพแล้ว มีทั้งนั่งสามล้อไปตลาด แผงทำกุญแจข้างโรงเรียน รถบัสเหมาไหว้พระ…"]},{"v":"v0.6.184","items":["ศาสนาตามจังหวัดเกิด เกิดเป็นมุสลิมหรือคริสต์ได้ตามสัดส่วนจริงของจังหวัดที่เกิด…","ทางปฏิบัติตามศาสนา ชีวิตมุสลิมกับคริสต์ไม่ต้องเจอการ์ดบวชหรือพิธีพุทธที่ตัวละครทำเองอีก…","ลูกติดของคู่ใหม่ แต่งงานใหม่หลังหย่าหรือหลังคู่เสีย คู่คนใหม่อาจพาลูกจากบ้านเก่ามาอยู่ด้ว…","หาใจที่ใช่ ปลดโหนดนี้บนต้นไม้โฟกัสแล้ว การ์ดเจอคนถูกใจจะออกบ่อยขึ้น","มีคนมาจีบตอนมีแฟน คบใครอยู่แล้วก็อาจมีคนเข้ามาจีบ ปฏิเสธได้ทุกครั้ง ถ้าแอบไปด้วย…","การ์ดอีก 49 ใบมีภาพแล้ว ได้แก่ แผงซ่อมนาฬิกา ไปทำงานเมืองนอก และชุดตัดอ้อยหน้าหีบ"]},{"v":"v0.6.183","items":["การ์ดอีก 128 ใบมีภาพแล้ว มีทั้งงานสายพยาบาล กระเป๋ารถเมล์ รถเก็บขยะ คนขายพวงมาลัย…"]},{"v":"v0.6.182","items":["การ์ดอีก 39 ใบมีภาพแล้ว ได้แก่ สอบเข้ารับราชการ ใช้ทุน วันแรกในหน่วยงาน หลักไมล์ตามอายุ…"]},{"v":"v0.6.181","items":["พี่น้องแย่งมรดก ถ้ารุ่นก่อนจากไปโดยไม่ได้ทำพินัยกรรม ลูกผู้สืบสายเลือดที่มีพี่น้องและมีทร…","เรื่องค้างของรุ่นก่อน เล่นต่อเป็นผู้สืบสายเลือดแล้วอาจเจอเรื่องที่รุ่นก่อนทิ้งไว้ เช่น…","ทายาทรู้ว่าได้นิสัยอะไรมา การ์ดเปิดชีวิตของลูกหลานมีป้ายใต้ชื่อบอกนิสัยที่ติดมาจากรุ่นก่อ…"]},{"v":"v0.6.180","items":["ผู้นำท้องถิ่น ผู้ใหญ่บ้านกับกำนันรวมเป็นขั้นเดียว ชนะเลือกตั้งครั้งแรกแล้วจะสุ่มว่าได้เป็…"]},{"v":"v0.6.179","items":["เล่นต่อเป็นผู้สืบสายเลือดแล้วได้มรดกอย่างน้อยครึ่งกอง ถึงบ้านจะมีลูกหลายคนต้องแบ่งกัน…","การ์ดเปิดชีวิตของผู้สืบสายเลือดเล่าเรื่องสมัยเด็กของคนนั้น ฉากที่จำได้กับรุ่นก่อนและครู…"]},{"v":"v0.6.178","items":["การ์ดเหตุการณ์ตามยุคอีก 36 ใบมีภาพแล้ว ครบทุกใบในหมวดนี้ ทั้งดินถล่ม ไฟไหม้โรงงาน…"]},{"v":"v0.6.177","items":["การ์ดเหตุการณ์ตามยุคอีก 37 ใบมีภาพแล้ว ทั้งไต้ฝุ่น ซาร์ส สึนามิ น้ำท่วมใหญ่ โควิด…"]},{"v":"v0.6.176","items":["ก่อนแต่งงานมีการ์ดตั้งแต่เจอกัน จีบ คบกันหลายปี จนถึงวันขอแต่ง เป็นคนเดิมชื่อเดิมตลอดทาง…","การ์ดจดหมายใต้โต๊ะขึ้นตั้งแต่อายุ 15 และจบแค่แอบชอบกัน ไม่มีทางเลือกแอบคบแล้ว"]},{"v":"v0.6.175","items":["การ์ดอีก 100 ใบมีภาพของตัวเองแล้ว: สายเณรเรียนบาลี สายนักมวย สายครู สายหมอ…"]},{"v":"v0.6.174","items":["การ์ดซองจากรุ่นก่อนกับการ์ดที่ตามมาจากคำฝาก รวม 7 ใบ มีภาพของตัวเองแล้ว"]},{"v":"v0.6.173","items":["หน้าเฉลยอีกฟากของเกต: 8 ตัวเลือกที่ปกป้องคนในเรื่องชุดบทบาทเดิม นับเป็นบุญช่วยคนแล้ว…"]},{"v":"v0.6.172","items":["การ์ดสายเด็กเตรียมทหารทั้ง 91 ใบ ตั้งแต่ความฝันวัยเด็กถึงชีวิตในโรงเรียน…"]},{"v":"v0.6.171","items":["การ์ดสายนักร้องหมอลำลูกทุ่งทั้ง 14 ใบมีภาพของตัวเองแล้ว"]},{"v":"v0.6.170","items":["สัตว์คู่ใจที่สนิทกับเราให้ผลต่อปีมากขึ้น ตัวที่ห่างกันให้น้อยลง ค่าเลี้ยงเท่าเดิม","คนที่หย่าแล้วมีการ์ดรักครั้งใหม่ของตัวเองในช่วง 1–10 ปีหลังหย่า…","ตระกูลมีข้อห้ามสืบต่อตามสายเลือด ทางเลือกที่ผิดข้อห้ามมีป้ายบอก…"]},{"v":"v0.6.169","items":["การ์ดสายนางงามทั้ง 15 ใบมีภาพของตัวเองแล้ว"]}];
-const ART_SRC = {"เด็ก":"play-art-young.js?h=da7a777ff6","วัยรุ่น":"play-art-young.js?h=da7a777ff6","หนุ่มสาว":"play-art-adult.js?h=301e9075b4","ทำงาน":"play-art-adult.js?h=301e9075b4","กลางคน":"play-art-late.js?h=42b020e097","ชรา":"play-art-late.js?h=42b020e097","ระหว่างชาติ":"play-art-late.js?h=42b020e097"};
+const ART_SRC = {"เด็ก":"play-art-young.js?h=3bc8a685f9","วัยรุ่น":"play-art-young.js?h=3bc8a685f9","หนุ่มสาว":"play-art-adult.js?h=40291ab3a0","ทำงาน":"play-art-adult.js?h=40291ab3a0","กลางคน":"play-art-late.js?h=f6dcd7d8b6","ชรา":"play-art-late.js?h=f6dcd7d8b6","ระหว่างชาติ":"play-art-late.js?h=f6dcd7d8b6"};
 const CONTENT = self.NL_CONTENT;
 // mulberry32: เล็ก เร็ว และให้ลำดับเดิมทุกครั้งเมื่อ seed เท่ากัน (แทน Math.random ที่ตั้ง seed ไม่ได้)
 function makeRng(seed) {
@@ -1941,7 +1941,9 @@ const RETIRE_AT = 60;
 // campaign = ค่าหาเสียงต่อการลงสมัคร เป็นเท่าของเงินเก็บต่อปี × tier ของขั้น
 // tier = น้ำหนักขั้นที่ค่าหาเสียง/งบกลางวาระ/ระดับยั่วทุจริตคูณ — คงค่าของบันไดก่อนรวบผู้ใหญ่บ้านกับกำนัน (05a) ขั้นเดิมจึงหนักเท่าเดิม
 // ขั้น 3 หัวหน้าพรรค = ช่องว่าง (vacant) จองเลขไว้ให้ 05b ไม่ต้องแปลงเลขเซฟซ้ำ — ยังไม่มีใครชิง odds/tier ของช่องนี้จึงยังไม่ใช้
-const OFFICE = { net: -0.25, campaign: 1.5, term: 4, entry: 0.2, minNet: 45, ageFrom: 25, ageTo: RETIRE_AT - 1, keep: 2.5, fame: 0.5, odds: [2, 0.8, 0.5, 0.5, 0.018], tier: [1, 3, 4, 4, 5] };
+// วาระตามกฎหมาย (ใบ 29 · เจ้าของเคาะ): ขั้น stay อยู่ถึงอายุเกษียณ ไม่มีเลือกตั้งซ้ำ — ครบรอบ term มีแค่ใบลงชิงขั้นถัดไป (ลาออกก่อนสมัคร แพ้ = พ้น)
+// cap = ปีรวมสูงสุดของขั้นบนสุด (นายกฯ 8 ปี นับรวมวาระไม่ติดกัน) · ครบแล้วพ้นตำแหน่ง จบสายการเมือง
+const OFFICE = { net: -0.25, campaign: 1.5, term: 4, entry: 0.2, minNet: 45, ageFrom: 25, ageTo: RETIRE_AT - 1, keep: 2.5, fame: 0.5, odds: [2, 0.8, 0.5, 0.5, 0.018], tier: [1, 3, 4, 4, 5], stay: 0, cap: 8 };
 // เลขขั้นเซฟก่อนรวบ (ผู้ใหญ่บ้าน 0 · กำนัน 1 · นายก อบต. 2 · ส.ส. 3 · นายกฯ 4) → เลขขั้นตอนนี้ · save.mjs แปลงตอนโหลด
 const OFFICE_V1 = [0, 0, 1, 2, 4];
 
@@ -2028,15 +2030,30 @@ function promote(st, n) {
   if (n > 0) syncOcc(st);
 }
 
-// ผลของการ์ดเลือกตั้ง: เลขขั้นที่ได้ · -1 = หลุดจากตำแหน่ง
+// ผลของการ์ดเลือกตั้ง: เลขขั้นที่ได้ · -1 = หลุดจากตำแหน่ง · ผลใดก็ตามปิดคิวลงใหม่รอบหน้าที่ค้าง (แพ้ซ้ำตั้งใหม่ผ่าน officeLost)
 function setOffice(st, rank) {
   const prev = st.office;
+  delete st.officeBack;
   st.office = rank < 0 ? null : { rank, since: st.age, next: st.age + OFFICE.term };
+  // วาระของขั้นบนสุดนับรวมทั้งชีวิต — เพดาน cap ปีอ่านช่องนี้ · ช่องเกิดเมื่อได้ขั้นนี้ครั้งแรก ชีวิตอื่น state ไม่ต่าง
+  if (rank >= 0 && rank === st.content.era.careers.office.steps.length - 1) st.topTerms = (st.topTerms ?? 0) + 1;
   // ชนะรักษาตำแหน่งเดิม = ชื่อย่อยเดิม · ชนะเข้าขั้นใหม่ = ทอยชื่อย่อย (ผลเดียวกับที่การ์ดบอก)
   const step = officeStep(st);
   if (step?.subs) st.office.sub = prev?.rank === rank && prev.sub ? prev.sub : subOf(step, st).name;
   // ตำแหน่งสูงสุดที่เคยได้ — ชื่อเสียงตระกูล/เป้าตระกูลการเมืองอ่านตอนตาย (ตำแหน่งปัจจุบันหายเมื่อแพ้)
   if (rank >= 0) st.officeTop = Math.max(st.officeTop ?? -1, rank);
+}
+
+// แพ้เลือกตั้งตอนมีตำแหน่ง (เจ้าของเคาะข้อ 2): อีก term ปีได้ใบลงสนามที่แพ้แน่นอน ไม่ต้องรอชาวบ้านชวน · ลงครั้งแรกแพ้ไม่ได้คิวนี้
+// rank -1 = ปิดสาย (ไม่ลงบนใบลงใหม่ · นายกฯ ครบเพดาน) — officeDue ไม่ออกอีกทั้งชีวิต
+function officeLost(st, rank) {
+  st.officeBack = { rank, at: st.age + OFFICE.term };
+}
+// นายกฯ ครบเพดานปีรวมในปีครบวาระ = พ้นตำแหน่งแทนใบเลือกตั้ง · rank -1 ในคิวลงใหม่ = ปิดสายการเมือง (ไม่มีใครชวนอีก)
+const officeCapDue = (st) => !!st.office && st.office.rank === st.content.era.careers.office.steps.length - 1 && st.age >= st.office.next && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap;
+function officeCapEnd(st) {
+  st.office = null;
+  st.officeBack = { rank: -1, at: st.age };
 }
 
 // สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
@@ -2103,7 +2120,10 @@ function promoCard(st) {
 function officeDue(st) {
   if (st.office) return st.age >= st.office.next;
   // เคยโดนใบแดง/คดีทุจริต = ถูกตัดสิทธิ์ ไม่มีใครมาชวนอีก
-  if (st.flags.caught_fraud || st.workFrom === null || st.age < OFFICE.ageFrom || st.age > OFFICE.ageTo || st.network < OFFICE.minNet) return false;
+  if (st.flags.caught_fraud || st.workFrom === null || st.age < OFFICE.ageFrom || st.age > OFFICE.ageTo) return false;
+  // รอลงใหม่รอบหน้า: ถึงปีก็ออก ไม่ดึงเลขสุ่ม ไม่ดูคอนเน็คชั่น (เคยชนะมาแล้ว) · ปิดสายแล้วไม่ออกอีก
+  if (st.officeBack) return st.officeBack.rank >= 0 && st.age >= st.officeBack.at;
+  if (st.network < OFFICE.minNet) return false;
   st.rankRng ??= makeRng((st.seed ^ 0x1f83d9ab ^ 0x5be0cd19) >>> 0);
   // ลูกหลานตระกูลดังถูกชวนบ่อยขึ้น (B95b · เจ้าของเคาะ) — ×(1 + 0.5 × ขั้นชื่อเสียง)
   return st.rankRng.next() < OFFICE.entry * (1 + OFFICE.fame * (st.fame ?? 0));
@@ -2115,18 +2135,26 @@ function officeCard(st) {
   const steps = st.content.era.careers.office.steps;
   const first = st.ses === 'bkk' ? steps.findIndex((s) => s.full && !s.vacant) : 0;
   const cur = st.office ? st.office.rank : -1;
-  const next = cur < 0 ? first : officeNext(steps, cur);
-  const canUp = next >= 0;
+  const back = !st.office && st.officeBack ? st.officeBack.rank : -1;
+  const top = steps.length - 1;
+  const next = back >= 0 ? back : cur < 0 ? first : officeNext(steps, cur);
+  // ขั้นบนสุดที่ใช้ปีครบเพดานแล้วชิงอีกไม่ได้ (ทางชวนใหม่จากขั้นล่างก็ไม่ทะลุ)
+  const canUp = next >= 0 && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
+  const stay = cur === OFFICE.stay;
   // ยอดบันได: id คงเลขท้ายบันไดแบบเดิม
   const up = canUp ? next : steps.length;
   // ขั้นที่มีชื่อย่อย ผลชนะบอกชื่อย่อยที่จะได้ (setOffice ทอยด้วยค่าเดียวกัน)
   const won = (r) => subOf(steps[r], st)?.name ?? steps[r].name;
   const curName = cur >= 0 && officeName(st);
+  // การ์ดของขั้นท้องถิ่นเรียกตามชื่อย่อย (ผู้ใหญ่บ้าน/กำนัน) — ชื่อเต็มมีวงเล็บ อ่านติดเมื่ออยู่กลางประโยค
+  const localName = stay && (st.office.sub ?? curName);
   const odds = (r) => OFFICE.odds[r] ?? OFFICE.odds.at(-1);
   const lift = { stats: { network: 1.6, relations: 1.4 } };
+  // แพ้ตอนมีตำแหน่ง/ตอนลงใหม่รอบหน้า = ได้คิวลงสนามที่แพ้อีกรอบ (rerun) — แพ้ตอนลาออกชิงขั้นบนก็กลับมาชิงขั้นบนนั้น · แพ้ตอนรักษาตำแหน่ง = ลงขั้นเดิม
+  const lose = cur < 0 && back < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : cur < 0 ? 'แพ้อีกรอบ คะแนนตามหลังไม่มาก' : stay ? `แพ้ ต้องพ้นจากตำแหน่ง${localName}ที่ลาออกมาลงสมัคร` : `แพ้ หลุดจากตำแหน่ง${curName}`;
   const run = (r, w, multipliers = lift, text = `ชนะ ได้เป็น${won(r)}`) => [
     { weight: w, ok: true, multipliers, text, effects: { office: r, network: 1 } },
-    { weight: 1, text: cur < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : `แพ้ หลุดจากตำแหน่ง${curName}`, effects: { office: -1, happiness: -1 } },
+    { weight: 1, text: lose, effects: { office: -1, happiness: -1, ...((cur >= 0 || back >= 0) && { rerun: r }) } },
   ];
   const choices = [];
   if (canUp) {
@@ -2144,8 +2172,11 @@ function officeCard(st) {
     });
     choices.push({ text: `ไหว้ขอพรก่อนลงสมัคร${steps[up].name}`, outcomes: run(up, odds(up), { ...lift, wish: RANK_WISH }) });
   }
-  if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
-  choices.push(cur < 0 ? { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } } : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
+  // ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ: ไม่ลงชิงขั้นถัดไป = อยู่ต่ออีกรอบ (ตั้งตำแหน่งเดิมใหม่ ชื่อย่อยเดิม การ์ดงบกลางรอบยังออก)
+  if (stay) choices.push({ text: `อยู่เป็น${localName}ต่อ ไม่ลงสมัคร`, effects: { office: cur } });
+  else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+  // ไม่ลงบนใบลงใหม่ = ปิดสายการเมืองทั้งชีวิต (rerun -1) ไม่กลับเข้ากองชวนสุ่ม
+  choices.push(cur < 0 ? (back >= 0 ? { text: 'ไม่ลงแล้ว พอแค่นี้', effects: { office: -1, rerun: -1 } } : { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } }) : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
   // ตำแหน่งบนสุดไม่มีขั้นให้ลงต่อ เหลือแค่ลงรักษากับวางมือ ทางที่เติมจึงแยกเป็นเส้นขอพรกับส่งไม้ต่อ
   if (!canUp && cur >= 0) {
     choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
@@ -2155,7 +2186,7 @@ function officeCard(st) {
     id: `office_${up}`,
     category: 'society',
     type: 'A',
-    text: cur < 0 ? `อายุ ${st.age} ปี คนในพื้นที่มาชวนให้ลงสมัคร${steps[up].name}` : `อายุ ${st.age} ปี ครบวาระ${curName}แล้ว จะเอายังไงต่อ`,
+    text: back >= 0 ? `อายุ ${st.age} ปี เลือกตั้ง${steps[up].name}รอบใหม่มาถึง หลังแพ้เมื่อรอบก่อน` : cur < 0 ? `อายุ ${st.age} ปี คนในพื้นที่มาชวนให้ลงสมัคร${steps[up].name}` : stay ? `อายุ ${st.age} ปี มีเลือกตั้ง${steps[up].name} ถ้าจะลงต้องลาออกจาก${localName}ก่อน` : `อายุ ${st.age} ปี ครบวาระ${curName}แล้ว จะเอายังไงต่อ`,
     choices,
   };
 }
@@ -5469,6 +5500,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.away_enter !== undefined) st.outside = { kind: fx.away_enter, from: st.age };
   if (fx.away_leave) delete st.outside;
   if (fx.office !== undefined) setOffice(st, fx.office);
+  if (fx.rerun !== undefined) officeLost(st, fx.rerun);
   for (const [k, v] of Object.entries(fx.chronic ?? {})) {
     const lv = Math.max(-CHRONIC_MAX, Math.min(CHRONIC_MAX, (st.chronic[k] ?? 0) + v));
     if (lv) st.chronic[k] = lv;
@@ -5863,6 +5895,10 @@ function stepYear(st) {
   if (st.office && !officeFull(st) && st.age >= RETIRE_AGE) {
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `อายุครบ ${RETIRE_AGE} พ้นตำแหน่ง${officeName(st)}ตามกฎหมาย ชาวบ้านจัดงานเลี้ยงส่ง`, tag: 'retire' });
     st.office = null;
+  }
+  if (officeCapDue(st)) {
+    st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `เป็น${officeName(st)}ครบ ${OFFICE.cap} ปี พ้นตำแหน่งตามกฎหมาย วางมือจากการเมือง`, tag: 'retire' });
+    officeCapEnd(st);
   }
   if (budgetDue(st)) officeDueCard(budgetCard(st));
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
@@ -7525,12 +7561,14 @@ function schoolGoal(st) {
 }
 
 // ครบวาระเมื่อไร + ขั้นที่ลุ้นต่อ · ยอดสาย = ไม่ขึ้น · ท้องถิ่นที่พ้นตำแหน่งตามอายุก่อนครบวาระ = ไม่ขึ้น
+// ผู้นำท้องถิ่นไม่มีวาระ (ใบ 29) — บอกแค่อีกกี่ปีลงชิงขั้นถัดไปได้
 function officeGoal(st) {
   const steps = st.content.era.careers.office.steps;
   const up = steps[officeNext(steps, st.office.rank)];
   if (!up) return null;
   if (!officeFull(st) && st.office.next > OFFICE.ageTo + 1) return null;
   const n = st.office.next - st.age;
+  if (st.office.rank === OFFICE.stay) return `ลุ้น${up.name}${n > 0 ? `อีก ${n} ปี` : 'ปีนี้'}`;
   return `${n > 0 ? `ครบวาระอีก ${n} ปี` : 'ครบวาระปีนี้'} · ลุ้น${up.name}`;
 }
 
