@@ -52,14 +52,14 @@ events:
     text: "{แจ้งการจากไป} คนมาร่วมงานกลับกันหมด หมอนอีกใบยังวางอยู่ข้างเตียง"
     choices:
       - id: ordain
-        text: "{บวชหน้าไฟ}อุทิศให้"
+        text: "{บวชหน้าไฟ}อุทิศให้คู่ชีวิต"
         hide_if: {religion: [อิสลาม, คริสต์]}
         only_sex: [ชาย]
         requires: {age: {min: 7}}
         effects: {happiness: 1}
         merit: [{cat: sila, level: 1}]
       - id: merit
-        text: "ทำบุญอุทิศให้"
+        text: "ทำบุญอุทิศให้คู่ชีวิต"
         hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
