@@ -194,6 +194,7 @@ function conditions(e, L) {
   if (w.religion) out.push(`ศาสนา${any(w.religion.map(esc))}`);
   if (w.sex) out.push(`เพศ${any(w.sex.map(esc))}`);
   if (w.identity) out.push(`อัตลักษณ์${any(w.identity.map(esc))}`);
+  if (w.speech) out.push(`เพศที่ใช้พูด${any(w.speech.map(esc))}`);
   if (w.overlap_stage) out.push(`ค่าซ้อนทับขั้น ${range(w.overlap_stage)}`);
   if (w.kin_ghost) out.push(`ผีญาติ${any(w.kin_ghost.map((m) => (m === 'haunt' ? 'มาทวง' : 'มาเตือน')))}`);
   if (w.cond) out.push(`กำลังมีสภาวะชั่วคราว ${w.cond.map(esc).join(' + ')}`);
