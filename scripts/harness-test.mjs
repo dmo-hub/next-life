@@ -5,7 +5,7 @@ import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily,
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap } from '../src/node/load.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
-import { BOTS, readFx, random, withSpend, SPEND_WAY } from '../harness/bots.mjs';
+import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages } from '../harness/bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
@@ -2701,6 +2701,21 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     check(`ใบ 354 คำเรียกผู้ให้ของตกทอด (${name}) = ${want}`, !r.err && r.tier === 2 && r.from === want, r.err ?? `tier=${r.tier} from=${r.from}`);
   }
   check('ใบ 354 speechSex หญิงข้ามเพศ = หญิง · ไม่มีอัตลักษณ์ = เพศกาย', speechSex({ sex: 'ชาย', identity: 'หญิงข้ามเพศ' }) === 'หญิง' && speechSex({ sex: 'ชาย' }) === 'ชาย');
+}
+// ใบ 331 ตัวอย่างมือ: stratum เดียว ข้อ a อันดับรวม +4 จาก 10 · ข้อ b −4 จาก 10 ⇒ เฉลี่ย 0 · shrink 10 ⇒ ±4/20 · stratum ข้อเดียวไม่มีอะไรให้เทียบ
+{
+  check('ใบ 331 อันดับกลางศูนย์ ค่าเท่ากันได้อันดับเฉลี่ย', centeredRanks([5, 1, 5, 9]).join() === [0, -0.5, 0, 0.5].join(), centeredRanks([5, 1, 5, 9]).join());
+  const table = {};
+  for (let i = 0; i < 10; i++) { addSample(table, 'c|a b', 'a', 0.4); addSample(table, 'c|a b', 'b', -0.4); addSample(table, 'd|only', 'only', 0.5); }
+  const adv = advantages(table, 10);
+  check('ใบ 331 คะแนนข้อเทียบใน stratum เดียวกัน = ±0.2', near(adv.a, 0.2) && near(adv.b, -0.2) && adv.only === undefined, JSON.stringify(adv));
+  const log = [];
+  const greedy = learnedPick('c|a b', ['b', 'a'], { adv, eps: 0, rng: makeRng(1), log });
+  const quiet = log.length === 0;
+  learnedPick('c|a b', ['b', 'a'], { adv, eps: 1, rng: makeRng(1), log });
+  check('ใบ 331 ตาตามตารางกดคะแนนสูงสุดและไม่จด · ตาสำรวจจด', greedy === 1 && quiet && log.length === 1);
+  const dyn = { id: 'gen', choices: ['จ่าย 1,200 บาท', 'ไม่จ่าย'] };
+  check('ใบ 331 คีย์ตัวเลือก: การ์ดเนื้อหาใช้ลำดับ · การ์ดประกอบสดใช้ข้อความ', choiceKey(dyn, 0, new Set(['gen'])) === 'gen#0' && choiceKey(dyn, 0, new Set()) === 'gen#จ่าย # บาท');
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

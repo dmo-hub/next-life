@@ -163,6 +163,59 @@ export function botGate(card, st) {
 export const withGate = (bot) => (card, rng, st) => (card.id?.startsWith('tree_gate_') ? botGate(card, st) : bot(card, rng, st));
 export const withTree = (bot, target) => Object.assign((...a) => bot(...a), bot, { tree: (st) => botTree(st, target) });
 
+// บอทหาช่องโหว่ (ใบ 331): ตารางคะแนนรายตัวเลือกที่เรียนข้ามหลายชีวิต · harness/exploit.mjs เป็นคนเรียน · ไม่อยู่ใน BOTS ด่านอื่นจึงได้ชีวิตเดิม
+// การ์ดเนื้อหาจำตัวเลือกด้วยลำดับ · การ์ดที่แกนประกอบสด ลำดับสลับได้ต่อชีวิต จึงจำด้วยข้อความ (ตัวเลขกลืนเป็น #)
+export const choiceKey = (card, i, ids) => `${card.id ?? card.kind}#${ids.has(card.id) ? i : String(card.choices[i]).replace(/[0-9][0-9,.]*/g, '#')}`;
+
+// stratum = การ์ด + ชุดข้อที่กดได้ตอนนั้น: ข้อที่ปลดเฉพาะชีวิตที่ดีอยู่แล้วจะได้ไม่ดูเก่งเพราะคนกด
+// คืนตำแหน่งใน keys · จดลง log เฉพาะตาสำรวจ (สุ่มไม่ขึ้นกับสถานะ) คะแนนจึงไม่ปนผลของการเลือกตามตารางเอง
+export function learnedPick(stratum, keys, { adv, eps, rng, log }) {
+  if (rng.next() < eps) {
+    const j = Math.floor(rng.next() * keys.length);
+    log?.push([stratum, keys[j]]);
+    return j;
+  }
+  const score = keys.map((k) => adv[k] ?? 0);
+  const top = Math.max(...score);
+  const ties = keys.map((_, j) => j).filter((j) => score[j] === top);
+  return ties[Math.floor(rng.next() * ties.length)];
+}
+
+// อันดับในรอบ ช่วง −0.5 ถึง 0.5 (ค่าเท่ากันได้อันดับเฉลี่ย) — เงินหางยาวมาก ใช้ค่าดิบแล้วเศรษฐีคนเดียวพาตารางทั้งใบ
+export function centeredRanks(values) {
+  const order = values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
+  const out = new Array(values.length).fill(0);
+  for (let i = 0; i < order.length; ) {
+    let j = i;
+    while (j + 1 < order.length && values[order[j + 1]] === values[order[i]]) j++;
+    for (let k = i; k <= j; k++) out[order[k]] = values.length > 1 ? (i + j) / 2 / (values.length - 1) - 0.5 : 0;
+    i = j + 1;
+  }
+  return out;
+}
+
+export function addSample(table, stratum, key, rank) {
+  const row = ((table[stratum] ??= {})[key] ??= [0, 0]);
+  row[0] += 1;
+  row[1] += rank;
+}
+
+// คะแนนข้อ = อันดับของชีวิตที่สุ่มกดข้อนั้น ลบค่าเฉลี่ยของ stratum เดียวกัน รวมทุก stratum · shrink ถ่วงข้อตัวอย่างน้อยเข้าหาศูนย์
+export function advantages(table, shrink = 30) {
+  const sum = {};
+  for (const rows of Object.values(table)) {
+    const list = Object.entries(rows);
+    if (list.length < 2) continue;
+    const mean = list.reduce((s, [, r]) => s + r[1], 0) / list.reduce((s, [, r]) => s + r[0], 0);
+    for (const [key, [n, total]] of list) {
+      const acc = (sum[key] ??= [0, 0]);
+      acc[0] += n;
+      acc[1] += total - n * mean;
+    }
+  }
+  return Object.fromEntries(Object.entries(sum).map(([k, [n, d]]) => [k, d / (n + shrink)]));
+}
+
 // ทางฟื้นสุขภาพบนต้นไม้ (ใบ ft11 · ข้อ 36/96): บอทสายสุขภาพทุ่มโหนดแขนงทักษะ (s1–s7 ผลสุขภาพ) แทนโฟกัสสุขภาพที่ถอดแล้ว
 // ต้องผูกหลัง withTree/withGate ประกาศ · NL_BOT_HEALTH_TREE=off = ตัวควบคุม: บอทไม่ทุ่มต้นไม้ (อายุเฉลี่ยบอทสายสุขภาพต้องตกกลับใกล้บอทสุ่ม)
 if (process.env.NL_BOT_HEALTH_TREE !== 'off') {
