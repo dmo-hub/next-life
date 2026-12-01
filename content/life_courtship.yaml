@@ -15,7 +15,7 @@ events:
     choices:
       - id: court_uni_share
         text: "ให้ยืมปากกา แล้วชวนติวด้วยกัน"
-        result: "ติวกันจนไฟหน้าคณะดับ บนปกชีทของคุณมีลายมือเขาเขียนว่า “{ชื่อคนจีบ}” ตามด้วยเบอร์โทร ส่วนปากกาไม่ได้คืน"
+        result: "ติวกันจนไฟหน้าคณะดับ บนปกชีทของคุณมีลายมือเขาเขียนว่า {ชื่อคนจีบ} ตามด้วยเบอร์โทร ส่วนปากกาไม่ได้คืน"
         effects: {happiness: 1, knowledge: 1}
         family: [{add: courter}]
         schedules: [{event: court_date_uni_01, after_years: [1, 1]}, {event: court_date_uni_01, after_years: [2, 2]}]
