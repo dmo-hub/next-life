@@ -1028,5 +1028,21 @@ const sinceWait = sinceIds.filter((id) => !sinceMap[id] && !sinceKeep.has(id));
 if (sinceWait.length) console.log(`  ⚠ การ์ดรอเวอร์ชันตอนปล่อย ${sinceWait.length} ใบ: ${sinceWait.slice(0, 8).join(' ')}`);
 check('ป้ายเวอร์ชันการ์ด: การ์ดที่ปล่อยแล้วมีเวอร์ชันและหัวใน whatsnew · หน้าการ์ดแสดงป้าย', sinceBad.length || sinceShown.length || !sinceCtl, ` การ์ด ${sinceIds.length} · ทะเบียน ${Object.keys(sinceMap).length} · ${sinceBad.slice(0, 5).join(' ')}${sinceShown.length ? ` ไม่ขึ้นป้าย ${sinceShown.slice(0, 5).join(' ')}` : ''} · ตัวควบคุมจับได้ ${sinceCtl}`);
 
+// ขนาดตัวอักษร (ใบ 346): ส่วนเนื้อหาของหน้าเล่นต้องเขียน calc(Npx * var(--ts, 1)) · ตรง ๆ ได้เฉพาะโครงตามค่าที่เจ้าของเคาะ (หัวเว็บ แถบค่า หัวการ์ด เมนู ท้ายหน้า ป้ายปุ่มลัด)
+// ตัวควบคุม: เติมกฎเนื้อหาที่ลืมคูณ ทั้งรูป font-size และรูปย่อ font ⇒ ต้องถูกจับทั้งคู่
+const TS_CHROME = /\.(logo|foot|mnav|sb|top|bar|skip|mh|mk)(?![\w-])|\.(sb|hd)-|kbd/;
+const tsRaw = (tpl) =>
+  [...tpl.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => {
+    if (TS_CHROME.test(sel)) return [];
+    const rest = body.replace(/calc\([\d.]+px \* var\(--ts, 1\)\)/g, '');
+    return /(?<![-\w])font(-size)?\s*:[^;]*\d(px|pt|rem)/.test(rest) ? [sel.trim()] : [];
+  });
+// สคริปต์หน้าจอตั้งขนาดเองก็หลุดตัวคูณเหมือนกัน (ตัวอักษรใน canvas กับ SVG ฉากตายไม่ขยายตามโดยตั้งใจ)
+const tsJs = readdirSync(new URL('../src/ui/', import.meta.url))
+  .filter((f) => f.endsWith('.mjs') && /style\.font(Size)?\s*=|font-size:\s*[\d.]+(px|pt|rem)/.test(readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8')));
+const tsMiss = [...tsRaw(uiTpl), ...tsJs];
+const tsCtl = ['.body p.x { font-size:13px; }', '.me .x { font:600 13px/1 var(--ft); }'].every((r) => tsRaw(uiTpl.replace('</style>', `${r}\n</style>`)).length === tsRaw(uiTpl).length + 1);
+check('ขนาดตัวอักษร: ส่วนเนื้อหาของหน้าเล่นคูณ --ts ทุกจุด', tsMiss.length || !tsCtl, ` ลืมคูณ ${tsMiss.length} จุด ${tsMiss.slice(0, 5).join(' · ')} · ตัวควบคุมจับได้ ${tsCtl}`);
+
 console.log(fail ? `ไม่ผ่าน ${fail} ข้อ` : 'ผ่านทั้งหมด');
 process.exit(fail ? 1 : 0);

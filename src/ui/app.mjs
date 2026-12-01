@@ -3014,6 +3014,45 @@ function moneyBox(card, hp) {
   wrap.append(dl, note);
   return wrap;
 }
+// ขนาดตัวอักษร (ใบ 346): ตั้งต้นปกติทุกจอ · เก็บคีย์ของตัวเอง ไม่เข้าเซฟชีวิต · localStorage ใช้ไม่ได้ = ปุ่มยังสลับได้จนปิดหน้า
+const TEXT_KEY = 'next-life-textsize-v1';
+const TEXT_BIG = 1.1;
+function textBigRead() {
+  try {
+    return localStorage.getItem(TEXT_KEY) === 'big';
+  } catch {
+    return false;
+  }
+}
+let textBig = textBigRead();
+// ปกติ = ถอดตัวแปรออก CSS ใช้ค่าสำรอง 1
+function textApply() {
+  const css = document.documentElement.style;
+  if (textBig) css.setProperty('--ts', String(TEXT_BIG));
+  else css.removeProperty('--ts');
+}
+function textRow() {
+  const li = el('li', 'ts-row');
+  const buttons = [['ปกติ', false], ['ใหญ่', true]].map(([label, big]) => {
+    const b = el('button', null, label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(textBig === big));
+    b.onclick = () => {
+      textBig = big;
+      textApply();
+      try {
+        localStorage.setItem(TEXT_KEY, big ? 'big' : 'normal');
+      } catch {}
+      for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
+    };
+    return b;
+  });
+  li.setAttribute('role', 'group');
+  li.setAttribute('aria-label', 'ขนาดตัวอักษร');
+  li.append(el('span', null, 'ขนาดตัวอักษร'), ...buttons);
+  return li;
+}
+
 // แผงเพิ่มเติม: ลิงก์ท้ายหน้าเดิมทั้งชุด — ฉากที่มีเมนูซ่อนท้ายหน้า ที่นี่จึงเป็นทางเข้าเดียว · ไม่มีหน้าตั้งค่า (ui-redo ข้อ 10)
 function morePanel() {
   const ul = el('ul', 'mr');
@@ -3049,6 +3088,7 @@ function morePanel() {
     li.append(x);
     ul.append(li);
   }
+  ul.prepend(textRow());
   const wrap = el('div', 'mr-w');
   wrap.append(ul, el('p', null, 'เกม ไม่ใช่คำแนะนำการลงทุน'));
   return wrap;
@@ -4188,5 +4228,6 @@ window.render_game_to_text = () => {
   });
 };
 
+textApply();
 boot();
 notesBoot();
