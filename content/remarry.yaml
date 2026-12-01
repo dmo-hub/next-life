@@ -10,7 +10,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
-    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}}
+    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}, family: [{role: partner, count: [0, 0]}]}
     title: "คนที่รอได้"
     text: "ผ่านมาหลายปีหลัง{ชื่อคู่เก่า}จากไป เพื่อนร่วมงานคนหนึ่งชวนกินข้าวเย็นทุกวันศุกร์ ไม่เคยถามถึงรูปงานแต่งที่ยังตั้งบนโต๊ะทำงาน คืนนี้เขาบอกตรง ๆ ว่าอยากดูแลคุณ ถ้าคุณพร้อม"
     choices:
@@ -47,7 +47,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 2
-    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}}
+    when: {loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}, family: [{role: partner, count: [0, 0]}]}
     title: "เจอกันในงานรวมรุ่น"
     text: "งานเลี้ยงรุ่นปีนี้คุณนั่งข้างเพื่อนสมัยเรียนที่เสียคู่ไปเหมือนกัน คุยกันถึงตีหนึ่งเรื่อง{ชื่อคู่เก่า}ที่อยู่ด้วยกันมา {ปีคู่เก่า} อีกฝ่ายฟังจนจบแล้วถามว่าแก่ไปด้วยกันอีกสักคนดีไหม"
     choices:
@@ -83,7 +83,7 @@ events:
     stage: ชรา
     years: [2500, 2650]
     weight: 2
-    when: {age: [60, 85], loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}}
+    when: {age: [60, 85], loss: {roles: [spouse], after: 3, within: 10}, flags: {not: [married]}, family: [{role: partner, count: [0, 0]}]}
     title: "คู่รำวงที่วัด"
     text: "ชมรมผู้สูงอายุที่วัดมีรำวงทุกเย็นวันพระ คนเดิมมาขอเป็นคู่รำคุณทุกครั้ง วันนี้เขาถือปิ่นโตมาฝาก บอกว่ารู้ว่ายังคิดถึง{ชื่อคู่เก่า} แต่อยากมีคนกินข้าวด้วยกันตอนเย็น"
     choices:
