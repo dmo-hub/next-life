@@ -396,5 +396,59 @@ box.querySelector(".again").addEventListener("click", () => { steps.forEach((s, 
   reveal();
 })();
 </script>
+<style>
+.c > .sp-front { display: flow-root; }
+.c .cpic { float: right; width: 140px; margin: 0 0 8px 8px; --red: var(--seal); --paper: var(--surface); }
+.cp { display:block; width:100%; height:auto; aspect-ratio:200 / 125; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.cp .r-g { fill:color-mix(in srgb, var(--red) 12%, transparent); stroke:none; }
+.cp .r-gl { fill:none; stroke:color-mix(in srgb, var(--ink) 38%, transparent); }
+.cp .r-s { fill:color-mix(in srgb, var(--ink) 16%, var(--paper)); stroke:var(--ink); }
+.cp .r-a { fill:var(--red); stroke:var(--ink); }
+.cp .r-al { fill:none; stroke:var(--red); }
+.cp .r-k { fill:var(--paper); stroke:var(--ink); }
+.cp .r-l, .cp .r-f { fill:none; stroke:var(--ink); }
+.cp .r-n { fill:var(--ink); stroke:var(--ink); }
+@media (max-width: 640px) { .c .cpic { display: none; } }
+</style>
+<script>
+(() => {
+  const wide = matchMedia('(min-width: 641px)');
+  const NS = 'http://www.w3.org/2000/svg';
+  const node = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const draw = () => {
+    const art = self.NL_CARD_ART;
+    if (!art) return;
+    for (const card of document.querySelectorAll('article.c[id]')) {
+      const parts = art.pics[card.id];
+      const text = card.querySelector(':scope > .sp-front > p:not(.tags)');
+      if (!parts || !text || text.parentElement.querySelector(':scope > .cpic')) continue;
+      const svg = node('svg', { class: 'cp', viewBox: '0 0 ' + art.w + ' ' + art.h, 'aria-hidden': 'true' });
+      for (const [role, d, w] of parts) svg.append(node('path', { class: 'r-' + role, d, ...(w !== undefined && { 'stroke-width': w }) }));
+      const box = document.createElement('div');
+      box.className = 'cpic';
+      box.append(svg);
+      text.before(box);
+    }
+  };
+  let asked = false;
+  const load = () => {
+    if (asked || !wide.matches) return;
+    asked = true;
+    for (const src of ["play-art-young.js?h=541675f209","play-art-adult.js?h=da57ce6238","play-art-late.js?h=4e443edb82"]) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = draw;
+      document.body.append(s);
+    }
+  };
+  wide.addEventListener('change', load);
+  load();
+})();
+</script>
 </body>
 </html>
