@@ -73,7 +73,7 @@ export const fxIconRow = (names) => names.filter((n) => FX_ICON_OF[n]).map((n) =
 export const BTN = {
   next: 'ต่อไป',
   reroll: 'ขอเกิดใหม่',
-  toAfter: 'ไปช่วงระหว่างชาติ',
+  toAfter: 'เกิดใหม่',
   rebirth: 'ไปเกิด',
   newFamily: 'เริ่มตระกูลใหม่',
   resume: 'เล่นต่อ',
