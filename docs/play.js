@@ -738,7 +738,6 @@ function applyFamily(st, c, care = 0) {
     if (op.marry) {
       const m = livingOf(st, op.marry).at(-1);
       if (m) marryPartner(st, m);
-      else if (!livingOf(st, 'spouse').length) addMember(st, 'spouse');
     }
     // แยกทาง: ออกจากบ้านแต่ยังเป็นคู่ (ธง married ไม่หาย) · หย่า: จบความเป็นคู่ + ธง divorced ให้เนื้อหาแต่งใหม่/คืนดีอ่าน
     if (op.separate) for (const m of livingOf(st, op.separate)) {
@@ -823,7 +822,8 @@ function applyFamily(st, c, care = 0) {
       marryPartner(st, livingOf(st, 'partner').at(-1));
       continue;
     }
-    if (role === 'spouse' && (livingOf(st, 'spouse').length || st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))) continue;
+    // ธง married ไม่มีแฟนให้แต่ง = ไม่สร้างคู่ลอย (kinSyncFlags ถอดธงต่อ) · คู่ใหม่ต้องผ่านแฟน (ใบ 174)
+    if (role === 'spouse') continue;
     addMember(st, role);
   }
   if (care > 0) bondAdd(st, bondTargets(st, 'all'), care * BOND_CARE_PER_REL);
@@ -843,12 +843,17 @@ function adoptStepchild(st, m) {
 }
 
 // ธงเดิมตามสมาชิกจริง: married = มีคู่ที่ยังอยู่ด้วยกัน · has_kids = มีลูกที่ยังอยู่ · raised_grandkids เป็นเรื่องที่เคยทำ ไม่ถอด
+// ธง married จากตัวเลือกที่ไม่มีคู่จริงต้องไม่ค้าง รวมอายุที่ได้ธง ไม่งั้นนับเป็นคนเคยแต่ง
 function kinSyncFlags(st) {
   for (const [f, role] of [['married', 'spouse'], ['has_kids', 'child']]) {
     if (livingOf(st, role).length || (role === 'spouse' && st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))) {
       st.flags[f] = true;
       st.flagAge[f] ??= st.age;
     } else if (st.kin.some((m) => m.role === role)) delete st.flags[f];
+    else if (role === 'spouse') {
+      delete st.flags[f];
+      delete st.flagAge[f];
+    }
   }
 }
 
@@ -6963,6 +6968,8 @@ function whenOk(st, when) {
   if (when.religion && !when.religion.includes(st.religion)) return false;
   if (when.sex && !when.sex.includes(st.sex)) return false;
   if (when.identity && !when.identity.includes(identityOf(st))) return false;
+  // speech = เพศที่ตัวละครใช้พูด (หญิงข้ามเพศ = หญิง) ต่างจาก sex ที่เป็นเพศกำเนิด
+  if (when.speech && !when.speech.includes(speechSex(st))) return false;
   if (when.overlap_stage && !inRange(overlapStageOf(st), when.overlap_stage)) return false;
   // ผีญาติ: ขั้นซ้อนทับ ≥ 1 ถึงจะมีผีญาติ · สีหน้าของคนที่ถูกเลือกต้องตรงกับที่การ์ดขอ (haunt | warn)
   if (when.kin_ghost && !(overlapStageOf(st) >= 1 && when.kin_ghost.includes(pickKinGhost(st)?.mood))) return false;
