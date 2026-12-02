@@ -1067,7 +1067,7 @@ const FILIAL_MIRROR = {
   home: (p) => `"ลูกหาบ้านพักคนชราดี ๆ ไว้ให้${p}แล้ว" — แบบเดียวกับที่คุณเคยพาพ่อแม่ของคุณไปส่ง`,
   away: () => '"งานลูกยุ่งมาก จะโอนเงินมาให้ทุกเดือน" — แบบเดียวกับที่คุณเคยทำกับพ่อแม่ของคุณ',
 };
-const filialMirrorText = (st) => (FILIAL_MIRROR[st.filial?.way] ?? (() => '"เรื่องนี้ลูกจัดการเอง"'))(st.sex === 'หญิง' ? 'แม่' : 'พ่อ');
+const filialMirrorText = (st) => (FILIAL_MIRROR[st.filial?.way] ?? (() => '"เรื่องนี้ลูกจัดการเอง"'))(speechSex(st) === 'หญิง' ? 'แม่' : 'พ่อ');
 // พ่อหรือแม่ที่รู้แล้วว่าป่วย ให้การ์ด when.kin_illness roles parent เรียก ({พ่อแม่ที่ป่วย}) · คนล่าสุดที่แจ้ง
 function illParentWord(st) {
   const p = st.parents.filter((x) => x.alive && x.ill?.toldAt !== undefined).at(-1);
@@ -10963,7 +10963,7 @@ function makeHeir(af, r) {
         { sex: otherSex(linkSex), age: spouseAge(rng, linkSex, gap), alive: true },
       ];
       // รุ่นก่อนไม่อยู่ในพ่อแม่ — มรดกตกทอดปีที่รุ่นก่อนตาย ตายก่อนเกิดก็ได้รับตอนแรกเกิด
-      legacy = { age: Math.max(0, st.birthYear + st.age - year), units, debt, from: elderWord(tier.tier, linkSex, st.sex) };
+      legacy = { age: Math.max(0, st.birthYear + st.age - year), units, debt, from: elderWord(tier.tier, linkSex, speechSex(st)) };
     }
     // จดหมายคำฝาก (afterfall-3): ถึงมือปีที่ผู้ฝากตายในชีวิตทายาท ไม่ก่อนอายุที่ทะเบียน heir: ยอมให้เล่า
     // ผู้รับเป็นคนอื่น = คนนั้นยื่นซอง · ผู้รับคือทายาทเอง/ไม่มีชื่อ = คนในบ้าน (ช่อง {ผู้ยื่นซอง})
@@ -15314,7 +15314,7 @@ function artDraw(ctx, parts, x, y, size) {
 const avatarParts = (age) => avatarArt(Math.max(0, STAGES.findLastIndex((s) => age >= s.from)), st.sex, artTier(standingOf(st)));
 const avatar = (age) => artSvg('av', AVATAR_SIZE, AVATAR_SIZE, avatarParts(age));
 // ชราไม่ได้ "เติบโต" แล้ว แต่คงรูปประโยคเดียวกันให้ป้ายทุกช่วงอ่านเป็นชุด
-const growLabel = (stage) => `เติบโตเป็น${stage === 'หนุ่มสาว' ? (st.sex === 'หญิง' ? 'สาว' : 'หนุ่ม') : stage === 'ชรา' ? 'ผู้สูงวัย' : stage === 'วัยรุ่น' ? 'วัยรุ่น' : `วัย${stage}`}`;
+const growLabel = (stage) => `เติบโตเป็น${stage === 'หนุ่มสาว' ? (speechSex(st) === 'หญิง' ? 'สาว' : 'หนุ่ม') : stage === 'ชรา' ? 'ผู้สูงวัย' : stage === 'วัยรุ่น' ? 'วัยรุ่น' : `วัย${stage}`}`;
 // รูปบนป้ายคนหาย/หนังสืองานศพ = ตัวละครเองตอนอายุนั้น ชุดเดียวกับภาพแชร์ — หุ่นเทาตายตัวเดิมไม่บอกว่าเป็นใคร
 const portrait = (age) => artSvg('por', AVATAR_SIZE, AVATAR_SIZE, avatarParts(age));
 
