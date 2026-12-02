@@ -15288,6 +15288,29 @@ function fitPic(box) {
   pic.remove();
   box.dataset.fit = 'hid';
 }
+// ใบ 337: ปุ่มแรกยังหลุดจอแรก (หลังหดภาพแล้ว) = ปุ่มติดล่างจอเหนือเมนูล่าง · การ์ดสั้นที่ปุ่มอยู่ในจอเดิมไม่ติด (เจ้าของเคาะ always:false)
+// ใบสืบทอดแรกเกิดตั้ง .pin เองตั้งแต่แรก — ไม่แตะ · ตัวที่นี่ติดป้าย data-auto เพื่อถอดแล้ววัดใหม่ได้เมื่อจอเปลี่ยนขนาด
+function pinLong(box) {
+  const choices = box.querySelector('.choices');
+  if (!choices || (choices.classList.contains('pin') && !choices.dataset.auto)) return;
+  choices.classList.remove('pin');
+  delete choices.dataset.auto;
+  const first = [...choices.querySelectorAll('button')].find((b) => b.offsetParent);
+  if (!first) return;
+  const nav = document.querySelector('.mnav')?.getBoundingClientRect();
+  const edge = nav && nav.top > innerHeight / 2 ? nav.top : innerHeight;
+  if (first.getBoundingClientRect().bottom + scrollY <= edge) return;
+  choices.classList.add('pin');
+  choices.dataset.auto = '1';
+}
+let pinTimer = 0;
+addEventListener('resize', () => {
+  clearTimeout(pinTimer);
+  pinTimer = setTimeout(() => {
+    const box = root.querySelector('.card');
+    if (box) pinLong(box);
+  }, 150);
+});
 function artDraw(ctx, parts, x, y, size) {
   ctx.save();
   ctx.translate(x, y);
@@ -15901,6 +15924,7 @@ function render(card) {
   box.append(body, choices, ...after);
   root.append(panels(box, false), lifeMenu(card, box));
   fitPic(box);
+  pinLong(box);
   shelfDot();
   fxCard(box, card);
   askArt(st.age);
