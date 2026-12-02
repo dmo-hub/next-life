@@ -196,7 +196,7 @@ export function spouseOk(st, w) {
 // ลูกที่เกิดช่วงคู่นอกใจและทอยได้ว่าไม่ใช่ลูกเรา (ใบ 95) · เซฟก่อนมีช่องไม่มี notMine = ลูกเราทั้งหมด
 function notMineBorn(st, m) {
   const at = st.flagAge?.spouse_cheated;
-  if (st.sex !== 'ชาย' || !st.flags.spouse_cheated || at === undefined || m.by === null) return false;
+  if (st.sex !== 'ชาย' || identityOf(st) !== BIRTH_IDENTITY || !st.flags.spouse_cheated || at === undefined || m.by === null) return false;
   const d = st.age - at;
   return d >= -NOT_MINE.before && d <= NOT_MINE.after && makeRng(mixSeed(st.seed ^ 0x95c1, m.id)).next() < NOT_MINE.p;
 }

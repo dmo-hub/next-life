@@ -2702,6 +2702,71 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   }
   check('ใบ 354 speechSex หญิงข้ามเพศ = หญิง · ไม่มีอัตลักษณ์ = เพศกาย', speechSex({ sex: 'ชาย', identity: 'หญิงข้ามเพศ' }) === 'หญิง' && speechSex({ sex: 'ชาย' }) === 'ชาย');
 }
+// ใบ 356 หญิงข้ามเพศ: แถว lineage เก็บเพศที่ใช้เรียก · ไม่เจอลูกไม่ใช่ลูกเรา (ธง notMine + การ์ด 4 ใบ) · ชายหญิงปกติเท่าเดิม
+{
+  const content = loadContent();
+  const bot356 = BOTS['สายครอบครัว'];
+  // 1) lineage: เดินหลังความตายจนได้ทายาท แล้วอ่านแถวล่าสุด
+  const lineRow = (i, { sex, identity }) => {
+    let st = null;
+    for (let k = 0; k < 60 && !st; k++) {
+      const { state } = playLife(mixSeed(0x356a + i, k), content, bot356);
+      if (state.kin && !state.tripLost) st = state;
+    }
+    if (!st) return { err: 'ไม่มีชีวิตที่มีญาติ' };
+    st.sex = sex;
+    if (identity) st.identity = identity; else delete st.identity;
+    for (const m of st.kin.filter((x) => x.role === 'child' || x.role === 'grandchild')) { m.alive = false; m.diedAge = 1; }
+    st.estate.money = 50e6;
+    const year = st.birthYear + st.age;
+    const kid = addMember(st, 'child', { born: year - HEIR_AGE[0] - 20, sex: 'หญิง' });
+    kid.sex = 'หญิง';
+    const g = addMember(st, 'grandchild', { born: year - HEIR_AGE[0], of: kid.id });
+    const af = startAfterlife(st);
+    for (let n = 0; n < 400 && !af.heir; n++) {
+      const card = nextAfterCard(af);
+      if (card.done) break;
+      if (af.pending?.path) {
+        const bi = (card.manual ?? []).findIndex(Boolean);
+        if (bi < 0) return { err: 'ไม่มีปุ่มสายเลือด' };
+        chooseAfter(af, bi, g.id);
+      } else if (card.choices?.length) chooseAfter(af, bot356(card, af.botRng, af));
+    }
+    return af.heir ? { row: af.heir.lineage.at(-1) } : { err: 'ไม่มีทายาท' };
+  };
+  for (const [i, [name, o, want]] of [
+    ['ชายปกติ', { sex: 'ชาย' }, 'ชาย'],
+    ['หญิงปกติ', { sex: 'หญิง' }, 'หญิง'],
+    ['หญิงข้ามเพศ', { sex: 'ชาย', identity: 'หญิงข้ามเพศ' }, 'หญิง'],
+  ].entries()) {
+    const r = lineRow(i, o);
+    // assert ว่าได้แถวจริง ไม่งั้นเคสเชิงลบผ่านเงียบ
+    check(`ใบ 356 แถว lineage (${name}) sex = ${want}`, !r.err && r.row?.sex === want, r.err ?? `sex=${r.row?.sex}`);
+  }
+  // 2) notMine: ทอยลูกเกิดช่วงคู่นอกใจ 400 ชีวิต · หญิงข้ามเพศ = 0 · ชายปกติยังได้ (ตัวควบคุม)
+  const rate = (identity) => {
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const st = newLife(9000 + i, content);
+      st.sex = 'ชาย';
+      if (identity) st.identity = identity;
+      st.age = 25;
+      applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
+      st.flags.spouse_cheated = true;
+      st.flagAge.spouse_cheated = 28;
+      st.age = 29;
+      applyFamily(st, { family: [{ add: 'child' }] });
+      if (st.kin.find((m) => m.role === 'child').notMine) n++;
+    }
+    return n / 400;
+  };
+  const rMan = rate();
+  const rTrans = rate('หญิงข้ามเพศ');
+  check('ใบ 356 ลูกเกิดช่วงคู่นอกใจ: ชายปกติยังทอยได้ (ตัวควบคุม) · หญิงข้ามเพศ = 0', rMan > 0.05 && rTrans === 0, `${rMan} / ${rTrans}`);
+  // 3) การ์ด fam_not_mine_* 4 ใบกั้น identity ตามเพศกำเนิด
+  const nm = content.events.filter((e) => e.id.startsWith('fam_not_mine_'));
+  check('ใบ 356 การ์ด fam_not_mine 4 ใบ when.identity = [ตามเพศกำเนิด]', nm.length === 4 && nm.every((e) => e.when.identity?.join() === 'ตามเพศกำเนิด'), nm.map((e) => e.id).join());
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
