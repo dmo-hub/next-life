@@ -2950,7 +2950,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     const st = newLife(7, content);
     st.age = age;
     pickFocus(st);
-    applyFamily(st, { sets_flags: ['married'] });
+    applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
     return st;
   };
   const add = (st, age) => applyFamily(st, { family: [{ add: 'stepchild', age }] });
@@ -3019,7 +3019,16 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     const st = newLife(mixSeed(seed, 342), content);
     const rng = makeRng(seed);
     let card = nextCard(st);
+    let hasMate = false;
     for (let k = 0; k < 700 && card.kind !== 'death'; k++) {
+      // กลุ่มแต่งงานต้องถึงการ์ดแต่ง — ใบ 174 กั้นด้วยแฟนคบ ≥1 ปี จึงให้ทุกชีวิตมีแฟนตอน 21
+      if (!hasMate && st.age >= 21) {
+        hasMate = true;
+        if (!st.kin.some((m) => m.role === 'partner' || m.role === 'spouse')) {
+          applyFamily(st, { family: [{ add: 'partner' }] });
+          for (const m of st.kin) if (m.role === 'partner') m.since = st.age - 1;
+        }
+      }
       let point = null, mine = null;
       if (card.choices?.length) {
         const open = openChoices(card);
