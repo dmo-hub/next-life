@@ -10,6 +10,7 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
+import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
 
 const fails = [];
 const rows = [];
@@ -2642,6 +2643,64 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   let lifeSame = 0;
   for (let i = 0; i < 20; i++) if (trace(mixSeed(18, i), random) === trace(mixSeed(18, i), greedy)) lifeSame++;
   check('ใบ 18 บอทดึงเลขเพิ่มบนการ์ดหนึ่ง → ชีวิตทั้งชีวิตเท่าเดิม', lifeSame === 20, `${lifeSame}/20`);
+}
+// ใบ 354 คำเรียกตามเพศที่ใช้เรียก (speechSex) 3 จุด · ผู้เล่นหญิงข้ามเพศ (เกิดชาย) ต้องได้คำฝั่งหญิง · ชายหญิงปกติคำเดิม
+{
+  const content = loadContent();
+  // 1) filialMirrorText = {ลูกดูแลแบบเรา} การ์ด old_kids_care_01
+  const mirror = (sex, identity) => filialMirrorText({ sex, identity, filial: { way: 'self' } });
+  check('ใบ 354 ลูกดูแลแบบเรา: หญิงข้ามเพศ → "อยู่กับแม่เอง"', mirror('ชาย', 'หญิงข้ามเพศ').includes('อยู่กับแม่เอง'), mirror('ชาย', 'หญิงข้ามเพศ'));
+  check('ใบ 354 ลูกดูแลแบบเรา: ชายปกติ → "อยู่กับพ่อเอง" · หญิงปกติ → แม่', mirror('ชาย').includes('อยู่กับพ่อเอง') && mirror('หญิง').includes('อยู่กับแม่เอง'));
+
+  // 2) growLabel อยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → เช็กที่ตัวบรรทัดว่าใช้ speechSex
+  const appLines = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').split(/\r?\n/);
+  const growLine = appLines.find((l) => l.startsWith('const growLabel'));
+  check('ใบ 354 growLabel เลือก หนุ่ม/สาว ตาม speechSex ไม่ใช่ st.sex', !!growLine && growLine.includes("speechSex(st) === 'หญิง' ? 'สาว'") && !growLine.includes('st.sex'), growLine?.slice(0, 80));
+  check('ใบ 354 app.mjs import speechSex จาก engine', /[{ ,]speechSex[ ,}]/.test(appLines[0]));
+
+  // 3) elderWord: ทายาทสายเลือด tier 2 ผ่าน nextAfterCard/chooseAfter จริง · legacy.from
+  const bot354 = BOTS['สายครอบครัว'];
+  const elder = (i, { sex, identity, linkSex }) => {
+    let st = null;
+    for (let k = 0; k < 60 && !st; k++) {
+      const { state } = playLife(mixSeed(0x354a + i, k), content, bot354);
+      if (state.kin && !state.tripLost) st = state;
+    }
+    if (!st) return { err: 'ไม่มีชีวิตที่มีญาติ' };
+    st.sex = sex;
+    if (identity) st.identity = identity; else delete st.identity;
+    for (const m of st.kin.filter((x) => x.role === 'child' || x.role === 'grandchild')) { m.alive = false; m.diedAge = 1; }
+    st.estate.money = 50e6;
+    const year = st.birthYear + st.age;
+    const kid = addMember(st, 'child', { born: year - HEIR_AGE[0] - 20, sex: linkSex });
+    kid.sex = linkSex;
+    const g = addMember(st, 'grandchild', { born: year - HEIR_AGE[0], of: kid.id });
+    const af = startAfterlife(st);
+    for (let n = 0; n < 400 && !af.heir; n++) {
+      const card = nextAfterCard(af);
+      if (card.done) break;
+      if (af.pending?.path) {
+        const bi = (card.manual ?? []).findIndex(Boolean);
+        if (bi < 0) return { err: 'ไม่มีปุ่มสายเลือด' };
+        chooseAfter(af, bi, g.id);
+      } else if (card.choices?.length) chooseAfter(af, bot354(card, af.botRng, af));
+    }
+    return af.heir ? { tier: af.heir.tier, from: af.heir.legacy?.from } : { err: 'ไม่มีทายาท' };
+  };
+  const cases354 = [
+    ['ชายปกติ · ลูกหญิง', { sex: 'ชาย', linkSex: 'หญิง' }, 'ตา'],
+    ['หญิงปกติ · ลูกหญิง', { sex: 'หญิง', linkSex: 'หญิง' }, 'ยาย'],
+    ['ชายปกติ · ลูกชาย', { sex: 'ชาย', linkSex: 'ชาย' }, 'ปู่'],
+    ['หญิงปกติ · ลูกชาย', { sex: 'หญิง', linkSex: 'ชาย' }, 'ย่า'],
+    ['หญิงข้ามเพศ · ลูกหญิง', { sex: 'ชาย', identity: 'หญิงข้ามเพศ', linkSex: 'หญิง' }, 'ยาย'],
+    ['หญิงข้ามเพศ · ลูกชาย', { sex: 'ชาย', identity: 'หญิงข้ามเพศ', linkSex: 'ชาย' }, 'ย่า'],
+  ];
+  for (const [i, [name, o, want]] of cases354.entries()) {
+    const r = elder(i, o);
+    // assert ว่าถึง tier 2 จริง ไม่งั้นเคสเชิงลบผ่านเงียบ
+    check(`ใบ 354 คำเรียกผู้ให้ของตกทอด (${name}) = ${want}`, !r.err && r.tier === 2 && r.from === want, r.err ?? `tier=${r.tier} from=${r.from}`);
+  }
+  check('ใบ 354 speechSex หญิงข้ามเพศ = หญิง · ไม่มีอัตลักษณ์ = เพศกาย', speechSex({ sex: 'ชาย', identity: 'หญิงข้ามเพศ' }) === 'หญิง' && speechSex({ sex: 'ชาย' }) === 'ชาย');
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
