@@ -10930,7 +10930,9 @@ function makeHeir(af, r) {
     // ธงนี้ไม่มาจาก st.flags ของรุ่นก่อน: เฉพาะลูกสายเลือดที่มีพี่น้องตามมาและมีกองให้แย่ง (หลานเป็นคนละรุ่นกับคนแบ่งมรดก)
     if (blood?.role === 'child' && st.estate?.money > 0 && willFeud(st) && heirSibs(st, blood).length) parentFlags.sib_feud = tier.tier;
     // บ้านที่ผ่อนหมดตกที่คนเล็กของบ้าน (ลูก: เล็กสุดในลูกที่ยังอยู่ · หลาน: เล็กสุดในหมู่หลานพ่อ/แม่เดียวกัน) · รุ่นก่อนล้มละลายไม่มีบ้านให้ · ไม่ดึงเลขสุ่ม
-    house = !!st.flags.home_owner && !st.bankruptcies && (me ? (me.role === 'child' ? kids : grand.filter((g) => g.of === me.of)).every((k) => k.born <= me.born) : tier.tier === 1);
+    // เกิดปีเดียวกัน (ฝาแฝด) ตัดเสมอด้วยลำดับใน st.kin: คนที่ถูกเพิ่มทีหลังนับเป็นน้อง ⇒ บ้านตกคนเดียว
+    const pool = me ? (me.role === 'child' ? kids : grand.filter((g) => g.of === me.of)) : null;
+    house = !!st.flags.home_owner && !st.bankruptcies && (me ? pool.every((k) => k.born < me.born || (k.born === me.born && pool.indexOf(k) <= pool.indexOf(me))) : tier.tier === 1);
     const kidAge = me?.role === 'child' ? me.born - st.birthYear : link ? link.born - st.birthYear : Math.min(st.age, st.flagAge?.has_kids ?? KID_AGE_DEFAULT);
     region = { name: st.region, ses: st.ses };
     province = st.province;
