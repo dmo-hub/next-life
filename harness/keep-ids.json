@@ -1,5 +1,5 @@
 {
- "version": "v0.6.194",
+ "version": "v0.6.195",
  "snapV": 1,
  "titles": [
   "hard_worker",
@@ -1849,6 +1849,7 @@
   "next-life-save-v2",
   "next-life-skills-v1",
   "next-life-textsize-v1",
+  "next-life-turning-v1",
   "next-life-whisper-v1"
  ]
 }
