@@ -1,0 +1,54 @@
+# การ์ดต่อวัยเด็กไม่หักโควตา (ใบ 127): ค่าไม่ใช่ true · การ์ดผู้ใหญ่ · การ์ดกองสุ่ม (มี weight) · ช่วงอายุเลย 18 — ผ่านใน good/quota-free.yaml
+events:
+  - id: bad_case_01
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    quota_free: "yes"
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
+  - id: bad_case_02
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    quota_free: true
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
+  - id: bad_case_03
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    quota_free: true
+    weight: 1
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
+  - id: bad_case_04
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [10, 18]}
+    quota_free: true
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}

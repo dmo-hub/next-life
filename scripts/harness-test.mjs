@@ -2717,6 +2717,37 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const dyn = { id: 'gen', choices: ['จ่าย 1,200 บาท', 'ไม่จ่าย'] };
   check('ใบ 331 คีย์ตัวเลือก: การ์ดเนื้อหาใช้ลำดับ · การ์ดประกอบสดใช้ข้อความ', choiceKey(dyn, 0, new Set(['gen'])) === 'gen#0' && choiceKey(dyn, 0, new Set()) === 'gen#จ่าย # บาท');
 }
+// ใบ 127 การ์ดต่อวัยเด็กไม่หักโควตา: quota_free + อายุ < CHAIN_QUOTA_FROM = ไม่หัก · ตั้งแต่อายุตัดหักเหมือนเดิม · ไม่ติดช่องหักเหมือนเดิม (ทั้งเรื่องต่อ next และนัด)
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const four = [0, 1, 2, 3].map((i) => ({ text: `ตัวเลือก${i}`, merit: [{ cat: 'neutral' }] }));
+  const mk = (id, extra) => ({ id, type: 'A', category: 'society', stage: 'เด็ก', years: [2000, 2800], title: 'ทดสอบ', text: 'ข้อความ', choices: four, ...extra });
+  const parent = mk('quota127_parent', { choices: [{ text: 'ไปต่อ', outcomes: [{ weight: 1, text: 'ผล', next: 'quota127_follow' }], merit: [{ cat: 'neutral' }] }, ...four.slice(1)] });
+  // ผลต่างของ poolOwed ที่การ์ดต่อหักตอนออก · parent นัดแบบ milestone จึงไม่หักเอง
+  const owedBy = (age, flag, how) => {
+    const follow = mk('quota127_follow', flag === undefined ? {} : { quota_free: flag });
+    const content = { ...base, events: [...base.events, parent, follow] };
+    const st = newLife(mixSeed(1, 12700), content);
+    st.age = age;
+    st.due = [];
+    st.advance = false;
+    // หลักไมล์ของอายุนั้นออกก่อนนัดและบังการ์ดทดสอบ (อายุ 17 มีทางแยกวัยรุ่น) — ทำเครื่องหมายว่าผ่านแล้ว
+    for (const e of base.events) if (e.id.startsWith('milestone_')) st.done[e.id] = true;
+    st.scheduled = how === 'next' ? [{ event: parent.id, age, milestone: true }] : [{ event: follow.id, age, from: age - 1, pick: 'x' }];
+    const before = st.poolOwed ?? 0;
+    const first = E.nextCard(st);
+    if (how === 'next') E.choose(st, 0);
+    return { id: first.id, owed: (st.poolOwed ?? 0) - before, ok: first.id === (how === 'next' ? parent.id : follow.id) };
+  };
+  for (const how of ['next', 'sched']) {
+    const kid = owedBy(8, true, how), plain = owedBy(8, undefined, how), grown = owedBy(E.CHAIN_QUOTA_FROM, true, how), edge = owedBy(E.CHAIN_QUOTA_FROM - 1, true, how);
+    check(`ใบ 127 ${how}: การ์ดต่อติด quota_free อายุ 8 ไม่หักโควตา`, kid.ok && kid.owed === 0, JSON.stringify(kid));
+    check(`ใบ 127 ${how}: ตัวควบคุม การ์ดต่อไม่ติดช่อง อายุ 8 หัก 1`, plain.ok && plain.owed === 1, JSON.stringify(plain));
+    check(`ใบ 127 ${how}: ติดช่องแต่อายุถึงเลขตัด (${E.CHAIN_QUOTA_FROM}) หักเหมือนเดิม`, grown.ok && grown.owed === 1, JSON.stringify(grown));
+    check(`ใบ 127 ${how}: อายุก่อนเลขตัด 1 ปียังไม่หัก`, edge.ok && edge.owed === 0, JSON.stringify(edge));
+  }
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
