@@ -140,13 +140,19 @@ body { margin:0; background:var(--page); color:var(--ink); font:calc(16px * var(
 /* แถบสถานะ (ข้อ 234): ไอคอน 125% เส้น 1.6 สีหมึก · ต่างโลกและช่องใกล้ตายใช้สีของแถว · แถบต่อท้ายเลขบรรทัดเดียว (เตี้ยลง) · แผงตัวฉันคงแบบเดิม */
 .sb-m .mk svg { width:1.25em; height:1.25em; stroke-width:1.6; color:var(--ink); }
 .sb-m .low .mk svg { color:inherit; }
-.sb-m li { flex-direction:row; align-items:center; gap:6px; }
-.sb-m .mh { flex:none; flex-wrap:nowrap; }
-.sb-m .br { flex:1 1 auto; min-width:24px; margin-top:0; }
+/* ใบ 353: 1 ค่า 2 บรรทัด (บน: ไอคอน ชื่อ เลข ลูกศร · ล่าง: หลอดเต็มช่อง) ตามค่าที่เจ้าของเคาะในหน้า tweak ใบ 348 · ช่อง 4 กว้างเท่ากัน · เลขชิดขวา */
+.sb-m { column-gap:16px; row-gap:8px; }
+.sb-m li { flex-direction:column; align-items:stretch; gap:4px; }
+/* เคสสุดโต่ง (ค่า 100 + ลูกศร 2 หลัก ในช่อง ~120px): ลูกศรตกบรรทัดชิดขวา แทนล้นช่อง · เคสปกติยังบรรทัดเดียว */
+.sb-m .mh { flex:none; flex-wrap:wrap; justify-content:flex-end; width:100%; column-gap:3px; row-gap:0; }
+.sb-m .mk { margin-right:auto; }
+.sb-m .br { flex:none; width:auto; min-width:0; height:6px; margin:0; }
+.sb-m .mk { font-size:12px; white-space:nowrap; }
+.sb-m .mh .num { font-size:13px; line-height:1.2; margin-left:0; }
 /* จอมือถือช่องค่าเหลือ 56–64px ไอคอน+ชื่อ+เลขไม่พอบรรทัดเดียว (เลขตก ชื่อยาวหักคำ) ⇒ 2×2 แบบพาแนลซ้ายจอคอม · การ์ดกว้างเต็ม 460 ที่จอ >520 4 ช่องพอ */
 @media (max-width: 520px) {
-  .sb-m { flex-wrap:wrap; gap:6px 10px; }
-  .sb-m li { flex:1 1 calc(50% - 10px); }
+  .sb-m { flex-wrap:wrap; }
+  .sb-m li { flex:1 1 calc(50% - 16px); }
 }
 .mh .num { margin-left:auto; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 .mh em { font-style:normal; font-size:12px; font-weight:600; color:var(--fl); white-space:nowrap; }
@@ -653,8 +659,8 @@ body:has(#app > .card.i) .logo b { font-family:var(--ft); font-weight:600; font-
   /* พาแนลซ้ายแคบ: หัวการ์ดตัดบรรทัดเป็นแถว (ไม่งั้นอายุเหลือคำละบรรทัด) · ค่าสถานะ 2 ช่องต่อแถว (4 ค่า = 2×2) ป้าย "ความสัมพันธ์" ไม่ขาดกลางคำ */
   .p-left .top { flex-wrap:wrap; gap:4px 10px; }
   .p-left .top small { flex-basis:100%; text-align:left; }
-  .p-left .sb-m { flex-wrap:wrap; gap:6px 10px; }
-  .p-left .sb-m li { flex:1 1 calc(50% - 10px); }
+  .p-left .sb-m { flex-wrap:wrap; }
+  .p-left .sb-m li { flex:1 1 calc(50% - 16px); }
   /* พาแนลกลาง: เรื่องกับปุ่มอยู่คอลัมน์เดียว — บีบภาพ ระยะ และตัวอักษรให้ปุ่มขึ้นในจอแรกให้มากที่สุด */
   .p-mid .body { padding:10px 16px 6px; gap:6px; }
   .p-mid .body h3 { font-size:calc(20px * var(--ts, 1)); }
