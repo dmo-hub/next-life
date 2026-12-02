@@ -36,7 +36,7 @@ export default {
   canecutter_long_sleeve_01: [
     GROUND,
     cane(14, 6),
-    cane(140, 6),
+    cane(136, 6),
     n(circ(100, 58, 8) + torso(100, 68, 108, 11)),
     s('M89 72l-12 16h6l10-12zM111 72l12 16h-6l-10-12z'),
     al('M80 84l4-4M84 86l4-4M116 84l4-4M120 86l4-4', 1.6),
