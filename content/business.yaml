@@ -140,6 +140,7 @@ events:
           - {weight: 1, text: "พ่อครัวดังได้สามเดือนก็พาสูตรกับลูกน้องไปเปิดร้านตรงข้าม", effects: {happiness: -2, relations: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
       - id: cook_for_temple
         text: "ทำกับข้าวเลี้ยงงานวัดแทน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1, money: {unit: income_x, amount: -0.2}}
         merit: [{cat: dana, level: 1}]
       - id: let_dream_go
@@ -148,12 +149,27 @@ events:
         merit: [{cat: neutral}]
       - id: open_restaurant_rite
         text: "เปิดร้านตามฤกษ์ นิมนต์พระ"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         gate: mo5
         effects: {money: {unit: income_x, amount: -2.05}, happiness: 1, relations: 1}
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, text: "คนขับรถทัวร์จอดกินแล้วบอกต่อ วันหยุดคิวยาวถึงปั๊มน้ำมัน", effects: {happiness: 2, job: service}, sets_flags: [own_business], merit: [{cat: neutral}], multipliers: {stats: {network: 1.4}, flags: {street_vendor: 1.5}}}
           - {weight: 1, text: "หกเดือนแรกขายได้ดี แล้วมีโครงการขยายถนน ปิดหน้าร้านยาวสองปี", effects: {happiness: -2, health: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: open_restaurant_rite_alt
+        text: "เปิดร้านวันดี เชิญผู้นำศาสนา"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -2.05}, happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "คนขับรถทัวร์จอดกินแล้วบอกต่อ วันหยุดคิวยาวถึงปั๊มน้ำมัน", effects: {happiness: 2, job: service}, sets_flags: [own_business], merit: [{cat: neutral}], multipliers: {stats: {network: 1.4}, flags: {street_vendor: 1.5}}}
+          - {weight: 1, text: "หกเดือนแรกขายได้ดี แล้วมีโครงการขยายถนน ปิดหน้าร้านยาวสองปี", effects: {happiness: -2, health: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: cook_for_temple_alt
+        text: "ทำกับข้าวเลี้ยงงานชุมชนแทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: dana, level: 1}]
 
   - id: biz_farm_expand_01
     away_block: [abroad, monk]

@@ -158,6 +158,7 @@ events:
         merit: [{cat: neutral}]
       - id: go_temple_trip
         text: "ไปไหว้พระต่างจังหวัด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, health: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: reunion_gang
@@ -172,6 +173,11 @@ events:
           - {weight: 1, text: "เพื่อนส่งรูปมาอวดทั้งกลุ่ม นั่งเหงาอยู่บ้านคนเดียว", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}], next: old_trip_photos_01}
           - {weight: 1, text: "ได้พักจริง ๆ นอนกลางวันยาวไม่มีใครกวน", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: go_temple_trip_alt
+        text: "ไปเที่ยวศาสนสถานต่างจังหวัด"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, health: 1}
+        merit: [{cat: bhavana, level: 1}]
 
   - id: old_learn_new_01
     type: A
@@ -497,6 +503,7 @@ events:
         merit: [{cat: neutral}]
       - id: merit_parents
         text: "ไปทำบุญอุทิศถึงท่าน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
@@ -510,3 +517,9 @@ events:
         text: "ไม่พูดอะไร ฟังเสียงลูกไป"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
+      - id: merit_parents_alt
+        text: "ไปสุสาน อธิษฐานให้ท่าน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]

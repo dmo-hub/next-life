@@ -30,6 +30,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญขอพรก่อนลอง"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         outcomes:
           - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "กลับจากวัดได้ไม่กี่เดือนก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
@@ -39,6 +40,14 @@ events:
         text: "ขอทำงานอีกสักพัก"
         effects: {money: {unit: income_x, amount: 0.5}}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "ขอพรก่อนลอง"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        outcomes:
+          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "กลับมาได้ไม่กี่เดือนก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
+          - {weight: 1, text: "ไหว้ขอพรแล้ว ปีนั้นก็ยังเงียบ ทั้งคู่หัวเราะแล้วบอกกันว่าไว้ลองใหม่", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: dana, level: 1}]
 
   - id: fam_try_baby_35_01
     away_block: [abroad, monk]
@@ -67,6 +76,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญขอพรก่อนลอง"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         outcomes:
           - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญกลับมาได้ไม่กี่เดือน ก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
@@ -76,6 +86,14 @@ events:
         text: "บอกคู่ว่าอยู่กันสองคนก็ดีแล้ว"
         effects: {relations: 1}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "ขอพรก่อนลอง"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        outcomes:
+          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "ขอพรกลับมาได้ไม่กี่เดือน ก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
+          - {weight: 9, text: "ขอพรแล้วรอแล้วก็ยังไม่มี คนในบ้านปลอบกันว่าสิ่งที่ทำก็ไม่เสียเปล่า", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: dana, level: 1}]
 
   - id: fam_try_baby_40_01
     away_block: [abroad, monk]
@@ -104,6 +122,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญขอพรก่อนลอง"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญเสร็จวันนั้นไม่ได้คิดอะไรมาก แต่ปีนั้นก็มีข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
@@ -113,3 +132,11 @@ events:
         text: "ปล่อยวาง พอแค่นี้"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "ขอพรก่อนลอง"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ขอพรเสร็จวันนั้นไม่ได้คิดอะไรมาก แต่ปีนั้นก็มีข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
+          - {weight: 3, text: "ขอพรตั้งใจแล้ว ปีนั้นก็ยังไม่มี ทั้งคู่ยังยิ้มให้กันได้", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: dana, level: 1}]

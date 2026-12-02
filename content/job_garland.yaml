@@ -16,6 +16,7 @@ events:
         merit: [{cat: neutral}]
       - id: garland_kid_ask_buy
         text: "ขอน้าซื้อไปไหว้พระที่บ้าน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {relations: 1, knowledge: 1}
         merit: [{cat: neutral}]
       - id: garland_kid_count_arm
@@ -31,6 +32,11 @@ events:
       - id: garland_kid_nap
         text: "ง่วงเกินกว่าจะสนใจ หลับต่อ"
         effects: {health: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - id: garland_kid_ask_buy_alt
+        text: "ขอน้าซื้อไปตั้งที่บ้าน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 1, knowledge: 1}
         merit: [{cat: neutral}]
 
   - id: garland_teen_dawn_thread_01
@@ -115,6 +121,7 @@ events:
         merit: [{cat: neutral}]
       - id: garland_young_lay_seat
         text: "วางไว้เบาะ ไว้ไหว้พระที่บ้าน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, knowledge: 1}
         merit: [{cat: neutral}]
       - id: garland_young_friend_hold
@@ -122,6 +129,11 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "เพื่อนชูพวงมาลัยไว้จนถึงบ้าน บอกว่าเป็นการไหว้แบบพกพา ทั้งรถหัวเราะจนลืมว่ารถติด", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "เพื่อนเมื่อยแขนแล้วเผลอหลับ พวงมาลัยหล่นลงตัก ดอกช้ำไปครึ่งพวง ถึงบ้านเหลือแต่กลิ่นหอมเต็มรถ", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: garland_young_lay_seat_alt
+        text: "วางไว้เบาะ ไว้ประดับที่บ้าน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, knowledge: 1}
         merit: [{cat: neutral}]
 
   - id: garland_young_rain_scent_01
@@ -435,6 +447,7 @@ events:
         merit: [{cat: neutral}]
       - id: garland_elder_keep_handful
         text: "แบ่งไว้ไหว้พระที่บ้านกำหนึ่ง"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - id: garland_elder_thread_wait
@@ -442,6 +455,11 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "มือยังจำได้ พวงออกมาแน่นสวย เพื่อนบ้านมาถึงแล้วขอเอาไปวางหน้าสุดในถาด", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ร้อยไปครึ่งพวงสายตาเริ่มพร่า ดอกเรียงคดเหมือนงู เพื่อนบ้านมาถึงพอดีแล้วชมว่าแปลกตาดี", effects: {happiness: 1, knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: garland_elder_keep_handful_alt
+        text: "แบ่งไว้ประดับที่บ้านกำหนึ่ง"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
         merit: [{cat: neutral}]
 
   - id: garland_after_teen_01

@@ -159,6 +159,7 @@ events:
         merit: [{cat: neutral}]
       - id: move_in_rite
         text: "รับพ่อแม่มาอยู่ ทำบุญบ้านก่อน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         filial: self
         cost: {unit: fixed_baht, amount: 2000, ref_year: 2566}
         effects: {relations: 2, health: 1}
@@ -169,6 +170,13 @@ events:
         filial: share
         requires: {flags: {has: [heed_kin]}, reason: "ไม่ได้รับปากใครไว้"}
         effects: {relations: 3, happiness: 1}
+        merit: [{cat: care_parents, level: 2}]
+      - id: move_in_rite_alt
+        text: "รับพ่อแม่มาอยู่ ขอพรบ้านก่อน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        filial: self
+        cost: {unit: fixed_baht, amount: 2000, ref_year: 2566}
+        effects: {relations: 2, health: 1}
         merit: [{cat: care_parents, level: 2}]
 
   - id: mid_crisis_01
@@ -202,12 +210,18 @@ events:
         merit: [{cat: intoxicants, level: 1}]
       - id: meditate
         text: "เข้าคอร์สปฏิบัติธรรมเจ็ดวัน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 2, health: 1, relations: -1}
         merit: [{cat: bhavana, level: 2}]
       - id: family_trip
         text: "พาครอบครัวเที่ยวที่ไม่เคยไป"
         effects: {relations: 2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: neutral}]
+      - id: meditate_alt
+        text: "เข้าคอร์สสงบใจเจ็ดวัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 2, health: 1, relations: -1}
+        merit: [{cat: bhavana, level: 2}]
 
   - id: mid_risky_bet_01
     office_ok: "บริษัทของรุ่นน้องที่ร่วมทุน ไม่ใช่ที่ทำงานของผู้เล่น"

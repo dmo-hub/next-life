@@ -133,6 +133,7 @@ events:
         merit: [{cat: neutral}]
       - id: teach_exercise
         text: "เปิดสอนรำไม้พลองที่ลานวัด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {relations: 2, network: 1, health: 1}
         merit: [{cat: help_others, level: 1}]
       - id: work_again
@@ -141,5 +142,16 @@ events:
         merit: [{cat: neutral}]
       - id: ordain_short
         text: "ไปปฏิบัติธรรมที่วัดสักพรรษา"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 2}
+        merit: [{cat: bhavana, level: 1}]
+      - id: teach_exercise_alt
+        text: "เปิดสอนรำไม้พลองที่ลานชุมชน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 2, network: 1, health: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: ordain_short_alt
+        text: "ไปพักใจที่ศาสนสถานสักพักใหญ่"
+        show_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 2}
         merit: [{cat: bhavana, level: 1}]

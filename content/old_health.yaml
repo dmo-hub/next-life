@@ -361,6 +361,7 @@ events:
         merit: [{cat: dana, level: 1}]
       - id: yearly_merit
         text: "ทำบุญอุทิศให้ผู้ให้ทุกปี"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
         merit: [{cat: dana, level: 1}]
       - id: swear_sober
@@ -373,6 +374,11 @@ events:
         text: "ยังไม่พร้อม ขอเขียนจดหมายตอบ"
         effects: {happiness: -1, relations: 1}
         merit: [{cat: neutral}]
+      - id: yearly_merit_alt
+        text: "อธิษฐานให้ผู้ให้ทุกปี"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: dana, level: 1}]
 
   - id: oldh_race_fame_01
     type: A

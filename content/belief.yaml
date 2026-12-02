@@ -58,6 +58,7 @@ events:
         merit: [{cat: neutral}]
       - id: temple
         text: "พรุ่งนี้ไปใส่บาตรเองดีกว่า"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 50, ref_year: 2560}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
@@ -67,6 +68,12 @@ events:
       - id: laugh
         text: "หัวเราะกับเพื่อนแล้วลืมไป"
         merit: [{cat: neutral}]
+      - id: temple_alt
+        text: "พรุ่งนี้ไปขอพรตามศาสนาเองดีกว่า"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 50, ref_year: 2560}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]
 
   - id: bel_fortune_cards
     away_block: [abroad, monk]
@@ -123,6 +130,7 @@ events:
         merit: [{cat: neutral}]
       - id: pray_home
         text: "กลับไปสวดมนต์ที่บ้านแทน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: decline
@@ -132,6 +140,11 @@ events:
         text: "เก็บไว้เล่าให้คนที่บ้านฟัง"
         effects: {relations: 1}
         merit: [{cat: neutral}]
+      - id: pray_home_alt
+        text: "กลับไปอธิษฐานที่บ้านแทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
+        merit: [{cat: bhavana, level: 1}]
 
   # ฤกษ์ยาม — ถือฤกษ์ให้ผู้ใหญ่สบายใจ ไม่มีผลต่อความสำเร็จของงานนั้น
   - id: bel_auspicious_house
@@ -154,6 +167,7 @@ events:
         merit: [{cat: neutral}]
       - id: monks
         text: "นิมนต์พระมาเจริญพระพุทธมนต์"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 2000, ref_year: 2560}
         effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
@@ -166,6 +180,12 @@ events:
         cost: {unit: fixed_baht, amount: 300, ref_year: 2560}
         effects: {happiness: 1}
         merit: [{cat: neutral}]
+      - id: monks_alt
+        text: "เชิญผู้นำศาสนามาอวยพรบ้าน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 2000, ref_year: 2560}
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]
 
   - id: bel_auspicious_shop
     away_block: [abroad, monk]
@@ -195,6 +215,13 @@ events:
         merit: [{cat: neutral}]
       - id: give_alms
         text: "ทำบุญเช้าวันเปิดร้านแทน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 300, ref_year: 2560}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: give_alms_alt
+        text: "แจกอาหารเช้าวันเปิดร้านแทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 300, ref_year: 2560}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
@@ -682,6 +709,7 @@ events:
         merit: [{cat: against_nature, level: 2}]
       - id: temple_rite
         text: "ไปทำบุญสืบชะตาที่วัดแทน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 500, ref_year: 2560}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
@@ -692,3 +720,9 @@ events:
       - id: decline
         text: "ขอบคุณแล้วขอตัวกลับ"
         merit: [{cat: neutral}]
+      - id: temple_rite_alt
+        text: "ไปขอพรให้ชะตาที่ศาสนสถานแทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2560}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]

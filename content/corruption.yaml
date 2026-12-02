@@ -399,6 +399,15 @@ events:
           - {weight: 1, text: "หลานเอาสมุดไปเทียบกับเอกสารของทางการ แล้วพาเจ้าหน้าที่กลับมาด้วยตัวเอง", effects: {relations: -3, happiness: -3, money: {unit: income_x, amount: -2}}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: big_merit
         text: "เอาเงินไปทำบุญก้อนใหญ่แทน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {money: {unit: income_x, amount: -1}}
+        merit: [{cat: dana, level: 1}]
+        outcomes:
+          - {weight: 1, text: "สบายใจขึ้นนิดหนึ่ง แต่เงินที่ขาดจากบัญชีของคนอื่นก็ยังขาดอยู่เท่าเดิม", effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "หลานเห็นใบอนุโมทนาแล้วถามต่อว่า เจ้าของเงินจริงได้อะไรบ้าง", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+      - id: big_merit_alt
+        text: "เอาเงินไปบริจาคก้อนใหญ่แทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
         effects: {money: {unit: income_x, amount: -1}}
         merit: [{cat: dana, level: 1}]
         outcomes:

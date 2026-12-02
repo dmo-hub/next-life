@@ -75,6 +75,7 @@ events:
     choices:
       - id: make_merit
         text: "ทำบุญอุทิศให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: flee
@@ -89,6 +90,11 @@ events:
         text: "เล่าให้คนอื่นฟัง"
         effects: {relations: -1}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "อธิษฐานให้เขาไปดี"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]
 
   # ผีญาติ (ใบ 26): คนตายที่ตระกูลจำ (deadKin) ไม่ใช่ผีทั่วไปแบบ overlap_ghost_ — มีชื่อ มีเรื่องค้าง
   # ไม่ขึ้นต้น overlap_ ⇒ ไม่เข้าตารางนัดของขั้น (overlapPlan) ไม่แย่งช่องข่าวลือ/ผีทั่วไป · ออกทางกองสุ่มเมื่อมีรายชื่อญาติตายเท่านั้น (when.kin_ghost)
@@ -106,6 +112,7 @@ events:
     choices:
       - id: make_merit
         text: "ตั้งใจทำบุญอุทิศให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: ask_what
@@ -120,6 +127,11 @@ events:
         text: "เปิดไฟทุกดวงแล้วคลุมโปง"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "ตั้งใจอธิษฐานให้ท่านไปดี"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]
 
   - id: kinghost_warn_01
     type: A
@@ -141,12 +153,18 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ใส่บาตรอุทิศให้เช้านี้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: shrug
         text: "คิดว่าฝันไปเอง"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "เช้านี้อธิษฐานให้ท่าน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]
 
   # ขั้น 2 (ผีคนจริงชาติก่อน ยังเป็นความลับ): ผีคือแถวชาติไทยล่าสุดในผังตระกูล = ชาติก่อนของตัวเราเอง
   # เล่าเรื่อง/เตือนเท่านั้น ป้าย neutral ล้วน (lint merit-ancestor) · ทวง/ขอส่วนบุญเป็นของผีญาติตาย ไม่ใช่ใบนี้

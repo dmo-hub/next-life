@@ -433,6 +433,7 @@ events:
         effects: {relations: 2, health: 1, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: help_others, level: 1}]
       - text: "ใส่บาตรเท่าเดิมทุกเช้า ไม่ลด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
         merit: [{cat: dana, level: 1}]
       - id: use_braced
@@ -441,6 +442,11 @@ events:
         clears_flags: ["braced:tom_yum_kung"]
         effects: {happiness: 2, health: 1}
         merit: [{cat: neutral}]
+      - id: alt_1
+        text: "ให้ทานเท่าเดิมทุกเช้า ไม่ลด"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: dana, level: 1}]
 
   - id: era_econ_gfc_old_01
     type: A

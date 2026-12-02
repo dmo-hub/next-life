@@ -213,6 +213,7 @@ events:
     choices:
       - id: chant
         text: "ใส่เสื้อขาวตามยายไปสวดมนต์"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {relations: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: fireworks
@@ -231,6 +232,11 @@ events:
           - {weight: 1, ok: true, text: "จับได้กล่องสีไม้ใหม่เอี่ยมที่อยากได้มานาน", effects: {happiness: 2}, merit: [{cat: neutral}]}
           - {weight: 1, text: "จับได้ผ้าเช็ดหน้าของน้า แต่ของที่ตัวเองห่อไปทำให้น้องยิ้มทั้งคืน", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: chant_alt
+        text: "ใส่ชุดดีตามยายไปร่วมพิธีปีใหม่"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 1}
+        merit: [{cat: bhavana, level: 1}]
 
   - id: fest_newyear_adult_01
     away_block: [abroad, monk]
@@ -250,6 +256,7 @@ events:
         merit: [{cat: neutral}]
       - id: temple
         text: "ไปสวดมนต์ข้ามปีที่วัดใกล้บ้าน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: home
@@ -260,3 +267,8 @@ events:
         text: "นับถอยหลังกับเพื่อน ดื่มถึงเช้า"
         effects: {happiness: 2, health: -1, network: 1}
         merit: [{cat: intoxicants, level: 1}]
+      - id: temple_alt
+        text: "ไปร่วมพิธีข้ามปีใกล้บ้าน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
+        merit: [{cat: bhavana, level: 1}]

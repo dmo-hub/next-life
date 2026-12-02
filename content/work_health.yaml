@@ -103,6 +103,7 @@ events:
         merit: [{cat: neutral}]
       - id: meditation_retreat
         text: "ลาพักร้อนไปปฏิบัติธรรม"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 2, relations: -1}
         merit: [{cat: bhavana, level: 2}]
       - id: transfer_team
@@ -111,6 +112,11 @@ events:
           - {weight: 1, ok: true, text: "หัวหน้าใหม่ใจดี ทีมน่ารัก ได้ขึ้นเงินเดือนด้วย", effects: {happiness: 2, income_mult: 1.15}, merit: [{cat: neutral}], multipliers: {stats: {relations: 2}}}
           - {weight: 1, text: "หนีเสือปะจระเข้ หัวหน้าใหม่โหดกว่าเดิมสองเท่า", effects: {happiness: -2, health: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: meditation_retreat_alt
+        text: "ลาพักร้อนไปพักใจ"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 2, relations: -1}
+        merit: [{cat: bhavana, level: 2}]
 
   - id: workh_drunk_drive_01
     away_block: [monk]

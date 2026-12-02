@@ -428,6 +428,7 @@ events:
         merit: [{cat: neutral}]
       - id: half_bunch
         text: "แบ่งให้ครึ่ง เก็บไหว้พระครึ่ง"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {relations: 1, happiness: 1}
         merit: [{cat: neutral}]
       - id: help_tray
@@ -441,6 +442,11 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "เด็กจำได้หมด พรุ่งนี้เล่าต่อหน้าห้อง ครูถามว่าใครสอน", effects: {happiness: 2, knowledge: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ถึงดอกมะเขือ เด็กกลับบ้านไปตั้งแต่เมื่อไหร่ไม่รู้ ดอกเข็มก็ไม่ได้เอาไป", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: half_bunch_alt
+        text: "แบ่งให้ครึ่ง เก็บไว้บูชาครึ่ง"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 1, happiness: 1}
         merit: [{cat: neutral}]
 
   - id: school_elder_roll_01

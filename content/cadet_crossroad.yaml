@@ -406,6 +406,7 @@ events:
     choices:
       - id: pray
         text: "ไหว้พระขอให้ทุกคนออกมาได้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: swim
@@ -436,6 +437,11 @@ events:
           - {event: cadet_tell_family, after_years: [0, 0]}
           - {event: cadet_prep_choice, after_years: [0, 0]}
         merit: [{cat: neutral}]
+      - id: pray_alt
+        text: "อธิษฐานขอให้ทุกคนออกมาได้"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
+        merit: [{cat: bhavana, level: 1}]
   # <<< nl-writer b001 evt cadet_navy_diver_tv_01
 
   # >>> nl-writer b001 evt cadet_mekong_patrol_01

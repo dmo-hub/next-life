@@ -156,6 +156,16 @@ events:
         merit: [{cat: neutral}]
       - id: ultrasound_rite
         text: "ทำบุญรับขวัญแล้วไปฟังผล"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        effects: {happiness: 1, relations: 1}
+        outcomes:
+          - {weight: 1, text: "หมอยิ้มแปลก ๆ แล้วชี้จอ มีสองคน! แฝดมาแล้ว", effects: {happiness: 2, health: -1, money: {unit: income_x, amount: -2}}, sets_flags: [has_kids], family: [{add: child, n: 2}], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ลูกคนเดียว แข็งแรงดีทุกอย่าง", effects: {happiness: 2}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: ultrasound_rite_alt
+        text: "ขอพรรับขวัญแล้วไปฟังผล"
+        show_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         effects: {happiness: 1, relations: 1}
         outcomes:
@@ -379,6 +389,14 @@ events:
   # เรื่องต่อของ young_first_boss_01 (ผู้บริหารเรียกคุย) — ออกทาง next เท่านั้น
       - id: legal_route_rite
         text: "ไปทางถูกกฎหมาย ทำบุญก่อนบิน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: fixed_baht, amount: 1000, ref_year: 2566}
+        requires: {stats: {knowledge: {min: 60}}, reason: "ภาษายังไม่ถึงขั้นสอบผ่าน"}
+        effects: {knowledge: 2, income_mult: 1.3, relations: 1}
+        merit: [{cat: neutral}]
+      - id: legal_route_rite_alt
+        text: "ไปทางถูกกฎหมาย ขอพรก่อนบิน"
+        show_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: fixed_baht, amount: 1000, ref_year: 2566}
         requires: {stats: {knowledge: {min: 60}}, reason: "ภาษายังไม่ถึงขั้นสอบผ่าน"}
         effects: {knowledge: 2, income_mult: 1.3, relations: 1}

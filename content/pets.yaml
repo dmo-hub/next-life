@@ -330,6 +330,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญอุทิศให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: income_x, amount: 0.02}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
@@ -342,6 +343,12 @@ events:
         text: "เก็บปลอกคอไว้ในลิ้นชัก"
         effects: {}
         merit: [{cat: neutral}]
+      - id: make_merit_alt
+        text: "บริจาคในนามมัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: income_x, amount: 0.02}
+        effects: {happiness: 1}
+        merit: [{cat: dana, level: 1}]
 
   - id: pet_farewell_old_01
     type: A
@@ -359,6 +366,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ใส่บาตรอุทิศให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: tell_grandkids
@@ -373,6 +381,11 @@ events:
         text: "รับแมวแก่จากบ้านพักสัตว์มา"
         effects: {happiness: 2}
         family: [{add: pet, kind: แมว, life: [3, 8]}]
+        merit: [{cat: dana, level: 1}]
+      - id: make_merit_alt
+        text: "ให้ทานในนามมัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
 
   - id: herd_start_01
@@ -460,6 +473,7 @@ events:
         merit: [{cat: neutral}]
       - id: ask_monk
         text: "ขอที่บ้านไปใส่บาตรให้มัน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: draw_picture
@@ -470,6 +484,11 @@ events:
         text: "ขอที่บ้านรับตัวใหม่"
         effects: {happiness: 2}
         family: [{add: pet, kind: หมา, life: [10, 15]}]
+        merit: [{cat: dana, level: 1}]
+      - id: ask_monk_alt
+        text: "ขอที่บ้านไปแจกอาหารในนามมัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
 
   - id: pet_farewell_teen_01
@@ -488,6 +507,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ชวนคนในบ้านไปทำบุญให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: income_x, amount: 0.01}
         effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
@@ -499,6 +519,12 @@ events:
         text: "ไปรับลูกแมวจรมาเลี้ยงต่อ"
         effects: {happiness: 2}
         family: [{add: pet, kind: แมว, life: [12, 18]}]
+        merit: [{cat: dana, level: 1}]
+      - id: make_merit_alt
+        text: "ชวนคนในบ้านไปบริจาคในนามมัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: income_x, amount: 0.01}
+        effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
 
   - id: pet_farewell_young_01
@@ -513,6 +539,7 @@ events:
     choices:
       - id: cremate
         text: "ส่งไปเผาที่วัดที่รับสัตว์"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: income_x, amount: 0.01}
         effects: {happiness: 1}
         merit: [{cat: neutral}]
@@ -530,6 +557,12 @@ events:
         effects: {happiness: 2}
         family: [{add: pet, kind: แมว, life: [12, 18]}]
         merit: [{cat: dana, level: 1}]
+      - id: cremate_alt
+        text: "ให้ศูนย์รับสัตว์ดูแลร่างให้"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: income_x, amount: 0.01}
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
 
   - id: pet_farewell_mid_01
     type: A
@@ -548,6 +581,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "พาทั้งบ้านไปทำบุญอุทิศให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: income_x, amount: 0.01}
         effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
@@ -559,6 +593,12 @@ events:
         text: "รับตัวใหม่ให้ลูก ๆ"
         effects: {happiness: 2, relations: 1}
         family: [{add: pet, kind: หมา, life: [10, 15]}]
+        merit: [{cat: dana, level: 1}]
+      - id: make_merit_alt
+        text: "พาทั้งบ้านไปบริจาคในนามมัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: income_x, amount: 0.01}
+        effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
 
   - id: pet_farewell_mid_02
@@ -577,6 +617,7 @@ events:
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ไปทำบุญอุทิศให้ที่วัด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         cost: {unit: income_x, amount: 0.01}
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
@@ -588,4 +629,10 @@ events:
         text: "รับตัวใหม่จากบ้านพักสัตว์"
         effects: {happiness: 2}
         family: [{add: pet, kind: แมว, life: [12, 18]}]
+        merit: [{cat: dana, level: 1}]
+      - id: make_merit_alt
+        text: "ไปบริจาคอาหารให้ศูนย์พักสัตว์"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        cost: {unit: income_x, amount: 0.01}
+        effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]

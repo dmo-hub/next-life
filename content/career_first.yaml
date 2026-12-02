@@ -31,6 +31,7 @@ events:
           - {weight: 2, text: "ทั้งโรงพักเงียบ เวรดึกตกเป็นของคุณทั้งเดือน ไม่มีใครชวนกินข้าวอีก", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
       - id: give_away
         text: "รับมา แล้วเอาไปทำบุญ"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         hint: "ราคา: บาปเบา"
         sets_flags: [took_bribe]
         merit: [{cat: greed_harm, level: 1}, {cat: dana, level: 1}]
@@ -39,6 +40,13 @@ events:
         text: "ขอย้ายไปงานธุรการ"
         merit: [{cat: neutral}]
         effects: {income_mult: 0.95, happiness: 1, network: -1}
+      - id: give_away_alt
+        text: "รับมา แล้วเอาไปบริจาค"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        hint: "ราคา: บาปเบา"
+        sets_flags: [took_bribe]
+        merit: [{cat: greed_harm, level: 1}, {cat: dana, level: 1}]
+        effects: {network: 1, happiness: -1}
 
   # ← first_police_01 "รับไว้ตามธรรมเนียม"
   - id: echo_police_ledger_01

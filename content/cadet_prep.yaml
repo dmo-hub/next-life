@@ -1196,6 +1196,7 @@ events:
         merit: [{cat: neutral}]
       - id: pray_apply
         text: "ไหว้พระขอพร แล้วยื่นใบสมัคร"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1}
         schedules: [{event: cadet_exam_night_far, after_years: [0, 0]}, {event: cadet_exam_night_near, after_years: [0, 0]}]
         merit: [{cat: neutral}]
@@ -1217,6 +1218,12 @@ events:
         sets_flags: [cadet_let_go]
         clears_flags: [cadet_dream]
         merit: [{cat: neutral}]
+      - id: pray_apply_alt
+        text: "อธิษฐานขอพร แล้วยื่นใบสมัคร"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1}
+        schedules: [{event: cadet_exam_night_far, after_years: [0, 0]}, {event: cadet_exam_night_near, after_years: [0, 0]}]
+        merit: [{cat: neutral}]
   # <<< nl-writer b003 evt cadet_notice_16
   # >>> nl-writer b003 evt cadet_notice_17
   - id: cadet_notice_17
@@ -1237,6 +1244,7 @@ events:
         merit: [{cat: neutral}]
       - id: pray_apply
         text: "ไหว้พระขอพร แล้วยื่นใบสมัคร"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1}
         schedules: [{event: cadet_exam_night_far, after_years: [0, 0]}, {event: cadet_exam_night_near, after_years: [0, 0]}]
         merit: [{cat: neutral}]
@@ -1257,6 +1265,12 @@ events:
         effects: {happiness: -1}
         sets_flags: [cadet_let_go]
         clears_flags: [cadet_dream]
+        merit: [{cat: neutral}]
+      - id: pray_apply_alt
+        text: "อธิษฐานขอพร แล้วยื่นใบสมัคร"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1}
+        schedules: [{event: cadet_exam_night_far, after_years: [0, 0]}, {event: cadet_exam_night_near, after_years: [0, 0]}]
         merit: [{cat: neutral}]
   # <<< nl-writer b003 evt cadet_notice_17
   # >>> nl-writer b003 evt cadet_notice_17_retry
@@ -1279,6 +1293,7 @@ events:
         merit: [{cat: neutral}]
       - id: pray_apply
         text: "ไหว้พระขอพร แล้วยื่นใบสมัคร"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1}
         schedules: [{event: cadet_exam_night_far, after_years: [0, 0]}, {event: cadet_exam_night_near, after_years: [0, 0]}]
         merit: [{cat: neutral}]
@@ -1299,6 +1314,12 @@ events:
         effects: {happiness: -1}
         sets_flags: [cadet_let_go]
         clears_flags: [cadet_dream]
+        merit: [{cat: neutral}]
+      - id: pray_apply_alt
+        text: "อธิษฐานขอพร แล้วยื่นใบสมัคร"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1}
+        schedules: [{event: cadet_exam_night_far, after_years: [0, 0]}, {event: cadet_exam_night_near, after_years: [0, 0]}]
         merit: [{cat: neutral}]
   # <<< nl-writer b003 evt cadet_notice_17_retry
   # >>> nl-writer b003 evt cadet_notice_18
@@ -1802,6 +1823,7 @@ events:
           - {weight: 3, text: "รอบที่สี่เข่าเริ่มเจ็บ ต้องเดินลงช้า ๆ", effects: {health: 1}, merit: [{cat: neutral}]}
       - id: normal
         text: "วิ่งขึ้นรอบเดียว แล้วไหว้พระ"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {health: 1, happiness: 1}
         merit: [{cat: neutral}]
       - id: light
@@ -1813,5 +1835,10 @@ events:
       - id: skip
         text: "นั่งร้านน้ำตีนเขา"
         effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: normal_alt
+        text: "วิ่งรอบเดียว แล้วนั่งพักข้างบน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {health: 1, happiness: 1}
         merit: [{cat: neutral}]
   # <<< nl-writer b004 evt cadet_pt_temple_steps

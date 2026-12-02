@@ -384,6 +384,7 @@ events:
         merit: [{cat: help_others, level: 1}]
       - id: kinabroad_safe_go_temple
         text: "ชวนเธอไปทำบุญด้วยกัน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
       - id: kinabroad_safe_tell_own
@@ -396,6 +397,11 @@ events:
           - {weight: 1, ok: true, text: "เธอชนะขาดลอย นับได้ว่าคนเล็กไม่ได้กินข้าวบ้านมากี่ปีกี่เดือน แล้วหัวเราะออกมา บอกว่าแข่งแบบนี้ขอไม่ชนะดีกว่า", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "คุณเริ่มนับเรื่องบ้านตัวเองไปได้สองข้อ แล้วพบว่าเธอเงียบไปนาน คุณเปลี่ยนไปชวนคุยเรื่องกล้วยหลังบ้านแทนจนหมดเย็น", effects: {knowledge: 1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: kinabroad_safe_go_temple_alt
+        text: "ชวนเธอไปอธิษฐานด้วยกัน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]
 
   - id: kinabroad_first_group_01
     type: A

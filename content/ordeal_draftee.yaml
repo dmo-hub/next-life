@@ -364,6 +364,7 @@ events:
         merit: [{cat: neutral}]
       - id: draftee_son_pray_quiet
         text: "ไหว้พระในใจ ไม่บอกใคร"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: draftee_son_feed_neighbors
@@ -380,6 +381,11 @@ events:
           - {weight: 1, ok: true, text: "ส่องเจอท้ายทอยชัดขึ้นเล็กน้อย แต่ป้าข้างรั้วขอต่อคิวส่องลูกแกด้วย วันนั้นคุณเลยได้เพื่อนใหม่ทั้งแถว", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ส่องทั้งเช้าได้เห็นแต่แหวนเจ้าของกล้อง ลูกชายคุณเดินมาสะกิดว่าเขาจับเสร็จตั้งนานแล้ว", effects: {happiness: 1, knowledge: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: draftee_son_pray_quiet_alt
+        text: "อธิษฐานในใจ ไม่บอกใคร"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: bhavana, level: 1}]
 
   - id: draftee_visit_food_01
     type: A

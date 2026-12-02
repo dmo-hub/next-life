@@ -59,6 +59,12 @@ events:
         merit: [{cat: neutral}]
       - id: merit_for_her
         text: "ทำบุญให้ยาย ฝากป้าดูแลต่อ"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: merit_for_her_alt
+        text: "ขอพรให้ยาย ฝากป้าดูแลต่อ"
+        show_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 1, relations: 1}
         merit: [{cat: dana, level: 1}]
 
