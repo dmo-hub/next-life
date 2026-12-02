@@ -1,7 +1,7 @@
 {
  "assumption": true,
  "note": "ผลจำลองจากบอทของเกม ไม่ใช่สถิติจริง — % = ชีวิตที่เจอ ÷ ชีวิตที่เคยทำงานนั้น · สร้างด้วย node harness/career-sim.mjs",
- "sha": "70747080",
+ "sha": "75e95e56",
  "seed": 1,
  "perBot": 1000,
  "bots": [
@@ -201,137 +201,137 @@
  ],
  "units": {
   "army|officer": {
-   "lives": 150,
+   "lives": 166,
    "entries": [
     {
      "id": "recruit_gov",
      "text": "สมัครสอบนายทหารจากบุคคลภายนอก",
-     "n": 120
+     "n": 125
     },
     {
      "engine": "cadet",
-     "n": 30
+     "n": 41
     }
    ],
    "cards": [
     {
      "id": "promo_army_0",
-     "n": 147
+     "n": 162
     },
     {
      "id": "promo_army_1",
-     "n": 132
+     "n": 142
     },
     {
      "id": "fraud_sign_bribe_01",
      "n": 46
     },
     {
+     "id": "lot_vendor_01",
+     "n": 36
+    },
+    {
      "id": "army_batman_01",
-     "n": 38
+     "n": 35
     },
     {
      "id": "army_border_01",
-     "n": 32
+     "n": 34
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 29
+     "n": 30
     },
     {
-     "id": "work_online_shop_01",
+     "id": "work_checkup_offer_01",
      "n": 28
     },
     {
      "id": "echo_army_visit_01",
-     "n": 26
+     "n": 24
     },
     {
-     "id": "work_checkup_offer_01",
-     "n": 25
-    },
-    {
-     "id": "army_clean_tempt_01",
-     "n": 20
-    },
-    {
-     "id": "echo_army_complaint_01",
-     "n": 17
+     "id": "work_online_shop_01",
+     "n": 23
     },
     {
      "id": "young_abroad_01",
-     "n": 15
+     "n": 22
     },
     {
-     "id": "lot_vendor_01",
+     "id": "army_clean_tempt_01",
+     "n": 16
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 14
+    },
+    {
+     "id": "echo_army_complaint_01",
      "n": 14
     },
     {
      "id": "work_influencer_01",
-     "n": 14
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 13
+     "n": 9
     },
     {
      "id": "fraud_whistle_01",
-     "n": 9
+     "n": 8
     },
     {
      "id": "service_procure_01",
-     "n": 9
-    },
-    {
-     "id": "midh_pressure_01",
      "n": 7
     },
     {
-     "id": "army_bent_turn_01",
-     "n": 6
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 6
-    },
-    {
-     "id": "midh_heart_01",
+     "id": "echo_debt_payroll_01",
      "n": 5
     },
     {
-     "id": "echo_debt_payroll_01",
+     "id": "army_bent_turn_01",
+     "n": 5
+    },
+    {
+     "id": "midh_kidney_stone_01",
      "n": 4
     },
     {
-     "id": "mid_risky_bet_01",
-     "n": 4
+     "id": "mid_insurance_01",
+     "n": 3
     },
     {
      "id": "midh_diabetes_01",
-     "n": 4
+     "n": 3
     },
     {
      "id": "lot_underground_mid_01",
      "n": 3
     },
     {
+     "id": "mid_risky_bet_01",
+     "n": 3
+    },
+    {
+     "id": "fraud_village_fund_01",
+     "n": 3
+    },
+    {
+     "id": "midh_cancer_early_01",
+     "n": 2
+    },
+    {
+     "id": "midh_pressure_01",
+     "n": 2
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 2
+    },
+    {
      "id": "workh_bone_healer_call_01",
      "n": 1
     },
     {
-     "id": "fraud_village_fund_01",
-     "n": 1
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 1
-    },
-    {
-     "id": "midh_cancer_early_01",
-     "n": 1
-    },
-    {
-     "id": "midh_heart_after_01",
+     "id": "midh_liver_01",
      "n": 1
     }
    ],
@@ -340,52 +340,44 @@
      "kind": "move",
      "to": "army|senior_officer",
      "id": "promo_army_1",
-     "n": 130
+     "n": 139
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 7
+     "n": 10
+    },
+    {
+     "kind": "death",
+     "n": 6
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "fraud_whistle_01",
-     "n": 5
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_pressure_01",
-     "n": 3
-    },
-    {
-     "kind": "death",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "work_influencer_01",
-     "n": 1
+     "n": 6
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_army_1",
-     "n": 1
+     "n": 2
     },
     {
      "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
+     "to": "trade|labor",
+     "id": "promo_army_0",
+     "n": 2
+    },
+    {
+     "kind": "retire",
      "n": 1
     }
    ]
   },
   "army|senior_officer": {
-   "lives": 130,
+   "lives": 139,
    "entries": [
     {
      "id": "promo_army_1",
@@ -395,161 +387,161 @@
     {
      "id": "promo_army_1",
      "text": "ตั้งใจทำงาน รอผลประเมินตามคิว",
-     "n": 35
-    },
-    {
-     "id": "promo_army_1",
-     "text": "รับงานยากมาโชว์ฝีมือ",
-     "n": 26
+     "n": 42
     },
     {
      "id": "promo_army_1",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 26
+     "n": 33
+    },
+    {
+     "id": "promo_army_1",
+     "text": "รับงานยากมาโชว์ฝีมือ",
+     "n": 21
     }
    ],
    "cards": [
     {
      "id": "promo_army_2",
-     "n": 109
+     "n": 128
     },
     {
      "id": "promo_army_3",
-     "n": 87
+     "n": 113
     },
     {
      "id": "service_procure_01",
-     "n": 79
-    },
-    {
-     "id": "midh_pressure_01",
-     "n": 57
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 49
+     "n": 105
     },
     {
      "id": "fraud_village_fund_01",
-     "n": 43
+     "n": 58
     },
     {
-     "id": "midh_heart_01",
-     "n": 40
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 40
-    },
-    {
-     "id": "army_batman_01",
-     "n": 38
+     "id": "mid_insurance_01",
+     "n": 58
     },
     {
      "id": "mid_risky_bet_01",
-     "n": 38
+     "n": 56
     },
     {
      "id": "fraud_sign_bribe_01",
-     "n": 34
+     "n": 55
+    },
+    {
+     "id": "midh_pressure_01",
+     "n": 55
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 50
+    },
+    {
+     "id": "army_batman_01",
+     "n": 37
     },
     {
      "id": "midh_diabetes_01",
-     "n": 28
-    },
-    {
-     "id": "lot_underground_mid_01",
-     "n": 27
-    },
-    {
-     "id": "army_border_01",
-     "n": 25
+     "n": 37
     },
     {
      "id": "midh_cancer_early_01",
-     "n": 23
+     "n": 33
     },
     {
-     "id": "work_checkup_offer_01",
-     "n": 22
+     "id": "midh_kidney_stone_01",
+     "n": 32
     },
     {
-     "id": "workh_smoker_cough_01",
-     "n": 19
+     "id": "army_border_01",
+     "n": 30
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 24
     },
     {
      "id": "work_online_shop_01",
-     "n": 16
-    },
-    {
-     "id": "echo_army_visit_01",
-     "n": 12
+     "n": 19
     },
     {
      "id": "midh_heart_after_01",
-     "n": 12
-    },
-    {
-     "id": "army_clean_tempt_01",
-     "n": 11
+     "n": 17
     },
     {
      "id": "debt_cash_short_01",
-     "n": 11
+     "n": 17
+    },
+    {
+     "id": "workh_smoker_cough_01",
+     "n": 16
+    },
+    {
+     "id": "work_checkup_offer_01",
+     "n": 15
     },
     {
      "id": "work_influencer_01",
-     "n": 10
+     "n": 14
     },
     {
-     "id": "fraud_whistle_01",
-     "n": 9
+     "id": "echo_army_visit_01",
+     "n": 13
     },
     {
      "id": "fraud_audit_back_01",
-     "n": 5
+     "n": 10
+    },
+    {
+     "id": "army_clean_tempt_01",
+     "n": 7
     },
     {
      "id": "echo_army_complaint_01",
-     "n": 5
+     "n": 7
+    },
+    {
+     "id": "fraud_whistle_01",
+     "n": 6
     },
     {
      "id": "army_bent_turn_01",
+     "n": 6
+    },
+    {
+     "id": "workh_bone_healer_call_01",
+     "n": 3
+    },
+    {
+     "id": "midh_liver_01",
      "n": 3
     },
     {
      "id": "mid_online_empire_01",
-     "n": 1
-    },
-    {
-     "id": "work_biz_boom_01",
-     "n": 1
-    },
-    {
-     "id": "midh_liver_01",
      "n": 1
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 62
+     "n": 75
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 27
+     "n": 29
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 13
+     "n": 11
     },
     {
      "kind": "death",
-     "n": 12
+     "n": 6
     },
     {
      "kind": "move",
@@ -561,7 +553,7 @@
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_heart_after_01",
-     "n": 3
+     "n": 5
     },
     {
      "kind": "move",
@@ -571,216 +563,207 @@
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "work_influencer_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
      "to": "trade|service",
      "id": "midh_heart_after_01",
-     "n": 1
+     "n": 2
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_audit_back_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_army_2",
-     "n": 1
+     "n": 2
     }
    ]
   },
   "gov|officer": {
-   "lives": 915,
+   "lives": 921,
    "entries": [
     {
      "id": "recruit_gov",
      "text": "ฝากเส้นผู้ใหญ่ให้ช่วยดู",
-     "n": 587
+     "n": 549
     },
     {
      "id": "recruit_gov",
      "text": "สมัครสอบข้าราชการพลเรือน",
-     "n": 256
+     "n": 283
     },
     {
      "id": "first_job",
      "text": "สอบ ก.พ. เข้ารับราชการ",
-     "n": 68
+     "n": 79
     },
     {
      "id": "kp_agency_01",
      "text": "ใช้บัญชีไปยื่นหน่วยงานอื่น",
-     "n": 3
+     "n": 5
     },
     {
      "id": "kru_exam_01",
      "text": "อ่านเอง แล้วเข้าสอบ",
-     "n": 2
+     "n": 5
     },
     {
      "id": "kp_agency_01",
      "text": "รอเรียกตัว ทำงานเดิมไปก่อน",
-     "n": 1
-    },
-    {
-     "id": "kru_exam_01",
-     "text": "ลงคอร์สติวสอบครู",
-     "n": 1
+     "n": 4
     }
    ],
    "cards": [
     {
      "id": "promo_gov_0",
-     "n": 878
+     "n": 882
     },
     {
      "id": "promo_gov_1",
-     "n": 684
+     "n": 691
     },
     {
      "id": "echo_gov_audit_01",
-     "n": 323
+     "n": 315
     },
     {
      "id": "gov_budget_rush_01",
-     "n": 193
-    },
-    {
-     "id": "echo_gov_trusted_01",
-     "n": 159
+     "n": 183
     },
     {
      "id": "fraud_sign_bribe_01",
-     "n": 158
+     "n": 162
+    },
+    {
+     "id": "echo_gov_trusted_01",
+     "n": 162
     },
     {
      "id": "gov_transfer_01",
-     "n": 137
+     "n": 149
     },
     {
      "id": "gov_bent_turn_01",
-     "n": 127
-    },
-    {
-     "id": "workh_smoker_cough_01",
-     "n": 117
+     "n": 132
     },
     {
      "id": "young_abroad_01",
-     "n": 101
+     "n": 108
     },
     {
-     "id": "work_checkup_offer_01",
-     "n": 98
+     "id": "workh_smoker_cough_01",
+     "n": 107
     },
     {
      "id": "lot_vendor_01",
-     "n": 92
+     "n": 94
+    },
+    {
+     "id": "work_checkup_offer_01",
+     "n": 93
     },
     {
      "id": "work_online_shop_01",
-     "n": 68
+     "n": 76
     },
     {
      "id": "gov_clean_tempt_01",
-     "n": 62
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 51
+     "n": 75
     },
     {
      "id": "work_influencer_01",
-     "n": 47
+     "n": 51
     },
     {
      "id": "era_city_mobile_adult_01",
      "n": 44
     },
     {
-     "id": "fraud_whistle_01",
-     "n": 19
+     "id": "debt_cash_short_01",
+     "n": 43
     },
     {
      "id": "meme_slow_life_01",
+     "n": 20
+    },
+    {
+     "id": "fraud_whistle_01",
+     "n": 17
+    },
+    {
+     "id": "echo_debt_payroll_01",
      "n": 14
     },
     {
      "id": "meme_old_speech_01",
-     "n": 12
+     "n": 13
     },
     {
      "id": "meme_cham_01",
-     "n": 11
+     "n": 10
     },
     {
-     "id": "echo_debt_payroll_01",
-     "n": 9
-    },
-    {
-     "id": "debt_refinance_01",
-     "n": 7
-    },
-    {
-     "id": "sex_pay_gap_01",
-     "n": 7
-    },
-    {
-     "id": "mid_risky_bet_01",
+     "id": "gov_hire_nephew_01",
      "n": 6
     },
     {
-     "id": "workh_bone_healer_call_01",
-     "n": 6
+     "id": "midh_pressure_01",
+     "n": 5
     },
     {
      "id": "risky_cert_caught_01",
      "n": 5
     },
     {
-     "id": "school_loan_slip_01",
-     "n": 4
-    },
-    {
-     "id": "gov_hire_nephew_01",
-     "n": 4
-    },
-    {
-     "id": "swindle_office_sample_01",
+     "id": "fraud_village_fund_01",
      "n": 4
     },
     {
      "id": "midh_diabetes_01",
-     "n": 3
+     "n": 4
     },
     {
      "id": "mid_insurance_01",
-     "n": 3
+     "n": 4
     },
     {
-     "id": "med_license_01",
+     "id": "tech_night_raid_01",
      "n": 3
-    },
-    {
-     "id": "fraud_village_fund_01",
-     "n": 2
     },
     {
      "id": "midh_heart_01",
-     "n": 2
+     "n": 3
     },
     {
-     "id": "midh_pressure_01",
-     "n": 2
+     "id": "midh_kidney_stone_01",
+     "n": 3
+    },
+    {
+     "id": "workh_bone_healer_call_01",
+     "n": 3
+    },
+    {
+     "id": "sex_pay_gap_01",
+     "n": 3
+    },
+    {
+     "id": "swindle_office_sample_01",
+     "n": 3
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 3
+    },
+    {
+     "id": "debt_refinance_01",
+     "n": 3
+    },
+    {
+     "id": "mid_risky_bet_01",
+     "n": 3
     },
     {
      "id": "midh_cancer_early_01",
+     "n": 2
+    },
+    {
+     "id": "midh_heart_after_01",
      "n": 2
     },
     {
@@ -788,23 +771,23 @@
      "n": 2
     },
     {
-     "id": "sky_crew_01",
+     "id": "fraud_audit_back_01",
+     "n": 2
+    },
+    {
+     "id": "school_loan_slip_01",
+     "n": 2
+    },
+    {
+     "id": "money_app_fee_01",
      "n": 1
     },
     {
-     "id": "school_term_delay_01",
+     "id": "echo_debt_slip_audit_01",
      "n": 1
     },
     {
-     "id": "midh_heart_after_01",
-     "n": 1
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 1
-    },
-    {
-     "id": "tech_night_raid_01",
+     "id": "kru_exam_01",
      "n": 1
     }
    ],
@@ -813,35 +796,320 @@
      "kind": "move",
      "to": "gov|senior_officer",
      "id": "promo_gov_1",
-     "n": 643
+     "n": 636
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "echo_gov_audit_01",
-     "n": 84
+     "n": 94
     },
     {
      "kind": "move",
      "to": "private|clerk",
      "id": "gov_transfer_01",
-     "n": 66
+     "n": 73
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 63
+     "n": 54
     },
     {
      "kind": "death",
-     "n": 31
+     "n": 28
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_gov_1",
-     "n": 20
+     "n": 22
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_gov_0",
+     "n": 17
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "fraud_whistle_01",
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_pressure_01",
+     "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 1
+    },
+    {
+     "kind": "retire",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "work_influencer_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
+     "n": 1
+    }
+   ]
+  },
+  "gov|senior_officer": {
+   "lives": 636,
+   "entries": [
+    {
+     "id": "promo_gov_1",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 275
+    },
+    {
+     "id": "promo_gov_1",
+     "text": "ไหว้ขอพรก่อนประเมิน",
+     "n": 138
+    },
+    {
+     "id": "promo_gov_1",
+     "text": "ตั้งใจทำงาน รอผลประเมินตามคิว",
+     "n": 128
+    },
+    {
+     "id": "promo_gov_1",
+     "text": "รับงานยากมาโชว์ฝีมือ",
+     "n": 96
+    }
+   ],
+   "cards": [
+    {
+     "id": "promo_gov_2",
+     "n": 530
+    },
+    {
+     "id": "promo_gov_3",
+     "n": 396
+    },
+    {
+     "id": "gov_hire_nephew_01",
+     "n": 301
+    },
+    {
+     "id": "midh_pressure_01",
+     "n": 224
+    },
+    {
+     "id": "fraud_sign_bribe_01",
+     "n": 222
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 214
+    },
+    {
+     "id": "fraud_village_fund_01",
+     "n": 198
+    },
+    {
+     "id": "mid_risky_bet_01",
+     "n": 189
+    },
+    {
+     "id": "gov_budget_rush_01",
+     "n": 179
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 178
+    },
+    {
+     "id": "midh_diabetes_01",
+     "n": 151
+    },
+    {
+     "id": "midh_kidney_stone_01",
+     "n": 147
+    },
+    {
+     "id": "gov_transfer_01",
+     "n": 134
+    },
+    {
+     "id": "midh_cancer_early_01",
+     "n": 106
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 94
+    },
+    {
+     "id": "work_checkup_offer_01",
+     "n": 84
+    },
+    {
+     "id": "workh_smoker_cough_01",
+     "n": 82
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 82
+    },
+    {
+     "id": "echo_gov_audit_01",
+     "n": 82
+    },
+    {
+     "id": "gov_bent_turn_01",
+     "n": 69
+    },
+    {
+     "id": "fraud_audit_back_01",
+     "n": 65
+    },
+    {
+     "id": "gov_clean_tempt_01",
+     "n": 59
+    },
+    {
+     "id": "work_influencer_01",
+     "n": 56
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 56
+    },
+    {
+     "id": "midh_heart_after_01",
+     "n": 48
+    },
+    {
+     "id": "echo_gov_trusted_01",
+     "n": 40
+    },
+    {
+     "id": "fraud_whistle_01",
+     "n": 39
+    },
+    {
+     "id": "era_city_mobile_adult_01",
+     "n": 24
+    },
+    {
+     "id": "midh_liver_01",
+     "n": 17
+    },
+    {
+     "id": "meme_old_speech_01",
+     "n": 17
+    },
+    {
+     "id": "debt_refinance_01",
+     "n": 8
+    },
+    {
+     "id": "mid_online_empire_01",
+     "n": 7
+    },
+    {
+     "id": "swindle_office_sample_01",
+     "n": 5
+    },
+    {
+     "id": "meme_cham_01",
+     "n": 4
+    },
+    {
+     "id": "echo_debt_slip_audit_01",
+     "n": 3
+    },
+    {
+     "id": "workh_bone_healer_call_01",
+     "n": 3
+    },
+    {
+     "id": "sex_pay_gap_01",
+     "n": 3
+    },
+    {
+     "id": "tech_post_viral_01",
+     "n": 2
+    },
+    {
+     "id": "work_biz_boom_01",
+     "n": 2
+    },
+    {
+     "id": "echo_debt_payroll_01",
+     "n": 2
+    }
+   ],
+   "exits": [
+    {
+     "kind": "retire",
+     "n": 269
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_pressure_01",
+     "n": 75
+    },
+    {
+     "kind": "death",
+     "n": 61
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_sign_bribe_01",
+     "n": 59
+    },
+    {
+     "kind": "move",
+     "to": "private|clerk",
+     "id": "gov_transfer_01",
+     "n": 54
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
+     "n": 26
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "echo_gov_audit_01",
+     "n": 25
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_gov_3",
+     "n": 19
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 15
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_gov_2",
+     "n": 15
     },
     {
      "kind": "move",
@@ -851,305 +1119,19 @@
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_gov_0",
+     "to": "trade|service",
+     "id": "midh_heart_after_01",
      "n": 8
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_pressure_01",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "work_influencer_01",
-     "n": 1
-    },
-    {
-     "kind": "retire",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "workh_bone_healer_call_01",
-     "n": 1
-    }
-   ]
-  },
-  "gov|senior_officer": {
-   "lives": 643,
-   "entries": [
-    {
-     "id": "promo_gov_1",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 273
-    },
-    {
-     "id": "promo_gov_1",
-     "text": "ไหว้ขอพรก่อนประเมิน",
-     "n": 153
-    },
-    {
-     "id": "promo_gov_1",
-     "text": "ตั้งใจทำงาน รอผลประเมินตามคิว",
-     "n": 116
-    },
-    {
-     "id": "promo_gov_1",
-     "text": "รับงานยากมาโชว์ฝีมือ",
-     "n": 101
-    }
-   ],
-   "cards": [
-    {
-     "id": "promo_gov_2",
-     "n": 510
-    },
-    {
-     "id": "promo_gov_3",
-     "n": 376
-    },
-    {
-     "id": "gov_hire_nephew_01",
-     "n": 290
-    },
-    {
-     "id": "fraud_sign_bribe_01",
-     "n": 219
-    },
-    {
-     "id": "midh_pressure_01",
-     "n": 201
-    },
-    {
-     "id": "fraud_village_fund_01",
-     "n": 190
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 186
-    },
-    {
-     "id": "midh_heart_01",
-     "n": 186
-    },
-    {
-     "id": "midh_diabetes_01",
-     "n": 166
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 162
-    },
-    {
-     "id": "gov_budget_rush_01",
-     "n": 160
-    },
-    {
-     "id": "gov_transfer_01",
-     "n": 144
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 126
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 98
-    },
-    {
-     "id": "lot_underground_mid_01",
-     "n": 96
-    },
-    {
-     "id": "work_checkup_offer_01",
-     "n": 91
-    },
-    {
-     "id": "workh_smoker_cough_01",
-     "n": 89
-    },
-    {
-     "id": "midh_cancer_early_01",
-     "n": 87
-    },
-    {
-     "id": "echo_gov_audit_01",
-     "n": 77
-    },
-    {
-     "id": "gov_bent_turn_01",
-     "n": 75
-    },
-    {
-     "id": "fraud_audit_back_01",
-     "n": 64
-    },
-    {
-     "id": "work_influencer_01",
-     "n": 62
-    },
-    {
-     "id": "gov_clean_tempt_01",
-     "n": 60
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 53
-    },
-    {
-     "id": "midh_heart_after_01",
-     "n": 50
-    },
-    {
-     "id": "era_city_mobile_adult_01",
-     "n": 38
-    },
-    {
-     "id": "fraud_whistle_01",
-     "n": 31
-    },
-    {
-     "id": "echo_gov_trusted_01",
-     "n": 31
-    },
-    {
-     "id": "midh_liver_01",
-     "n": 20
-    },
-    {
-     "id": "meme_old_speech_01",
-     "n": 20
-    },
-    {
-     "id": "meme_cham_01",
-     "n": 13
-    },
-    {
-     "id": "debt_refinance_01",
-     "n": 10
-    },
-    {
-     "id": "tech_post_viral_01",
-     "n": 6
-    },
-    {
-     "id": "mid_online_empire_01",
-     "n": 5
-    },
-    {
-     "id": "school_loan_slip_01",
-     "n": 4
-    },
-    {
-     "id": "workh_bone_healer_call_01",
-     "n": 4
-    },
-    {
-     "id": "swindle_office_sample_01",
-     "n": 3
-    },
-    {
-     "id": "sex_pay_gap_01",
-     "n": 3
-    },
-    {
-     "id": "echo_debt_slip_audit_01",
-     "n": 2
-    }
-   ],
-   "exits": [
-    {
-     "kind": "retire",
-     "n": 237
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_pressure_01",
-     "n": 82
-    },
-    {
-     "kind": "move",
-     "to": "private|clerk",
-     "id": "gov_transfer_01",
-     "n": 67
-    },
-    {
-     "kind": "death",
-     "n": 66
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "fraud_sign_bribe_01",
-     "n": 62
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "echo_gov_audit_01",
-     "n": 30
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_gov_3",
-     "n": 26
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_gov_2",
-     "n": 24
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "fraud_audit_back_01",
-     "n": 21
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
-     "n": 12
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "midh_heart_after_01",
-     "n": 10
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "fraud_whistle_01",
-     "n": 5
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "work_influencer_01",
-     "n": 1
     }
    ]
   },
   "office": {
-   "lives": 5,
+   "lives": 2,
    "entries": [
     {
      "id": "office_0",
-     "text": "ลงสมัครผู้นำท้องถิ่น แจกเงินซื้อเสียง",
-     "n": 2
-    },
-    {
-     "id": "office_0",
      "text": "ลงสมัครผู้นำท้องถิ่น หาเสียงด้วยผลงาน",
-     "n": 2
+     "n": 1
     },
     {
      "id": "office_0",
@@ -1160,175 +1142,174 @@
    "cards": [
     {
      "id": "office_budget_0",
-     "n": 4
+     "n": 2
     },
     {
      "id": "office_1",
-     "n": 1
+     "n": 2
     }
    ],
    "exits": [
     {
      "kind": "leave",
-     "engine": "other",
-     "n": 3
+     "id": "office_1",
+     "n": 1
     },
     {
      "kind": "leave",
      "id": "office_budget_0",
      "n": 1
-    },
-    {
-     "kind": "leave",
-     "id": "office_1",
-     "n": 1
     }
    ]
   },
   "police|officer": {
-   "lives": 608,
+   "lives": 611,
    "entries": [
     {
      "id": "recruit_gov",
      "text": "สมัครสอบเป็นตำรวจ",
-     "n": 590
+     "n": 596
     },
     {
      "engine": "cadet",
-     "n": 18
+     "n": 15
     }
    ],
    "cards": [
     {
      "id": "promo_police_0",
-     "n": 584
+     "n": 590
     },
     {
      "id": "promo_police_1",
-     "n": 503
-    },
-    {
-     "id": "police_envelope_01",
-     "n": 180
+     "n": 482
     },
     {
      "id": "fraud_sign_bribe_01",
-     "n": 175
+     "n": 196
+    },
+    {
+     "id": "police_envelope_01",
+     "n": 172
     },
     {
      "id": "police_swap_driver_01",
-     "n": 171
-    },
-    {
-     "id": "work_checkup_offer_01",
-     "n": 121
+     "n": 159
     },
     {
      "id": "police_night_shift_01",
-     "n": 120
+     "n": 125
     },
     {
-     "id": "echo_police_clean_01",
-     "n": 98
+     "id": "work_checkup_offer_01",
+     "n": 109
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 87
+     "n": 101
     },
     {
      "id": "work_online_shop_01",
-     "n": 85
+     "n": 98
     },
     {
-     "id": "lot_vendor_01",
-     "n": 71
+     "id": "echo_police_clean_01",
+     "n": 92
     },
     {
      "id": "police_clean_tempt_01",
-     "n": 67
+     "n": 70
     },
     {
-     "id": "young_abroad_01",
-     "n": 59
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 57
+     "id": "lot_vendor_01",
+     "n": 65
     },
     {
      "id": "echo_police_ledger_01",
-     "n": 51
+     "n": 60
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 60
+    },
+    {
+     "id": "young_abroad_01",
+     "n": 57
     },
     {
      "id": "work_influencer_01",
-     "n": 41
+     "n": 44
     },
     {
      "id": "fraud_whistle_01",
-     "n": 39
+     "n": 43
     },
     {
      "id": "police_bent_turn_01",
-     "n": 32
+     "n": 40
     },
     {
      "id": "service_procure_01",
-     "n": 16
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 11
+     "n": 25
     },
     {
      "id": "midh_diabetes_01",
-     "n": 10
+     "n": 21
     },
     {
-     "id": "mid_risky_bet_01",
-     "n": 10
+     "id": "mid_insurance_01",
+     "n": 17
     },
     {
      "id": "midh_heart_01",
-     "n": 9
+     "n": 16
     },
     {
-     "id": "fraud_village_fund_01",
-     "n": 7
-    },
-    {
-     "id": "midh_pressure_01",
-     "n": 7
-    },
-    {
-     "id": "echo_debt_payroll_01",
-     "n": 5
-    },
-    {
-     "id": "lot_underground_mid_01",
-     "n": 4
-    },
-    {
-     "id": "workh_bone_healer_call_01",
-     "n": 4
-    },
-    {
-     "id": "midh_cancer_early_01",
-     "n": 4
+     "id": "mid_risky_bet_01",
+     "n": 16
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 3
+     "n": 16
     },
     {
-     "id": "fraud_audit_back_01",
-     "n": 2
+     "id": "midh_pressure_01",
+     "n": 16
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 14
+    },
+    {
+     "id": "fraud_village_fund_01",
+     "n": 14
+    },
+    {
+     "id": "workh_bone_healer_call_01",
+     "n": 5
+    },
+    {
+     "id": "midh_cancer_early_01",
+     "n": 5
     },
     {
      "id": "midh_heart_after_01",
-     "n": 1
+     "n": 5
+    },
+    {
+     "id": "fraud_audit_back_01",
+     "n": 4
+    },
+    {
+     "id": "echo_debt_payroll_01",
+     "n": 3
     },
     {
      "id": "midh_liver_01",
+     "n": 1
+    },
+    {
+     "id": "med_license_01",
      "n": 1
     }
    ],
@@ -1337,62 +1318,80 @@
      "kind": "move",
      "to": "police|senior_officer",
      "id": "promo_police_1",
-     "n": 481
+     "n": 447
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 37
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "echo_police_ledger_01",
-     "n": 18
+     "n": 55
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "fraud_whistle_01",
-     "n": 17
+     "n": 21
+    },
+    {
+     "kind": "death",
+     "n": 19
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "police_swap_driver_01",
-     "n": 14
-    },
-    {
-     "kind": "death",
-     "n": 12
+     "n": 18
     },
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "promo_police_0",
-     "n": 8
+     "id": "echo_police_ledger_01",
+     "n": 14
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_police_1",
-     "n": 7
+     "n": 11
     },
     {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "police_envelope_01",
-     "n": 5
+     "kind": "retire",
+     "n": 8
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 5
+     "n": 6
     },
     {
-     "kind": "retire",
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_police_0",
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "workh_bone_healer_call_01",
+     "n": 3
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "work_influencer_01",
+     "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "police_envelope_01",
+     "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
      "n": 2
     },
     {
@@ -1400,195 +1399,183 @@
      "to": "trade|farmer",
      "id": "midh_heart_after_01",
      "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "service_procure_01",
-     "n": 1
     }
    ]
   },
   "police|senior_officer": {
-   "lives": 481,
+   "lives": 447,
    "entries": [
     {
      "id": "promo_police_1",
      "text": "ไหว้ขอพรก่อนประเมิน",
-     "n": 165
+     "n": 146
     },
     {
      "id": "promo_police_1",
      "text": "ตั้งใจทำงาน รอผลประเมินตามคิว",
-     "n": 137
+     "n": 123
     },
     {
      "id": "promo_police_1",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 106
+     "n": 107
     },
     {
      "id": "promo_police_1",
      "text": "รับงานยากมาโชว์ฝีมือ",
-     "n": 73
+     "n": 71
     }
    ],
    "cards": [
     {
      "id": "promo_police_2",
-     "n": 436
+     "n": 382
     },
     {
      "id": "service_procure_01",
-     "n": 329
+     "n": 288
     },
     {
      "id": "promo_police_3",
-     "n": 296
+     "n": 253
     },
     {
      "id": "midh_pressure_01",
-     "n": 198
+     "n": 165
     },
     {
      "id": "fraud_village_fund_01",
-     "n": 188
+     "n": 153
     },
     {
      "id": "mid_insurance_01",
-     "n": 173
+     "n": 144
     },
     {
      "id": "midh_heart_01",
-     "n": 156
+     "n": 142
     },
     {
      "id": "midh_diabetes_01",
-     "n": 147
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 143
+     "n": 134
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 141
+     "n": 129
     },
     {
-     "id": "fraud_sign_bribe_01",
-     "n": 130
-    },
-    {
-     "id": "police_envelope_01",
-     "n": 112
+     "id": "mid_risky_bet_01",
+     "n": 129
     },
     {
      "id": "police_swap_driver_01",
-     "n": 106
+     "n": 104
+    },
+    {
+     "id": "fraud_sign_bribe_01",
+     "n": 95
+    },
+    {
+     "id": "police_envelope_01",
+     "n": 91
     },
     {
      "id": "lot_underground_mid_01",
-     "n": 81
+     "n": 90
     },
     {
      "id": "midh_cancer_early_01",
-     "n": 77
-    },
-    {
-     "id": "police_night_shift_01",
-     "n": 62
-    },
-    {
-     "id": "workh_smoker_cough_01",
-     "n": 62
-    },
-    {
-     "id": "fraud_audit_back_01",
-     "n": 54
+     "n": 74
     },
     {
      "id": "work_checkup_offer_01",
-     "n": 47
-    },
-    {
-     "id": "echo_police_clean_01",
-     "n": 43
+     "n": 55
     },
     {
      "id": "work_online_shop_01",
-     "n": 41
+     "n": 47
     },
     {
-     "id": "debt_cash_short_01",
+     "id": "fraud_audit_back_01",
+     "n": 46
+    },
+    {
+     "id": "workh_smoker_cough_01",
+     "n": 46
+    },
+    {
+     "id": "police_night_shift_01",
+     "n": 42
+    },
+    {
+     "id": "echo_police_clean_01",
      "n": 35
     },
     {
+     "id": "debt_cash_short_01",
+     "n": 34
+    },
+    {
      "id": "midh_heart_after_01",
-     "n": 31
-    },
-    {
-     "id": "fraud_whistle_01",
-     "n": 31
-    },
-    {
-     "id": "work_influencer_01",
      "n": 28
     },
     {
-     "id": "police_clean_tempt_01",
-     "n": 25
+     "id": "fraud_whistle_01",
+     "n": 26
     },
     {
-     "id": "echo_police_ledger_01",
+     "id": "work_influencer_01",
+     "n": 26
+    },
+    {
+     "id": "police_clean_tempt_01",
      "n": 23
     },
     {
-     "id": "police_bent_turn_01",
+     "id": "echo_police_ledger_01",
      "n": 15
     },
     {
-     "id": "midh_liver_01",
-     "n": 7
+     "id": "police_bent_turn_01",
+     "n": 11
     },
     {
-     "id": "workh_bone_healer_call_01",
-     "n": 3
+     "id": "midh_liver_01",
+     "n": 10
     },
     {
      "id": "mid_online_empire_01",
+     "n": 3
+    },
+    {
+     "id": "work_biz_boom_01",
      "n": 1
     },
     {
-     "id": "mid_debt_spiral_01",
+     "id": "workh_bone_healer_call_01",
      "n": 1
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 242
+     "n": 219
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 104
+     "n": 78
     },
     {
      "kind": "death",
-     "n": 22
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "service_procure_01",
-     "n": 21
+     "n": 40
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 18
+     "n": 24
     },
     {
      "kind": "move",
@@ -1599,43 +1586,49 @@
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "promo_police_2",
-     "n": 14
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_police_3",
-     "n": 11
+     "id": "service_procure_01",
+     "n": 17
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "fraud_whistle_01",
-     "n": 9
+     "n": 11
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "police_swap_driver_01",
-     "n": 8
+     "n": 10
     },
     {
      "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
-     "n": 5
+     "to": "trade|labor",
+     "id": "promo_police_2",
+     "n": 9
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_police_3",
+     "n": 7
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "midh_heart_after_01",
-     "n": 4
+     "n": 6
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "echo_police_ledger_01",
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
      "n": 3
     },
     {
@@ -1643,292 +1636,277 @@
      "to": "trade|labor",
      "id": "police_envelope_01",
      "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "private|manager",
-     "id": "mid_online_empire_01",
-     "n": 1
     }
    ]
   },
   "private|clerk": {
-   "lives": 533,
+   "lives": 514,
    "entries": [
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน พนักงานสำนักงาน",
-     "n": 191
+     "n": 188
     },
     {
      "id": "gov_transfer_01",
      "text": "ลาออกจากราชการ หางานใกล้บ้าน",
-     "n": 133
+     "n": 127
     },
     {
      "id": "first_job",
      "text": "สมัครงานพนักงานสำนักงาน",
-     "n": 98
+     "n": 89
     },
     {
      "id": "career_nepotism_01",
      "text": "รับตำแหน่งที่ญาติฝาก",
-     "n": 45
+     "n": 52
     },
     {
      "id": "first_job",
      "text": "ฝากเส้นเข้าพนักงานสำนักงาน",
-     "n": 33
+     "n": 24
     },
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครพนักงานสำนักงาน",
-     "n": 22
+     "n": 24
     },
     {
      "id": "career_midlife_restart_01",
      "text": "โทรหาคนรู้จักเก่าทุกคน",
-     "n": 16
+     "n": 15
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครพนักงานสำนักงาน",
-     "n": 11
-    },
-    {
-     "id": "kru_exam_01",
-     "text": "ลงคอร์สติวสอบครู",
-     "n": 4
+     "n": 9
     },
     {
      "id": "kru_exam_01",
      "text": "อ่านเอง แล้วเข้าสอบ",
-     "n": 2
+     "n": 6
     }
    ],
    "cards": [
     {
      "id": "promo_private_0",
-     "n": 495
+     "n": 474
     },
     {
      "id": "promo_private_1",
-     "n": 406
+     "n": 395
     },
     {
      "id": "promo_private_2",
-     "n": 298
+     "n": 281
     },
     {
      "id": "recruit_gov",
-     "n": 239
+     "n": 206
     },
     {
      "id": "promo_private_3",
-     "n": 201
-    },
-    {
-     "id": "workh_office_syndrome_01",
-     "n": 123
+     "n": 184
     },
     {
      "id": "fraud_sign_bribe_01",
-     "n": 117
+     "n": 122
     },
     {
-     "id": "mid_insurance_01",
-     "n": 111
+     "id": "workh_office_syndrome_01",
+     "n": 120
+    },
+    {
+     "id": "young_abroad_01",
+     "n": 109
     },
     {
      "id": "midh_pressure_01",
-     "n": 110
+     "n": 108
     },
     {
-     "id": "fraud_village_fund_01",
-     "n": 108
+     "id": "career_poach_01",
+     "n": 105
     },
     {
      "id": "work_layoff_01",
      "n": 105
     },
     {
-     "id": "lot_vendor_01",
-     "n": 103
-    },
-    {
-     "id": "career_poach_01",
-     "n": 103
-    },
-    {
-     "id": "young_abroad_01",
-     "n": 102
-    },
-    {
-     "id": "dilemma_team_cut_01",
-     "n": 100
-    },
-    {
-     "id": "young_first_boss_01",
-     "n": 98
+     "id": "era_dis_covid_office_01",
+     "n": 104
     },
     {
      "id": "court_meet_work_01",
-     "n": 94
+     "n": 102
     },
     {
-     "id": "midh_diabetes_01",
-     "n": 93
+     "id": "young_first_boss_01",
+     "n": 97
     },
     {
-     "id": "career_lead_01",
-     "n": 89
+     "id": "mid_insurance_01",
+     "n": 95
     },
     {
-     "id": "career_transfer_01",
-     "n": 88
-    },
-    {
-     "id": "early_retire",
-     "n": 88
-    },
-    {
-     "id": "era_dis_covid_office_01",
-     "n": 88
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 84
+     "id": "fraud_village_fund_01",
+     "n": 95
     },
     {
      "id": "mid_risky_bet_01",
-     "n": 83
+     "n": 94
     },
     {
-     "id": "midh_heart_01",
-     "n": 80
+     "id": "career_lead_01",
+     "n": 92
     },
     {
-     "id": "young_shop_01",
-     "n": 79
+     "id": "dilemma_team_cut_01",
+     "n": 92
     },
     {
-     "id": "stats_high_network_01",
-     "n": 78
+     "id": "lot_vendor_01",
+     "n": 89
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 78
+     "n": 81
     },
     {
-     "id": "workh_burnout_01",
-     "n": 75
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 67
-    },
-    {
-     "id": "work_risky_string_01",
-     "n": 65
+     "id": "stats_high_network_01",
+     "n": 79
     },
     {
      "id": "work_checkup_offer_01",
-     "n": 63
+     "n": 77
     },
     {
-     "id": "career_midlife_restart_01",
-     "n": 62
+     "id": "young_shop_01",
+     "n": 76
+    },
+    {
+     "id": "midh_diabetes_01",
+     "n": 76
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 75
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 75
     },
     {
      "id": "career_dream_01",
-     "n": 61
+     "n": 72
+    },
+    {
+     "id": "workh_burnout_01",
+     "n": 68
+    },
+    {
+     "id": "career_transfer_01",
+     "n": 68
+    },
+    {
+     "id": "early_retire",
+     "n": 65
+    },
+    {
+     "id": "midh_kidney_stone_01",
+     "n": 60
+    },
+    {
+     "id": "career_midlife_restart_01",
+     "n": 57
     },
     {
      "id": "young_risky_cert_01",
      "n": 55
     },
     {
-     "id": "kp_exam_01",
+     "id": "work_risky_string_01",
      "n": 54
     },
     {
      "id": "lot_underground_mid_01",
-     "n": 53
-    },
-    {
-     "id": "midh_cancer_early_01",
-     "n": 50
-    },
-    {
-     "id": "era_econ_tyk_office_01",
-     "n": 44
-    },
-    {
-     "id": "work_influencer_01",
-     "n": 38
+     "n": 46
     },
     {
      "id": "era_city_mobile_adult_01",
+     "n": 42
+    },
+    {
+     "id": "kp_exam_01",
      "n": 37
     },
     {
-     "id": "debt_cash_short_01",
+     "id": "era_econ_tyk_office_01",
      "n": 36
     },
     {
-     "id": "fraud_whistle_01",
-     "n": 22
+     "id": "midh_cancer_early_01",
+     "n": 35
     },
     {
-     "id": "fraud_audit_back_01",
-     "n": 19
+     "id": "work_influencer_01",
+     "n": 31
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 27
+    },
+    {
+     "id": "fraud_whistle_01",
+     "n": 24
     },
     {
      "id": "midh_heart_after_01",
-     "n": 16
+     "n": 19
     },
     {
-     "id": "meme_slow_life_01",
-     "n": 12
+     "id": "fraud_audit_back_01",
+     "n": 17
     },
     {
      "id": "midh_liver_01",
      "n": 11
     },
     {
-     "id": "meme_old_speech_01",
+     "id": "meme_slow_life_01",
      "n": 10
     },
     {
-     "id": "echo_debt_payroll_01",
-     "n": 10
-    },
-    {
-     "id": "career_poach_cornered_01",
-     "n": 10
-    },
-    {
-     "id": "show_molam_live_01",
-     "n": 9
+     "id": "social_oldchat_01",
+     "n": 8
     },
     {
      "id": "show_karaoke_01",
      "n": 8
     },
     {
-     "id": "sport_wc_night_01",
+     "id": "debt_refinance_01",
+     "n": 8
+    },
+    {
+     "id": "meme_cham_01",
      "n": 7
     },
     {
-     "id": "risky_cert_caught_01",
+     "id": "meme_old_speech_01",
      "n": 7
     },
     {
-     "id": "sport_office_bet_01",
+     "id": "social_freeze_01",
+     "n": 7
+    },
+    {
+     "id": "young_boss_room_01",
      "n": 6
     },
     {
-     "id": "social_oldchat_01",
+     "id": "risky_cert_caught_01",
      "n": 6
     },
     {
@@ -1937,18 +1915,6 @@
     },
     {
      "id": "kp_agency_01",
-     "n": 5
-    },
-    {
-     "id": "workh_bone_healer_call_01",
-     "n": 5
-    },
-    {
-     "id": "social_freeze_01",
-     "n": 5
-    },
-    {
-     "id": "young_boss_room_01",
      "n": 4
     },
     {
@@ -1956,39 +1922,67 @@
      "n": 4
     },
     {
-     "id": "workday_gift_swap_01",
+     "id": "sex_pay_gap_01",
+     "n": 4
+    },
+    {
+     "id": "career_poach_cornered_01",
      "n": 4
     },
     {
      "id": "sport_pitch_split_01",
-     "n": 4
-    },
-    {
-     "id": "workday_ot_dayoff_01",
-     "n": 4
-    },
-    {
-     "id": "meme_cham_01",
-     "n": 4
-    },
-    {
-     "id": "food_price_sign_01",
      "n": 3
     },
     {
-     "id": "debt_refinance_01",
+     "id": "sport_office_bet_01",
      "n": 3
     },
     {
-     "id": "food_somtam_contest_01",
+     "id": "workday_self_review_01",
      "n": 3
     },
     {
-     "id": "sex_pay_gap_01",
+     "id": "school_loan_slip_01",
      "n": 3
+    },
+    {
+     "id": "tech_night_raid_01",
+     "n": 3
+    },
+    {
+     "id": "money_app_fee_01",
+     "n": 3
+    },
+    {
+     "id": "workh_bone_healer_call_01",
+     "n": 3
+    },
+    {
+     "id": "workday_freelance_wait_01",
+     "n": 2
+    },
+    {
+     "id": "food_curry_queue_01",
+     "n": 2
+    },
+    {
+     "id": "show_molam_live_01",
+     "n": 2
+    },
+    {
+     "id": "workday_sick_cert_01",
+     "n": 2
+    },
+    {
+     "id": "echo_debt_payroll_01",
+     "n": 2
     },
     {
      "id": "echo_debt_slip_audit_01",
+     "n": 2
+    },
+    {
+     "id": "kru_exam_01",
      "n": 2
     },
     {
@@ -1996,43 +1990,35 @@
      "n": 2
     },
     {
-     "id": "workday_chili_pickup_01",
+     "id": "workday_gift_swap_01",
      "n": 2
     },
     {
-     "id": "workday_leave_left_01",
-     "n": 2
+     "id": "mid_online_empire_01",
+     "n": 1
+    },
+    {
+     "id": "workday_payday_wait_01",
+     "n": 1
     },
     {
      "id": "work_biz_boom_01",
-     "n": 2
-    },
-    {
-     "id": "money_coop_slip_01",
-     "n": 2
-    },
-    {
-     "id": "school_loan_slip_01",
-     "n": 2
-    },
-    {
-     "id": "workday_self_review_01",
-     "n": 2
-    },
-    {
-     "id": "money_app_fee_01",
-     "n": 2
-    },
-    {
-     "id": "workday_freelance_wait_01",
-     "n": 2
-    },
-    {
-     "id": "workday_weekend_ot_01",
-     "n": 2
+     "n": 1
     },
     {
      "id": "workday_boss_order_01",
+     "n": 1
+    },
+    {
+     "id": "workday_weekend_ot_01",
+     "n": 1
+    },
+    {
+     "id": "food_price_sign_01",
+     "n": 1
+    },
+    {
+     "id": "work_biz_bust_01",
      "n": 1
     },
     {
@@ -2040,98 +2026,72 @@
      "n": 1
     },
     {
-     "id": "workday_errand_leave_01",
+     "id": "food_somtam_contest_01",
      "n": 1
     },
     {
-     "id": "food_curry_queue_01",
+     "id": "money_coop_slip_01",
      "n": 1
     },
     {
-     "id": "workday_desk_clear_01",
-     "n": 1
-    },
-    {
-     "id": "kru_exam_01",
-     "n": 1
-    },
-    {
-     "id": "tech_post_viral_01",
+     "id": "workday_leave_left_01",
      "n": 1
     }
    ],
    "exits": [
     {
-     "kind": "move",
-     "to": "gov|officer",
-     "id": "recruit_gov",
-     "n": 80
-    },
-    {
      "kind": "retire",
-     "n": 79
+     "n": 73
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "work_layoff_01",
-     "n": 70
+     "n": 72
     },
     {
-     "kind": "early_retire",
-     "n": 58
+     "kind": "move",
+     "to": "gov|officer",
+     "id": "recruit_gov",
+     "n": 71
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 56
+     "n": 65
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 33
-    },
-    {
-     "kind": "death",
-     "n": 32
+     "n": 38
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "career_midlife_restart_01",
-     "n": 31
+     "n": 37
     },
     {
-     "kind": "move",
-     "to": "army|officer",
-     "id": "recruit_gov",
-     "n": 20
+     "kind": "early_retire",
+     "n": 36
+    },
+    {
+     "kind": "death",
+     "n": 35
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 19
+     "n": 30
     },
     {
      "kind": "move",
-     "to": "trade|service",
-     "id": "early_retire",
-     "n": 17
-    },
-    {
-     "kind": "move",
-     "to": "trade|craft",
-     "id": "career_midlife_restart_01",
-     "n": 11
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "career_transfer_01",
-     "n": 9
+     "to": "army|officer",
+     "id": "recruit_gov",
+     "n": 15
     },
     {
      "kind": "move",
@@ -2141,45 +2101,63 @@
     },
     {
      "kind": "move",
-     "to": "private|manager",
-     "id": "career_lead_01",
-     "n": 7
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "fraud_audit_back_01",
-     "n": 4
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
-     "n": 4
+     "to": "trade|service",
+     "id": "early_retire",
+     "n": 8
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_private_1",
-     "n": 4
+     "n": 7
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_private_3",
-     "n": 3
+     "to": "trade|craft",
+     "id": "career_midlife_restart_01",
+     "n": 7
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_private_0",
-     "n": 3
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 6
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "career_transfer_01",
+     "n": 6
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_private_2",
-     "n": 3
+     "n": 5
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_private_3",
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_private_0",
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "private|manager",
+     "id": "career_lead_01",
+     "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "midh_heart_after_01",
+     "n": 2
     },
     {
      "kind": "move",
@@ -2189,60 +2167,54 @@
     },
     {
      "kind": "move",
-     "to": "trade|service",
-     "id": "workh_bone_healer_call_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "gov|officer",
-     "id": "kru_exam_01",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
      "n": 1
     }
    ]
   },
   "private|manager": {
-   "lives": 464,
+   "lives": 470,
    "entries": [
     {
      "id": "first_job",
      "text": "ฝากเส้นเข้าผู้บริหาร",
-     "n": 183
+     "n": 193
     },
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน ผู้บริหาร",
-     "n": 127
-    },
-    {
-     "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครผู้บริหาร",
-     "n": 40
-    },
-    {
-     "id": "first_job",
-     "text": "สมัครงานผู้บริหาร",
-     "n": 39
+     "n": 134
     },
     {
      "id": "career_nepotism_01",
      "text": "จ่ายใต้โต๊ะซื้อเก้าอี้ผู้จัดการ",
-     "n": 35
+     "n": 37
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครผู้บริหาร",
-     "n": 21
+     "n": 36
+    },
+    {
+     "id": "first_job",
+     "text": "สมัครงานผู้บริหาร",
+     "n": 34
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครผู้บริหาร",
+     "n": 33
     },
     {
      "id": "career_lead_01",
      "text": "รับตำแหน่งผู้จัดการ",
-     "n": 10
+     "n": 8
     },
     {
      "id": "career_lead_01",
      "text": "รับเลย แล้วบีบลูกน้องทำยอด",
-     "n": 8
+     "n": 5
     },
     {
      "id": "work_promotion_01",
@@ -2252,69 +2224,73 @@
     {
      "id": "work_promotion_01",
      "text": "ต่อรองขอทำงานทางไกล",
-     "n": 4
+     "n": 3
     },
     {
      "id": "mid_online_empire_01",
      "text": "จดบริษัท นั่งเก้าอี้ผู้บริหาร",
-     "n": 3
+     "n": 2
     }
    ],
    "cards": [
     {
      "id": "promo_private_2",
-     "n": 379
+     "n": 375
     },
     {
      "id": "promo_private_3",
-     "n": 294
+     "n": 276
     },
     {
      "id": "recruit_gov",
-     "n": 243
+     "n": 250
     },
     {
      "id": "fraud_sign_bribe_01",
-     "n": 141
+     "n": 160
     },
     {
      "id": "fraud_contract_01",
-     "n": 119
+     "n": 131
     },
     {
      "id": "court_meet_work_01",
-     "n": 110
+     "n": 113
     },
     {
      "id": "stats_high_network_01",
-     "n": 104
+     "n": 96
     },
     {
      "id": "young_abroad_01",
-     "n": 93
+     "n": 88
     },
     {
      "id": "lot_vendor_01",
-     "n": 89
-    },
-    {
-     "id": "career_poach_01",
      "n": 87
     },
     {
      "id": "fraud_wage_squeeze_01",
-     "n": 83
-    },
-    {
-     "id": "young_first_boss_01",
      "n": 79
     },
     {
-     "id": "era_dis_covid_office_01",
-     "n": 68
+     "id": "career_poach_01",
+     "n": 78
     },
     {
      "id": "young_risky_cert_01",
+     "n": 74
+    },
+    {
+     "id": "young_first_boss_01",
+     "n": 74
+    },
+    {
+     "id": "dilemma_team_cut_01",
+     "n": 69
+    },
+    {
+     "id": "era_dis_covid_office_01",
      "n": 68
     },
     {
@@ -2322,163 +2298,155 @@
      "n": 65
     },
     {
-     "id": "dilemma_team_cut_01",
-     "n": 63
-    },
-    {
      "id": "midh_pressure_01",
-     "n": 63
+     "n": 59
     },
     {
-     "id": "fraud_village_fund_01",
+     "id": "workh_smoker_cough_01",
      "n": 58
     },
     {
-     "id": "career_transfer_01",
-     "n": 54
+     "id": "fraud_village_fund_01",
+     "n": 57
+    },
+    {
+     "id": "kp_exam_01",
+     "n": 53
+    },
+    {
+     "id": "work_risky_string_01",
+     "n": 53
+    },
+    {
+     "id": "workh_office_syndrome_01",
+     "n": 51
     },
     {
      "id": "work_layoff_01",
      "n": 51
     },
     {
-     "id": "workh_smoker_cough_01",
-     "n": 51
+     "id": "career_transfer_01",
+     "n": 47
     },
     {
-     "id": "workh_office_syndrome_01",
-     "n": 49
-    },
-    {
-     "id": "kp_exam_01",
-     "n": 48
+     "id": "work_checkup_offer_01",
+     "n": 46
     },
     {
      "id": "midh_heart_01",
-     "n": 48
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 48
-    },
-    {
-     "id": "work_risky_string_01",
      "n": 45
     },
     {
-     "id": "midh_diabetes_01",
+     "id": "mid_risky_bet_01",
      "n": 44
     },
     {
-     "id": "mid_insurance_01",
-     "n": 42
-    },
-    {
-     "id": "early_retire",
-     "n": 42
+     "id": "midh_diabetes_01",
+     "n": 43
     },
     {
      "id": "era_econ_tyk_office_01",
      "n": 40
     },
     {
-     "id": "work_checkup_offer_01",
-     "n": 39
-    },
-    {
      "id": "work_online_shop_01",
      "n": 39
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 36
     },
     {
      "id": "midh_kidney_stone_01",
      "n": 34
     },
     {
-     "id": "era_city_mobile_adult_01",
-     "n": 32
+     "id": "career_midlife_restart_01",
+     "n": 28
     },
     {
-     "id": "career_midlife_restart_01",
-     "n": 32
+     "id": "era_city_mobile_adult_01",
+     "n": 26
+    },
+    {
+     "id": "early_retire",
+     "n": 25
     },
     {
      "id": "work_influencer_01",
-     "n": 22
+     "n": 25
     },
     {
-     "id": "midh_cancer_early_01",
-     "n": 21
-    },
-    {
-     "id": "fraud_whistle_01",
-     "n": 21
-    },
-    {
-     "id": "meme_slow_life_01",
-     "n": 17
+     "id": "debt_cash_short_01",
+     "n": 25
     },
     {
      "id": "lot_underground_mid_01",
-     "n": 16
+     "n": 24
+    },
+    {
+     "id": "midh_cancer_early_01",
+     "n": 24
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 20
+    },
+    {
+     "id": "fraud_whistle_01",
+     "n": 19
     },
     {
      "id": "midh_heart_after_01",
-     "n": 12
-    },
-    {
-     "id": "fraud_audit_back_01",
-     "n": 12
-    },
-    {
-     "id": "social_freeze_01",
-     "n": 12
+     "n": 15
     },
     {
      "id": "risky_cert_caught_01",
-     "n": 9
+     "n": 13
     },
     {
-     "id": "young_boss_room_01",
-     "n": 8
+     "id": "meme_cham_01",
+     "n": 12
+    },
+    {
+     "id": "meme_old_speech_01",
+     "n": 11
+    },
+    {
+     "id": "social_freeze_01",
+     "n": 11
+    },
+    {
+     "id": "meme_slow_life_01",
+     "n": 10
+    },
+    {
+     "id": "fraud_audit_back_01",
+     "n": 10
+    },
+    {
+     "id": "kp_agency_01",
+     "n": 7
     },
     {
      "id": "show_karaoke_01",
      "n": 7
     },
     {
-     "id": "workday_gift_swap_01",
-     "n": 7
-    },
-    {
-     "id": "meme_old_speech_01",
-     "n": 7
-    },
-    {
-     "id": "kp_agency_01",
-     "n": 6
-    },
-    {
-     "id": "midh_liver_01",
-     "n": 6
-    },
-    {
-     "id": "workday_weekend_ot_01",
-     "n": 5
-    },
-    {
      "id": "echo_debt_payroll_01",
-     "n": 5
+     "n": 7
     },
     {
-     "id": "nurse_license_01",
-     "n": 4
+     "id": "young_boss_room_01",
+     "n": 6
     },
     {
      "id": "career_poach_cornered_01",
+     "n": 6
+    },
+    {
+     "id": "med_license_01",
+     "n": 6
+    },
+    {
+     "id": "nurse_license_01",
      "n": 4
     },
     {
@@ -2486,23 +2454,19 @@
      "n": 4
     },
     {
-     "id": "meme_cham_01",
+     "id": "swindle_office_sample_01",
      "n": 4
     },
     {
-     "id": "sex_pay_gap_01",
-     "n": 3
+     "id": "tech_night_raid_01",
+     "n": 4
+    },
+    {
+     "id": "midh_liver_01",
+     "n": 4
     },
     {
      "id": "workh_bone_healer_call_01",
-     "n": 3
-    },
-    {
-     "id": "career_lead_mutiny_01",
-     "n": 3
-    },
-    {
-     "id": "food_khanomkrok_leave_01",
      "n": 3
     },
     {
@@ -2510,7 +2474,7 @@
      "n": 3
     },
     {
-     "id": "med_license_01",
+     "id": "workday_sick_cert_01",
      "n": 3
     },
     {
@@ -2518,31 +2482,7 @@
      "n": 3
     },
     {
-     "id": "tech_night_raid_01",
-     "n": 3
-    },
-    {
-     "id": "swindle_office_sample_01",
-     "n": 3
-    },
-    {
-     "id": "tech_post_viral_01",
-     "n": 2
-    },
-    {
-     "id": "sport_pitch_split_01",
-     "n": 2
-    },
-    {
-     "id": "workday_sick_cert_01",
-     "n": 2
-    },
-    {
      "id": "mid_online_empire_01",
-     "n": 2
-    },
-    {
-     "id": "echo_debt_slip_audit_01",
      "n": 2
     },
     {
@@ -2550,19 +2490,39 @@
      "n": 2
     },
     {
-     "id": "work_biz_bust_01",
-     "n": 1
+     "id": "career_lead_mutiny_01",
+     "n": 2
     },
     {
      "id": "sky_crew_01",
+     "n": 2
+    },
+    {
+     "id": "food_somtam_contest_01",
+     "n": 2
+    },
+    {
+     "id": "workday_car_break_01",
+     "n": 2
+    },
+    {
+     "id": "sport_wc_night_01",
+     "n": 2
+    },
+    {
+     "id": "food_curry_queue_01",
+     "n": 2
+    },
+    {
+     "id": "work_biz_boom_01",
      "n": 1
     },
     {
-     "id": "workday_boss_order_01",
+     "id": "tech_post_viral_01",
      "n": 1
     },
     {
-     "id": "workday_desk_clear_01",
+     "id": "sex_pay_gap_01",
      "n": 1
     },
     {
@@ -2574,19 +2534,11 @@
      "n": 1
     },
     {
-     "id": "work_biz_boom_01",
+     "id": "school_loan_slip_01",
      "n": 1
     },
     {
-     "id": "workday_chili_pickup_01",
-     "n": 1
-    },
-    {
-     "id": "sky_hire_01",
-     "n": 1
-    },
-    {
-     "id": "food_curry_queue_01",
+     "id": "workday_gift_swap_01",
      "n": 1
     },
     {
@@ -2594,11 +2546,11 @@
      "n": 1
     },
     {
-     "id": "food_price_sign_01",
+     "id": "workday_late_chat_01",
      "n": 1
     },
     {
-     "id": "sport_wc_night_01",
+     "id": "sport_pitch_split_01",
      "n": 1
     }
    ],
@@ -2607,55 +2559,51 @@
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 114
-    },
-    {
-     "kind": "retire",
-     "n": 45
+     "n": 121
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
-     "n": 44
+     "n": 56
     },
     {
-     "kind": "move",
-     "to": "police|officer",
-     "id": "recruit_gov",
-     "n": 39
+     "kind": "retire",
+     "n": 37
+    },
+    {
+     "kind": "death",
+     "n": 32
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "work_layoff_01",
-     "n": 30
-    },
-    {
-     "kind": "early_retire",
-     "n": 29
+     "n": 32
     },
     {
      "kind": "move",
      "to": "army|officer",
      "id": "recruit_gov",
-     "n": 23
+     "n": 30
+    },
+    {
+     "kind": "move",
+     "to": "police|officer",
+     "id": "recruit_gov",
+     "n": 28
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 23
+     "n": 24
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_wage_squeeze_01",
-     "n": 22
-    },
-    {
-     "kind": "death",
-     "n": 19
+     "n": 17
     },
     {
      "kind": "move",
@@ -2664,64 +2612,68 @@
      "n": 15
     },
     {
+     "kind": "early_retire",
+     "n": 14
+    },
+    {
      "kind": "move",
      "to": "trade|service",
-     "id": "fraud_whistle_01",
-     "n": 11
+     "id": "career_transfer_01",
+     "n": 12
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_private_2",
-     "n": 11
+     "n": 12
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "fraud_whistle_01",
+     "n": 10
     },
     {
      "kind": "move",
      "to": "private|clerk",
      "id": "career_midlife_restart_01",
-     "n": 11
+     "n": 8
     },
     {
      "kind": "move",
-     "to": "trade|service",
-     "id": "early_retire",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 7
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_private_3",
      "n": 6
     },
     {
      "kind": "move",
      "to": "trade|craft",
      "id": "career_midlife_restart_01",
-     "n": 6
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "career_transfer_01",
-     "n": 6
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_private_3",
      "n": 5
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_audit_back_01",
-     "n": 4
+     "n": 5
+    },
+    {
+     "kind": "move",
+     "to": "private|professional",
+     "id": "med_license_01",
+     "n": 5
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "midh_heart_after_01",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
-     "n": 2
+     "n": 3
     },
     {
      "kind": "move",
@@ -2731,14 +2683,26 @@
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "work_biz_bust_01",
-     "n": 1
+     "to": "gov|officer",
+     "id": "kp_agency_01",
+     "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "early_retire",
+     "n": 2
     },
     {
      "kind": "move",
      "to": "gov|officer",
-     "id": "kp_agency_01",
+     "id": "kru_exam_01",
+     "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "sky_crew_01",
      "n": 1
     },
     {
@@ -2746,47 +2710,51 @@
      "to": "private|clerk",
      "id": "kru_exam_01",
      "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "workh_bone_healer_call_01",
-     "n": 1
     }
    ]
   },
   "private|professional": {
-   "lives": 314,
+   "lives": 346,
    "entries": [
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน วิชาชีพ",
-     "n": 150
+     "n": 160
     },
     {
      "id": "first_job",
      "text": "ฝากเส้นเข้าวิชาชีพ",
-     "n": 76
+     "n": 82
     },
     {
      "id": "first_job",
      "text": "สมัครงานวิชาชีพ",
-     "n": 48
+     "n": 65
     },
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครวิชาชีพ",
-     "n": 20
+     "n": 18
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครวิชาชีพ",
-     "n": 14
+     "n": 12
+    },
+    {
+     "id": "nurse_license_01",
+     "text": "เข้าห้องสอบตามรอบ",
+     "n": 3
     },
     {
      "id": "med_license_01",
      "text": "เข้าห้องสอบตามรอบ",
-     "n": 2
+     "n": 3
+    },
+    {
+     "id": "med_license_01",
+     "text": "ติวกลุ่มกับเพื่อนจนเช้า",
+     "n": 1
     },
     {
      "id": "med_license_01",
@@ -2794,101 +2762,115 @@
      "n": 1
     },
     {
-     "id": "sky_hire_01",
-     "text": "สอบเข้าสายการบิน",
-     "n": 1
-    },
-    {
      "id": "nurse_license_01",
-     "text": "เข้าห้องสอบตามรอบ",
-     "n": 1
-    },
-    {
-     "id": "nurse_license_01",
-     "text": "ติวกลุ่มทั้งหอจนเช้า",
+     "text": "ไหว้ศาลก่อนเข้าห้องสอบ",
      "n": 1
     }
    ],
    "cards": [
     {
      "id": "promo_private_0",
-     "n": 286
+     "n": 317
     },
     {
      "id": "promo_private_1",
-     "n": 225
+     "n": 272
     },
     {
      "id": "recruit_gov",
-     "n": 178
+     "n": 208
     },
     {
      "id": "promo_private_2",
-     "n": 168
+     "n": 191
     },
     {
      "id": "promo_private_3",
-     "n": 126
-    },
-    {
-     "id": "fraud_sign_bribe_01",
-     "n": 79
-    },
-    {
-     "id": "young_abroad_01",
-     "n": 78
+     "n": 136
     },
     {
      "id": "lot_vendor_01",
-     "n": 77
+     "n": 87
     },
     {
-     "id": "career_poach_01",
-     "n": 74
+     "id": "young_abroad_01",
+     "n": 86
+    },
+    {
+     "id": "fraud_sign_bribe_01",
+     "n": 85
     },
     {
      "id": "court_meet_work_01",
-     "n": 72
+     "n": 85
     },
     {
-     "id": "young_risky_cert_01",
-     "n": 65
-    },
-    {
-     "id": "work_promotion_01",
-     "n": 60
-    },
-    {
-     "id": "young_first_boss_01",
-     "n": 60
+     "id": "career_poach_01",
+     "n": 76
     },
     {
      "id": "era_dis_covid_office_01",
-     "n": 59
+     "n": 74
     },
     {
-     "id": "workh_office_syndrome_01",
-     "n": 58
-    },
-    {
-     "id": "stats_high_network_01",
-     "n": 56
+     "id": "young_first_boss_01",
+     "n": 71
     },
     {
      "id": "career_lead_01",
-     "n": 52
+     "n": 70
+    },
+    {
+     "id": "stats_high_network_01",
+     "n": 69
     },
     {
      "id": "dilemma_team_cut_01",
-     "n": 50
-    },
-    {
-     "id": "work_layoff_01",
-     "n": 45
+     "n": 59
     },
     {
      "id": "fraud_village_fund_01",
+     "n": 56
+    },
+    {
+     "id": "workh_office_syndrome_01",
+     "n": 56
+    },
+    {
+     "id": "young_risky_cert_01",
+     "n": 53
+    },
+    {
+     "id": "work_promotion_01",
+     "n": 52
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 47
+    },
+    {
+     "id": "workh_burnout_01",
+     "n": 47
+    },
+    {
+     "id": "work_risky_string_01",
+     "n": 43
+    },
+    {
+     "id": "mid_risky_bet_01",
+     "n": 43
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 43
+    },
+    {
+     "id": "midh_pressure_01",
      "n": 42
+    },
+    {
+     "id": "career_transfer_01",
+     "n": 40
     },
     {
      "id": "kp_exam_01",
@@ -2896,122 +2878,102 @@
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 35
-    },
-    {
-     "id": "work_risky_string_01",
-     "n": 35
+     "n": 38
     },
     {
      "id": "work_checkup_offer_01",
-     "n": 35
-    },
-    {
-     "id": "midh_pressure_01",
-     "n": 33
-    },
-    {
-     "id": "workh_burnout_01",
-     "n": 31
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 29
-    },
-    {
-     "id": "career_transfer_01",
-     "n": 27
-    },
-    {
-     "id": "midh_heart_01",
-     "n": 27
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 27
+     "n": 36
     },
     {
      "id": "midh_diabetes_01",
-     "n": 21
+     "n": 36
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 35
+    },
+    {
+     "id": "work_layoff_01",
+     "n": 32
+    },
+    {
+     "id": "era_city_mobile_adult_01",
+     "n": 31
+    },
+    {
+     "id": "early_retire",
+     "n": 31
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 21
+     "n": 29
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 23
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 23
     },
     {
      "id": "work_influencer_01",
      "n": 21
     },
     {
-     "id": "era_city_mobile_adult_01",
-     "n": 19
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 18
-    },
-    {
-     "id": "early_retire",
-     "n": 18
-    },
-    {
-     "id": "career_midlife_restart_01",
-     "n": 17
-    },
-    {
      "id": "era_econ_tyk_office_01",
      "n": 17
     },
     {
-     "id": "debt_cash_short_01",
+     "id": "midh_cancer_early_01",
      "n": 17
     },
     {
-     "id": "midh_cancer_early_01",
-     "n": 16
-    },
-    {
-     "id": "lot_underground_mid_01",
+     "id": "career_midlife_restart_01",
      "n": 14
     },
     {
      "id": "meme_slow_life_01",
-     "n": 13
+     "n": 14
     },
     {
      "id": "fraud_whistle_01",
      "n": 11
     },
     {
-     "id": "risky_cert_caught_01",
-     "n": 11
-    },
-    {
-     "id": "meme_old_speech_01",
+     "id": "meme_cham_01",
      "n": 10
-    },
-    {
-     "id": "echo_debt_payroll_01",
-     "n": 9
     },
     {
      "id": "social_freeze_01",
      "n": 9
     },
     {
-     "id": "meme_cham_01",
+     "id": "fraud_audit_back_01",
+     "n": 7
+    },
+    {
+     "id": "echo_debt_payroll_01",
      "n": 6
     },
     {
-     "id": "social_oldchat_01",
+     "id": "midh_liver_01",
      "n": 6
     },
     {
-     "id": "kru_exam_01",
+     "id": "meme_old_speech_01",
      "n": 6
     },
     {
-     "id": "show_karaoke_01",
+     "id": "kp_agency_01",
+     "n": 5
+    },
+    {
+     "id": "risky_cert_caught_01",
+     "n": 5
+    },
+    {
+     "id": "young_boss_room_01",
      "n": 5
     },
     {
@@ -3019,68 +2981,40 @@
      "n": 5
     },
     {
-     "id": "tech_post_viral_01",
+     "id": "debt_refinance_01",
      "n": 5
     },
     {
-     "id": "young_boss_room_01",
+     "id": "social_oldchat_01",
      "n": 4
     },
     {
-     "id": "midh_liver_01",
+     "id": "show_karaoke_01",
      "n": 4
     },
     {
-     "id": "food_khanomkrok_leave_01",
-     "n": 3
+     "id": "food_curry_queue_01",
+     "n": 4
     },
     {
-     "id": "money_coop_slip_01",
-     "n": 3
-    },
-    {
-     "id": "fraud_audit_back_01",
+     "id": "food_somtam_contest_01",
      "n": 3
     },
     {
      "id": "career_poach_cornered_01",
+     "n": 3
+    },
+    {
+     "id": "food_khanomkrok_leave_01",
      "n": 2
-    },
-    {
-     "id": "nurse_license_01",
-     "n": 2
-    },
-    {
-     "id": "kp_agency_01",
-     "n": 2
-    },
-    {
-     "id": "sport_pitch_split_01",
-     "n": 2
-    },
-    {
-     "id": "food_somtam_contest_01",
-     "n": 2
-    },
-    {
-     "id": "debt_refinance_01",
-     "n": 2
-    },
-    {
-     "id": "swindle_office_sample_01",
-     "n": 2
-    },
-    {
-     "id": "sex_pay_gap_01",
-     "n": 1
-    },
-    {
-     "id": "mid_online_empire_01",
-     "n": 1
     },
     {
      "id": "work_biz_boom_01",
-     "n": 1
+     "n": 2
+    },
+    {
+     "id": "tech_night_raid_01",
+     "n": 2
     },
     {
      "id": "workh_bone_healer_call_01",
@@ -3091,15 +3025,11 @@
      "n": 1
     },
     {
-     "id": "sport_office_bet_01",
+     "id": "kru_exam_01",
      "n": 1
     },
     {
      "id": "tour_company_trip_01",
-     "n": 1
-    },
-    {
-     "id": "tech_night_raid_01",
      "n": 1
     }
    ],
@@ -3108,34 +3038,34 @@
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 82
+     "n": 93
+    },
+    {
+     "kind": "retire",
+     "n": 36
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 32
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "work_layoff_01",
-     "n": 29
-    },
-    {
-     "kind": "retire",
-     "n": 27
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_pressure_01",
-     "n": 23
+     "n": 31
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_sign_bribe_01",
+     "n": 28
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "work_layoff_01",
+     "n": 22
+    },
+    {
+     "kind": "move",
+     "to": "army|officer",
+     "id": "recruit_gov",
      "n": 19
     },
     {
@@ -3144,31 +3074,37 @@
     },
     {
      "kind": "early_retire",
-     "n": 14
+     "n": 17
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_pressure_01",
+     "n": 16
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "career_midlife_restart_01",
-     "n": 13
+     "n": 9
     },
     {
      "kind": "move",
-     "to": "army|officer",
-     "id": "recruit_gov",
-     "n": 11
+     "to": "trade|service",
+     "id": "early_retire",
+     "n": 9
     },
     {
      "kind": "move",
      "to": "private|manager",
      "id": "work_promotion_01",
-     "n": 8
+     "n": 7
     },
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "promo_private_1",
-     "n": 8
+     "id": "promo_private_2",
+     "n": 7
     },
     {
      "kind": "move",
@@ -3180,13 +3116,25 @@
      "kind": "move",
      "to": "trade|service",
      "id": "fraud_whistle_01",
-     "n": 5
+     "n": 6
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "career_transfer_01",
-     "n": 5
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "trade|craft",
+     "id": "career_midlife_restart_01",
+     "n": 3
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
+     "n": 3
     },
     {
      "kind": "move",
@@ -3197,55 +3145,37 @@
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "promo_private_0",
-     "n": 2
+     "id": "promo_private_1",
+     "n": 3
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_private_2",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "trade|craft",
+     "to": "private|clerk",
      "id": "career_midlife_restart_01",
      "n": 2
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "work_influencer_01",
-     "n": 1
+     "to": "gov|officer",
+     "id": "kp_agency_01",
+     "n": 2
     },
     {
      "kind": "move",
-     "to": "private|technician",
-     "id": "first_job",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "sky_crew_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "fraud_audit_back_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "private|clerk",
+     "to": "gov|officer",
      "id": "kru_exam_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
      "n": 1
     }
    ]
   },
   "private|technician": {
-   "lives": 330,
+   "lives": 324,
    "entries": [
     {
      "id": "first_job",
@@ -3255,202 +3185,193 @@
     {
      "id": "first_job",
      "text": "สมัครงานช่างเทคนิค",
-     "n": 71
+     "n": 61
     },
     {
      "id": "first_job",
      "text": "ฝากเส้นเข้าช่างเทคนิค",
-     "n": 44
+     "n": 39
     },
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครช่างเทคนิค",
-     "n": 23
+     "n": 35
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครช่างเทคนิค",
-     "n": 16
-    },
-    {
-     "id": "career_factory_exam_01",
-     "text": "ขอช่างประจำสอนงานหลังเลิกกะ",
-     "n": 4
+     "n": 15
     },
     {
      "id": "career_factory_exam_01",
      "text": "ใส่ซองให้กรรมการคุมสอบ",
-     "n": 2
+     "n": 3
     },
     {
      "id": "career_factory_exam_01",
-     "text": "อ่านคู่มือเครื่องจักรทุกคืน",
-     "n": 1
+     "text": "ขอช่างประจำสอนงานหลังเลิกกะ",
+     "n": 2
     }
    ],
    "cards": [
     {
      "id": "promo_private_0",
-     "n": 315
+     "n": 309
     },
     {
      "id": "promo_private_1",
-     "n": 271
+     "n": 259
     },
     {
      "id": "promo_private_2",
-     "n": 205
+     "n": 197
     },
     {
      "id": "recruit_gov",
-     "n": 187
+     "n": 186
     },
     {
      "id": "promo_private_3",
-     "n": 154
-    },
-    {
-     "id": "court_meet_work_01",
-     "n": 101
+     "n": 165
     },
     {
      "id": "fraud_contract_01",
-     "n": 97
-    },
-    {
-     "id": "career_poach_01",
-     "n": 91
-    },
-    {
-     "id": "lot_vendor_01",
-     "n": 89
+     "n": 116
     },
     {
      "id": "young_abroad_01",
+     "n": 95
+    },
+    {
+     "id": "court_meet_work_01",
      "n": 89
     },
     {
-     "id": "young_first_boss_01",
-     "n": 75
+     "id": "career_poach_01",
+     "n": 87
     },
     {
-     "id": "workh_office_syndrome_01",
-     "n": 66
-    },
-    {
-     "id": "era_dis_covid_office_01",
-     "n": 66
-    },
-    {
-     "id": "career_lead_01",
-     "n": 66
-    },
-    {
-     "id": "work_layoff_01",
-     "n": 64
-    },
-    {
-     "id": "fraud_village_fund_01",
-     "n": 59
-    },
-    {
-     "id": "stats_high_network_01",
-     "n": 57
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 55
-    },
-    {
-     "id": "workh_smoker_cough_01",
-     "n": 55
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 55
+     "id": "lot_vendor_01",
+     "n": 80
     },
     {
      "id": "dilemma_team_cut_01",
-     "n": 54
+     "n": 77
+    },
+    {
+     "id": "young_first_boss_01",
+     "n": 69
+    },
+    {
+     "id": "fraud_village_fund_01",
+     "n": 64
     },
     {
      "id": "young_risky_cert_01",
-     "n": 51
+     "n": 61
     },
     {
-     "id": "kp_exam_01",
-     "n": 49
+     "id": "career_lead_01",
+     "n": 61
     },
     {
-     "id": "work_risky_string_01",
-     "n": 48
+     "id": "era_dis_covid_office_01",
+     "n": 60
+    },
+    {
+     "id": "workh_office_syndrome_01",
+     "n": 58
+    },
+    {
+     "id": "work_layoff_01",
+     "n": 55
+    },
+    {
+     "id": "stats_high_network_01",
+     "n": 53
     },
     {
      "id": "workh_burnout_01",
-     "n": 46
+     "n": 52
     },
     {
-     "id": "midh_pressure_01",
+     "id": "work_risky_string_01",
+     "n": 50
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 49
+    },
+    {
+     "id": "mid_risky_bet_01",
+     "n": 47
+    },
+    {
+     "id": "work_checkup_offer_01",
      "n": 46
     },
     {
      "id": "career_transfer_01",
-     "n": 46
-    },
-    {
-     "id": "work_checkup_offer_01",
-     "n": 41
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 40
-    },
-    {
-     "id": "midh_heart_01",
-     "n": 37
+     "n": 45
     },
     {
      "id": "era_city_mobile_adult_01",
-     "n": 37
+     "n": 44
+    },
+    {
+     "id": "workh_smoker_cough_01",
+     "n": 44
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 42
+    },
+    {
+     "id": "midh_pressure_01",
+     "n": 42
     },
     {
      "id": "early_retire",
-     "n": 36
+     "n": 41
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 33
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 31
+     "n": 40
     },
     {
      "id": "midh_diabetes_01",
-     "n": 29
+     "n": 37
+    },
+    {
+     "id": "kp_exam_01",
+     "n": 35
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 33
+    },
+    {
+     "id": "career_midlife_restart_01",
+     "n": 26
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 26
     },
     {
      "id": "work_influencer_01",
      "n": 26
     },
     {
-     "id": "career_midlife_restart_01",
-     "n": 24
+     "id": "midh_cancer_early_01",
+     "n": 23
     },
     {
-     "id": "lot_underground_mid_01",
+     "id": "debt_cash_short_01",
      "n": 21
     },
     {
-     "id": "midh_cancer_early_01",
-     "n": 19
-    },
-    {
-     "id": "midh_heart_after_01",
-     "n": 11
-    },
-    {
-     "id": "meme_old_speech_01",
+     "id": "show_karaoke_01",
      "n": 10
     },
     {
@@ -3458,35 +3379,63 @@
      "n": 10
     },
     {
-     "id": "young_boss_room_01",
-     "n": 9
-    },
-    {
-     "id": "meme_cham_01",
+     "id": "meme_old_speech_01",
      "n": 8
     },
     {
-     "id": "show_karaoke_01",
-     "n": 5
-    },
-    {
-     "id": "fraud_audit_back_01",
-     "n": 4
-    },
-    {
-     "id": "midh_liver_01",
-     "n": 4
-    },
-    {
      "id": "kp_agency_01",
-     "n": 3
+     "n": 7
+    },
+    {
+     "id": "career_poach_cornered_01",
+     "n": 7
+    },
+    {
+     "id": "meme_cham_01",
+     "n": 7
+    },
+    {
+     "id": "midh_heart_after_01",
+     "n": 7
     },
     {
      "id": "echo_debt_payroll_01",
-     "n": 3
+     "n": 6
+    },
+    {
+     "id": "midh_liver_01",
+     "n": 5
+    },
+    {
+     "id": "tour_company_trip_01",
+     "n": 5
+    },
+    {
+     "id": "young_boss_room_01",
+     "n": 4
     },
     {
      "id": "risky_cert_caught_01",
+     "n": 4
+    },
+    {
+     "id": "workday_errand_leave_01",
+     "n": 3
+    },
+    {
+     "id": "fraud_audit_back_01",
+     "n": 3
+    },
+    {
+     "id": "workday_payday_wait_01",
+     "n": 3
+    },
+    {
+     "id": "workday_self_review_01",
+     "n": 3
+    },
+    {
+     "id": "workday_car_break_01",
      "n": 3
     },
     {
@@ -3494,51 +3443,23 @@
      "n": 2
     },
     {
-     "id": "tour_company_trip_01",
-     "n": 2
-    },
-    {
-     "id": "workday_self_review_01",
-     "n": 2
-    },
-    {
-     "id": "workday_car_break_01",
-     "n": 2
-    },
-    {
      "id": "workday_gift_swap_01",
      "n": 2
     },
     {
-     "id": "workday_ot_dayoff_01",
+     "id": "food_khanomkrok_leave_01",
      "n": 2
     },
     {
-     "id": "sport_office_bet_01",
+     "id": "kru_exam_01",
      "n": 2
     },
     {
-     "id": "food_somtam_contest_01",
+     "id": "draftee_reserve_call_01",
      "n": 2
     },
     {
-     "id": "career_poach_cornered_01",
-     "n": 2
-    },
-    {
-     "id": "workh_bone_healer_call_01",
-     "n": 2
-    },
-    {
-     "id": "workday_freelance_wait_01",
-     "n": 2
-    },
-    {
-     "id": "workday_chili_pickup_01",
-     "n": 2
-    },
-    {
-     "id": "workday_sick_cert_01",
+     "id": "work_biz_boom_01",
      "n": 1
     },
     {
@@ -3546,7 +3467,7 @@
      "n": 1
     },
     {
-     "id": "work_biz_boom_01",
+     "id": "workday_chili_pickup_01",
      "n": 1
     },
     {
@@ -3554,31 +3475,11 @@
      "n": 1
     },
     {
-     "id": "tech_post_viral_01",
+     "id": "workh_bone_healer_call_01",
      "n": 1
     },
     {
-     "id": "school_loan_slip_01",
-     "n": 1
-    },
-    {
-     "id": "food_price_sign_01",
-     "n": 1
-    },
-    {
-     "id": "tech_night_raid_01",
-     "n": 1
-    },
-    {
-     "id": "money_app_fee_01",
-     "n": 1
-    },
-    {
-     "id": "workday_boss_order_01",
-     "n": 1
-    },
-    {
-     "id": "draftee_coworker_roll_01",
+     "id": "workday_sick_cert_01",
      "n": 1
     },
     {
@@ -3586,11 +3487,43 @@
      "n": 1
     },
     {
-     "id": "sex_pay_gap_01",
+     "id": "echo_debt_slip_audit_01",
+     "n": 1
+    },
+    {
+     "id": "tech_night_raid_01",
+     "n": 1
+    },
+    {
+     "id": "food_curry_queue_01",
+     "n": 1
+    },
+    {
+     "id": "draftee_coworker_roll_01",
      "n": 1
     },
     {
      "id": "show_molam_live_01",
+     "n": 1
+    },
+    {
+     "id": "money_app_fee_01",
+     "n": 1
+    },
+    {
+     "id": "food_somtam_contest_01",
+     "n": 1
+    },
+    {
+     "id": "swindle_office_sample_01",
+     "n": 1
+    },
+    {
+     "id": "workday_boss_order_01",
+     "n": 1
+    },
+    {
+     "id": "sport_office_bet_01",
      "n": 1
     }
    ],
@@ -3599,73 +3532,67 @@
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 70
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "work_layoff_01",
-     "n": 51
+     "n": 66
     },
     {
      "kind": "retire",
-     "n": 44
+     "n": 47
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 34
+     "n": 40
     },
     {
-     "kind": "early_retire",
-     "n": 22
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "work_layoff_01",
+     "n": 36
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 20
+     "n": 21
+    },
+    {
+     "kind": "early_retire",
+     "n": 21
+    },
+    {
+     "kind": "death",
+     "n": 17
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "career_midlife_restart_01",
-     "n": 16
-    },
-    {
-     "kind": "death",
-     "n": 13
+     "n": 14
     },
     {
      "kind": "move",
      "to": "army|officer",
      "id": "recruit_gov",
-     "n": 12
+     "n": 10
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_private_0",
-     "n": 6
+     "to": "trade|service",
+     "id": "early_retire",
+     "n": 8
+    },
+    {
+     "kind": "move",
+     "to": "trade|craft",
+     "id": "career_midlife_restart_01",
+     "n": 7
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_private_1",
      "n": 6
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_private_2",
-     "n": 6
-    },
-    {
-     "kind": "move",
-     "to": "private|clerk",
-     "id": "career_midlife_restart_01",
-     "n": 5
     },
     {
      "kind": "move",
@@ -3675,60 +3602,84 @@
     },
     {
      "kind": "move",
-     "to": "trade|service",
-     "id": "early_retire",
+     "to": "private|clerk",
+     "id": "career_midlife_restart_01",
+     "n": 5
+    },
+    {
+     "kind": "move",
+     "to": "gov|officer",
+     "id": "kp_agency_01",
+     "n": 4
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_private_0",
      "n": 4
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "career_transfer_01",
-     "n": 4
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
      "n": 3
-    },
-    {
-     "kind": "move",
-     "to": "trade|craft",
-     "id": "career_midlife_restart_01",
-     "n": 3
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "midh_heart_after_01",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "gov|officer",
-     "id": "kp_agency_01",
-     "n": 2
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_private_3",
+     "n": 3
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_private_2",
      "n": 2
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "workh_bone_healer_call_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "private|clerk",
+     "id": "kru_exam_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "gov|officer",
+     "id": "kru_exam_01",
+     "n": 1
     }
    ]
   },
   "trade|craft": {
-   "lives": 446,
+   "lives": 512,
    "entries": [
     {
      "id": "first_job",
      "text": "สมัครงานช่างฝีมือ",
-     "n": 209
+     "n": 268
     },
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน ช่างฝีมือ",
-     "n": 205
+     "n": 217
     },
     {
      "id": "career_midlife_restart_01",
@@ -3738,174 +3689,152 @@
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครช่างฝีมือ",
-     "n": 7
-    },
-    {
-     "id": "first_job",
-     "text": "ฝากเส้นเข้าช่างฝีมือ",
-     "n": 3
-    },
-    {
-     "id": "first_job",
-     "text": "ทุ่มเงินติวสมัครช่างฝีมือ",
-     "n": 1
+     "n": 5
     }
    ],
    "cards": [
     {
      "id": "promo_trade_0",
-     "n": 417
+     "n": 478
     },
     {
      "id": "promo_trade_1",
-     "n": 343
+     "n": 383
     },
     {
      "id": "recruit_gov",
-     "n": 257
-    },
-    {
-     "id": "workh_smoker_cough_01",
-     "n": 167
+     "n": 284
     },
     {
      "id": "young_abroad_01",
-     "n": 161
-    },
-    {
-     "id": "lot_vendor_01",
-     "n": 149
+     "n": 176
     },
     {
      "id": "fraud_contract_01",
-     "n": 148
+     "n": 168
+    },
+    {
+     "id": "workh_smoker_cough_01",
+     "n": 163
+    },
+    {
+     "id": "lot_vendor_01",
+     "n": 137
     },
     {
      "id": "young_shop_01",
-     "n": 119
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 118
+     "n": 133
     },
     {
      "id": "biz_grocery_01",
-     "n": 115
-    },
-    {
-     "id": "midh_pressure_01",
-     "n": 115
-    },
-    {
-     "id": "fraud_village_fund_01",
-     "n": 105
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 101
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 95
-    },
-    {
-     "id": "midh_heart_01",
-     "n": 94
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 93
+     "n": 127
     },
     {
      "id": "early_retire",
-     "n": 91
+     "n": 118
     },
     {
-     "id": "biz_restaurant_01",
-     "n": 81
+     "id": "mid_risky_bet_01",
+     "n": 111
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 109
+    },
+    {
+     "id": "fraud_village_fund_01",
+     "n": 108
+    },
+    {
+     "id": "midh_pressure_01",
+     "n": 106
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 102
+    },
+    {
+     "id": "midh_kidney_stone_01",
+     "n": 98
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 94
     },
     {
      "id": "midh_diabetes_01",
-     "n": 77
+     "n": 94
     },
     {
-     "id": "debt_cash_short_01",
-     "n": 65
-    },
-    {
-     "id": "work_influencer_01",
-     "n": 60
-    },
-    {
-     "id": "lot_underground_mid_01",
-     "n": 59
-    },
-    {
-     "id": "fraud_materials_01",
-     "n": 58
+     "id": "biz_restaurant_01",
+     "n": 84
     },
     {
      "id": "biz_franchise_01",
-     "n": 56
-    },
-    {
-     "id": "midh_cancer_early_01",
-     "n": 54
+     "n": 77
     },
     {
      "id": "career_nepotism_01",
-     "n": 54
+     "n": 76
     },
     {
-     "id": "era_dis_tsunami_south_work_01",
-     "n": 36
+     "id": "midh_cancer_early_01",
+     "n": 76
     },
     {
-     "id": "era_acc_haze_adult_01",
-     "n": 23
+     "id": "fraud_materials_01",
+     "n": 73
+    },
+    {
+     "id": "work_influencer_01",
+     "n": 69
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 59
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 58
     },
     {
      "id": "midh_heart_after_01",
-     "n": 20
+     "n": 25
     },
     {
-     "id": "midh_liver_01",
-     "n": 14
+     "id": "era_dis_tsunami_south_work_01",
+     "n": 22
+    },
+    {
+     "id": "era_acc_haze_adult_01",
+     "n": 22
     },
     {
      "id": "era_econ_oil2_farm_01",
-     "n": 13
+     "n": 11
     },
     {
      "id": "fraud_audit_back_01",
      "n": 10
     },
     {
+     "id": "midh_liver_01",
+     "n": 9
+    },
+    {
      "id": "workh_bone_healer_call_01",
-     "n": 6
+     "n": 7
     },
     {
      "id": "money_daily_rate_01",
      "n": 5
     },
     {
-     "id": "gig_cross_soi_01",
+     "id": "gig_no_show_01",
      "n": 4
     },
     {
-     "id": "mid_online_empire_01",
-     "n": 3
-    },
-    {
-     "id": "gig_foreman_pocket_01",
-     "n": 3
-    },
-    {
-     "id": "draftee_coworker_roll_01",
-     "n": 3
-    },
-    {
-     "id": "gig_shift_start_01",
+     "id": "gig_half_pay_01",
      "n": 3
     },
     {
@@ -3913,34 +3842,50 @@
      "n": 3
     },
     {
-     "id": "gig_win_entry_01",
-     "n": 3
+     "id": "gig_cross_soi_01",
+     "n": 2
     },
     {
      "id": "gig_return_late_01",
      "n": 2
     },
     {
-     "id": "gig_queue_turn_01",
+     "id": "gig_win_entry_01",
      "n": 2
     },
     {
-     "id": "gig_no_show_01",
-     "n": 2
+     "id": "nurse_license_01",
+     "n": 1
     },
     {
-     "id": "gig_half_pay_01",
+     "id": "mid_online_empire_01",
+     "n": 1
+    },
+    {
+     "id": "draftee_coworker_roll_01",
      "n": 1
     },
     {
      "id": "gig_shift_mom_01",
+     "n": 1
+    },
+    {
+     "id": "gig_shift_start_01",
+     "n": 1
+    },
+    {
+     "id": "gig_queue_turn_01",
      "n": 1
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 121
+     "n": 142
+    },
+    {
+     "kind": "early_retire",
+     "n": 65
     },
     {
      "kind": "move",
@@ -3952,21 +3897,17 @@
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 53
+     "n": 52
     },
     {
-     "kind": "early_retire",
-     "n": 47
+     "kind": "death",
+     "n": 49
     },
     {
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 42
-    },
-    {
-     "kind": "death",
-     "n": 40
+     "n": 48
     },
     {
      "kind": "move",
@@ -3976,33 +3917,51 @@
     },
     {
      "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_materials_01",
+     "n": 12
+    },
+    {
+     "kind": "move",
      "to": "trade|farmer",
      "id": "era_econ_oil2_farm_01",
-     "n": 13
+     "n": 11
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_trade_1",
-     "n": 10
+     "n": 8
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_trade_0",
+     "to": "private|clerk",
+     "id": "career_nepotism_01",
      "n": 8
+    },
+    {
+     "kind": "move",
+     "to": "army|officer",
+     "id": "recruit_gov",
+     "n": 5
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_heart_after_01",
-     "n": 6
+     "n": 5
     },
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "fraud_materials_01",
+     "id": "career_nepotism_01",
      "n": 5
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_trade_0",
+     "n": 4
     },
     {
      "kind": "move",
@@ -4012,253 +3971,237 @@
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "career_nepotism_01",
+     "to": "trade|service",
+     "id": "midh_heart_after_01",
      "n": 2
     },
     {
      "kind": "move",
-     "to": "army|officer",
-     "id": "recruit_gov",
+     "to": "private|manager",
+     "id": "career_nepotism_01",
      "n": 2
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "workh_bone_healer_call_01",
-     "n": 2
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "private|professional",
+     "id": "nurse_license_01",
+     "n": 1
     },
     {
      "kind": "move",
      "to": "private|clerk",
-     "id": "career_nepotism_01",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "midh_heart_after_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "gov|officer",
      "id": "kru_exam_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "private|manager",
-     "id": "career_nepotism_01",
      "n": 1
     }
    ]
   },
   "trade|factory": {
-   "lives": 805,
+   "lives": 789,
    "entries": [
     {
      "id": "first_job",
      "text": "สมัครงานพนักงานโรงงาน",
-     "n": 287
+     "n": 278
     },
     {
      "id": "career_farm_city_01",
      "text": "เข้าโรงงานนิคมกับเพื่อน",
-     "n": 214
+     "n": 235
     },
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน พนักงานโรงงาน",
-     "n": 203
+     "n": 177
     },
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครพนักงานโรงงาน",
-     "n": 52
+     "n": 50
     },
     {
      "id": "first_job",
      "text": "ฝากเส้นเข้าพนักงานโรงงาน",
-     "n": 41
+     "n": 35
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครพนักงานโรงงาน",
-     "n": 12
+     "n": 14
     }
    ],
    "cards": [
     {
      "id": "promo_trade_0",
-     "n": 759
+     "n": 731
     },
     {
      "id": "promo_trade_1",
-     "n": 606
+     "n": 572
     },
     {
      "id": "recruit_gov",
-     "n": 463
+     "n": 454
     },
     {
      "id": "young_abroad_01",
-     "n": 298
+     "n": 287
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 266
-    },
-    {
-     "id": "court_meet_work_01",
-     "n": 259
+     "n": 260
     },
     {
      "id": "era_econ_gfc_factory_01",
-     "n": 222
+     "n": 214
     },
     {
-     "id": "young_shop_01",
-     "n": 215
+     "id": "court_meet_work_01",
+     "n": 213
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 206
+     "n": 205
+    },
+    {
+     "id": "young_shop_01",
+     "n": 200
     },
     {
      "id": "work_checkup_offer_01",
-     "n": 199
-    },
-    {
-     "id": "career_dream_01",
-     "n": 193
-    },
-    {
-     "id": "career_factory_tech_01",
-     "n": 189
-    },
-    {
-     "id": "lot_vendor_01",
-     "n": 189
+     "n": 192
     },
     {
      "id": "biz_grocery_01",
-     "n": 189
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 189
+     "n": 184
     },
     {
      "id": "midh_pressure_01",
+     "n": 184
+    },
+    {
+     "id": "lot_vendor_01",
+     "n": 183
+    },
+    {
+     "id": "career_factory_tech_01",
      "n": 175
     },
     {
-     "id": "mid_insurance_01",
-     "n": 169
+     "id": "career_dream_01",
+     "n": 173
     },
     {
      "id": "fraud_village_fund_01",
-     "n": 164
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 164
-    },
-    {
-     "id": "midh_heart_01",
-     "n": 161
-    },
-    {
-     "id": "midh_diabetes_01",
-     "n": 158
-    },
-    {
-     "id": "early_retire",
-     "n": 152
-    },
-    {
-     "id": "young_risky_cert_01",
-     "n": 146
-    },
-    {
-     "id": "lot_underground_mid_01",
-     "n": 139
+     "n": 171
     },
     {
      "id": "fraud_materials_01",
-     "n": 139
+     "n": 167
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 167
+    },
+    {
+     "id": "midh_heart_01",
+     "n": 165
+    },
+    {
+     "id": "early_retire",
+     "n": 159
+    },
+    {
+     "id": "mid_risky_bet_01",
+     "n": 158
+    },
+    {
+     "id": "midh_diabetes_01",
+     "n": 151
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 151
+    },
+    {
+     "id": "lot_underground_mid_01",
+     "n": 138
+    },
+    {
+     "id": "young_risky_cert_01",
+     "n": 133
     },
     {
      "id": "midh_cancer_early_01",
-     "n": 118
-    },
-    {
-     "id": "career_nepotism_01",
-     "n": 117
-    },
-    {
-     "id": "debt_cash_short_01",
-     "n": 116
-    },
-    {
-     "id": "biz_restaurant_01",
-     "n": 101
-    },
-    {
-     "id": "work_influencer_01",
-     "n": 99
+     "n": 111
     },
     {
      "id": "biz_franchise_01",
-     "n": 84
+     "n": 107
+    },
+    {
+     "id": "career_nepotism_01",
+     "n": 101
+    },
+    {
+     "id": "biz_restaurant_01",
+     "n": 97
+    },
+    {
+     "id": "work_influencer_01",
+     "n": 97
+    },
+    {
+     "id": "debt_cash_short_01",
+     "n": 92
     },
     {
      "id": "era_dis_flood_factory_01",
-     "n": 42
-    },
-    {
-     "id": "era_acc_haze_adult_01",
-     "n": 34
+     "n": 33
     },
     {
      "id": "midh_heart_after_01",
-     "n": 25
+     "n": 31
+    },
+    {
+     "id": "era_acc_haze_adult_01",
+     "n": 27
     },
     {
      "id": "era_econ_oil2_farm_01",
-     "n": 23
-    },
-    {
-     "id": "sport_pitch_split_01",
-     "n": 15
+     "n": 16
     },
     {
      "id": "midh_liver_01",
      "n": 14
     },
     {
-     "id": "career_factory_exam_01",
-     "n": 14
-    },
-    {
-     "id": "food_somtam_contest_01",
-     "n": 11
-    },
-    {
      "id": "money_line_lender_01",
      "n": 10
     },
     {
-     "id": "show_molam_live_01",
+     "id": "food_somtam_contest_01",
+     "n": 10
+    },
+    {
+     "id": "career_factory_exam_01",
+     "n": 10
+    },
+    {
+     "id": "workday_errand_leave_01",
+     "n": 9
+    },
+    {
+     "id": "workh_bone_healer_call_01",
      "n": 9
     },
     {
      "id": "workday_car_break_01",
-     "n": 8
-    },
-    {
-     "id": "workh_bone_healer_call_01",
      "n": 7
     },
     {
@@ -4266,206 +4209,220 @@
      "n": 7
     },
     {
-     "id": "food_price_sign_01",
+     "id": "show_molam_live_01",
      "n": 6
     },
     {
-     "id": "workday_ot_dayoff_01",
-     "n": 4
+     "id": "workday_sick_cert_01",
+     "n": 5
     },
     {
-     "id": "workday_payday_wait_01",
-     "n": 4
+     "id": "workday_ot_dayoff_01",
+     "n": 5
+    },
+    {
+     "id": "sport_pitch_split_01",
+     "n": 5
     },
     {
      "id": "echo_debt_payroll_01",
      "n": 4
     },
     {
-     "id": "workday_sick_cert_01",
+     "id": "mid_online_empire_01",
      "n": 3
-    },
-    {
-     "id": "draftee_reserve_call_01",
-     "n": 3
-    },
-    {
-     "id": "sky_crew_01",
-     "n": 2
-    },
-    {
-     "id": "workday_errand_leave_01",
-     "n": 2
     },
     {
      "id": "fraud_audit_back_01",
+     "n": 3
+    },
+    {
+     "id": "food_price_sign_01",
+     "n": 3
+    },
+    {
+     "id": "kru_exam_01",
+     "n": 2
+    },
+    {
+     "id": "work_biz_boom_01",
+     "n": 1
+    },
+    {
+     "id": "workday_payday_wait_01",
+     "n": 1
+    },
+    {
+     "id": "sky_crew_01",
+     "n": 1
+    },
+    {
+     "id": "sky_hire_01",
      "n": 1
     },
     {
      "id": "med_license_01",
+     "n": 1
+    },
+    {
+     "id": "draftee_reserve_call_01",
      "n": 1
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 199
-    },
-    {
-     "kind": "early_retire",
-     "n": 105
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_pressure_01",
-     "n": 101
+     "n": 194
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 98
+     "n": 111
+    },
+    {
+     "kind": "early_retire",
+     "n": 97
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_pressure_01",
+     "n": 93
     },
     {
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 88
+     "n": 85
     },
     {
      "kind": "death",
-     "n": 75
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "era_econ_oil2_farm_01",
-     "n": 23
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "early_retire",
-     "n": 21
+     "n": 63
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_materials_01",
-     "n": 20
+     "n": 34
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "early_retire",
+     "n": 31
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "era_econ_oil2_farm_01",
+     "n": 16
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_trade_0",
-     "n": 17
+     "n": 15
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_trade_1",
-     "n": 12
-    },
-    {
-     "kind": "move",
-     "to": "private|clerk",
-     "id": "career_nepotism_01",
-     "n": 9
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
-     "n": 8
+     "n": 11
     },
     {
      "kind": "move",
      "to": "army|officer",
      "id": "recruit_gov",
-     "n": 8
+     "n": 11
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 7
+    },
+    {
+     "kind": "move",
+     "to": "private|clerk",
+     "id": "career_nepotism_01",
+     "n": 6
     },
     {
      "kind": "move",
      "to": "private|technician",
      "id": "career_factory_exam_01",
-     "n": 7
+     "n": 5
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "midh_heart_after_01",
-     "n": 7
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "career_nepotism_01",
-     "n": 4
+     "n": 3
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "workh_bone_healer_call_01",
-     "n": 4
+     "n": 3
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "work_influencer_01",
-     "n": 1
+     "n": 2
     },
     {
      "kind": "move",
-     "to": "private|professional",
-     "id": "med_license_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "private|manager",
+     "to": "trade|labor",
      "id": "career_nepotism_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "private|clerk",
+     "id": "kru_exam_01",
      "n": 1
     }
    ]
   },
   "trade|farmer": {
-   "lives": 1890,
+   "lives": 1827,
    "entries": [
     {
      "id": "midh_pressure_01",
      "text": "ทิ้งงานเครียด หันไปปลูกผักขาย",
-     "n": 925
+     "n": 895
     },
     {
      "id": "first_job",
      "text": "สมัครงานเกษตรกร",
-     "n": 267
+     "n": 270
     },
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน เกษตรกร",
-     "n": 204
+     "n": 201
     },
     {
      "id": "work_layoff_01",
      "text": "กลับบ้านเกิดไปทำสวน",
-     "n": 180
-    },
-    {
-     "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครเกษตรกร",
-     "n": 113
+     "n": 162
     },
     {
      "id": "midh_heart_after_01",
      "text": "ปลูกผักเงียบ ๆ อยู่กับบ้าน",
-     "n": 112
+     "n": 122
     },
     {
      "id": "era_econ_oil2_farm_01",
      "text": "ทิ้งงานเมือง ทำนาเต็มตัว",
-     "n": 112
+     "n": 102
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครเกษตรกร",
+     "n": 89
     },
     {
      "id": "first_job",
@@ -4475,215 +4432,205 @@
     {
      "id": "first_job",
      "text": "ขอผู้ใหญ่ฝากเข้าเกษตรกร",
-     "n": 23
+     "n": 24
     }
    ],
    "cards": [
     {
      "id": "promo_trade_0",
-     "n": 1559
+     "n": 1505
     },
     {
      "id": "promo_trade_1",
-     "n": 825
+     "n": 779
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 710
+     "n": 709
     },
     {
      "id": "fraud_village_fund_01",
-     "n": 689
+     "n": 655
     },
     {
      "id": "mid_insurance_01",
-     "n": 604
+     "n": 588
     },
     {
      "id": "mid_risky_bet_01",
-     "n": 538
+     "n": 567
     },
     {
      "id": "midh_heart_01",
-     "n": 535
+     "n": 527
     },
     {
      "id": "midh_diabetes_01",
-     "n": 489
+     "n": 500
     },
     {
      "id": "midh_cancer_early_01",
-     "n": 472
+     "n": 467
     },
     {
      "id": "biz_restaurant_01",
-     "n": 464
+     "n": 432
     },
     {
      "id": "biz_franchise_01",
-     "n": 397
+     "n": 372
     },
     {
      "id": "lot_underground_mid_01",
-     "n": 390
+     "n": 358
     },
     {
      "id": "recruit_gov",
-     "n": 342
+     "n": 345
     },
     {
      "id": "career_farm_city_01",
-     "n": 330
-    },
-    {
-     "id": "fraud_scale_01",
-     "n": 272
+     "n": 280
     },
     {
      "id": "biz_farm_expand_01",
-     "n": 266
+     "n": 263
+    },
+    {
+     "id": "fraud_scale_01",
+     "n": 255
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 242
+     "n": 247
     },
     {
      "id": "young_abroad_01",
-     "n": 236
+     "n": 245
     },
     {
      "id": "biz_grocery_01",
-     "n": 230
+     "n": 228
     },
     {
      "id": "lot_vendor_01",
-     "n": 211
-    },
-    {
-     "id": "midh_pressure_01",
-     "n": 178
+     "n": 201
     },
     {
      "id": "work_online_shop_01",
-     "n": 170
+     "n": 172
     },
     {
-     "id": "career_nepotism_01",
-     "n": 136
+     "id": "midh_pressure_01",
+     "n": 158
     },
     {
      "id": "midh_heart_after_01",
-     "n": 128
+     "n": 149
+    },
+    {
+     "id": "career_nepotism_01",
+     "n": 127
     },
     {
      "id": "debt_cash_short_01",
-     "n": 124
+     "n": 121
     },
     {
      "id": "work_influencer_01",
-     "n": 118
+     "n": 102
     },
     {
      "id": "era_econ_oil2_farmer_01",
-     "n": 101
+     "n": 100
     },
     {
      "id": "midh_liver_01",
-     "n": 75
-    },
-    {
-     "id": "fraud_audit_back_01",
-     "n": 46
+     "n": 82
     },
     {
      "id": "era_acc_haze_adult_01",
-     "n": 44
+     "n": 55
+    },
+    {
+     "id": "fraud_audit_back_01",
+     "n": 49
     },
     {
      "id": "money_paddy_tree_01",
-     "n": 26
+     "n": 22
     },
     {
      "id": "mid_debt_spiral_01",
-     "n": 25
+     "n": 21
     },
     {
      "id": "money_daily_rate_01",
-     "n": 20
+     "n": 19
     },
     {
      "id": "era_dis_typhoon_south_farm_01",
-     "n": 16
-    },
-    {
-     "id": "fraud_scale_rumor_01",
-     "n": 15
-    },
-    {
-     "id": "workh_bone_healer_call_01",
-     "n": 11
-    },
-    {
-     "id": "mid_online_empire_01",
-     "n": 9
+     "n": 18
     },
     {
      "id": "show_molam_night_01",
-     "n": 4
+     "n": 15
     },
     {
-     "id": "kru_exam_01",
-     "n": 1
+     "id": "fraud_scale_rumor_01",
+     "n": 12
+    },
+    {
+     "id": "mid_online_empire_01",
+     "n": 10
+    },
+    {
+     "id": "workh_bone_healer_call_01",
+     "n": 9
     },
     {
      "id": "work_biz_boom_01",
-     "n": 1
+     "n": 3
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 1474
+     "n": 1447
     },
     {
      "kind": "death",
-     "n": 162
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "career_farm_city_01",
-     "n": 74
+     "n": 148
     },
     {
      "kind": "move",
      "to": "trade|factory",
      "id": "career_farm_city_01",
-     "n": 40
+     "n": 51
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "career_farm_city_01",
+     "n": 49
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "career_farm_city_01",
-     "n": 37
+     "n": 38
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 37
+     "n": 34
     },
     {
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 31
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_trade_0",
-     "n": 27
+     "n": 25
     },
     {
      "kind": "move",
@@ -4695,13 +4642,29 @@
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_scale_01",
-     "n": 18
+     "n": 19
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_trade_0",
+     "n": 17
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "midh_heart_after_01",
-     "n": 12
+     "n": 11
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "fraud_audit_back_01",
+     "n": 9
+    },
+    {
+     "kind": "early_retire",
+     "n": 8
     },
     {
      "kind": "move",
@@ -4711,31 +4674,21 @@
     },
     {
      "kind": "move",
-     "to": "trade|labor",
-     "id": "fraud_audit_back_01",
-     "n": 6
-    },
-    {
-     "kind": "move",
-     "to": "army|officer",
-     "id": "recruit_gov",
+     "to": "private|manager",
+     "id": "career_nepotism_01",
      "n": 5
     },
     {
-     "kind": "early_retire",
-     "n": 4
-    },
-    {
-     "kind": "move",
-     "to": "private|manager",
-     "id": "career_nepotism_01",
-     "n": 4
-    },
-    {
      "kind": "move",
      "to": "trade|labor",
-     "id": "career_nepotism_01",
-     "n": 4
+     "id": "fraud_scale_rumor_01",
+     "n": 3
+    },
+    {
+     "kind": "move",
+     "to": "trade|service",
+     "id": "workh_bone_healer_call_01",
+     "n": 2
     },
     {
      "kind": "move",
@@ -4745,126 +4698,109 @@
     },
     {
      "kind": "move",
-     "to": "private|clerk",
-     "id": "kru_exam_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
      "to": "trade|labor",
-     "id": "fraud_scale_rumor_01",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "trade|service",
-     "id": "workh_bone_healer_call_01",
+     "id": "career_nepotism_01",
      "n": 1
     }
    ]
   },
   "trade|labor": {
-   "lives": 2512,
+   "lives": 2502,
    "entries": [
     {
      "id": "first_job",
      "text": "รับจ้างทั่วไปไปก่อน",
-     "n": 700
+     "n": 653
     },
     {
      "id": "fraud_sign_bribe_01",
      "text": "ขอเพิ่มเป็นสองเท่า",
-     "n": 243
-    },
-    {
-     "id": "first_job",
-     "text": "สมัครงานพนักงานโรงงาน",
-     "n": 122
-    },
-    {
-     "id": "first_job",
-     "text": "สมัครงานค้าขายและบริการ",
-     "n": 120
+     "n": 277
     },
     {
      "id": "first_job",
      "text": "สมัครงานเกษตรกร",
-     "n": 112
+     "n": 129
+    },
+    {
+     "id": "first_job",
+     "text": "สมัครงานค้าขายและบริการ",
+     "n": 127
+    },
+    {
+     "id": "first_job",
+     "text": "สมัครงานพนักงานโรงงาน",
+     "n": 123
     },
     {
      "id": "first_job",
      "text": "สมัครงานช่างฝีมือ",
-     "n": 107
+     "n": 112
     },
     {
      "id": "echo_gov_audit_01",
      "text": "ทำบันทึกการทำงานย้อนหลัง",
-     "n": 100
-    },
-    {
-     "id": "promo_trade_0",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 75
-    },
-    {
-     "id": "career_farm_city_01",
-     "text": "รับจ้างไซต์ก่อสร้าง",
-     "n": 74
+     "n": 104
     },
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครค้าขายและบริการ",
-     "n": 74
+     "n": 92
     },
     {
      "id": "promo_trade_1",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 67
-    },
-    {
-     "id": "fraud_scale_01",
-     "text": "ผสมของเกรดต่ำลงไปด้วย",
-     "n": 53
+     "n": 61
     },
     {
      "id": "fraud_audit_back_01",
      "text": "ซัดทอดว่าคนอื่นสั่งให้ทำ",
-     "n": 47
+     "n": 58
     },
     {
-     "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครเกษตรกร",
-     "n": 42
+     "id": "fraud_scale_01",
+     "text": "ผสมของเกรดต่ำลงไปด้วย",
+     "n": 58
     },
     {
-     "id": "first_job",
-     "text": "ฝากเส้นเข้าผู้บริหาร",
-     "n": 41
+     "id": "promo_trade_0",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 53
     },
     {
      "id": "fraud_sign_bribe_01",
      "text": "รับซอง เซ็นให้เงียบ ๆ",
+     "n": 50
+    },
+    {
+     "id": "career_farm_city_01",
+     "text": "รับจ้างไซต์ก่อสร้าง",
+     "n": 49
+    },
+    {
+     "id": "first_job",
+     "text": "ฝากเส้นเข้าผู้บริหาร",
+     "n": 48
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครเกษตรกร",
      "n": 39
+    },
+    {
+     "id": "fraud_materials_01",
+     "text": "แอบใช้ของเกรดต่ำแทนสเปก",
+     "n": 38
     },
     {
      "id": "career_midlife_restart_01",
      "text": "ไปเรียนช่างใหม่ตั้งแต่ศูนย์",
-     "n": 29
+     "n": 35
     },
     {
      "id": "first_job",
      "text": "สอบ ก.พ. เข้ารับราชการ",
-     "n": 29
-    },
-    {
-     "id": "career_midlife_restart_01",
-     "text": "ขับรถรับจ้างไปก่อน",
-     "n": 28
-    },
-    {
-     "id": "service_procure_01",
-     "text": "เขียนสเปกให้ รับส่วนแบ่ง",
-     "n": 28
+     "n": 32
     },
     {
      "id": "first_job",
@@ -4872,14 +4808,34 @@
      "n": 28
     },
     {
-     "id": "promo_gov_3",
+     "id": "police_swap_driver_01",
+     "text": "เปลี่ยนตัวคนขับตามที่ขอ",
+     "n": 28
+    },
+    {
+     "id": "promo_private_2",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
      "n": 26
     },
     {
-     "id": "promo_gov_2",
+     "id": "career_midlife_restart_01",
+     "text": "ขับรถรับจ้างไปก่อน",
+     "n": 23
+    },
+    {
+     "id": "service_procure_01",
+     "text": "เขียนสเปกให้ รับส่วนแบ่ง",
+     "n": 23
+    },
+    {
+     "id": "promo_gov_1",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 24
+     "n": 22
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครพนักงานโรงงาน",
+     "n": 22
     },
     {
      "id": "first_job",
@@ -4887,143 +4843,113 @@
      "n": 22
     },
     {
-     "id": "police_swap_driver_01",
-     "text": "เปลี่ยนตัวคนขับตามที่ขอ",
-     "n": 22
-    },
-    {
-     "id": "promo_private_2",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 22
-    },
-    {
      "id": "first_job",
-     "text": "สมัครงานช่างเทคนิค",
-     "n": 21
-    },
-    {
-     "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครพนักงานโรงงาน",
+     "text": "สมัครงานผู้บริหาร",
      "n": 20
     },
     {
-     "id": "promo_gov_1",
+     "id": "promo_gov_3",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 20
-    },
-    {
-     "id": "fraud_materials_01",
-     "text": "แอบใช้ของเกรดต่ำแทนสเปก",
-     "n": 20
-    },
-    {
-     "id": "career_midlife_restart_01",
-     "text": "โทรหาคนรู้จักเก่าทุกคน",
-     "n": 18
-    },
-    {
-     "id": "promo_private_1",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 18
-    },
-    {
-     "id": "first_job",
-     "text": "สมัครงานวิชาชีพ",
-     "n": 17
-    },
-    {
-     "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครผู้บริหาร",
-     "n": 17
-    },
-    {
-     "id": "first_job",
-     "text": "ฝากเส้นเข้าวิชาชีพ",
-     "n": 17
-    },
-    {
-     "id": "fraud_wage_squeeze_01",
-     "text": "ใส่ชื่อลูกน้องผีเบิกเงินเดือน",
-     "n": 17
+     "n": 19
     },
     {
      "id": "fraud_audit_back_01",
      "text": "จ้างทนายสู้คดีเต็มที่",
-     "n": 14
+     "n": 18
     },
     {
-     "id": "echo_gov_audit_01",
-     "text": "ยอมรับ คืนเงินทั้งหมด",
-     "n": 14
-    },
-    {
-     "id": "career_nepotism_01",
-     "text": "รับตำแหน่งที่ญาติฝาก",
-     "n": 14
-    },
-    {
-     "id": "promo_police_2",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 14
-    },
-    {
-     "id": "echo_police_ledger_01",
-     "text": "วิ่งเต้นให้เรื่องเงียบ",
-     "n": 14
-    },
-    {
-     "id": "promo_private_3",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 13
-    },
-    {
-     "id": "first_job",
-     "text": "ทุ่มเงินติวสมัครค้าขายและบริการ",
-     "n": 12
-    },
-    {
-     "id": "promo_private_0",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 11
-    },
-    {
-     "id": "promo_police_3",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 11
-    },
-    {
-     "id": "work_influencer_01",
-     "text": "ลาออก ทำคอนเทนต์เต็มเวลา",
-     "n": 10
-    },
-    {
-     "id": "first_job",
-     "text": "สมัครงานผู้บริหาร",
-     "n": 10
-    },
-    {
-     "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครพนักงานสำนักงาน",
-     "n": 10
-    },
-    {
-     "id": "promo_police_0",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 8
+     "id": "career_midlife_restart_01",
+     "text": "โทรหาคนรู้จักเก่าทุกคน",
+     "n": 17
     },
     {
      "id": "promo_gov_0",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 8
+     "n": 17
     },
     {
-     "id": "police_envelope_01",
-     "text": "เก็บส่งตามระบบ",
-     "n": 7
+     "id": "promo_private_1",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 16
+    },
+    {
+     "id": "promo_private_3",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 16
+    },
+    {
+     "id": "echo_gov_audit_01",
+     "text": "ยอมรับ คืนเงินทั้งหมด",
+     "n": 15
+    },
+    {
+     "id": "fraud_wage_squeeze_01",
+     "text": "ใส่ชื่อลูกน้องผีเบิกเงินเดือน",
+     "n": 15
+    },
+    {
+     "id": "first_job",
+     "text": "สมัครงานช่างเทคนิค",
+     "n": 15
+    },
+    {
+     "id": "promo_gov_2",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 15
+    },
+    {
+     "id": "first_job",
+     "text": "ฝากเส้นเข้าวิชาชีพ",
+     "n": 15
+    },
+    {
+     "id": "first_job",
+     "text": "สมัครงานวิชาชีพ",
+     "n": 14
+    },
+    {
+     "id": "first_job",
+     "text": "ทุ่มเงินติวสมัครค้าขายและบริการ",
+     "n": 13
     },
     {
      "id": "promo_police_1",
      "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 11
+    },
+    {
+     "id": "echo_police_ledger_01",
+     "text": "วิ่งเต้นให้เรื่องเงียบ",
+     "n": 11
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครผู้บริหาร",
+     "n": 10
+    },
+    {
+     "id": "career_nepotism_01",
+     "text": "รับตำแหน่งที่ญาติฝาก",
+     "n": 10
+    },
+    {
+     "id": "promo_police_2",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 9
+    },
+    {
+     "id": "fraud_materials_01",
+     "text": "เซ็นให้ รับส่วนแบ่ง",
+     "n": 8
+    },
+    {
+     "id": "promo_private_0",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 8
+    },
+    {
+     "id": "work_influencer_01",
+     "text": "ลาออก ทำคอนเทนต์เต็มเวลา",
      "n": 7
     },
     {
@@ -5038,57 +4964,92 @@
     },
     {
      "id": "first_job",
-     "text": "ขอพรก่อนไปสมัครวิชาชีพ",
+     "text": "ขอพรก่อนไปสมัครพนักงานสำนักงาน",
      "n": 7
     },
     {
-     "id": "echo_police_ledger_01",
-     "text": "ยอมรับ คืนเงินทั้งหมด",
-     "n": 5
-    },
-    {
-     "id": "fraud_wage_squeeze_01",
-     "text": "ตัดโอที เก็บโบนัสไว้",
-     "n": 5
-    },
-    {
-     "id": "fraud_materials_01",
-     "text": "เซ็นให้ รับส่วนแบ่ง",
-     "n": 5
-    },
-    {
-     "id": "first_job",
-     "text": "ฝากเส้นเข้าพนักงานโรงงาน",
-     "n": 3
+     "id": "promo_police_3",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 7
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครผู้บริหาร",
-     "n": 2
-    },
-    {
-     "id": "echo_police_ledger_01",
-     "text": "ชี้ไปที่คนสั่งเก็บ",
-     "n": 2
-    },
-    {
-     "id": "first_job",
-     "text": "ขอผู้ใหญ่ฝากเข้าเกษตรกร",
-     "n": 2
-    },
-    {
-     "id": "fraud_scale_rumor_01",
-     "text": "เลิกค้า ไปรับจ้างที่อื่น",
-     "n": 2
-    },
-    {
-     "id": "first_job",
-     "text": "ทุ่มเงินติวสมัครวิชาชีพ",
-     "n": 2
+     "n": 6
     },
     {
      "id": "first_job",
      "text": "ฝากเส้นเข้าพนักงานสำนักงาน",
+     "n": 5
+    },
+    {
+     "id": "echo_police_ledger_01",
+     "text": "ยอมรับ คืนเงินทั้งหมด",
+     "n": 4
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครวิชาชีพ",
+     "n": 4
+    },
+    {
+     "id": "fraud_scale_rumor_01",
+     "text": "เลิกค้า ไปรับจ้างที่อื่น",
+     "n": 4
+    },
+    {
+     "id": "police_envelope_01",
+     "text": "เก็บส่งตามระบบ",
+     "n": 4
+    },
+    {
+     "id": "promo_police_0",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 4
+    },
+    {
+     "id": "echo_police_ledger_01",
+     "text": "ชี้ไปที่คนสั่งเก็บ",
+     "n": 3
+    },
+    {
+     "id": "first_job",
+     "text": "ทุ่มเงินติวสมัครพนักงานโรงงาน",
+     "n": 3
+    },
+    {
+     "id": "first_job",
+     "text": "ทุ่มเงินติวสมัครพนักงานสำนักงาน",
+     "n": 2
+    },
+    {
+     "id": "first_job",
+     "text": "ขอค่าติวสมัครเกษตรกร",
+     "n": 2
+    },
+    {
+     "id": "promo_army_1",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 2
+    },
+    {
+     "id": "promo_army_0",
+     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "n": 2
+    },
+    {
+     "id": "first_job",
+     "text": "ฝากเส้นเข้าพนักงานโรงงาน",
+     "n": 2
+    },
+    {
+     "id": "fraud_wage_squeeze_01",
+     "text": "ตัดโอที เก็บโบนัสไว้",
+     "n": 2
+    },
+    {
+     "id": "first_job",
+     "text": "ขอพรก่อนไปสมัครช่างฝีมือ",
      "n": 2
     },
     {
@@ -5097,294 +5058,275 @@
      "n": 1
     },
     {
-     "id": "work_biz_bust_01",
-     "text": "ปิดร้าน กลับไปเป็นลูกจ้าง",
-     "n": 1
-    },
-    {
-     "id": "promo_army_1",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
-     "n": 1
-    },
-    {
      "id": "first_job",
-     "text": "ทุ่มเงินติวสมัครพนักงานสำนักงาน",
-     "n": 1
-    },
-    {
-     "id": "promo_army_2",
-     "text": "วิ่งเต้น ฝากซองผู้ใหญ่",
+     "text": "ขอผู้ใหญ่ฝากเข้าเกษตรกร",
      "n": 1
     }
    ],
    "cards": [
     {
      "id": "promo_trade_0",
-     "n": 2234
+     "n": 2259
     },
     {
      "id": "promo_trade_1",
-     "n": 1699
+     "n": 1727
     },
     {
      "id": "recruit_gov",
-     "n": 960
+     "n": 931
     },
     {
      "id": "midh_kidney_stone_01",
-     "n": 862
-    },
-    {
-     "id": "midh_heart_01",
-     "n": 810
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 774
+     "n": 882
     },
     {
      "id": "fraud_village_fund_01",
-     "n": 770
+     "n": 846
     },
     {
-     "id": "mid_risky_bet_01",
-     "n": 739
+     "id": "mid_insurance_01",
+     "n": 805
     },
     {
-     "id": "young_abroad_01",
-     "n": 737
+     "id": "midh_heart_01",
+     "n": 789
     },
     {
      "id": "midh_pressure_01",
-     "n": 700
+     "n": 782
     },
     {
-     "id": "midh_diabetes_01",
-     "n": 652
+     "id": "mid_risky_bet_01",
+     "n": 776
     },
     {
-     "id": "biz_grocery_01",
-     "n": 588
+     "id": "young_abroad_01",
+     "n": 735
     },
     {
      "id": "lot_underground_mid_01",
-     "n": 575
+     "n": 642
     },
     {
-     "id": "career_farm_city_01",
-     "n": 540
+     "id": "biz_grocery_01",
+     "n": 609
     },
     {
-     "id": "workh_smoker_cough_01",
-     "n": 532
+     "id": "midh_diabetes_01",
+     "n": 562
     },
     {
      "id": "biz_restaurant_01",
-     "n": 512
+     "n": 539
+    },
+    {
+     "id": "career_farm_city_01",
+     "n": 532
+    },
+    {
+     "id": "workh_smoker_cough_01",
+     "n": 523
     },
     {
      "id": "lot_vendor_01",
-     "n": 482
-    },
-    {
-     "id": "biz_franchise_01",
-     "n": 461
+     "n": 480
     },
     {
      "id": "work_online_shop_01",
-     "n": 456
+     "n": 459
     },
     {
-     "id": "midh_cancer_early_01",
-     "n": 449
+     "id": "biz_franchise_01",
+     "n": 450
     },
     {
      "id": "debt_cash_short_01",
-     "n": 442
+     "n": 439
+    },
+    {
+     "id": "midh_cancer_early_01",
+     "n": 419
     },
     {
      "id": "career_nepotism_01",
-     "n": 380
+     "n": 360
     },
     {
      "id": "work_influencer_01",
-     "n": 274
+     "n": 290
     },
     {
      "id": "midh_heart_after_01",
-     "n": 195
+     "n": 194
     },
     {
      "id": "midh_liver_01",
-     "n": 125
+     "n": 140
     },
     {
      "id": "era_acc_haze_adult_01",
-     "n": 85
+     "n": 92
     },
     {
      "id": "era_dis_tsunami_south_work_01",
-     "n": 81
+     "n": 89
     },
     {
      "id": "era_econ_oil2_farm_01",
      "n": 55
     },
     {
-     "id": "workh_bone_healer_call_01",
-     "n": 32
-    },
-    {
-     "id": "show_molam_live_01",
-     "n": 27
-    },
-    {
      "id": "mid_online_empire_01",
-     "n": 25
-    },
-    {
-     "id": "gig_half_pay_01",
-     "n": 21
+     "n": 33
     },
     {
      "id": "money_daily_rate_01",
-     "n": 20
+     "n": 30
     },
     {
-     "id": "mid_debt_spiral_01",
-     "n": 20
+     "id": "show_molam_live_01",
+     "n": 24
     },
     {
-     "id": "gig_cross_soi_01",
-     "n": 13
-    },
-    {
-     "id": "gig_foreman_pocket_01",
-     "n": 11
-    },
-    {
-     "id": "draftee_reserve_call_01",
-     "n": 10
-    },
-    {
-     "id": "gig_win_entry_01",
-     "n": 10
-    },
-    {
-     "id": "gig_queue_turn_01",
-     "n": 7
-    },
-    {
-     "id": "gig_shift_mom_01",
-     "n": 7
+     "id": "workh_bone_healer_call_01",
+     "n": 19
     },
     {
      "id": "gig_return_late_01",
-     "n": 6
+     "n": 18
     },
     {
-     "id": "fraud_audit_back_01",
-     "n": 6
-    },
-    {
-     "id": "gig_no_show_01",
-     "n": 6
+     "id": "gig_half_pay_01",
+     "n": 15
     },
     {
      "id": "work_biz_boom_01",
-     "n": 4
+     "n": 13
+    },
+    {
+     "id": "gig_cross_soi_01",
+     "n": 12
+    },
+    {
+     "id": "gig_foreman_pocket_01",
+     "n": 12
+    },
+    {
+     "id": "gig_shift_mom_01",
+     "n": 12
+    },
+    {
+     "id": "draftee_reserve_call_01",
+     "n": 11
+    },
+    {
+     "id": "mid_debt_spiral_01",
+     "n": 11
+    },
+    {
+     "id": "gig_win_entry_01",
+     "n": 9
+    },
+    {
+     "id": "gig_queue_turn_01",
+     "n": 9
+    },
+    {
+     "id": "kru_exam_01",
+     "n": 7
+    },
+    {
+     "id": "gig_no_show_01",
+     "n": 7
+    },
+    {
+     "id": "fraud_audit_back_01",
+     "n": 5
     },
     {
      "id": "gig_camp_home_01",
-     "n": 4
-    },
-    {
-     "id": "med_license_01",
-     "n": 2
-    },
-    {
-     "id": "gig_shift_start_01",
-     "n": 2
+     "n": 3
     },
     {
      "id": "sky_hire_01",
      "n": 2
     },
     {
-     "id": "kru_exam_01",
+     "id": "med_license_01",
      "n": 1
     },
     {
-     "id": "sky_crew_01",
+     "id": "nurse_license_01",
      "n": 1
     },
     {
-     "id": "early_retire",
+     "id": "gig_shift_start_01",
      "n": 1
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 1306
-    },
-    {
-     "kind": "death",
-     "n": 306
+     "n": 1311
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_pressure_01",
-     "n": 290
+     "n": 311
     },
     {
-     "kind": "move",
-     "to": "gov|officer",
-     "id": "recruit_gov",
-     "n": 185
+     "kind": "death",
+     "n": 300
     },
     {
      "kind": "move",
      "to": "trade|factory",
      "id": "career_farm_city_01",
-     "n": 174
+     "n": 184
+    },
+    {
+     "kind": "move",
+     "to": "gov|officer",
+     "id": "recruit_gov",
+     "n": 173
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 144
+     "n": 156
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "career_farm_city_01",
-     "n": 61
-    },
-    {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_heart_after_01",
      "n": 54
     },
     {
      "kind": "move",
      "to": "trade|farmer",
+     "id": "midh_heart_after_01",
+     "n": 53
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
      "id": "era_econ_oil2_farm_01",
-     "n": 52
+     "n": 45
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "midh_heart_after_01",
-     "n": 32
+     "n": 37
     },
     {
      "kind": "move",
      "to": "private|manager",
      "id": "career_nepotism_01",
-     "n": 28
+     "n": 30
     },
     {
      "kind": "move",
@@ -5396,17 +5338,13 @@
      "kind": "move",
      "to": "private|clerk",
      "id": "career_nepotism_01",
-     "n": 19
+     "n": 23
     },
     {
      "kind": "move",
      "to": "trade|service",
      "id": "workh_bone_healer_call_01",
-     "n": 5
-    },
-    {
-     "kind": "early_retire",
-     "n": 4
+     "n": 6
     },
     {
      "kind": "move",
@@ -5416,80 +5354,85 @@
     },
     {
      "kind": "move",
-     "to": "private|professional",
-     "id": "med_license_01",
-     "n": 2
+     "to": "private|clerk",
+     "id": "kru_exam_01",
+     "n": 1
     },
     {
      "kind": "move",
-     "to": "private|clerk",
+     "to": "gov|officer",
      "id": "kru_exam_01",
+     "n": 1
+    },
+    {
+     "kind": "move",
+     "to": "private|professional",
+     "id": "nurse_license_01",
+     "n": 1
+    },
+    {
+     "kind": "early_retire",
      "n": 1
     }
    ]
   },
   "trade|service": {
-   "lives": 1250,
+   "lives": 1265,
    "entries": [
     {
      "id": "first_job",
      "text": "สมัครงานค้าขายและบริการ",
-     "n": 297
+     "n": 293
     },
     {
      "id": "first_job",
      "text": "ขอพรก่อนไปสมัครค้าขายและบริการ",
-     "n": 212
-    },
-    {
-     "id": "first_job",
-     "text": "ฝากเส้นเข้าค้าขายและบริการ",
-     "n": 180
+     "n": 195
     },
     {
      "id": "first_job",
      "text": "สืบต่องานบ้าน ค้าขายและบริการ",
-     "n": 163
+     "n": 189
+    },
+    {
+     "id": "first_job",
+     "text": "ฝากเส้นเข้าค้าขายและบริการ",
+     "n": 179
     },
     {
      "id": "career_farm_city_01",
      "text": "ตั้งแผงส้มตำหน้าตลาด",
-     "n": 98
-    },
-    {
-     "id": "fraud_whistle_01",
-     "text": "ลาออก ไปเปิดร้านขายของ",
-     "n": 75
+     "n": 92
     },
     {
      "id": "early_retire",
      "text": "รับเงินก้อน ไปเปิดกิจการเอง",
-     "n": 72
+     "n": 82
+    },
+    {
+     "id": "fraud_whistle_01",
+     "text": "ลาออก ไปเปิดร้านขายของ",
+     "n": 81
     },
     {
      "id": "midh_heart_after_01",
      "text": "ลาออก เปิดร้านข้าวต้มหน้าบ้าน",
-     "n": 71
+     "n": 74
     },
     {
      "id": "first_job",
      "text": "ทุ่มเงินติวสมัครค้าขายและบริการ",
-     "n": 60
+     "n": 59
     },
     {
      "id": "career_transfer_01",
      "text": "ลาออก หางานใหม่ใกล้บ้าน",
-     "n": 24
+     "n": 25
     },
     {
      "id": "workh_bone_healer_call_01",
      "text": "ลาออกมาเป็นหมอพื้นบ้าน",
-     "n": 15
-    },
-    {
-     "id": "sky_hire_01",
-     "text": "เลิกรอ ไปทำงานภาคพื้นดิน",
-     "n": 1
+     "n": 16
     },
     {
      "id": "sky_crew_01",
@@ -5500,166 +5443,166 @@
    "cards": [
     {
      "id": "promo_trade_0",
-     "n": 1148
+     "n": 1147
     },
     {
      "id": "promo_trade_1",
-     "n": 816
+     "n": 841
     },
     {
      "id": "recruit_gov",
-     "n": 587
-    },
-    {
-     "id": "mid_risky_bet_01",
-     "n": 356
+     "n": 598
     },
     {
      "id": "fraud_scale_01",
-     "n": 352
+     "n": 372
     },
     {
-     "id": "era_dis_sars_service_01",
-     "n": 313
+     "id": "mid_risky_bet_01",
+     "n": 368
     },
     {
      "id": "fraud_contract_01",
-     "n": 310
+     "n": 324
+    },
+    {
+     "id": "era_dis_sars_service_01",
+     "n": 322
     },
     {
      "id": "young_abroad_01",
-     "n": 307
+     "n": 313
     },
     {
      "id": "court_meet_work_01",
-     "n": 293
+     "n": 308
     },
     {
      "id": "midh_pressure_01",
-     "n": 289
-    },
-    {
-     "id": "midh_kidney_stone_01",
-     "n": 284
-    },
-    {
-     "id": "biz_grocery_01",
-     "n": 274
-    },
-    {
-     "id": "work_online_shop_01",
-     "n": 271
-    },
-    {
-     "id": "mid_insurance_01",
-     "n": 269
-    },
-    {
-     "id": "midh_diabetes_01",
-     "n": 268
-    },
-    {
-     "id": "fraud_village_fund_01",
-     "n": 268
-    },
-    {
-     "id": "young_shop_01",
-     "n": 267
+     "n": 301
     },
     {
      "id": "lot_vendor_01",
-     "n": 257
+     "n": 296
     },
     {
-     "id": "career_dream_01",
-     "n": 251
+     "id": "young_shop_01",
+     "n": 295
     },
     {
      "id": "early_retire",
-     "n": 246
+     "n": 289
+    },
+    {
+     "id": "fraud_village_fund_01",
+     "n": 288
+    },
+    {
+     "id": "mid_insurance_01",
+     "n": 277
+    },
+    {
+     "id": "career_dream_01",
+     "n": 272
+    },
+    {
+     "id": "midh_kidney_stone_01",
+     "n": 270
+    },
+    {
+     "id": "work_online_shop_01",
+     "n": 270
     },
     {
      "id": "midh_heart_01",
-     "n": 242
+     "n": 262
+    },
+    {
+     "id": "biz_grocery_01",
+     "n": 261
+    },
+    {
+     "id": "midh_diabetes_01",
+     "n": 260
     },
     {
      "id": "workh_smoker_cough_01",
-     "n": 235
+     "n": 252
     },
     {
      "id": "work_checkup_offer_01",
-     "n": 219
+     "n": 248
     },
     {
      "id": "lot_underground_mid_01",
-     "n": 216
+     "n": 218
     },
     {
      "id": "biz_restaurant_01",
-     "n": 185
-    },
-    {
-     "id": "biz_franchise_01",
-     "n": 185
-    },
-    {
-     "id": "young_risky_cert_01",
-     "n": 173
+     "n": 207
     },
     {
      "id": "midh_cancer_early_01",
-     "n": 173
+     "n": 190
+    },
+    {
+     "id": "young_risky_cert_01",
+     "n": 171
     },
     {
      "id": "career_nepotism_01",
-     "n": 165
+     "n": 168
+    },
+    {
+     "id": "biz_franchise_01",
+     "n": 147
     },
     {
      "id": "debt_cash_short_01",
-     "n": 122
+     "n": 139
     },
     {
      "id": "work_influencer_01",
-     "n": 119
-    },
-    {
-     "id": "era_acc_haze_adult_01",
-     "n": 66
+     "n": 128
     },
     {
      "id": "work_biz_boom_01",
-     "n": 55
+     "n": 62
     },
     {
      "id": "midh_heart_after_01",
+     "n": 54
+    },
+    {
+     "id": "era_acc_haze_adult_01",
      "n": 52
     },
     {
      "id": "era_dis_tsunami_south_work_01",
-     "n": 48
+     "n": 41
     },
     {
      "id": "midh_liver_01",
-     "n": 33
+     "n": 34
     },
     {
      "id": "show_karaoke_01",
-     "n": 28
+     "n": 32
     },
     {
      "id": "era_econ_oil2_farm_01",
-     "n": 26
+     "n": 32
     },
     {
      "id": "fraud_audit_back_01",
      "n": 23
     },
     {
-     "id": "workh_bone_healer_call_01",
-     "n": 15
+     "id": "fraud_scale_rumor_01",
+     "n": 18
     },
     {
-     "id": "fraud_scale_rumor_01",
+     "id": "sport_pitch_split_01",
      "n": 14
     },
     {
@@ -5667,71 +5610,75 @@
      "n": 14
     },
     {
-     "id": "sport_pitch_split_01",
-     "n": 14
+     "id": "workh_bone_healer_call_01",
+     "n": 13
+    },
+    {
+     "id": "draftee_coworker_roll_01",
+     "n": 12
     },
     {
      "id": "money_daily_rate_01",
-     "n": 11
+     "n": 9
     },
     {
-     "id": "mid_online_empire_01",
-     "n": 9
+     "id": "food_price_sign_01",
+     "n": 8
+    },
+    {
+     "id": "draftee_reserve_call_01",
+     "n": 8
+    },
+    {
+     "id": "workday_sick_cert_01",
+     "n": 6
     },
     {
      "id": "workday_payday_wait_01",
-     "n": 9
+     "n": 5
     },
     {
-     "id": "gig_cross_soi_01",
-     "n": 7
+     "id": "gig_no_show_01",
+     "n": 5
     },
     {
-     "id": "gig_shift_mom_01",
-     "n": 6
+     "id": "mid_online_empire_01",
+     "n": 5
     },
     {
-     "id": "gig_queue_turn_01",
-     "n": 6
+     "id": "gig_return_late_01",
+     "n": 5
     },
     {
      "id": "echo_debt_payroll_01",
      "n": 5
     },
     {
-     "id": "kru_exam_01",
+     "id": "gig_queue_turn_01",
      "n": 4
     },
     {
-     "id": "food_price_sign_01",
-     "n": 4
+     "id": "gig_half_pay_01",
+     "n": 3
     },
     {
-     "id": "workday_sick_cert_01",
-     "n": 4
-    },
-    {
-     "id": "draftee_coworker_roll_01",
+     "id": "gig_shift_mom_01",
      "n": 3
     },
     {
      "id": "gig_win_entry_01",
+     "n": 3
+    },
+    {
+     "id": "kru_exam_01",
+     "n": 3
+    },
+    {
+     "id": "gig_cross_soi_01",
      "n": 2
     },
     {
-     "id": "mid_debt_spiral_01",
-     "n": 2
-    },
-    {
-     "id": "gig_half_pay_01",
-     "n": 2
-    },
-    {
-     "id": "gig_no_show_01",
-     "n": 2
-    },
-    {
-     "id": "gig_return_late_01",
+     "id": "sky_crew_01",
      "n": 2
     },
     {
@@ -5739,92 +5686,80 @@
      "n": 2
     },
     {
-     "id": "draftee_reserve_call_01",
+     "id": "mid_debt_spiral_01",
      "n": 2
     },
     {
-     "id": "nurse_license_01",
-     "n": 1
-    },
-    {
-     "id": "sky_hire_01",
-     "n": 1
-    },
-    {
-     "id": "sky_paytofly_01",
-     "n": 1
-    },
-    {
-     "id": "sky_crew_01",
+     "id": "med_license_01",
      "n": 1
     }
    ],
    "exits": [
     {
      "kind": "retire",
-     "n": 451
+     "n": 480
     },
     {
      "kind": "move",
      "to": "gov|officer",
      "id": "recruit_gov",
-     "n": 160
-    },
-    {
-     "kind": "death",
-     "n": 137
+     "n": 159
     },
     {
      "kind": "early_retire",
-     "n": 124
+     "n": 156
     },
     {
-     "kind": "move",
-     "to": "trade|farmer",
-     "id": "midh_pressure_01",
-     "n": 121
+     "kind": "death",
+     "n": 123
     },
     {
      "kind": "move",
      "to": "police|officer",
      "id": "recruit_gov",
-     "n": 120
+     "n": 108
+    },
+    {
+     "kind": "move",
+     "to": "trade|farmer",
+     "id": "midh_pressure_01",
+     "n": 108
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "fraud_scale_01",
-     "n": 35
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
-     "id": "promo_trade_1",
-     "n": 24
+     "n": 39
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "era_econ_oil2_farm_01",
-     "n": 24
+     "n": 30
+    },
+    {
+     "kind": "move",
+     "to": "trade|labor",
+     "id": "promo_trade_1",
+     "n": 22
     },
     {
      "kind": "move",
      "to": "trade|labor",
      "id": "promo_trade_0",
-     "n": 23
-    },
-    {
-     "kind": "move",
-     "to": "army|officer",
-     "id": "recruit_gov",
-     "n": 15
+     "n": 18
     },
     {
      "kind": "move",
      "to": "trade|farmer",
      "id": "midh_heart_after_01",
-     "n": 13
+     "n": 15
+    },
+    {
+     "kind": "move",
+     "to": "army|officer",
+     "id": "recruit_gov",
+     "n": 11
     },
     {
      "kind": "move",
@@ -5835,38 +5770,14 @@
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "career_nepotism_01",
-     "n": 4
-    },
-    {
-     "kind": "move",
-     "to": "trade|labor",
      "id": "fraud_audit_back_01",
-     "n": 3
+     "n": 5
     },
     {
      "kind": "move",
      "to": "trade|labor",
-     "id": "work_influencer_01",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "private|clerk",
-     "id": "kru_exam_01",
-     "n": 2
-    },
-    {
-     "kind": "move",
-     "to": "private|technician",
-     "id": "first_job",
-     "n": 1
-    },
-    {
-     "kind": "move",
-     "to": "private|manager",
      "id": "career_nepotism_01",
-     "n": 1
+     "n": 3
     },
     {
      "kind": "move",
@@ -5876,7 +5787,7 @@
     },
     {
      "kind": "move",
-     "to": "gov|officer",
+     "to": "private|clerk",
      "id": "kru_exam_01",
      "n": 1
     }
