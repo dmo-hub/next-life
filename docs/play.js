@@ -16072,14 +16072,15 @@ function helpRow(h) {
 
 // แผงครอบครัว (B36c): คนรอบตัวตอนนี้ แยกจากผังตระกูลที่เล่ารุ่นก่อน · อ่านอย่างเดียว ไม่มี token ในเซฟ
 // ใช้เฉพาะช่องที่ไล่ชื่อไว้ข้างล่าง — แกนเติมช่องใหม่ในสมาชิกก็ไม่หลุดขึ้นจอ · bond บอกเป็นป้ายคำ ไม่ใช่ตัวเลข
-const FAMILY_ORDER = ['parent', 'sibling', 'partner', 'spouse', 'child', 'stepchild', 'grandchild', 'pet', 'herd', 'peer'];
+const FAMILY_ORDER = ['parent', 'sibling', 'partner', 'spouse', 'child', 'stepchild', 'grandchild', 'pet', 'herd', 'peer', 'courter'];
 // พี่/น้องอ่านจาก rank ที่แกนเทียบปีเกิดให้ — จอไม่คิดอายุเอง · ปีเกิดเท่ากัน = พี่/น้องฝาแฝด ไม่แยกเพศ
 const SIB_WORD = { elder: ['พี่ชาย', 'พี่สาว'], younger: ['น้องชาย', 'น้องสาว'] };
 const ANIMAL_ROLES = ['pet', 'herd'];
 const kinWord = (m) => {
   const male = m.sex === 'ชาย';
   if (m.role === 'parent') return male ? 'พ่อ' : 'แม่';
-  if (m.role === 'partner') return m.left ? 'แฟนเก่า' : 'แฟน';
+  // แยกทางชั่วคราว (apart) ยังเป็นแฟน คืนดีได้ — แฟนเก่าเฉพาะที่เลิกกันแล้ว (ex)
+  if (m.role === 'partner') return m.status === 'ex' ? 'แฟนเก่า' : 'แฟน';
   // แยกทาง (apart) ยังเป็นคู่ตามกฎหมาย — ป้ายสามี/ภรรยาเดิม ไม่ใช่อดีตคู่
   if (m.role === 'spouse') return m.left && m.status !== 'apart' ? 'อดีตคู่' : male ? 'สามี' : 'ภรรยา';
   if (m.role === 'child') return male ? 'ลูกชาย' : 'ลูกสาว';
@@ -16093,13 +16094,13 @@ const kinWord = (m) => {
 // ลูกบุญธรรม (ui-redo ใบ 336 · ช่องจากใบ 99): familyOf กับรายชื่อทายาทไม่ส่งช่องนี้ — อ่านจากสมาชิกตัวจริงตาม id
 // st ยังเป็นคนที่เพิ่งตายจนกว่าจะไปเกิด แผงปรโลกกับหน้าเลือกทายาทจึงอ่านตัวเดียวกันได้ · เซฟเก่าไม่มีช่อง = ไม่ใช่
 const adoptedWord = (m) => (m.role === 'child' && st.kin?.find((x) => x.id === m.id)?.adopted ? 'ลูกบุญธรรม' : null);
-// แผงครอบครัว (ui-redo ใบ 06): คนในบ้าน · ผังตระกูล · กราฟฐานะตระกูล ย้ายจากแถบแท็บใต้หัวการ์ด · สัตว์อยู่ท้ายแผง แถวละตัว
-// วาดตอนกดเปิดเท่านั้น — กราฟฐานะตระกูลแพง การ์ดส่วนใหญ่ผ่านไปโดยไม่มีใครเปิด
+// แผงครอบครัว (ui-redo ใบ 06): คนในบ้าน · ผังตระกูล ย้ายจากแถบแท็บใต้หัวการ์ด · สัตว์อยู่ท้ายแผง แถวละตัว
+// กราฟฐานะตระกูลเจ้าของเอาออกจากแผงนี้ — เหลือที่แท็บตระกูลของการ์ดตาย/ปรโลก
 function familyPanel() {
   const all = familyOf(st);
-  // แผงอยู่นอกการ์ด สีกราฟฐานะตระกูลผูกกับชุดสีการ์ด (.a) — ไม่ใส่ กราฟเป็นก้อนดำ
+  // แผงอยู่นอกการ์ด สีผังตระกูลผูกกับชุดสีการ์ด (.a)
   const wrap = el('div', 'fam a');
-  wrap.append(...kinParts(all.filter((m) => !ANIMAL_ROLES.includes(m.role))), ...clanParts(), ...kinParts(all.filter((m) => ANIMAL_ROLES.includes(m.role)), true));
+  wrap.append(...kinParts(all.filter((m) => !ANIMAL_ROLES.includes(m.role))), ...clanParts(false), ...kinParts(all.filter((m) => ANIMAL_ROLES.includes(m.role)), true));
   return wrap;
 }
 // แผงปรโลก (ui-redo ใบ 15): st ยังเป็นคนที่เพิ่งตายจนกว่าจะไปเกิด — แผงจึงอ่านชีวิตที่จบแล้วจากตัวเดียวกับการ์ดตาย
@@ -16129,23 +16130,26 @@ function kinParts(members, animals = false) {
     const here = members.filter((m) => m.alive && !m.left).length;
     return [el('h3', null, here ? `สัตว์เลี้ยง · ยังอยู่ ${here}` : 'สัตว์เลี้ยง'), kinList(members)];
   }
-  // คู่ที่จากไป/แยกทางย้ายไปหัวของมันเอง (ui-redo ใบ 30) ไม่ซ้ำในรายการหลัก · คู่ที่ยังอยู่คนเดียวไม่มีหัวนี้
+  // คู่ที่จากไป/แยกทาง + แฟนที่เลิกกันแล้วย้ายไปหัวของมันเอง (ui-redo ใบ 30 · 335) ไม่ซ้ำในรายการหลัก · คู่ที่ยังอยู่คนเดียวไม่มีหัวนี้
   // แยกกันอยู่ยังไม่จบความเป็นคู่ จึงอยู่คนในบ้าน · หย่า/ตาย/ออกจากบ้านแบบเซฟเก่า (ไม่มี status) = ผ่านมาแล้ว
-  const past = members.filter((m) => m.role === 'spouse' && (!m.alive || (m.left && m.status !== 'apart')));
-  const home = members.filter((m) => !past.includes(m));
+  // คนจีบอยู่นอกบ้าน (ใบ 334) หัวแยกใต้คนในบ้าน ไม่นับในหัว "ยังอยู่"
+  const past = members.filter((m) => (m.role === 'spouse' && (!m.alive || (m.left && m.status !== 'apart'))) || (m.role === 'partner' && m.status === 'ex'));
+  const courting = members.filter((m) => m.role === 'courter');
+  const home = members.filter((m) => !past.includes(m) && !courting.includes(m));
   const alive = home.filter((m) => m.alive).length;
   // คู่คนเดียว = ลูกทุกคนเป็นของคู่นั้นอยู่แล้ว บอกซ้ำทุกแถวแค่รก (ui-redo ใบ 331)
   const mates = members.filter((m) => m.role === 'spouse');
   const mateName = mates.length >= 2 ? new Map(mates.map((m) => [m.id, m.name])) : null;
   const out = home.length ? [el('h3', null, `คนในบ้าน · ยังอยู่ ${alive} ${alive === home.length ? 'คน' : `จาก ${home.length} คน`}`), kinList(home, mateName)] : [];
+  if (courting.length) out.push(el('h3', null, 'กำลังจีบ'), kinList(courting));
   if (past.length) out.push(el('h3', null, 'คู่ชีวิตที่ผ่านมา'), kinList(past, mateName));
   return out;
 }
 // ผังตระกูลมีเมื่อเป็นรุ่นที่ 2 ขึ้นไป
-function clanParts() {
+function clanParts(chart = true) {
   const out = [];
   if (st.lineage.length) out.push(el('h3', null, `ผังตระกูล · ${st.lineage.length} รุ่นก่อน`), lineageView(st.lineage, st.cls, undefined, undefined, st));
-  out.push(
+  if (chart) out.push(
     el('h3', null, st.lineage.length ? `กราฟฐานะตระกูล · ${st.lineage.length + 1} รุ่น` : 'กราฟฐานะตระกูล'),
     standingChart(standingGens(st.lineage, standingNow(!!st.dead)), null, false) ?? el('p', 'sub', 'ยังมีจุดเดียว — กราฟขึ้นเมื่อถึงช่วงวัยถัดไป'),
   );
@@ -16364,6 +16368,7 @@ function notesBoot() {
   };
 }
 // เซฟเก่าไม่มี since → engine ไม่ส่ง together · ไม่โชว์ 0 ปี
+const COURT_STAGE_WORD = { met: 'เพิ่งรู้จัก', courting: 'กำลังจีบ' };
 const togetherText = (m) => (m.together ? ` · อยู่ด้วยกัน ${m.together} ปี` : '');
 function kinList(members, mateName = null) {
   const rank = (m) => FAMILY_ORDER.indexOf(m.role) * 2 + (m.alive ? 0 : 1);
@@ -16386,9 +16391,13 @@ function kinList(members, mateName = null) {
         li.append(el('s', null, who), ` · ${adopted ? `${adopted} · ` : ''}${m.diedAge != null ? `จากไปตอนอายุ ${m.diedAge}` : 'จากไปแล้ว'}${togetherText(m)}${withMate(m) ? ` · ${withMate(m)}` : ''}`);
         return ul.append(li);
       }
+      // คนจีบ: ชื่อนำแถว (ไม่มีคำเรียกนำ — หัวบอกแล้ว) · ไม่มีความผูกพัน ขั้นแทน
+      if (m.role === 'courter') return row([m.name ?? 'คนจีบ', m.age != null && `อายุ ${m.age}`, COURT_STAGE_WORD[m.stage]].filter(Boolean).join(' · '), false);
+      // แฟนเก่าไม่มีจำนวนปี (เจ้าของเคาะ 335) · แฟนที่ยังคบบอกปีที่คบ (เซฟเก่าไม่มี since = ไม่ส่ง ไม่โชว์ 0 ปี)
+      if (m.role === 'partner' && m.status === 'ex') return row([who, m.age != null && `อายุ ${m.age}`, 'เลิกกันแล้ว'].filter(Boolean).join(' · '), false);
       // พี่น้องที่ออกจากบ้านเดิมไปก่อนไม่ใช่การแยกทางแบบคู่
       const leftWord = m.role === 'sibling' ? 'ย้ายออกไปแล้ว' : `${m.status === 'apart' ? 'แยกกันอยู่' : m.status === 'divorced' ? 'หย่าแล้ว' : 'แยกทางแล้ว'}${togetherText(m)}`;
-      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel].filter(Boolean).join(' · '), false);
+      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`].filter(Boolean).join(' · '), false);
     });
   return ul;
 }
