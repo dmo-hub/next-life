@@ -353,7 +353,9 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .choice > kbd { display:inline-grid; place-items:center; width:26px; height:26px; flex:none; font:600 13px/1 var(--ft); border:1px solid var(--rule2); border-radius:var(--rc); color:var(--muted); }
 .card.yc .choice > kbd { border-radius:3px; }
 .choice > kbd + span { flex:1; min-width:0; }
-.choice:hover > kbd, .choice:focus-visible > kbd { border-color:currentColor; color:inherit; }
+/* สีปุ่มตอนชี้อยู่ใต้ (hover:hover) ทุกกฎ: จอสัมผัสค้าง :hover หลังแตะ ปุ่มการ์ดถัดไปตรงจุดเดิมจะขึ้นสีเหมือนถูกเลือก */
+.choice:focus-visible > kbd { border-color:currentColor; color:inherit; }
+@media (hover:hover) { .choice:hover > kbd { border-color:currentColor; color:inherit; } }
 .choice .fx { font-size:calc(13px * var(--ts, 1)); text-align:right; flex-shrink:0; max-width:50%; }
 .choice .fx span { white-space:nowrap; }
 /* แถวระดับใช้จ่ายบนการ์ดทบทวนเงิน (B29): ปุ่มสลับ ไม่เดินเกม — ตัวที่เลือกค้างต้องเห็นต่างจากปุ่มเลือกปกติ */
@@ -365,7 +367,8 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 /* ป้ายผลไอคอน (ui-redo 54): ชิปพื้นจางสีตามทิศทั้งชิ้น · ลูกศรติดท้ายทุกชิ้น จอขาวดำ/ตาบอดสีจึงแยกขึ้นลงได้จากรูป
    สีขึ้น/ลงแยกตามพื้นการ์ด — ชาติไทยพื้นสว่างใช้สีเข้ม · ต่างโลก/ระหว่างชาติ และปุ่มชาติไทยตอนชี้ (พื้นกลับเป็นสีเข้ม) ใช้สีสว่าง */
 .choice { --fx-up:#2F6B66; --fx-dn:#B73824; }
-.a .choice:hover, .a .choice:focus-visible { --fx-up:#7FE0A8; --fx-dn:#FF8A7A; }
+.a .choice:focus-visible { --fx-up:#7FE0A8; --fx-dn:#FF8A7A; }
+@media (hover:hover) { .a .choice:hover { --fx-up:#7FE0A8; --fx-dn:#FF8A7A; } }
 .choice .fx .fxp { display:inline-flex; align-items:center; }
 .choice .fx .fxp > [aria-hidden] { display:inline-flex; align-items:center; gap:2px; }
 .choice .fx .fxp svg { width:1.15em; height:1.15em; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
@@ -487,11 +490,14 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .a .spark .mk.broke rect { fill:var(--dg); stroke:var(--ink); stroke-width:1.5; } .a .spark .mk.nx circle { fill:var(--paper); stroke:var(--ink); stroke-dasharray:2 1.5; }
 .a .legend .mk.broke rect { fill:var(--dg); stroke:var(--ink); stroke-width:1; }
 .a .choice { border:1px solid var(--line-strong); background:#FFFDF7; font-size:calc(15px * var(--ts, 1)); }
-.a .choice:hover, .a .choice:focus-visible { background:var(--ink); color:var(--paper); outline:none; }
-.a .choice .fx { color:var(--green); } .a .choice:hover .fx, .a .choice:focus-visible .fx { color:#CFE3E0; }
+.a .choice:focus-visible { background:var(--ink); color:var(--paper); outline:none; }
+@media (hover:hover) { .a .choice:hover { background:var(--ink); color:var(--paper); outline:none; } }
+.a .choice .fx { color:var(--green); } .a .choice:focus-visible .fx { color:#CFE3E0; }
+@media (hover:hover) { .a .choice:hover .fx { color:#CFE3E0; } }
 /* คำอธิบายสกิลใต้ชื่อปุ่ม (06s: จอเลือกพก · การ์ดฝึกสกิล · เลือกลงสมุด) · ปุ่มเลือกพกที่กดไว้มีแถบซ้าย */
 .a .choice .idesc, .b .choice .idesc { display:block; margin-top:2px; font-size:calc(12px * var(--ts, 1)); }
-.a .choice .idesc { color:var(--muted); } .a .choice:hover .idesc, .a .choice:focus-visible .idesc { color:#CFE3E0; }
+.a .choice .idesc { color:var(--muted); } .a .choice:focus-visible .idesc { color:#CFE3E0; }
+@media (hover:hover) { .a .choice:hover .idesc { color:#CFE3E0; } }
 .a .choice[aria-pressed="true"] { box-shadow:inset 5px 0 0 var(--green); }
 .a .stamp { border:2px solid var(--red); color:var(--red); }
 .a .recap { border:1px solid var(--rule); border-radius:var(--r); background:#FBF7EE; }
@@ -547,7 +553,8 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
    สีเน้นเป็นดำ (ui-redo 57 · เจ้าของตั้ง accent #000000) — กด/โฟกัสยกเป็นเทาเข้มให้ยังเห็นว่ามีการตอบสนอง */
 .mem .choices { margin-top:0; }
 .mem .choices > .choice { background:#000000; border-color:#000000; color:#FFFFFF; justify-content:center; font-weight:600; }
-.mem .choices > .choice:hover, .mem .choices > .choice:focus-visible { background:#3A3A3A; border-color:#3A3A3A; color:#FFFFFF; outline:2px solid #000000; outline-offset:2px; }
+.mem .choices > .choice:focus-visible { background:#3A3A3A; border-color:#3A3A3A; color:#FFFFFF; outline:2px solid #000000; outline-offset:2px; }
+@media (hover:hover) { .mem .choices > .choice:hover { background:#3A3A3A; border-color:#3A3A3A; color:#FFFFFF; outline:2px solid #000000; outline-offset:2px; } }
 .d-rest { padding-top:12px; }
 .turn-link { background:none; border:0; min-height:44px; padding:10px; font:inherit; color:inherit; text-decoration:underline; cursor:pointer; align-self:center; }
 .turn-dlg { margin:auto auto 0; padding:0; border:0; background:transparent; width:min(560px,100%); max-width:100%; max-height:86vh; overflow:auto; outline:0; }
