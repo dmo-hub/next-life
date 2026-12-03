@@ -2488,6 +2488,24 @@ export function noteDeed(st, text, record, age = st.age) {
   }
 }
 
+// ผลชี้เรื่องต่อ: การ์ดเลือกของเหตุการณ์นั้นตามหลังการ์ดผลทันที อายุเดียวกัน · เงื่อนไขปี/when ไม่ผ่าน = จบที่การ์ดผล
+function followNext(st, ev, next, after) {
+  const follow = next && st.content.events.find((e) => e.id === next);
+  // นับสายเฉพาะตอนมีเพดาน — ปิดกติกาแล้ว state ต้องไม่มีช่องเพิ่ม ไม่งั้นตัวควบคุมเทียบฐานไม่ได้
+  const capped = DRAW_RULES.nextCap !== Infinity;
+  const start = capped && !st.inStory?.[ev.id] && follow?.run === undefined;
+  const stage = stageOf(st.age);
+  if (follow && inYears(follow, st.birthYear + st.age) && whenOk(st, follow.when) && beliefOk(st, follow) && awayOk(st, follow) && arcNextOk(st, ev, follow) && !(start && (st.stories?.[stage] ?? 0) >= DRAW_RULES.nextCap)) {
+    if (start) (st.stories ??= {})[stage] = (st.stories[stage] ?? 0) + 1;
+    if (capped) (st.inStory ??= {})[follow.id] = true;
+    st.done[follow.id] = true;
+    st.fired[follow.id] = { n: (st.fired[follow.id]?.n ?? 0) + 1, age: st.age };
+    beliefFired(st, follow);
+    if (!quotaFree(st, follow)) takeYearQuota(st);
+    after.push({ kind: 'eraEvent', ev: follow, age: st.age });
+  }
+}
+
 // loan = ชนิดหนี้จาก card.loans[idx] (กู้มาจ่าย) · ไม่ส่ง = เลือกแบบเดิม บอทและเซฟเก่าเดินเหมือนเดิมทุกก้าว
 export function choose(st, idx, loan) {
   if (st.court) return chooseCourt(st, idx);
@@ -2622,24 +2640,11 @@ export function choose(st, idx, loan) {
     applyChoice(st, ev, o, text);
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
     if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), tag: fxTag(o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])]), evId: ev.id });
-    // ผลชี้เรื่องต่อ: การ์ดเลือกของเหตุการณ์นั้นตามหลังการ์ดผลทันที อายุเดียวกัน · เงื่อนไขปี/when ไม่ผ่าน = จบที่การ์ดผล
-    const follow = o.next && st.content.events.find((e) => e.id === o.next);
-    // นับสายเฉพาะตอนมีเพดาน — ปิดกติกาแล้ว state ต้องไม่มีช่องเพิ่ม ไม่งั้นตัวควบคุมเทียบฐานไม่ได้
-    const capped = DRAW_RULES.nextCap !== Infinity;
-    const start = capped && !st.inStory?.[ev.id] && follow?.run === undefined;
-    const stage = stageOf(st.age);
-    if (follow && inYears(follow, st.birthYear + st.age) && whenOk(st, follow.when) && beliefOk(st, follow) && awayOk(st, follow) && arcNextOk(st, ev, follow) && !(start && (st.stories?.[stage] ?? 0) >= DRAW_RULES.nextCap)) {
-      if (start) (st.stories ??= {})[stage] = (st.stories[stage] ?? 0) + 1;
-      if (capped) (st.inStory ??= {})[follow.id] = true;
-      st.done[follow.id] = true;
-      st.fired[follow.id] = { n: (st.fired[follow.id]?.n ?? 0) + 1, age: st.age };
-      beliefFired(st, follow);
-      if (!quotaFree(st, follow)) takeYearQuota(st);
-      after.push({ kind: 'eraEvent', ev: follow, age: st.age });
-    }
+    followNext(st, ev, o.next, after);
   } else if (c.result) {
     // ผลทางเดียว (Q1 เจ้าของเคาะ ก 2026-11-09): ตัวเลือกไม่มีผลสุ่มแต่มีข้อความผล → การ์ดผลใบเดียว ป้ายหมวดจากผลของตัวเลือก
     after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(c.result, st), tag: fxTag(c.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])]), evId: ev.id });
+    followNext(st, ev, c.next, after);
   }
   if (because) st.because = nat.text;
   // จดหมายคำฝาก: เลือกคำฝากใบย่อยก่อน แล้วคำสั่งเสียกลับมาตามปกติ

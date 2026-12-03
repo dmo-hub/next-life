@@ -812,7 +812,7 @@ if (fails.length) {
     const fresh = ks.filter((k) => chain.choices.has(key(k)) && !hit.has(key(k)));
     const side = ks.filter((k) => setsOwn(ev.choices[k]) === greedy);
     // ตัวเลือกที่พาเข้าใบถัดไปในโซ่ต้องกดซ้ำได้ ไม่งั้นพอกดครั้งแรกแล้วทางเข้าห้องบอสไม่เคยถูกเลือกอีก (ทางตั้งธงข้างเคียงแย่งไปหมด)
-    const deep = ks.filter((k) => [].concat(ev.choices[k].outcomes ?? []).some((o) => chain.events.has(o?.next)));
+    const deep = ks.filter((k) => [ev.choices[k], ...[].concat(ev.choices[k].outcomes ?? [])].some((o) => chain.events.has(o?.next)));
     const j = fresh.length ? fresh[rng.int(0, fresh.length - 1)] : deep.length && chain.events.has(ev.id) ? deep[rng.int(0, deep.length - 1)] : side.length && (greedy || chain.events.has(ev.id)) ? side[rng.int(0, side.length - 1)] : BOTS.สุ่ม(card, rng, h);
     if (chain.choices.has(key(j))) hit.add(key(j));
     return j;
