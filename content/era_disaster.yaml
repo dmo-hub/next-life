@@ -326,17 +326,21 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     era: tsunami
-    when: {age: [19, 59], region: [ใต้], occupation: [service, labor, craft]}
+    when: {age: [19, 59], province: [ระนอง, พังงา, ภูเก็ต, กระบี่, ตรัง, สตูล], occupation: [service, labor, craft]}
     title: "ที่ทำงานหายไปกับน้ำ"
     text: "ร้านริมหาดที่คุณทำงานเหลือแต่เสาปูน เจ้าของร้านยังติดต่อไม่ได้ ศูนย์พักพิงรับคนเพิ่มทุกชั่วโมง มีคนตะโกนหาชื่อคนในครอบครัวไม่หยุด"
     choices:
       - id: shelter_help
         text: "อยู่ช่วยงานที่ศูนย์พักพิง"
         effects: {health: -1, happiness: -1, relations: 2}
+        result: "คุณตักข้าวใส่กล่องจนมือชา กระดาษชื่อคนหายบนบอร์ดซ้อนกันหลายชั้น"
+        next: era_dis_tsunami_shore_care_01
         merit: [{cat: help_others, level: 2}]
       - id: search_boss
         text: "ตามหาเจ้าของร้านตามโรงพยาบาล"
         effects: {health: -1, relations: 1, network: 1}
+        result: "คุณไล่อ่านรายชื่อหน้าตึกคนไข้ทีละแผ่น พยาบาลคนหนึ่งเริ่มจำหน้าคุณได้"
+        next: era_dis_tsunami_shore_care_01
         merit: [{cat: help_others, level: 1}]
       - id: go_home
         text: "กลับไปอยู่บ้านญาติต่างจังหวัด"
@@ -345,12 +349,60 @@ events:
       - id: rebuild_job
         text: "รับจ้างเก็บซากรอร้านสร้างใหม่"
         effects: {health: -1, money: {unit: income_x, amount: 0.2}}
+        result: "เศษกระเบื้องบาดมือทั้งวัน ตกเย็นได้ค่าแรงกับข้าวกล่อง"
+        next: era_dis_tsunami_shore_care_01
         merit: [{cat: neutral}]
       - id: use_braced
         text: "พาคนในร้านขึ้นที่สูงตามที่ซ้อม"
         requires: {flags: {has: ["braced:tsunami"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:tsunami"]
         effects: {happiness: 1, relations: 2}
+        result: "คนในร้านยืนหอบบนเนิน มองลงไปเห็นแต่ยอดเสาปูนพ้นน้ำ"
+        next: era_dis_tsunami_shore_care_01
+        merit: [{cat: neutral}]
+
+  - id: era_dis_tsunami_shore_adult_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    era: tsunami
+    when: {age: [13, 110], province: [ระนอง, พังงา, ภูเก็ต, กระบี่, ตรัง, สตูล]}
+    title: "น้ำกลับมาเป็นกำแพง"
+    text: "เช้าวันอาทิตย์ ทะเลถอยไปไกลจนเห็นพื้นทราย แล้วกลับมาสูงกว่าหลังคา บนถนนเลียบหาดมีเรือเกยอยู่ มีตู้เย็นล้มคว่ำ มีรองเท้าข้างเดียว เสียงคนเรียกชื่อกันดังจากทุกทิศ"
+    choices:
+      - id: carry_injured
+        text: "ช่วยหามคนเจ็บขึ้นรถกระบะ"
+        effects: {health: -1, relations: 2}
+        result: "กระบะออกตัวทั้งที่ท้ายยังปิดไม่สนิท คราบเลือดติดแขนเสื้อคุณไปถึงเย็น"
+        next: era_dis_tsunami_shore_care_01
+        merit: [{cat: help_others, level: 2}]
+      - id: find_family
+        text: "วิ่งกลับไปหาคนที่บ้าน"
+        effects: {health: -1, relations: 2}
+        result: "ซอยบ้านเต็มไปด้วยโคลน คุณตะโกนจนเสียงแตก จึงมีคนขานจากบนหลังคา"
+        next: era_dis_tsunami_shore_care_01
+        merit: [{cat: neutral}]
+      - id: search_beach
+        text: "อยู่ช่วยค้นริมหาดจนมืด"
+        effects: {health: -1, happiness: -2, relations: 1}
+        sets_flags: ["crisis:tsunami_search"]
+        result: "ไฟฉายอ่อนลงทีละกระบอก คุณเดินกลับขึ้นถนนด้วยขาที่สั่นไม่หยุด"
+        next: era_dis_tsunami_shore_care_01
+        merit: [{cat: help_others, level: 3}]
+      - id: lead_uphill
+        text: "พาคนแปลกหน้าขึ้นเนิน"
+        effects: {relations: 1, network: 1}
+        result: "บนเนิน คนแปลกหน้าถามชื่อคุณ แล้วเขียนไว้บนฝ่ามือตัวเอง"
+        next: era_dis_tsunami_shore_care_01
+        merit: [{cat: help_others, level: 1}]
+      - id: use_braced
+        text: "พาคนรอบตัวไปทางที่ซ้อมไว้"
+        requires: {flags: {has: ["braced:tsunami"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
+        clears_flags: ["braced:tsunami"]
+        effects: {happiness: 1, relations: 2}
+        result: "ทางที่ซ้อมไว้ยังโล่ง คนที่ตามมาขึ้นถึงเนินกันครบ"
+        next: era_dis_tsunami_shore_care_01
         merit: [{cat: neutral}]
 
   - id: era_dis_tsunami_adult_01
@@ -366,23 +418,28 @@ events:
       - id: search_relative
         text: "ดั้นด้นไปตามหาเอง"
         outcomes:
-          - {weight: 2, ok: true, multipliers: {karma: 1.4}, text: "เจอเขาในศูนย์พักพิง กอดกันร้องไห้กลางเต็นท์", effects: {health: -1, relations: 3}, merit: [{cat: help_others, level: 1}]}
-          - {weight: 1, text: "ตามหาสามวัน แล้วเขาโทรมาเอง ปลอดภัยดี ติดอยู่อีกเกาะ มือถือแบตหมด", effects: {health: -1, happiness: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {next: era_dis_tsunami_news_care_01, weight: 2, ok: true, multipliers: {karma: 1.4}, text: "เจอเขาในศูนย์พักพิง กอดกันร้องไห้กลางเต็นท์", effects: {health: -1, relations: 3}, merit: [{cat: help_others, level: 1}]}
+          - {next: era_dis_tsunami_news_care_01, weight: 1, text: "ตามหาสามวัน แล้วเขาโทรมาเอง ปลอดภัยดี ติดอยู่อีกเกาะ มือถือแบตหมด", effects: {health: -1, happiness: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: help_others, level: 1}]
       - id: volunteer_id
         text: "อาสาช่วยพิสูจน์เอกลักษณ์ศพ"
         effects: {health: -1, happiness: -2, relations: 2, knowledge: 1}
+        result: "กลิ่นน้ำยาติดผมอยู่หลายวัน ก่อนกลับมีคนแปลกหน้าจับมือคุณไว้นาน"
+        next: era_dis_tsunami_news_care_01
+        sets_flags: ["crisis:tsunami_idwork"]
         merit: [{cat: help_others, level: 3}]
       - id: donate_wait
         text: "โอนเงินช่วยแล้วรอข่าว"
         effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}
+        result: "สลิปโอนเงินพับอยู่ในกระเป๋า คุณหยิบมือถือขึ้นดูแทบทุกชั่วโมง"
+        next: era_dis_tsunami_news_care_01
         merit: [{cat: dana, level: 1}]
       - id: buy_beach_land
         text: "ชวนที่บ้านซื้อที่ริมหาดราคาตก"
         requires: {money: {unit: income_x, amount: 2}, reason: "เงินเก็บไม่พอซื้อที่ดิน"}
         outcomes:
           - {weight: 2, ok: true, text: "ยังไม่ทันข้ามปี นายหน้าแปลกหน้าเริ่มมาเดินวนดูที่ ข่าวลือว่ามีโครงการรีสอร์ตใหญ่จะมาลงหาดนี้", effects: {happiness: 1, money: {unit: income_x, amount: 1}}, next: era_dis_tsunami_land_offer_01, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ที่ดินแปลงนั้นถูกประกาศเป็นเขตเสี่ยงภัย สร้างอะไรไม่ได้ ทิ้งร้างจนวันตาย", effects: {happiness: -2, money: {unit: income_x, amount: -2}}, merit: [{cat: neutral}]}
+          - {next: era_dis_tsunami_news_care_01, weight: 1, text: "ที่ดินแปลงนั้นถูกประกาศเป็นเขตเสี่ยงภัย สร้างอะไรไม่ได้ ทิ้งร้างจนวันตาย", effects: {happiness: -2, money: {unit: income_x, amount: -2}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: turn_off_news
         text: "ปิดข่าว ไม่อยากรับรู้อีก"
@@ -393,6 +450,8 @@ events:
         requires: {flags: {has: ["braced:tsunami"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:tsunami"]
         effects: {happiness: 2, relations: 2}
+        result: "สายเข้าตอนค่ำ ปลายสายยังหอบ บอกว่าวิ่งขึ้นเนินตามที่คุณเล่า"
+        next: era_dis_tsunami_news_care_01
         merit: [{cat: neutral}]
 
   # ---------- น้ำท่วมใหญ่ ----------
@@ -476,20 +535,29 @@ events:
       - id: wait_pay
         text: "รอรับเงินชดเชยที่บ้าน"
         effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}
+        result: "ซองชดเชยมาช้าและบางกว่าที่หัวหน้าบอก คุณนั่งนับอยู่บนแคร่หน้าบ้าน"
+        next: era_dis_flood_care_01
         merit: [{cat: neutral}]
       - id: sandbag_crew
         text: "ไปช่วยกรอกกระสอบทรายกันน้ำ"
         effects: {health: -1, relations: 1}
+        result: "ไหล่ถลอกเป็นรอยกระสอบ คนข้างตัวส่งขวดน้ำมาให้โดยไม่ถามชื่อ"
+        next: era_dis_flood_care_01
+        sets_flags: ["crisis:flood_sandbag"]
         merit: [{cat: help_others, level: 1}]
       - id: boat_hire
         text: "รับจ้างพายเรือส่งของในซอย"
         effects: {health: -1, money: {unit: income_x, amount: 0.1}}
+        result: "ฝ่ามือพองทั้งสองข้าง เหรียญกับแบงก์เปียกอยู่ในถุงคาดเอว"
+        next: era_dis_flood_care_01
         merit: [{cat: neutral}]
       - id: use_braced
         text: "ย้ายของขึ้นชั้นสองไว้ก่อนน้ำมา"
         requires: {flags: {has: ["braced:great_flood"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:great_flood"]
         effects: {happiness: 1, money: {unit: income_x, amount: 0.1}}
+        result: "ของอยู่ชั้นสองหมด คุณนั่งมองน้ำจากบันไดขั้นที่ยังแห้ง"
+        next: era_dis_flood_care_01
         merit: [{cat: neutral}]
 
   - id: era_dis_flood_adult_01
@@ -505,18 +573,24 @@ events:
       - id: open_sandbags
         text: "ยอมเปิดแนวทรายให้น้ำระบาย"
         effects: {relations: 2, money: {unit: income_x, amount: -0.5}}
+        result: "น้ำไหลเข้าซอยฝั่งคุณถึงหน้าแข้ง บ้านฝั่งโน้นส่งแกงมาให้หม้อหนึ่ง"
+        next: era_dis_flood_care_01
+        sets_flags: ["crisis:flood_open"]
         merit: [{cat: help_others, level: 1}]
       - id: wall_own_house
         text: "กั้นทรายบ้านตัวเองสูงท่วมหัว"
         hint: "ราคา: บาปเบา"
         effects: {happiness: 1, relations: -3, money: {unit: income_x, amount: 0.5, grey: true}}
-        sets_flags: [dirty_money]
+        sets_flags: [dirty_money, "crisis:flood_wall"]
+        result: "บ้านคุณแห้งอยู่หลังเดียว เพื่อนบ้านพายเรือผ่านโดยไม่หันมาทัก"
+        next: era_dis_flood_care_01
         merit: [{cat: greed_harm, level: 1}]
       - id: wade_to_work
         text: "ลุยน้ำไปทำงานไปเรียนทุกวัน"
         outcomes:
-          - {next: after_era_work_01, weight: 2, ok: true, multipliers: {stats: {health: 2}}, text: "ความอึดเป็นที่เลื่องลือ ใครมีงานดี ๆ ก็นึกถึงเป็นคนแรก", effects: {happiness: 1, income_mult: 1.2}, merit: [{cat: neutral}]}
-          - {next: after_era_work_01, weight: 1, multipliers: {occupation: {factory: 1.5, labor: 1.5}}, text: "ติดเชื้อจากน้ำขัง ตับไตไม่เหมือนเดิม", effects: {health: -2, chronic: {health: -1}}, merit: [{cat: neutral}]}
+          - {next: era_dis_flood_care_01, weight: 2, ok: true, multipliers: {stats: {health: 2}}, text: "ความอึดเป็นที่เลื่องลือ ใครมีงานดี ๆ ก็นึกถึงเป็นคนแรก", effects: {happiness: 1, income_mult: 1.2}, merit: [{cat: neutral}]}
+          - {next: era_dis_flood_care_01, weight: 1, multipliers: {occupation: {factory: 1.5, labor: 1.5}}, text: "ติดเชื้อจากน้ำขัง ตับไตไม่เหมือนเดิม", effects: {health: -2, chronic: {health: -1}}, merit: [{cat: neutral}]}
+        sets_flags: ["crisis:flood_wade"]
         merit: [{cat: neutral}]
       - id: back_to_farm
         text: "ย้ายกลับไปอยู่บ้านเกิดทำสวน"
@@ -527,6 +601,8 @@ events:
         requires: {flags: {has: ["braced:great_flood"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:great_flood"]
         effects: {happiness: 1, money: {unit: income_x, amount: 0.5}}
+        result: "ตู้กับที่นอนอยู่บนชั้นสองครบ น้ำเข้าได้แค่พื้นเปล่า"
+        next: era_dis_flood_care_01
         merit: [{cat: neutral}]
 
   # ---------- โควิด-19 ----------
@@ -610,24 +686,34 @@ events:
       - id: set_desk
         text: "ซื้อโต๊ะเก้าอี้ จัดมุมทำงาน"
         effects: {health: 1, money: {unit: income_x, amount: -0.1}}
+        result: "โต๊ะใหม่ตั้งชิดหน้าต่าง โต๊ะกินข้าวได้กลับไปวางกับข้าว"
+        next: era_dis_covid_care_01
         merit: [{cat: neutral}]
       - id: always_online
         text: "ตอบงานทุกข้อความแม้ดึก"
         effects: {health: -1, network: 1}
+        result: "ข้อความสุดท้ายตอบตอนตีหนึ่ง จอยังสว่างอยู่ข้างหมอน"
+        next: era_dis_covid_care_01
         merit: [{cat: neutral}]
       - id: move_hometown
         text: "กลับไปทำงานจากบ้านต่างจังหวัด"
         effects: {relations: 2, network: -1}
+        result: "เน็ตที่บ้านหลุดบ่อย ทุกบ่ายมีจานผลไม้มาวางข้างคอม"
+        next: era_dis_covid_care_01
         merit: [{cat: care_parents, level: 1}]
       - id: side_course
         text: "เรียนคอร์สออนไลน์แทนเวลาเดินทาง"
         effects: {knowledge: 1, happiness: -1}
+        result: "ได้ใบประกาศออนไลน์หนึ่งใบ ตาล้าจนต้องนอนปิดไฟ"
+        next: era_dis_covid_care_01
         merit: [{cat: neutral}]
       - id: use_braced
         text: "หยิบหน้ากากที่ตุนไว้แจกคนในทีม"
         requires: {flags: {has: ["braced:covid19"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:covid19"]
         effects: {relations: 1, happiness: 1}
+        result: "คุณส่งหน้ากากไปถึงบ้านคนในทีม ทุกคนถ่ายรูปกล่องตอบกลับมา"
+        next: era_dis_covid_care_01
         merit: [{cat: neutral}]
 
   - id: era_dis_covid_adult_01
@@ -644,41 +730,52 @@ events:
         text: "เปิดไลฟ์ขายของออนไลน์"
         outcomes:
           - {weight: 2, ok: true, multipliers: {stats: {network: 1.5}, flags: {online_seller: 2}, occupation: {service: 1.5}}, text: "ไลฟ์ตีสองยอดพุ่ง ออเดอร์เด้งไม่หยุดจนแพ็กของไม่ทัน แฟนคลับเริ่มถามหาของล็อตใหม่", effects: {happiness: 2, money: {unit: income_x, amount: 1}, income_mult: 1.2}, next: era_dis_covid_shop_boom_01, sets_flags: [online_seller], merit: [{cat: neutral}]}
-          - {weight: 2, text: "ขายได้แต่ญาติ แต่ได้วิชาถ่ายรูป ตอบแชต ส่งของติดตัวมา", effects: {knowledge: 1}, sets_flags: [online_seller], merit: [{cat: neutral}]}
-          - {weight: 1, text: "ลูกค้าตีของคืนทั้งล็อต ทุนจมหายในเดือนเดียว", effects: {happiness: -2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 2, text: "ขายได้แต่ญาติ แต่ได้วิชาถ่ายรูป ตอบแชต ส่งของติดตัวมา", effects: {knowledge: 1}, sets_flags: [online_seller], merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 1, text: "ลูกค้าตีของคืนทั้งล็อต ทุนจมหายในเดือนเดียว", effects: {happiness: -2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        sets_flags: ["crisis:covid_live"]
         merit: [{cat: neutral}]
       - id: become_rider
         text: "สมัครเป็นไรเดอร์ส่งอาหาร"
         effects: {health: -1, money: {unit: income_x, amount: 0.5}, income_mult: 1.1}
+        result: "กล่องหลังรถส่งกลิ่นกะเพราทั้งวัน หลายบ้านบอกให้แขวนถุงไว้ที่รั้ว"
+        next: era_dis_covid_care_01
+        sets_flags: ["crisis:covid_rider"]
         merit: [{cat: neutral}]
       - id: secret_party
         text: "แอบไปงานวันเกิดเพื่อน"
         outcomes:
-          - {weight: 2, text: "รอดมาได้ เป็นคืนที่สนุกที่สุดของปี", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ติดเชื้อกันทั้งวง หายแล้วแต่เหนื่อยง่าย หายใจไม่เต็มปอดไปอีกนาน", effects: {health: -2, chronic: {health: -1}}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 2, text: "รอดมาได้ เป็นคืนที่สนุกที่สุดของปี", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 1, text: "ติดเชื้อกันทั้งวง หายแล้วแต่เหนื่อยง่าย หายใจไม่เต็มปอดไปอีกนาน", effects: {health: -2, chronic: {health: -1}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: home_workout
         text: "กักตัว หัดทำกับข้าว ออกกำลัง"
         effects: {money: {unit: income_x, amount: -0.3}}
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {health: 2}}, text: "ติดเป็นนิสัย ออกกำลังทุกเช้าจนทุกวันนี้", effects: {health: 1, chronic: {health: 1}}, merit: [{cat: neutral}]}
-          - {weight: 2, text: "ทำได้สองอาทิตย์ก็เลิก เหลือแต่ฝีมือทอดไข่เจียว", effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 1, ok: true, multipliers: {stats: {health: 2}}, text: "ติดเป็นนิสัย ออกกำลังทุกเช้าจนทุกวันนี้", effects: {health: 1, chronic: {health: 1}}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 2, text: "ทำได้สองอาทิตย์ก็เลิก เหลือแต่ฝีมือทอดไข่เจียว", effects: {happiness: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: vaccine_volunteer
         text: "อาสาไปช่วยศูนย์ฉีดวัคซีน"
         effects: {relations: 2, knowledge: 1}
+        result: "คุณยืนเรียกคิวจนเสียงแหบ รอยหน้ากากกดอยู่บนแก้มถึงค่ำ"
+        next: era_dis_covid_care_01
+        sets_flags: ["crisis:covid_volunteer"]
         merit: [{cat: help_others, level: 2}]
       - id: use_savings
         text: "ใช้เงินสำรองประคองช่วงปิดเมือง"
         requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินสำรองเก็บไว้"}
         clears_flags: [kept_savings]
         effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}
+        result: "ยอดในสมุดบัญชีลดลงทีละบรรทัด ข้าวยังมีกินครบมื้อ"
+        next: era_dis_covid_care_01
         merit: [{cat: neutral}]
       - id: use_braced
         text: "อยู่บ้านกับของที่ตุนไว้ครบเดือน"
         requires: {flags: {has: ["braced:covid19"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:covid19"]
         effects: {health: 1, happiness: 1}
+        result: "ข้าวสารกับของแห้งในตู้พอถึงสิ้นเดือน คุณไม่ต้องออกไปต่อแถวที่ไหน"
+        next: era_dis_covid_care_01
         merit: [{cat: neutral}]
 
   # ---------- เรื่องต่อ (ออกทาง next เท่านั้น) ----------
@@ -742,4 +839,248 @@ events:
       - id: stop_live
         text: "พอแค่นี้ กลับไปนอนให้เต็มอิ่ม"
         effects: {health: 1, happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_tsunami_shore_care_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "รูปถ่ายที่เปียกจนซีด"
+    text: "ชายต่างชาติเท้าเปล่านั่งหน้าศูนย์พักพิง ในมือมีรูปถ่ายใบเดียวที่เปียกจนซีด เขาพูดชื่อเดิมซ้ำกับทุกคนที่เดินผ่าน เสียงแหบจนแทบไม่ออก"
+    choices:
+      - id: give_goods
+        text: "หารองเท้ากับข้าวกล่องให้เขา"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "เขาสวมรองเท้าผิดข้าง แล้วลุกไปถามคนต่อ"
+        next: era_dis_tsunami_shore_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: give_money
+        text: "ให้เงินเขาไว้โทรกลับบ้าน"
+        requires: {money: {unit: income_x, amount: 0.2}, reason: "เงินเก็บไม่พอ"}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        result: "เขากำเงินไว้กับรูป เดินไปต่อแถวตู้โทรศัพท์"
+        next: era_dis_tsunami_shore_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: photo
+        text: "ถ่ายรูปคู่ ไว้เล่าว่าอยู่ตรงนั้น"
+        effects: {network: 1}
+        result: "รูปของคุณมีคนขอดูหลายวง ในรูปเขาไม่ได้มองกล้อง"
+        next: era_dis_tsunami_shore_keep_01
+        merit: [{cat: neutral}]
+      - id: walk_past
+        text: "เดินผ่าน ตัวเองก็หมดแรง"
+        effects: {health: 1}
+        result: "เสียงชื่อนั้นยังดังอยู่ตอนคุณหลับตา"
+        next: era_dis_tsunami_shore_keep_01
+        merit: [{cat: neutral}]
+
+  - id: era_dis_tsunami_shore_keep_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "หาดหลังเก็บซาก"
+    text: "หลายเดือนต่อมา หาดถูกเก็บซากจนโล่ง ป้ายบอกทางหนีภัยปักใหม่ริมถนน ที่บ้านยังมีของจากวันนั้นอยู่ในถุงปุ๋ยใบหนึ่ง"
+    choices:
+      - id: keep_bag
+        text: "เก็บของในถุงไว้ใต้เตียง"
+        effects: {happiness: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: find_owner
+        text: "เอาของไปตามหาเจ้าของ"
+        effects: {health: -1, network: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: drill_route
+        text: "เดินซ้อมทางหนีกับคนที่บ้าน"
+        effects: {knowledge: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: throw_away
+        text: "ยกถุงทิ้ง ไม่เปิดอีก"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_tsunami_news_care_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ป้าแผงผักไม่เปิดร้าน"
+    text: "ป้าแผงผักที่คุณซื้อประจำนั่งกำมือถืออยู่หลังแผง ลูกชายของแกไปทำงานโรงแรมที่ภูเก็ต ติดต่อไม่ได้มาสามวัน ผักในเข่งเริ่มเหลือง"
+    choices:
+      - id: give_goods
+        text: "ซื้อข้าวกับยาดมไปฝาก"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "ป้ารับถุงไว้ วางข้างมือถือ ตายังอยู่ที่จอ"
+        next: era_dis_tsunami_news_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: give_money
+        text: "ออกค่ารถให้ป้าลงไปตาม"
+        requires: {money: {unit: income_x, amount: 0.2}, reason: "เงินเก็บไม่พอ"}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        result: "ป้าเก็บแผงตอนบ่าย ขึ้นรถทัวร์เที่ยวค่ำ"
+        next: era_dis_tsunami_news_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: photo
+        text: "ถ่ายรูปคู่ป้า เอาไปให้เพื่อนดู"
+        effects: {network: 1}
+        result: "เพื่อนหลายคนชมว่าคุณมีน้ำใจ รูปใบนั้นป้าไม่เคยได้เห็น"
+        next: era_dis_tsunami_news_keep_01
+        merit: [{cat: neutral}]
+      - id: walk_past
+        text: "เดินไปซื้อผักแผงอื่น"
+        effects: {health: 1}
+        result: "ตอนเดินกลับผ่านอีกรอบ ป้ายังก้มดูมือถืออยู่"
+        next: era_dis_tsunami_news_keep_01
+        merit: [{cat: neutral}]
+
+  - id: era_dis_tsunami_news_keep_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ข่าวเลื่อนไปหน้าใน"
+    text: "ข่าวคลื่นยักษ์เลื่อนจากหน้าหนึ่งไปหน้าใน บนหลังตู้เย็นยังมีหนังสือพิมพ์ฉบับวันนั้น กับใบโอนเงินช่วยเหลือที่หมึกเริ่มจาง"
+    choices:
+      - id: file_paper
+        text: "เก็บหนังสือพิมพ์ใส่แฟ้ม"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: carry_numbers
+        text: "จดเบอร์คนที่บ้านใส่กระเป๋า"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: learn_swim
+        text: "หัดว่ายน้ำจริงจังเสียที"
+        effects: {health: 1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: sell_paper
+        text: "ชั่งกิโลขายรวมกับกองเก่า"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_flood_care_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ยายบนหลังตู้"
+    text: "น้ำยังไม่ลด ยายคนหนึ่งในละแวกบ้านชั้นเดียวนั่งอยู่บนหลังตู้เสื้อผ้ามาหลายวัน ลูกหลานอยู่ต่างจังหวัดเข้ามาไม่ได้ แกถามคนที่ผ่านว่ามีน้ำดื่มเหลือบ้างไหม"
+    choices:
+      - id: give_goods
+        text: "แบ่งน้ำดื่มกับข้าวสารให้"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "ยายกอดแพ็กน้ำไว้บนตัก ไม่ยอมวาง"
+        next: era_dis_flood_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: give_money
+        text: "ยื่นเงินให้แกติดตัวไว้"
+        requires: {money: {unit: income_x, amount: 0.2}, reason: "เงินเก็บไม่พอ"}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        result: "ยายพับแบงก์ใส่ถุงพลาสติก ผูกหนังยางสองรอบ"
+        next: era_dis_flood_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: photo
+        text: "ถ่ายรูปคู่กับยายลงเฟซบุ๊ก"
+        effects: {network: 1}
+        result: "คนกดไลก์เป็นร้อย มีคนทักมาชมว่าใจดี ยายยังนั่งอยู่ที่เดิม"
+        next: era_dis_flood_keep_01
+        merit: [{cat: neutral}]
+      - id: walk_past
+        text: "พายเลยไป เก็บแรงไว้"
+        effects: {health: 1}
+        result: "เสียงยายถามคนถัดไปตามหลังมาจนพ้นหัวซอย"
+        next: era_dis_flood_keep_01
+        merit: [{cat: neutral}]
+
+  - id: era_dis_flood_keep_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "คราบน้ำบนผนัง"
+    text: "น้ำลดทิ้งคราบไว้บนผนังสูงเลยเอว ของที่แช่น้ำกองหน้าบ้านรอรถขยะ คุณคัดของอยู่ทั้งบ่าย โคลนติดเล็บ มีของไม่กี่อย่างที่ยังตัดใจไม่ได้"
+    choices:
+      - id: dry_album
+        text: "ตากอัลบั้มรูปทีละใบ"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: fix_tools
+        text: "ซ่อมเครื่องมือทำกินก่อน"
+        effects: {health: -1, money: {unit: income_x, amount: 0.1}}
+        merit: [{cat: neutral}]
+      - id: mark_post
+        text: "ขีดเส้นระดับน้ำไว้ที่เสาบ้าน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: buy_new
+        text: "ทิ้งให้หมด ซื้อใหม่"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_covid_care_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ร้านข้าวแกงเปิดครึ่งหม้อ"
+    text: "ร้านข้าวแกงใกล้ที่พักตั้งหม้อแค่ครึ่งแถว ป้าเจ้าของนั่งรอคนที่ไม่มา แกบอกว่าค้างค่าเช่าสองเดือน หลานสองคนยังต้องเติมเน็ตไว้เรียน"
+    choices:
+      - id: give_goods
+        text: "แบ่งหน้ากากกับของแห้งให้"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "ป้านับหน้ากาก แบ่งให้หลานก่อนครึ่งหนึ่ง"
+        next: era_dis_covid_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: give_money
+        text: "จ่ายค่าข้าวล่วงหน้าทั้งเดือน"
+        requires: {money: {unit: income_x, amount: 0.2}, reason: "เงินเก็บไม่พอ"}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        result: "ป้าจดชื่อคุณลงฝากล่องโฟม แปะไว้ข้างหม้อ"
+        next: era_dis_covid_keep_01
+        merit: [{cat: dana, level: 1}]
+      - id: photo
+        text: "ถ่ายรูปตอนอุดหนุนลงโซเชียล"
+        effects: {network: 1}
+        result: "โพสต์ถูกแชร์ต่อหลายทอด คนในแชตทักมามากกว่าคนที่ไปร้าน"
+        next: era_dis_covid_keep_01
+        merit: [{cat: neutral}]
+      - id: walk_past
+        text: "สั่งจากแอป แล้วเดินเลยร้าน"
+        effects: {health: 1}
+        result: "ป้าเงยหน้ามอง แล้วปิดฝาหม้อกลับ"
+        next: era_dis_covid_keep_01
+        merit: [{cat: neutral}]
+
+  - id: era_dis_covid_keep_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "วันเมืองเปิด"
+    text: "ร้านเริ่มยกเก้าอี้ลงจากโต๊ะ ลิ้นชักหน้าประตูยังมีหน้ากากเหลือครึ่งกล่อง ขวดเจลที่แห้งติดก้น กับใบนัดฉีดวัคซีนที่พับไว้"
+    choices:
+      - id: stock_masks
+        text: "ซื้อหน้ากากกล่องใหม่ตุนไว้"
+        effects: {health: 1, money: {unit: income_x, amount: -0.05}}
+        merit: [{cat: neutral}]
+      - id: keep_slip
+        text: "เก็บใบนัดวัคซีนไว้ในสมุด"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: reunion_meal
+        text: "นัดกินข้าวกับคนที่ไม่เจอเป็นปี"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: cook_on
+        text: "ทำกับข้าวที่หัดไว้ต่อ"
+        effects: {knowledge: 1}
         merit: [{cat: neutral}]
