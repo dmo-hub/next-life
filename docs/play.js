@@ -1176,6 +1176,29 @@ function pickKinGhost(st) {
   return { name: e.name, role: e.role, gen: e.gen, bond: e.bond, mood, word: ghostWord(st, e) };
 }
 
+// มรณบัตร: ชะตาลูกแต่ละคน (ใบ 338) — ลูกที่ยังอยู่ทุกคน ไม่รวมหลาน · อ่านแค่อายุ ลูกบุญธรรม ลูกอยู่ไกล ลูกคนนั้นมีหลาน + ฐานะพ่อแม่ (cls = ดัชนี CLASSES)
+// ทอยด้วย mixSeed คีย์ของใบนี้ ไม่ดึง rng ชีวิต · ลูกกองเดียวกันไม่ได้บรรทัดซ้ำ (ไล่หาบรรทัดที่ยังไม่ถูกใช้ต่อจากที่ทอยได้)
+const CHILD_FATE_SALT = 0xc41d;
+function childFates(st, cls) {
+  const cf = st.content.childFates;
+  const kids = (st.kin ?? []).filter((m) => m.role === 'child' && m.alive);
+  if (!cf || !kids.length) return null;
+  const year = kinYearOf(st);
+  const hasGrand = (m) => st.kin.some((g) => g.role === 'grandchild' && g.alive && g.of === m.id);
+  const tier = cls <= cf.tiers.low ? 'low' : cls <= cf.tiers.mid ? 'mid' : 'high';
+  const used = new Set();
+  return kids.map((m) => {
+    const age = memberAge(st, m);
+    const band = age <= cf.ages.small ? 'small' : age <= cf.ages.school ? 'school' : hasGrand(m) ? 'wed' : 'grown';
+    const list = m.adopted ? cf.adopted[band] : m.far && (band === 'grown' || band === 'wed') ? cf.far : cf.pools[band][tier];
+    const ok = list.map((x) => (typeof x === 'string' ? { t: x } : x)).filter((x) => !x.years || (year >= x.years[0] && year <= x.years[1]));
+    let i = makeRng(mixSeed(st.seed ^ CHILD_FATE_SALT, m.id)).int(0, ok.length - 1);
+    for (let k = 0; k < ok.length && used.has(ok[i].t); k++) i = (i + 1) % ok.length;
+    used.add(ok[i].t);
+    return { name: m.name, age, text: ok[i].t };
+  });
+}
+
 // มรณบัตร: ใครรับเลี้ยงสัตว์ต่อ — คู่ชีวิต > ลูก > หลาน ที่ยังอยู่ ไม่มีใคร = เพื่อนบ้าน
 function petsAfter(st) {
   const pets = (st.kin ?? []).filter((m) => ANIMAL.includes(m.role) && m.alive && !m.left);
@@ -7308,6 +7331,9 @@ function deathCard(st) {
   if (st.goalsDone?.length) card.goals = goalNames(st);
   const pets = petsAfter(st);
   if (pets) card.pets = pets;
+  // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)
+  const fates = childFates(st, standingOf(st));
+  if (fates) card.fates = fates;
   if (st.funeral) {
     const { text, cost } = st.funeral;
     const guests = funeralGuests(st);
@@ -15792,6 +15818,8 @@ function render(card) {
     const kin = familyOf(st);
     const fam = el('div', 'fam');
     fam.append(...kinParts(kin.filter((m) => !ANIMAL_ROLES.includes(m.role))), ...kinParts(kin.filter((m) => ANIMAL_ROLES.includes(m.role)), true));
+    // ใบ 338: ชะตาลูกแต่ละคนตอนคุณจากไป (ชื่อ · อายุ · เรื่อง) ต่อจากรายชื่อคนในบ้าน
+    for (const f of card.fates ?? []) fam.append(el('p', 'sub', `${f.name} อายุ ${f.age} เมื่อคุณจากไป · ${f.text}`));
     if (card.pets) fam.append(el('p', 'sub', card.pets));
     if (!fam.childElementCount) fam.append(el('p', 'sub', 'ไม่มีใครในบ้านตอนจากไป'));
     const clan = el('div', 'fam');
