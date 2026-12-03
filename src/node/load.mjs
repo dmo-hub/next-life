@@ -426,6 +426,31 @@ export function loadResultReacts(p = 'content/rules/result-reacts.yaml') {
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
 }
+// ชะตาลูกบนการ์ดตาย (ใบ 338): ไม่ใช่การ์ด ตรวจตอนโหลด · แต่ละกองต้องมีบรรทัดไม่ติดยุค >= FATE_MIN_PLAIN เพื่อให้ลูกพี่น้องในกองเดียวกันไม่ซ้ำ
+export const FATE_MIN_PLAIN = 3;
+export function loadChildFates(p = 'content/rules/child-fates.yaml') {
+  const doc = parse(read(p)) ?? {};
+  const bad = [];
+  const { ages, tiers, pools, adopted, far } = doc;
+  if (!(Number.isInteger(ages?.small) && Number.isInteger(ages?.school) && ages.small < ages.school)) bad.push('ages ต้องมี small < school เป็นจำนวนเต็ม');
+  if (!(Number.isInteger(tiers?.low) && Number.isInteger(tiers?.mid) && tiers.low < tiers.mid)) bad.push('tiers ต้องมี low < mid เป็นจำนวนเต็ม');
+  const pool = (name, list) => {
+    if (!Array.isArray(list)) return bad.push(`${name} ต้องเป็นรายการ`);
+    const texts = list.map((x) => (typeof x === 'string' ? x : x?.t));
+    if (texts.some((t) => typeof t !== 'string' || !t.trim())) bad.push(`${name} มีบรรทัดว่างหรือไม่มี t`);
+    if (new Set(texts).size !== texts.length) bad.push(`${name} มีข้อความซ้ำ`);
+    for (const x of list) if (typeof x === 'object' && !(Array.isArray(x.years) && x.years.length === 2 && x.years[0] <= x.years[1])) bad.push(`${name} years ต้องเป็น [จาก, ถึง]: ${x.t}`);
+    if (list.filter((x) => typeof x === 'string').length < FATE_MIN_PLAIN) bad.push(`${name} ต้องมีบรรทัดไม่ติดยุค >= ${FATE_MIN_PLAIN}`);
+    for (const t of texts) if (/\d/.test(t ?? '')) bad.push(`${name} ห้ามมีตัวเลขในข้อความ: ${t}`);
+  };
+  for (const band of ['small', 'school', 'grown', 'wed']) {
+    for (const tier of ['low', 'mid', 'high']) pool(`pools.${band}.${tier}`, pools?.[band]?.[tier]);
+    pool(`adopted.${band}`, adopted?.[band]);
+  }
+  pool('far', far);
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return doc;
+}
 // หมวด taboo: (dynasty-3) — ธงต้นเหตุ/ธงที่ผิดต้องอยู่ทะเบียน · การ์ดที่แกนตั้งธง mark ต้องมีจริง · ผิดรูป = ข้อห้ามไม่มีวันเกิดแบบเงียบ จึงหยุดตอนโหลด
 function loadTaboo(events) {
   const reg = parse(read('content/rules/flags.yaml'));
@@ -617,5 +642,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), resultReacts: loadResultReacts(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), resultReacts: loadResultReacts(), childFates: loadChildFates(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending() };
 }

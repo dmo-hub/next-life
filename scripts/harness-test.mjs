@@ -1,9 +1,13 @@
 // ทดสอบตัว harness เอง (ไม่ใช่เนื้อหา): ด่านต้องตกเมื่อควรตก · ตัวชี้ต้นเหตุคิดถูกบนตัวอย่างมือ · ตัวเทียบฐานจับของที่แย่ลง
 // · บอทอ่านป้ายถูก กดเฉพาะตัวที่เปิด และเล่นซ้ำได้ผลเดิม — ใครแก้ harness/gates.mjs หรือ bots.mjs จนด่านผ่านง่ายเกิน ไฟล์นี้ตก
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { childFates } from '../src/engine/family.mjs';
 import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
-import { loadContent, loadEvents, loadSkillMap } from '../src/node/load.mjs';
+import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages } from '../harness/bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
@@ -2747,6 +2751,68 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     check(`ใบ 127 ${how}: ติดช่องแต่อายุถึงเลขตัด (${E.CHAIN_QUOTA_FROM}) หักเหมือนเดิม`, grown.ok && grown.owed === 1, JSON.stringify(grown));
     check(`ใบ 127 ${how}: อายุก่อนเลขตัด 1 ปียังไม่หัก`, edge.ok && edge.owed === 0, JSON.stringify(edge));
   }
+}
+// ชะตารุ่นลูกบนการ์ดตาย (ใบ 338): ลูกที่ยังอยู่ทุกคน ไม่รวมหลาน/ลูกที่ตายแล้ว · กองตามวัย/ลูกบุญธรรม/ลูกอยู่ไกล · พี่น้องกองเดียวกันไม่ซ้ำ · ไม่แตะ state/rng
+{
+  const content = loadContent();
+  const cf = content.childFates;
+  const flat = (l) => l.map((x) => (typeof x === 'string' ? x : x.t));
+  const mk = () => {
+    const st = newLife(mixSeed(1, 338), content);
+    st.age = 60;
+    return st;
+  };
+  const none = mk();
+  check('ใบ 338 ไม่มีลูก = ไม่มีชะตา (การ์ดตายเหมือนเดิม)', childFates(none, 3) === null);
+  const st = mk();
+  const small = addMember(st, 'child', { age: 5 });
+  const school = addMember(st, 'child', { age: 16 });
+  const grown = addMember(st, 'child', { age: 35 });
+  const wed = addMember(st, 'child', { age: 40 });
+  addMember(st, 'grandchild', { age: 3, of: wed.id });
+  const adopt = addMember(st, 'child', { age: 30, adopted: true });
+  const far = addMember(st, 'child', { age: 38 });
+  far.far = true;
+  const gone = addMember(st, 'child', { age: 20 });
+  gone.alive = false;
+  const before = JSON.stringify(st);
+  const out = childFates(st, 3);
+  check('ใบ 338 ไม่แตะ state (ไม่ดึง rng ชีวิต · ไม่เขียนช่องใหม่)', JSON.stringify(st) === before);
+  check('ใบ 338 ลูกที่ยังอยู่ทุกคนได้ 1 บรรทัด · ไม่รวมหลาน/ลูกที่ตาย', out?.length === 6 && !out.some((f) => f.name === gone.name && f.age === 20) && out.every((f) => f.text), `${out?.length}`);
+  const by = (m) => out.find((f) => f.name === m.name && f.age === (m === small ? 5 : m === school ? 16 : m === grown ? 35 : m === wed ? 40 : m === adopt ? 30 : 38));
+  const inPool = (f, l) => !!f && flat(l).includes(f.text);
+  check('ใบ 338 กองตามวัย: เล็ก · เรียน · โต · แต่งแล้ว', inPool(by(small), cf.pools.small.low) && inPool(by(school), cf.pools.school.low) && inPool(by(grown), cf.pools.grown.low) && inPool(by(wed), cf.pools.wed.low));
+  check('ใบ 338 ลูกบุญธรรมใช้กองบุญธรรม', inPool(by(adopt), cf.adopted.grown));
+  check('ใบ 338 ลูกอยู่ไกลใช้กอง far', inPool(by(far), cf.far));
+  const again = childFates(st, 3);
+  check('ใบ 338 seed เดียวกันได้ข้อความเดิม', JSON.stringify(again) === JSON.stringify(out));
+  // พี่น้องกองเดียวกัน: ลูกโต 3 คน ฐานะเดียวกัน ต้องไม่ได้ข้อความซ้ำ (กองมีบรรทัดไม่ติดยุคอย่างน้อย 3 = พอสำหรับ 3 คน)
+  const sib = mk();
+  for (const a of [31, 33, 36]) addMember(sib, 'child', { age: a });
+  const sf = childFates(sib, 3);
+  check('ใบ 338 พี่น้องกองเดียวกันไม่ได้ข้อความซ้ำ', new Set(sf.map((f) => f.text)).size === 3);
+  const lo = childFates(sib, 0).map((f) => f.text), hi = childFates(sib, 9).map((f) => f.text);
+  check('ใบ 338 ฐานะพ่อแม่เปลี่ยนกอง', lo.every((t) => flat(cf.pools.grown.low).includes(t)) && hi.every((t) => flat(cf.pools.grown.high).includes(t)));
+  // บรรทัดติดยุค: ออกเฉพาะปีในช่วง
+  const era = flat(cf.pools.small.low).find((t) => cf.pools.small.low.some((x) => x.t === t && x.years));
+  const eraLine = cf.pools.small.low.find((x) => x.years);
+  const e1 = mk(), e2 = mk();
+  e1.birthYear = eraLine.years[0] - 60;
+  e2.birthYear = eraLine.years[1] + 10 - 60;
+  const hit = (s) => { let n = 0; for (let i = 0; i < 200; i++) { const q = mk(); q.birthYear = s.birthYear; q.seed = i; addMember(q, 'child', { age: 5 }); if (childFates(q, 0)[0].text === era) n++; } return n; };
+  check('ใบ 338 บรรทัดติดยุคออกในช่วงปี · ไม่ออกนอกช่วง', hit(e1) > 0 && hit(e2) === 0, `${hit(e1)} / ${hit(e2)}`);
+  // ตัวควบคุม: ถอดเนื้อหาชะตา ⇒ ไม่มีบรรทัด (เคสด้านบนต้องตก)
+  check('ใบ 338 ตัวควบคุม: ถอดชะตาออก = null', childFates({ ...st, content: { ...st.content, childFates: undefined } }, 3) === null);
+  // ตัวตรวจโหลดต้องตกเมื่อกองบางเกิน/ข้อความมีเลข (ไม่เฉลยค่าซ่อน)
+  const src = readFileSync(new URL('../content/rules/child-fates.yaml', import.meta.url), 'utf8');
+  const loadMut = (name, f) => {
+    const p = join(tmpdir(), `child-fates-${name}.yaml`);
+    writeFileSync(p, f(src));
+    try { loadChildFates(pathToFileURL(p).href); return 'ผ่าน'; } catch (e) { return e.message; }
+  };
+  check('ใบ 338 ตัวตรวจโหลด: ไฟล์จริงผ่าน', loadMut('ok', (s) => s) === 'ผ่าน');
+  check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('ถูกญาติสนิทรับไปเลี้ยง', 'ถูกญาติ 3 คนรับไปเลี้ยง')).includes('ห้ามมีตัวเลข'));
+  check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace('      - "ยังไม่เข้าใจว่าทำไมบ้านเงียบ นั่งรอที่หน้าประตูอยู่หลายคืน"\n', '')).includes('บรรทัดไม่ติดยุค'));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

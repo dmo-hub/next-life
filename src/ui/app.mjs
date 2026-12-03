@@ -2695,6 +2695,8 @@ function render(card) {
     const kin = familyOf(st);
     const fam = el('div', 'fam');
     fam.append(...kinParts(kin.filter((m) => !ANIMAL_ROLES.includes(m.role))), ...kinParts(kin.filter((m) => ANIMAL_ROLES.includes(m.role)), true));
+    // ใบ 338: ชะตาลูกแต่ละคนตอนคุณจากไป (ชื่อ · อายุ · เรื่อง) ต่อจากรายชื่อคนในบ้าน
+    for (const f of card.fates ?? []) fam.append(el('p', 'sub', `${f.name} อายุ ${f.age} เมื่อคุณจากไป · ${f.text}`));
     if (card.pets) fam.append(el('p', 'sub', card.pets));
     if (!fam.childElementCount) fam.append(el('p', 'sub', 'ไม่มีใครในบ้านตอนจากไป'));
     const clan = el('div', 'fam');
