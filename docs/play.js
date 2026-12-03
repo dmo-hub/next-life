@@ -2684,11 +2684,21 @@ const CADET = (() => {
   };
   const firstOk = (st, list) => [].concat(list ?? []).find((c) => !c.cond || condOk(st, c.cond)) ?? [].concat(list ?? [])[0];
 
-  // fx หน่วย demo → แต้มจริง (เงินไม่ใช้ — หน่วยเงินของ demo ไม่ใช่บาท)
+  // ผลของตัวเลือก: ค่าสถานะในบทเป็นขั้น (1 ขั้น = numbers.fx_unit แต้ม)
+  // เงิน: บทในโรงเรียนเตรียมทหารเขียน "small" (ได้เงิน) หรือ "-small" (เสียเงิน)
+  //   ขนาดเงินอยู่ที่ numbers.school.money_small คิดเป็นบาทแบบเดียวกับการ์ดทั้งเกม (ฮับเคาะ 2026-12-03)
+  //   ยังไม่ได้ทำงาน แล้วเงินติดลบ = บ้านจ่ายส่วนเกินให้ เด็กไม่ติดหนี้
+  //   เงินที่เป็นตัวเลขในด่านสอบ (เช่น -1) เป็นแค่ตัวบอกในบท ยังไม่หักเงินจริง
   function applyFx(st, fx) {
     if (!fx) return;
     const u = N(st).fx_unit ?? 5;
     for (const k of STAT_KEYS) if (fx[k]) st[k] = Math.max(0, Math.min(100, st[k] + fx[k] * u));
+    const sign = fx.money === 'small' ? 1 : fx.money === '-small' ? -1 : 0;
+    const m = N(st).school?.money_small;
+    if (sign && m) {
+      st.money += moneyValue(st, { ...m, amount: sign * m.amount });
+      homePays(st);
+    }
   }
   const setFlags = (st, o) => {
     for (const f of o.setFlags ?? []) st.flags[f] = true;
@@ -3792,11 +3802,19 @@ const CADET = (() => {
     }
     // จบลำดับ (จบปี 2 หรือยังไม่มีบทปี 2): เข้า track โรงเรียนนายร้อยเดิมต่อ (ตั้งไว้ตั้งแต่รายงานตัว)
     K.school = null;
+    clearSchoolFlags(st);
     return 'END';
   };
 
+  // จบเฟส 3 หรือออกกลางทาง: ล้างธงที่ใช้แค่ในฉากเฟส 3 ตามรายชื่อในบท school.endClearFlags (ฮับเคาะ 2026-12-03)
+  // ธงที่เฟส 4 ยังอ่าน ธงจ่าขม และธงหนี้ ไม่อยู่ในรายชื่อ จึงยังติดตัวต่อ
+  function clearSchoolFlags(st) {
+    for (const f of SC(st).endClearFlags ?? []) delete st.flags[f];
+  }
+
   // ออกจากโรงเรียนกลางทาง: ล้างลำดับ แล้วให้ life.mjs พากลับ ม.ปลาย / หางาน
   function exitSchool(st) {
+    clearSchoolFlags(st);
     st.cadet.school = null;
     st.cadet.steps = [];
     leaveCadetSchool(st);

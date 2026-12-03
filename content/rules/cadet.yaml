@@ -109,6 +109,9 @@ numbers:
     stock_mid: 4
     stock_rich: 10
   # <<< nl-writer b010 flag school_numbers_y1
+  # >>> nl-writer b013 flag money_small
+    money_small: { unit: income_x, amount: 0.05 }   # ผลเงิน "small" / "-small" ในฉากโรงเรียน = 5% ของเงินเก็บต่อปีของบ้าน (ฮับเคาะ 2026-12-03)
+  # <<< nl-writer b013 flag money_small
 branches:
   army: ทบ.
   navy: ทร.
@@ -7156,3 +7159,9 @@ school:
     แบงก์: { alt: บิ๊ก, same: [แบงก์, แบงค์] }
     ดุ่ย: { alt: ตุ้ย, same: [ดุ่ย] }
   # <<< nl-writer b012 flag friendNames
+  # >>> nl-writer b013 flag endClearFlags
+  # ธงที่ใช้แค่ในฉากเฟส 3 ล้างทิ้งตอนจบเฟส 3 (จบ SB-25) และตอนออกกลางทาง (ฮับเคาะ 2026-12-03)
+  # ธงที่เฟส 4 ยังอ่าน (cadet_egg · cadet_bunkmate · cadet_branch_friends · cadet_fair · cadet_harsh · cadet_silent · cadet_spoke · cadet_lost_friend · cadet_sweetheart) ธงจ่าขม (cadet_jaa_bike · cadet_saw_jaa) และธงหนี้/ประวัติ ไม่อยู่ในรายการนี้
+  # cadet_injured_stay ไม่อยู่ในรายการ เก็บไว้เป็นประวัติร่างกาย · ธงในรายการล้างหลังจบ SB-23/SB-25 เท่านั้น เพราะ SB-23 ละครส่งรุ่นยังอ่าน took_blame · called_it · karaoke · odd_squad
+  endClearFlags: [cadet_blamed_dui, cadet_called_it, cadet_dui_runner, cadet_karaoke, cadet_n9_caught, cadet_n9_squad, cadet_odd_squad, cadet_pe_night, cadet_took_blame]
+  # <<< nl-writer b013 flag endClearFlags
