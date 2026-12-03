@@ -2811,8 +2811,8 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     try { loadChildFates(pathToFileURL(p).href); return 'ผ่าน'; } catch (e) { return e.message; }
   };
   check('ใบ 338 ตัวตรวจโหลด: ไฟล์จริงผ่าน', loadMut('ok', (s) => s) === 'ผ่าน');
-  check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('ถูกญาติสนิทรับไปเลี้ยง', 'ถูกญาติ 3 คนรับไปเลี้ยง')).includes('ห้ามมีตัวเลข'));
-  check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace('      - "ยังไม่เข้าใจว่าทำไมบ้านเงียบ นั่งรอที่หน้าประตูอยู่หลายคืน"\n', '')).includes('บรรทัดไม่ติดยุค'));
+  check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
+  check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
