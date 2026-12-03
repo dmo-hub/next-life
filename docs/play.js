@@ -13262,6 +13262,8 @@ function statusBar(card, s) {
     }
     ul.append(li);
   }
+  // delta null = ตายแล้วหรือการ์ดแรกของชีวิต · ช่องที่ไม่อยู่ใน delta = ค่าที่ซ่อนปีนี้
+  statMotion(ul, 'life', st.name, SHOWN_STATS, (k) => !!delta && k in delta);
   bar.append(r1, ul);
   return bar;
 }
@@ -13309,6 +13311,59 @@ function meterLi(label, v, low, shown = String(v), icon = null) {
   track.append(fill);
   li.append(head, track);
   return li;
+}
+
+// ค่าขยับตอนเปลี่ยน (ui-redo 340 · เจ้าของเลือกจากหน้า tweak): แถบเลื่อน ตัวเลขวิ่ง แถบสีค้างตรงส่วนที่เพิ่ม/ลด ลูกศรเด้ง · เริ่มหลังการ์ดพลิก
+// เทียบกับแถบชนิดเดียวกันที่วาดครั้งก่อน อยู่ในหน่วยความจำของหน้า ไม่ลงเซฟ ⇒ ชีวิตใหม่หรือโหลดเซฟไม่ขยับ
+const STAT_MOVE = { ms: 900, delay: 520, ghost: 2.2 };
+const barSeen = new Map();
+// may(key) = ช่องนี้ขยับได้ไหม · ค่าที่ซ่อนไว้ต้องไม่ขยับ ไม่งั้นการขยับบอกทิศแทนป้าย ?
+function statMotion(ul, kind, who, keys, may = () => true) {
+  const now = [...ul.children].map((li, i) => {
+    const num = li.querySelector('.num');
+    const fill = li.querySelector('.br i');
+    return { key: keys[i], li, num, fill, v: Number(num.textContent), w: parseFloat(fill.style.width) || 0 };
+  });
+  const last = barSeen.get(kind);
+  barSeen.set(kind, { st, who, vals: new Map(now.map((r) => [r.key, { v: r.v, w: r.w }])) });
+  if (last?.st !== st || last.who !== who || fxReduced()) return;
+  for (const r of now) {
+    const from = last.vals.get(r.key);
+    if (from && (from.v !== r.v || from.w !== r.w) && may(r.key)) statMove(r, from);
+  }
+}
+function statMove({ li, num, fill, v, w }, from) {
+  const { ms, delay } = STAT_MOVE;
+  const opt = { duration: ms, delay, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' };
+  fill.animate([{ width: `${from.w}%` }, { width: `${w}%` }], opt);
+  const text = num.textContent;
+  // โปรแกรมอ่านจอได้ค่าจริงค่าเดียว ตัวเลขที่กำลังวิ่งซ่อนจากมันจนจบ
+  const said = el('span', 'sr', text);
+  num.setAttribute('aria-hidden', 'true');
+  num.dataset.final = text;
+  num.after(said);
+  num.textContent = String(from.v);
+  let t0 = null;
+  const tick = (at) => {
+    t0 ??= at + delay;
+    const t = Math.min(1, Math.max(0, (at - t0) / ms));
+    num.textContent = t === 1 ? text : String(Math.round(from.v + (v - from.v) * (1 - (1 - t) ** 3)));
+    if (t < 1 && num.isConnected) return requestAnimationFrame(tick);
+    said.remove();
+    num.removeAttribute('aria-hidden');
+    delete num.dataset.final;
+  };
+  requestAnimationFrame(tick);
+  if (w !== from.w) {
+    const ghost = el('span', w > from.w ? 'gh' : 'gh dn');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.left = `${Math.min(from.w, w)}%`;
+    ghost.style.width = `${Math.abs(w - from.w)}%`;
+    fill.parentNode.classList.add('moved');
+    fill.parentNode.append(ghost);
+    ghost.animate([{ opacity: 0, offset: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.65 }, { opacity: 0, offset: 1 }], { duration: ms * STAT_MOVE.ghost, delay, fill: 'both' }).onfinish = () => ghost.remove();
+  }
+  li.querySelector('.mh em')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: ms, delay });
 }
 
 // แท็บโฟกัสชาติไทย (ui-redo 50 · ข้อ 65 68 69 · JSON 47 แบบ ก รายการเดียว): ตอนนี้ · เปลี่ยนเป็น · ปณิธาน
@@ -16561,6 +16616,7 @@ const AFTER_REALM_ART = { deva: 'after_heaven', hell: 'after_hell' };
 function loopBar(l) {
   const ul = el('ul', 'sb-m');
   for (const k of LOOP_KEYS) ul.append(meterLi(LOOP_LABELS[k], Math.round(l[k]), k === 'health' && l[k] <= HEALTH_WARN, undefined, k));
+  statMotion(ul, 'loop', st.name, LOOP_KEYS);
   // กรอบ .sb ให้ระยะขอบเท่าแถบสถานะชีวิต
   const bar = el('div', 'sb');
   bar.append(ul);
@@ -16722,6 +16778,7 @@ function isekaiBar(card, s, where) {
   r1.append(ini, who, sbRight(age, row));
   const ul = el('ul', 'sb-m');
   ul.append(meterLi(ISEKAI_HP, s.hp, s.hp <= HEALTH_WARN, undefined, 'hp'), ...ISEKAI_SHOWN.map((k) => meterLi(ISEKAI_STAT[k], s[k], false, undefined, k)));
+  statMotion(ul, 'isekai', `${card.trip ? 'trip' : card.run} ${s.name}`, ['hp', ...ISEKAI_SHOWN]);
   bar.append(r1, ul);
   return bar;
 }
@@ -17544,7 +17601,7 @@ window.render_game_to_text = () => {
     kicker: screenTxt(card?.querySelector('.kicker')),
     name: screenTxt(root.querySelector('.sb-who b')),
     age: age ? screenTxt(age) : null,
-    stats: [...root.querySelectorAll('.sb-m > li')].map((li) => ({ label: screenTxt(li.querySelector('.mk')), value: screenTxt(li.querySelector('.num')) })),
+    stats: [...root.querySelectorAll('.sb-m > li')].map((li) => ({ label: screenTxt(li.querySelector('.mk')), value: li.querySelector('.num')?.dataset.final ?? screenTxt(li.querySelector('.num')) })),
     text: [...(card?.querySelectorAll('.body h3, .body p, .body dd, .body dt') ?? [])].filter(screenSeen).map(screenTxt).filter(Boolean),
     choices: [...(card?.querySelectorAll('.choices button.choice') ?? [])].map((b) => ({ label: screenTxt(b.querySelector(':scope > span:not(.fx)')?.firstChild), enabled: !b.disabled })),
     sheetOpen: !!root.querySelector('.sheet'),
