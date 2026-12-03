@@ -2814,6 +2814,33 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
+// ใบ 128 ตัวเลือกผลตายตัวต่อเรื่องได้: result + next = การ์ดผลแล้วตามด้วยการ์ดต่อ · ไม่มี next หรือ when ไม่ผ่าน = จบที่การ์ดผล
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const four = [0, 1, 2, 3].map((i) => ({ text: `ตัวเลือก${i}`, merit: [{ cat: 'neutral' }] }));
+  const mk = (id, extra) => ({ id, type: 'A', category: 'society', stage: 'ทำงาน', years: [2000, 2800], title: 'ทดสอบ', text: 'ข้อความ', choices: four, ...extra });
+  const run = (next, when) => {
+    const parent = mk('fixed128_parent', { choices: [{ text: 'ไปต่อ', result: 'ผลตายตัว', ...(next ? { next: 'fixed128_follow' } : {}), merit: [{ cat: 'neutral' }] }, ...four.slice(1)] });
+    const follow = mk('fixed128_follow', when ? { when } : {});
+    const content = { ...base, events: [...base.events, parent, follow] };
+    const st = newLife(mixSeed(1, 12800), content);
+    st.age = 30;
+    st.due = [];
+    st.advance = false;
+    for (const e of base.events) if (e.id.startsWith('milestone_')) st.done[e.id] = true;
+    st.scheduled = [{ event: parent.id, age: 30, milestone: true }];
+    const first = E.nextCard(st);
+    E.choose(st, 0);
+    const result = E.nextCard(st);
+    const after = E.nextCard(st);
+    return { first: first.id, result: result.text, after: after?.id, fired: st.fired[follow.id]?.n ?? 0, age: st.age };
+  };
+  const chained = run(true), plain = run(false), blocked = run(true, { age: [60, 70] });
+  check('ใบ 128 result+next: การ์ดผลแล้วตามด้วยการ์ดต่ออายุเดียวกัน', chained.first === 'fixed128_parent' && chained.result === 'ผลตายตัว' && chained.after === 'fixed128_follow' && chained.fired === 1 && chained.age === 30, JSON.stringify(chained));
+  check('ใบ 128 ตัวควบคุม: result ไม่มี next ไม่ออกการ์ดต่อ', plain.result === 'ผลตายตัว' && plain.after !== 'fixed128_follow' && plain.fired === 0, JSON.stringify(plain));
+  check('ใบ 128 result+next: when ของการ์ดต่อไม่ผ่าน = จบที่การ์ดผล', blocked.result === 'ผลตายตัว' && blocked.after !== 'fixed128_follow' && blocked.fired === 0, JSON.stringify(blocked));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

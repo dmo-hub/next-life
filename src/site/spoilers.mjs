@@ -296,6 +296,7 @@ function back(e, L, byId) {
       const all = merit(c.merit);
       return [
         `<li><p class="ch">${text(choiceText(c))}${c.hidden ? ' <small>(ซ่อนบนจอ)</small>' : ''}</p>`,
+        c.result ? `<p>${text(c.result)}</p>` : '',
         line('lock', locks(c.requires, L)),
         line('fx', [...effects(c.effects, L), ...all]),
         !all.length && !(c.outcomes ?? []).some((o) => merit(o.merit).length) ? '<p class="nm">ไม่มีบุญบาป ไม่ว่าผลออกทางไหน</p>' : '',
