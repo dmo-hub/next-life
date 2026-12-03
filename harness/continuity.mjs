@@ -18,6 +18,7 @@ const byId = Object.fromEntries(content.events.map((e) => [e.id, e]));
 const NEXT = new Set(), ECHO = new Set();
 for (const e of content.events) for (const c of e.choices ?? []) {
   for (const s of c.schedules ?? []) ECHO.add(s.event);
+  if (c.next) NEXT.add(c.next);
   for (const o of c.outcomes ?? []) {
     if (o.next) NEXT.add(o.next);
     for (const s of o.schedules ?? []) ECHO.add(s.event);
@@ -40,6 +41,7 @@ const link = (from, to) => {
 };
 for (const e of content.events) for (const c of e.choices ?? []) {
   for (const s of c.schedules ?? []) link(e.id, s.event);
+  if (c.next) link(e.id, c.next);
   for (const o of c.outcomes ?? []) {
     if (o.next) link(e.id, o.next);
     for (const s of o.schedules ?? []) link(e.id, s.event);
@@ -116,6 +118,7 @@ for (const [name, bot] of Object.entries(BOTS)) {
       if (c) {
         // ผลย้อนมีโอกาส (gameslash-2) — ยอดคาดคูณ chance ไม่งั้นปลายทางที่ตั้งใจให้ออกน้อยถูกนับว่าไม่ถึงเป้า
         for (const sc of c.schedules ?? []) expectAt(sc.event, at + sc.after_years[0], at + sc.after_years[1], sc.chance ?? 1);
+        if (c.next) expectAt(c.next, at, at, 1);
         const total = (c.outcomes ?? []).reduce((a, o) => a + (o.weight ?? 1), 0);
         for (const o of c.outcomes ?? []) {
           const share = (o.weight ?? 1) / total;

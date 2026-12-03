@@ -51,7 +51,8 @@ function outcomeOf(content, card, i, seen) {
   if (out?.kind !== 'result') return { text: null, follow: null };
   const ev = content.events.find((e) => e.id === card.id);
   const same = (t) => new RegExp(`^${t.split(/\{[^{}]*\}/).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}(?: · .*)?$`).test(out.text);
-  const o = (ev?.choices[i]?.outcomes ?? []).find((x) => x.text && same(x.text));
+  const c = ev?.choices[i];
+  const o = c?.result ? (same(c.result) ? { next: c.next } : null) : (c?.outcomes ?? []).find((x) => x.text && same(x.text));
   if (!o) return { text: null, follow: null };
   const nx = seen[1];
   return { text: out.text, follow: o.next && nx?.kind === 'event' && nx.id === o.next && nx.choices?.length ? nx : null };

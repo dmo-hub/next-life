@@ -22,6 +22,7 @@ const up = new Map(), down = new Map();
 const link = (from, to) => { for (const [m, a, b] of [[up, to, from], [down, from, to]]) (m.get(a) ?? m.set(a, new Set()).get(a)).add(b); };
 for (const e of content.events) for (const c of e.choices ?? []) {
   for (const s of c.schedules ?? []) link(e.id, s.event);
+  if (c.next) link(e.id, c.next);
   for (const o of c.outcomes ?? []) {
     if (o.next) link(e.id, o.next);
     for (const s of o.schedules ?? []) link(e.id, s.event);

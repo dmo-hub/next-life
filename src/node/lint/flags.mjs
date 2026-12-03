@@ -172,10 +172,10 @@ export const rules = [
       const byId = new Map(events.map((x) => [x.e.id, x.e]));
       for (const x of events) {
         for (const { node, path } of effectSites(x.e)) {
-          if (!path.includes('outcomes') || node.next === undefined) continue;
+          if (node.next === undefined) continue;
           const p = `${path}.next`;
           const t = byId.get(node.next);
-          if (typeof node.text !== 'string') r(x, p, 'ผลที่มีเรื่องต่อต้องมี text — เล่าผลก่อนแล้วค่อยให้เลือกต่อ');
+          if (typeof (path.includes('outcomes') ? node.text : node.result) !== 'string') r(x, p, 'ผลที่มีเรื่องต่อต้องมี text — เล่าผลก่อนแล้วค่อยให้เลือกต่อ');
           if (!t || node.next === x.e.id) { r(x, p, `เรื่องต่อ "${node.next}" ไม่มีอยู่ หรือชี้กลับเหตุการณ์ตัวเอง`); continue; }
           if (t.stage !== x.e.stage) r(x, p, `เรื่องต่อ "${node.next}" อยู่ช่วง${t.stage} ไม่ใช่ช่วง${x.e.stage} — ออกอายุเดียวกันกับการ์ดผล`);
           if (t.at_age !== undefined || t.weight !== undefined || t.era !== undefined) r(x, p, `เรื่องต่อ "${node.next}" มี at_age/weight/era — จะออกเองนอกเรื่องต่อ`);
@@ -193,7 +193,7 @@ export const rules = [
         if (x.e.run === undefined) continue;
         if (!RUNS.includes(x.e.run)) { r(x, '.run', `ต้องเป็น ${RUNS.join('|')} ได้ ${JSON.stringify(x.e.run)}`); continue; }
         for (const { node, path } of effectSites(x.e)) {
-          if (!path.includes('outcomes') || node.next === undefined) continue;
+          if (node.next === undefined) continue;
           const t = byId.get(node.next);
           if (t && t.run !== x.e.run) r(x, `${path}.next`, `เรื่องต่อ "${node.next}" ไม่มี run: ${x.e.run} — โรคที่ถึงคิวกลางรอบจะตายที่ใบนี้แทนใบสุดท้าย`);
         }
@@ -207,7 +207,7 @@ export const rules = [
       const nexts = new Map();
       for (const x of events) {
         const out = [];
-        for (const { node, path } of effectSites(x.e)) if (path.includes('outcomes') && typeof node.next === 'string' && node.next !== x.e.id) out.push({ to: node.next, path: `${path}.next` });
+        for (const { node, path } of effectSites(x.e)) if (typeof node.next === 'string' && node.next !== x.e.id) out.push({ to: node.next, path: `${path}.next` });
         nexts.set(x.e.id, { x, out });
       }
       // เดินลึกจากทุกใบ · สีเทา = อยู่บนทางเดินตอนนี้ เจอซ้ำ = วง · รายงานที่ขอบที่ปิดวงครั้งเดียวต่อขอบ
