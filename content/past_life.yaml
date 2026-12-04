@@ -1,0 +1,85 @@
+# เดจาวู (B67 ข้อ 1) — ออกเฉพาะชีวิตที่มีชาติก่อนตรงเงื่อนไข: เกิดจังหวัดเดิม หรือมาทำงานเดียวกับที่ชาติก่อนทำนานที่สุด
+# ข้อความเล่าแบบนัยเท่านั้น ห้ามบอกว่าเป็นความจำจากชาติก่อน ผู้เล่นปะติดปะต่อเอง
+events:
+  - id: dejavu_lane_01
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 40
+    when: {age: [10, 12], past_life: {province: same}}
+    title: "ซอยที่ไม่เคยมา"
+    text: "นั่งรถตามผู้ใหญ่ไปทำธุระอีกฟากของจังหวัด พอเดินเข้าซอยหนึ่ง คุณรู้ขึ้นมาเฉย ๆ ว่าสุดซอยมีบ่อน้ำเก่า เดินไปดูแล้วมีจริง ทั้งที่ไม่เคยมาแถวนี้สักครั้ง"
+    choices:
+      - id: ask_adult
+        nature: learn
+        text: "ถามผู้ใหญ่ว่าเคยพามาหรือเปล่า"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: look_around
+        text: "ยืนมองบ้านแถวนั้นอยู่นาน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: tell_friend
+        nature: social
+        text: "เล่าให้เพื่อนฟังจนเป็นเรื่องใหญ่"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: shrug
+        text: "คิดว่าเดาถูกเอง แล้วเดินกลับ"
+        merit: [{cat: neutral}]
+
+  - id: dejavu_smell_01
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [19, 30], past_life: {province: same}}
+    title: "กลิ่นแกงจากบ้านคนอื่น"
+    text: "เดินผ่านบ้านไม้หลังหนึ่งตอนเย็น กลิ่นแกงลอยออกมาแล้วขาก็หยุดเอง ใจมันบอกว่าถึงบ้านแล้ว ยายคนหนึ่งชะโงกหน้าออกมาถามว่ามาหาใคร"
+    choices:
+      - id: chat_granny
+        text: "นั่งคุยกับยายที่หน้าบ้าน"
+        effects: {relations: 2}
+        merit: [{cat: neutral}]
+      - id: help_carry
+        text: "ช่วยยายยกของเข้าบ้านก่อนลา"
+        effects: {happiness: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: excuse
+        text: "ตอบว่าจำบ้านผิด แล้วรีบไป"
+        merit: [{cat: neutral}]
+      - id: walk_again
+        text: "ไม่พูดอะไร วันหลังแวะมาเดินอีก"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: dejavu_hands_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 45], past_life: {met_job: true}}
+    title: "มือที่ทำเป็นเอง"
+    text: "งานชิ้นหนึ่งที่ยังไม่มีใครสอน มือคุณทำไปเองจนเสร็จ ลำดับถูกทุกขั้น คนที่ทำมานานกว่าหันมามองแล้วถามว่าไปหัดมาจากไหน วิธีนี้เขาเลิกสอนกันนานแล้ว"
+    choices:
+      - id: dont_know
+        text: "ตอบตามตรงว่าไม่รู้เหมือนกัน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: teach_others
+        text: "สอนวิธีนี้ให้คนในทีม"
+        effects: {relations: 1, network: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: dig_origin
+        text: "ไปค้นว่าสมัยก่อนใครทำแบบนี้"
+        effects: {knowledge: 2}
+        merit: [{cat: neutral}]
+      - id: keep_quiet
+        text: "ทำแบบคนอื่นดีกว่า จะได้ไม่เด่น"
+        merit: [{cat: neutral}]
