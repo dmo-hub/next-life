@@ -241,7 +241,7 @@ export function rollHomeFlags(content, seed, clsIdx) {
   return out;
 }
 
-export function newLife(seed, content, heir = null) {
+export function newLife(seed, content, heir = null, quick = !!heir?.quick) {
   const era = content.era;
   const rng = makeRng(seed);
   let birthYear = pickBirthYear(rng, era);
@@ -283,6 +283,8 @@ export function newLife(seed, content, heir = null) {
     religion,
     ses: region.ses,
     cls,
+    // โหมดด่วน: ไม่มีคีย์ = โหมดปกติ เซฟและ hash ของชีวิตปกติจึงไม่ขยับ
+    ...(quick && { quick: true }),
     // ก่อนได้งาน occupation = อาชีพของครอบครัว เป็นฐานของเงินในผลการ์ด (income_x) · ได้งานแล้วเปลี่ยนเป็นงานของตัวเอง
     occupation: occupation.id,
     occupationName: occupation.name,
@@ -2098,13 +2100,16 @@ function arcFired(st, ev) {
 // หน้าจบ: ทุกสายที่เปิดในชีวิตนี้ · ชื่อจากทะเบียน content.arcs
 export const arcSummary = (st) => Object.entries(st.arcs ?? {}).map(([key, a]) => ({ key, name: st.content.arcs?.[key]?.name ?? key, n: a.n, end: !!a.end }));
 
+// โหมดด่วนคัดเฉพาะกองสุ่ม · หลักไมล์ นัด เรื่องต่อ และใบระบบมาทางเดิม อัตราตายจึงไม่ถูกแตะ
+const quickOk = (st, e) => !st.quick || !!e.heavy?.includes('turning');
+
 // กองสุ่ม (B14): เหตุการณ์ไม่มี at_age แต่มี weight · ใบเดิมไม่ซ้ำในชีวิต เว้นแต่ตั้ง repeat · ไม่มีใบที่เกิดได้ = ไม่ดึงเลขสุ่ม
 // ชีวิตที่เนื้อหาไม่มีกองจึงได้ชะตาเดิมทุกหลัก
 function drawPool(st, year) {
   // เฟส 3 ชีวิตในโรงเรียนเตรียมทหาร (ฮับเคาะ P6): ระหว่าง 2 ปีนี้ขึ้นเฉพาะฉากโรงเรียน การ์ดกองปกติพักไว้
   if (st.cadet?.school) return null;
   const stage = stageOf(st.age);
-  let pool = (lifeEventIndex(st.content.events).pool.get(stage) ?? []).filter((e) => (!st.done[e.id] || canRepeat(st, e)) && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && arcPoolOk(st, e) && awayOk(st, e));
+  let pool = (lifeEventIndex(st.content.events).pool.get(stage) ?? []).filter((e) => (!st.done[e.id] || canRepeat(st, e)) && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && arcPoolOk(st, e) && awayOk(st, e) && quickOk(st, e));
   // เส้นเตรียมทหาร (เจ้าของ 2026-11-06): ถือธงนี้อยู่ = จั่วเฉพาะใบที่ต้องมีธงนี้ เรื่องชีวิตวัยรุ่นทั่วไปพักไว้ก่อน
   // ถือธงอยู่: จั่วถี่ขึ้นตาม numbers.dream_pool_chance (รอบต่อปีตั้งใน poolTurn) · กองเฉพาะว่าง = กลับไปกองปกติ ด้วยโอกาสและรอบของชีวิตปกติ
   let chance = POOL_CHANCE[stage];

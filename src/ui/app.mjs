@@ -4211,12 +4211,12 @@ function dlcSync() {
   dlcNotice(fresh);
 }
 
-function begin(seed, dlc = dlcDevice()) {
+function begin(seed, dlc = dlcDevice(), quick = false) {
   // ค่าเริ่มของแกนใช้เฉพาะชีวิตแรกของตระกูล · ทายาทรับ st.dlc ต่อจากรุ่นก่อน
   setDlcDefault(dlc);
-  st = newLife(seed, CONTENT);
+  st = newLife(seed, CONTENT, null, quick);
   af = null;
-  save = { seed, log: '' };
+  save = { seed, log: '', ...(quick && { quick: 1 }) };
   curAge = null;
   bookReset();
   tvReset();
@@ -4242,13 +4242,16 @@ function dropLinkSeed() {
     const u = new URL(location.href);
     if (!u.searchParams.has(SEED_PARAM)) return;
     u.searchParams.delete(SEED_PARAM);
+    u.searchParams.delete(MODE_PARAM);
     history.replaceState(history.state, '', u);
   } catch {
     // แก้แถบที่อยู่ไม่ได้ ก็แค่ถามซ้ำตอนรีโหลด
   }
 }
 // ชาติแรกเท่านั้นที่ seed กำหนดชีวิตทั้งหมด รุ่นถัดไปขึ้นกับทางที่เลือก ลิงก์จึงชวนได้แค่ชีวิตแรกของตระกูล
-const inviteUrl = () => `https://${SHARE_URL}/play.html?${SEED_PARAM}=${save.seed}`;
+const MODE_PARAM = 'mode';
+const linkQuick = () => new URLSearchParams(location.search).get(MODE_PARAM) === 'quick';
+const inviteUrl = () => `https://${SHARE_URL}/play.html?${SEED_PARAM}=${save.seed}${save.quick ? `&${MODE_PARAM}=quick` : ''}`;
 // ชาติประจำวัน: seed จากวันที่ตามเวลาไทย ไม่ใช่เวลาของเครื่อง — ทั้งประเทศได้ชีวิตเดียวกันในวันนั้น
 function thaiDay() {
   const d = new Date(Date.now() + 7 * 3600e3);
@@ -4257,13 +4260,13 @@ function thaiDay() {
 }
 
 // from อยู่ในเซฟ หน้าจบจึงบอกได้ว่าเกิดจากลิงก์/ชาติประจำวัน แม้รีโหลดกลางชีวิต · ไม่ใช่ token ใน log ผลเกมจึงเท่าเดิม
-function start(seed = freshSeed(), from = null) {
-  const card = begin(seed);
+function start(seed = freshSeed(), from = null, quick = false) {
+  const card = begin(seed, dlcDevice(), quick);
   if (from) save.from = from;
   saveWrite(card);
   render(card);
 }
-const startLink = (seed) => start(seed, { link: 1 });
+const startLink = (seed, quick) => start(seed, { link: 1 }, quick);
 function startDay() {
   const d = thaiDay();
   start(d.seed, { day: d.label });
@@ -4274,7 +4277,7 @@ function startDay() {
 const canReroll = () => st.gen === 1 && !af && save.log === '' && !save.rr;
 function reroll() {
   if (!canReroll()) return;
-  const card = begin(freshSeed());
+  const card = begin(freshSeed(), dlcDevice(), !!save.quick);
   save.rr = 1;
   saveWrite(card);
   render(card);
@@ -4284,7 +4287,7 @@ function reroll() {
 function resume(s) {
   try {
     // เซฟ v1 เกิดก่อนมีสวิตช์ = ปลดครบ · เล่นซ้ำบนค่าเครื่องที่ล็อกจะได้การ์ดคนละชุดจนลำดับปุ่มเพี้ยน
-    let card = begin(s.seed, { ...DLC_OPEN });
+    let card = begin(s.seed, { ...DLC_OPEN }, !!s.quick);
     if (s.rr) save.rr = 1;
     for (const tok of tokens(s.log)) card = apply(tok);
     save.log = s.log;
@@ -4323,9 +4326,9 @@ function confirmNew(back, go = () => start(), title = 'เริ่มตระ�
 }
 
 // เปิดลิงก์เพื่อนตอนมีตระกูลค้าง: ถามก่อนทับ · Enter = เล่นต่อของเดิม กดพลาดจะได้ไม่เสียตระกูล
-function linkAsk(card, seed) {
+function linkAsk(card, seed, quick) {
   const choices = homeCard('ลิงก์จากเพื่อน', ['เพื่อนชวนเกิดชีวิตเดียวกัน', `มีชีวิตที่เล่นค้างไว้ (${genLabel()}${st.name}) · เกิดตามลิงก์ = ลบตระกูลนี้ทั้งหมด สมุดในชั้นสมุดยังอยู่ครบ`, ...overlapWarnLines()]);
-  choices.append(enter(button(BTN.resume, null, () => home(card))), button('ลบแล้วเกิดตามลิงก์', null, () => startLink(seed)));
+  choices.append(enter(button(BTN.resume, null, () => home(card))), button('ลบแล้วเกิดตามลิงก์', null, () => startLink(seed, quick)));
 }
 
 function home(card) {
@@ -4336,10 +4339,10 @@ function home(card) {
 
 // เซฟจากเวอร์ชันที่เนื้อหาต่างกัน (B122): เซฟคือ seed + ลำดับปุ่ม เล่นซ้ำบนเนื้อหาใหม่ไม่ได้ชีวิตเดิม จึงเริ่มชีวิตใหม่
 // สมุดทุกเล่มในชั้นสมุดและบันทึกชีวิตแยก key ไว้ ไม่โดนล้าง
-function staleSave(seed) {
+function staleSave(seed, quick) {
   notesSkip = true;
   const choices = homeCard('เกมอัปเดตแล้ว', ['ชีวิตที่ค้างไว้เล่นต่อไม่ได้', 'เนื้อเรื่องเปลี่ยนตั้งแต่เล่นครั้งก่อน เริ่มชีวิตใหม่ในเวอร์ชันนี้ได้เลย · สมุดในชั้นสมุดยังอยู่ครบ']);
-  choices.append(enter(button(seed === null ? 'เริ่มชีวิตใหม่' : 'เกิดตามลิงก์เพื่อน', null, () => (seed === null ? start() : startLink(seed)))), button(BTN.shelf, null, () => openShelf()));
+  choices.append(enter(button(seed === null ? 'เริ่มชีวิตใหม่' : 'เกิดตามลิงก์เพื่อน', null, () => (seed === null ? start() : startLink(seed, quick)))), button(BTN.shelf, null, () => openShelf()));
 }
 
 // ลิงก์ท้ายหน้าเปิดชั้นสมุดได้ทุกหน้าที่ยังไม่มีเมนูล่าง (หน้า "เล่นต่อ" ขึ้นเฉพาะตอนมีเซฟ) · เปิดซ้อนตัวเองไม่ได้ ไม่งั้นปุ่มกลับพากลับมาที่ชั้นสมุด
@@ -4481,18 +4484,19 @@ function boot() {
   // ทายาทของตระกูลที่โหลดจากเซฟรับค่าเครื่องผ่านค่าเริ่มของแกน — ไม่ตั้งไว้ = ปลดหมดตามค่าเริ่มของแกน
   setDlcDefault(dlcDevice());
   const seed = linkSeed();
+  const quick = seed !== null && linkQuick();
   dropLinkSeed();
   let card = snapRead();
   if (!card) {
     const s = saveRead();
-    if (!s && !snapExists()) return seed === null ? start() : startLink(seed);
+    if (!s && !snapExists()) return seed === null ? start() : startLink(seed, quick);
     card = s && resume(s);
-    if (!card) return staleSave(seed);
+    if (!card) return staleSave(seed, quick);
     saveWrite(card);
   }
   savedMark(true);
   if (seed === null) home(card);
-  else linkAsk(card, seed);
+  else linkAsk(card, seed, quick);
 }
 
 // สถานะจอเป็น JSON ให้สคริปต์เทส/AI อ่านแทนดูภาพ (ui-redo 137) — อ่านจาก DOM ที่วาดอยู่เท่านั้น ไม่แตะ st/แกน
