@@ -4,6 +4,7 @@
 // เนื้อหา/ตัวเลข: content/rules/cadet.yaml (ที่มา: demo ที่เจ้าของเคาะ 2026-11-05) · fx ในไฟล์นั้นเป็นหน่วย demo (×numbers.fx_unit แต้ม)
 import { STAT_KEYS, fill, stageOf, fxTag, TAG_MID, whenOk, heirCase, campusName, parentAlive, dieMidYear, leaveCadetSchool, moneyValue, homePays } from './life.mjs';
 import { recordMerit } from './merit.mjs';
+import { resultKey, resultSlot } from './results.mjs';
 
 // ทั้งไฟล์อยู่ใน scope เดียว — build ต่อทุกไฟล์เป็นสคริปต์เดียว ชื่อภายในจึงต้องไม่หลุดไปชนไฟล์อื่น
 const CADET = (() => {
@@ -374,7 +375,7 @@ const CADET = (() => {
     if (o._report === 'go') P.steps = [['arrive', P.chosen]];
     if (o._report === 'wait') P.steps = [['extraDays'], ['reportAsk', 1]];
     if (o._report === 'no') P.steps = [['noReport'], ['letDown', 'report'], ['failed']];
-    if (result) K.steps.unshift(['res', result, fxTag(fxSum), evId]);
+    if (result) K.steps.unshift(resStep(st, result, fxSum, evId));
   }
 
   // ปีสอบซ้ำ "ติวอีกรอบ": ใบเลือกวิธีติวของเนื้อหาเดิมกลับมา + ใบความตั้งใจ/ฝึกพละ แล้วคืนก่อนสอบแบบปีที่สอง
@@ -398,7 +399,13 @@ const CADET = (() => {
   const S = {};
   const STEP = S;
   // เซฟเก่าที่ค้างขั้น ['res', text] ไม่มีป้าย = หมวดกลาง (ตามกติกา resultTag)
-  S.res = (st, text, tag = TAG_MID, evId) => ({ kind: 'result', cadet: true, type: 'A', age: st.age, stage: stageOf(st.age), text: fillK(text, st), tag, ...(evId && { evId }) });
+  S.res = (st, text, tag = TAG_MID, evId, key = tag) => ({ kind: 'result', cadet: true, type: 'A', age: st.age, stage: stageOf(st.age), text: fillK(text, st), tag, ...(evId && { evId }), ...resultSlot(st, key, evId) });
+  // คีย์หมวด (ui-redo 343) ต่อท้ายขั้นเฉพาะตอนชุดที่ได้ต่างจากป้ายเปล่า — ยังไม่มีชุด = ขั้นรูปเดิม
+  function resStep(st, text, fx, evId) {
+    const tag = fxTag(fx);
+    const key = resultKey(tag, fx);
+    return ['res', text, tag, evId, ...(resultSlot(st, key, evId).rc !== resultSlot(st, tag, evId).rc ? [key] : [])];
+  }
 
   const bodyRule = (st) => { const b = N(st).body_min; return `ชีวิต ตร. ${b.police} · ทร. ${b.navy} · ทอ. ${b.airforce} · ทบ. ${b.army} ขึ้นไป (รวมว่ายน้ำ 50 เมตร)`; };
   // list = เหล่าที่จะเทียบ (ค่าเริ่ม = ทั้งสี่เหล่า · near_exam ส่งเฉพาะเหล่าที่ยังอยู่ในสนาม)
@@ -1393,7 +1400,7 @@ const CADET = (() => {
         for (const f of o.setFlagsPoor ?? []) st.flags[f] = true;   // บ้านกู้มาจ่าย = cadet_resign_debt (ตั้งจากบท)
       }
       exitSchool(st);
-      if (result) K.steps.unshift(['res', schoolSub(st, result), fxTag(fxSum), evId]);
+      if (result) K.steps.unshift(resStep(st, schoolSub(st, result), fxSum, evId));
       return;
     }
     const lines = [schoolSub(st, result), schoolSub(st, o.tail)];
@@ -1416,7 +1423,7 @@ const CADET = (() => {
     if (o.skip) Sc.queue = Sc.queue.filter((x) => !o.skip.includes(x));
     if (medOut) K.steps = [['medicalOut']];
     const text = lines.filter(Boolean).join('\n');
-    if (text) K.steps.unshift(['res', text, fxTag(fxSum), evId]);
+    if (text) K.steps.unshift(resStep(st, text, fxSum, evId));
   }
 
   // ไม่ติด: การ์ดจากเนื้อหา (ตามอายุ) + เหตุที่ตก · อายุยังไม่เกินและไม่ได้เลิก = ปีหน้ายังอยู่ในเส้น
