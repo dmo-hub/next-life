@@ -1,0 +1,950 @@
+# เรื่องต่อประจำอาชีพ (tld 137) — อาชีพละ 1 เรื่อง 3 ตอน · ชีวิตเดียวได้เรื่องเดียว: ตอน 1 อยู่กองสุ่มและกั้นด้วยธงรวม career_story
+# ตอน 2–3 มาจากนัดเท่านั้น และกั้นด้วยธงอาชีพของเรื่อง ไม่ใช่ occupation ⇒ เปลี่ยนงานแล้วเรื่องเดินต่อ ข้อความจึงห้ามอ้างว่ายังทำงานเดิม
+# สายยศ (ราชการ ทหาร ตำรวจ) ไม่ได้เรื่องอาชีพ · private/trade เป็นสายของอาชีพพลเรือนเอง จึงต้องเปิด
+events:
+  # ── ช่างฝีมือ: วิชาที่ไม่มีคนสืบ ──
+  - id: arc_craft_01
+    arc: job_craft
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [craft], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "ครูช่างท้ายตลาด"
+    text: "ครูช่างท้ายตลาดเรียกคุณไปดูหีบสิ่ว ท่านสลักลายบานหน้าต่างแบบเก่าได้คนเดียวในย่านนี้ แต่มือสั่นจนจับสิ่วไม่ค่อยอยู่ ท่านถามว่าตอนเย็นพอจะว่างไหม"
+    choices:
+      - id: arc_craft_every_evening
+        text: "ไปเรียนกับท่านทุกเย็น"
+        sets_flags: [career_story, story_craft, craft_hand]
+        schedules: [{event: arc_craft_02, after_years: [3, 5]}]
+        effects: {knowledge: 3, health: -1}
+        merit: [{cat: neutral}]
+      - id: arc_craft_holiday
+        text: "ขอมาเฉพาะวันหยุด"
+        sets_flags: [career_story, story_craft]
+        schedules: [{event: arc_craft_02, after_years: [3, 5]}]
+        effects: {knowledge: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: arc_craft_notebook
+        text: "นั่งจดลายลงสมุดให้ท่าน"
+        sets_flags: [career_story, story_craft]
+        schedules: [{event: arc_craft_02, after_years: [3, 5]}]
+        effects: {knowledge: 1, happiness: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_craft_no_time
+        text: "บอกท่านว่างานล้นมือ"
+        sets_flags: [career_story, story_craft]
+        schedules: [{event: arc_craft_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.3}, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: arc_craft_02
+    arc: job_craft
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_craft]}}
+    title: "หีบสิ่วหน้าประตู"
+    text: "งานศพครูช่างผ่านไปแล้ว คนในบ้านท่านหอบหีบสิ่วมาวางหน้าประตู บอกว่าท่านสั่งไว้ให้เอามาให้คุณ ข้างในมีกระดาษลอกลายเหลืองกรอบปึกหนึ่ง"
+    choices:
+      - id: arc_craft_carve
+        text: "ลับสิ่ว หัดสลักตามกระดาษลาย"
+        sets_flags: [craft_hand]
+        schedules: [{event: arc_craft_03, after_years: [3, 6]}]
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: neutral}]
+      - id: arc_craft_shelf
+        text: "เก็บหีบไว้บนหลังตู้"
+        schedules: [{event: arc_craft_03, after_years: [3, 6]}]
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: arc_craft_sell
+        text: "ขายให้ร้านของเก่า"
+        clears_flags: [craft_hand]
+        schedules: [{event: arc_craft_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: 0.5}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: arc_craft_give_school
+        text: "ยกให้โรงเรียนช่างในอำเภอ"
+        schedules: [{event: arc_craft_03, after_years: [3, 6]}]
+        effects: {network: 2}
+        merit: [{cat: dana, level: 2}]
+
+  - id: arc_craft_03
+    arc: job_craft
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_craft]}}
+    title: "บานหน้าต่างที่หัก"
+    text: "เด็กหนุ่มคนหนึ่งยืนรอหน้าบ้าน ในมือมีบานหน้าต่างสลักลายหักครึ่ง เขาถามหาครูช่างท้ายตลาด คนแถวนั้นชี้ว่าถ้ายังมีใครรู้เรื่องลายนี้ก็คือคุณ"
+    choices:
+      - id: arc_craft_mend
+        text: "รับบานนั้นมาซ่อมเอง"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {craft_hand: 3}}, text: "สลักอยู่หลายคืน รอยต่อกลืนไปกับลายเดิม เด็กหนุ่มลูบอยู่นานแล้วถามว่าสอนเขาได้ไหม", effects: {happiness: 3, network: 1}, merit: [{cat: help_others, level: 1}]}
+          - {weight: 2, text: "ลายครึ่งใหม่แข็งกว่าครึ่งเก่าจนเห็นชัด เด็กหนุ่มขอบคุณ ห่อบานใส่ผ้าแล้วเดินกลับไปเงียบ ๆ", effects: {happiness: -2}, merit: [{cat: help_others, level: 1}]}
+        merit: [{cat: neutral}]
+      - id: arc_craft_teach
+        text: "ชวนเขานั่งหัดไปด้วยกัน"
+        arc_end: true
+        effects: {relations: 2, happiness: 1, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_craft_send_on
+        text: "พาไปหาช่างที่โรงเรียนอำเภอ"
+        arc_end: true
+        effects: {network: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_craft_closed
+        text: "บอกว่าลายนี้จบไปกับครูแล้ว"
+        arc_end: true
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ── เกษตรกร: ที่นากับบริษัทรับซื้อ ──
+  - id: arc_farmer_01
+    arc: job_farmer
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [farmer], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "กระบะของนายทุน"
+    text: "รถกระบะของนายทุนจอดที่คันนา คนในเสื้อเชิ้ตกางแผนที่บนฝากระโปรง หลายแปลงแถวนี้ถูกระบายสีแดงแล้ว เขาขอให้คุณช่วยคุยกับคนในทุ่งเรื่องขาย"
+    choices:
+      - id: arc_farmer1_invite_all
+        text: "ชวนคนในทุ่งมาฟังพร้อมกัน"
+        sets_flags: [career_story, story_farmer, farm_stand]
+        schedules: [{event: arc_farmer_02, after_years: [3, 5]}]
+        effects: {network: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_farmer1_broker
+        text: "รับค่านายหน้า ช่วยพูดให้"
+        hint: "ราคา: บาปเบา"
+        sets_flags: [career_story, story_farmer]
+        schedules: [{event: arc_farmer_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.5}, relations: -2}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: arc_farmer1_refuse
+        text: "บอกว่าไม่ช่วย แล้วลงนาต่อ"
+        sets_flags: [career_story, story_farmer]
+        schedules: [{event: arc_farmer_02, after_years: [3, 5]}]
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: arc_farmer1_read_map
+        text: "ขอแผนที่ไปนั่งอ่านที่บ้าน"
+        sets_flags: [career_story, story_farmer, farm_stand]
+        schedules: [{event: arc_farmer_02, after_years: [3, 5]}]
+        effects: {knowledge: 2}
+        merit: [{cat: neutral}]
+  - id: arc_farmer_02
+    arc: job_farmer
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_farmer]}}
+    title: "ทางส่งน้ำถูกถม"
+    text: "ป้ายของนายทุนปักล้อมที่หลายแปลง ทางส่งน้ำสายเก่าถูกถมไปครึ่งหนึ่ง คนที่ยังไม่ขายมายืนรอคุณหน้าบ้าน ถือสำเนาแผนที่ยับ ๆ มาด้วย"
+    choices:
+      - id: arc_farmer2_district
+        text: "ไปยื่นเรื่องที่อำเภอด้วยกัน"
+        sets_flags: [farm_stand]
+        schedules: [{event: arc_farmer_03, after_years: [3, 6]}]
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_farmer2_dig
+        text: "ลงแรงขุดร่องน้ำเลี่ยง"
+        sets_flags: [farm_stand]
+        schedules: [{event: arc_farmer_03, after_years: [3, 6]}]
+        effects: {relations: 2, health: -2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_farmer2_talk_alone
+        text: "ไปคุยกับนายทุนคนเดียว"
+        schedules: [{event: arc_farmer_03, after_years: [3, 6]}]
+        effects: {network: 2, relations: -1}
+        merit: [{cat: neutral}]
+      - id: arc_farmer2_stay_out
+        text: "บอกว่าเรื่องนี้ขอไม่ยุ่ง"
+        schedules: [{event: arc_farmer_03, after_years: [3, 6]}]
+        effects: {happiness: 1, relations: -2}
+        merit: [{cat: neutral}]
+  - id: arc_farmer_03
+    arc: job_farmer
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_farmer]}}
+    title: "วันรังวัดชี้ขาด"
+    text: "เจ้าหน้าที่นัดรังวัดใหม่ชี้ขาดทางน้ำ คนของนายทุนกับคนที่ไม่ขายยืนเต็มคันนา มีเสียงถามว่าใครจำแนวเก่าได้ แล้วสายตาหลายคู่ก็หันมาทางคุณ"
+    choices:
+      - id: arc_farmer3_point
+        text: "ชี้แนวเก่าตามที่จำได้"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {farm_stand: 3}}, text: "หลักไม้เก่าโผล่ตรงที่คุณชี้ เจ้าหน้าที่ให้เปิดทางน้ำคืน เย็นนั้นมีปลาย่างมาวางหน้าบ้านสามเจ้า", effects: {happiness: 3, relations: 2}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "แนวที่คุณชี้ไม่ตรงกับหมุดในโฉนด รถของนายทุนถมต่อในอาทิตย์เดียว คนในทุ่งกลับบ้านกันเงียบ ๆ", effects: {happiness: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_farmer3_company_line
+        text: "ชี้ตามที่นายทุนขอไว้"
+        hint: "ราคา: บาปหนัก"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: 1}, relations: -3}
+        merit: [{cat: greed_harm, level: 2}]
+      - id: arc_farmer3_ask_elder
+        text: "ไปรับคนแก่ในทุ่งมาชี้"
+        arc_end: true
+        effects: {relations: 2, health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_farmer3_watch
+        text: "ยืนฟังอยู่ท้ายแถว"
+        arc_end: true
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ── แรงงาน: ค่าแรงค้างของทั้งไซต์งาน ──
+  - id: arc_labor_01
+    arc: job_labor
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [labor], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "สิ้นงวดแต่ซองไม่มา"
+    text: "สิ้นงวดแล้วซองค่าแรงไม่มา ผู้รับเหมาบอกให้รอเงินจากเจ้าของโครงการอีกสองอาทิตย์ รอบนี้รอบที่สาม คนทั้งเพิงพักเงียบ แล้วหันมาถามคุณว่าเอาไง"
+    choices:
+      - id: arc_labor1_list
+        text: "จดชื่อกับวันทำงานทุกคน"
+        sets_flags: [career_story, story_labor, labor_stand]
+        schedules: [{event: arc_labor_02, after_years: [3, 5]}]
+        effects: {knowledge: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_labor1_confront
+        text: "ไปถามผู้รับเหมาต่อหน้า"
+        sets_flags: [career_story, story_labor, labor_stand]
+        schedules: [{event: arc_labor_02, after_years: [3, 5]}]
+        effects: {network: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: arc_labor1_hush
+        text: "รับเงินส่วนตัว แลกกับเงียบ"
+        hint: "ราคา: บาปเบา"
+        sets_flags: [career_story, story_labor]
+        schedules: [{event: arc_labor_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.5}, relations: -2}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: arc_labor1_wait
+        text: "ก้มหน้าทำต่อ รอไปก่อน"
+        sets_flags: [career_story, story_labor]
+        schedules: [{event: arc_labor_02, after_years: [3, 5]}]
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+  - id: arc_labor_02
+    arc: job_labor
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_labor]}}
+    title: "คนเพิงเดียวกันตามหา"
+    text: "คนที่เคยนอนเพิงเดียวกับคุณตามหาจนเจอ เงินก้อนนั้นยังไม่มีใครได้ ผู้รับเหมาเจ้าเดิมตั้งชื่อใหม่แล้วรับงานต่ออยู่ เขาถามว่าคุณยังจำวันทำงานได้ไหม"
+    choices:
+      - id: arc_labor2_petition
+        text: "พาไปยื่นคำร้องที่แรงงานจังหวัด"
+        sets_flags: [labor_stand]
+        schedules: [{event: arc_labor_03, after_years: [3, 6]}]
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_labor2_find_others
+        text: "ช่วยตามคนอื่นให้ครบ"
+        sets_flags: [labor_stand]
+        schedules: [{event: arc_labor_03, after_years: [3, 6]}]
+        effects: {relations: 2, network: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_labor2_lend
+        text: "ให้เงินเขาไปตั้งตัวก่อน"
+        schedules: [{event: arc_labor_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: -0.3}, relations: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: arc_labor2_forgot
+        text: "บอกว่าลืมหมดแล้ว"
+        schedules: [{event: arc_labor_03, after_years: [3, 6]}]
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+  - id: arc_labor_03
+    arc: job_labor
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_labor]}}
+    title: "โต๊ะไกล่เกลี่ย"
+    text: "ห้องไกล่เกลี่ยมีโต๊ะยาวตัวเดียว ฝั่งผู้รับเหมามีทนาย ฝั่งคนงานมีถุงพลาสติกใส่กระดาษจดยับ ๆ เจ้าหน้าที่ถามว่าจะรับครึ่งเดียววันนี้ หรือจะสู้ต่อ"
+    choices:
+      - id: arc_labor3_fight
+        text: "สู้ต่อให้ได้ครบทุกบาท"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {labor_stand: 3}}, text: "กระดาษจดตรงกับสมุดคุมงานของผู้รับเหมาเองทุกวัน เงินออกครบพร้อมดอกเบี้ย คนข้าง ๆ นับสองรอบแล้วนับอีกรอบ", effects: {money: {unit: income_x, amount: 1.5}, happiness: 2}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "นัดเลื่อนไปเรื่อยจนผู้รับเหมาหายตัว ถุงกระดาษใบนั้นกลับมาวางใต้โต๊ะที่บ้านคุณ", effects: {money: {unit: income_x, amount: -0.3}, happiness: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_labor3_half
+        text: "รับครึ่งเดียว จบวันนี้"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: 0.7}}
+        merit: [{cat: neutral}]
+      - id: arc_labor3_give
+        text: "ยกส่วนตัวเองให้คนที่ลำบากสุด"
+        arc_end: true
+        effects: {relations: 3}
+        merit: [{cat: dana, level: 2}]
+      - id: arc_labor3_leave
+        text: "ลุกออกมาก่อนจบ"
+        arc_end: true
+        effects: {happiness: -1, health: 1}
+        merit: [{cat: neutral}]
+
+  # ── โรงงาน: เครื่องจักรไม่ปลอดภัยในไลน์ ──
+  - id: arc_factory_01
+    arc: job_factory
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [factory], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "ฝาครอบที่หายไป"
+    text: "ฝาครอบเครื่องปั๊มในไลน์ถูกถอดออกเพื่อให้ทำยอดทัน หัวหน้ากะบอกว่าหมดออเดอร์แล้วค่อยใส่คืน คนใหม่ที่ยืนตรงนั้นมองมือตัวเองแล้วมองคุณ"
+    choices:
+      - id: arc_factory1_refit
+        text: "ใส่ฝาครอบคืนต่อหน้าหัวหน้า"
+        sets_flags: [career_story, story_factory, factory_stand]
+        schedules: [{event: arc_factory_02, after_years: [3, 5]}]
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_factory1_note
+        text: "ถ่ายรูปแล้วจดวันเก็บไว้"
+        sets_flags: [career_story, story_factory, factory_stand]
+        schedules: [{event: arc_factory_02, after_years: [3, 5]}]
+        effects: {knowledge: 2}
+        merit: [{cat: neutral}]
+      - id: arc_factory1_swap
+        text: "สลับไปยืนเครื่องนั้นแทน"
+        sets_flags: [career_story, story_factory]
+        schedules: [{event: arc_factory_02, after_years: [3, 5]}]
+        effects: {relations: 2, health: -2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_factory1_quota
+        text: "ก้มหน้าทำยอดต่อ"
+        sets_flags: [career_story, story_factory]
+        schedules: [{event: arc_factory_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.2}, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: arc_factory_02
+    arc: job_factory
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_factory]}}
+    title: "ข่าวจากกะดึก"
+    text: "ข่าวมาถึงคุณตอนเช้า เครื่องปั๊มตัวนั้นกินนิ้วคนในกะดึกไปสองนิ้ว โรงงานแจ้งว่าคนเจ็บถอดฝาครอบเอง คนบ้านเขามาถามหาคนที่เคยเห็นเครื่องตัวนั้น"
+    choices:
+      - id: arc_factory2_tell
+        text: "เล่าให้ฟังตามที่เห็น"
+        sets_flags: [factory_stand]
+        schedules: [{event: arc_factory_03, after_years: [3, 6]}]
+        effects: {happiness: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_factory2_lawyer
+        text: "พาไปหาทนายแรงงาน"
+        sets_flags: [factory_stand]
+        schedules: [{event: arc_factory_03, after_years: [3, 6]}]
+        effects: {network: 1, health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_factory2_pay
+        text: "ช่วยค่ารักษาก้อนหนึ่ง"
+        schedules: [{event: arc_factory_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: -0.3}, relations: 2}
+        merit: [{cat: dana, level: 2}]
+      - id: arc_factory2_blank
+        text: "บอกว่าจำอะไรไม่ได้"
+        schedules: [{event: arc_factory_03, after_years: [3, 6]}]
+        effects: {happiness: -2}
+        merit: [{cat: neutral}]
+  - id: arc_factory_03
+    arc: job_factory
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_factory]}}
+    title: "คำถามของทนายโรงงาน"
+    text: "คดีนิ้วสองนิ้วถึงศาลแรงงาน ทนายฝั่งโรงงานถามว่าฝาครอบหายไปตั้งแต่เมื่อไร คนเจ็บนั่งแถวหน้า วางมือข้างนั้นหงายไว้บนตัก"
+    choices:
+      - id: arc_factory3_date
+        text: "ตอบวันเวลาตามที่รู้"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {factory_stand: 3}}, text: "คำตอบของคุณตรงกับใบเบิกอะไหล่ที่ฝ่ายซ่อมเก็บไว้ ศาลสั่งชดเชยเต็ม คนเจ็บยกมือข้างที่เหลือครบขึ้นไหว้", effects: {happiness: 3, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ทนายถามซ้ำจนคุณสลับวันเอง คำให้การถูกตัดทิ้ง คนเจ็บมองพื้นตลอดทางออกจากห้อง", effects: {happiness: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_factory3_unsure
+        text: "ตอบว่าไม่แน่ใจแล้ว"
+        arc_end: true
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: arc_factory3_order
+        text: "เล่าว่าตอนนั้นใครสั่งอะไร"
+        arc_end: true
+        effects: {happiness: 1, network: -1}
+        merit: [{cat: sila, level: 1}]
+      - id: arc_factory3_script
+        text: "พูดตามที่โรงงานขอไว้"
+        hint: "ราคา: บาปหนัก"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: 1}, relations: -3}
+        merit: [{cat: greed_harm, level: 2}]
+
+  # ── บริการ: ร้านใหญ่มาเปิดหน้าแผงเดิม ──
+  - id: arc_service_01
+    arc: job_service
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [service], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "ป้ายไฟฝั่งตรงข้าม"
+    text: "ร้านสาขาใหญ่เปิดตรงข้าม ป้ายไฟสว่างทั้งคืน ลดครึ่งราคาทั้งเดือน ป้าแผงข้าง ๆ เทเงินในกระป๋องออกมานับ แล้วถามคุณว่าจะเอายังไงกันดี"
+    choices:
+      - id: arc_service1_regulars
+        text: "จำชื่อกับของชอบของขาประจำ"
+        sets_flags: [career_story, story_service, service_stand]
+        schedules: [{event: arc_service_02, after_years: [3, 5]}]
+        effects: {relations: 2, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: arc_service1_bundle
+        text: "ชวนป้าจัดของขายเป็นชุด"
+        sets_flags: [career_story, story_service, service_stand]
+        schedules: [{event: arc_service_02, after_years: [3, 5]}]
+        effects: {network: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_service1_cut
+        text: "ลดราคาสู้"
+        sets_flags: [career_story, story_service]
+        schedules: [{event: arc_service_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: -0.3}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: arc_service1_defect
+        text: "ข้ามไปรับกะเสริมร้านใหญ่"
+        sets_flags: [career_story, story_service]
+        schedules: [{event: arc_service_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.4}, relations: -2}
+        merit: [{cat: neutral}]
+  - id: arc_service_02
+    arc: job_service
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_service]}}
+    title: "ใบสั่งรื้อแผง"
+    text: "ใบประกาศให้รื้อแผงบนทางเท้าติดอยู่ทุกเสา ใครจะอยู่ต่อต้องรวมชื่อไปขอจุดผ่อนผัน ป้าแผงเดิมกับพวกอีกสามเจ้ามาตามหาคุณ"
+    choices:
+      - id: arc_service2_write
+        text: "ร่างคำร้องให้ทุกเจ้า"
+        sets_flags: [service_stand]
+        schedules: [{event: arc_service_03, after_years: [3, 6]}]
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_service2_sign
+        text: "ตามขาประจำมาลงชื่อ"
+        sets_flags: [service_stand]
+        schedules: [{event: arc_service_03, after_years: [3, 6]}]
+        effects: {network: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_service2_move_money
+        text: "ออกเงินช่วยค่าขนย้าย"
+        schedules: [{event: arc_service_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: -0.4}, relations: 2}
+        merit: [{cat: dana, level: 2}]
+      - id: arc_service2_not_mine
+        text: "บอกว่าช่วยอะไรไม่ได้"
+        schedules: [{event: arc_service_03, after_years: [3, 6]}]
+        effects: {happiness: 1, relations: -2}
+        merit: [{cat: neutral}]
+  - id: arc_service_03
+    arc: job_service
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_service]}}
+    title: "วันเปิดตลาดใต้ตึก"
+    text: "แผงเก่าย้ายมารวมกันใต้ตึกด้านหลัง วันเปิดคนยังเดินเลยไปร้านใหญ่ข้างหน้า ป้าแผงเดิมถือป้ายเขียนมือ ยืนไม่รู้จะตั้งตรงไหน"
+    choices:
+      - id: arc_service3_call
+        text: "ออกไปยืนเรียกคนปากซอย"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {service_stand: 3}}, text: "คนจำเสียงคุณได้ เดินเลี้ยวเข้ามาทีละคนสองคน ตกเย็นหม้อของป้าเกลี้ยงก่อนใคร", effects: {happiness: 3, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "เรียกจนเสียงแห้ง คนยกมือปฏิเสธแล้วเดินเข้าประตูกระจกฝั่งหน้า ป้าเทน้ำเย็นมาให้แก้วหนึ่ง", effects: {happiness: -1, health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_service3_sign_paint
+        text: "นั่งช่วยเขียนป้ายใหม่"
+        arc_end: true
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_service3_buy_all
+        text: "อุดหนุนครบทุกแผง"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: -0.3}, relations: 2}
+        merit: [{cat: dana, level: 1}]
+      - id: arc_service3_look
+        text: "ยืนมองแล้วเดินกลับ"
+        arc_end: true
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ── สำนักงาน: เอกสารที่หัวหน้าขอให้เซ็นย้อนหลัง ──
+  - id: arc_clerk_01
+    arc: job_clerk
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [clerk], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "แฟ้มลงวันที่เดือนก่อน"
+    text: "หัวหน้าวางแฟ้มจัดซื้อบนโต๊ะตอนใกล้เลิกงาน ขอให้เซ็นรับของโดยลงวันที่เดือนก่อน บอกว่าของมาจริง แค่เอกสารตามไม่ทัน ในแฟ้มไม่มีรูปของสักใบ"
+    choices:
+      - id: arc_clerk1_sign
+        text: "เซ็นให้ตามที่ขอ"
+        hint: "ราคา: บาปเบา"
+        sets_flags: [career_story, story_clerk]
+        schedules: [{event: arc_clerk_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.3}, relations: 1}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: arc_clerk1_see_goods
+        text: "ขอเดินไปดูของก่อน"
+        sets_flags: [career_story, story_clerk, clerk_proof]
+        schedules: [{event: arc_clerk_02, after_years: [3, 5]}]
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: sila, level: 1}]
+      - id: arc_clerk1_sign_copy
+        text: "เซ็น แล้วถ่ายสำเนาเก็บไว้"
+        hint: "ราคา: บาปเบา"
+        sets_flags: [career_story, story_clerk, clerk_proof]
+        schedules: [{event: arc_clerk_02, after_years: [3, 5]}]
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: arc_clerk1_headache
+        text: "อ้างว่าปวดหัว ขอกลับก่อน"
+        sets_flags: [career_story, story_clerk]
+        schedules: [{event: arc_clerk_02, after_years: [3, 5]}]
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+  - id: arc_clerk_02
+    arc: job_clerk
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_clerk]}}
+    title: "คนตรวจบัญชีโทรมา"
+    text: "คนตรวจบัญชีโทรมาหาคุณ แฟ้มจัดซื้อเดือนนั้นมียอดที่หาของไม่เจอ เขาถามว่าเย็นวันที่หัวหน้าถือแฟ้มเดินมา คุณเห็นอะไรบ้าง"
+    choices:
+      - id: arc_clerk2_all
+        text: "เล่าตามจริงทั้งหมด"
+        sets_flags: [clerk_proof]
+        schedules: [{event: arc_clerk_03, after_years: [3, 6]}]
+        effects: {happiness: -1, network: -1}
+        merit: [{cat: sila, level: 2}]
+      - id: arc_clerk2_copy
+        text: "ส่งสำเนาที่เก็บไว้ให้"
+        requires: {flags: {has: [clerk_proof]}, reason: "ไม่ได้เก็บสำเนาไว้"}
+        schedules: [{event: arc_clerk_03, after_years: [3, 6]}]
+        effects: {network: 1}
+        merit: [{cat: sila, level: 1}]
+      - id: arc_clerk2_short
+        text: "ตอบสั้น ๆ เท่าที่ถาม"
+        schedules: [{event: arc_clerk_03, after_years: [3, 6]}]
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: arc_clerk2_warn_boss
+        text: "โทรบอกหัวหน้าคนเดิมก่อน"
+        schedules: [{event: arc_clerk_03, after_years: [3, 6]}]
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: arc_clerk_03
+    arc: job_clerk
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_clerk]}}
+    title: "ซองสีน้ำตาลบนโต๊ะ"
+    text: "หัวหน้าคนเดิมมายืนหน้าบ้านตอนค่ำ ผอมลงมาก เรื่องแฟ้มเดือนนั้นใกล้ชี้ขาด เขาขอให้คุณบอกว่าของมาส่งจริง แล้ววางซองสีน้ำตาลลงบนโต๊ะ"
+    choices:
+      - id: arc_clerk3_push_back
+        text: "ดันซองคืน พูดเท่าที่รู้"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {clerk_proof: 3}}, text: "สิ่งที่คุณพูดไว้ตรงกับเอกสารของฝั่งตรวจ ชื่อคุณถูกกันไว้เป็นพยาน คืนนั้นหลับยาวถึงเช้า", effects: {happiness: 3}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ไม่มีอะไรยืนยันคำคุณ ชื่อคุณถูกพ่วงเข้าไปด้วย ต้องวิ่งชี้แจงอยู่เป็นปี", effects: {money: {unit: income_x, amount: -0.7}, happiness: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_clerk3_take
+        text: "รับซอง พูดตามที่ขอ"
+        hint: "ราคา: บาปหนัก"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: 1.5}, happiness: -2}
+        merit: [{cat: greed_harm, level: 2}]
+      - id: arc_clerk3_find_lawyer
+        text: "ไม่รับซอง แต่ช่วยหาทนาย"
+        arc_end: true
+        effects: {relations: 2, network: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_clerk3_shut
+        text: "ปิดประตูโดยไม่พูดอะไร"
+        arc_end: true
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # ── ช่างเทคนิค: งานซ่อมที่ผ่านมือแล้วกลับมาพัง ──
+  - id: arc_technician_01
+    arc: job_technician
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [technician], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "ครัวที่น้ำท่วม"
+    text: "ปั๊มน้ำที่คุณเพิ่งซ่อมกลับมาแตกในสามวัน น้ำท่วมครัวลูกค้า ที่ร้านบอกให้โทษอะไหล่ไว้ก่อน คุณจำได้ว่าข้อต่อตัวหนึ่งขันตอนรีบจะกลับ"
+    choices:
+      - id: arc_technician1_own
+        text: "บอกลูกค้าว่าเราขันพลาดเอง"
+        sets_flags: [career_story, story_technician, tech_stand]
+        schedules: [{event: arc_technician_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: -0.2}, happiness: -1}
+        merit: [{cat: sila, level: 1}]
+      - id: arc_technician1_blame
+        text: "โทษอะไหล่ตามที่ร้านบอก"
+        hint: "ราคา: บาปเบา"
+        sets_flags: [career_story, story_technician]
+        schedules: [{event: arc_technician_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.2}}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: arc_technician1_quiet_fix
+        text: "กลับไปแก้ให้นอกเวลา"
+        sets_flags: [career_story, story_technician, tech_stand]
+        schedules: [{event: arc_technician_02, after_years: [3, 5]}]
+        effects: {relations: 1, health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_technician1_send_other
+        text: "ให้ช่างอีกคนไปแทน"
+        sets_flags: [career_story, story_technician]
+        schedules: [{event: arc_technician_02, after_years: [3, 5]}]
+        effects: {happiness: -1, network: -1}
+        merit: [{cat: neutral}]
+  - id: arc_technician_02
+    arc: job_technician
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_technician]}}
+    title: "เบอร์เดิมโทรมา"
+    text: "บ้านที่ครัวเคยท่วมโทรมาอีกครั้ง คราวนี้ทั้งซอยน้ำไม่ขึ้นชั้นบน เจ้าของบ้านยังจำชื่อคุณได้แม่น ถามว่าพอจะแวะมาดูได้ไหม"
+    choices:
+      - id: arc_technician2_whole_lane
+        text: "ไปไล่ท่อดูให้ทั้งซอย"
+        sets_flags: [tech_stand]
+        schedules: [{event: arc_technician_03, after_years: [3, 6]}]
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_technician2_charge
+        text: "ไปดู แต่คิดราคาเต็ม"
+        schedules: [{event: arc_technician_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: 0.5}}
+        merit: [{cat: neutral}]
+      - id: arc_technician2_teach
+        text: "สอนคนในซอยให้เช็กเอง"
+        sets_flags: [tech_stand]
+        schedules: [{event: arc_technician_03, after_years: [3, 6]}]
+        effects: {relations: 2}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_technician2_busy
+        text: "บอกว่าช่วงนี้ไม่ว่าง"
+        schedules: [{event: arc_technician_03, after_years: [3, 6]}]
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+  - id: arc_technician_03
+    arc: job_technician
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_technician]}}
+    title: "แบบเดินท่อชุดใหม่"
+    text: "ตึกแถวในซอยเดิมจะรื้อท่อน้ำทั้งแถว ช่างหนุ่มที่รับงานกางแบบให้ดู เขาตัดวาล์วกันน้ำย้อนออกตัวหนึ่งให้ราคาถูกลง แล้วถามว่าคุณเห็นว่าไง"
+    choices:
+      - id: arc_technician3_point_out
+        text: "ชี้จุดที่ขาดให้แก้"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {tech_stand: 3}}, text: "เขาขีดวาล์วกลับเข้าแบบ หน้าฝนปีนั้นน้ำย้อนทั้งย่าน เว้นแถวนี้แถวเดียว เจ้าของตึกถือขนมมาหาถึงบ้าน", effects: {happiness: 2, network: 2}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "เจ้าของตึกฟังราคาแล้วจ้างเจ้าอื่นที่ถูกกว่า ช่างหนุ่มเสียงานและไม่โทรมาอีก", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_technician3_story
+        text: "เล่าเรื่องข้อต่อตัวนั้นให้ฟัง"
+        arc_end: true
+        effects: {relations: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_technician3_fine
+        text: "บอกว่าแบบใช้ได้แล้ว"
+        arc_end: true
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: arc_technician3_take_job
+        text: "ขอรับงานนี้มาทำเอง"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: 1}, relations: -1, health: -2}
+        merit: [{cat: neutral}]
+
+  # ── วิชาชีพ: คนที่มาขอให้ช่วยแต่ไม่มีเงินจ่าย ──
+  - id: arc_professional_01
+    arc: job_professional
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [professional], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "ค่าปรึกษาในซองเก่า"
+    text: "คนที่นั่งรอพบคุณจนเย็นวางซองเก่าบนโต๊ะ ข้างในมีแบงก์ยี่สิบกับเหรียญ ไม่ถึงค่าปรึกษาครั้งเดียว ส่วนเรื่องของเขาดูแล้วยาวเป็นปี"
+    choices:
+      - id: arc_professional1_free
+        text: "รับช่วยโดยไม่คิดเงิน"
+        sets_flags: [career_story, story_professional, pro_stand]
+        schedules: [{event: arc_professional_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: -0.2}, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_professional1_installment
+        text: "ให้ทยอยจ่ายตามมี"
+        sets_flags: [career_story, story_professional, pro_stand]
+        schedules: [{event: arc_professional_02, after_years: [3, 5]}]
+        effects: {relations: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_professional1_refer
+        text: "เขียนชื่อหน่วยช่วยเหลือให้"
+        sets_flags: [career_story, story_professional]
+        schedules: [{event: arc_professional_02, after_years: [3, 5]}]
+        effects: {network: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_professional1_decline
+        text: "บอกตรง ๆ ว่ารับไม่ไหว"
+        sets_flags: [career_story, story_professional]
+        schedules: [{event: arc_professional_02, after_years: [3, 5]}]
+        effects: {money: {unit: income_x, amount: 0.2}, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: arc_professional_02
+    arc: job_professional
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_professional]}}
+    title: "แฟ้มหนาเป็นคืบ"
+    text: "คนที่เคยวางซองเหรียญกลับมาอีก เรื่องของเขาบานปลาย หอบกระดาษมาหนาเป็นคืบ บอกว่าถามมาหลายที่แล้ว สุดท้ายก็นึกถึงคุณ"
+    choices:
+      - id: arc_professional2_night
+        text: "นั่งไล่กระดาษด้วยกันจนดึก"
+        sets_flags: [pro_stand]
+        schedules: [{event: arc_professional_03, after_years: [3, 6]}]
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_professional2_friends
+        text: "ชวนคนรู้จักมาช่วยกันดู"
+        sets_flags: [pro_stand]
+        schedules: [{event: arc_professional_03, after_years: [3, 6]}]
+        effects: {network: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_professional2_fare
+        text: "ให้ค่ารถกลับบ้าน"
+        schedules: [{event: arc_professional_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: dana, level: 1}]
+      - id: arc_professional2_not_in
+        text: "ฝากคนบอกว่าไม่อยู่"
+        schedules: [{event: arc_professional_03, after_years: [3, 6]}]
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+  - id: arc_professional_03
+    arc: job_professional
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_professional]}}
+    title: "ถุงมะม่วงหน้าประตู"
+    text: "เช้าหนึ่งมีถุงมะม่วงแขวนที่กลอนประตู คนเจ้าของเรื่องนั่งรออยู่ บอกว่าเรื่องจบแล้ว และมีคนแถวบ้านอีกหลายคนอยากถามว่ามาหาคุณได้ไหม"
+    choices:
+      - id: arc_professional3_open_day
+        text: "เปิดรับสัปดาห์ละหนึ่งวัน"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {pro_stand: 3}}, text: "วันนั้นของสัปดาห์มีคนมานั่งรอตั้งแต่เช้า คนรุ่นน้องในสายงานขอมาช่วยด้วย โต๊ะตัวเดียวไม่พอแล้ว", effects: {happiness: 3, network: 2}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "คนมาเกินกว่าที่รับไหว งานที่ได้เงินหลุดไปทีละราย กลางคืนคุณนั่งหลับคาโต๊ะ", effects: {money: {unit: income_x, amount: -0.5}, health: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_professional3_fair_fee
+        text: "ให้มาได้ คิดค่าแรงตามจริง"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: 0.4}}
+        merit: [{cat: neutral}]
+      - id: arc_professional3_fund
+        text: "ตั้งกระปุกกลางค่าเดินเรื่อง"
+        arc_end: true
+        effects: {money: {unit: income_x, amount: -0.5}, relations: 1}
+        merit: [{cat: dana, level: 2}]
+      - id: arc_professional3_enough
+        text: "รับมะม่วง บอกว่าขอพอแค่นี้"
+        arc_end: true
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  # ── ผู้จัดการ: คำสั่งปลดคนในทีม ──
+  - id: arc_manager_01
+    arc: job_manager
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [31, 40], occupation: [manager], ladder: [none, private, trade], flags: {not: [career_story]}}
+    title: "ช่องว่างสามช่อง"
+    text: "ฝ่ายบนส่งตารางที่มีช่องว่างสามช่อง ให้เติมชื่อคนในทีมที่ต้องออกก่อนสิ้นเดือน ต่อรองจำนวนไม่ได้ หนึ่งในทีมเพิ่งมาขอเบิกเงินล่วงหน้าเมื่อวาน"
+    choices:
+      - id: arc_manager1_merit_list
+        text: "เลือกตามผลงานที่มีบันทึก"
+        sets_flags: [career_story, story_manager]
+        schedules: [{event: arc_manager_02, after_years: [3, 5]}]
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: arc_manager1_grudge
+        text: "ใส่คนที่ไม่ถูกชะตาก่อน"
+        hint: "ราคา: บาปเบา"
+        sets_flags: [career_story, story_manager]
+        schedules: [{event: arc_manager_02, after_years: [3, 5]}]
+        effects: {happiness: 1, relations: -2}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: arc_manager1_place
+        text: "หาที่ลงใหม่ให้ทั้งสามคน"
+        sets_flags: [career_story, story_manager, manager_stand]
+        schedules: [{event: arc_manager_02, after_years: [3, 5]}]
+        effects: {network: -1, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_manager1_face
+        text: "เรียกมาบอกเองทีละคน"
+        sets_flags: [career_story, story_manager, manager_stand]
+        schedules: [{event: arc_manager_02, after_years: [3, 5]}]
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: sila, level: 1}]
+  - id: arc_manager_02
+    arc: job_manager
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [story_manager]}}
+    title: "เจอกันที่ป้ายรถ"
+    text: "คนหนึ่งในสามชื่อนั้นเรียกคุณที่ป้ายรถ เขาเปิดร้านเล็ก ๆ ด้วยเงินชดเชยและกำลังจะไปไม่รอด ถามว่าวันนั้นทำไมถึงเป็นชื่อเขา"
+    choices:
+      - id: arc_manager2_truth
+        text: "บอกเหตุผลตามจริง"
+        sets_flags: [manager_stand]
+        schedules: [{event: arc_manager_03, after_years: [3, 6]}]
+        effects: {happiness: -1}
+        merit: [{cat: sila, level: 1}]
+      - id: arc_manager2_customers
+        text: "ช่วยหาลูกค้าเข้าร้านเขา"
+        sets_flags: [manager_stand]
+        schedules: [{event: arc_manager_03, after_years: [3, 6]}]
+        effects: {relations: 2, health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: arc_manager2_lend
+        text: "ให้ยืมเงินก้อนหนึ่ง"
+        schedules: [{event: arc_manager_03, after_years: [3, 6]}]
+        effects: {money: {unit: income_x, amount: -0.7}, relations: 2}
+        merit: [{cat: dana, level: 2}]
+      - id: arc_manager2_upstairs
+        text: "บอกว่าเป็นคำสั่งข้างบน"
+        schedules: [{event: arc_manager_03, after_years: [3, 6]}]
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+  - id: arc_manager_03
+    arc: job_manager
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {flags: {has: [story_manager]}}
+    title: "ช่องคนอ้างอิง"
+    text: "คนรุ่นใหม่คนหนึ่งถือใบสมัครงานมาหา นามสกุลเดียวกับคนในตารางสามชื่อนั้น ช่องคนอ้างอิงยังว่าง เขาบอกว่าคนที่บ้านให้ลองมาถามคุณ"
+    choices:
+      - id: arc_manager3_vouch
+        text: "เขียนชื่อตัวเองรับรองให้"
+        arc_end: true
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {flags: {manager_stand: 3}}, text: "เขาได้งานและอยู่ยาว วันได้ค่าจ้างก้อนแรก คนในตารางคนนั้นโทรมา พูดอยู่ไม่กี่คำแล้วเสียงก็สั่น", effects: {happiness: 3, network: 2}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ฝั่งรับสมัครโทรมาถามเรื่องเก่าของคนที่บ้านเขา ใบสมัครตกไป เขาขอบคุณสั้น ๆ แล้วพับกระดาษเก็บ", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: arc_manager3_visit
+        text: "ไปเยี่ยมคนที่บ้านเขาก่อน"
+        arc_end: true
+        effects: {relations: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_manager3_forward
+        text: "ฝากคนรู้จักที่กำลังหาคน"
+        arc_end: true
+        effects: {network: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: arc_manager3_decline
+        text: "บอกว่ารับรองให้ไม่ได้"
+        arc_end: true
+        effects: {happiness: -2}
+        merit: [{cat: neutral}]

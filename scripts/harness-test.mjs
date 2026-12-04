@@ -2814,6 +2814,54 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
+// tld 137 เรื่องต่อประจำอาชีพ: รูปของสาย (ตรวจทุกสาย job_*) + เปลี่ยนงานกลางเรื่องแล้วยังจบ
+{
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.arc?.startsWith('job_'));
+  const arcs = [...new Set(cards.map((e) => e.arc))];
+  const shape = (list) => {
+    const bad = [];
+    for (const key of new Set(list.map((e) => e.arc))) {
+      const of = list.filter((e) => e.arc === key);
+      const [first, second, third] = of;
+      if (of.length !== 3 || !first.weight || second.weight || third.weight) { bad.push(`${key} ต้องมี 3 ใบ ตอน 1 อยู่กอง`); continue; }
+      const story = `story_${key.slice(4)}`;
+      if (!first.when.occupation || !first.when.flags?.not?.includes('career_story') || ['gov', 'army', 'police'].some((l) => first.when.ladder?.includes(l) ?? true)) bad.push(`${key} ตอน 1 กั้นไม่ครบ`);
+      if (!first.choices.every((c) => c.sets_flags?.includes('career_story') && c.sets_flags.includes(story) && c.schedules?.some((s) => s.event === second.id))) bad.push(`${key} ตอน 1 ต้องตั้งธง + นัดตอน 2 ทุกทาง`);
+      if ([second, third].some((e) => e.when?.occupation || e.when?.ladder || !e.when?.flags?.has?.includes(story))) bad.push(`${key} ตอน 2–3 ต้องกั้นด้วยธงเรื่อง ไม่กั้นอาชีพ`);
+      if (!second.choices.every((c) => c.schedules?.some((s) => s.event === third.id))) bad.push(`${key} ตอน 2 ต้องนัดตอน 3 ทุกทาง`);
+      if (!third.choices.every((c) => c.arc_end)) bad.push(`${key} ตอน 3 ต้องปิดสายทุกทาง`);
+    }
+    return bad;
+  };
+  check('tld137 รูปสายเรื่องอาชีพครบ 3 ตอน', arcs.length > 0 && shape(cards).length === 0, shape(cards).join(' · ') || arcs.join(' '));
+  check('tld137 ตัวควบคุม: ตอน 3 กั้นอาชีพ = ตก', shape(cards.map((e) => (e.id === 'arc_craft_03' ? { ...e, when: { ...e.when, occupation: ['craft'] } } : e))).length === 1);
+
+  const first = cards.find((e) => e.id === 'arc_craft_01');
+  const st = newLife(1, content);
+  Object.assign(st, { age: 35, workFrom: 20, occupation: 'craft', ladder: { id: 'trade', rank: 0 } });
+  check('tld137 สายอาชีพพลเรือนเข้าเรื่องได้', whenOk(st, first.when));
+  check('tld137 สายยศไม่ได้เรื่องอาชีพ', !whenOk({ ...st, ladder: { id: 'police', rank: 0 } }, first.when));
+  check('tld137 มีเรื่องแล้วไม่ได้เรื่องที่สอง', !whenOk({ ...st, flags: { ...st.flags, career_story: true } }, first.when));
+
+  const forced = { ...content, events: content.events.map((e) => (e === first ? { ...e, weight: 1000 } : e)) };
+  let opened = 0, closed = 0;
+  const gaps = [];
+  for (let seed = 0; seed < 600 && opened < 5; seed++) {
+    const ages = [];
+    const life = playLife(seed, forced, random, (card, s) => {
+      if (card.kind !== 'event' || card.arc?.key !== 'job_craft') return;
+      ages.push(s.age);
+      s.occupation = 'labor';
+    });
+    if (!ages.length || life.state.age <= ages[0] + 12) continue;
+    opened++;
+    if (ages.length === 3 && life.state.arcs.job_craft.end) closed++;
+    for (let i = 1; i < ages.length; i++) gaps.push(ages[i] - ages[i - 1]);
+  }
+  check('tld137 เปลี่ยนงานหลังตอน 1 แล้วเรื่องยังจบ', opened >= 3 && closed === opened, `${closed}/${opened}`);
+  check('tld137 ตอนห่างกันตามตัวคุมสาย', gaps.length > 0 && gaps.every((g) => g >= 4), gaps.join(' '));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
