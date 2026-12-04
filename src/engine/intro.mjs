@@ -174,6 +174,24 @@ function chronicleLines(st, heir) {
   return [...past, ...scenes, ...gone];
 }
 
+// ปาน/ไฝตามวิธีตายชาติก่อน (B67 ข้อ 2): ข้อความบอกแค่สิ่งที่เห็นบนตัวเด็ก ห้ามบอกว่ามาจากอะไร ผู้เล่นเดาเอง
+// กลุ่มที่ไม่มีบรรทัด (ชรา/ไม่ทราบ · ภาวะแรกเกิด · ทำร้ายตัวเอง · หายไปต่างโลก) = ไม่มีปาน
+export const BIRTHMARKS = {
+  accident: 'ผิวที่ฝ่าเท้าซีดเป็นปื้น ย่นนิด ๆ เหมือนเพิ่งขึ้นจากอ่างน้ำ ล้างเช็ดยังไงก็ไม่หาย',
+  road: 'มีปานแดงเป็นทางยาวพาดจากไหล่ลงมาถึงสีข้าง',
+  assault: 'มีปานเข้มรูปยาวแคบอยู่กลางหลัง ขอบคมกว่าปานทั่วไป',
+  heart: 'มีปานแดงเท่าหัวแม่มือบนอกข้างซ้าย',
+  stroke: 'มีปานแดงจาง ๆ ซ่อนอยู่ใต้ไรผมเหนือขมับ',
+  cancer: 'มีไฝดำเม็ดใหญ่ผิดเด็กแรกเกิดอยู่ที่ท้อง',
+  liver: 'มีปานสีออกเหลืองน้ำตาลใต้ชายโครงขวา',
+  chronic_resp: 'มีปานสีเทาจางสองวงบนแผ่นอก หมอบอกว่าไม่มีอันตราย',
+  pneumonia: 'มีปานสีเทาจางสองวงบนแผ่นอก หมอบอกว่าไม่มีอันตราย',
+  diabetes_kidney: 'มีปานคู่สีน้ำตาลที่บั้นเอวสองข้าง',
+  infection: 'มีจุดแดงเล็ก ๆ เรียงเป็นกลุ่มที่ต้นแขน ไม่คัน ไม่ลาม',
+};
+// รับช่วงชีวิตกลางวัยไม่ใช่การเกิด จึงไม่มีบรรทัดปาน
+const markLines = (st) => (st.age === 0 && BIRTHMARKS[st.past?.cause] ? [BIRTHMARKS[st.past.cause]] : []);
+
 export function introCard(st, heir) {
   const heirNature = heirNatureText(st, heir);
   return {
@@ -185,7 +203,7 @@ export function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
+    story: [familyText(st), eraText(st), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),

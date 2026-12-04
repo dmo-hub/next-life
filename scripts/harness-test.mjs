@@ -18,6 +18,7 @@ import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
 import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
 // เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
 setAfterlifeHold(false);
+import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
 
 const fails = [];
 const rows = [];
@@ -924,6 +925,29 @@ const f2 = (v) => v.toFixed(2);
   const ok = (st, w) => whenOk(st, { past_life: w });
   check('ใบ 159 เงื่อนไข past_life อ่านชาติก่อน', ok(s2, { any: true }) && ok(s2, { job: ['craft'], province: 'same', talent: true }) && !ok(s2, { job: ['farmer'] }) && !ok(s2, { any: false }));
   check('ใบ 159 เงื่อนไข past_life ชีวิตแรก', ok(s1, { any: false }) && !ok(s1, { any: true }) && !ok(s1, { realm: ['human'] }));
+  // ใบ 160: ปานบนการ์ดเกิด + การ์ดเดจาวู
+  const born = (cause, extra) => {
+    const st = newLife(heir.seed, content, { ...heir, past: { ...heir.past, cause }, ...extra });
+    return introCard(st, undefined).story;
+  };
+  const marked = Object.keys(BIRTHMARKS).filter((c) => born(c).includes(BIRTHMARKS[c]));
+  check('ใบ 160 ปานขึ้นบนการ์ดเกิดตามวิธีตายชาติก่อน', marked.length === Object.keys(BIRTHMARKS).length && new Set(Object.values(BIRTHMARKS)).size >= 3, `${marked.length}/${Object.keys(BIRTHMARKS).length}`);
+  const hasMark = (story) => story.some((x) => Object.values(BIRTHMARKS).includes(x));
+  check('ใบ 160 ตัวควบคุม: ชีวิตแรก · ชรา/ไม่ทราบ · ทำร้ายตัวเอง · หายตัว ไม่มีปาน', !hasMark(introCard(newLife(mixSeed(160, 0), content), undefined).story) && ['other', 'newborn', 'self_harm', 'gone'].every((c) => !hasMark(born(c))));
+  const grown = newLife(heir.seed, content, { ...heir, past: { ...heir.past, cause: 'road' } });
+  grown.age = 30;
+  check('ใบ 160 ตัวควบคุม: รับช่วงชีวิตกลางวัยไม่มีบรรทัดปาน', !hasMark(introCard(grown, undefined).story));
+  const TELL = /ตาย|ชาติก่อน|จมน้ำ|รถชน|อุบัติเหตุ|ถูกยิง|ถูกแทง|ถูกทำร้าย|หัวใจ|เส้นเลือด|หลอดเลือด|มะเร็ง|ตับ|ถุงลม|หอบ|ปอด|เบาหวาน|ไตวาย|ติดเชื้อ/;
+  check('ใบ 160 ข้อความปานไม่บอกสาเหตุตรง', Object.values(BIRTHMARKS).every((t) => !TELL.test(t)), Object.values(BIRTHMARKS).filter((t) => TELL.test(t)).join(' | '));
+  const card = (id) => content.events.find((e) => e.id === id);
+  const at = (past, age, patch) => Object.assign(newLife(heir.seed, content, { ...heir, past }), { age }, patch);
+  const home = { ...craft, province: newLife(heir.seed, content, { ...heir, past: craft }).province };
+  const away = { ...craft, province: 'ไม่ใช่จังหวัดไหน' };
+  for (const [id, age] of [['dejavu_lane_01', 11], ['dejavu_smell_01', 25]]) {
+    check(`ใบ 160 ${id} ออกเมื่อเกิดจังหวัดเดิม`, whenOk(at(home, age), card(id).when) && !whenOk(at(away, age), card(id).when) && !whenOk(at(undefined, age), card(id).when));
+  }
+  const hands = (past, patch) => whenOk(at(past, 35, patch), card('dejavu_hands_01').when);
+  check('ใบ 160 dejavu_hands_01 ออกเมื่อทำงานเดียวกับชาติก่อน', hands(craft, { occupation: 'craft', workFrom: 22 }) && !hands(craft, { occupation: 'clerk', workFrom: 22 }) && !hands(craft, { occupation: 'craft', workFrom: null }) && !hands(undefined, { occupation: 'craft', workFrom: 22 }));
   // เซฟเก่า: ภาพถ่ายชีวิตที่ 2 ที่ถอดช่องความจำออก → โหลดแล้วได้ความจำจากผังตระกูล ไม่มีอาชีพ ไม่มีพรสวรรค์ · ชีวิตแรกยังไม่มีช่อง
   const old = (st) => {
     const raw = JSON.parse(snapshot(st, content));
