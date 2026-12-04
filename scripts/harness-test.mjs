@@ -3426,24 +3426,30 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     return st;
   };
   check('ใบ 34 การ์ดถล่ม 4 ใบ ตัวยอมรับสลับตามตำแหน่ง เห็น 4 ตัว', cracks.length === 4 && cracks.every((e) => shown(holder(1), e) === 'pay,blame,silence,confess' && shown(out(0), e) === 'pay,blame,silence,confess_out'), cracks.map((e) => shown(out(0), e)).join(' | '));
-  for (const back of [{ rank: 1, at: 52 }, { rank: -1, at: 40 }]) {
-    for (const id of ['blame', 'silence', 'confess_out']) {
-      const idx = cracks[0].choices.findIndex((c) => c.id === id);
-      let st = null;
-      // ทางสุ่ม: ไล่ seed จนได้ผลถูกแฉ ซึ่งเป็นผลที่สั่งถอดตำแหน่ง
-      for (let i = 0; i < 60 && !st; i++) {
-        const x = out(i, back);
-        x.pending = cracks[0];
-        E.choose(x, idx);
-        if (id === 'confess_out' || x.flags.caught_fraud) st = x;
+  // ทางสุ่ม: ไล่ seed จนได้ผลถูกแฉ ซึ่งเป็นผลที่สั่งถอดตำแหน่ง · ทางยอมรับถอดทุกครั้ง
+  const caught = (crack, id, make) => {
+    const idx = crack.choices.findIndex((c) => c.id === id);
+    for (let i = 0; i < 60; i++) {
+      const x = make(i);
+      x.pending = crack;
+      E.choose(x, idx);
+      if (id.startsWith('confess') || x.flags.caught_fraud) return x;
+    }
+    return null;
+  };
+  // วนครบทุกใบ — ผลถอดตำแหน่งเขียนแยกต่อใบใน content ใบเดียวหลุดได้
+  for (const crack of cracks) {
+    for (const back of [{ rank: 1, at: 52 }, { rank: -1, at: 40 }]) {
+      for (const id of ['blame', 'silence', 'confess_out']) {
+        const st = caught(crack, id, (i) => out(i, back));
+        check(`ใบ 34 ${crack.id} ถล่มตอนไม่มีตำแหน่ง (${id} · คิว ${back.rank}) officeBack ไม่หาย`, !!st && !st.office && st.officeBack?.rank === back.rank && st.officeBack?.at === back.at, JSON.stringify(st?.officeBack));
       }
-      check(`ใบ 34 ถล่มตอนไม่มีตำแหน่ง (${id} · คิว ${back.rank}) officeBack ไม่หาย`, !!st && !st.office && st.officeBack?.rank === back.rank && st.officeBack?.at === back.at, JSON.stringify(st?.officeBack));
+    }
+    for (const id of ['blame', 'silence', 'confess']) {
+      const st = caught(crack, id, (i) => holder(1, i));
+      check(`ใบ 34 ตัวควบคุม: ${crack.id} ถือตำแหน่งแล้ว ${id} ถูกแฉ/ยอมรับ = พ้นตำแหน่ง`, !!st && st.office === null);
     }
   }
-  const held = holder(1);
-  held.pending = cracks[0];
-  E.choose(held, cracks[0].choices.findIndex((c) => c.id === 'confess'));
-  check('ใบ 34 ตัวควบคุม: ถือตำแหน่งแล้วยอมรับ = พ้นตำแหน่ง', held.office === null);
 }
 
 // tld 137 เรื่องต่อประจำอาชีพ: รูปของสาย (ตรวจทุกสาย job_*) + เปลี่ยนงานกลางเรื่องแล้วยังจบ
