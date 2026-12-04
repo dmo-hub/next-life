@@ -2825,6 +2825,13 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld06 เพื่อนรุ่น: ไม่แต่ง = ไม่มีลูก ไม่หย่า', lives.every((l) => l.wed !== null || (l.kids.length === 0 && l.divorced === null)));
   const mean = lives.reduce((s, l) => s + l.kids.length, 0) / lives.length;
   check('tld06 เพื่อนรุ่น: ลูกเฉลี่ยทั้งรุ่นตรงตาราง', Math.abs(mean - era.cohort.childrenMean['2520']) < 0.08, mean.toFixed(3));
+  const wedFloor = era.cohort.everMarried['2520'];
+  check('tld06 เพื่อนรุ่น: รุ่นหลัง % เคยแต่งไม่ต่ำกว่ารุ่น 2520', ['2530', '2540'].every((k) => ['ชาย', 'หญิง'].every((s) => era.cohort.everMarried[k][s] >= wedFloor[s])));
+  for (const born of [2535, 2545]) {
+    const late = Array.from({ length: 4000 }, (_, i) => cohortLife(era, i + 1, { ...f, born }));
+    const m = late.reduce((s, l) => s + l.kids.length, 0) / late.length;
+    check(`tld06 เพื่อนรุ่น: ยกพื้นแล้วลูกเฉลี่ยรุ่นเกิด ${born} ยังตรงตาราง`, Math.abs(m - era.cohort.childrenMean[cohortKey(era.cohort, born)]) < 0.08, m.toFixed(3));
+  }
   check('tld06 เพื่อนรุ่น: ปีเกิดนอกตารางใช้รุ่นขอบ', cohortKey(era.cohort, 2493) === '2500' && cohortKey(era.cohort, 2578) === '2540');
   const kid = cohortAt(era, 1, f, 10), old = cohortAt(era, 1, f, 70);
   check('tld06 เพื่อนรุ่น: เด็กยังไม่มีงาน · แก่เลิกทำงานแต่ยังจำงานได้', kid.job === null && kid.payRatio === null && !old.working && old.job !== null);
