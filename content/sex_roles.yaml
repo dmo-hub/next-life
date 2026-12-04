@@ -9,7 +9,8 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 4
-    when: {age: [21, 21], sex: [ชาย], identity: [ตามเพศกำเนิด]}
+    # นักเรียนนายร้อยไม่เจอการ์ดจับ (ใบ 131)
+    when: {age: [21, 21], sex: [ชาย], identity: [ตามเพศกำเนิด], school: [none, primary, lower, upper, voc, hvoc, uni]}
     title: "วันจับใบดำใบแดง"
     text: "อายุ {อายุ} หน้าที่ว่าการอำเภอเช้านี้มีแต่ผู้ชายรุ่นเดียวกันยืนเข้าแถว บางคนพกพระเต็มคอ บางคนแม่มายืนกุมมือรอข้างรั้ว ชื่อ {ชื่อ} อยู่คิวที่สามสิบเจ็ด"
     choices:
@@ -25,6 +26,7 @@ events:
         merit: [{cat: neutral}]
       - id: defer
         text: "ยื่นผ่อนผันไว้เรียนต่อ"
+        hide_if: {school: [none]}
         effects: {knowledge: 1, money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
       - id: string_pull
@@ -34,6 +36,14 @@ events:
           - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ไม่ต้องไป ส่วนคนที่ไปแทนในหมู่บ้านคือลูกชายร้านข้าวมันไก่", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: greed_harm, level: 1}]}
           - {weight: 1, text: "เสียเงินแล้วเรื่องไม่เดิน สุดท้ายก็ต้องไปจับเหมือนคนอื่น", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: greed_harm, level: 1}]}
         merit: [{cat: greed_harm, level: 1}]
+      # แทนตัวเลือกผ่อนผันสำหรับคนที่ไม่ได้เรียน (ใบ 131) · ต่อท้ายลิสต์ ลำดับเดิมไม่ขยับ
+      - id: send_family_home
+        text: "บอกคนที่บ้านให้กลับไปก่อน"
+        show_if: {school: [none]}
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้ใบดำ เดินออกมาหน้ารั้ว คนที่บ้านยังยืนรออยู่ที่เดิม", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ได้ใบแดง ต้องเป็นทหารสองปี คุณคิดตลอดทางว่าจะบอกที่บ้านว่ายังไง", effects: {health: 1, network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
 
   - id: sex_ordain_01
     away_block: [abroad]
