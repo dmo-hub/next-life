@@ -474,6 +474,7 @@ events:
     choices:
       - text: "ไม่ดูข่าว ไปช่วยงานวัดทุกวันพระ"
         effects: {happiness: 1, relations: 1, health: 1}
+        result: "ที่ศาลาวัด คนนั่งข้างกันเล่าว่าเงินก้อนสุดท้ายหายไปกับบริษัทที่ล้ม บริษัทเดียวกับที่ส่งคนมาชวนคุณถึงหน้าบ้าน"
         merit: [{cat: help_others, level: 1}]
       - text: "รับเลี้ยงหลานให้ญาติไปหางาน"
         effects: {relations: 2, health: -1, money: {unit: income_x, amount: -0.3}}
