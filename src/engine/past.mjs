@@ -45,6 +45,7 @@ export const pastTalent = (past) => (past?.job && past.jobYears >= PAST_TALENT.y
 export const talentStart = (st) => (st.talent && st.talent === st.occupation ? PAST_TALENT.mul : 1);
 
 // when.past_life: any = มี/ไม่มีชาติก่อน · province = เกิดจังหวัดเดียวกับชาติก่อนไหม · job/cause = อาชีพหลัก/วิธีตายชาติก่อน
+// met_job = ตอนนี้ทำงานเดียวกับอาชีพหลักชาติก่อน (อาชีพบ้านก่อนได้งานไม่นับ)
 // realm = เคยไปภูมินั้นสักชาติ · talent = มีพรสวรรค์ติดชาติ · เงื่อนไขอื่นนอกจาก any:false ต้องมีชาติก่อน
 export function pastLifeOk(st, w) {
   const p = st.past;
@@ -52,6 +53,7 @@ export function pastLifeOk(st, w) {
   if (!p) return w.any === false && Object.keys(w).length === 1;
   if (w.province !== undefined && (w.province === 'same') !== (p.province === st.province)) return false;
   if (w.job && !w.job.includes(p.job)) return false;
+  if (w.met_job !== undefined && w.met_job !== (st.workFrom !== null && !!p.job && st.occupation === p.job)) return false;
   if (w.cause && !w.cause.includes(p.cause)) return false;
   if (w.realm && !w.realm.some((r) => p.realms.includes(r))) return false;
   if (w.talent !== undefined && w.talent !== !!st.talent) return false;
