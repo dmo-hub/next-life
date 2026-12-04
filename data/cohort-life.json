@@ -1,18 +1,465 @@
-{"retrieved":"2026-12-04","cohort_key":"ทศวรรษเกิด พ.ศ. · เกิน 2540 ใช้ 2540",
-"edu_levels":["below_primary","primary","lower_sec","upper_sec","post_sec","tertiary"],
-"education":{"unit":"% ผู้มีงานทำ","source":"https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_AGE_EDU_NB_A&ref_area=THA&format=.csv","cohorts":{
-"2500":{"survey_year_ce":2010,"age":"45-54","assumption":false,"M":[55.4,12.6,9.4,9.6,3.2,9.8],"F":[65.8,10.0,5.2,5.9,2.1,11.0]},
-"2510":{"survey_year_ce":2010,"age":"35-44","assumption":false,"M":[13.8,41.9,14.5,15.4,4.4,10.0],"F":[17.7,41.6,12.2,11.6,3.3,13.7]},
-"2520":{"survey_year_ce":2020,"age":"35-44","assumption":false,"M":[4.9,24.2,21.8,21.6,8.8,18.7],"F":[4.4,21.0,18.0,19.9,6.4,30.3]},
-"2530":{"survey_year_ce":2020,"age":"25-34","assumption":false,"M":[4.9,13.9,27.3,25.3,9.5,19.1],"F":[3.9,7.3,19.3,23.6,7.0,38.9]},
-"2540":{"survey_year_ce":2025,"age":"25-34","assumption":true,"M":[3.4,14.6,25.9,27.2,10.2,18.7],"F":[2.5,7.2,16.7,27.4,7.9,38.3]}}},
-"occupation_by_edu":{"unit":"%","year_ce":2024,"assumption_all_cohorts":true,"source":"https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_OCU_EDU_NB_A&ref_area=THA&format=.csv",
-"columns":["officer","manager","professional","technician","clerk","service","farmer","craft","factory","labor"],
-"M":{"below_primary":[0.0,1.1,0.1,0.2,0.1,9.9,56.1,11.1,6.5,15.0],"primary":[0.0,1.7,0.2,0.5,0.4,12.0,39.2,15.6,12.6,18.0],"lower_sec":[0.0,2.0,0.3,1.1,1.4,16.7,27.6,16.2,20.1,14.6],"upper_sec":[0.4,3.8,1.2,3.2,3.4,21.1,21.9,16.1,20.2,8.7],"post_sec":[0.3,4.2,2.4,10.0,4.9,16.8,13.1,28.8,15.4,4.1],"tertiary":[1.2,13.1,25.3,15.8,6.3,18.8,7.4,6.2,4.5,1.4]},
-"F":{"below_primary":[0.0,0.6,0.1,0.3,0.1,22.9,47.5,7.8,2.5,18.3],"primary":[0.0,0.7,0.2,0.5,0.6,25.5,38.8,7.4,5.7,20.6],"lower_sec":[0.0,1.2,0.4,1.4,3.1,35.4,22.6,7.7,10.5,17.7],"upper_sec":[0.0,2.2,1.3,4.4,7.6,39.7,16.9,7.0,10.6,10.3],"post_sec":[0.0,2.6,2.9,13.4,19.1,38.1,8.0,6.2,5.0,4.5],"tertiary":[0.2,7.4,30.3,16.5,17.6,20.1,3.6,2.0,1.1,1.2]}},
-"income_ratio":{"baseline":"ISCED1 รวมเพศ","columns":"ISCED 0..6","source":"https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_EDU_NB_A&ref_area=THA&format=.csv",
-"2007":{"base_baht_month":5533.165,"M":[1.02,1.08,1.38,1.86,2.56,4.32,5.8],"F":[0.75,0.88,1.08,1.42,1.96,3.33,null]},
-"2024":{"base_baht_month":10862.588,"M":[0.94,1.05,1.16,1.4,1.73,2.74,6.09],"F":[0.8,0.92,1.07,1.21,1.42,2.32,4.69]}},
-"ever_married_pct":{"source":"https://rplumber.ilo.org/data/indicator/?id=POP_XWAP_SEX_AGE_MTS_NB_A&ref_area=THA&format=.csv","cohorts":{"2500":{"survey_year_ce":2020,"age":"55-64","near_lifetime":true,"M":94.7,"F":92.1},"2510":{"survey_year_ce":2020,"age":"45-54","near_lifetime":true,"M":88.4,"F":90.4},"2520":{"survey_year_ce":2020,"age":"35-44","near_lifetime":false,"M":74.6,"F":83.5},"2530":{"survey_year_ce":2020,"age":"25-34","near_lifetime":false,"M":49.2,"F":65.3},"2540":{"carry_from":"2530","assumption":true,"M":49.2,"F":65.3,"near_lifetime":false}}},
-"children_mean":{"assumption":true,"anchor":{"born_be":2508,"v":1.7,"source":"https://oecdkorea.org/resource/download/2022/kor/SF_2_1_Fertility_rates_2021.pdf"},"M_uses_F":true,"cohorts":{"2500":2.0,"2510":1.6,"2520":1.4,"2530":1.2,"2540":1.0}},
-"childless_ever_married_pct":{"source":"https://thailand.unfpa.org/sites/default/files/pub-pdf/demographic%20eng.pdf","assumption":true,"note":"UNFPA ประมาณปี 2010/2020 อายุ 50-59 ผูกกับรุ่นเอง","2500":7,"2510_up":8}}
+{
+ "retrieved": "2026-12-04",
+ "cohort_key": "ทศวรรษเกิด พ.ศ. · เกิน 2540 ใช้ 2540",
+ "edu_levels": [
+  "below_primary",
+  "primary",
+  "lower_sec",
+  "upper_sec",
+  "post_sec",
+  "tertiary"
+ ],
+ "education": {
+  "unit": "% ผู้มีงานทำ",
+  "source": "https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_AGE_EDU_NB_A&ref_area=THA&format=.csv",
+  "cohorts": {
+   "2500": {
+    "survey_year_ce": 2010,
+    "age": "45-54",
+    "assumption": false,
+    "M": [
+     55.4,
+     12.6,
+     9.4,
+     9.6,
+     3.2,
+     9.8
+    ],
+    "F": [
+     65.8,
+     10.0,
+     5.2,
+     5.9,
+     2.1,
+     11.0
+    ]
+   },
+   "2510": {
+    "survey_year_ce": 2010,
+    "age": "35-44",
+    "assumption": false,
+    "M": [
+     13.8,
+     41.9,
+     14.5,
+     15.4,
+     4.4,
+     10.0
+    ],
+    "F": [
+     17.7,
+     41.6,
+     12.2,
+     11.6,
+     3.3,
+     13.7
+    ]
+   },
+   "2520": {
+    "survey_year_ce": 2020,
+    "age": "35-44",
+    "assumption": false,
+    "M": [
+     4.9,
+     24.2,
+     21.8,
+     21.6,
+     8.8,
+     18.7
+    ],
+    "F": [
+     4.4,
+     21.0,
+     18.0,
+     19.9,
+     6.4,
+     30.3
+    ]
+   },
+   "2530": {
+    "survey_year_ce": 2020,
+    "age": "25-34",
+    "assumption": false,
+    "M": [
+     4.9,
+     13.9,
+     27.3,
+     25.3,
+     9.5,
+     19.1
+    ],
+    "F": [
+     3.9,
+     7.3,
+     19.3,
+     23.6,
+     7.0,
+     38.9
+    ]
+   },
+   "2540": {
+    "survey_year_ce": 2025,
+    "age": "25-34",
+    "assumption": true,
+    "M": [
+     3.4,
+     14.6,
+     25.9,
+     27.2,
+     10.2,
+     18.7
+    ],
+    "F": [
+     2.5,
+     7.2,
+     16.7,
+     27.4,
+     7.9,
+     38.3
+    ]
+   }
+  }
+ },
+ "occupation_by_edu": {
+  "unit": "%",
+  "year_ce": 2024,
+  "assumption_all_cohorts": true,
+  "source": "https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_OCU_EDU_NB_A&ref_area=THA&format=.csv",
+  "columns": [
+   "officer",
+   "manager",
+   "professional",
+   "technician",
+   "clerk",
+   "service",
+   "farmer",
+   "craft",
+   "factory",
+   "labor"
+  ],
+  "M": {
+   "below_primary": [
+    0.0,
+    1.1,
+    0.1,
+    0.2,
+    0.1,
+    9.9,
+    56.1,
+    11.1,
+    6.5,
+    15.0
+   ],
+   "primary": [
+    0.0,
+    1.7,
+    0.2,
+    0.5,
+    0.4,
+    12.0,
+    39.2,
+    15.6,
+    12.6,
+    18.0
+   ],
+   "lower_sec": [
+    0.0,
+    2.0,
+    0.3,
+    1.1,
+    1.4,
+    16.7,
+    27.6,
+    16.2,
+    20.1,
+    14.6
+   ],
+   "upper_sec": [
+    0.4,
+    3.8,
+    1.2,
+    3.2,
+    3.4,
+    21.1,
+    21.9,
+    16.1,
+    20.2,
+    8.7
+   ],
+   "post_sec": [
+    0.3,
+    4.2,
+    2.4,
+    10.0,
+    4.9,
+    16.8,
+    13.1,
+    28.8,
+    15.4,
+    4.1
+   ],
+   "tertiary": [
+    1.2,
+    13.1,
+    25.3,
+    15.8,
+    6.3,
+    18.8,
+    7.4,
+    6.2,
+    4.5,
+    1.4
+   ]
+  },
+  "F": {
+   "below_primary": [
+    0.0,
+    0.6,
+    0.1,
+    0.3,
+    0.1,
+    22.9,
+    47.5,
+    7.8,
+    2.5,
+    18.3
+   ],
+   "primary": [
+    0.0,
+    0.7,
+    0.2,
+    0.5,
+    0.6,
+    25.5,
+    38.8,
+    7.4,
+    5.7,
+    20.6
+   ],
+   "lower_sec": [
+    0.0,
+    1.2,
+    0.4,
+    1.4,
+    3.1,
+    35.4,
+    22.6,
+    7.7,
+    10.5,
+    17.7
+   ],
+   "upper_sec": [
+    0.0,
+    2.2,
+    1.3,
+    4.4,
+    7.6,
+    39.7,
+    16.9,
+    7.0,
+    10.6,
+    10.3
+   ],
+   "post_sec": [
+    0.0,
+    2.6,
+    2.9,
+    13.4,
+    19.1,
+    38.1,
+    8.0,
+    6.2,
+    5.0,
+    4.5
+   ],
+   "tertiary": [
+    0.2,
+    7.4,
+    30.3,
+    16.5,
+    17.6,
+    20.1,
+    3.6,
+    2.0,
+    1.1,
+    1.2
+   ]
+  },
+  "skip_columns": [
+   "officer"
+  ]
+ },
+ "income_ratio": {
+  "baseline": "ISCED1 รวมเพศ",
+  "columns": "ISCED 0..6",
+  "source": "https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_EDU_NB_A&ref_area=THA&format=.csv",
+  "2007": {
+   "base_baht_month": 5533.165,
+   "M": [
+    1.02,
+    1.08,
+    1.38,
+    1.86,
+    2.56,
+    4.32,
+    5.8
+   ],
+   "F": [
+    0.75,
+    0.88,
+    1.08,
+    1.42,
+    1.96,
+    3.33,
+    null
+   ]
+  },
+  "2024": {
+   "base_baht_month": 10862.588,
+   "M": [
+    0.94,
+    1.05,
+    1.16,
+    1.4,
+    1.73,
+    2.74,
+    6.09
+   ],
+   "F": [
+    0.8,
+    0.92,
+    1.07,
+    1.21,
+    1.42,
+    2.32,
+    4.69
+   ]
+  },
+  "edu_column": {
+   "below_primary": 0,
+   "primary": 1,
+   "lower_sec": 2,
+   "upper_sec": 3,
+   "post_sec": 4,
+   "tertiary": 5
+  },
+  "switch": {
+   "assumption": true,
+   "note": "ปีทำงานถึง year_be ใช้ชุด 2007 หลังนั้นใช้ 2024",
+   "year_be": 2555
+  }
+ },
+ "ever_married_pct": {
+  "source": "https://rplumber.ilo.org/data/indicator/?id=POP_XWAP_SEX_AGE_MTS_NB_A&ref_area=THA&format=.csv",
+  "cohorts": {
+   "2500": {
+    "survey_year_ce": 2020,
+    "age": "55-64",
+    "near_lifetime": true,
+    "M": 94.7,
+    "F": 92.1
+   },
+   "2510": {
+    "survey_year_ce": 2020,
+    "age": "45-54",
+    "near_lifetime": true,
+    "M": 88.4,
+    "F": 90.4
+   },
+   "2520": {
+    "survey_year_ce": 2020,
+    "age": "35-44",
+    "near_lifetime": false,
+    "M": 74.6,
+    "F": 83.5
+   },
+   "2530": {
+    "survey_year_ce": 2020,
+    "age": "25-34",
+    "near_lifetime": false,
+    "M": 49.2,
+    "F": 65.3
+   },
+   "2540": {
+    "carry_from": "ยืมรุ่น 2530",
+    "assumption": true,
+    "M": 49.2,
+    "F": 65.3,
+    "near_lifetime": false
+   }
+  }
+ },
+ "children_mean": {
+  "assumption": true,
+  "anchor": {
+   "born_be": 2508,
+   "v": 1.7,
+   "source": "https://oecdkorea.org/resource/download/2022/kor/SF_2_1_Fertility_rates_2021.pdf"
+  },
+  "M_uses_F": true,
+  "cohorts": {
+   "2500": 2.0,
+   "2510": 1.6,
+   "2520": 1.4,
+   "2530": 1.2,
+   "2540": 1.0
+  },
+  "note": "ค่าประมาณ: จุดจริงจุดเดียวคือรุ่นเกิด 2508 = 1.7 (anchor) รุ่นอื่นประมาณจากแนวโน้ม TFR · ชายใช้ค่าหญิง"
+ },
+ "childless_ever_married_pct": {
+  "source": "https://thailand.unfpa.org/sites/default/files/pub-pdf/demographic%20eng.pdf",
+  "assumption": true,
+  "note": "ค่าประมาณ: UNFPA ประมาณปี 2010/2020 อายุ 50-59 ผูกกับรุ่นเอง",
+  "2500": 7,
+  "2510_up": 8
+ },
+ "edu_groups": {
+  "ประถม": [
+   "below_primary",
+   "primary"
+  ],
+  "มัธยม": [
+   "lower_sec",
+   "upper_sec",
+   "post_sec"
+  ],
+  "อุดมศึกษา": [
+   "tertiary"
+  ]
+ },
+ "rules": {
+  "work_from": {
+   "assumption": true,
+   "note": "ค่าตั้งของเกม: อายุเริ่มทำงานตามระดับการศึกษา",
+   "below_primary": 15,
+   "primary": 15,
+   "lower_sec": 18,
+   "upper_sec": 19,
+   "post_sec": 20,
+   "tertiary": 23
+  },
+  "retire": {
+   "assumption": true,
+   "note": "ค่าตั้งของเกม: อายุเลิกทำงาน",
+   "at": 60
+  },
+  "wed_spread": {
+   "assumption": true,
+   "note": "ค่าตั้งของเกม: อายุแต่งสุ่มรอบอายุแต่งแรกเฉลี่ย (data/first-marriage-age.json) บวกลบเท่านี้",
+   "years": 5,
+   "min": 20
+  },
+  "divorce_after": {
+   "assumption": true,
+   "note": "ค่าตั้งของเกม: หย่าหลังแต่งกี่ปี",
+   "min": 2,
+   "max": 15
+  },
+  "birth_gap": {
+   "assumption": true,
+   "note": "ค่าตั้งของเกม: ลูกคนแรกหลังแต่งและระยะห่างต่อคน (ปี)",
+   "first": 1,
+   "next": 3
+  }
+ }
+}
