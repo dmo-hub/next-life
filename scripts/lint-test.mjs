@@ -212,6 +212,8 @@ const pastCases = [
   ['มีชาติก่อน', { any: true }, true],
   ['จังหวัดเดิม + ช่าง', { province: 'same', job: ['craft'] }, true],
   ['พรสวรรค์', { talent: true }, true],
+  ['สมบัติฝังรอ', { treasure: true }, true],
+  ['สมบัติไม่ใช่ boolean', { treasure: 'yes' }, false],
   ['ช่องที่ไม่มี', { lover: ['x'] }, false],
   ['อาชีพไม่รู้จัก', { job: ['wizard'] }, false],
   ['ภูมิเป็นชื่อไทย', { realm: ['นรก'] }, false],

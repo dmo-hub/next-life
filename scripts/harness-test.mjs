@@ -13,8 +13,8 @@ import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, cen
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
-import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
-import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
+import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
+import { BURY, treasureUnits, pastOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
 
 const fails = [];
 const rows = [];
@@ -909,6 +909,85 @@ const f2 = (v) => v.toFixed(2);
   const o2 = old(mk(craft)), o1 = old(s1);
   check('ใบ 159 เซฟเก่าชีวิตที่ 2 โหลดได้ มีความจำจากผังตระกูล', o2.past?.lives === heir.lineage.filter((l) => !l.isekai).length && o2.past.job === null && !o2.talent && KEYS.every((k) => k in o2.past), JSON.stringify(o2.past));
   check('ใบ 159 เซฟเก่าชีวิตแรกไม่มีช่องความจำ', !('past' in o1));
+}
+
+// ใบ 161 ฝังสมบัติไว้ชาติหน้า: ฝังตอนคำสั่งเสียหักเฉพาะมรดก ไม่เกินเพดาน · ทางเป็นลูกเกิดจังหวัดเดิม · ขุดแล้วก้อนหมด
+// ตัวควบคุม: ไม่ฝัง = ไม่มีสมบัติ · จังหวัดต่าง = การ์ดไม่ออก · ขุดแล้วไม่ออกซ้ำ
+{
+  const content = loadContent();
+  const wishes = content.events.find((e) => e.id === 'funeral_wishes_01');
+  const buryAt = wishes.choices.findIndex((c) => c.id === 'bury');
+  const enoughAt = wishes.choices.findIndex((c) => c.id === 'enough');
+  const dig = content.events.filter((e) => e.when?.past_life?.treasure);
+  const base = BOTS.สายบุญ;
+  // ตอนคำสั่งเสีย: ฝังแล้วจบ (การ์ดกลับมาให้สั่งต่อ) · bury=false คือตัวควบคุมที่ไม่ฝัง · ตอนเลือกทางเกิด เลือกทางเป็นลูก
+  const bot = (bury) => (card, rng, st) => {
+    if (card.id === 'funeral_wishes_01') return bury && !card.locked[buryAt] && !st.flags.wish_bury ? buryAt : enoughAt;
+    if (st.pending?.path) return card.locked?.[0] ? 1 : 0;
+    return base(card, rng, st);
+  };
+  const N = 80;
+  let buriedN = 0, capOk = true, cardOk = true, estOk = true, childReach = 0, childMatch = 0, ctlTreasure = 0, ctlChild = 0, sample = null;
+  for (let i = 0; i < N; i++) {
+    const seed = mixSeed(161, i);
+    let death = null;
+    const { state } = playLife(seed, content, bot(true), (card) => { if (card.kind === 'death') death = card; });
+    if (state.flags.wish_bury && state.buried > 0) {
+      buriedN++;
+      const net = death.summary.money;
+      const take = Math.floor(Math.max(0, net) * BURY.share);
+      if (take > net * BURY.share + 1e-6) capOk = false;
+      if (!near(state.estate.money, net - take, 1.5)) estOk = false;
+      if (!death.buried) cardOk = false;
+      const af = playAfterlife(state, bot(true));
+      if (af.path === 'child') {
+        const st2 = nextLife(af);
+        childReach++;
+        const t = st2.past?.treasures ?? [];
+        if (t.length === 1 && t[0].province === state.province && near(t[0].units, state.buried, 1e-12) && st2.province === state.province) childMatch++;
+        sample ??= st2;
+      }
+    }
+    const ctl = playLife(seed, content, bot(false)).state;
+    if (ctl.buried) ctlTreasure++;
+    const caf = playAfterlife(ctl, bot(false));
+    if (caf.path === 'child') {
+      ctlChild++;
+      if (nextLife(caf).past?.treasures.length) ctlTreasure++;
+    }
+  }
+  check('ใบ 161 มีชีวิตที่ฝังทองได้', buriedN >= 10, `${buriedN}/${N}`);
+  check('ใบ 161 ยอดฝังไม่เกินเพดานของทรัพย์สุทธิ · มรดกลดเท่ายอดฝัง', capOk && estOk, `เพดาน ${capOk} · มรดก ${estOk}`);
+  check('ใบ 161 บรรทัดฝังขึ้นบนมรณบัตร', cardOk, '');
+  check('ใบ 161 ทางเป็นลูก: เกิดจังหวัดเดิม มีสมบัติฝัง 1 ก้อนตรงยอด', childReach > 0 && childMatch === childReach, `${childMatch}/${childReach}`);
+  check('ใบ 161 ตัวควบคุม: ไม่ฝัง = ไม่มีสมบัติให้ชาติหน้า', ctlTreasure === 0 && ctlChild > 0, `สมบัติ ${ctlTreasure} · ทางเป็นลูก ${ctlChild}`);
+  check('ใบ 161 มีการ์ดขุดเจอใน content', dig.length >= 2, `${dig.length}`);
+  if (sample) {
+    const home = sample.past.treasures[0].province;
+    const mk = (province) => {
+      const s = newLife(mixSeed(161, 999), content);
+      s.past = { ...sample.past, treasures: sample.past.treasures.map((t) => ({ ...t })) };
+      s.province = province;
+      s.age = 25;
+      s.school = null;
+      return s;
+    };
+    const at = (s, e) => whenOk({ ...s, age: e.when.age[0] }, e.when);
+    check('ใบ 161 จังหวัดเดียวกับที่ฝัง การ์ดขุดเจอออกได้', dig.every((e) => at(mk(home), e)), '');
+    check('ใบ 161 ตัวควบคุม: คนละจังหวัด การ์ดขุดเจอไม่ออก', dig.every((e) => !at(mk(home + 'X'), e)), '');
+    const ev = dig[0];
+    const unit = nationalIncome(content.era, mixSeed(161, 999), mk(home).birthYear + 25) * 12;
+    const worth = treasureUnits(mk(home)) * unit;
+    for (const [id, share] of [['keep_all', 1], ['half_temple', 0.5], ['give_temple', 0]]) {
+      const s = mk(home);
+      s.pending = ev;
+      const before = s.money;
+      choose(s, ev.choices.findIndex((c) => c.id === id));
+      check(`ใบ 161 ขุดเจอ ${id}: ได้ ${share} ของก้อน · ก้อนหมด ไม่ออกซ้ำ`, near(s.money - before, worth * share, 1) && treasureUnits(s) === 0 && !at(s, ev), `${Math.round(s.money - before)} / ${Math.round(worth * share)}`);
+    }
+    const carry = pastOf({ ...sample, buried: 0, flags: {} }, 'human', false);
+    check('ใบ 161 สมบัติที่ยังไม่ได้ขุดส่งต่อข้ามชาติ', carry.treasures.length === sample.past.treasures.length && carry.treasures[0].units === sample.past.treasures[0].units, '');
+  }
 }
 
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
