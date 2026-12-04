@@ -1,0 +1,67 @@
+# ศิษย์จากอาชีพ (ใบ tld18): คนมาขอเรียนวิชา/ฝึกงานที่กิจการ
+# id ขึ้นต้น disciple_ ไม่ใส่ weight/at_age/repeat — แกนทอยรายปีเอง (discipleAsk ใน life.mjs · ค่าคงที่ DISCIPLE ใน family.mjs) ใบเดิมออกซ้ำได้จนรับครบเพดาน
+# when ไม่มี OR จึงแยกสองใบ · occupation สองใบไม่ทับกัน ใบไหนเข้าได้มีใบเดียว
+events:
+  - id: disciple_trade_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {occupation: [craft, technician, professional]}
+    title: "มีคนมาขอเรียนวิชา"
+    text: "เด็กวัยรุ่นคนหนึ่งมายืนดูคุณทำงานติดกันหลายวัน วันนี้ยกมือไหว้ แล้วบอกว่าอยากเรียน ค่าครูยังไม่มี แต่กวาดพื้นล้างเครื่องมือให้ได้ทุกวัน"
+    choices:
+      - id: accept
+        text: "รับไว้เป็นศิษย์"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}]
+        result: "{ชื่อศิษย์}มาถึงก่อนคุณทุกเช้า เครื่องมือที่เคยวางเกะกะถูกเรียงตามขนาด"
+        merit: [{cat: help_others, level: 1}]
+      - id: send_school
+        text: "แนะให้ไปสมัครเรียนที่อื่น"
+        effects: {relations: 1}
+        result: "คุณจดชื่อที่เรียนให้บนเศษกระดาษ เด็กพับเก็บใส่กระเป๋าเสื้อ"
+        merit: [{cat: help_others, level: 1}]
+      - id: errand_only
+        text: "ให้ช่วยหยิบของ ไม่สอน"
+        effects: {happiness: 1}
+        result: "เด็กช่วยอยู่ได้พักหนึ่ง แล้ววันหนึ่งก็ไม่มาอีก"
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าไม่มีเวลาสอน"
+        effects: {}
+        result: "เด็กยกมือไหว้อีกครั้ง แล้วเดินกลับไปทางเดิม"
+        merit: [{cat: neutral}]
+
+  - id: disciple_shop_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {occupation: [farmer, labor, factory, service, clerk, manager, officer, senior_officer], flags: {has: [own_business]}}
+    title: "ขอฝึกงานที่ร้าน"
+    text: "เด็กวัยรุ่นคนหนึ่งแวะมาที่ร้านบ่อยจนคุณจำหน้าได้ วันนี้ถามว่าขอมาช่วยงานได้ไหม อยากรู้ว่าเปิดร้านแบบนี้ต้องคิดเงินยังไงถึงจะอยู่รอด"
+    choices:
+      - id: accept
+        text: "รับไว้ สอนให้ตั้งแต่ต้น"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}]
+        result: "ผ่านไปไม่กี่เดือน {ชื่อศิษย์}จำได้ว่าลูกค้าประจำคนไหนชอบของอะไร"
+        merit: [{cat: help_others, level: 1}]
+      - id: tell_basics
+        text: "เล่าวิธีคิดต้นทุนให้ฟัง"
+        effects: {relations: 1}
+        result: "เด็กนั่งจดอยู่ที่ม้านั่งหน้าร้านจนถึงเวลาปิด"
+        merit: [{cat: help_others, level: 1}]
+      - id: odd_jobs
+        text: "ให้ยกของเป็นครั้งคราว"
+        effects: {happiness: 1}
+        result: "เด็กแวะมายกของให้เป็นพัก ๆ แล้วก็ห่างหายไป"
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าร้านยังรับคนไม่ไหว"
+        effects: {}
+        result: "เด็กพยักหน้า ซื้อของชิ้นเล็กที่สุดในร้านแล้วกลับ"
+        merit: [{cat: neutral}]
