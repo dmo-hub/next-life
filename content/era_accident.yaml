@@ -274,4 +274,5 @@ events:
       - id: work_through
         text: "ทำงานต่อไปตามปกติ ไม่สนใจ"
         effects: {health: -1, income_mult: 1.05}
+        result: "ค่ำนั้นคนงานกะเดียวกันถูกหามส่งห้องฉุกเฉินเพราะหายใจไม่ออก คุณยังไอแค่สองสามที"
         merit: [{cat: neutral}]
