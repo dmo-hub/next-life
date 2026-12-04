@@ -1,0 +1,62 @@
+# ขุดเจอของฝัง (B67 ข้อ 6) — ออกเฉพาะชีวิตที่เกิดในจังหวัดที่ชาติก่อนฝังทองไว้ (when.past_life.treasure)
+# ข้อความเล่าแบบนัยเท่านั้น ห้ามบอกว่าเป็นของชาติก่อน · ทุกตัวเลือกมี dig = ส่วนที่เก็บเอง (0–1) และก้อนนี้หมดไปทุกกรณี ออกได้ครั้งเดียวต่อก้อน
+events:
+  - id: treasure_garden_01
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [19, 30], past_life: {treasure: true}}
+    title: "ของใต้ต้นไม้"
+    text: "ช่วยผู้ใหญ่ขุดโคนต้นไม้เก่าหลังบ้านเพื่อปรับที่ ชายพลั่วกระทบของแข็งดังก๊อก ใต้ดินลึกลงไปมีไหเคลือบฝาปิดแน่น ข้างในมีทองห่อผ้าผุ ๆ ไม่มีใครในบ้านจำได้ว่าเป็นของใคร"
+    choices:
+      - id: keep_all
+        text: "เก็บไว้เป็นทุนของตัวเอง"
+        dig: 1
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: share_family
+        text: "บอกผู้ใหญ่ แล้วแบ่งกันครึ่งหนึ่ง"
+        dig: 0.5
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: half_temple
+        text: "เก็บครึ่งหนึ่ง อีกครึ่งนำไปทำบุญ"
+        dig: 0.5
+        merit: [{cat: dana, level: 2}]
+      - id: give_temple
+        text: "นำไปถวายวัดทั้งหมด"
+        dig: 0
+        merit: [{cat: dana, level: 3}]
+
+  - id: treasure_field_01
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], past_life: {treasure: true}}
+    title: "หม้อดินเก่า"
+    text: "งานปรับดินปีนี้ไปสะดุดหม้อดินใบหนึ่งฝังอยู่ลึกกว่าที่ใครเคยขุด ข้างในมีทองกับของมีค่าห่อไว้อย่างดี คนแถวนั้นเล่ากันว่าที่ตรงนี้เคยเป็นบ้านเก่า แต่ไม่มีใครบอกได้ว่าของเป็นของใคร"
+    choices:
+      - id: keep_all
+        text: "เก็บไว้ใช้เอง ไม่บอกใคร"
+        dig: 1
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: share_family
+        text: "บอกคนในบ้านแล้วแบ่งกัน"
+        dig: 0.5
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: half_temple
+        text: "เก็บครึ่งหนึ่ง อีกครึ่งนำไปทำบุญ"
+        dig: 0.5
+        merit: [{cat: dana, level: 2}]
+      - id: give_temple
+        text: "นำไปถวายวัดทั้งหมด"
+        dig: 0
+        merit: [{cat: dana, level: 3}]
