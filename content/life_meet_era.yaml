@@ -1,0 +1,274 @@
+# ทางเจอตามอาชีพและยุค (ใบ 355) — ใบ meet_ เพิ่มแฟนตรงแล้วนัดใบขอแต่งใน life_meet.yaml · ใบ court_ เพิ่มคนจีบแล้วต่อท่อจีบเดิม
+# ใบขอแต่งนัดสองครั้ง: นัดที่เงื่อนไขไม่ผ่านหายถาวร ใบที่สองจึงเป็นตัวสำรอง (คนเจอตอนอายุ 18 ยังไม่ถึงเกณฑ์ขอในปีแรก)
+events:
+  - id: meet_harvest_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {love_free: true, age: [18, 30], occupation: [farmer, labor], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "เคียวเล่มที่ลับมาเกิน"
+    text: "ลงแขกเกี่ยวข้าวนาข้างบ้าน คนที่เกี่ยวแถวติดกันเห็นเคียวคุณทื่อ ก็ยื่นเล่มของตัวเองให้ บอกว่าลับมาเกินหนึ่งเล่ม แต่มองไปก็ไม่เห็นว่ามีเล่มที่สอง"
+    choices:
+      - id: meet_harvest_row
+        text: "รับเคียว แล้วเกี่ยวเผื่อสองแถว"
+        result: "ข้าวสองแถวเสร็จก่อนเพล {ชื่อแฟน}บอกว่านาปีหน้าก็จะมาเกี่ยวแถวติดกันอีก แล้วคนทั้งทุ่งก็โห่"
+        effects: {happiness: 2, health: -1, relations: 1}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_them_01, after_years: [1, 2]}, {event: meet_ask_home_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_harvest_water
+        text: "ตักน้ำเย็นไปแบ่งคนละขัน"
+        result: "ขันเดียวกันเวียนจนน้ำหมดโอ่ง เย็นนั้น{ชื่อแฟน}เดินมาส่งถึงหัวบันได"
+        effects: {happiness: 3}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_paper_01, after_years: [1, 2]}, {event: meet_ask_us_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_harvest_own
+        text: "ขอบใจ แล้วนั่งลับเคียวตัวเอง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: meet_harvest_race
+        text: "ท้าเกี่ยวแข่งกันทั้งแปลง"
+        effects: {health: -1, network: 1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: meet_shift_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {love_free: true, age: [20, 30], occupation: [craft, officer, senior_officer, factory, labor], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "ปิ่นโตที่หยิบผิดเถา"
+    text: "พักเที่ยงคุณเปิดปิ่นโตแล้วเจอกับข้าวที่ไม่ได้ใส่มาเอง อีกฟากของม้านั่ง มีคนที่ไม่เคยคุยกันกำลังจ้องผัดผักของคุณด้วยหน้าตาแบบเดียวกัน"
+    choices:
+      - id: meet_shift_keep
+        text: "กินต่อ แล้วนัดสลับกันพรุ่งนี้"
+        result: "สลับกันจนไม่มีใครจำได้ว่าเถาไหนของใคร {ชื่อแฟน}เลยบอกว่าซื้อเถาใหญ่ใบเดียวพอ"
+        effects: {happiness: 3, health: 1}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_us_01, after_years: [1, 2]}, {event: meet_ask_them_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_shift_dessert
+        text: "คืนปิ่นโต พร้อมขนมหนึ่งห่อ"
+        result: "วันต่อมามีขนมวางตอบบนโต๊ะคุณ ผ่านไปไม่กี่รอบ ทั้งที่ทำงานก็เลิกเดาว่าใครคบกับ{ชื่อแฟน}"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.02}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_home_01, after_years: [1, 2]}, {event: meet_ask_paper_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_shift_swap
+        text: "สลับคืน แล้วแยกกันกิน"
+        effects: {health: 1}
+        merit: [{cat: neutral}]
+      - id: meet_shift_table
+        text: "เรียกทั้งโต๊ะมาแบ่งกัน"
+        effects: {network: 1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: meet_letter_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2539]
+    weight: 6
+    when: {love_free: true, age: [18, 25], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "ซองจดหมายจากต่างจังหวัด"
+    text: "ชื่อคุณหลุดไปอยู่ในคอลัมน์หาเพื่อนทางจดหมาย มีซองหนึ่งส่งมาจากต่างจังหวัด ข้างในเขียนลายมือตัวกลมว่า \"ถ้าไม่ได้ลงชื่อเองก็ตอบมาบอกด้วย\""
+    choices:
+      - id: meet_letter_reply
+        text: "ตอบไปยาวสามหน้ากระดาษ"
+        result: "จดหมายไปกลับจนกล่องรองเท้าเต็ม วันหนึ่ง{ชื่อแฟน}ลงรถที่ท่า ถือซองฉบับล่าสุดมาส่งเอง"
+        effects: {happiness: 3, knowledge: 1, money: {unit: income_x, amount: -0.02}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_paper_01, after_years: [1, 2]}, {event: meet_ask_home_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_letter_photo
+        text: "สอดรูปถ่ายไปแทนคำตอบ"
+        result: "ฉบับถัดมามีรูปตอบกลับ ด้านหลังเขียนชื่อ{ชื่อแฟน}กับวันที่จะแวะมาหา"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_them_01, after_years: [1, 2]}, {event: meet_ask_us_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_letter_truth
+        text: "ตอบสั้น ๆ ว่าไม่ได้ลงชื่อเอง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: meet_letter_friend
+        text: "ยกซองให้เพื่อนที่ลงชื่อแกล้ง"
+        effects: {relations: 2}
+        merit: [{cat: neutral}]
+
+  - id: meet_webboard_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2540, 2555]
+    weight: 6
+    when: {love_free: true, age: [18, 28], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "กระทู้ที่เหลือคนตอบสองคน"
+    text: "กระทู้ถามสูตรไข่พะโล้เงียบไปหมดแล้ว เหลือแค่คุณกับนามแฝงอีกคนเถียงกันเรื่องใส่โป๊ยกั๊ก สุดท้ายมีข้อความหลังไมค์เด้งมาว่าขอไปต่อในห้องแชต"
+    choices:
+      - id: meet_web_chat
+        text: "เข้าห้องแชต คุยจนฟ้าสาง"
+        result: "ค่าโทรศัพท์บ้านเดือนนั้นขึ้นเท่าตัว เจอตัวจริงครั้งแรก{ชื่อแฟน}ถือหม้อพะโล้มาด้วย"
+        effects: {happiness: 3, health: -1, money: {unit: income_x, amount: -0.04}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_home_01, after_years: [1, 2]}, {event: meet_ask_them_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_web_cook
+        text: "ท้าทำคนละหม้อแล้วนัดชิม"
+        result: "ชิมกันหมดสองหม้อ ไม่มีใครยอมแพ้ จนต้องนัดใหม่ทุกอาทิตย์กับ{ชื่อแฟน}"
+        effects: {happiness: 2, knowledge: 1, money: {unit: income_x, amount: -0.03}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_us_01, after_years: [1, 2]}, {event: meet_ask_paper_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_web_win
+        text: "ยืนยันเรื่องโป๊ยกั๊กต่อ"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: meet_web_logout
+        text: "ออกจากระบบไปนอน"
+        effects: {health: 1}
+        merit: [{cat: neutral}]
+
+  - id: meet_group_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2574, 2650]
+    weight: 6
+    when: {love_free: true, age: [18, 28], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "นัดปลูกต้นไม้มีคนมาสองคน"
+    text: "กลุ่มกิจกรรมในมือถือมีคนกดว่าจะมาปลูกต้นไม้สามสิบกว่าคน เช้าจริงมีคุณกับอีกคนยืนมองกล้าไม้สองร้อยต้น คนนั้นถามว่าจะเริ่มจากฝั่งไหน"
+    choices:
+      - id: meet_group_plant
+        text: "ลงมือปลูกด้วยกันจนหมด"
+        result: "ต้นสุดท้ายลงดินตอนค่ำ {ชื่อแฟน}ปักป้ายสองชื่อไว้ข้างกัน แล้วบอกว่าต้องมารดน้ำด้วยกันอีกนาน"
+        effects: {happiness: 3, health: -1}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_them_01, after_years: [1, 2]}, {event: meet_ask_paper_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_group_brunch
+        text: "ปลูกครึ่งเดียว แล้วไปกินข้าว"
+        result: "กล้าที่เหลือฝากไว้กับคนดูแลสวน ข้าวมื้อนั้นยาวไปถึงเย็น และมีมื้อต่อไปกับ{ชื่อแฟน}เรื่อยมา"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_home_01, after_years: [1, 2]}, {event: meet_ask_us_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_group_call
+        text: "โพสต์ตามคนที่กดว่าจะมา"
+        effects: {network: 2}
+        merit: [{cat: neutral}]
+      - id: meet_group_home
+        text: "ถ่ายรูปกล้าไม้ แล้วกลับ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: court_meet_camp_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 3
+    when: {love_free: true, age: [18, 19], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}, {role: courter, count: [0, 1]}]}
+    title: "ค่ายที่เต็นท์รั่วคืนแรก"
+    text: "ค่ายคนรุ่นเดียวกันเจอฝนตั้งแต่คืนแรก เต็นท์คุณรั่วตรงหมอนพอดี คนเต็นท์ข้าง ๆ โผล่หน้าออกมาถามว่าจะเอาผ้าใบไปขึงด้วยกันไหม"
+    choices:
+      - id: court_camp_tarp
+        text: "ช่วยกันขึงผ้าใบจนดึก"
+        result: "ผ้าใบกันฝนได้ครึ่งเดียว อีกครึ่งนั่งเปียกคุยกันถึงเช้า ก่อนแยกบ้านเขาเขียนว่า {ชื่อคนจีบ} ลงบนฝ่ามือคุณพร้อมที่อยู่"
+        effects: {happiness: 2, health: -1}
+        family: [{add: courter}]
+        schedules: [{event: court_date_uni_01, after_years: [1, 1]}, {event: court_date_uni_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: court_camp_cook
+        text: "ชวนไปต้มมาม่าใต้ชายคาครัว"
+        result: "หม้อเดียวกินสองคน {ชื่อคนจีบ}บอกว่าค่ายหน้าจะพกไข่มาด้วย แล้วขอที่อยู่ไว้ส่งข่าว"
+        effects: {happiness: 2, money: {unit: income_x, amount: -0.01}}
+        family: [{add: courter}]
+        schedules: [{event: court_date_uni_01, after_years: [1, 1]}, {event: court_date_uni_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: court_camp_move
+        text: "หอบผ้าไปนอนศาลากลางค่าย"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: court_camp_study
+        text: "เปิดไฟฉายอ่านหนังสือรอฝนหยุด"
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: court_meet_neighbor_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2555]
+    weight: 3
+    when: {love_free: true, age: [20, 30], occupation: [farmer, labor, craft, officer, senior_officer], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}, {role: courter, count: [0, 1]}]}
+    title: "น้ำแข็งก้อนที่เกินมาทุกเช้า"
+    text: "คนส่งน้ำแข็งเจ้าประจำของซอยทิ้งก้อนเกินไว้หน้าบ้านคุณมาหลายเช้า วันนี้จอดรถรอ แล้วถามว่าได้เอาไปใช้บ้างหรือเปล่า"
+    choices:
+      - id: court_neighbor_tea
+        text: "ชงชาเย็นแก้วแรกให้ลองชิม"
+        result: "ชาหวานจนต้องเติมน้ำแข็งอีกก้อน เขาบอกว่าชื่อ{ชื่อคนจีบ} แล้วพรุ่งนี้จะแวะมาชิมใหม่"
+        effects: {happiness: 2, money: {unit: income_x, amount: -0.02}}
+        family: [{add: courter}]
+        schedules: [{event: court_date_friend_01, after_years: [1, 1]}, {event: court_date_friend_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: court_neighbor_walk
+        text: "ช่วยยกกระสอบไปส่งท้ายซอย"
+        result: "ส่งครบทุกบ้านก็สายโด่ง {ชื่อคนจีบ}บอกว่าได้คนช่วยยกแล้ว ถ้าว่างอีกให้ดักรอหน้าบ้าน"
+        effects: {happiness: 1, health: 1, relations: 1}
+        family: [{add: courter}]
+        schedules: [{event: court_date_friend_01, after_years: [1, 1]}, {event: court_date_friend_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: court_neighbor_pay
+        text: "จ่ายค่าน้ำแข็งก้อนที่เกินให้"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.02}}
+        merit: [{cat: neutral}]
+      - id: court_neighbor_stop
+        text: "บอกว่าไม่ต้องทิ้งไว้แล้ว"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: court_meet_second_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {love_free: true, age: [31, 40], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}, {role: courter, count: [0, 1]}]}
+    title: "ร้านซ่อมรองเท้าตอนใกล้ปิด"
+    text: "รองเท้าคู่เก่งส้นหลุด ร้านซ่อมใกล้ปิดมีลูกค้ารออยู่ก่อนหนึ่งคน คนนั้นถอดรองเท้านั่งเท้าเปล่าบนม้านั่ง แล้วขยับที่ให้คุณนั่งด้วย"
+    choices:
+      - id: court_second_sit
+        text: "นั่งเท้าเปล่ารอเป็นเพื่อน"
+        result: "ช่างซ่อมเสร็จสองคู่ แต่ไม่มีใครรีบใส่ {ชื่อคนจีบ}ถามว่าแถวนี้มีข้าวต้มอร่อยไหม แล้วเดินไปด้วยกัน"
+        effects: {happiness: 2, money: {unit: income_x, amount: -0.03}}
+        family: [{add: courter}]
+        schedules: [{event: court_date_friend_01, after_years: [1, 1]}, {event: court_date_friend_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: court_second_slipper
+        text: "วิ่งไปซื้อรองเท้าแตะสองคู่"
+        result: "แตะคู่ละไม่กี่บาท {ชื่อคนจีบ}ใส่เดินกลับบ้านแล้วบอกว่าติดเงินคุณ ขอเบอร์ไว้ใช้หนี้"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.04}}
+        family: [{add: courter}]
+        schedules: [{event: court_date_friend_01, after_years: [1, 1]}, {event: court_date_friend_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: court_second_glue
+        text: "ขอซื้อกาวกลับไปติดเอง"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.01}}
+        merit: [{cat: neutral}]
+      - id: court_second_new
+        text: "ทิ้งคู่เก่า ซื้อคู่ใหม่เลย"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
