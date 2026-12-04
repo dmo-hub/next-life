@@ -152,19 +152,56 @@ events:
     choices:
       - text: "บอกแม่ว่าย้ายไปห้องแถวก็ได้"
         effects: {happiness: -2, relations: 1, money: {unit: income_x, amount: 0.5}}
+        result: "ห้องแถวมีหน้าต่างบานเดียว แม่เอาผ้าม่านผืนเก่าจากบ้านมาแขวน"
+        next: era_econ_tyk_kid_02
         merit: [{cat: neutral}]
       - text: "ช่วยพ่อห่อแซนด์วิชไปขายทุกเช้า"
         nature: duty
         outcomes:
-          - {weight: 2, ok: true, text: "แซนด์วิชของพ่อขายหมดทุกเช้า คนในตึกเรียกพ่อว่าเสี่ยแซนด์วิช", effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: 0.5}}, sets_flags: [street_vendor], merit: [{cat: neutral}]}
-          - {weight: 1, text: "ขนมปังเหลือทุกวัน คุณกินแซนด์วิชเป็นข้าวสามมื้อจนโต", effects: {health: -1, money: {unit: income_x, amount: -0.3}}, sets_flags: [street_vendor], merit: [{cat: neutral}]}
+          - {next: era_econ_tyk_kid_02, weight: 2, ok: true, text: "แซนด์วิชของพ่อขายหมดทุกเช้า คนในตึกเรียกพ่อว่าเสี่ยแซนด์วิช", effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: 0.5}}, sets_flags: [street_vendor], merit: [{cat: neutral}]}
+          - {next: era_econ_tyk_kid_02, weight: 1, text: "ขนมปังเหลือทุกวัน คุณกินแซนด์วิชเป็นข้าวสามมื้อจนโต", effects: {health: -1, money: {unit: income_x, amount: -0.3}}, sets_flags: [street_vendor], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - text: "ร้องไห้ขอแม่อย่าขายบ้าน"
         effects: {happiness: 1, health: -1, money: {unit: income_x, amount: -0.5}}
+        result: "แม่กอดคุณไว้ ไม่ได้ตอบว่าจะขายหรือไม่ขาย"
+        next: era_econ_tyk_kid_02
         merit: [{cat: neutral}]
       - text: "ไปอยู่กับย่า ช่วยย่าทำสวน"
         effects: {health: 1, relations: 2, knowledge: -1}
+        result: "ย่าส่งจอบด้ามสั้นให้ บอกว่าอันนี้ของพ่อตอนเด็ก"
+        next: era_econ_tyk_kid_02
         merit: [{cat: care_parents, level: 1}]
+
+  - id: era_econ_tyk_kid_02
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    quota_free: true
+    title: "ค่าขนมครึ่งเดียว"
+    text: "ค่าขนมของคุณเหลือครึ่งเดียว เด็กคนอื่นยังชวนกันไปร้านหน้าปากซอยทุกเย็น ในกระเป๋าคุณมีเหรียญอยู่ไม่กี่เหรียญ"
+    choices:
+      - id: save_for_home
+        text: "หยอดกระปุกไว้ให้ที่บ้าน"
+        effects: {happiness: -1, relations: 1, money: {unit: income_x, amount: 0.05}}
+        result: "เสียงเหรียญกระทบก้นกระปุกดังชัดในบ้านที่เงียบ"
+        merit: [{cat: care_parents, level: 1}]
+      - id: collect_bottles
+        text: "เก็บขวดไปชั่งขายเอง"
+        effects: {health: -1, knowledge: 1, money: {unit: income_x, amount: 0.05}}
+        result: "ลุงรับซื้อของเก่าสอนวิธีดูตาชั่ง มือคุณเหนียวน้ำหวานถึงข้อศอก"
+        merit: [{cat: neutral}]
+      - id: tell_friends
+        text: "บอกเพื่อนตรง ๆ ว่าไม่มีเงิน"
+        effects: {relations: 2, happiness: -1}
+        result: "เงียบไปพักหนึ่ง แล้วมีคนหักไอติมแท่งคู่ส่งมาให้"
+        merit: [{cat: neutral}]
+      - id: walk_away
+        text: "เดินเลี่ยงกลับบ้านอีกทาง"
+        effects: {health: 1, relations: -1}
+        result: "ทางอ้อมไกลกว่าเดิมสองซอย คุณนับเสาไฟไปตลอดทาง"
+        merit: [{cat: neutral}]
 
   # มุมใหม่ (ใบ 217): พนักงานบริษัทระดับกลาง · ออกแทนใบผู้ใหญ่เมื่อ when ผ่าน
   - id: era_econ_tyk_office_01

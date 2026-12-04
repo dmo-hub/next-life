@@ -299,24 +299,55 @@ events:
       - id: run_uphill
         text: "วิ่งกลับไปหาพ่อแม่ก่อน"
         outcomes:
-          - {weight: 2, text: "พ่อแม่คว้ามือวิ่งขึ้นเนินทันที หนีทันทั้งบ้าน แต่รถกับข้าวของบนหาดถูกคลื่นกวาดไปหมด", effects: {health: 1, happiness: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ขึ้นเนินทันเส้นยาแดง ลูกเห็นคลื่นกวาดหาดกับตา ฝันร้ายไปหลายปี", effects: {happiness: -2, knowledge: 1}, merit: [{cat: neutral}]}
+          - {next: era_dis_tsunami_kid_02, weight: 2, text: "พ่อแม่คว้ามือวิ่งขึ้นเนินทันที หนีทันทั้งบ้าน แต่รถกับข้าวของบนหาดถูกคลื่นกวาดไปหมด", effects: {health: 1, happiness: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {next: era_dis_tsunami_kid_02, weight: 1, text: "ขึ้นเนินทันเส้นยาแดง ลูกเห็นคลื่นกวาดหาดกับตา ฝันร้ายไปหลายปี", effects: {happiness: -2, knowledge: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: let_kid_play
         text: "วิ่งตามเพื่อนลงไปเก็บปลา"
         outcomes:
-          - {weight: 2, text: "คลื่นก้อนแรกมาถึง พ่อคว้าตัวขึ้นหลังคารถได้ทันเส้นยาแดง", effects: {health: -1, happiness: -2}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "คลื่นซัดไปไกลเกือบกิโล รอดเพราะเกาะต้นมะพร้าวไว้ทั้งคืน กลายเป็นข่าวไปทั้งประเทศ", effects: {health: -3, relations: 2}, merit: [{cat: neutral}]}
+          - {next: era_dis_tsunami_kid_02, weight: 2, text: "คลื่นก้อนแรกมาถึง พ่อคว้าตัวขึ้นหลังคารถได้ทันเส้นยาแดง", effects: {health: -1, happiness: -2}, merit: [{cat: neutral}]}
+          - {next: era_dis_tsunami_kid_02, weight: 1, text: "คลื่นซัดไปไกลเกือบกิโล รอดเพราะเกาะต้นมะพร้าวไว้ทั้งคืน กลายเป็นข่าวไปทั้งประเทศ", effects: {health: -3, relations: 2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: shout_warning
         text: "ตะโกนเรียกเพื่อน ๆ กลับขึ้นมา"
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {relations: 2}}, text: "เพื่อน ๆ วิ่งตามขึ้นเนินทันกันหลายคน ทุกปีพ่อแม่เพื่อนมาขอบคุณ", effects: {relations: 3}, merit: [{cat: help_others, level: 2}]}
-          - {weight: 1, text: "ไม่มีใครฟัง ต้องวิ่งเอาตัวรอดจนหอบ", effects: {health: -1, happiness: -1}, merit: [{cat: help_others, level: 1}]}
+          - {next: era_dis_tsunami_kid_02, weight: 2, ok: true, multipliers: {stats: {relations: 2}}, text: "เพื่อน ๆ วิ่งตามขึ้นเนินทันกันหลายคน ทุกปีพ่อแม่เพื่อนมาขอบคุณ", effects: {relations: 3}, merit: [{cat: help_others, level: 2}]}
+          - {next: era_dis_tsunami_kid_02, weight: 1, text: "ไม่มีใครฟัง ต้องวิ่งเอาตัวรอดจนหอบ", effects: {health: -1, happiness: -1}, merit: [{cat: help_others, level: 1}]}
         merit: [{cat: help_others, level: 1}]
       - id: move_inland
         text: "ฝันร้าย ขอพ่อแม่ย้ายไปไกลทะเล"
         effects: {health: 1, happiness: -1, income_mult: 0.8}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_tsunami_kid_02
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12], province: [ระนอง, พังงา, ภูเก็ต, กระบี่, ตรัง, สตูล]}
+    quota_free: true
+    title: "รองเท้าข้างเดียว"
+    text: "ที่ศูนย์พักพิงบนเนิน เด็กรุ่นเดียวกับคุณคนหนึ่งนั่งกอดรองเท้าข้างเดียว ใครเดินเข้าประตูมาก็เงยหน้ามองทุกคน ยังไม่มีใครมารับ"
+    choices:
+      - id: share_snack
+        text: "แบ่งขนมในมือให้ครึ่งหนึ่ง"
+        effects: {relations: 1}
+        result: "เขารับไปถือไว้เฉย ๆ จนขนมนิ่มคามือ"
+        merit: [{cat: dana, level: 1}]
+      - id: sit_beside
+        text: "นั่งข้าง ๆ โดยไม่ถามอะไร"
+        effects: {happiness: -1, relations: 2}
+        result: "สองคนมองประตูด้วยกันจนไฟศูนย์ดับ"
+        merit: [{cat: help_others, level: 1}]
+      - id: tell_staff
+        text: "จูงไปหาพี่ที่จดรายชื่อ"
+        effects: {relations: 1, network: 1}
+        result: "พี่คนนั้นนั่งยอง ๆ ถามชื่อ แล้วเขียนตัวโตไว้แผ่นบนสุด"
+        merit: [{cat: help_others, level: 1}]
+      - id: hide_in_arms
+        text: "กลับไปซุกตักคนที่บ้าน"
+        effects: {health: 1, happiness: 1}
+        result: "มือที่ลูบหัวคุณยังมีกลิ่นน้ำทะเล คุณหลับไปก่อนข้าวกล่องจะมา"
         merit: [{cat: neutral}]
 
   # มุมใหม่ (ใบ 217): คนภาคใต้ที่ทำงานบริการ · ออกแทนใบผู้ใหญ่เมื่อ when ผ่าน
@@ -468,24 +499,59 @@ events:
       - id: stay_upstairs
         text: "พายกะละมังไปเล่นบ้านเพื่อน"
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {health: 1.3}}, text: "พายกะละมังไปบ้านเพื่อนทุกวัน เป็นปิดเทอมที่สนุกที่สุดในชีวิต", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "เหยียบเศษแก้วใต้น้ำ แผลติดเชื้อต้องนอนโรงพยาบาล", effects: {health: -2}, merit: [{cat: neutral}]}
+          - {next: era_dis_flood_kid_02, weight: 2, ok: true, multipliers: {stats: {health: 1.3}}, text: "พายกะละมังไปบ้านเพื่อนทุกวัน เป็นปิดเทอมที่สนุกที่สุดในชีวิต", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {next: era_dis_flood_kid_02, weight: 1, text: "เหยียบเศษแก้วใต้น้ำ แผลติดเชื้อต้องนอนโรงพยาบาล", effects: {health: -2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: evacuate_shelter
         nature: social
         text: "ช่วยแจกข้าวที่ศูนย์พักพิง"
         effects: {happiness: -1, relations: 2, knowledge: 1}
+        result: "คุณยกกล่องข้าวเดินแจกจนครบแถว แขนล้าแต่ไม่ยอมวาง"
+        next: era_dis_flood_kid_02
         merit: [{cat: help_others, level: 1}]
       - id: relatives_upcountry
         text: "ขอไปอยู่บ้านญาติจนน้ำลด"
         effects: {health: 1, happiness: 1, money: {unit: income_x, amount: -0.5}}
+        result: "รถกระบะพาคุณออกจากเมือง น้ำสองข้างทางค่อย ๆ ตื้นลง"
+        next: era_dis_flood_kid_02
         merit: [{cat: neutral}]
       - id: build_boats
         nature: duty
         text: "ช่วยพ่อแม่ทาสีเรือขายริมถนน"
         outcomes:
-          - {weight: 2, ok: true, text: "เรือขายดีเป็นเทน้ำเทท่า คุณทาสีจนมือเลอะทั้งเดือน", effects: {happiness: 1, money: {unit: income_x, amount: 1.5}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "น้ำลดเร็วกว่าที่คิด เรือค้างเต็มหน้าบ้าน กลายเป็นกระถางต้นไม้", effects: {money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {next: era_dis_flood_kid_02, weight: 2, ok: true, text: "เรือขายดีเป็นเทน้ำเทท่า คุณทาสีจนมือเลอะทั้งเดือน", effects: {happiness: 1, money: {unit: income_x, amount: 1.5}}, merit: [{cat: neutral}]}
+          - {next: era_dis_flood_kid_02, weight: 1, text: "น้ำลดเร็วกว่าที่คิด เรือค้างเต็มหน้าบ้าน กลายเป็นกระถางต้นไม้", effects: {money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_flood_kid_02
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    quota_free: true
+    title: "สมุดเปื่อยน้ำ"
+    text: "น้ำยังไม่ลด ได้ข่าวว่าบ้านเพื่อนที่นั่งโต๊ะติดกันจมเกือบถึงหลังคา กระเป๋านักเรียนกับสมุดเปื่อยหมดทั้งชุด"
+    choices:
+      - id: give_books
+        text: "แบ่งสมุดดินสอของตัวเองไว้ให้"
+        effects: {relations: 2}
+        result: "คุณเลือกเล่มที่ปกสวยกว่าใส่ถุง แล้วผูกปากถุงสองชั้น"
+        merit: [{cat: dana, level: 1}]
+      - id: copy_notes
+        text: "ลอกที่จดไว้ให้อีกชุด"
+        effects: {knowledge: 1, relations: 1}
+        result: "นิ้วกลางเป็นรอยดินสอบุ๋ม ลอกถึงหน้าสุดท้ายก็จำได้เกือบหมด"
+        merit: [{cat: help_others, level: 1}]
+      - id: give_coins
+        text: "แคะกระปุกฝากไปช่วย"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "เหรียญในถุงพลาสติกหนักกว่าที่คิด กระปุกเบาโหวง"
+        merit: [{cat: dana, level: 1}]
+      - id: keep_own
+        text: "เก็บของตัวเองขึ้นที่สูง"
+        effects: {happiness: 1}
+        result: "สมุดของคุณแห้งดีทุกเล่ม วางเรียงอยู่บนหลังตู้"
         merit: [{cat: neutral}]
 
   - id: era_dis_flood_small_01
@@ -621,24 +687,59 @@ events:
         text: "ขอแท็บเล็ตเป็นของขวัญวันเกิด"
         requires: {money: {unit: income_x, amount: 0.5}, reason: "ที่บ้านไม่มีเงินพอซื้อแท็บเล็ต"}
         effects: {knowledge: 2, health: -1, money: {unit: income_x, amount: -0.5}}
+        result: "แท็บเล็ตมีรอยนิ้วมือคุณเต็มจอตั้งแต่วันแรก"
+        next: era_dis_covid_kid_02
         merit: [{cat: neutral}]
       - id: help_live_sell
         nature: duty
         text: "ช่วยแม่ไลฟ์ขายของแทนเรียน"
         effects: {knowledge: -1}
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "พูดเก่งจนคนดูติดงอมแงม ยอดขายพุ่ง ทั้งบ้านเรียกว่าแม่ค้าตัวน้อย", effects: {happiness: 2, money: {unit: income_x, amount: 1}}, sets_flags: [online_seller], merit: [{cat: neutral}]}
-          - {weight: 1, text: "คนดูสามคน เป็นยายสองคน แต่ลูกกล้าพูดต่อหน้ากล้องขึ้นเยอะ", effects: {relations: 1}, sets_flags: [online_seller], merit: [{cat: neutral}]}
+          - {next: era_dis_covid_kid_02, weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "พูดเก่งจนคนดูติดงอมแงม ยอดขายพุ่ง ทั้งบ้านเรียกว่าแม่ค้าตัวน้อย", effects: {happiness: 2, money: {unit: income_x, amount: 1}}, sets_flags: [online_seller], merit: [{cat: neutral}]}
+          - {next: era_dis_covid_kid_02, weight: 1, text: "คนดูสามคน เป็นยายสองคน แต่ลูกกล้าพูดต่อหน้ากล้องขึ้นเยอะ", effects: {relations: 1}, sets_flags: [online_seller], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: send_to_grandma
         text: "ขอไปอยู่กับยายต่างจังหวัด"
         effects: {health: 1, knowledge: -1, relations: 1}
+        result: "ยายวางจานกล้วยไว้ข้างสมุด แล้วถามว่าครูอยู่ตรงไหนในจอ"
+        next: era_dis_covid_kid_02
         merit: [{cat: neutral}]
       - id: share_phone
         text: "ยอมผลัดใช้มือถือกับพ่อแม่"
         outcomes:
-          - {weight: 2, text: "หลุดเรียนบ่อยจนเกรดร่วง ตามเพื่อนไม่ทันไปอีกหลายปี", effects: {knowledge: -2}, merit: [{cat: neutral}]}
-          - {weight: 1, ok: true, multipliers: {stats: {relations: 2}}, text: "ครูเห็นความพยายาม ขี่มอเตอร์ไซค์เอาชีทมาส่งถึงบ้านทุกอาทิตย์", effects: {knowledge: 1, relations: 2}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_kid_02, weight: 2, text: "หลุดเรียนบ่อยจนเกรดร่วง ตามเพื่อนไม่ทันไปอีกหลายปี", effects: {knowledge: -2}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_kid_02, weight: 1, ok: true, multipliers: {stats: {relations: 2}}, text: "ครูเห็นความพยายาม ขี่มอเตอร์ไซค์เอาชีทมาส่งถึงบ้านทุกอาทิตย์", effects: {knowledge: 1, relations: 2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_covid_kid_02
+    type: A
+    category: study
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    quota_free: true
+    title: "ช่องที่ดับไป"
+    text: "ช่องของเพื่อนคนหนึ่งบนจอเรียนออนไลน์ดับมาหลายวันแล้ว ครูเรียกชื่อสองรอบ ไม่มีใครตอบ แล้วก็สอนต่อ"
+    choices:
+      - id: call_friend
+        text: "ขอยืมมือถือโทรหาเพื่อน"
+        effects: {relations: 2}
+        result: "ปลายสายบอกว่าเน็ตหมด แล้วชวนคุยเรื่องแมวอยู่นานจนโดนเรียกคืนเครื่อง"
+        merit: [{cat: help_others, level: 1}]
+      - id: send_sheets
+        text: "ถ่ายรูปการบ้านส่งไปให้"
+        effects: {knowledge: 1, relations: 1}
+        result: "รูปเอียงบ้างมืดบ้าง ตกค่ำมีสติกเกอร์ยกนิ้วตอบกลับมาตัวเดียว"
+        merit: [{cat: help_others, level: 1}]
+      - id: tell_teacher
+        text: "บอกครูหลังเลิกคาบ"
+        effects: {relations: 1, network: 1}
+        result: "ครูถอดหูฟังแล้วจดเบอร์ที่บ้านเพื่อนลงหลังมือ"
+        merit: [{cat: help_others, level: 1}]
+      - id: camera_off
+        text: "ปิดกล้องแล้วแอบงีบ"
+        effects: {health: 1, knowledge: -1}
+        result: "ตื่นมาอีกทีจอเหลือคุณอยู่ช่องเดียว"
         merit: [{cat: neutral}]
 
   - id: era_dis_covid_small_01
