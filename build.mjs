@@ -13,7 +13,7 @@ const content = loadContent();
 // ไม่มี bundler: ตัด import/export ออกแล้วต่อโมดูลตามลำดับ dependency ให้เป็นสคริปต์เดียว
 const strip = (src) =>
   src.replace(/^import .*?;\s*$/gm, '').replace(/^export \* from .*$/gm, '').replace(/^export /gm, '');
-const files = [...['rng', 'dlc', 'era', 'birth', 'family', 'finance', 'merit', 'career', 'rank', 'pace', 'death', 'court', 'cadet', 'warn', 'focus', 'tree', 'memory', 'past', 'jobwords', 'life', 'goal', 'belief', 'continent', 'isekai', 'afterlife', 'intro', 'titles', 'save'].map((m) => `./src/engine/${m}.mjs`), './src/ui/art.mjs', './src/ui/shelfart.mjs', './src/ui/labels.mjs', './src/ui/treeview.mjs', './src/ui/app.mjs'];
+const files = [...['rng', 'dlc', 'era', 'birth', 'family', 'finance', 'merit', 'career', 'rank', 'pace', 'death', 'cohort', 'court', 'cadet', 'warn', 'focus', 'tree', 'memory', 'past', 'jobwords', 'life', 'goal', 'belief', 'continent', 'isekai', 'afterlife', 'intro', 'titles', 'save'].map((m) => `./src/engine/${m}.mjs`), './src/ui/art.mjs', './src/ui/shelfart.mjs', './src/ui/labels.mjs', './src/ui/treeview.mjs', './src/ui/app.mjs'];
 // โมดูลที่ถูก import แต่ไม่อยู่ในลิสต์ = ไม่ถูกต่อเข้า play.js ⇒ ReferenceError ในเบราว์เซอร์ (node รันผ่านเพราะ import จริง) — ต้องหยุด build
 // barrel (มีแต่ export * from) ไม่มีโค้ดให้ต่อ จึงยกเว้น
 const bundled = new Set(files.map((f) => new URL(f, import.meta.url).href));
