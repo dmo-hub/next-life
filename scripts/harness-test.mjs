@@ -2653,6 +2653,14 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 342 จุดเปลี่ยน: เจอครบ 3 กลุ่ม (แต่งงาน งาน ทางมืด) · ทางเดิมได้การ์ดผลตรงที่เล่นจริงทุกจุด', ['first_job', 'young_wedding_01'].every((i) => ids.has(i)) && [...ids].some((i) => /^(grey_|teen_gang|police_)/.test(i)) && points > 0 && same === points && withResult > 0 && shown === withResult, JSON.stringify({ points, same, withResult, shown, ids: [...ids] }));
   check('ใบ 342 ตัวควบคุม: ทางอื่นได้ผลของทางนั้น (ต่างจากทางเดิม)', other > 0 && otherDiff > 0, JSON.stringify({ tries, other, otherDiff }));
   check('ใบ 342 ลองอีกทางไม่แตะชีวิตจริง: ภาพถ่ายก่อน/หลังเท่ากันทุกตัวอักษร', untouched === points, `${untouched}/${points}`);
+  // แฟนที่เติมให้ทุกชีวิตข้างบนทำให้ชุดนั้นไม่เคยผ่านเคสโสด จึงเช็กตัวกั้นของการ์ดแต่งแยก
+  const wed = content.events.find((e) => e.id === 'young_wedding_01').when;
+  const solo = newLife(7, content);
+  solo.age = 25;
+  const blocked = !solo.kin.some((m) => m.role === 'partner' || m.role === 'spouse') && !whenOk(solo, wed);
+  applyFamily(solo, { family: [{ add: 'partner' }] });
+  solo.kin.find((m) => m.role === 'partner').since = 24;
+  check('ใบ 342 ตัวควบคุม: ไม่มีแฟน การ์ดแต่งถูกกั้น · คนเดิมมีแฟนคบ 1 ปีแล้วขึ้น', blocked && whenOk(solo, wed));
 }
 
 // ใบ 18 RNG แยกสาย: ด่านตายรายปี + บอทใน playLife สุ่มจากคีย์ ไม่พันกับ st.rng ของการ์ด
