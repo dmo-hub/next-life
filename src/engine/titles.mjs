@@ -275,10 +275,10 @@ const RAGS = { from: 1, to: 8, within: 3 };
 const runOf = (ch, n, ok) => ch.some((_, i) => i + n <= ch.length && ch.slice(i, i + n).every(ok));
 const rags = (ch) => ch.some((l, i) => CLASSES.indexOf(l.cls) <= RAGS.from && ch.slice(i, i + RAGS.within).some((m) => deathCls(m) >= RAGS.to));
 export const FAMILY_GOALS = [
-  { id: 'goal_rags', name: 'จากยากไร้สู่มั่งคั่ง', hint: 'รุ่นที่เกิดมายากไร้ ภายในสามรุ่นมีคนจากไปอย่างมั่งคั่ง', test: (ch) => rags(ch) },
-  { id: 'goal_service', name: 'สามรุ่นรับราชการ', hint: 'สามรุ่นติดกันรับราชการจนมีบำนาญ', test: (ch) => runOf(ch, 3, (l) => l.service) },
-  { id: 'goal_politics', name: 'ตระกูลการเมือง', hint: 'สองรุ่นได้ตำแหน่งตั้งแต่นายก อบต. ขึ้นไป', test: (ch) => ch.filter((l) => (l.office ?? -1) >= 1).length >= 2 },
-  { id: 'goal_great', name: 'ตระกูลใหญ่', hint: 'ชื่อเสียงตระกูลขึ้นถึงขั้นสูงสุด', test: (ch) => ch.some((l) => (l.fame ?? 0) >= 3) },
+  { id: 'goal_rags', name: 'จากยากไร้สู่มั่งคั่ง', hint: 'บ้านที่เริ่มจากไม่มีอะไร มีลูกหลานจากไปอย่างสบายก่อนคนจะลืมความลำบาก', test: (ch) => rags(ch) },
+  { id: 'goal_service', name: 'สามรุ่นรับราชการ', hint: 'บ้านที่เครื่องแบบส่งต่อกันไม่ขาดช่วงจนถึงวันรับบำนาญ', test: (ch) => runOf(ch, 3, (l) => l.service) },
+  { id: 'goal_politics', name: 'ตระกูลการเมือง', hint: 'ชื่อบ้านนี้ขึ้นป้ายหาเสียงมากกว่าหนึ่งชั่วคน และชนะ', test: (ch) => ch.filter((l) => (l.office ?? -1) >= 1).length >= 2 },
+  { id: 'goal_great', name: 'ตระกูลใหญ่', hint: 'ชื่อเสียงสั่งสมจนไม่มีใครในย่านไม่รู้จัก', test: (ch) => ch.some((l) => (l.fame ?? 0) >= 3) },
 ];
 // ผังตระกูลรวมชีวิตนี้ตอนตาย — แถวท้ายมีฐานะตอนตาย (ตายพร้อมหนี้ = 0) กับชื่อเสียงที่รับมา
 export const familyChain = (st, broke) => [...st.lineage.filter((l) => !l.isekai), { gen: st.gen, sex: st.sex, cls: st.cls, age: st.age, broke, fame: st.fame ?? 0, standing: [{ age: st.age, cls: broke ? 0 : standingOf(st) }], ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }) }];
@@ -296,6 +296,8 @@ export const FAMILY_TITLES = [
   { id: 'fam_wander', name: 'ดวงวิญญาณพเนจร', hint: 'สองรุ่นติดกันไปเกิดใหม่ที่อื่น', say: 'คนแถวบ้านว่าตระกูลนี้ใครจากไปก็ไม่หันกลับมา', test: (ch, lin) => lastN(lin, 2, (l) => l.path === 'reborn') },
   { id: 'fam_deva', name: 'ตระกูลมีเทวดา', hint: 'มีบรรพบุรุษไปเกิดเป็นเทวดาอย่างน้อยสองรุ่น', say: 'คนเฒ่าคนแก่ยกให้บ้านนี้เป็นเชื้อสายคนมีบารมี', test: (ch, lin) => lin.filter((l) => l.realm === 'เทวดา').length >= 2 },
 ];
+// ทุกตัวที่ลงช่องฉายาตระกูลของสมุดได้ — ตัวนับ แถว และตัวหารต้องอ่านชุดเดียวกัน ไม่งั้นนับเกินตัวหาร
+export const FAMILY_SHELF = [...FAMILY_TITLES, ...FAMILY_GOALS];
 
 // ผลรวมของชีวิตนี้ที่การ์ดตาย/สมุดฉายาใช้ · titles เรียงหายากก่อน (ลำดับใน TITLES ภายในระดับเดียวกัน)
 export function titlesOf(st) {
@@ -305,6 +307,6 @@ export function titlesOf(st) {
   // แถวต่างโลก (B68) ไม่มีฐานะ/อายุ/ภูมิแบบชาติไทย — ฉายาตระกูลนับเฉพาะชาติไทย
   const thai = st.lineage.filter((l) => !l.isekai);
   const chain = familyChain(st, f.worth < 0);
-  const family = [...FAMILY_TITLES, ...FAMILY_GOALS].filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
+  const family = FAMILY_SHELF.filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
   return { titles, family };
 }

@@ -11618,10 +11618,10 @@ const RAGS = { from: 1, to: 8, within: 3 };
 const runOf = (ch, n, ok) => ch.some((_, i) => i + n <= ch.length && ch.slice(i, i + n).every(ok));
 const rags = (ch) => ch.some((l, i) => CLASSES.indexOf(l.cls) <= RAGS.from && ch.slice(i, i + RAGS.within).some((m) => deathCls(m) >= RAGS.to));
 const FAMILY_GOALS = [
-  { id: 'goal_rags', name: 'จากยากไร้สู่มั่งคั่ง', hint: 'รุ่นที่เกิดมายากไร้ ภายในสามรุ่นมีคนจากไปอย่างมั่งคั่ง', test: (ch) => rags(ch) },
-  { id: 'goal_service', name: 'สามรุ่นรับราชการ', hint: 'สามรุ่นติดกันรับราชการจนมีบำนาญ', test: (ch) => runOf(ch, 3, (l) => l.service) },
-  { id: 'goal_politics', name: 'ตระกูลการเมือง', hint: 'สองรุ่นได้ตำแหน่งตั้งแต่นายก อบต. ขึ้นไป', test: (ch) => ch.filter((l) => (l.office ?? -1) >= 1).length >= 2 },
-  { id: 'goal_great', name: 'ตระกูลใหญ่', hint: 'ชื่อเสียงตระกูลขึ้นถึงขั้นสูงสุด', test: (ch) => ch.some((l) => (l.fame ?? 0) >= 3) },
+  { id: 'goal_rags', name: 'จากยากไร้สู่มั่งคั่ง', hint: 'บ้านที่เริ่มจากไม่มีอะไร มีลูกหลานจากไปอย่างสบายก่อนคนจะลืมความลำบาก', test: (ch) => rags(ch) },
+  { id: 'goal_service', name: 'สามรุ่นรับราชการ', hint: 'บ้านที่เครื่องแบบส่งต่อกันไม่ขาดช่วงจนถึงวันรับบำนาญ', test: (ch) => runOf(ch, 3, (l) => l.service) },
+  { id: 'goal_politics', name: 'ตระกูลการเมือง', hint: 'ชื่อบ้านนี้ขึ้นป้ายหาเสียงมากกว่าหนึ่งชั่วคน และชนะ', test: (ch) => ch.filter((l) => (l.office ?? -1) >= 1).length >= 2 },
+  { id: 'goal_great', name: 'ตระกูลใหญ่', hint: 'ชื่อเสียงสั่งสมจนไม่มีใครในย่านไม่รู้จัก', test: (ch) => ch.some((l) => (l.fame ?? 0) >= 3) },
 ];
 // ผังตระกูลรวมชีวิตนี้ตอนตาย — แถวท้ายมีฐานะตอนตาย (ตายพร้อมหนี้ = 0) กับชื่อเสียงที่รับมา
 const familyChain = (st, broke) => [...st.lineage.filter((l) => !l.isekai), { gen: st.gen, sex: st.sex, cls: st.cls, age: st.age, broke, fame: st.fame ?? 0, standing: [{ age: st.age, cls: broke ? 0 : standingOf(st) }], ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }) }];
@@ -11639,6 +11639,8 @@ const FAMILY_TITLES = [
   { id: 'fam_wander', name: 'ดวงวิญญาณพเนจร', hint: 'สองรุ่นติดกันไปเกิดใหม่ที่อื่น', say: 'คนแถวบ้านว่าตระกูลนี้ใครจากไปก็ไม่หันกลับมา', test: (ch, lin) => lastN(lin, 2, (l) => l.path === 'reborn') },
   { id: 'fam_deva', name: 'ตระกูลมีเทวดา', hint: 'มีบรรพบุรุษไปเกิดเป็นเทวดาอย่างน้อยสองรุ่น', say: 'คนเฒ่าคนแก่ยกให้บ้านนี้เป็นเชื้อสายคนมีบารมี', test: (ch, lin) => lin.filter((l) => l.realm === 'เทวดา').length >= 2 },
 ];
+// ทุกตัวที่ลงช่องฉายาตระกูลของสมุดได้ — ตัวนับ แถว และตัวหารต้องอ่านชุดเดียวกัน ไม่งั้นนับเกินตัวหาร
+const FAMILY_SHELF = [...FAMILY_TITLES, ...FAMILY_GOALS];
 
 // ผลรวมของชีวิตนี้ที่การ์ดตาย/สมุดฉายาใช้ · titles เรียงหายากก่อน (ลำดับใน TITLES ภายในระดับเดียวกัน)
 function titlesOf(st) {
@@ -11648,7 +11650,7 @@ function titlesOf(st) {
   // แถวต่างโลก (B68) ไม่มีฐานะ/อายุ/ภูมิแบบชาติไทย — ฉายาตระกูลนับเฉพาะชาติไทย
   const thai = st.lineage.filter((l) => !l.isekai);
   const chain = familyChain(st, f.worth < 0);
-  const family = [...FAMILY_TITLES, ...FAMILY_GOALS].filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
+  const family = FAMILY_SHELF.filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
   return { titles, family };
 }
 
@@ -14290,7 +14292,7 @@ function titleClue(key, got = { titles: [], family: [] }) {
     // TIERS เรียงหายากก่อน — ระดับง่ายสุดคือ index มากสุด
     const top = Math.max(...pool.map((x) => TIERS.indexOf(x.tier)));
     pool = pool.filter((x) => TIERS.indexOf(x.tier) === top);
-  } else pool = FAMILY_TITLES.filter((x) => !seen.has(x.id));
+  } else pool = FAMILY_SHELF.filter((x) => !seen.has(x.id));
   if (!pool.length) return null;
   const x = pool[fnv(key) % pool.length];
   return { hint: x.hint, tier: x.tier ?? null };
@@ -14344,7 +14346,7 @@ function newDot(label) {
   return d;
 }
 const newTag = () => el('span', 'new-tag', 'ใหม่');
-const BOOK_ALL = TITLES.length + FAMILY_TITLES.length;
+const BOOK_ALL = TITLES.length + FAMILY_SHELF.length;
 const bookGot = (b) => b.t.length + b.f.length;
 
 // แถบความคืบหน้าในชั้นสมุด — ตัวเลข x/y อยู่ในหัวข้อแล้ว แถบจึงซ่อนจากโปรแกรมอ่านจอ
@@ -14371,7 +14373,7 @@ function titleShelf(body, fresh) {
   body.append(el('p', 'bk-intro', `สะสมจากทุกชีวิตที่เคยเล่น · เปิดแล้ว ${bookGot(b)}/${BOOK_ALL} · ตัวที่ยังไม่ได้เป็น ??? พร้อมคำใบ้`));
   shelfTitleArt(body, [
     { label: 'ฉายาประจำตัว', groups: TIERS.map((tier, i) => ({ key: 't', items: TITLES.filter((x) => x.tier === tier), got: b.t, gold2: i === 0 })) },
-    { label: 'ฉายาตระกูล', groups: [{ key: 'f', items: FAMILY_TITLES, got: b.f }] },
+    { label: 'ฉายาตระกูล', groups: [{ key: 'f', items: FAMILY_SHELF, got: b.f }] },
   ], fresh, bookGot(b), BOOK_ALL);
   const rows = (group, items, got) => {
     const ul = el('ul', 'bk-list');
@@ -14390,8 +14392,8 @@ function titleShelf(body, fresh) {
     const xs = TITLES.filter((x) => x.tier === tier);
     s2.append(el('div', 'bk-tier', `${tier} · ${xs.filter((x) => b.t.includes(x.id)).length}/${xs.length}`), rows('t', xs, b.t));
   }
-  const s3 = shelfSec('ฉายาตระกูล', b.f.length, FAMILY_TITLES.length, 'ได้จากหลายรุ่นต่อกันในตระกูลเดียว');
-  s3.append(rows('f', FAMILY_TITLES, b.f));
+  const s3 = shelfSec('ฉายาตระกูล', b.f.length, FAMILY_SHELF.length, 'ได้จากหลายรุ่นต่อกันในตระกูลเดียว');
+  s3.append(rows('f', FAMILY_SHELF, b.f));
   body.append(s2, s3);
   bookSeen();
 }

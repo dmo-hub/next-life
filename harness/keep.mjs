@@ -8,7 +8,7 @@
 // ตัวควบคุม (รันทุกครั้ง): ตัด id 1 ตัว → ก ต้องเห็น · ตัดการ์ดที่เซฟค้าง → ค ต้องเห็น stale · เซฟรูปแบบอื่น → restore ต้องพัง
 // --save (ผู้รวมงานรันหลัง bump): เขียนฐานใหม่ทั้งสองไฟล์จากเวอร์ชันนี้ · ไม่มีฐาน = ตก ไม่ใช่ผ่านเงียบ
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { newLife, nextCard, choose, makeRng, mixSeed, TITLES, FAMILY_TITLES, startAfterlife, nextAfterCard, chooseAfter, nextLife, lifeGateOpen } from '../src/engine/index.mjs';
+import { newLife, nextCard, choose, makeRng, mixSeed, TITLES, FAMILY_SHELF, startAfterlife, nextAfterCard, chooseAfter, nextLife, lifeGateOpen } from '../src/engine/index.mjs';
 import { snapshot, restore, repairLife, SNAP_V } from '../src/engine/save.mjs';
 import { ERA_PICS } from '../src/ui/art.mjs';
 import { loadContent } from '../src/node/load.mjs';
@@ -51,7 +51,7 @@ function referencedEvents() {
 function collect() {
   return {
     titles: TITLES.map((t) => t.id),
-    family: FAMILY_TITLES.map((t) => t.id),
+    family: FAMILY_SHELF.map((t) => t.id),
     eraEvents: content.era.events.map((e) => e.id),
     picSlots: Object.entries(ERA_PICS).flatMap(([id, slots]) => [`e:${id}`, ...slots.map(([k]) => `s:${id}:${k}`)]),
     refEvents: referencedEvents(),

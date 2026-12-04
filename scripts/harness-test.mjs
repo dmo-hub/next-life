@@ -2125,6 +2125,15 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ tld334 เป้าตระกูลไม่ใช่ฉายา ไม่มีบรรทัด', FAMILY_GOALS.every((t) => t.say === undefined));
   const dead = playLife(334, content, BOTS['สายครอบครัว']).state;
   const t = titlesOf(dead);
+  const { FAMILY_SHELF } = await import('../src/engine/titles.mjs');
+  const shelf = new Set(FAMILY_SHELF.map((x) => x.id));
+  const won = titlesOf({ ...dead, officeTop: 1, lineage: [{ gen: 1, sex: dead.sex, cls: dead.cls, age: 60, office: 1, fame: 3, standing: [] }] }).family;
+  check('tld359 สำเร็จเป้าตระกูลแล้วทุก id อยู่ในชั้นสมุด', won.some((x) => x.id === 'goal_politics') && won.every((x) => shelf.has(x.id)), won.map((x) => x.id).join(' '));
+  check('tld359 ชั้นสมุดมีเป้าตระกูลครบ ต่อท้ายฉายาตระกูล', FAMILY_SHELF.length === FAMILY_TITLES.length + FAMILY_GOALS.length && FAMILY_SHELF.slice(FAMILY_TITLES.length).every((x, i) => x === FAMILY_GOALS[i]));
+  const ui = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  check('tld359 ตัวหารของสมุดนับจากชุดเดียวกับที่เก็บ', ui.includes('const BOOK_ALL = TITLES.length + FAMILY_SHELF.length;') && !/rows\('f', FAMILY_TITLES|items: FAMILY_TITLES/.test(ui));
+  const told = FAMILY_GOALS.filter((g) => /[0-9๐-๙]|สอง|สาม|อบต|ขั้นสูงสุด/.test(g.hint)).map((g) => g.id);
+  check('tld359 คำใบ้เป้าตระกูลไม่เผยจำนวนรุ่นหรือเกณฑ์ตรง', told.length === 0, told.join(' '));
   check('ใบ tld334 ผลของ titlesOf ไม่มีช่องใหม่', t.titles.length > 0 && [...t.titles, ...t.family].every((x) => !('say' in x)), `${t.titles.length} ฉายา`);
 }
 
