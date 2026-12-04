@@ -504,6 +504,16 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 @media (hover:hover) { .a .choice:hover .idesc { color:#CFE3E0; } }
 .a .choice[aria-pressed="true"] { box-shadow:inset 5px 0 0 var(--green); }
 .a .stamp { border:2px solid var(--red); color:var(--red); }
+/* การ์ดสำคัญ (ui-redo 339): ตรา = ลาง · แถบหัว = วิกฤตบ้านเมือง · กรอบคู่ = หลักไมล์ · ไม่มีการเคลื่อนไหว */
+.a.mk-omen { --mk:var(--head); }
+.a.mk-crisis { --mk:var(--red); }
+.a.mk-mile { --mk:var(--bronze2); }
+.a .kicker.cmark { display:inline-flex; align-items:center; gap:8px; font-weight:700; }
+.cmark-ico { width:1.25em; height:1.25em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.a.mk-stamp .kicker.cmark { align-self:flex-start; border:2px solid var(--mk); color:var(--mk); font-family:var(--ft); font-size:calc(16px * var(--ts, 1)); padding:4px 12px; transform:rotate(-3deg); margin:2px 0; }
+.a.mk-band .kicker.cmark { display:flex; justify-content:center; margin:-18px -20px 4px; padding:9px 16px; background:var(--mk); color:#FFFDF7; font-size:calc(16px * var(--ts, 1)); letter-spacing:.04em; }
+.a.mk-frame { border:6px double var(--mk); }
+.a.mk-frame .kicker.cmark { display:flex; align-self:stretch; color:var(--mk); font-size:calc(15px * var(--ts, 1)); letter-spacing:.05em; border-bottom:2px solid var(--mk); padding-bottom:5px; }
 .a .recap { border:1px solid var(--rule); border-radius:var(--r); background:#FBF7EE; }
 
 /* ทาง B — ลายรดน้ำ: พื้นรักดำ ทองคำเปลว */
@@ -674,6 +684,7 @@ body:has(#app > .card.i) .logo b { font-family:var(--ft); font-weight:600; font-
   .p-left .sb-m li { flex:1 1 calc(50% - 16px); }
   /* พาแนลกลาง: เรื่องกับปุ่มอยู่คอลัมน์เดียว — บีบภาพ ระยะ และตัวอักษรให้ปุ่มขึ้นในจอแรกให้มากที่สุด */
   .p-mid .body { padding:10px 16px 6px; gap:6px; }
+  .a.mk-band .p-mid .kicker.cmark { margin:-10px -16px 4px; }
   .p-mid .body h3 { font-size:calc(20px * var(--ts, 1)); }
   .p-mid .body h3.lead { font-size:calc(17px * var(--ts, 1)); }
   .p-mid .body p { font-size:calc(14px * var(--ts, 1)); }

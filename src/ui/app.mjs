@@ -2305,6 +2305,33 @@ const growLabel = (stage) => `เติบโตเป็น${stage === 'หน�
 const portrait = (age) => artSvg('por', AVATAR_SIZE, AVATAR_SIZE, avatarParts(age));
 
 const KICKER = { intro: 'เปิดชีวิต', stage: 'เปลี่ยนช่วงชีวิต', era: 'บ้านเมือง', omen: 'ลาง', alloc: 'เงินเก็บ', result: 'ผลที่ตามมา', warn: 'ใกล้ตาย', memory: 'ความทรงจำ', upgrade: 'สกิลที่พกมา · เลือกฝึก' };
+// การ์ดสำคัญหน้าตาต่าง (ui-redo 339): ลาง = ตรา · วิกฤตบ้านเมือง = แถบหัวการ์ด · หลักไมล์ = กรอบคู่ — มีป้ายคำคู่ไอคอน ไม่ใช้สีเป็นทางเดียว
+const CRISIS_KINDS = ['economy', 'disaster', 'accident', 'health'];
+// ข่าวมาตรการป้องกันโรค ไม่ใช่เหตุร้าย (เจ้าของเคาะ)
+const NOT_CRISIS = new Set(['aids_condom_campaign']);
+const CRISIS_IDS = new Set(ERA_EVENTS.filter((e) => CRISIS_KINDS.includes(e.kind) && !NOT_CRISIS.has(e.id)).map((e) => e.id));
+const MILESTONE_IDS = new Set(['school_start', 'milestone_teen_crossroad', 'milestone_benchapet', 'milestone_body_signal', 'milestone_fourth_cycle', 'retirement']);
+const MARK = {
+  omen: { style: 'stamp', icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .01 0', word: () => KICKER.omen },
+  crisis: { style: 'band', icon: 'M12 3 22 20H2zM12 10v4M12 17.2v.1', word: () => 'วิกฤตบ้านเมือง' },
+  mile: { style: 'frame', icon: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6', word: (card) => `หมุดหมายชีวิต · อายุ ${card.age}` },
+};
+function markOf(card) {
+  if (card.kind === 'omen') return 'omen';
+  if (card.kind === 'era') return CRISIS_IDS.has(card.id) ? 'crisis' : null;
+  if (card.kind !== 'event') return null;
+  if (CRISIS_IDS.has(ERA_OF.get(card.id))) return 'crisis';
+  return MILESTONE_IDS.has(card.id) ? 'mile' : null;
+}
+function markCard(box, type, card) {
+  const m = MARK[type];
+  box.classList.add(`mk-${type}`, `mk-${m.style}`);
+  const tag = el('span', 'kicker cmark');
+  const svg = svgEl('svg', { class: 'cmark-ico', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  svg.append(svgEl('path', { d: m.icon }));
+  tag.append(svg, m.word(card));
+  return tag;
+}
 // ป้ายคนหาย (B139) — ถ้อยคำของคนที่บ้านที่ยังรอ: ไม่อาลัย ไม่บอกเหตุ (B110) · will[0] ไม่มีพินัยกรรม · will[1] มี
 const LOST = {
   head: 'ประกาศตามหาคนหาย',
@@ -2794,7 +2821,12 @@ function render(card) {
       else if (card.kind === 'result' && !card.isekai && !hasScene(prevBase) && !digestRest(card).length) body.append(catSvg(resultArtCat(card)));
     }
     // ข่าวบ้านเมืองที่รวมกับการ์ดรับมือ (B58): ชื่อเหตุการณ์ต่อท้ายป้าย · เรื่องข่าวเป็นบรรทัดนำก่อนเรื่องของเรา
-    body.append(el('span', 'kicker', card.news ? `${kicker} · ${card.news.text}` : kicker));
+    // การ์ดสำคัญ: ป้ายประเภทขึ้นบนสุดของเนื้อแทนป้ายเดิม · การ์ดรวมข่าวยังต้องเหลือชื่อเหตุการณ์
+    const mark = markOf(card);
+    if (mark) {
+      body.prepend(markCard(box, mark, card));
+      if (card.news) body.append(el('span', 'kicker', card.news.text));
+    } else body.append(el('span', 'kicker', card.news ? `${kicker} · ${card.news.text}` : kicker));
     if (card.news?.story) body.append(el('p', 'news', card.news.story));
     // ผลย้อน: บอกที่มาก่อนอ่านเรื่อง · อายุ 0 เป็นค่าจริง ห้ามเช็ก truthy
     if (card.kind === 'event' && card.echoFrom !== undefined) {
