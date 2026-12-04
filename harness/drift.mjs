@@ -71,7 +71,8 @@ for (const [name, bot] of Object.entries(BOTS)) {
       fired += seen.length;
       off += offDate(plan, seen);
       held += seen.filter((f) => !isOff(plan, f) && plan.some((p) => p.event === f.id && f.age > p.age)).length;
-      if (i === 0 && seen.length) ctlOff += offDate(plan.map((p) => ({ ...p, age: p.age + 1 })), seen);
+      // นับทุกชีวิต: ชีวิตแรกของทุกบอทอาจได้นัดเดียวแล้วตายก่อนถึงปี ตัวควบคุมจะไม่มีอะไรให้เห็น
+      ctlOff += offDate(plan.map((p) => ({ ...p, age: p.age + 1 })), seen);
       // ตัวควบคุม: ช้า 1 ปีโดยไม่มีปีที่เลื่อน · ออกตอนยังอยู่นอกบ้าน — ทั้งสองแบบต้องนับเป็นผิดปี
       ctlLate += offDate(plan.map((p) => ({ ...p, age: p.age - 1, held: undefined })), seen);
       ctlAway += offDate(plan, seen.filter((f) => blockedKinds(f.id).length).map((f) => ({ ...f, away: blockedKinds(f.id)[0] })));
