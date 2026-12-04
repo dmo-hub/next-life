@@ -50,6 +50,13 @@ events:
         requires: {flags: {not: [wish_letter]}, reason: "เขียนไว้แล้ว"}
         sets_flags: [wish_letter]
         merit: [{cat: neutral}]
+      # ฝังทอง (ข้อ 6): แกนหักเฉพาะมรดกหลังงานศพ ไม่เกิน {เพดานฝัง} (BURY ใน past.mjs) · ล็อกเมื่อไม่มีทรัพย์ (bury: true ใน lockReason)
+      - id: bury
+        text: "ฝังทองฝากชาติหน้า ไม่เกิน {เพดานฝัง}"
+        bury: true
+        requires: {flags: {not: [wish_bury]}, reason: "สั่งไว้แล้ว"}
+        sets_flags: [wish_bury]
+        merit: [{cat: neutral}]
 
   - id: funeral_rite_01
     type: A

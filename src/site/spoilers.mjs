@@ -42,6 +42,7 @@ function pastCond(p, L) {
   if (p.realm) out.push(`เคยไป${any(p.realm.map((r) => REALMS.find((x) => x.id === r)?.name ?? r))}สักชาติ`);
   if (p.met_job !== undefined) out.push(p.met_job ? 'ตอนนี้ทำงานเดียวกับอาชีพหลักชาติก่อน' : 'ตอนนี้ไม่ได้ทำงานเดียวกับชาติก่อน');
   if (p.talent !== undefined) out.push(p.talent ? 'มีพรสวรรค์ติดชาติ' : 'ไม่มีพรสวรรค์ติดชาติ');
+  if (p.treasure !== undefined) out.push(p.treasure ? 'มีสมบัติฝังรอในจังหวัดที่เกิด' : 'ไม่มีสมบัติฝังรอในจังหวัดที่เกิด');
   return out;
 }
 

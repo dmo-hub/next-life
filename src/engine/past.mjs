@@ -8,6 +8,8 @@ export const PAST_TALENT = { years: 10, mul: 1.1 };
 // วิธีตายของชีวิตที่หายไปต่างโลก — ไม่มีศพ ไม่มีสาเหตุในกลุ่มสาเหตุตาย
 export const PAST_GONE = 'gone';
 export const PAST_PROVINCE = ['same', 'other'];
+// ฝังทองตอนคำสั่งเสีย (ข้อ 6): ฝังได้ไม่เกิน share ของมรดกที่เหลือหลังงานศพ — กันซื้อตัวเลือกด้วยมรดกก้อนใหญ่ข้ามชาติ (ข้อ 286)
+export const BURY = { share: 0.1 };
 
 // อาชีพที่ทำนานที่สุดของชีวิตนี้ · ปีเท่ากันเอาอาชีพที่เริ่มนับก่อน · ไม่เคยทำงาน = null
 export function pastMainJob(st) {
@@ -19,7 +21,7 @@ export function pastMainJob(st) {
 const addOnce = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 // ความจำที่ชีวิตที่เพิ่งจบฝากให้ชาติถัดไป · realm = id ภูมิที่ปรโลกชี้ให้ชาตินี้ · gone = หายไปต่างโลก
-// รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures/wish/barami = ช่องของกิมมิคข้อ 6 7 10 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
+// รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = ช่องของกิมมิคข้อ 7 10 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
 export function pastOf(st, realm, gone) {
   const prev = st.past;
   const { job, years } = pastMainJob(st);
@@ -32,7 +34,7 @@ export function pastOf(st, realm, gone) {
     realm,
     realms: addOnce(prev?.realms ?? [], realm),
     jobs: addOnce(prev?.jobs ?? [], job),
-    treasures: [...(prev?.treasures ?? [])],
+    treasures: [...(prev?.treasures ?? []), ...(st.buried > 0 ? [{ province: st.province, units: st.buried }] : [])],
     wish: null,
     barami: prev?.barami ?? 0,
   };
@@ -41,12 +43,15 @@ export function pastOf(st, realm, gone) {
 // อาชีพที่ชาตินี้มีพรสวรรค์ติดมา · null = ไม่มี (ชีวิตแรก/ชาติก่อนทำงานไม่นานพอ)
 export const pastTalent = (past) => (past?.job && past.jobYears >= PAST_TALENT.years ? past.job : null);
 
+// สมบัติที่ฝังไว้ในจังหวัดที่เกิดชาตินี้ · หน่วยเดียวกับมรดก (เท่าของรายได้ครัวเรือนทั้งปีของทั้งประเทศ) ให้ชีวิตที่เงินเฟ้อคนละชุดแปลงเป็นบาทของปีตัวเอง
+export const treasureUnits = (st) => (st.past?.treasures ?? []).reduce((s, t) => (t.province === st.province ? s + t.units : s), 0);
+
 // ตัวคูณรายได้ตอนเริ่มงาน: งานตรงพรสวรรค์ได้ mul · งานอื่น 1 เท่าเดิม
 export const talentStart = (st) => (st.talent && st.talent === st.occupation ? PAST_TALENT.mul : 1);
 
 // when.past_life: any = มี/ไม่มีชาติก่อน · province = เกิดจังหวัดเดียวกับชาติก่อนไหม · job/cause = อาชีพหลัก/วิธีตายชาติก่อน
 // met_job = ตอนนี้ทำงานเดียวกับอาชีพหลักชาติก่อน (อาชีพบ้านก่อนได้งานไม่นับ)
-// realm = เคยไปภูมินั้นสักชาติ · talent = มีพรสวรรค์ติดชาติ · เงื่อนไขอื่นนอกจาก any:false ต้องมีชาติก่อน
+// realm = เคยไปภูมินั้นสักชาติ · talent = มีพรสวรรค์ติดชาติ · treasure = มีสมบัติฝังรอในจังหวัดที่เกิดชาตินี้ · เงื่อนไขอื่นนอกจาก any:false ต้องมีชาติก่อน
 export function pastLifeOk(st, w) {
   const p = st.past;
   if (w.any !== undefined && w.any !== !!p) return false;
@@ -57,6 +62,7 @@ export function pastLifeOk(st, w) {
   if (w.cause && !w.cause.includes(p.cause)) return false;
   if (w.realm && !w.realm.some((r) => p.realms.includes(r))) return false;
   if (w.talent !== undefined && w.talent !== !!st.talent) return false;
+  if (w.treasure !== undefined && w.treasure !== treasureUnits(st) > 0) return false;
   return true;
 }
 
