@@ -648,6 +648,11 @@ try {
     ['bad: โหนดเดียวผูกสองนิสัย', (d) => { d.natures.bold.nodes = [...d.natures.bold.nodes, d.natures.calm.nodes[0]]; return d; }, 1],
     ['bad: node_pts เป็น 0', (d) => { d.node_pts = 0; return d; }, 1],
     ['bad: ไม่มี node_pts', (d) => { delete d.node_pts; return d; }, 1],
+    ['bad: why ขาดคำฝั่งค่าต่ำ', (d) => { delete d.why.stat.health.low; return d; }, 1],
+    ['bad: why พูดถึงบุญ', (d) => { d.why.tree = 'เพราะบุญเก่าหนุน'; return d; }, 1],
+    ['bad: why มีตัวเลข', (d) => { d.why.flag.sporty = 'เพราะคุณเล่นกีฬามา 9 ปี'; return d; }, 1],
+    ['bad: why ไม่ขึ้นต้นเพราะ', (d) => { d.why.tree = 'คุณทุ่มเทมาทางนี้'; return d; }, 1],
+    ['bad: why ค่าสถานะที่ไม่มี', (d) => { d.why.stat.luck = { high: 'เพราะดวง', low: 'เพราะดวง' }; return d; }, 1],
   ];
   for (const [name, mut, want] of focusCases) {
     const ps = checkNature(mut(focusDoc()), { treeNodes: treeIds });

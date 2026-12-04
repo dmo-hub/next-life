@@ -492,7 +492,7 @@ function loadNature() {
   const treeNodes = Object.keys(parse(read('content/rules/tree.yaml')).nodes);
   const bad = checkNature(doc, { jobs, treeNodes });
   if (bad.length) throw new Error(`content/rules/nature.yaml ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
-  return { nature_age: doc.nature_age, heir_nature: doc.heir_nature, nature_mul: doc.nature_mul, node_pts: doc.node_pts, natures: doc.natures };
+  return { nature_age: doc.nature_age, heir_nature: doc.heir_nature, nature_mul: doc.nature_mul, node_pts: doc.node_pts, natures: doc.natures, why: doc.why };
 }
 
 // ต้นไม้โฟกัส (ใบ 03): ทะเบียนผิดรูป = หยุด build
