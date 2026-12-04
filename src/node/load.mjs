@@ -5,6 +5,7 @@ import { brassLx, e0FromLx, stdFor, MAX_AGE } from '../engine/era.mjs';
 import { normCdf, DEFAULT_RELIGION } from '../engine/birth.mjs';
 import { CLASSES } from '../engine/life.mjs';
 import { lintDocs, formatProblem } from './lint/index.mjs';
+import { checkResultChoices, RESULT_FILE } from './lint/results.mjs';
 import { MERIT_CATS } from './lint/vocab.mjs';
 import { checkMeritTable } from '../engine/merit.mjs';
 import { DEBTS } from '../engine/finance.mjs';
@@ -61,6 +62,16 @@ function normalize(e) {
   return { ...e, ...(e.at_age !== undefined && { age: e.at_age }), choices };
 }
 
+const resultChoiceDoc = (events, p = RESULT_FILE) => checkResultChoices(parse(read(p)), new Set(events.map((e) => e?.id)), p);
+
+// ชุดตัวเลือกบนการ์ดผล: sets ตามหมวด · cards ทับตามรหัสการ์ดต้นทาง
+export function loadResultChoices(events, p = RESULT_FILE) {
+  const { problems, data } = resultChoiceDoc(events, p);
+  if (problems.length) throw new Error(`${p} ไม่ผ่าน ${problems.length} ข้อ\n${problems.map(formatProblem).join('\n')}`);
+  for (const variants of [...Object.values(data.sets), ...Object.values(data.cards)]) for (const v of variants) v.choices = normalize(v).choices;
+  return data;
+}
+
 export function loadEvents(dir = 'content/') {
   const docs = readdirSync(new URL(dir, root))
     .filter((n) => n.endsWith('.yaml'))
@@ -68,7 +79,9 @@ export function loadEvents(dir = 'content/') {
     .map((f) => ({ file: `${dir}${f}`, doc: parse(read(`${dir}${f}`)) }));
   const table = checkMeritTable(MERIT_CATS);
   if (table.length) throw new Error(`ตารางบุญบาปไม่ผ่านด่าน ${table.length} ข้อ\n${table.join('\n')}`);
-  const problems = lintDocs(docs);
+  // ชุดตัวเลือกการ์ดผลผ่านกติกาการ์ดพร้อมเนื้อหาจริง — ธง/นัดข้ามกันได้ · ไม่ถูกคืนเป็นการ์ด
+  const sets = dir === 'content/' ? resultChoiceDoc(docs.flatMap(({ doc }) => doc?.events ?? [])) : { problems: [], docs: [] };
+  const problems = [...lintDocs([...docs, ...sets.docs]), ...sets.problems];
   if (problems.length) throw new Error(`เนื้อหาไม่ผ่านด่าน ${problems.length} ข้อ\n${problems.map(formatProblem).join('\n')}`);
   return docs.flatMap(({ doc }) => doc.events.map(normalize));
 }
@@ -628,5 +641,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events) };
 }

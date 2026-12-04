@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { RULES, DOC_SHAPE, lintContext, lintDocs, formatProblem } from '../src/node/lint/index.mjs';
+import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/results.mjs';
 import { OK_DIRECTION_SKIP } from '../src/node/lint/shape.mjs';
 import { strings, isObj } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
@@ -684,10 +685,60 @@ try {
   if (names([{ file: 'unread-case', e: { id: 'unread_04', choices: [{ id: 'a', sets_flags: ['married'] }] } }], real).length) fails.push('flag-unread: married แกนอ่านอยู่ ต้องไม่เตือน');
   const docs = dir('content/').map((f) => load('content/', f));
   const events = docs.flatMap(({ file, doc }) => (doc.events ?? []).map((e) => ({ file, e })));
+  const resultDocs = checkResultChoices(parse(readFileSync(new URL(RESULT_FILE, root), 'utf8')), new Set(events.map((x) => x.e.id))).docs;
+  events.push(...resultDocs.flatMap(({ file, doc }) => doc.events.map((e) => ({ file, e }))));
   const unread = unreadFlags(events, real);
   rows.push(['flag-unread เคสเตือน/ไม่เตือน', `${cases.length + 2} เคส`]);
   console.log(`เตือน: flag-unread ธงตั้งแล้วไม่มีใครอ่าน ${unread.length} ธง (ไม่ตก · ตั้งใจปูไว้ = ใส่ unread_ok ใน content/rules/flags.yaml พร้อมเหตุผล)`);
   for (const { flag, sites } of unread) console.log(`  ${flag} · ตั้ง ${sites.length} จุด · เช่น ${sites[0].file} ${sites[0].id}`);
+}
+
+// ชุดตัวเลือกการ์ดผล: ด่านของชุด + กติกาการ์ดเดิมต้องเห็นการ์ดเทียม
+{
+  const choice = (extra) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...extra });
+  const four = (c) => [choice(c), choice(), choice(), choice()];
+  const set = (c, key = 'good/health') => ({ sets: { [key]: [{ choices: four(c) }] } });
+  const money = (amount, unit = 'income_x') => ({ unit, amount });
+  const odds = (effects) => ({ effects: undefined, outcomes: [{ weight: 1, text: 'ได้', effects }, { weight: 1, text: 'ไม่ได้' }] });
+  const run = (doc) => {
+    const r = checkResultChoices(doc, new Set(['real_01']));
+    return [...new Set([...r.problems, ...lintDocs(r.docs, ctx, RULES.filter((x) => x.event))].map((p) => p.rule))];
+  };
+  const cases = [
+    ['ชุดถูกต้อง', set(), null],
+    ['ชุดว่าง', { sets: {}, cards: {} }, null],
+    ['ผลสุ่ม + หลายแบบตามวัย', { sets: { loot: [{ ages: [0, 12], choices: four(odds({ knowledge: 1 })) }, { choices: four() }] } }, null],
+    ['เงินตรงเพดาน', set({ effects: { money: money(0.5) } }), null],
+    ['ทับด้วยรหัสการ์ดจริง', { cards: { real_01: [{ choices: four() }] } }, null],
+    ['ทับด้วยการ์ดที่แกนสร้าง', { cards: { promo_x: [{ choices: four() }] } }, null],
+    ['ไม่ครบ 4', { sets: { loot: [{ choices: four().slice(1) }] } }, 'result-count'],
+    ['การ์ดทับไม่ครบ 4', { cards: { real_01: [{ choices: four().slice(1) }] } }, 'result-count'],
+    ['การ์ดทับไม่มีจริง', { cards: { nope_01: [{ choices: four() }] } }, 'result-card'],
+    ['หมวดไม่มีในแกน', set({}, 'nope'), 'result-category'],
+    ['ดีไม่ซอยค่า', set({}, 'good'), 'result-category'],
+    ['หมวดอื่นซอยค่า', set({}, 'loot/health'), 'result-category'],
+    ['หลังตาย', set({}, 'afterlife'), 'result-category'],
+    ['ค่าเกิน ±1', set({ effects: { health: 2 } }), 'result-cap'],
+    ['ผลสุ่มรวมเกิน ±1', set({ outcomes: odds({ happiness: 1 }).outcomes }), 'result-cap'],
+    ['เกิน 2 ค่า', set({ effects: { health: 1, happiness: 1, knowledge: -1 } }), 'result-cap'],
+    ['เงินเกิน', set({ effects: { money: money(-0.6) } }), 'result-cap'],
+    ['เงินบาท', set({ effects: { money: money(1, 'fixed_baht') } }), 'result-money'],
+    ['เงินเทา', set({ effects: { money: { ...money(0.1), grey: true } } }), 'result-money'],
+    ['ห้าม promote', set({ effects: { happiness: 1, promote: true } }), 'result-effect'],
+    ['ห้าม income_mult', set({ effects: { happiness: 1, income_mult: 1.1 } }), 'result-effect'],
+    ['ห้าม grey_launder', set({ effects: { happiness: 1, grey_launder: 1 } }), 'result-effect'],
+    ['ห้าม next', set({ next: 'real_01' }), 'result-key'],
+    ['มีแต่ธง', set({ effects: undefined, sets_flags: ['married'] }), 'result-visible'],
+    ['เห็นแต่ค่าซ่อน', set({ effects: { network: 1 } }), 'result-visible'],
+    ['ข้อความปุ่มยาวใช้กติกาการ์ด', set({ text: 'ก'.repeat(MAX_LEN.choice + 1) }), 'text-length'],
+  ];
+  for (const [name, doc, want] of cases) {
+    const got = run(JSON.parse(JSON.stringify(doc)));
+    if (want ? !got.includes(want) : got.length) fails.push(`result-choices "${name}": ต้อง${want ? `ตกด้วย ${want}` : 'ผ่าน'} ได้ [${got.join(', ') || 'ผ่าน'}]`);
+  }
+  if (!isResultKey('mid') || !isResultKey('mid/money')) fails.push('result-choices: หมวดทั่วไปต้องใช้ได้ทั้งเปล่าและซอยค่า');
+  if (!loadContent().resultChoices?.sets) fails.push('result-choices: loadContent ไม่คืน resultChoices');
+  rows.push(['ชุดตัวเลือกการ์ดผล', `${cases.length + 2} เคส`]);
 }
 
 // ชื่อที่ src/ui import ต้องมีจริงในไฟล์ปลายทาง — build ต่อไฟล์เป็นสคริปต์เดียวแล้วตัด import ทิ้ง ชื่อหายจึงไม่พังตอน build แต่พังทั้งเกมตอนกด (bookAdd v0.6.55)
