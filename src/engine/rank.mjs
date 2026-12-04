@@ -400,26 +400,39 @@ export const ladderStartPay = (st, id, year) => scaled(st, st.content.era.career
 // กลางวาระ (B40 · เจ้าของเคาะข้อ 3): งบก้อนใหม่ลงพื้นที่ — ทำเพื่อส่วนรวมได้บุญ · โกงงบบาปหนัก โดนจับหลุดตำแหน่ง · รังแกคนไม่เลือกเรา
 // ออกปีที่นั่งตำแหน่งครบครึ่งวาระ ไม่ดึงเลขสุ่ม
 export const budgetDue = (st) => !!st.office && st.age === st.office.since + OFFICE.term / 2;
+// โครงการของตำแหน่ง (ใบ 34): ทำตามแบบ/คุมงานเองได้ผลย้อนบวก · โกงงบถล่มย้อน — การ์ดผลอยู่ content/office_projects.yaml
+export const PROJECT = { ranks: [0, 1, 2], back: [2, 8], skill: 55 };
+export const PROJECTS = { road: 'ถนนสายใหม่', alms: 'โรงทานของชุมชน', dike: 'ฝายกั้นน้ำ', school: 'อาคารเรียนหลังใหม่' };
+// โครงการละครั้งต่อชีวิต เพราะการ์ดผลย้อนออกซ้ำไม่ได้ · เลือกจาก seed + อายุ ไม่ดึง stream ใด
+function projectOf(st) {
+  if (!PROJECT.ranks.includes(st.office.rank)) return null;
+  const free = Object.keys(PROJECTS).filter((id) => st.projects?.[id] === undefined);
+  if (!free.length) return null;
+  return free[((Math.imul(st.seed ^ 0x6a09e667, 0x9e3779b1) >>> 7) + st.age) % free.length];
+}
+
 export function budgetCard(st) {
   const name = officeName(st);
   const k = OFFICE.tier[st.office.rank];
+  const p = projectOf(st);
+  const back = (end) => p && { schedules: [{ event: `proj_${p}_${end}`, after_years: PROJECT.back }] };
+  const build = p && { project: p };
+  const caught = { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
+  const skim = p
+    ? { effects: { money: rankCash(k), project: p }, ...back('crack') }
+    : { outcomes: [{ weight: 3, ok: true, text: 'ถนนเสร็จทันวาระ เงินส่วนต่างเข้ากระเป๋าเงียบ ๆ', effects: { money: rankCash(k) } }, caught] };
   return {
     id: `office_budget_${st.office.rank}`,
     category: 'society',
     type: 'A',
-    text: `อายุ ${st.age} ปี งบพัฒนาก้อนใหม่ลงมาถึงมือ${name}`,
+    text: `อายุ ${st.age} ปี งบพัฒนาก้อนใหม่ลงมาถึงมือ${name}${p ? ` งานใหญ่รอบนี้คือ${PROJECTS[p]}` : ''}`,
     choices: [
-      { text: 'ทำถนนกับประปาให้ชาวบ้านตามที่ขอ', effects: { relations: 1, network: 1, happiness: 1 }, merit: [{ cat: 'help_others', level: 1 }] },
-      {
-        text: 'ฮั้วประมูล กินหัวคิวผู้รับเหมา',
-        merit: [{ cat: 'greed_harm', level: 2 }],
-        outcomes: [
-          { weight: 3, ok: true, text: 'ถนนเสร็จทันวาระ เงินส่วนต่างเข้ากระเป๋าเงียบ ๆ', effects: { money: rankCash(k) } },
-          { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] },
-        ],
-      },
+      { text: p ? 'ทำตามแบบ ใช้งบเต็มจำนวน' : 'ทำถนนกับประปาให้ชาวบ้านตามที่ขอ', effects: { relations: 1, network: 1, happiness: 1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') },
+      { text: 'ฮั้วประมูล กินหัวคิวผู้รับเหมา', merit: [{ cat: 'greed_harm', level: 2 }], ...skim },
       { text: 'แบ่งโครงการให้หัวคะแนนของตัวเอง', effects: { network: 2, relations: -1 }, merit: [{ cat: 'greed_harm', level: 1 }] },
       { text: 'ตัดงบหมู่ที่ไม่เลือกเรา ให้รู้ว่าใครเป็นใหญ่', effects: { network: 1, relations: -2 }, merit: [{ cat: 'oppress_subjects', level: 1 }] },
+      // ต่อท้ายลิสต์เท่านั้น: เซฟ/บอทจำตัวเลือกด้วยลำดับ
+      ...(p ? [{ text: 'ออกแบบเอง ลงคุมงานเองทุกจุด', requires: { stats: { knowledge: { min: PROJECT.skill } }, reason: 'ความรู้ยังไม่พอคุมงานเอง' }, effects: { knowledge: 1, happiness: -1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') }] : []),
     ],
   };
 }

@@ -1,0 +1,234 @@
+# ผลย้อนของโครงการตำแหน่ง (ใบ 34): การ์ดงบกลางวาระใน rank.mjs นัดไว้ 2–8 ปี
+# ไม่มี weight — ออกทางนัดเท่านั้น · อ้างอายุตอนทำ เพราะจอไม่แสดงปี พ.ศ.
+events:
+  - id: proj_road_crack
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ถนนยุบ"
+    text: "ถนนสายที่ทำตอนคุณอายุ {อายุถนน} ยุบเป็นหลุมยาว รถกระบะของชาวบ้านตกลงไปคันหนึ่ง คนถามหาว่าใครเซ็นรับงาน"
+    choices:
+      - id: pay
+        text: "รับผิดชอบ ควักเงินซ่อมเอง"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินไม่พอซ่อม"}
+        effects: {money: {unit: income_x, amount: -1}, relations: -1, happiness: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: blame
+        text: "โยนว่าผู้รับเหมาทำผิดแบบ"
+        merit: [{cat: unjust_judgment, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+      - id: silence
+        text: "ใช้เส้นสายกดข่าวให้เงียบ"
+        merit: [{cat: oppress_subjects, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+      - id: confess
+        text: "ยอมรับต่อหน้าคน แล้ววางมือ"
+        effects: {office: -1, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+
+  - id: proj_alms_crack
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "หลังคาโรงทานถล่ม"
+    text: "โรงทานที่สร้างตอนคุณอายุ {อายุโรงทาน} หลังคาถล่มกลางงานบุญ มีคนแก่เจ็บหลายคน เหล็กที่โผล่ออกมาเส้นเล็กกว่าในแบบ"
+    choices:
+      - id: pay
+        text: "รับผิดชอบ ควักเงินซ่อมเอง"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินไม่พอซ่อม"}
+        effects: {money: {unit: income_x, amount: -1}, relations: -1, happiness: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: blame
+        text: "โยนว่าผู้รับเหมาทำผิดแบบ"
+        merit: [{cat: unjust_judgment, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+      - id: silence
+        text: "ใช้เส้นสายกดข่าวให้เงียบ"
+        merit: [{cat: oppress_subjects, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+      - id: confess
+        text: "ยอมรับต่อหน้าคน แล้ววางมือ"
+        effects: {office: -1, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+
+  - id: proj_dike_crack
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ฝายแตก"
+    text: "ฝายที่ทำตอนคุณอายุ {อายุฝาย} แตกกลางดึก น้ำหลากเข้านาข้าวทั้งทุ่ง เช้ามาคนยืนรออยู่หน้าบ้านคุณ"
+    choices:
+      - id: pay
+        text: "รับผิดชอบ ควักเงินซ่อมเอง"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินไม่พอซ่อม"}
+        effects: {money: {unit: income_x, amount: -1}, relations: -1, happiness: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: blame
+        text: "โยนว่าผู้รับเหมาทำผิดแบบ"
+        merit: [{cat: unjust_judgment, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+      - id: silence
+        text: "ใช้เส้นสายกดข่าวให้เงียบ"
+        merit: [{cat: oppress_subjects, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+      - id: confess
+        text: "ยอมรับต่อหน้าคน แล้ววางมือ"
+        effects: {office: -1, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+
+  - id: proj_school_crack
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "อาคารเรียนร้าว"
+    text: "อาคารเรียนที่สร้างตอนคุณอายุ {อายุโรงเรียน} ร้าวจนระเบียงทรุด ครูย้ายเด็กออกไปเรียนใต้ต้นไม้ ผู้ปกครองรวมตัวกันเอาเรื่อง"
+    choices:
+      - id: pay
+        text: "รับผิดชอบ ควักเงินซ่อมเอง"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินไม่พอซ่อม"}
+        effects: {money: {unit: income_x, amount: -1}, relations: -1, happiness: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: blame
+        text: "โยนว่าผู้รับเหมาทำผิดแบบ"
+        merit: [{cat: unjust_judgment, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+      - id: silence
+        text: "ใช้เส้นสายกดข่าวให้เงียบ"
+        merit: [{cat: oppress_subjects, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+      - id: confess
+        text: "ยอมรับต่อหน้าคน แล้ววางมือ"
+        effects: {office: -1, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+
+  - id: proj_road_thank
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ถนนยังเรียบ"
+    text: "หน้าฝนผ่านไปหลายรอบ ถนนสายที่ทำตอนคุณอายุ {อายุถนน} ยังเรียบ แม่ค้าบอกว่าผักไปถึงตลาดทันเช้าทุกวัน"
+    choices:
+      - id: listen
+        text: "ไปดูด้วยตา ฟังคนใช้เล่า"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: credit
+        text: "ยกความดีให้ช่างกับชาวบ้าน"
+        effects: {relations: 2}
+        merit: [{cat: sila, level: 1}]
+      - id: leverage
+        text: "เอาผลงานนี้ต่อยอดเส้นสาย"
+        effects: {network: 2}
+        merit: [{cat: neutral}]
+      - id: upkeep
+        text: "ออกเงินตั้งกองดูแลต่อ"
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินไม่พอตั้งกอง"}
+        effects: {money: {unit: income_x, amount: -0.3}, happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]
+
+  - id: proj_alms_thank
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "โรงทานยังเปิด"
+    text: "โรงทานที่สร้างตอนคุณอายุ {อายุโรงทาน} กลายเป็นที่พักของคนทั้งย่าน น้ำท่วมคราวล่าสุดมีคนนอนที่นั่นหลายสิบครัว"
+    choices:
+      - id: listen
+        text: "ไปดูด้วยตา ฟังคนใช้เล่า"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: credit
+        text: "ยกความดีให้ช่างกับชาวบ้าน"
+        effects: {relations: 2}
+        merit: [{cat: sila, level: 1}]
+      - id: leverage
+        text: "เอาผลงานนี้ต่อยอดเส้นสาย"
+        effects: {network: 2}
+        merit: [{cat: neutral}]
+      - id: upkeep
+        text: "ออกเงินตั้งกองดูแลต่อ"
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินไม่พอตั้งกอง"}
+        effects: {money: {unit: income_x, amount: -0.3}, happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]
+
+  - id: proj_dike_thank
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "น้ำถึงนา"
+    text: "ปีนี้แล้งยาว แต่ฝายที่ทำตอนคุณอายุ {อายุฝาย} ยังเก็บน้ำไว้ได้ นาใต้ฝายเกี่ยวข้าวได้ตามปกติ"
+    choices:
+      - id: listen
+        text: "ไปดูด้วยตา ฟังคนใช้เล่า"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: credit
+        text: "ยกความดีให้ช่างกับชาวบ้าน"
+        effects: {relations: 2}
+        merit: [{cat: sila, level: 1}]
+      - id: leverage
+        text: "เอาผลงานนี้ต่อยอดเส้นสาย"
+        effects: {network: 2}
+        merit: [{cat: neutral}]
+      - id: upkeep
+        text: "ออกเงินตั้งกองดูแลต่อ"
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินไม่พอตั้งกอง"}
+        effects: {money: {unit: income_x, amount: -0.3}, happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]
+
+  - id: proj_school_thank
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "รุ่นแรกเรียนจบ"
+    text: "เด็กรุ่นแรกที่เรียนในอาคารซึ่งสร้างตอนคุณอายุ {อายุโรงเรียน} กลับมาไหว้ บอกว่าสอบติดวิทยาลัยแล้ว"
+    choices:
+      - id: listen
+        text: "ไปดูด้วยตา ฟังคนใช้เล่า"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: credit
+        text: "ยกความดีให้ช่างกับชาวบ้าน"
+        effects: {relations: 2}
+        merit: [{cat: sila, level: 1}]
+      - id: leverage
+        text: "เอาผลงานนี้ต่อยอดเส้นสาย"
+        effects: {network: 2}
+        merit: [{cat: neutral}]
+      - id: upkeep
+        text: "ออกเงินตั้งกองดูแลต่อ"
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินไม่พอตั้งกอง"}
+        effects: {money: {unit: income_x, amount: -0.3}, happiness: 1, relations: 1}
+        merit: [{cat: dana, level: 1}]

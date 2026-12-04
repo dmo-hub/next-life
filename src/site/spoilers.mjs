@@ -107,6 +107,7 @@ function effects(fx, L) {
   if (fx.settle) out.push(`ปิด${debtName(fx.settle)}`);
   if (fx.invest) out.push(`ลงทุน${assetName(fx.invest.asset)} ${Math.round(fx.invest.share * 100)}% ของเงินเก็บ`);
   if (fx.complain) out.push('ร้องเรียนดอกโหด');
+  if (fx.office === -1) out.push('พ้นจากการเมือง');
   return out.map(esc);
 }
 
