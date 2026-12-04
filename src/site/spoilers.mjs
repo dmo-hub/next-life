@@ -107,7 +107,7 @@ function effects(fx, L) {
   if (fx.settle) out.push(`ปิด${debtName(fx.settle)}`);
   if (fx.invest) out.push(`ลงทุน${assetName(fx.invest.asset)} ${Math.round(fx.invest.share * 100)}% ของเงินเก็บ`);
   if (fx.complain) out.push('ร้องเรียนดอกโหด');
-  if (fx.office === -1) out.push('พ้นจากการเมือง');
+  if (fx.office_out) out.push('พ้นจากการเมือง (ถ้ายังมีตำแหน่ง)');
   return out.map(esc);
 }
 
@@ -195,6 +195,7 @@ function conditions(e, L) {
   if (w.kin_ghost) out.push(`ผีญาติ${any(w.kin_ghost.map((m) => (m === 'haunt' ? 'มาทวง' : 'มาเตือน')))}`);
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
+  if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
