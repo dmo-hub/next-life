@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { brassLx, e0FromLx, stdFor, MAX_AGE } from '../engine/era.mjs';
 import { normCdf, DEFAULT_RELIGION } from '../engine/birth.mjs';
-import { CLASSES, RESULT_TAGS } from '../engine/life.mjs';
+import { CLASSES } from '../engine/life.mjs';
 import { lintDocs, formatProblem } from './lint/index.mjs';
 import { MERIT_CATS } from './lint/vocab.mjs';
 import { checkMeritTable } from '../engine/merit.mjs';
@@ -412,20 +412,6 @@ const loadHeir = () => parse(read('content/rules/flags.yaml')).heir ?? {};
 // หมวด home: ของทะเบียนธง = ธงบ้านเกิด (ใบ 105) — แกนอ่านตอนสุ่มเกิด/เล่าที่การ์ดเกิด
 const loadHome = () => parse(read('content/rules/flags.yaml')).home ?? {};
 
-// ปุ่มปฏิกิริยาการ์ดผล ไม่ใช่การ์ด จึงตรวจตอนโหลดแทนด่านเนื้อหา
-export const REACT_COUNT = 4;
-const REACT_MAX = 32;
-export function loadResultReacts(p = 'content/rules/result-reacts.yaml') {
-  const doc = parse(read(p)) ?? {};
-  const bad = [];
-  for (const [tag, words] of Object.entries(doc)) {
-    if (!RESULT_TAGS.includes(tag)) bad.push(`หมวด ${tag} ไม่มีในแกน`);
-    if (!Array.isArray(words) || words.length !== REACT_COUNT || new Set(words).size !== REACT_COUNT) bad.push(`${tag} ต้องมี ${REACT_COUNT} คำไม่ซ้ำ`);
-    else for (const w of words) if (typeof w !== 'string' || !w.trim() || w.length > REACT_MAX) bad.push(`${tag} คำว่างหรือยาวเกิน ${REACT_MAX}: ${w}`);
-  }
-  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
-  return doc;
-}
 // ชะตาลูกบนการ์ดตาย (ใบ 338): ไม่ใช่การ์ด ตรวจตอนโหลด · แต่ละกองต้องมีบรรทัดไม่ติดยุค >= FATE_MIN_PLAIN เพื่อให้ลูกพี่น้องในกองเดียวกันไม่ซ้ำ
 export const FATE_MIN_PLAIN = 3;
 export function loadChildFates(p = 'content/rules/child-fates.yaml') {
@@ -642,5 +628,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), resultReacts: loadResultReacts(), childFates: loadChildFates(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending() };
 }
