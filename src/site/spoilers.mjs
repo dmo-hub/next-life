@@ -165,7 +165,8 @@ function famCond(f) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}`;
+  const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
+  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
