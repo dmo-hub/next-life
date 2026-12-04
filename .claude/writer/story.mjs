@@ -33,7 +33,8 @@ const CLOSE = /^\s*# <<< nl-writer (b\d{3,}) (evt|flag) (\S+)\s*$/;
 const FILE_HDR = /^# nl-writer file (b\d{3,})\s*$/;
 
 const rel = (p) => p.replace(ROOT, '').replace(/^[\\/]/, '').replace(/\\/g, '/');
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+// maxBuffer: ผลเทียบไฟล์กับฐานเดิมโตเกินค่าเริ่ม (1 MB) แล้วเครื่องมือล้ม ENOBUFS (S2 เจอ 2026-12-03 · ฮับเคาะ B1)
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
 const die = (m) => { console.error(`ERROR: ${m}`); process.exit(1); };
 
 function loadLedger() {

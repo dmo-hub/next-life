@@ -1753,7 +1753,11 @@ function jobCard(st) {
   const fam = f.occupations.find((o) => o.id === st.familyOcc);
   // บ้านสายยศสืบต่อด้วยการเข้าสายของพ่อแม่ที่ขั้นแรก — ไม่รับยศเดิมของพ่อแม่ไปทั้งตัว
   const famLadder = st.familyLadder && st.content.era.careers.ladders[st.familyLadder];
-  if (famLadder) choices.push({ text: `สืบต่องานบ้าน เข้าสาย${famLadder.name}`, effects: { ladder: st.familyLadder, relations: 1 } });
+  // บ้านทหาร/ตำรวจ: ทางที่ไม่ใช่เตรียมทหารเข้าเป็นนายร้อยได้ต้องจบปริญญาตรี (เจ้าของเคาะ 2026-12-03 · ฮับเคาะ C3 2026-12-04)
+  // ไม่จบปริญญา = ไม่มีทางสืบต่องานบ้านเลย (ไม่ให้เป็นอาชีพนายทหารโดยไม่อยู่ในบันได)
+  const armed = famLadder && (st.content.cadet?.officer?.ladders ?? []).includes(st.familyLadder);
+  const noDegree = armed && eduRank(st.edu) < eduRank('อุดมศึกษา');
+  if (famLadder) { if (!noDegree) choices.push({ text: `สืบต่องานบ้าน เข้าสาย${famLadder.name}`, effects: { ladder: st.familyLadder, relations: 1 } }); }
   else if (fam.id !== 'labor') choices.push({ text: `สืบต่องานบ้าน ${fam.name}`, effects: { job: fam.id, relations: 1 } });
   choices.push({ text: 'รับจ้างทั่วไปไปก่อน', effects: { job: 'labor' } });
   if (eduRank(st.edu) >= eduRank('อุดมศึกษา')) {
@@ -3235,22 +3239,9 @@ const CADET = (() => {
       { label: 'ไล่ดูอีกรอบให้แน่ใจ', result: 'อ่านเลขทีละตัว ตรงทุกตัว' },
       last ? { label: 'ยิ้มกว้างจนแก้มตึง', fx: { happiness: 1 }, result: 'เหลืออีกรอบเดียว ยิ้มได้ก่อนก็ไม่เสียหาย' } : { label: 'ยิ้มอยู่คนเดียว ยังไม่บอกใคร', fx: { happiness: 1 }, result: 'เก็บไว้ในใจก่อน รอบหน้ายังมีอีกหลายด่าน' }];
   }
-  S.board = (st) => {
-    const P = st.cadet.p2, n = N(st), c = firstOk(st, D(st).board) ?? {};
-    const pass = P.branches.filter((b) => P.written[b]), fail = P.branches.filter((b) => !P.written[b]), none = !pass.length;
-    const lf = c.listFormat ?? { pass: '{เหล่า} ผ่าน', fail: '{เหล่า} ไม่ผ่าน' };
-    const lines = P.branches.map((b) => (P.written[b] ? lf.pass.replaceAll('{เหล่า}', BT(st, b)).replaceAll('{ลำดับ}', 20 + (25 - (P.scores[b] ?? 0)) * 30 + Math.floor(rand(st) * 29))
-      : lf.fail.replaceAll('{เหล่า}', BT(st, b)) + (c.failReasons?.[P.reason[b]] ? ` (${c.failReasons[P.reason[b]]})` : '')));
-    let text = `${headLine(st, none, 'written')}\n\n${lines.join('\n')}`;
-    if (rand(st) < 0.4 && !none) text += `\nเกือบใจหายเพราะเลข ${P.examNo - 6} อยู่บรรทัดบน ต้องอ่านซ้ำอีกที`;
-    if (c.eraLine && year(st) >= (c.eraLine.yearMin ?? 0)) text += '\n' + c.eraLine.line;
-    const rl = info(st).tries <= 1 && (year(st) < n.web_year || P.how !== 'self') ? (c.rivalLines ?? []).find((r) => condOk(st, r.when)) : null;
-    if (rl) text += '\n' + rl.line;
-    text += `\n\n${!fail.length ? 'ผ่านครบทุกเหล่าที่สมัคร' : none ? 'ไม่ผ่านเลยสักเหล่า' : `ผ่าน ${pass.length} จาก ${P.branches.length} เหล่า`}\n\n${P.branches.map((b) => writtenScoreLine(st, b)).join('\n')}`;   // บล็อกคะแนน (เจ้าของเคาะ B) แทนบรรทัดเกณฑ์เดิม
-    P.steps = none ? [['failed']] : [['cheer', 'phys'], ['physAsk', 'phys'], ['nearExam'], ['bodyDay'], ['judgeBody'], ['bodyWait'], ['announce', 'body'], ['bodyBoard']];
-    // ล้างโค้ดตาย (g-b7 2026-11-10): ตัวเลือกซ้อมว่ายน้ำ (BOARD_SWIM ข้อ 436) ย้ายไป S.x3b แล้ว (ตัวเลือก + ล็อกครบ) · ใบนี้ไม่มีขั้นไหนเรียกแล้ว
-    return C('board', 'ประกาศผลรอบแรก', text, reactOpts(st, none, false));
-  };
+  // ประกาศผลรอบแรกแบบเก่า (S.board) ไม่มีขั้นไหนเรียกแล้วหลัง B4 (ใช้ x3 → x3b แทน) · ลบเนื้อทิ้ง (ฮับเคาะ B2 2026-12-04)
+  // เซฟเก่าที่ค้างอยู่ที่ขั้นนี้ ให้ไปการ์ดผลทุกสนาม x3 แทน (ผลเดียวกัน: บอกผลข้อเขียนแล้ววางขั้นต่อไป)
+  S.board = (st) => S.x3(st);
 
   // ---------- B4 · X2w วันว่างก่อนประกาศ (Demo x2wCard 12271 · §7.1) ----------
   // การ์ดตามสถานะ: แอบสอบ → บ้านลำบากที่บ้านไม่ได้ออกค่าติว → อารมณ์จากคะแนนแบบวัด · บรรทัดบริบท ≤ 2 (ที่พัก → บ้าน/ทายาท → ติว → ปีซ้ำ)

@@ -10,6 +10,7 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { promoCard, rankName, recruitCard, PROMO } from '../src/engine/rank.mjs';
+import { jobCard } from '../src/engine/career.mjs';
 
 const fails = [];
 const rows = [];
@@ -2423,6 +2424,22 @@ const p4Text = (c) => [c.title, c.text, ...(c.choices ?? [])].join(' ');
   // ข้อความ: render แต่ละใบด้วยชื่อคงที่แล้วเทียบกับ p4r4-cards-s3.js ที่ render ด้วยตัวแทนคำชุดเดียวกัน (สคริปต์เทียบของ S3: scratchpad cmpO.mjs) · รอ E2: ฟังก์ชัน render จาก id
 }
 
+
+// ฮับเคาะ 2026-12-04: C3 บ้านทหาร/ตำรวจ ทางสืบต่องานบ้านเข้าสายยศต้องจบปริญญา (ไม่จบ = ไม่มีทางนี้) · บ้านราชการพลเรือนยังสืบต่อได้ตามเดิม
+// B4 นายทหาร/นายตำรวจ (อยู่บันได army navy airforce police) ไม่เจอการ์ดไปทำงานเมืองนอก young_abroad_01
+{
+  const content = loadContent();
+  const inherit = (ladder, edu) => {
+    const st = newLife(9, content);
+    Object.assign(st, { age: 22, familyLadder: ladder, edu });
+    return jobCard(st).choices.some((c) => /สืบต่องานบ้าน เข้าสาย/.test(c.text));
+  };
+  check('สืบต่องานบ้านทหาร/ตำรวจ: จบปริญญาได้ทาง · ไม่จบไม่มีทาง · บ้านราชการพลเรือนไม่ติดเกณฑ์นี้',
+    inherit('army', 'อุดมศึกษา') && !inherit('army', 'มัธยม') && inherit('police', 'อุดมศึกษา') && !inherit('police', 'อาชีวะ') && inherit('gov', 'มัธยม'));
+  const ev = content.events.find((e) => e.id === 'young_abroad_01');
+  const okFor = (id) => whenOk(Object.assign(newLife(9, content), { age: 24, workFrom: 22, ladder: id ? { id, rank: 0, since: 22, prog: 0 } : null }), ev.when);
+  check('ไปทำงานเมืองนอก: นายทหาร/นายตำรวจไม่เจอ · คนทั่วไปเจอ', ['army', 'navy', 'airforce', 'police'].every((id) => !okFor(id)) && okFor(null) && okFor('private'));
+}
 
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);

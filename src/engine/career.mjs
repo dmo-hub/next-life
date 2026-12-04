@@ -209,7 +209,11 @@ export function jobCard(st) {
   const fam = f.occupations.find((o) => o.id === st.familyOcc);
   // บ้านสายยศสืบต่อด้วยการเข้าสายของพ่อแม่ที่ขั้นแรก — ไม่รับยศเดิมของพ่อแม่ไปทั้งตัว
   const famLadder = st.familyLadder && st.content.era.careers.ladders[st.familyLadder];
-  if (famLadder) choices.push({ text: `สืบต่องานบ้าน เข้าสาย${famLadder.name}`, effects: { ladder: st.familyLadder, relations: 1 } });
+  // บ้านทหาร/ตำรวจ: ทางที่ไม่ใช่เตรียมทหารเข้าเป็นนายร้อยได้ต้องจบปริญญาตรี (เจ้าของเคาะ 2026-12-03 · ฮับเคาะ C3 2026-12-04)
+  // ไม่จบปริญญา = ไม่มีทางสืบต่องานบ้านเลย (ไม่ให้เป็นอาชีพนายทหารโดยไม่อยู่ในบันได)
+  const armed = famLadder && (st.content.cadet?.officer?.ladders ?? []).includes(st.familyLadder);
+  const noDegree = armed && eduRank(st.edu) < eduRank('อุดมศึกษา');
+  if (famLadder) { if (!noDegree) choices.push({ text: `สืบต่องานบ้าน เข้าสาย${famLadder.name}`, effects: { ladder: st.familyLadder, relations: 1 } }); }
   else if (fam.id !== 'labor') choices.push({ text: `สืบต่องานบ้าน ${fam.name}`, effects: { job: fam.id, relations: 1 } });
   choices.push({ text: 'รับจ้างทั่วไปไปก่อน', effects: { job: 'labor' } });
   if (eduRank(st.edu) >= eduRank('อุดมศึกษา')) {
