@@ -1,12 +1,11 @@
 // ชุดตัวเลือกบนการ์ดผล (content/rules/result-choices.yaml · ui-redo 343): ด่านเฉพาะของชุด
 // กติกาข้อความ/ธง/นัด/บุญบาปใช้ของการ์ดตัวเดิม — ห่อชุดเป็นการ์ดเทียมแล้วส่งเข้า lintDocs รวมกับเนื้อหาจริง
 import { RESULT_TAGS, TAG_MID } from '../../engine/life.mjs';
+import { RESULT_STATS } from '../../engine/results.mjs';
 import { STAT_KEYS, ENGINE_CARD } from './vocab.mjs';
 import { isObj, isRange, list } from './util.mjs';
 
 export const RESULT_FILE = 'content/rules/result-choices.yaml';
-// ค่าที่ใช้ซอยหมวดดี/ร้าย/ทั่วไป · ลำดับ = ลำดับตัดสินตอนเสมอ (325)
-export const RESULT_STATS = ['health', 'happiness', 'knowledge', 'relations', 'money'];
 // true = ต้องซอยตามค่า · 'optional' = มีหมวดเปล่าด้วย · ที่เหลือซอยไม่ได้
 const SPLIT = { good: true, bad: true, [TAG_MID]: 'optional' };
 const SET_SIZE = 4;

@@ -1,0 +1,37 @@
+// ชุดตัวเลือกบนการ์ดผล (ui-redo 343): คีย์หมวด · เลือกแบบของชุด · ช่องบนการ์ด
+import { makeRng, mixSeed, hashStr } from './rng.mjs';
+
+// ค่าที่ใช้ซอยหมวดดี/ร้าย/ทั่วไป · ลำดับ = ลำดับตัดสินตอนเสมอ (325)
+export const RESULT_STATS = ['health', 'happiness', 'knowledge', 'relations', 'money'];
+// |เงิน| เทียบรายได้ปี: ต่ำกว่าค่าแรก = ระดับ 1 · ต่ำกว่าค่าที่สอง = 2 · ที่เหลือ = 3 (325)
+export const RESULT_MONEY_STEPS = [0.5, 1.5];
+const RESULT_SALT = 0x2c9277b5;
+// หมวดที่ซอยตามค่า → คะแนนของค่า (บวกเท่านั้นที่นับ)
+const RESULT_SCORE = { good: (v) => v, bad: (v) => -v, mid: (v) => Math.abs(v) };
+
+export const resultMoneyLevel = (ratio) => (ratio ? Math.sign(ratio) * (1 + RESULT_MONEY_STEPS.filter((x) => Math.abs(ratio) >= x).length) : 0);
+
+// levels = {ค่า: ระดับ ±} ที่ผู้เรียกตัดค่าซ่อนออกแล้ว · หมวดอื่นนอกจากดี/ร้าย/ทั่วไปใช้ป้ายตรง ๆ
+export function resultKey(tag, levels = {}) {
+  const score = RESULT_SCORE[tag];
+  if (!score) return tag;
+  let best = null;
+  let top = 0;
+  for (const k of RESULT_STATS) {
+    const s = score(levels[k] ?? 0);
+    if (s > top) [best, top] = [k, s];
+  }
+  return best ? `${tag}/${best}` : tag;
+}
+
+// ชุดรายการ์ดทับชุดตามหมวด (326) · แบบที่ช่วงวัยไม่ตรงไม่นับ · เลือกจาก seed+อายุ+ชื่อชุด ไม่ดึง st.rng
+export function resultVariant(data, key, evId, age, seed) {
+  for (const [name, variants] of [[evId, data?.cards?.[evId]], [key, data?.sets?.[key]]]) {
+    const fit = variants?.filter((v) => !v.ages || (age >= v.ages[0] && age <= v.ages[1]));
+    if (fit?.length) return fit[makeRng(mixSeed(mixSeed(seed ^ RESULT_SALT, age), hashStr(name))).int(0, fit.length - 1)];
+  }
+  return null;
+}
+
+// ช่องบนการ์ดผลตอนสร้าง: มีชุดเท่านั้นถึงมีช่อง ⇒ เนื้อหาไม่มีชุด = state เท่าเดิม
+export const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
