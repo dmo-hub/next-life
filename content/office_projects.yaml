@@ -20,16 +20,22 @@ events:
         merit: [{cat: unjust_judgment, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
-          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
       - id: silence
         text: "ใช้เส้นสายกดข่าวให้เงียบ"
         merit: [{cat: oppress_subjects, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
-          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
       - id: confess
+        show_if: {in_office: true}
         text: "ยอมรับต่อหน้าคน แล้ววางมือ"
-        effects: {office: -1, relations: -1, happiness: -2}
+        effects: {office_out: true, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+      - id: confess_out
+        hide_if: {in_office: true}
+        text: "ยอมรับว่างานนั้นคุณเซ็นเอง"
+        effects: {relations: -1, happiness: -2}
         merit: [{cat: sila, level: 1}]
 
   - id: proj_alms_crack
@@ -51,16 +57,22 @@ events:
         merit: [{cat: unjust_judgment, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
-          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
       - id: silence
         text: "ใช้เส้นสายกดข่าวให้เงียบ"
         merit: [{cat: oppress_subjects, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
-          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
       - id: confess
+        show_if: {in_office: true}
         text: "ยอมรับต่อหน้าคน แล้ววางมือ"
-        effects: {office: -1, relations: -1, happiness: -2}
+        effects: {office_out: true, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+      - id: confess_out
+        hide_if: {in_office: true}
+        text: "ยอมรับว่างานนั้นคุณเซ็นเอง"
+        effects: {relations: -1, happiness: -2}
         merit: [{cat: sila, level: 1}]
 
   - id: proj_dike_crack
@@ -82,16 +94,22 @@ events:
         merit: [{cat: unjust_judgment, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
-          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
       - id: silence
         text: "ใช้เส้นสายกดข่าวให้เงียบ"
         merit: [{cat: oppress_subjects, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
-          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
       - id: confess
+        show_if: {in_office: true}
         text: "ยอมรับต่อหน้าคน แล้ววางมือ"
-        effects: {office: -1, relations: -1, happiness: -2}
+        effects: {office_out: true, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+      - id: confess_out
+        hide_if: {in_office: true}
+        text: "ยอมรับว่างานนั้นคุณเซ็นเอง"
+        effects: {relations: -1, happiness: -2}
         merit: [{cat: sila, level: 1}]
 
   - id: proj_school_crack
@@ -113,16 +131,22 @@ events:
         merit: [{cat: unjust_judgment, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "เรื่องไปจบที่ผู้รับเหมา แต่คนในพื้นที่มองคุณไม่เหมือนเดิม", effects: {relations: -2, happiness: -1}}
-          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "ผู้รับเหมาเอาหลักฐานหัวคิวออกมาแฉ ป.ป.ช. ชี้มูล ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, relations: -2, happiness: -3}, sets_flags: [caught_fraud]}
       - id: silence
         text: "ใช้เส้นสายกดข่าวให้เงียบ"
         merit: [{cat: oppress_subjects, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "ข่าวหายไปในสองวัน แต่หนี้บุญคุณที่ต้องใช้คืนยาวกว่านั้น", effects: {network: -2, relations: -1}}
-          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office: -1, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
+          - {weight: 1, text: "นักข่าวต่างจังหวัดขุดต่อจนถึง ป.ป.ช. ถูกตัดสิทธิ์ทางการเมือง", effects: {office_out: true, network: -2, relations: -2, happiness: -2}, sets_flags: [caught_fraud]}
       - id: confess
+        show_if: {in_office: true}
         text: "ยอมรับต่อหน้าคน แล้ววางมือ"
-        effects: {office: -1, relations: -1, happiness: -2}
+        effects: {office_out: true, relations: -1, happiness: -2}
+        merit: [{cat: sila, level: 1}]
+      - id: confess_out
+        hide_if: {in_office: true}
+        text: "ยอมรับว่างานนั้นคุณเซ็นเอง"
+        effects: {relations: -1, happiness: -2}
         merit: [{cat: sila, level: 1}]
 
   - id: proj_road_thank
