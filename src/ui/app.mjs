@@ -591,6 +591,7 @@ function mePanel(card) {
     meHelpSave(open);
   };
   hh.append(el('h3', null, 'ค่าสถานะ'), fold);
+  if (st.religion) wrap.append(el('p', 'me-rel', `ศาสนา · ${st.religion}`));
   wrap.append(hh, ul, dl, el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
