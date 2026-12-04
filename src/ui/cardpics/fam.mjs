@@ -96,7 +96,7 @@ export default {
   ],
   fam_second_baby_40_01: [
     GROUND,
-    ...sheet(62, 20, 76, 60),
+    s(rect(62, 20, 76, 60)),
     f('M80 66V52M104 66V48M122 66V54', 1.6),
     n(circ(80, 46, 5)),
     n(circ(104, 41, 6)),
