@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates, focusBonded } from '../src/engine/family.mjs';
+import { cohortLife, cohortAt, cohortKey } from '../src/engine/cohort.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
@@ -4681,6 +4682,20 @@ try {
   check('tld371 CSS ป้ายตามค่าเจ้าของเคาะ (ใต้ข้อความ 12px 600 #7A5C12 ไม่มีกรอบ)', /\.choice \.untried \{[^}]*display:block[^}]*calc\(12px[^}]*font-weight:600[^}]*color:#7A5C12/.test(tpl) && !/\.choice \.untried \{[^}]*border/.test(tpl));
 } catch (e) {
   check('tld371 เทสป้ายไม่โยน error', false, String(e.message).slice(0, 120));
+}
+// tld 06: ชีวิตเพื่อนรุ่น = ฟังก์ชันล้วนจาก seed+id+ปีเกิด+เพศ
+{
+  const era = loadContent().era;
+  const f = { id: 40001, sex: 'หญิง', born: 2525 };
+  const lives = Array.from({ length: 4000 }, (_, i) => cohortLife(era, i + 1, f));
+  check('tld06 เพื่อนรุ่น: เรียกซ้ำได้ชีวิตเดิม', lives.every((l, i) => JSON.stringify(l) === JSON.stringify(cohortLife(era, i + 1, { ...f }))));
+  check('tld06 เพื่อนรุ่น: คนละ seed ได้ชีวิตต่างกัน', new Set(lives.map((l) => JSON.stringify(l))).size > 100);
+  check('tld06 เพื่อนรุ่น: ไม่แต่ง = ไม่มีลูก ไม่หย่า', lives.every((l) => l.wed !== null || (l.kids.length === 0 && l.divorced === null)));
+  const mean = lives.reduce((s, l) => s + l.kids.length, 0) / lives.length;
+  check('tld06 เพื่อนรุ่น: ลูกเฉลี่ยทั้งรุ่นตรงตาราง', Math.abs(mean - era.cohort.childrenMean['2520']) < 0.08, mean.toFixed(3));
+  check('tld06 เพื่อนรุ่น: ปีเกิดนอกตารางใช้รุ่นขอบ', cohortKey(era.cohort, 2493) === '2500' && cohortKey(era.cohort, 2578) === '2540');
+  const kid = cohortAt(era, 1, f, 10), old = cohortAt(era, 1, f, 70);
+  check('tld06 เพื่อนรุ่น: เด็กยังไม่มีงาน · แก่เลิกทำงานแต่ยังจำงานได้', kid.job === null && kid.payRatio === null && !old.working && old.job !== null);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
