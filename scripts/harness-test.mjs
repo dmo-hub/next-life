@@ -14,7 +14,7 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
-import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
+import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
 
 const fails = [];
 const rows = [];
@@ -2832,6 +2832,36 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   let err = '';
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
   check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
+}
+// ใบ 365: ข่าวเศรษฐกิจที่ถูกข้ามเพราะ ERA_GAP ไม่ทำให้พอร์ตขาดทุนปีนั้น · กำไร หนี้ และข่าวชนิดอื่นเท่าเดิม
+{
+  const base = loadContent();
+  const START = 1_000_000;
+  const retOf = (seed) => {
+    const year = newLife(seed, base).birthYear + 1;
+    return { seed, year, r: portfolioReturn(base.era, seed, { stock: 1 }, year) };
+  };
+  const find = (ok) => { for (let s = 1; s < 5000; s++) { const x = retOf(s); if (ok(x.r)) return x; } throw new Error('ใบ 365 หา seed ไม่ได้'); };
+  // เดินปีแรกของชีวิตเดียวกัน ต่างกันแค่ข่าวของปีนั้นและช่องว่าง
+  const firstYear = ({ seed, year }, kind, { gap = true, money = START } = {}) => {
+    const events = kind ? [{ id: 't365', from: protoYear(base.era, seed, year), name: 'ข่าวทดสอบ', kind }] : [];
+    const st = newLife(seed, { ...base, era: { ...base.era, events } });
+    Object.assign(st, { money, alloc: { stock: 1 }, lastEraAge: gap ? 0 : null });
+    const walked = () => st.trail.find((t) => t.year === year);
+    for (let i = 0; i < 50 && !walked(); i++) if (nextCard(st).choices?.length && !walked()) choose(st, 0);
+    return { money: walked().money, news: st.lastEraAge === 1 };
+  };
+  const down = find((r) => r < -0.05), up = find((r) => r > 0.05);
+  const none = firstYear(down, null), skipped = firstYear(down, 'economy');
+  check('ใบ 365 ข่าวเศรษฐกิจถูกข้าม ปีขาดทุนไม่หักพอร์ต', !skipped.news && Math.abs(skipped.money * (1 + down.r) - none.money) <= 2, `ข้าม ${skipped.money} ฐาน ${none.money} r ${f2(down.r)}`);
+  const shown = firstYear(down, 'economy', { gap: false });
+  check('ใบ 365 ข่าวเศรษฐกิจที่ออกจริง หักเท่าเดิม', shown.news && shown.money === none.money, `${shown.money} / ${none.money}`);
+  const other = firstYear(down, 'disaster');
+  check('ใบ 365 ข่าวชนิดอื่นที่ถูกข้าม หักเท่าเดิม', !other.news && other.money === none.money, `${other.money} / ${none.money}`);
+  const gain = firstYear(up, null);
+  check('ใบ 365 ข่าวเศรษฐกิจถูกข้าม ปีกำไรยังได้', firstYear(up, 'economy').money === gain.money && gain.money > START, `${gain.money}`);
+  const debt = { money: -START };
+  check('ใบ 365 ดอกหนี้ไม่แตะ', firstYear(down, 'economy', debt).money === firstYear(down, null, debt).money);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
