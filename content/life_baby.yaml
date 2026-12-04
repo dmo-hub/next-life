@@ -18,21 +18,21 @@ events:
       - id: try_now
         text: "ลองดูสักปี"
         outcomes:
-          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "ปลายปีผลตรวจครรภ์ขึ้นสองขีดชัดเจน", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "ปลายปีผลตรวจครรภ์ขึ้นสองขีดชัดเจน", effects: {happiness: 3}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ผ่านไปปีหนึ่งยังเงียบ ทั้งคู่บอกกันว่าไม่เป็นไร ยังมีเวลา", effects: {happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: check_up
         text: "ตรวจร่างกายทั้งคู่ก่อนลอง"
         requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าตรวจ"}
         outcomes:
-          - {weight: 4, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอตรวจแล้วบอกว่าทั้งคู่แข็งแรงดี ปีนั้นเองก็ได้ข่าวดี", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 4, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอตรวจแล้วบอกว่าทั้งคู่แข็งแรงดี ปีนั้นเองก็ได้ข่าวดี", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ตรวจแล้วทุกอย่างปกติ แต่ปีนั้นยังไม่มีข่าวดี หมอบอกให้ใจเย็น ๆ", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญขอพรก่อนลอง"
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         outcomes:
-          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "กลับจากวัดได้ไม่กี่เดือนก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
+          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "กลับจากวัดได้ไม่กี่เดือนก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: dana, level: 1}]}
           - {weight: 1, text: "ไหว้ขอพรแล้ว ปีนั้นก็ยังเงียบ ทั้งคู่หัวเราะแล้วบอกกันว่าไว้ลองใหม่", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
         merit: [{cat: dana, level: 1}]
       - id: not_yet
@@ -55,21 +55,21 @@ events:
       - id: try_now
         text: "ลองดู ไม่ว่าผลเป็นอย่างไร"
         outcomes:
-          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอยิ้มแล้วบอกว่าตั้งครรภ์ ต้องพักผ่อนและมาตรวจถี่หน่อย แต่ทุกอย่างปกติดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอยิ้มแล้วบอกว่าตั้งครรภ์ ต้องพักผ่อนและมาตรวจถี่หน่อย แต่ทุกอย่างปกติดี", effects: {happiness: 3}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
           - {weight: 9, text: "รอบแล้วรอบเล่าผลก็ยังเหมือนเดิม หมอบอกว่าอายุมีผล ทั้งคู่ใจหายแต่ไม่ได้ทะเลาะกัน", effects: {happiness: -2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: check_up
         text: "ตรวจร่างกายทั้งคู่ก่อนลอง"
         requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าตรวจ"}
         outcomes:
-          - {weight: 13, ok: true, multipliers: {stats: {health: 1.3}}, text: "ตรวจละเอียดแล้วหมอแนะนำช่วงเวลาที่เหมาะ ไม่นานก็ได้ข่าวดี", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 13, ok: true, multipliers: {stats: {health: 1.3}}, text: "ตรวจละเอียดแล้วหมอแนะนำช่วงเวลาที่เหมาะ ไม่นานก็ได้ข่าวดี", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
           - {weight: 7, text: "ตรวจครบแล้วหมอบอกว่าเป็นเรื่องของอายุ ยังไม่มีข่าวดีปีนี้", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญขอพรก่อนลอง"
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         outcomes:
-          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญกลับมาได้ไม่กี่เดือน ก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
+          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญกลับมาได้ไม่กี่เดือน ก็ได้ข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: dana, level: 1}]}
           - {weight: 9, text: "ทำบุญแล้วรอแล้วก็ยังไม่มี คนในบ้านปลอบกันว่าสิ่งที่ทำก็ไม่เสียเปล่า", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
         merit: [{cat: dana, level: 1}]
       - id: not_yet
@@ -92,24 +92,130 @@ events:
       - id: try_now
         text: "ลองอีกครั้ง"
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เกินคาด ผลตรวจขึ้นสองขีด หมอบอกต้องดูแลใกล้ชิด ทั้งบ้านใจจดใจจ่อไปทั้งเดือน", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เกินคาด ผลตรวจขึ้นสองขีด หมอบอกต้องดูแลใกล้ชิด ทั้งบ้านใจจดใจจ่อไปทั้งเดือน", effects: {happiness: 3}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
           - {weight: 3, text: "ผลออกมาไม่ติดอีกครั้ง ทั้งคู่นั่งเงียบกันนาน แล้วตกลงกันว่าจะดูแลกันและกันให้ดีที่สุดแทน", effects: {happiness: -2, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: check_up
         text: "ตรวจร่างกายทั้งคู่ก่อนลอง"
         requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าตรวจ"}
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอปรับแผนให้ทั้งคู่อย่างละเอียด แล้วไม่กี่เดือนก็มีข่าวดีที่ไม่มีใครกล้าหวัง", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอปรับแผนให้ทั้งคู่อย่างละเอียด แล้วไม่กี่เดือนก็มีข่าวดีที่ไม่มีใครกล้าหวัง", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
           - {weight: 3, text: "ตรวจทุกอย่างแล้วหมอบอกตรง ๆ ว่าโอกาสน้อยมาก ทั้งคู่ขอบคุณแล้วกลับบ้าน", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: make_merit
         text: "ทำบุญขอพรก่อนลอง"
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญเสร็จวันนั้นไม่ได้คิดอะไรมาก แต่ปีนั้นก็มีข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], merit: [{cat: dana, level: 1}]}
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญเสร็จวันนั้นไม่ได้คิดอะไรมาก แต่ปีนั้นก็มีข่าวดี", effects: {happiness: 3}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: dana, level: 1}]}
           - {weight: 3, text: "ทำบุญตั้งใจแล้ว ปีนั้นก็ยังไม่มี ทั้งคู่ยังยิ้มให้กันได้", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
         merit: [{cat: dana, level: 1}]
       - id: let_go
         text: "ปล่อยวาง พอแค่นี้"
         effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  # ลูกคนที่สอง: นัดปีที่ 3 หลังได้ลูกคนแรก ครบทั้งสามช่วงอายุ อายุตอนถึงปีเลือกใบเอง · อัตราเท่าใบลองมีลูกคนแรกช่วงเดียวกัน
+  - id: fam_second_baby_30_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [18, 34], spouse: {status: together}, family: [{role: child, alive: true, count: [1, 1]}], flags: {has: [married, has_kids]}}
+    title: "ให้มีน้องดีไหม"
+    text: "เด็กที่บ้านพ้นวัยร้องกลางดึกแล้ว วันก่อนลูกเพิ่งถามว่าทำไมบ้านเราไม่มีน้องเหมือนบ้านเพื่อน คืนนั้นคุณกับคู่ชีวิตนั่งคุยกันต่อจนดึก"
+    choices:
+      - id: try_again
+        text: "ลองมีอีกคน"
+        outcomes:
+          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "ไม่นานผลตรวจก็ขึ้นสองขีด คราวนี้มีคนตื่นเต้นเพิ่มอีกคนเพราะจะได้เป็นพี่", effects: {happiness: 3}, family: [{add: child}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ผ่านไปปีหนึ่งยังเงียบ ทั้งคู่บอกกันว่าเท่าที่มีอยู่ก็ดีมากแล้ว", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: check_again
+        text: "ตรวจร่างกายทั้งคู่ก่อนลอง"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าตรวจ"}
+        outcomes:
+          - {weight: 4, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอบอกว่าร่างกายทั้งคู่ยังพร้อม ปีนั้นเองก็ได้ข่าวดีรอบสอง", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, family: [{add: child}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ผลตรวจไม่มีอะไรน่าห่วง แต่ปีนั้นก็ยังไม่มีข่าวดี", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: merit_again
+        text: "ทำบุญขอพรก่อนลอง"
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        outcomes:
+          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "ครั้งนี้จูงลูกไปไหว้พระด้วยกัน กลับมาไม่กี่เดือนก็ได้ข่าวดี", effects: {happiness: 3}, family: [{add: child}], merit: [{cat: dana, level: 1}]}
+          - {weight: 1, text: "ไหว้ขอพรแล้วปีนั้นก็ยังเงียบ ได้แต่ซื้อขนมหน้าวัดให้ลูกแล้วกลับบ้าน", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: dana, level: 1}]
+      - id: one_is_enough
+        text: "คนเดียวพอแล้ว"
+        effects: {money: {unit: income_x, amount: 0.5}}
+        merit: [{cat: neutral}]
+
+  - id: fam_second_baby_35_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [35, 39], spouse: {status: together}, family: [{role: child, alive: true, count: [1, 1]}], flags: {has: [married, has_kids]}}
+    title: "เสื้อตัวเล็กในตู้"
+    text: "คุณรื้อเสื้อตัวเล็กของลูกออกมาจะยกให้ญาติ คู่ชีวิตจับมือไว้แล้วถามว่าเก็บไว้ให้น้องดีไหม อายุขนาดนี้ถ้าจะลองก็ต้องตัดสินใจแล้ว"
+    choices:
+      - id: try_again
+        text: "ลองมีอีกคน"
+        outcomes:
+          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอยืนยันว่าตั้งครรภ์ เสื้อกองนั้นได้กลับเข้าตู้ตามเดิม", effects: {happiness: 3}, family: [{add: child}], merit: [{cat: neutral}]}
+          - {weight: 9, text: "ลองอยู่ทั้งปีก็ยังเงียบ เสื้อกองนั้นเลยได้ไปอยู่บ้านญาติ", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: check_again
+        text: "ตรวจร่างกายทั้งคู่ก่อนลอง"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าตรวจ"}
+        outcomes:
+          - {weight: 13, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอดูผลละเอียดแล้วแนะนำช่วงเวลาที่เหมาะ ไม่นานก็ได้ข่าวดี", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, family: [{add: child}], merit: [{cat: neutral}]}
+          - {weight: 7, text: "ตรวจครบแล้วหมอบอกว่าอายุเริ่มมีผล ปีนั้นยังไม่มีข่าวดี", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: merit_again
+        text: "ทำบุญขอพรก่อนลอง"
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        outcomes:
+          - {weight: 11, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญกลับมาได้ไม่กี่เดือนก็ได้ข่าวดี", effects: {happiness: 3}, family: [{add: child}], merit: [{cat: dana, level: 1}]}
+          - {weight: 9, text: "ทำบุญแล้วรอแล้วก็ยังไม่มี คนในบ้านปลอบกันว่าบุญที่ทำไม่หายไปไหน", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: dana, level: 1}]
+      - id: one_is_enough
+        text: "เลี้ยงคนเดียวให้ดีที่สุด"
+        effects: {money: {unit: income_x, amount: 0.5}}
+        merit: [{cat: neutral}]
+
+  - id: fam_second_baby_40_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [40, 45], spouse: {status: together}, family: [{role: child, alive: true, count: [1, 1]}], flags: {has: [married, has_kids]}}
+    title: "รูปวาดที่เกินมาหนึ่งคน"
+    text: "ลูกวาดรูปครอบครัวมาให้ดู ในรูปมีเด็กตัวจิ๋วเกินมาหนึ่งคน คู่ชีวิตมองรูปแล้วมองหน้าคุณ ทั้งคู่รู้ว่าวัยนี้โอกาสเหลือน้อยเต็มที"
+    choices:
+      - id: try_again
+        text: "ลองมีอีกคน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เกินคาด ผลตรวจขึ้นสองขีด รูปวาดใบนั้นถูกแปะไว้หน้าตู้เย็น", effects: {happiness: 3}, family: [{add: child}], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ผลออกมาไม่ติด ทั้งคู่บอกลูกว่าบ้านเรามีเท่านี้ก็อุ่นพอแล้ว", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: check_again
+        text: "ตรวจร่างกายทั้งคู่ก่อนลอง"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเก็บยังไม่พอค่าตรวจ"}
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {stats: {health: 1.3}}, text: "หมอปรับแผนให้ทั้งคู่อย่างละเอียด ไม่กี่เดือนก็มีข่าวดีที่ไม่มีใครกล้าหวัง", effects: {happiness: 3, money: {unit: income_x, amount: -0.5}}, family: [{add: child}], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ตรวจทุกอย่างแล้วหมอบอกตรง ๆ ว่าโอกาสน้อยมาก ทั้งคู่ขอบคุณแล้วกลับบ้าน", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: merit_again
+        text: "ทำบุญขอพรก่อนลอง"
+        cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทำบุญวันนั้นไม่ได้หวังอะไรมาก แต่ปีนั้นก็มีข่าวดี", effects: {happiness: 3}, family: [{add: child}], merit: [{cat: dana, level: 1}]}
+          - {weight: 3, text: "ทำบุญตั้งใจแล้วปีนั้นก็ยังไม่มี ทั้งคู่ยังยิ้มให้กันได้", effects: {happiness: -1}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: dana, level: 1}]
+      - id: one_is_enough
+        text: "บอกลูกว่ามีกันเท่านี้พอ"
+        effects: {money: {unit: income_x, amount: 0.5}}
         merit: [{cat: neutral}]
