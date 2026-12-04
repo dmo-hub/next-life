@@ -5831,6 +5831,23 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ใบ 355: การ์ดเจอแบบเป็นแฟนเลย (add: partner) ต้องได้แฟนที่ถึงเกณฑ์อายุ เท่าคนจีบ
+{
+  const { applyFamily } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const rows355 = [];
+  for (let i = 0; i < 400; i++) {
+    const st = newLife(mixSeed(355, i), content);
+    st.age = 18;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    const m = st.kin.find((k) => k.role === 'partner');
+    rows355.push({ age: st.birthYear + st.age - m.born, name: m.name, since: m.since });
+  }
+  const young = Math.min(...rows355.map((r) => r.age));
+  check('ใบ 355 add: partner ตอนอายุ 18 → แฟนอายุ ≥18 ทุกชีวิต', young >= 18, `ต่ำสุด ${young}`);
+  check('ใบ 355 add: partner มีชื่อ และเริ่มนับปีคบที่อายุตอนเจอ', rows355.every((r) => r.name && r.since === 18));
+  check('ใบ 355 ตัวควบคุม: แฟนที่อายุมากกว่าเกณฑ์ยังสุ่มกระจาย ไม่ถูกบีบเป็นอายุเดียว', new Set(rows355.map((r) => r.age)).size >= 5);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
