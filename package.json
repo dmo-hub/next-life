@@ -16,6 +16,7 @@
     "isekai": "node harness/isekai.mjs --n 4000 --seed 1",
     "titles": "node harness/titles.mjs --n 700 --gens 3 --seed 1",
     "cards": "node harness/cards.mjs --n 200 --gens 3 --seed 1",
+    "quick": "node harness/quick.mjs --n 100 --seed 1",
     "omen-ctl": "node harness/omen-ctl.mjs --n 2000 --gens 3 --seed 1",
     "overlap": "node harness/overlap.mjs --n 1000 --gens 4 --seed 1",
     "kin-ghost": "node harness/kin-ghost.mjs --n 150 --seed 1",

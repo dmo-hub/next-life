@@ -6439,7 +6439,8 @@ function stepYear(st, catchUp = false) {
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(officeCard(st));
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
-  if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
+  // โหมดด่วนไม่ถามทบทวนเงิน: สัดส่วนสินทรัพย์และระดับใช้จ่ายคงเดิมตลอดชีวิต
+  if (!st.quick && isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
   if (news.length) {
     st.lastEraAge = st.age;
     for (const e of news) {

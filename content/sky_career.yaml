@@ -68,6 +68,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: sky_school_01
+    heavy: [turning]
     type: A
     category: study
     stage: หนุ่มสาว
