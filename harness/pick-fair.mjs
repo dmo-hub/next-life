@@ -80,6 +80,8 @@ function record(t, stage, pool, w, got, v) {
   const bad = w.findIndex((x) => !Number.isFinite(x) || x < 0);
   if (bad >= 0) throw new Error(`pick-fair: น้ำหนักใบ ${pool[bad].id} = ${w[bad]} (${stage})`);
   const total = sum(w);
+  // กองน้ำหนักรวม 0 ได้ p = 0/0 และหลุด verdict แบบเดียวกับค่าเสียรายใบ
+  if (!(total > 0)) throw new Error(`pick-fair: น้ำหนักรวมของกอง = ${total} (${stage} · ${pool.length} ใบ · ใบแรก ${pool[0]?.id})`);
   let below = 0, found = false;
   pool.forEach((e, i) => {
     let c = cards.get(e.id);
