@@ -1339,7 +1339,8 @@ function stepYear(st) {
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(officeCard(st));
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
-  if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
+  // โหมดด่วนไม่ถามทบทวนเงิน: สัดส่วนสินทรัพย์และระดับใช้จ่ายคงเดิมตลอดชีวิต
+  if (!st.quick && isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
   // ทุกภาคเจอได้ · เว้นอย่างน้อย ERA_GAP ปีไม่ให้ถี่จนกลบเรื่องชีวิต — ปีที่เว้น เงินยังเสียตามปีต้นแบบ
   // ปีต้นแบบวนได้ แต่เหตุจริงครั้งเดียวในประวัติศาสตร์ (B99a): กลุ่มเหตุเดิมออกครั้งเดียวต่อชีวิต ทั้งการ์ดเล่าและใบรับมือ · ปีที่ข้าม เงินยังเสียตามปีต้นแบบ
   let eras = eraEventsAt(st.content.era, st.seed, year);

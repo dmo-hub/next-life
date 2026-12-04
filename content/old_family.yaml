@@ -208,6 +208,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: old_care_home_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา

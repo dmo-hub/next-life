@@ -306,6 +306,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: biz_ponzi_01
+    heavy: [turning]
     office_ok: "เงินเดือนเป็นตัวเทียบกับปันผลแชร์ลูกโซ่ ไม่ผูกกับออฟฟิศ"
     away_block: [abroad, monk]
     type: A

@@ -37,6 +37,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: oldh_dementia_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา
@@ -71,6 +72,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: oldh_hipfall_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา
@@ -146,6 +148,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: oldh_kidney_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา

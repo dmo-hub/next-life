@@ -1,6 +1,7 @@
 # กลุ่มทางทุจริต · ช่วงวัยทำงาน (31–45) + กลางคน (46–59) · ทางโกงให้เงินเร็วแลกบาป/โดนจับ คู่ทางสุจริตเสมอ + การ์ดสอบสวนย้อนหลัง
 events:
   - id: fraud_sign_bribe_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -223,6 +224,7 @@ events:
           - {weight: 2, text: "ไม่มีใครกลับมาอยู่ดี ยอดขายหายไปเกือบครึ่ง", effects: {income_mult: 0.8, happiness: -1}, merit: [{cat: neutral}]}
 
   - id: fraud_village_fund_01
+    heavy: [turning]
     office_ok: "ประชุมใหญ่ของหมู่บ้านเรื่องกองทุน"
     away_block: [abroad, monk]
     type: A

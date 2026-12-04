@@ -1,6 +1,7 @@
 # กลางคน (46–59) · การ์ดเงิน/ครอบครัว — กองสุ่ม
 events:
   - id: mid_debt_spiral_01
+    heavy: [turning]
     office_ok: "เงินเดือนเป็นตัวเทียบรายได้ประจำกับดอกเบี้ย (ธง in_debt)"
     type: A
     category: work_money
@@ -43,6 +44,7 @@ events:
         merit: [{cat: sila, level: 1}]
 
   - id: mid_guarantor_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -172,6 +174,7 @@ events:
         merit: [{cat: care_parents, level: 2}]
 
   - id: mid_crisis_01
+    heavy: [turning]
     type: A
     category: family
     stage: กลางคน
@@ -210,6 +213,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: mid_risky_bet_01
+    heavy: [turning]
     office_ok: "บริษัทของรุ่นน้องที่ร่วมทุน ไม่ใช่ที่ทำงานของผู้เล่น"
     away_block: [abroad, monk]
     type: A
@@ -286,6 +290,7 @@ events:
         merit: [{cat: help_others, level: 2}]
 
   - id: mid_scam_01
+    heavy: [turning]
     type: A
     category: work_money
     stage: กลางคน

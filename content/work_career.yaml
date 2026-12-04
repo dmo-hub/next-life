@@ -62,6 +62,7 @@ events:
           - {weight: 3, text: "ไม่มีใครตามมาเลย เงินเก็บหมดไปกับค่าเช่าออฟฟิศ", effects: {money: {unit: income_x, amount: -2}, income_mult: 0.8}, sets_flags: [own_business], merit: [{cat: neutral}]}
 
   - id: career_dream_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -308,6 +309,7 @@ events:
       - {id: withdraw, text: "ถอนตัว กลับไปทำโอทีเหมือนเดิม", effects: {money: {unit: income_x, amount: 0.5}, health: -1}, merit: [{cat: neutral}]}
 
   - id: career_farm_city_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money

@@ -39,6 +39,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: workh_road_accident_01
+    heavy: [turning]
     type: A
     category: health
     stage: ทำงาน

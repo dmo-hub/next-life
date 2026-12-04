@@ -37,6 +37,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: abroad_recruit_01
+    heavy: [turning]
     office_ok: "เงินเดือนคือค่าจ้างงานต่างประเทศที่นายหน้าเสนอ ไม่ใช่ที่ทำงานเดิม"
     type: A
     category: work_money

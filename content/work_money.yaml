@@ -1,6 +1,7 @@
 # กลุ่ม work_money · ช่วงวัยทำงาน (31–45) · การ์ดกองสุ่มเรื่องงาน/เงิน ใช้ income_mult เป็นผลไกล
 events:
   - id: work_layoff_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -109,6 +110,7 @@ events:
         merit: [{cat: help_others, level: 1}]
 
   - id: work_guarantor_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -143,6 +145,7 @@ events:
           - {weight: 1, text: "เพื่อนน้อยใจว่าไม่ไว้ใจกัน เลิกคบไปเลย", effects: {relations: -2}, merit: [{cat: neutral}]}
 
   - id: work_house_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -184,6 +187,7 @@ events:
 
   # ช่วงกลางคน: กิจการส่วนใหญ่เปิดตอนกลางคน (ตัวเลือกเปิดกิจการติดประตูโฟกัสธุรกิจ) — อยู่ช่วงทำงานแทบไม่มีใครมีกิจการทันเห็นใบนี้
   - id: work_biz_boom_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -219,6 +223,7 @@ events:
           - {weight: 2, text: "นักรีวิวคนเดิมกลับมาแฉ ร้านร้างภายในเดือนเดียว", effects: {happiness: -2, relations: -1, income_mult: 0.7}, merit: [{cat: neutral}]}
 
   - id: work_biz_bust_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money

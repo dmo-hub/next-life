@@ -2814,6 +2814,35 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
+// ---- ใบ 147 โหมดด่วน ----
+{
+  const c = loadContent();
+  const byId = new Map(c.events.map((e) => [e.id, e]));
+  const run = (quick) => {
+    const out = { alloc: 0, pool: new Set() };
+    for (let s = 1; s <= 12; s++) {
+      const { state } = playLife(s, c, random, (card) => {
+        if (card.kind === 'alloc') out.alloc++;
+        const e = byId.get(card.id);
+        if (card.kind === 'event' && e?.weight && e.age === undefined && !e.era) out.pool.add(e.id);
+      }, newLife(s, c, null, quick));
+      out.st = state;
+    }
+    return out;
+  };
+  const quick = run(true), normal = run(false);
+  const plain = (set) => [...set].filter((id) => !byId.get(id).heavy?.includes('turning'));
+  check('ใบ 147 โหมดด่วนไม่ถามทบทวนเงิน · โหมดปกติถาม', quick.alloc === 0 && normal.alloc > 0, `${quick.alloc} / ${normal.alloc}`);
+  // ใบกองที่มาทางนัดหรือเรื่องต่อไม่ผ่านกอง จึงเทียบสัดส่วนแทนการห้ามทั้งหมด
+  check('ใบ 147 โหมดด่วนใบกองไร้ป้ายเหลือเฉพาะที่ถูกชี้ถึง', plain(quick.pool).length * 5 < plain(normal.pool).length, `${plain(quick.pool).length} / ${plain(normal.pool).length}`);
+  check('ใบ 147 ชีวิตปกติไม่มีคีย์ quick', !('quick' in newLife(1, c)) && !('quick' in normal.st));
+  const st = newLife(5, c, null, true);
+  nextCard(st);
+  check('ใบ 147 เซฟโหมดด่วนโหลดกลับเป็นโหมดด่วน', restore(snapshot({ st }, c), c).st.quick === true);
+  const heir = nextLife(playAfterlife(quick.st, random));
+  const heirPlain = nextLife(playAfterlife(normal.st, random));
+  check('ใบ 147 ทายาทรับโหมดของตระกูล', heir.quick === true && !('quick' in heirPlain));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
