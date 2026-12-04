@@ -14,6 +14,9 @@ import { ERA_PICS } from '../src/ui/art.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { effectSites } from '../src/node/lint/util.mjs';
 import { readVersion } from '../src/site/facts.mjs';
+import { setAfterlifeHold } from '../src/engine/dlc.mjs';
+// เซฟกลางระหว่างชาติต้องมีฉากให้ค้าง · วัดชุดเต็ม (ปิด hold ds05)
+setAfterlifeHold(false);
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const SAVE = process.argv.includes('--save');

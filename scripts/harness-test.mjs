@@ -8,6 +8,7 @@ import { childFates } from '../src/engine/family.mjs';
 import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
+import { setAfterlifeHold } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
@@ -15,6 +16,8 @@ import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
 import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
+// เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
+setAfterlifeHold(false);
 
 const fails = [];
 const rows = [];
@@ -807,6 +810,30 @@ const f2 = (v) => v.toFixed(2);
 
   const called = drive(begin(life(2, (st) => { st.flags.isekai_call = true; }))).af;
   check('วงปรโลก: ถูกเรียกตัว (isekai_call) ไม่เข้าวง', called.loop === null && called.isekaiLives.length > 0 && called.steps.indexOf('loop') < 0, `ทาง ${called.path}`);
+
+  {
+    // hold ฉากระหว่างชาติ (ds05): เซฟที่ค้างกลางวงต้องจบได้ · ถือธงโกงความตายตายตรงไม่ผ่านศาล
+    const mid = drive(begin(life(0)), { stop: (c) => !!c.loop && c.kind === 'scene' });
+    setAfterlifeHold(true);
+    const after = drive(mid.af, { card: mid.card });
+    check('hold: เซฟค้างกลางวงเลือกใบที่ค้างแล้วไปยกของ/เกิดใหม่ได้ ไม่มีการ์ดวงใบใหม่', after.card.done && !!after.af.heir && after.loop.length === 1, `การ์ดวง ${after.loop.length}`);
+    const fresh = drive(begin(life(0)));
+    check('hold: คำตัดสินจดภูมิ ไม่เข้าวง · กำหนดเป็นปีของภูมิ', fresh.loop.length === 0 && !fresh.af.loop && !!fresh.af.verdict?.realm && fresh.card.done);
+    const cheat = (hold) => {
+      setAfterlifeHold(hold);
+      let court = 0, dead = 0;
+      for (let k = 0; k < 20; k++) {
+        const st = newLife(mixSeed(1, 4200 + k), content);
+        st.flags.cheat_death = true;
+        const { state } = playLife(mixSeed(1, 4200 + k), content, BOTS.สุ่ม, (c) => { if (c.stage === E.AFTERLIFE_STAGE) court++; }, st);
+        if (state.dead) dead++;
+      }
+      return { court, dead };
+    };
+    const ch = cheat(true), cc = cheat(false);
+    check('hold: ถือธงโกงความตาย ตายตรงไม่ผ่านศาล (ตัวควบคุมปิด hold เจอศาล)', ch.court === 0 && ch.dead === 20 && cc.court > 0, `hold ${ch.court} · ปิด ${cc.court} · ตาย ${ch.dead}`);
+    setAfterlifeHold(false);
+  }
 
   // ปุ่มผู้สืบสายเลือด (B76 · ทายาทอายุจริง) ข้ามวงเหมือนถูกเรียกตัว — หาชีวิตที่มีรายชื่อ แล้วกดปุ่มนั้นด้วย id คนแรก
   let blood = null;

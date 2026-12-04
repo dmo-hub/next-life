@@ -654,7 +654,7 @@ function faceDeath(st, cause, opts = {}) {
     st.health = Math.max(st.health, st.healthNatural, 1);
     return { fate: 'survive', card: { kind: 'result', type: 'B', age: st.age, stage: stageOf(st.age), text: PACT.surviveText, tag: 'survive' } };
   }
-  if (st.flags.cheat_death) {
+  if (st.flags.cheat_death && dlcOpen(st, 'afterlife')) {
     // ไปศาลก่อน แล้วตายปีนี้ด้วยสาเหตุเดิม · afterQueue = การ์ดผลที่รอในคิวเล่าก่อนเข้าศาล
     st.court = { ...summonsCourt(cause), ...(opts.afterQueue ? { afterQueue: true } : {}) };
     return { fate: 'court' };
