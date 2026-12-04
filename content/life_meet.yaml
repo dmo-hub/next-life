@@ -8,7 +8,7 @@ events:
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {love_free: true, age: [20, 60], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "กุญแจดอกที่สอง"
     text: "{ชื่อแฟน}ไปปั๊มกุญแจบ้านมาอีกดอก วางลงบนฝ่ามือคุณแล้วไม่ยอมปล่อยมือ บอกว่ากุญแจดอกนี้ให้ได้เฉพาะคนที่จะแต่งงานด้วย"
     choices:
@@ -41,7 +41,7 @@ events:
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {love_free: true, age: [20, 60], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "ไฟดับพอดีตอนจะพูด"
     text: "คุณตั้งใจว่าคืนนี้จะถาม{ชื่อแฟน}เรื่องแต่งงาน พออ้าปากไฟก็ดับทั้งซอย {ชื่อแฟน}จุดเทียนแล้วถามว่าเมื่อกี้จะพูดอะไร"
     choices:
@@ -73,7 +73,7 @@ events:
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {love_free: true, age: [20, 60], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "คำถามกลางวงข้าว"
     text: "ญาติผู้ใหญ่ของสองบ้านนั่งล้อมวงข้าว คุยเรื่องฝนฟ้าอยู่ดี ๆ ก็หันมาถามคุณกับ{ชื่อแฟน}พร้อมกันว่าคบกันมานานแล้ว จะเอายังไงต่อ"
     choices:
@@ -105,7 +105,7 @@ events:
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {love_free: true, age: [20, 60], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "ช่องสถานภาพในใบกรอก"
     text: "กรอกเอกสารมาถึงช่องสถานภาพ {ชื่อแฟน}จ่อปากกาค้างไว้ แล้วหันมาถามว่าช่องนี้จะได้เปลี่ยนไปติ๊กว่าสมรสกับเขาบ้างไหม"
     choices:
