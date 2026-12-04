@@ -3369,6 +3369,14 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const without = play(teacher({ kid: true, pupils: [] }), (hs) => hs[0]);
   check('ใบ tld18 ฝั่งลูกได้เท่าเดิมแม้มีศิษย์', JSON.stringify([withP.legacy, withP.cls, withP.carried, withP.bonus, withP.fame]) === JSON.stringify([without.af.heir.legacy, without.af.heir.cls, without.af.heir.carried, without.af.heir.bonus, without.af.heir.fame]));
   check('ใบ tld18 ตัวควบคุม: ไม่มีศิษย์ ปุ่มป้ายเดิม', without.label === 'เล่นต่อเป็นผู้สืบสายเลือด', without.label);
+  // ศิษย์เริ่มชีวิตได้แก่กว่าลูกหลาน: เกินปีจบมหาวิทยาลัยต้องไม่ค้างสถานะกำลังเรียน
+  const at = (age, knowledge) => E.newLife(h.seed, content, { ...h, skills: [], ...(h.ledger && { ledger: structuredClone(h.ledger) }), bonus: { ...h.bonus, knowledge }, start: { ...h.start, age } });
+  const job = (s) => s.due.some((c) => c.kind === 'eraEvent') || !!s.needJob;
+  const still = at(20, 100);
+  const grads = [22, 23, 35].map((a) => at(a, 100));
+  const low = at(27, -100);
+  const shown = JSON.stringify([still, ...grads, low].map((s) => [s.age, Math.round(s.knowledge), s.school, s.edu, job(s)]));
+  check('ใบ tld18 ศิษย์อายุเกินวัยเรียน: ความรู้ถึง = จบอุดมศึกษา หางาน · ไม่ถึง = จบมัธยม · 20 ยังเรียน', still.school === 'uni' && grads.every((s) => s.school === null && s.edu === 'อุดมศึกษา' && job(s)) && low.knowledge < 55 && low.school === null && low.edu === 'มัธยม' && job(low), shown);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
