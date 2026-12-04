@@ -3087,6 +3087,63 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const nm = content.events.filter((e) => e.id.startsWith('fam_not_mine_'));
   check('ใบ 356 การ์ด fam_not_mine 4 ใบ when.identity = [ตามเพศกำเนิด]', nm.length === 4 && nm.every((e) => e.when.identity?.join() === 'ตามเพศกำเนิด'), nm.map((e) => e.id).join());
 }
+// ใบ 257 สายหมอพาความรู้แพทย์ข้ามโลก: ค่าตามธง · ทั้งทางไปกลับและปรโลก · ติดทุกชาติต่อเนื่อง · ทริปกลับนับเฉพาะที่เรียนเพิ่ม
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const T = E.ISEKAI_KNOW_T;
+  const map = [{}, { med_student: true }, { med_doctor: true }, { nurse_rn: true }, { med_student: true, med_doctor: true }].map(E.isekaiThaiMedic);
+  check('ใบ 257 ค่าตามธง: ไม่มี 0 · นักเรียน 10 · หมอ/พยาบาล 20 · ถือหลายธงใช้ค่าสูงสุด', map.join() === '0,10,20,20,20', map.join());
+  check('ใบ 257 ค่าตั้งต้นยังไม่ถึง k_medic3', E.ISEKAI_EVENTS.find((e) => e.id === 'k_medic3').know.min > T.thaiMedic.med_doctor);
+
+  const entry = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].trip);
+  // เดินจนถึงรายการทุ่มเทแรกของชาตินั้น
+  const walk = (isk) => {
+    for (let g = 0; g < 60 && !isk.focusOffers.length; g++) {
+      const c = E.nextIsekaiCard(isk);
+      if (c.entered || c.step === 'end') break;
+      if (c.choices.length) E.chooseIsekai(isk, 0);
+    }
+    return { medic: isk.know?.medic, medic0: isk.medic0, offer: isk.focusOffers.includes('k:medic'), field: 'medic0' in isk };
+  };
+  const trip = (flags) => {
+    const st = newLife(mixSeed(1, 2570), content);
+    Object.assign(st.flags, flags);
+    st.age = 25;
+    st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+    E.choose(st, E.ENTRY.accept);
+    return walk(st.trip);
+  };
+  const [doc, rn, stu, none] = [{ med_doctor: true }, { nurse_rn: true }, { med_student: true }, {}].map(trip);
+  check('ใบ 257 ไปกลับ: หมอ/พยาบาลเริ่ม 20 มีทางลัดแพทย์ · นักเรียน 10 ไม่มี', [doc, rn].every((r) => r.medic === 20 && r.offer) && stu.medic === 10 && !stu.offer, JSON.stringify([doc, rn, stu]));
+  check('ใบ 257 ไปกลับ ตัวควบคุม: ไม่มีธง = 0 ไม่มีทางลัด ไม่มีช่องใหม่', none.medic === 0 && !none.offer && !none.field, JSON.stringify(none));
+
+  // ปรโลก: ถูกเรียกตัว แล้วเลือกตามเทพธิดาต่อทุกครั้งที่ยังเลือกได้
+  const after = (flags) => {
+    const { state } = playLife(mixSeed(1, 2571), content, BOTS.สุ่ม);
+    for (const f of Object.keys(T.thaiMedic)) delete state.flags[f];
+    Object.assign(state.flags, flags, { isekai_call: true });
+    const af = E.startAfterlife(state);
+    const runs = new Map();
+    for (let g = 0; g < 4000; g++) {
+      const c = E.nextAfterCard(af);
+      if (af.isekai && !runs.has(af.isekai.run)) runs.set(af.isekai.run, af.isekai.medic0 ?? 0);
+      if (c.done) break;
+      if (!c.choices?.length) continue;
+      const again = c.kind === 'path' ? E.PATHS.findIndex((p) => p.id === 'isekai') : -1;
+      E.chooseAfter(af, again >= 0 && !c.locked?.[again] ? again : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return [...runs];
+  };
+  const a = after({ med_doctor: true });
+  check('ใบ 257 ปรโลก: ชาติแรกและชาติต่อเนื่องได้ค่าเดิม', a.length > 1 && a.every(([, v]) => v === 20), JSON.stringify(a));
+  const a0 = after({});
+  check('ใบ 257 ปรโลก ตัวควบคุม: ไม่มีธง = 0 ทุกชาติ', a0.length > 0 && a0.every(([, v]) => v === 0), JSON.stringify(a0));
+
+  const bag = (medic, medic0) => E.tripCarry({ st: { fame: 0 }, know: { medic, trade: 0 }, ...(medic0 && { medic0 }) }).knowledge;
+  check('ใบ 257 ทริปกลับ: นับเฉพาะที่เรียนเพิ่ม · ไม่เรียน = 0 · ต่ำกว่าค่าตั้งต้นไม่ติดลบ', bag(20, 20) === 0 && bag(25, 20) === bag(5) && bag(25, 20) > 0 && bag(3, 20) === 0, `${bag(20, 20)} · ${bag(25, 20)} vs ${bag(5)} · ${bag(3, 20)}`);
+  check('ใบ 257 ทริปกลับ ตัวควบคุม: เซฟไม่มีช่องใหม่นับรวมเหมือนเดิม', bag(20) > 0, `${bag(20)}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
