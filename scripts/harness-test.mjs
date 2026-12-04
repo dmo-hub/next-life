@@ -3171,6 +3171,41 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 128 ตัวควบคุม: result ไม่มี next ไม่ออกการ์ดต่อ', plain.result === 'ผลตายตัว' && plain.after !== 'fixed128_follow' && plain.fired === 0, JSON.stringify(plain));
   check('ใบ 128 result+next: when ของการ์ดต่อไม่ผ่าน = จบที่การ์ดผล', blocked.result === 'ผลตายตัว' && blocked.after !== 'fixed128_follow' && blocked.fired === 0, JSON.stringify(blocked));
 }
+// ใบ 370 เครื่องใหม่ไม่เด้งแผงอัปเดต · แผ่นอยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดช่วงโค้ดมารันกับที่เก็บปลอม
+{
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const code = app.slice(app.indexOf('const NOTES_KEY = '), app.indexOf('// เซฟเก่าไม่มี since'));
+  const tail = app.slice(app.indexOf('\ntextApply();'));
+  const boot = tail.slice(0, tail.indexOf('notesBoot(newDevice);') + 'notesBoot(newDevice);'.length);
+  const open = (store, src = code) => {
+    let shown = 0;
+    const env = {
+      localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
+      RELEASE_NOTES: [{ v: 'v2', items: ['ก'] }, { v: 'v1', items: ['ข'] }],
+      APP_VERSION: 'v2',
+      root: { firstElementChild: {} },
+      el: () => ({ append() {} }),
+      openSheet: () => { shown++; },
+      sheetClose: () => {},
+      textApply: () => {},
+      boot: () => { store.snap ??= 'x'; },
+      snapExists: () => !!store.snap,
+      saveRead: () => (store.old ? {} : null),
+    };
+    new Function(...Object.keys(env), src + boot)(...Object.values(env));
+    return shown;
+  };
+  const KEY = 'next-life-notes-seen-v1';
+  const fresh = {};
+  check('ใบ 370 เซฟว่าง ไม่เคยปิดแผง: ไม่เด้ง และจำรุ่นปัจจุบัน', open(fresh) === 0 && JSON.parse(fresh[KEY]).v === 'v2', fresh[KEY]);
+  check('ใบ 370 เครื่องใหม่เปิดรอบสอง (มีเซฟแล้ว) รุ่นเดิม: ไม่เด้ง', open(fresh) === 0);
+  check('ใบ 370 มีเซฟ v2 ไม่เคยปิดแผง: เด้ง', open({ snap: 'x' }) === 1);
+  check('ใบ 370 มีเซฟ v1 ไม่เคยปิดแผง: เด้ง', open({ old: 'x' }) === 1);
+  check('ใบ 370 เคยปิดแผงรุ่นเก่า ไม่มีเซฟ: เด้ง', open({ [KEY]: '{"v":"v1"}' }) === 1);
+  // ตัวควบคุม: ถอดทางข้ามเครื่องใหม่ ⇒ เซฟว่างต้องเด้ง
+  const mutant = code.replace('if (newDevice) return notesMark();', '');
+  check('ใบ 370 ตัวควบคุม: ถอดทางข้าม = เครื่องใหม่เด้ง', mutant !== code && open({}, mutant) === 1);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

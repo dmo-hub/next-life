@@ -3332,8 +3332,8 @@ function morePanel() {
   return wrap;
 }
 
-// แจ้งอัปเดตในเกม (ui-redo 22 · เจ้าของเคาะ): มีรุ่นที่มีโน้ตซึ่งเบราว์เซอร์นี้ยังไม่เห็น (รวมคนเปิดครั้งแรก) → แผ่นทับจอแรกก่อนกดอะไร วันละไม่เกินครั้ง
-// RELEASE_NOTES = รุ่นที่มีโน้ตใหม่สุดก่อน (build ดึงจากแพตช์โน้ต) · แผ่นรวมข้อของทุกรุ่นที่ยังไม่เห็น ไม่เกิน NOTES_MAX ข้อ · เปิดครั้งแรกเห็นแค่รุ่นล่าสุด
+// แจ้งอัปเดตในเกม (ui-redo 22 · เจ้าของเคาะ): มีรุ่นที่มีโน้ตซึ่งเบราว์เซอร์นี้ยังไม่เห็น → แผ่นทับจอแรกก่อนกดอะไร วันละไม่เกินครั้ง
+// RELEASE_NOTES = รุ่นที่มีโน้ตใหม่สุดก่อน (build ดึงจากแพตช์โน้ต) · แผ่นรวมข้อของทุกรุ่นที่ยังไม่เห็น ไม่เกิน NOTES_MAX ข้อ
 // key เก็บ { v: รุ่นล่าสุดที่มีโน้ตตอนปิดแผ่น, day: วันที่แผ่นขึ้นเองครั้งล่าสุด } · localStorage ใช้ไม่ได้ = ขึ้นทุกครั้งที่เปิดแต่ปิดได้ เกมเล่นต่อตามเดิม
 // จอแรกของเซฟกลางชีวิตคือหน้า "เล่นต่อ" ไม่ใช่การ์ดที่ค้าง ⇒ แผ่นไม่แทรกกลางการ์ด · หน้า "เกมอัปเดตแล้ว" ของเซฟเก่ามีเรื่องให้อ่านอยู่แล้ว ไม่ซ้อน
 const NOTES_KEY = 'next-life-notes-seen-v1';
@@ -3373,7 +3373,11 @@ function notesPanel(log = RELEASE_NOTES.slice(0, 1)) {
   wrap.append(ul, all);
   return wrap;
 }
-function notesBoot() {
+// คนเปิดครั้งแรกยังไม่รู้จักของที่โน้ตพูดถึง และแผ่นจะทับการ์ดแรกเกิด ⇒ จำรุ่นปัจจุบันไว้เงียบ ๆ ครั้งหน้าเด้งเมื่อมีรุ่นใหม่
+// ต้องถามก่อน boot() เพราะชีวิตใหม่เขียนเซฟทันที
+const notesNewDevice = () => !notesRead().v && !snapExists() && !saveRead();
+function notesBoot(newDevice) {
+  if (newDevice) return notesMark();
   if (notesSkip || notesRead().day === notesDay()) return;
   const log = notesUnseen();
   const box = root.firstElementChild;
@@ -4525,5 +4529,6 @@ window.render_game_to_text = () => {
 };
 
 textApply();
+const newDevice = notesNewDevice();
 boot();
-notesBoot();
+notesBoot(newDevice);
