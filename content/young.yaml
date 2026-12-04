@@ -289,6 +289,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: young_baby_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: family
@@ -379,6 +380,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: young_shop_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -477,6 +479,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: young_influencer_01
+    heavy: [turning]
     away_block: [abroad, monk]
     type: A
     category: work_money
@@ -516,6 +519,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: young_abroad_01
+    heavy: [turning]
     office_ok: "เงินเดือนของงานต่างประเทศที่นายหน้าเสนอ ไม่ใช่ที่ทำงานเดิม"
     away_block: [abroad, monk]
     type: A

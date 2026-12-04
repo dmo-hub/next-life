@@ -2,6 +2,7 @@
 events:
   - id: teen_entrance_exam_01
     rarity: หายาก
+    heavy: [turning]
     away_block: [monk]
     type: A
     category: study
@@ -41,6 +42,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: teen_gaming_01
+    heavy: [turning]
     away_block: [monk]
     type: A
     category: study
@@ -72,6 +74,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: teen_first_smoke_01
+    heavy: [turning]
     away_block: [monk]
     type: A
     category: health
@@ -216,6 +219,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: teen_part_time_01
+    heavy: [turning]
     away_block: [monk]
     type: A
     category: work_money
@@ -259,6 +263,7 @@ events:
 
   - id: teen_moto_crash_01
     rarity: ทั่วไป
+    heavy: [turning]
     away_block: [monk]
     type: A
     category: health

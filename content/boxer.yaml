@@ -9,6 +9,7 @@
 # ไม่มีชื่อคน ค่าย เวที รายการ หรือแบรนด์จริง · ไม่เล่าเด็กตายบนเวที · ไม่สอนวิธีล้มมวย/โกงตาชั่ง
 events:
   - id: boxer_kid_01
+    heavy: [turning]
     type: A
     category: work_money
     stage: เด็ก
@@ -74,6 +75,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: boxer_teen_01
+    heavy: [turning]
     type: A
     category: society
     stage: วัยรุ่น

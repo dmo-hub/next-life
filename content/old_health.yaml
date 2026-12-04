@@ -37,6 +37,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: oldh_dementia_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา
@@ -72,6 +73,7 @@ events:
       - {id: tree_read_aloud, text: "อ่านหนังสือออกเสียงทุกเช้า", show_if: {tree: [m18]}, result: "หลานแปะกระดาษข้างเตาว่าปิดแก๊สหรือยัง คุณอ่านแผ่นนั้นออกเสียงก่อนเปิดหนังสือทุกวัน", effects: {knowledge: 1, happiness: 1, chronic: {knowledge: 1}}, merit: [{cat: neutral}]}
 
   - id: oldh_hipfall_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา
@@ -147,6 +149,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: oldh_kidney_01
+    heavy: [turning]
     type: A
     category: health
     stage: ชรา
