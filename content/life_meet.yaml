@@ -138,7 +138,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 6
-    when: {love_free: true, age: [18, 27], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    when: {love_free: true, age: [18, 22], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
     title: "คูปองชิงช้าสวรรค์ใบสุดท้าย"
     text: "งานวัดคนแน่น คุณกับคนข้างหน้าเอื้อมซื้อคูปองชิงช้าสวรรค์ใบสุดท้ายพร้อมกัน คนขายบอกว่ากระเช้าหนึ่งนั่งได้สองคน จะทะเลาะกันหรือจะหารกัน"
     choices:
@@ -151,10 +151,8 @@ events:
         merit: [{cat: neutral}]
       - id: meet_fair_treat
         text: "ยกคูปองให้ แล้วชวนกินสายไหม"
-        result: "สายไหมไม้เดียวกินสองคน {ชื่อแฟน}บอกว่าคนที่ยอมสละคูปองน่าคบ"
+        result: "สายไหมหมดไม้ คนรับคูปองขอบคุณสามรอบ แล้ววิ่งไปขึ้นชิงช้ากับเพื่อนที่เพิ่งมาถึง"
         effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}
-        family: [{add: partner}]
-        schedules: [{event: meet_ask_us_01, after_years: [1, 2]}, {event: meet_ask_home_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: meet_fair_grab
         text: "ชิงจ่ายก่อน ขึ้นคนเดียว"
@@ -172,7 +170,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 6
-    when: {love_free: true, age: [20, 28], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    when: {love_free: true, age: [20, 24], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
     title: "ที่นั่งข้างหน้าต่างบานเสีย"
     text: "ฝนสาดเข้าหน้าต่างรถที่ปิดไม่สนิท คนที่นั่งข้างคุณกางร่มในรถหน้าตาเฉย แล้วเอียงร่มมาให้ครึ่งคันโดยไม่ถามสักคำ"
     choices:
@@ -185,10 +183,8 @@ events:
         merit: [{cat: neutral}]
       - id: meet_bus_return
         text: "ซื้อน้ำขิงที่ท่ารถตอบแทน"
-        result: "น้ำขิงสองถุงที่ท่ารถ กลายเป็นนัดประจำทุกเย็น จนใครในท่าก็รู้ว่าคุณกับ{ชื่อแฟน}คบกัน"
+        result: "น้ำขิงยังไม่หมดถุง รถอีกสายก็เข้าท่า คนกางร่มชูถุงน้ำขิงแทนคำลา แล้วขึ้นรถไป"
         effects: {happiness: 2, health: 1, money: {unit: income_x, amount: -0.02}}
-        family: [{add: partner}]
-        schedules: [{event: meet_ask_home_01, after_years: [1, 2]}, {event: meet_ask_them_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: meet_bus_move
         text: "ลุกไปยืนที่แห้ง ๆ"
@@ -206,7 +202,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 6
-    when: {love_free: true, age: [21, 29], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    when: {love_free: true, age: [21, 25], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
     title: "โต๊ะที่เจ็ดมีแต่คนมาเดี่ยว"
     text: "งานแต่งเพื่อน คุณถูกจัดไปนั่งโต๊ะรวมคนมาเดี่ยว คนข้าง ๆ แกะกุ้งเก่งมาก แกะเสร็จก็วางลงจานคุณแล้วบอกว่าแกะเพลินมือ"
     choices:
@@ -219,10 +215,8 @@ events:
         merit: [{cat: neutral}]
       - id: meet_wed_bouquet
         text: "ลุกไปแย่งช่อดอกไม้เป็นทีม"
-        result: "ได้ช่อดอกไม้มาครองแบบทุลักทุเล {ชื่อแฟน}บอกว่าร่วมทีมกันดีขนาดนี้น่าจะคบกันยาว ๆ"
+        result: "ได้ช่อดอกไม้มาครองแบบทุลักทุเล คู่หูขอแบ่งไปครึ่งช่อ จับมือกันอย่างนักกีฬา แล้วต่างคนต่างกลับ"
         effects: {happiness: 3, health: -1, relations: 1}
-        family: [{add: partner}]
-        schedules: [{event: meet_ask_them_01, after_years: [1, 2]}, {event: meet_ask_home_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: meet_wed_eat
         text: "กินกุ้งเงียบ ๆ แล้วกลับ"
@@ -240,7 +234,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 6
-    when: {love_free: true, age: [19, 28], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    when: {love_free: true, age: [19, 23], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
     title: "ข้าวไข่เจียวจานที่สลับกัน"
     text: "ร้านข้าวหน้าตลาดยกจานมาผิดโต๊ะ กว่าจะรู้ตัวคุณก็ตักกินไปครึ่งจาน เจ้าของจานตัวจริงยืนมองอยู่ แล้วนั่งลงตรงข้ามบอกว่างั้นแบ่งกัน"
     choices:
@@ -253,10 +247,8 @@ events:
         merit: [{cat: neutral}]
       - id: meet_market_split
         text: "แบ่งกันกิน แล้วหารค่าข้าว"
-        result: "หารกันถึงเหรียญสุดท้าย {ชื่อแฟน}บอกว่าคนคิดเลขละเอียดแบบนี้ฝากเงินได้ แล้วก็คบกันมา"
+        result: "หารกันถึงเหรียญสุดท้าย อีกฝ่ายชมว่าคิดเลขละเอียดดี ทอนเงินครบแล้วก็แยกกันหน้าร้าน"
         effects: {happiness: 2, knowledge: 1, money: {unit: income_x, amount: -0.01}}
-        family: [{add: partner}]
-        schedules: [{event: meet_ask_paper_01, after_years: [1, 2]}, {event: meet_ask_them_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: meet_market_sorry
         text: "ขอโทษ แล้วสั่งจานใหม่ให้"
@@ -273,7 +265,7 @@ events:
     category: family
     stage: กลางคน
     years: [2500, 2650]
-    weight: 6
+    weight: 1
     when: {love_free: true, age: [46, 60], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
     title: "บัตรคิวเลขติดกัน"
     text: "นั่งรอตรวจสุขภาพมาตั้งแต่เช้า คนถือบัตรคิวเลขถัดจากคุณยื่นยาดมมาให้ แล้วบอกว่ารอคนเดียวมันนาน รอสองคนอย่างน้อยมีคนเฝ้าคิว"
@@ -287,10 +279,8 @@ events:
         merit: [{cat: neutral}]
       - id: meet_late_walk
         text: "ชวนไปเดินออกกำลังตอนเช้า"
-        result: "เดินรอบสวนทุกเช้าจนครบเดือน คนในชมรมเริ่มจองม้านั่งไว้ให้คุณกับ{ชื่อแฟน}เป็นคู่"
+        result: "เดินด้วยกันได้สามเช้า เช้าที่สี่อีกฝ่ายย้ายไปรำกระบองอีกฝั่งสวน ยังโบกกระบองทักกันอยู่"
         effects: {happiness: 2, health: 2}
-        family: [{add: partner}]
-        schedules: [{event: meet_ask_them_01, after_years: [1, 2]}, {event: meet_ask_home_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: meet_late_thanks
         text: "รับยาดม แล้วหลับตารอคิว"
