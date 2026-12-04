@@ -3836,6 +3836,8 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 65-18 ต่ำกว่าขั้นต่ำ = ไม่ขึ้น', E.pickWhy(P(0, ['stat:knowledge', E.WHY_MIN - 0.01])) === null);
   check('ใบ 65-18 กรรมแรงกว่า = ไม่ขึ้น', E.pickWhy(P(0.6, ['stat:knowledge', 0.5])) === null);
   check('ใบ 65-18 กรรมดันสวนไม่ช่วยให้ผ่านขั้นต่ำ', E.pickWhy(P(-1, ['stat:knowledge', 0.1])) === null);
+  check('ใบ 65-18 กรรมดันสวนแรงกว่าเหตุ = ไม่ขึ้น', E.pickWhy(P(-1, ['stat:knowledge', 0.5])) === null);
+  check('ใบ 65-18 เหตุแรงเกินขนาดกรรมที่ดันสวน = ขึ้น', E.pickWhy(P(-0.3, ['stat:knowledge', 0.5])) === 'stat:knowledge');
 
   const content = loadContent();
   // การ์ดสอบจำลอง: ทางผ่านเอียงตามความรู้ · karma = ตัวคูณกรรมบนทางเดียวกัน
