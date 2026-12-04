@@ -1,0 +1,171 @@
+# หลักไมล์ช่วงชรา · ทุกชีวิตที่อยู่ถึงอายุเจอ ข้อความจึงต้องจริงได้ทุกครอบครัว ฐานะ และศาสนา
+events:
+  - id: age_pass_on_62
+    type: A
+    category: society
+    stage: ชรา
+    at_age: 62
+    years: [2500, 2650]
+    away_block: [abroad, monk]
+    title: "สมุดเปล่าหน้าประตู"
+    text: "อายุ {อายุ} ปี มีเด็กหนุ่มในละแวกมายืนรอหน้าประตู บอกว่าใคร ๆ ก็พูดว่าเรื่องแบบนี้ให้มาถามคุณ ในมือถือสมุดใหม่เล่มหนึ่ง ยังไม่ได้เขียนสักหน้า"
+    choices:
+      - id: teach_all
+        text: "สอนให้หมด ไม่หวงสักเรื่อง"
+        effects: { relations: 1, happiness: 1, health: -1 }
+        merit: [{ cat: dana, level: 1 }]
+      - id: charge_fee
+        text: "สอน แต่คิดค่าครูตามสมควร"
+        effects: { money: { unit: income_x, amount: 0.3 }, network: 1, relations: -1 }
+        merit: [{ cat: neutral }]
+      - id: watch_and_learn
+        text: "ให้มานั่งดู จับเอาเอง"
+        effects: { knowledge: 1, network: 1 }
+        merit: [{ cat: neutral }]
+      - id: say_forgot
+        text: "บอกว่าลืมไปหมดแล้ว"
+        effects: { health: 1, happiness: -1 }
+        merit: [{ cat: neutral }]
+
+  - id: age_wet_floor_66
+    type: A
+    category: health
+    stage: ชรา
+    at_age: 66
+    years: [2500, 2650]
+    away_block: [abroad, monk]
+    title: "ครึ่งก้าวบนพื้นเปียก"
+    text: "ฝนตกทั้งคืน พื้นหน้าห้องน้ำชื้น เท้าลื่นไปครึ่งก้าว มือคว้าขอบประตูไว้ทัน คนวัย {อายุ} ยืนอยู่ตรงนั้นนานกว่าจะกล้าก้าวต่อ"
+    choices:
+      - id: hire_rail
+        text: "จ้างช่างติดราวจับ ปูพื้นกันลื่น"
+        effects: { health: 1, money: { unit: income_x, amount: -0.5 } }
+        merit: [{ cat: neutral }]
+      - id: nail_own_rail
+        text: "หาไม้มาตอกราวจับเอง"
+        outcomes:
+          - { weight: 2, ok: true, text: "ราวเบี้ยวไปนิด แต่จับแล้วอยู่มือ", effects: { happiness: 1, health: 1 }, merit: [{ cat: neutral }] }
+          - { weight: 1, text: "ตะปูหลุดตอนเหนี่ยว ได้แผลที่ศอก", effects: { health: -1 }, merit: [{ cat: neutral }] }
+        merit: [{ cat: neutral }]
+      - id: one_leg
+        text: "ฝึกยืนขาเดียวทุกเช้า"
+        effects: { health: 1, happiness: -1 }
+        merit: [{ cat: neutral }]
+      - id: tell_nobody
+        text: "ไม่เล่าให้ใครฟัง"
+        outcomes:
+          - { weight: 2, ok: true, text: "ผ่านหน้าฝนมาได้ ไม่มีใครต้องรู้", effects: { happiness: 1 }, merit: [{ cat: neutral }] }
+          - { weight: 1, text: "ลื่นอีกรอบตรงที่เดิม สะโพกเขียวอยู่ครึ่งเดือน", effects: { health: -2 }, merit: [{ cat: neutral }] }
+        merit: [{ cat: neutral }]
+
+  - id: age_front_seat_70
+    type: A
+    category: society
+    stage: ชรา
+    at_age: 70
+    years: [2500, 2650]
+    away_block: [abroad, monk]
+    title: "เก้าอี้แถวหน้า"
+    text: "งานเลี้ยงของคนในละแวก มีคนลุกสละเก้าอี้ตัวหน้าสุดให้ บอกว่าอายุ {อายุ} แล้วต้องนั่งตรงนี้ จานแรกที่ยกออกมาก็วางลงตรงหน้าคุณ"
+    choices:
+      - id: sit_greet
+        text: "นั่งรับไว้ ให้คนแวะมาทัก"
+        effects: { relations: 1, happiness: 1 }
+        merit: [{ cat: neutral }]
+      - id: wash_dishes
+        text: "ลุกไปช่วยล้างจานหลังครัว"
+        effects: { relations: 1, health: -1 }
+        merit: [{ cat: help_others, level: 1 }]
+      - id: old_stories
+        text: "เล่าเรื่องสมัยก่อนให้โต๊ะฟัง"
+        outcomes:
+          - { weight: 2, ok: true, text: "เด็กโต๊ะข้าง ๆ ลากเก้าอี้เข้ามา ถามว่าแล้วยังไงต่อ", effects: { network: 1, happiness: 2 }, merit: [{ cat: neutral }] }
+          - { weight: 1, text: "เล่าถึงตอนที่สาม ทั้งโต๊ะก้มดูจานกันหมด", effects: { happiness: -1 }, merit: [{ cat: neutral }] }
+        merit: [{ cat: neutral }]
+      - id: leave_early
+        text: "กินอิ่มแล้วขอกลับก่อน"
+        effects: { health: 1, relations: -1 }
+        merit: [{ cat: neutral }]
+
+  - id: age_pill_basket_74
+    type: A
+    category: health
+    stage: ชรา
+    at_age: 74
+    years: [2500, 2650]
+    away_block: [abroad, monk]
+    title: "สองเม็ดในฝ่ามือ"
+    text: "ตะกร้าหลังตู้กับข้าวมีซองยาซ้อนกันหลายชั้น บางซองตัวหนังสือเลือนไปแล้ว เช้านี้เม็ดสีขาวสองเม็ดนอนอยู่ในฝ่ามือ จำไม่ได้ว่าเม็ดไหนกินไปแล้ว"
+    choices:
+      - id: pharmacist
+        text: "หอบทั้งตะกร้าไปให้เภสัชกรจัด"
+        effects: { health: 1, money: { unit: income_x, amount: -0.2 } }
+        merit: [{ cat: neutral }]
+      - id: paper_slots
+        text: "ตัดกล่องกระดาษทำช่องแยกวัน"
+        effects: { knowledge: 1, health: 1, happiness: -1 }
+        merit: [{ cat: neutral }]
+      - id: ask_neighbor
+        text: "ฝากเพื่อนบ้านแวะมาเตือน"
+        effects: { relations: 1, network: 1, happiness: -1 }
+        merit: [{ cat: neutral }]
+      - id: take_both
+        text: "กลืนทั้งสองเม็ดให้จบเรื่อง"
+        outcomes:
+          - { weight: 2, ok: true, text: "ง่วงทั้งบ่าย ตื่นมาก็ปกติดี", effects: { happiness: 1 }, merit: [{ cat: neutral }] }
+          - { weight: 1, text: "ลุกจากเก้าอี้แล้วโลกหมุน หมอถามว่ากินยาซ้ำหรือเปล่า", effects: { health: -2 }, merit: [{ cat: neutral }] }
+        merit: [{ cat: neutral }]
+
+  - id: age_phone_book_78
+    type: A
+    category: society
+    stage: ชรา
+    at_age: 78
+    years: [2500, 2650]
+    away_block: [abroad, monk]
+    title: "สมุดเบอร์เล่มเดิม"
+    text: "สมุดเบอร์โทรเล่มเดิมมีรอยขีดฆ่ามากกว่าชื่อที่เหลือ หน้าที่เคยเปิดบ่อยที่สุดกระดาษนุ่มจนเกือบขาด วัย {อายุ} นับเบอร์ที่ยังไม่ขีดได้ไม่ครบสองมือ"
+    choices:
+      - id: call_all
+        text: "โทรไปทีละเบอร์จนหมด"
+        effects: { relations: 1, happiness: 1 }
+        merit: [{ cat: neutral }]
+      - id: visit_farthest
+        text: "เหมารถไปหาคนที่อยู่ไกลสุด"
+        effects: { relations: 2, health: -1, money: { unit: income_x, amount: -0.4 } }
+        merit: [{ cat: neutral }]
+      - id: new_names
+        text: "จดเบอร์คนรุ่นหลังแถวบ้านเพิ่ม"
+        effects: { network: 2 }
+        merit: [{ cat: neutral }]
+      - id: close_book
+        text: "ปิดสมุด เก็บเข้าลิ้นชัก"
+        effects: { health: 1, happiness: -1 }
+        merit: [{ cat: neutral }]
+
+  - id: age_give_away_82
+    type: A
+    category: family
+    stage: ชรา
+    at_age: 82
+    years: [2500, 2650]
+    away_block: [abroad, monk]
+    title: "ของบนเสื่อ"
+    text: "แดดดีทั้งเช้า ของที่หวงมาหลายสิบปีออกมาเรียงอยู่บนเสื่อ บางชิ้นยังใช้ได้ดี บางชิ้นเหลือแค่คุณคนเดียวที่รู้ว่าได้มาจากไหน คุณอายุ {อายุ} แล้ว"
+    choices:
+      - id: give_to_user
+        text: "ยกให้คนที่จะหยิบไปใช้จริง"
+        effects: { relations: 2 }
+        merit: [{ cat: neutral }]
+      - id: sell_for_care
+        text: "ขายแล้วเก็บเงินไว้ดูแลตัว"
+        effects: { money: { unit: income_x, amount: 0.5 }, happiness: -1 }
+        merit: [{ cat: neutral }]
+      - id: donate
+        text: "บริจาคให้คนที่ยังขาด"
+        effects: { happiness: 1 }
+        merit: [{ cat: dana, level: 1 }]
+      - id: put_back
+        text: "เก็บเข้าที่เดิมทีละชิ้น"
+        effects: { happiness: 1, health: -1 }
+        merit: [{ cat: neutral }]
