@@ -50,12 +50,18 @@ events:
         merit: [{cat: neutral}]
       - id: temple_volunteer
         text: "ไปช่วยงานวัดทุกวันพระ"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {relations: 2, happiness: 1}
         merit: [{cat: help_others, level: 1}]
       - id: used_to_it
         text: "อยู่คนเดียวก็ดี ไม่วุ่นวาย"
         effects: {happiness: 1, relations: -1}
         merit: [{cat: neutral}]
+      - id: temple_volunteer_alt
+        text: "ไปช่วยงานชุมชนทุกอาทิตย์"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 2, happiness: 1}
+        merit: [{cat: help_others, level: 1}]
 
   - id: stats_high_knowledge_01
     type: A

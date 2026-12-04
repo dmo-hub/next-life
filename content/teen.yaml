@@ -399,6 +399,7 @@ events:
     choices:
       - id: stay_temple
         text: "ไปอยู่วัดช่วงปิดเทอม"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: -1, health: 1, relations: 1}
         merit: [{cat: bhavana, level: 1}]
       - id: change_school
@@ -417,6 +418,11 @@ events:
         text: "เล่าทุกอย่างให้ที่บ้านฟัง"
         effects: {relations: 2, happiness: -1}
         merit: [{cat: neutral}]
+      - id: stay_temple_alt
+        text: "ไปอยู่ค่ายศาสนาช่วงปิดเทอม"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: -1, health: 1, relations: 1}
+        merit: [{cat: bhavana, level: 1}]
   # เรื่องต่อ teen_moto_crash_01 (เพื่อนหนีทิ้ง) — ออกทาง next เท่านั้น
   - id: teen_moto_friend_01
     away_block: [monk]

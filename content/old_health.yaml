@@ -256,6 +256,7 @@ events:
     choices:
       - id: quit_temple
         text: "เลิกเหล้า ไปถือศีลที่วัด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {health: 1, happiness: -1, chronic: {health: 1}}
         merit: [{cat: sila, level: 2}]
       - id: one_last_party
@@ -276,6 +277,11 @@ events:
           - {weight: 1, ok: true, text: "หนุ่มขี้เมาคนหนึ่งฟังจบแล้วเทเหล้าทิ้งต่อหน้าทุกคน แม่เขามากราบขอบคุณถึงบ้าน", multipliers: {stats: {relations: 2}}, effects: {relations: 3, happiness: 2}, merit: [{cat: help_others, level: 1}]}
           - {weight: 2, text: "เด็ก ๆ ฟังกันตาโต แต่หัวเราะท้องบวมมากกว่าเรื่องที่เล่า", effects: {relations: 1, happiness: 1}, merit: [{cat: help_others, level: 1}]}
         merit: [{cat: help_others, level: 1}]
+      - id: quit_temple_alt
+        text: "เลิกเหล้า ไปพักใจที่ศาสนสถาน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {health: 1, happiness: -1, chronic: {health: 1}}
+        merit: [{cat: sila, level: 2}]
 
   - id: oldh_insured_ward_01
     type: A

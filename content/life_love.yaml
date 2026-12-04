@@ -109,12 +109,14 @@ events:
     choices:
       - id: pool_monks
         text: "ลงขันซองพระกับเจ้าภาพร่วม"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         outcomes:
           - {weight: 1, ok: true, text: "รวมกันได้ครบทุกซองก่อนพระขึ้นอาสน์ เจ้าภาพร่วมแลกเบอร์กันทั้งแถว", effects: {network: 2, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ตกลงยอดต่อซองกันไม่ได้ เถียงกันเสียงเบาจนพระเริ่มสวด", effects: {relations: -1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: own_monks
         text: "ควักเงินตัวเองทำซองพระครบชุด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         effects: {relations: 1, money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
       - id: hand_over
@@ -126,6 +128,18 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "ป้าในครัวยื่นครกให้ตั้งแต่สามทุ่ม ตำจนตีหนึ่ง ได้ชื่อว่าคนจากในเมืองที่มือหนักที่สุดในงาน", effects: {relations: 2, happiness: 1, health: -1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "หยิบปลาร้าผิดไห ป้าในครัวต้องเททิ้งทั้งครก แล้วส่งคุณไปล้างจานแทน", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: pool_monks_alt
+        text: "ลงขันซองร่วมกับเจ้าภาพคนอื่น"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        outcomes:
+          - {weight: 1, ok: true, text: "รวมกันได้ครบทุกซองก่อนพระขึ้นอาสน์ เจ้าภาพร่วมแลกเบอร์กันทั้งแถว", effects: {network: 2, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตกลงยอดต่อซองกันไม่ได้ เถียงกันเสียงเบาจนพระเริ่มสวด", effects: {relations: -1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: own_monks_alt
+        text: "ควักเงินตัวเองช่วยงานเต็มซอง"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
 
   - id: love_qingming_01
@@ -279,6 +293,7 @@ events:
         merit: [{cat: neutral}]
       - id: temple_instead
         text: "ลบแอป ไปช่วยโรงทานที่วัดแทน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         outcomes:
           - {weight: 1, ok: true, text: "ล้างจานที่โรงทานจนได้รู้จักคนล้างจานข้าง ๆ ที่มาทุกวันพระเหมือนกัน", effects: {happiness: 1, network: 1, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ล้างจานทั้งวันจนหลังแข็ง คนเดียวที่ได้คุยด้วยคือป้าแม่ครัวที่ถามว่ายังโสดอยู่ไหม", effects: {health: -1}, merit: [{cat: neutral}]}
@@ -288,6 +303,13 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "ต่างคนต่างวางโทรศัพท์บนโต๊ะ ตกลงถ่ายรูปโปรไฟล์ใหม่ให้กันตรงนั้นเลย", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "รูปล่าสุดในเครื่องมีแต่ใบเสร็จค่าน้ำกับมิเตอร์ไฟ อีกฝ่ายหัวเราะจนต้องขอตัวกลับก่อน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: temple_instead_alt
+        text: "ลบแอป ไปช่วยโรงครัวการกุศลแทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        outcomes:
+          - {weight: 1, ok: true, text: "ล้างจานที่โรงครัวจนได้รู้จักคนล้างจานข้าง ๆ ที่มาทุกอาทิตย์เหมือนกัน", effects: {happiness: 1, network: 1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ล้างจานทั้งวันจนหลังแข็ง คนเดียวที่ได้คุยด้วยคือป้าแม่ครัวที่ถามว่ายังโสดอยู่ไหม", effects: {health: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: love_funeral_pact_01

@@ -322,6 +322,7 @@ events:
         merit: [{cat: neutral}]
       - id: hobby_help_temple_table
         text: "อาสาช่วยจัดโต๊ะให้ทางวัด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         outcomes:
           - {weight: 1, ok: true, text: "ยกโต๊ะทั้งเช้า ตกเย็นกรรมการสมาคมจำชื่อคุณได้ ชวนมาช่วยงานปีหน้าอีก", effects: {relations: 1, network: 2, health: -1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ช่วยยกโต๊ะจนหลังเคล็ด งานจบแล้วยังไม่ได้เห็นองค์ไหนกับตาเลย", effects: {health: -2, relations: 1}, merit: [{cat: neutral}]}
@@ -335,6 +336,13 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "แว่นบานเท่าฝาหม้อ คนต่อแถวขอยืมส่องกันทั้งแถว กรรมการถามว่าไปเอามาจากร้านไหน", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "แว่นบานใหญ่เกินไปจนส่องเห็นแต่ขนตาตัวเอง คนข้างหลังเริ่มกระแอม", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: hobby_help_temple_table_alt
+        text: "อาสาช่วยจัดโต๊ะให้ผู้จัดงาน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        outcomes:
+          - {weight: 1, ok: true, text: "ยกโต๊ะทั้งเช้า ตกเย็นกรรมการสมาคมจำชื่อคุณได้ ชวนมาช่วยงานปีหน้าอีก", effects: {relations: 1, network: 2, health: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ช่วยยกโต๊ะจนหลังเคล็ด งานจบแล้วยังไม่ได้เห็นองค์ไหนกับตาเลย", effects: {health: -2, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: hobby_plant_leaf_01

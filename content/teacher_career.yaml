@@ -66,6 +66,14 @@ events:
         merit: [{cat: neutral}]
       - id: fortune
         text: "ให้หมอดูหน้าวัดเลือกให้"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        outcomes:
+          - {weight: 1, ok: true, text: "หมอดูชี้ว่าดวงเป็นครู คุณเลยกรอกคณะครูไว้อันดับแรก", sets_flags: [kru_aim], effects: {happiness: 1}, schedules: [{event: kru_admit_01, after_years: [4, 4]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "หมอดูบอกว่าดวงค้าขาย คุณขำจนลืมถามต่อ", effects: {happiness: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: fortune_alt
+        text: "ให้หมอดูหน้าตลาดเลือกให้"
+        show_if: {religion: [อิสลาม, คริสต์]}
         outcomes:
           - {weight: 1, ok: true, text: "หมอดูชี้ว่าดวงเป็นครู คุณเลยกรอกคณะครูไว้อันดับแรก", sets_flags: [kru_aim], effects: {happiness: 1}, schedules: [{event: kru_admit_01, after_years: [4, 4]}], merit: [{cat: neutral}]}
           - {weight: 1, text: "หมอดูบอกว่าดวงค้าขาย คุณขำจนลืมถามต่อ", effects: {happiness: 1}, merit: [{cat: neutral}]}

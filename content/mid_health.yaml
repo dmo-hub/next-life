@@ -228,6 +228,13 @@ events:
         merit: [{cat: intoxicants, level: 1}]
       - id: ordain_break
         text: "เข้าวัดถือศีลสามเดือน ตัดวงเหล้า"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {health: 2, happiness: -1, relations: -1, money: {unit: income_x, amount: -0.5}}
+        clears_flags: [heavy_drinker]
+        merit: [{cat: sila, level: 2}]
+      - id: ordain_break_alt
+        text: "ไปพักสงบใจสามเดือน ตัดวงเหล้า"
+        show_if: {religion: [อิสลาม, คริสต์]}
         effects: {health: 2, happiness: -1, relations: -1, money: {unit: income_x, amount: -0.5}}
         clears_flags: [heavy_drinker]
         merit: [{cat: sila, level: 2}]

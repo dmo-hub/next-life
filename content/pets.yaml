@@ -304,6 +304,7 @@ events:
         merit: [{cat: neutral}]
       - id: abandon
         text: "ปล่อยไว้ที่วัด"
+        hide_if: {religion: [อิสลาม, คริสต์]}
         hint: "ราคา: บาปเบา"
         effects: {happiness: -1}
         family: [{leave: pet}]
@@ -313,6 +314,13 @@ events:
         effects: {happiness: -1, relations: 1}
         family: [{leave: pet}]
         merit: [{cat: help_others, level: 1}]
+      - id: abandon_alt
+        text: "ปล่อยไว้ที่ตลาด"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        hint: "ราคา: บาปเบา"
+        effects: {happiness: -1}
+        family: [{leave: pet}]
+        merit: [{cat: greed_harm, level: 1}]
 
   - id: pet_farewell_01
     type: A

@@ -210,6 +210,13 @@ events:
         merit: [{cat: neutral}]
       - id: new_car_rite
         text: "ออกรถใหม่ ให้พระเจิมก่อนขับ"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: 3, relations: 2, debt: {kind: car, amount: {unit: income_x, amount: 4}}, money: {unit: income_x, amount: -4.05}}
+        sets_flags: [has_car]
+        merit: [{cat: neutral}]
+      - id: new_car_rite_alt
+        text: "ออกรถใหม่ ขอพรก่อนขับ"
+        show_if: {religion: [อิสลาม, คริสต์]}
         effects: {happiness: 3, relations: 2, debt: {kind: car, amount: {unit: income_x, amount: 4}}, money: {unit: income_x, amount: -4.05}}
         sets_flags: [has_car]
         merit: [{cat: neutral}]
