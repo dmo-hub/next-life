@@ -2814,6 +2814,41 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
+// ใบ tld18 ศิษย์จากอาชีพ ข้อ 1 บทบาท disciple: id นับแยก · ไม่ดึง kinRng/kinSeq/kinCauseRng · เพดานนับคนตายด้วย · ไม่เข้า KIN_HOUSEHOLD
+{
+  const { DISCIPLE, BOND_START, FUNERAL_WHO, LETTER_TO } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const mk = (n, role = 'disciple') => { const st = newLife(7, content); st.age = 45; if (n) applyFamily(st, { family: [{ add: role, n }] }); return st; };
+  const none = mk(0), three = mk(3);
+  const ds = three.kin.filter((m) => m.role === 'disciple');
+  const ageOf = (m) => three.birthYear + three.age - m.born;
+  check('ใบ tld18 ศิษย์เข้าบ้าน: id นับแยก (30001+) · own · มีชื่อ/เพศ · bond เริ่มตาม BOND_START', ds.length === 3 && ds.map((m) => m.id).join() === '30001,30002,30003' && ds.every((m) => m.own && m.name && ['ชาย', 'หญิง'].includes(m.sex) && m.bond === BOND_START.disciple), JSON.stringify(ds.map((m) => [m.id, m.own, m.sex, m.bond])));
+  const ages = [];
+  for (let s = 1; s <= 60; s++) { const st = newLife(s, content); st.age = 45; const m = addMember(st, 'disciple'); ages.push(st.birthYear + 45 - m.born); }
+  const [lo, hi] = DISCIPLE.age;
+  check('ใบ tld18 อายุตอนมาขออยู่ในช่วง DISCIPLE.age และสุ่มได้ครบสองขอบ', ages.every((a) => a >= lo - 1 && a <= hi + 1) && Math.max(...ages) - Math.min(...ages) === hi - lo, `${Math.min(...ages)}–${Math.max(...ages)} · อายุที่แถวแรก ${ds.map(ageOf).join()}`);
+  check('ใบ tld18 ไม่ดึง kinRng/kinSeq/kinCauseRng/ownSeq', JSON.stringify([three.kinRng, three.kinSeq, three.kinCauseRng, three.ownSeq]) === JSON.stringify([none.kinRng, none.kinSeq, none.kinCauseRng, none.ownSeq]));
+  const track = (st) => { applyFamily(st, { family: [{ add: 'child' }, { add: 'child' }] }); for (let y = 0; y < 30; y++) { st.age += 1; ageKin(st, st.birthYear + st.age); } return JSON.stringify([st.kin.filter((m) => m.role === 'child' || m.role === 'grandchild').map((m) => [m.id, m.name, m.sex, m.born, m.alive]), st.kinRng.next()]); };
+  const base = track(mk(0));
+  check('ใบ tld18 ลูก/หลานที่ตามมา + ผลตาย 30 ปี + เลขสุ่มถัดไป เท่าชีวิตที่ไม่มีศิษย์', track(mk(3)) === base);
+  check('ใบ tld18 ตัวควบคุม: เพิ่มคู่ (ใช้สายสุ่มเดิม) แล้วผลต่าง', track(mk(1, 'spouse')) !== base);
+  const cap = mk(3);
+  cap.kin[0].alive = false;
+  check('ใบ tld18 เพดาน DISCIPLE.max นับทุกคนที่เคยรับ รวมคนที่ตาย', addMember(cap, 'disciple') === null && cap.kin.filter((m) => m.role === 'disciple').length === DISCIPLE.max && cap.discSeq === 3);
+  const row = familyOf(three).filter((m) => m.role === 'disciple');
+  check('ใบ tld18 แผงครอบครัวเห็นศิษย์พร้อมชื่อ · familyOk นับได้', row.length === 3 && row.every((m) => m.name) && familyOk(three, { role: 'disciple', count: [3, 3] }));
+  const bond0 = ds.map((m) => m.bond);
+  const old = mk(3);
+  for (let y = 0; y < 90; y++) { old.age += 1; ageKin(old, old.birthYear + old.age); }
+  const dead = old.kin.filter((m) => m.role === 'disciple');
+  check('ใบ tld18 ศิษย์ตายตามตารางชีพ · ไม่ลงบันทึกสูญเสียในบ้าน · bond ลดรายปีแบบเพื่อนรุ่น ไม่ต่ำกว่าพื้น', dead.every((m) => !m.alive && m.diedAge > 0) && (old.kinLoss ?? []).every((l) => l.role !== 'disciple') && dead.every((m, i) => m.bond < bond0[i] && m.bond >= BOND_FLOOR), JSON.stringify(dead.map((m) => [m.alive, m.diedAge, m.bond])));
+  check('ใบ tld18 งานศพนับศิษย์', FUNERAL_WHO.roles.includes('disciple') && !!funeralWho(three, 0)?.text?.includes('ศิษย์ 3 คน'), funeralWho(three, 0)?.text ?? 'ไม่มีข้อความ');
+  const will = mk(1);
+  applyFamily(will, { family: [{ add: 'peer' }, { add: 'spouse' }] });
+  const first = letterTo(will)?.role;
+  applyFamily(will, { family: [{ add: 'child' }] });
+  check('ใบ tld18 จดหมายคำฝาก: ลูกก่อนศิษย์ · ศิษย์ก่อนเพื่อนรุ่น/คู่', first === 'disciple' && letterTo(will)?.role === 'child' && LETTER_TO[1][0] === 'disciple', `${first} → ${letterTo(will)?.role}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
