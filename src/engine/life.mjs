@@ -159,10 +159,10 @@ function whyText(st, id) {
 // บรรทัด "เพราะ…" ของการ์ดผล (ใบ 65-18): คืน id เหตุเดียวที่จะบอกผู้เล่น หรือ null = ไม่ขึ้นบรรทัด
 // pushes = ผลของ whyPushes
 // ขั้นต่ำ ln 0.2 ≈ โอกาสของทางที่ออกสูงขึ้นราว 22% (เจ้าของเคาะ) · ทางไม่สำเร็จบอกเหตุเหมือนกัน
-// กรรมดันสวน (ติดลบ) ไม่ช่วยให้เหตุอื่นผ่าน — ต้องเกินขั้นต่ำเองเสมอ
+// เหตุอื่นต้องดันแรงเกินขนาดของกรรม ไม่ว่ากรรมดันตามหรือดันสวน (เจ้าของเคาะ) — กรรมแรงกว่าแล้วบอกเหตุอื่นจะพาเข้าใจผิด
 export const WHY_MIN = 0.2;
 export function pickWhy(pushes) {
-  const karma = pushes.find((p) => p.id === 'karma')?.push ?? 0;
+  const karma = Math.abs(pushes.find((p) => p.id === 'karma')?.push ?? 0);
   const top = pushes.filter((p) => p.id !== 'karma').reduce((a, p) => (!a || p.push > a.push ? p : a), null);
   return top && top.push > WHY_MIN && top.push > karma ? top.id : null;
 }
