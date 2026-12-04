@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { childFates } from '../src/engine/family.mjs';
+import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
@@ -3756,6 +3756,46 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const s2 = E.restore(E.snapshot({ st: s1 }, content), content).st;
   for (const s of [s1, s2]) { year(s); year(s); }
   check('สภาวะ: เซฟกลางสภาวะแล้วเดินต่อได้ผลเดียวกัน (conds ไม่ใช่ Map/Set)', sig(s1) === sig(s2) && s2.conds === undefined && !s2.chronic.happiness && !s2.chronic.health, `${sig(s1)} | ${sig(s2)}`);
+}
+// ใบ 372: when.family bond + การ์ดคนใกล้ตัวมาขอให้ช่วย (close_asks)
+{
+  const content = loadContent();
+  const card = (id) => content.events.find((e) => e.id === id);
+  const mk = (age) => { const s = newLife(7, content); s.age = age; return s; };
+  const withKid = (age, bond, kidAge = 20) => { const s = mk(age); addMember(s, 'child', { age: kidAge, bond }); return s; };
+  const kidF = (lo) => ({ role: 'child', alive: true, age: [18, 120], bond: [lo, 100] });
+  check('ใบ 372 familyOk bond: 80 ผ่าน [70,100] · ตก [85,100]', familyOk(withKid(45, 80), kidF(70)) && !familyOk(withKid(45, 80), kidF(85)));
+  check('ใบ 372 familyOk bond: 60 ตก [70,100] · ไม่ใส่ bond ผ่าน', !familyOk(withKid(45, 60), kidF(70)) && familyOk(withKid(45, 60), { role: 'child', alive: true }));
+  const two = withKid(45, 50);
+  addMember(two, 'child', { age: 22, bond: 72 });
+  pickFocus(two);
+  two.kinFocus.child = two.kin[0].id;
+  focusBonded(two, [kidF(70)]);
+  check('ใบ 372 focusBonded เรียกลูกที่ผ่านเกณฑ์แทนลูกที่สุ่มได้', two.kinFocus.child === two.kin[1].id);
+  two.kinFocus.child = two.kin[0].id;
+  focusBonded(two, [{ role: 'child', alive: true }]);
+  check('ใบ 372 ตัวควบคุม: ไม่ใส่ bond ไม่ย้ายคนเป้า', two.kinFocus.child === two.kin[0].id);
+  const ASKS = ['close_ask_spouse_work_01', 'close_ask_spouse_old_01', 'close_ask_spouse_again_01', 'close_ask_child_work_01', 'close_ask_child_old_01', 'close_ask_child_again_01'];
+  const REVEALS = ['close_ask_spouse_ok_01', 'close_ask_spouse_bad_01', 'close_ask_child_ok_01', 'close_ask_child_bad_01'];
+  const ids = new Set(content.events.map((e) => e.id));
+  const all = [...ASKS, ...REVEALS].map(card);
+  check('ใบ 372 การ์ดครบ 10 ใบ ตัวเลือกใบละ 4', all.every((e) => e && e.choices.length === 4), all.map((e) => e?.choices.length).join(','));
+  const chAll = ASKS.flatMap((id) => card(id).choices);
+  const sched = [...chAll, ...chAll.flatMap((c) => c.outcomes ?? [])].flatMap((c) => c.schedules ?? []);
+  check('ใบ 372 นัดทุกใบชี้ไปการ์ดที่มีจริง', sched.length > 0 && sched.every((x) => ids.has(x.event)), `${sched.length} นัด`);
+  const w = (id, cid) => card(id).choices.find((c) => c.id === cid).outcomes.map((o) => o.weight);
+  check('ใบ 372 ช่วยเต็มที่ ok 3:1 (75%) · ให้จัดการเอง 9:11 (45%)', ASKS.every((id) => w(id, 'help').join() === '3,1' && w(id, 'self').join() === '9,11'));
+  check('ใบ 372 ยังไม่ใช่เวลา: ใบแรกนัดถามซ้ำ 1 ปี · ใบถามซ้ำไม่มีตัวเลือกนัดถามซ้ำ', ['spouse', 'child'].every((r) => ['work', 'old'].every((st) => card(`close_ask_${r}_${st}_01`).choices.find((c) => c.id === 'later').schedules[0].event === `close_ask_${r}_again_01`) && !JSON.stringify(card(`close_ask_${r}_again_01`).choices).includes('_again_01')));
+  const refuse = ASKS.map((id) => card(id).choices.find((c) => c.id === 'refuse'));
+  check('ใบ 372 ปฏิเสธ: ไม่มีนัด ผูกพันลดแรงกว่าตัวเลือกอื่น', refuse.every((c) => !c.schedules && c.family[0].d === -10));
+  // เกณฑ์เข้า: ผูกพัน ≥70 + คู่อยู่ด้วยกัน ≥10 ปี · ลูก ≥18 ผูกพัน ≥70
+  const sp = (bond, yrs) => { const s = mk(40); const m = addMember(s, 'spouse'); m.bond = bond; m.since = s.age - yrs; return s; };
+  const spW = card('close_ask_spouse_work_01').when;
+  check('ใบ 372 การ์ดคู่: 75/12 ปี ผ่าน · 75/5 ปี ตก · 60/12 ปี ตก', whenOk(sp(75, 12), spW) && !whenOk(sp(75, 5), spW) && !whenOk(sp(60, 12), spW));
+  const chW = card('close_ask_child_work_01').when;
+  check('ใบ 372 การ์ดลูก: 80/20 ปี ผ่าน · 60 ตก · ลูก 15 ปี ตก', whenOk(withKid(40, 80), chW) && !whenOk(withKid(40, 60), chW) && !whenOk(withKid(40, 80, 15), chW));
+  const weights = ['close_ask_spouse_work_01', 'close_ask_spouse_old_01', 'close_ask_child_work_01', 'close_ask_child_old_01'].map((id) => card(id).weight);
+  check('ใบ 372 weight 40 ทั้ง 4 ใบเข้ากอง · ใบถามซ้ำ/เฉลยไม่มี weight', weights.every((x) => x === 40) && [...REVEALS, 'close_ask_spouse_again_01', 'close_ask_child_again_01'].every((id) => card(id).weight === undefined));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
