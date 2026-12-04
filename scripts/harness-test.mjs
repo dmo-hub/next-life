@@ -2814,6 +2814,41 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
+// ใบ 65-18: บรรทัด "เพราะ…" บนการ์ดผล — เหตุเดียวที่แรงเกินขั้นต่ำและชนะกรรม · ช่องแยกจากข้อความการ์ด
+{
+  const E = await import('../src/engine/index.mjs');
+  const P = (karma, ...rest) => [{ id: 'karma', push: karma }, ...rest.map(([id, push]) => ({ id, push }))];
+  check('ใบ 65-18 เลือกเหตุแรงสุดตัวเดียว', E.pickWhy(P(0, ['stat:health', 0.3], ['stat:knowledge', 0.5])) === 'stat:knowledge');
+  check('ใบ 65-18 ต่ำกว่าขั้นต่ำ = ไม่ขึ้น', E.pickWhy(P(0, ['stat:knowledge', E.WHY_MIN - 0.01])) === null);
+  check('ใบ 65-18 กรรมแรงกว่า = ไม่ขึ้น', E.pickWhy(P(0.6, ['stat:knowledge', 0.5])) === null);
+  check('ใบ 65-18 กรรมดันสวนไม่ช่วยให้ผ่านขั้นต่ำ', E.pickWhy(P(-1, ['stat:knowledge', 0.1])) === null);
+
+  const content = loadContent();
+  // การ์ดสอบจำลอง: ทางผ่านเอียงตามความรู้ · karma = ตัวคูณกรรมบนทางเดียวกัน
+  const exam = (karma) => ({ id: 'why_exam', stage: 'วัยรุ่น', category: 'study', title: 'สอบ', text: 'สอบ', choices: [{ id: 'a', text: 'สอบ', outcomes: [
+    { weight: 1, ok: true, text: 'สอบผ่าน', multipliers: { stats: { knowledge: 3 }, ...(karma && { karma }) } },
+    { weight: 1, text: 'สอบไม่ผ่าน' }] }] });
+  const sit = (knowledge, { karma, merit = 0, c = content, seeds = 40 } = {}) => {
+    const out = {};
+    for (let i = 0; i < seeds; i++) {
+      const st = newLife(mixSeed(77, i), c);
+      Object.assign(st, { age: 17, knowledge, happiness: 60, pending: exam(karma) });
+      if (merit) E.addMerit(st.ledger, 'dana', merit);
+      let card = choose(st, 0);
+      while (card && card.kind !== 'result') card = null;
+      const r = card ?? st.queue.find((x) => x.evId === 'why_exam');
+      if (r) out[r.text] = r.because ?? null;
+    }
+    return out;
+  };
+  const smart = sit(90), weak = sit(12);
+  check('ใบ 65-18 สอบผ่านเพราะความรู้สูง = "เพราะคุณขยันเรียน" ในช่องแยก', smart['สอบผ่าน'] === 'เพราะคุณขยันเรียน', JSON.stringify(smart));
+  check('ใบ 65-18 สอบไม่ผ่านเพราะความรู้ต่ำก็บอกเหตุ', weak['สอบไม่ผ่าน'] === content.nature.why.stat.knowledge.low, JSON.stringify(weak));
+  const karmic = sit(90, { karma: 20, merit: 50 });
+  check('ใบ 65-18 กรรมดันมากกว่า = ไม่มีบรรทัด', 'สอบผ่าน' in karmic && karmic['สอบผ่าน'] === null, JSON.stringify(karmic));
+  const bare = sit(90, { c: { ...content, nature: { ...content.nature, why: undefined } } });
+  check('ใบ 65-18 ตัวควบคุม: ถอดคำ why = ไม่มีบรรทัด', 'สอบผ่าน' in bare && bare['สอบผ่าน'] === null, JSON.stringify(bare));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

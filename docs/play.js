@@ -4717,9 +4717,12 @@ function signPact(st, p) {
 }
 // น้ำหนักทางผลหลังเอียงตาม multipliers และอารมณ์ · การ์ดที่มีทั้งทางสำเร็จและไม่สำเร็จ ตัดโอกาสสำเร็จรวมไว้ okMin–okMax (B112) โดยปรับสองกลุ่มตามสัดส่วน
 // (ไม่ดึงเลขสุ่มเพิ่ม · ป้าย % กับผลจริงใช้ตัวเดียวกัน)
-const outcomeWeights = (st, ev, c) => {
-  const m = (moodCard(ev) ? moodMul(st) : 1) * pactLuck(st) * thaiSkillMul(st.skills, ev?.category) * lifeTreeRoll(st, ev?.category);
-  const w = c.outcomes.map((o) => o.weight * poolMultiplier(st, o.multipliers) * (o.ok ? m : 1));
+// drop = ถอดเหตุตัวเดียวออกจากน้ำหนัก (whyPushes ใช้เทียบ) · ไม่ส่ง = น้ำหนักจริง
+const outcomeWeights = (st, ev, c, drop) => {
+  const mood = moodCard(ev) && drop !== 'stat:happiness' ? moodMul(st) : 1;
+  const tree = drop === 'tree' ? 1 : lifeTreeRoll(st, ev?.category);
+  const m = mood * (drop === 'karma' ? 1 : pactLuck(st)) * thaiSkillMul(st.skills, ev?.category) * tree;
+  const w = c.outcomes.map((o) => o.weight * poolMultiplier(st, o.multipliers, drop) * (o.ok ? m : 1));
   const ok = w.reduce((a, x, i) => a + (c.outcomes[i].ok ? x : 0), 0);
   const all = w.reduce((a, x) => a + x, 0);
   if (ok <= 0 || ok >= all) return w;
@@ -4729,6 +4732,42 @@ const outcomeWeights = (st, ev, c) => {
   const kOk = q / p, kNo = (1 - q) / (1 - p);
   return w.map((x, i) => x * (c.outcomes[i].ok ? kOk : kNo));
 };
+
+// แรงดันของเหตุแต่ละตัวต่อทางที่ออกจริง = ln(โอกาสจริง / โอกาสเมื่อถอดเหตุนั้น) · บวก = ดันมาทางนี้ · ไม่ดึงเลขสุ่ม
+// id: stat:<ค่า> · flag:<ธง> (สิ่งที่เคยเลือก) · tree (แขนงที่ทุ่มเท) · karma (บัญชี + สัญญากับมาร ห้ามเอาขึ้นจอ)
+function whyPushes(st, ev, c, o) {
+  const i = c.outcomes.indexOf(o);
+  const share = (w) => w[i] / w.reduce((a, x) => a + x, 0);
+  const ids = new Set(['karma', 'tree']);
+  if (moodCard(ev) && moodMul(st) !== 1) ids.add('stat:happiness');
+  for (const x of c.outcomes) {
+    for (const k of Object.keys(x.multipliers?.stats ?? {})) ids.add(`stat:${k}`);
+    for (const f of Object.keys(x.multipliers?.flags ?? {})) if (st.flags[f]) ids.add(`flag:${f}`);
+  }
+  const real = share(outcomeWeights(st, ev, c));
+  return [...ids].map((id) => ({ id, push: Math.log(real / share(outcomeWeights(st, ev, c, id))) }));
+}
+
+// คำของเหตุจากทะเบียน nature.yaml หมวด why (ชุดเดียวกับบรรทัด B41) · ค่าสถานะเลือกคำตามฝั่งของค่า · ไม่มีคำ = ไม่ขึ้นบรรทัด
+function whyText(st, id) {
+  const w = id && st.content.nature?.why;
+  if (!w) return undefined;
+  const [kind, key] = id.split(':');
+  if (kind === 'stat') return w.stat?.[key]?.[st[key] >= STAT_CURVE.mid ? 'high' : 'low'];
+  if (kind === 'flag') return w.flag?.[key];
+  return w[kind];
+}
+
+// บรรทัด "เพราะ…" ของการ์ดผล (ใบ 65-18): คืน id เหตุเดียวที่จะบอกผู้เล่น หรือ null = ไม่ขึ้นบรรทัด
+// pushes = ผลของ whyPushes
+// ขั้นต่ำ ln 0.2 ≈ โอกาสของทางที่ออกสูงขึ้นราว 22% (เจ้าของเคาะ) · ทางไม่สำเร็จบอกเหตุเหมือนกัน
+// กรรมดันสวน (ติดลบ) ไม่ช่วยให้เหตุอื่นผ่าน — ต้องเกินขั้นต่ำเองเสมอ
+const WHY_MIN = 0.2;
+function pickWhy(pushes) {
+  const karma = pushes.find((p) => p.id === 'karma')?.push ?? 0;
+  const top = pushes.filter((p) => p.id !== 'karma').reduce((a, p) => (!a || p.push > a.push ? p : a), null);
+  return top && top.push > WHY_MIN && top.push > karma ? top.id : null;
+}
 
 function weighted(rng, items, weights) {
   let r = rng.next() * weights.reduce((s, w) => s + w, 0);
@@ -6923,17 +6962,17 @@ const canRepeat = (st, e) => e.repeat && st.fired[e.id].n < e.repeat.max && st.a
 
 // ตัวคูณโอกาส (ใบ 07) ใช้ทั้งโอกาสเกิดของเหตุการณ์และน้ำหนักผลสุ่มแต่ละทาง: ค่าสถานะขั้นบันได · กรรมตามทิศบัญชีสุทธิ · ธงที่ถืออยู่
 // ชื่อเสียงตระกูลยังไม่มีระบบ คูณ 1
-function poolMultiplier(st, m) {
+function poolMultiplier(st, m, drop) {
   if (!m) return 1;
   // เพศมีผลต่อโอกาสการ์ด (B109 · เจ้าของเคาะ) — เพศกำเนิด ชาย/หญิง · when.sex มีอยู่แล้ว
   let x = (m.class ? (m.class[classNow(st)] ?? 1) : 1) * (m.sex?.[st.sex] ?? 1);
-  for (const [k, v] of Object.entries(m.stats ?? {})) x *= statMul(v, st[k]);
-  if (m.karma) x *= m.karma ** Math.sign(netLedger(st.ledger));
+  for (const [k, v] of Object.entries(m.stats ?? {})) if (drop !== `stat:${k}`) x *= statMul(v, st[k]);
+  if (m.karma && drop !== 'karma') x *= m.karma ** Math.sign(netLedger(st.ledger));
   // ขอพร: เอียงตามบัญชีแบบต่อเนื่อง บุญน้อยเอียงน้อย บาปหนักกลับทิศ
-  if (m.wish) x *= m.wish ** ledgerLevel(st.ledger);
+  if (m.wish && drop !== 'karma') x *= m.wish ** ledgerLevel(st.ledger);
   if (m.family_fame) x *= m.family_fame ** (st.fame ?? 0);
   if (m.overlap_stage !== undefined) x *= m.overlap_stage ** overlapStageOf(st);
-  for (const [f, v] of Object.entries(m.flags ?? {})) if (st.flags[f]) x *= v;
+  for (const [f, v] of Object.entries(m.flags ?? {})) if (st.flags[f] && drop !== `flag:${f}`) x *= v;
   for (const [f, v] of Object.entries(m.parent_flags ?? {})) if (st.parentFlags?.[f]) x *= v;
   for (const [f, v] of Object.entries(m.home_flags ?? {})) if (st.homeFlags?.[f]) x *= v;
   if (m.occupation && st.workFrom !== null) x *= m.occupation[st.occupation] ?? 1;
@@ -7210,6 +7249,8 @@ function choose(st, idx, loan) {
   let o = null;
   if (c.outcomes?.length) {
     o = weighted(st.rng, c.outcomes, outcomeWeights(st, ev, c));
+    // วัดเหตุก่อนผลของทางนี้ลง — ต้องเป็นค่าเดียวกับที่ใช้จับทาง
+    const why = whyText(st, pickWhy(whyPushes(st, ev, c, o)));
     doom = o.effects?.die;
     // ตัวเลือกที่มีทางตาย (ห้องบอส): ชีวิตหมดจากบาดแผลทางอื่นของตัวเลือกเดียวกันก็ตายในดันเจียน ไม่ใช่ด้วยโรค
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
@@ -7219,7 +7260,7 @@ function choose(st, idx, loan) {
     const gotO = o.effects?.loot && gainLoot(st, o.effects.loot);
     applyChoice(st, ev, o, text);
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
-    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), tag: fxTag(o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])]), evId: ev.id });
+    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), tag: fxTag(o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])]), evId: ev.id, ...(why && !because && { because: why }) });
     // ผลชี้เรื่องต่อ: การ์ดเลือกของเหตุการณ์นั้นตามหลังการ์ดผลทันที อายุเดียวกัน · เงื่อนไขปี/when ไม่ผ่าน = จบที่การ์ดผล
     const follow = o.next && st.content.events.find((e) => e.id === o.next);
     // นับสายเฉพาะตอนมีเพดาน — ปิดกติกาแล้ว state ต้องไม่มีช่องเพิ่ม ไม่งั้นตัวควบคุมเทียบฐานไม่ได้
