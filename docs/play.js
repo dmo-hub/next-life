@@ -5791,6 +5791,7 @@ function skipToAge(st, age) {
 
 // ช่วงเรียนตามอายุจริง: ถึงมัธยมปลายเสมอ (16–18) · 18 = เพิ่งจบ ออกด่านสอบ/ทางต่อปีนี้
 // 19–22 = เรียนมหาวิทยาลัยถ้าความรู้ถึงเกณฑ์ (ปีจบ = ออกการ์ดหางานปีนี้) · ไม่ถึง = เลิกเรียนแล้ว หางานทันที
+// เกินปีจบมหาวิทยาลัย (ศิษย์) ความรู้ถึงเกณฑ์ = จบมาแล้ว หางาน — ช่วงเรียนจบเฉพาะปีที่อายุตรง ตั้งให้เรียนจะค้างตลอดชีวิต
 function startSchool(st, year) {
   st.edu = TRACKS.lower.edu;
   if (st.age <= TRACKS.upper.until) {
@@ -5800,9 +5801,12 @@ function startSchool(st, year) {
   }
   st.edu = TRACKS.upper.edu;
   if (st.knowledge >= HEIR_UNI_KNOW) {
-    st.school = 'uni';
-    finishTrack(st, year);
-    return;
+    if (st.age <= TRACKS.uni.until) {
+      st.school = 'uni';
+      finishTrack(st, year);
+      return;
+    }
+    st.edu = TRACKS.uni.edu;
   }
   st.school = null;
   dueJob(st);
