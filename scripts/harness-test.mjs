@@ -9,7 +9,7 @@ import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily,
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
-import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages } from '../harness/bots.mjs';
+import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
@@ -2813,6 +2813,25 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ไฟล์จริงผ่าน', loadMut('ok', (s) => s) === 'ผ่าน');
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
+}
+// ใบ 358: ตารางล่อให้ไม่ส่งใบสมัครสอบเหล่าแล้วกด "อ่านเกณฑ์อีกรอบ" ซ้ำ — ปีไม่ขยับ ชีวิตต้องจบได้ด้วยเพดานการตัดสิน
+{
+  const content = loadContent();
+  const ids = new Set(content.events.map((e) => e.id));
+  const adv = { 'cadet:apply#ส่งใบสมัคร (# เหล่า)': -1, 'cadet:apply#อ่านเกณฑ์ท้ายใบอีกรอบ': 1 };
+  const opt = { ids, adv, eps: 0, spendArms: ['normal'], treeArms: ['none'] };
+  const seed = 1789458063;
+  const loop = learnedLife(seed, content, opt);
+  check('ใบ 358 ชีวิตที่บอทกดใบสมัครวน ชนเพดานแล้วจบเอง', loop.capped && loop.age > 0 && loop.seed === seed, `capped=${loop.capped} อายุ ${loop.age}`);
+  check('ใบ 358 press ไม่โตเกินเพดาน (+ แขนงใช้จ่าย/ต้นไม้ 2)', loop.press.length === LEARNED_CAP + 2, `${loop.press.length}`);
+  const again = learnedLife(seed, content, opt);
+  check('ใบ 358 seed เดียวกันจบเหมือนเดิม', again.age === loop.age && again.money === loop.money);
+  const free = learnedLife(seed, content, { ...opt, adv: {} });
+  check('ใบ 358 ชีวิตที่ไม่วนไม่ติดธงเพดาน', !free.capped && free.press.length <= LEARNED_CAP, `capped=${free.capped}`);
+  // ตัวควบคุม: ปิดเพดานชั้นแรก ⇒ วนจริง และเพดานแข็งต้องหยุดพร้อมบอก seed
+  let err = '';
+  try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
+  check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

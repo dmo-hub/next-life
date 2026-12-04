@@ -2,7 +2,7 @@
 // ทุกตัวเลือกจากตัวเลือกที่กดได้ (openChoices) · ตัดสินจากป้ายบนการ์ด (card.fx) ที่ผู้เล่นเห็นเท่านั้น
 // ข้อยกเว้นเดียว: สายบุญ/บาปอ่านป้ายบุญบาปของตัวเลือก (holder.pending · ต่างโลกอ่าน ISEKAI_MERIT ของการ์ด) แทนการอ่านความหมายของข้อความแบบที่คนทำ — ไม่อ่านบัญชี
 // เสมอกันสุ่มจาก stream ของบอท · holder = st (การ์ดชีวิต) หรือ af (การ์ดระหว่างชาติ)
-import { openChoices, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, STAT_LABELS, makeRng, mixSeed, lifeTreeDefs, lifeTreeStart, treeOffersNow, treeInvestNode, ISEKAI_FX, ISEKAI_LINK, ISEKAI_MERIT } from '../src/engine/index.mjs';
+import { playLife, openChoices, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, STAT_LABELS, makeRng, mixSeed, lifeTreeDefs, lifeTreeStart, treeOffersNow, treeInvestNode, ISEKAI_FX, ISEKAI_LINK, ISEKAI_MERIT } from '../src/engine/index.mjs';
 
 export const random = (card, rng) => {
   const open = openChoices(card);
@@ -179,6 +179,43 @@ export function learnedPick(stratum, keys, { adv, eps, rng, log }) {
   const top = Math.max(...score);
   const ties = keys.map((_, j) => j).filter((j) => score[j] === top);
   return ties[Math.floor(rng.next() * ties.length)];
+}
+
+// ชีวิตเดียวของบอทเรียน · การ์ดที่เปิดตัวเองซ้ำโดยปีไม่ขยับ (ใบสมัครสอบเหล่า: ติ๊ก · ลบ · อ่านอีกรอบ) ตารางที่ไม่สุ่มสำรวจกดวนได้ไม่จบ (ใบ 358)
+// การตัดสินเกิน cap = เลิกใช้ตาราง สุ่มจาก stream ของชีวิตจนจบ และไม่จดลง log/press อีก · เกิน hard = สุ่มแล้วยังไม่จบ โยน error บอก seed
+export const LEARNED_CAP = 1000;
+export const LEARNED_HARD = 5000;
+const ARM_SALT = 0x331a4a1;
+const CAP_SALT = 0x358ca9;
+export function learnedLife(seed, content, { ids, adv, eps, spendArms, treeArms, cap = LEARNED_CAP, hard = LEARNED_HARD }) {
+  const log = [], press = [], labels = {};
+  const rng = makeRng(mixSeed(seed ^ ARM_SALT, 1));
+  const arm = (name, values) => {
+    const keys = values.map((v) => `${name}=${v}`);
+    const j = learnedPick(name, keys, { adv, eps, rng, log });
+    press.push(keys[j]);
+    return values[j];
+  };
+  const spend = arm('arm:spend', spendArms);
+  const tree = arm('arm:tree', treeArms);
+  let decisions = 0, spare = null;
+  const bot = (card) => {
+    const open = openChoices(card);
+    if (++decisions > hard) throw new Error(`บอทเรียนตัดสินเกิน ${hard} ครั้ง ชีวิตไม่จบ · seed ${seed} · การ์ด ${card.id ?? card.kind}`);
+    if (decisions > cap) {
+      spare ??= makeRng(mixSeed(seed ^ CAP_SALT, 1));
+      return open[spare.int(0, open.length - 1)];
+    }
+    const keys = open.map((i) => choiceKey(card, i, ids));
+    const j = open.length > 1 ? learnedPick(`${card.id ?? card.kind}|${keys.join(' ')}`, keys, { adv, eps, rng, log }) : 0;
+    press.push(keys[j]);
+    labels[keys[j]] = `${card.title ?? card.id ?? card.kind} → ${card.choices[open[j]]}`;
+    return open[j];
+  };
+  bot.spend = () => spend;
+  if (tree !== 'none') bot.tree = (st) => botTree(st, tree);
+  const r = playLife(seed, content, bot);
+  return { age: r.age, money: r.state.estate.moneyAtBirth, log, press, labels, seed, capped: decisions > cap };
 }
 
 // อันดับในรอบ ช่วง −0.5 ถึง 0.5 (ค่าเท่ากันได้อันดับเฉลี่ย) — เงินหางยาวมาก ใช้ค่าดิบแล้วเศรษฐีคนเดียวพาตารางทั้งใบ
