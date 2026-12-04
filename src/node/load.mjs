@@ -328,6 +328,13 @@ export function loadCohort() {
   }, []));
   const rules = c.rules;
   const childless = c.childless_ever_married_pct;
+  // รุ่นที่สำรวจตอนอายุยังน้อยยังแต่งเพิ่มได้ แต่เกมใช้เป็นค่าตลอดชีวิต จึงไม่ให้ต่ำกว่ารุ่นที่ floor_from ชี้
+  const everMarried = (k, s) => {
+    const row = c.ever_married_pct.cohorts[k];
+    const own = num(row[s], `ever_married ${k} ${s}`);
+    if (row.floor_from === undefined) return own;
+    return Math.max(own, num(c.ever_married_pct.cohorts[row.floor_from]?.[s], `ever_married ${k} floor_from ${row.floor_from} ${s}`));
+  };
   return {
     from: keys[0],
     to: keys.at(-1),
@@ -339,7 +346,7 @@ export function loadCohort() {
     occupation: bySex((s) => Object.fromEntries(levels.map((l) => [l, weights(kept.map((i) => occ[s][l]?.[i]), kept.length, `occupation ${s} ${l}`)]))),
     income: { early: ratios('2007'), late: ratios('2024') },
     incomeSwitch: num(c.income_ratio.switch.year_be, 'income_ratio.switch'),
-    everMarried: Object.fromEntries(keys.map((k) => [k, bySex((s) => num(c.ever_married_pct.cohorts[k][s], `ever_married ${k} ${s}`))])),
+    everMarried: Object.fromEntries(keys.map((k) => [k, bySex((s) => everMarried(k, s))])),
     childrenMean: Object.fromEntries(keys.map((k) => [k, num(c.children_mean.cohorts[k], `children_mean ${k}`)])),
     childless: Object.fromEntries(keys.map((k) => [k, num(k === keys[0] ? childless[k] : childless[`${keys[1]}_up`], `childless ${k}`)])),
     workFrom: Object.fromEntries(levels.map((l) => [l, num(rules.work_from[l], `work_from ${l}`)])),

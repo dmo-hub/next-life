@@ -377,12 +377,14 @@
     "survey_year_ce": 2020,
     "age": "25-34",
     "near_lifetime": false,
+    "floor_from": 2520,
     "M": 49.2,
     "F": 65.3
    },
    "2540": {
     "carry_from": "ยืมรุ่น 2530",
     "assumption": true,
+    "floor_from": 2520,
     "M": 49.2,
     "F": 65.3,
     "near_lifetime": false
