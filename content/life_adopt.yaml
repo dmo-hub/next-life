@@ -21,6 +21,7 @@ events:
         result: "ขั้นตอนใช้เวลาหลายเดือน สัมภาษณ์ ตรวจบ้าน เซ็นเอกสารกองโต วันที่ได้อุ้มเด็กสองขวบกลับบ้านคุณยืนยิ้มแหย ๆ อยู่หน้าประตูอยู่นาน บ้านหลังนี้ไม่เงียบอีกแล้ว"
         effects: {happiness: 3, money: {unit: income_x, amount: -1}}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_adopt_01, after_years: [3, 3]}]
         family: [{add: child, adopted: true, age: 2}]
         merit: [{cat: neutral}]
       - id: adopt_older
@@ -29,6 +30,7 @@ events:
         result: "เจ้าหน้าที่บอกตรง ๆ ว่าเด็กโตหาบ้านยาก เด็กเก้าขวบเงียบ ๆ ถือกระเป๋าใบเล็กมาที่บ้านคุณ สามวันแรกไม่พูดอะไรเลย วันที่สี่ถามว่าพรุ่งนี้ต้องย้ายไปที่อื่นอีกไหม"
         effects: {happiness: 3, money: {unit: income_x, amount: -1}}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_adopt_01, after_years: [3, 3]}]
         family: [{add: child, adopted: true, age: 9}]
         merit: [{cat: neutral}]
       - id: visit_first
@@ -58,6 +60,7 @@ events:
         result: "ทั้งคู่เซ็นเอกสารยินยอมพร้อมกันต่อหน้าเจ้าหน้าที่ มือสั่นกันทั้งสองคน วันรับตัวเด็กสองขวบกลับบ้าน คู่ชีวิตอุ้มไม่ยอมปล่อยตลอดทางกลับ"
         effects: {happiness: 3, relations: 1, money: {unit: income_x, amount: -1}}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         family: [{add: child, adopted: true, age: 2}]
         merit: [{cat: neutral}]
       - id: adopt_older
@@ -66,6 +69,7 @@ events:
         result: "เด็กเก้าขวบที่เจ้าหน้าที่แนะนำมองทั้งคู่สลับกันไปมา ก่อนถามเสียงเบาว่าต้องเรียกว่าอะไรดี คู่ชีวิตตอบว่าเรียกแบบที่เธอสบายใจ คืนแรกเด็กนอนหลับทั้งที่ไฟห้องยังเปิดอยู่"
         effects: {happiness: 3, relations: 1, money: {unit: income_x, amount: -1}}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         family: [{add: child, adopted: true, age: 9}]
         merit: [{cat: neutral}]
       - id: visit_first
@@ -75,4 +79,34 @@ events:
       - id: keep_two
         text: "บอกคู่ว่าอยู่กันสองคนก็พอแล้ว"
         effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: fam_second_adopt_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [30, 50], money_x: {min: 0.25}, family: [{role: child, alive: true, count: [1, 1]}], flags: {has: [has_kids], not: [married, in_debt]}}
+    title: "สายจากมูลนิธิ"
+    text: "บ้านที่เคยเงียบมีเสียงคนคุยกันทุกเย็นแล้ว เจ้าหน้าที่มูลนิธิโทรมาถามว่าลูกเป็นอย่างไรบ้าง ก่อนเล่าว่ายังมีเด็กเล็กรอบ้านอยู่อีกคน"
+    choices:
+      - id: adopt_again
+        text: "รับมาเป็นน้องอีกคน"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอค่าดำเนินการ"}
+        result: "ขั้นตอนรอบนี้คุ้นมือกว่าเดิม วันรับตัว ลูกคนโตยืนรอหน้าประตูตั้งแต่เช้า แล้วยื่นของเล่นชิ้นโปรดให้น้องโดยไม่ต้องมีใครบอก"
+        effects: {happiness: 3, money: {unit: income_x, amount: -1}}
+        family: [{add: child, adopted: true, age: 2}]
+        merit: [{cat: neutral}]
+      - id: visit_first
+        text: "พาลูกไปเยี่ยมบ้านเด็กก่อน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: later
+        text: "ขอคิดดูอีกสักพัก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: one_is_enough
+        text: "มีกันสองคนเท่านี้ก็พอ"
+        effects: {money: {unit: income_x, amount: 0.5}}
         merit: [{cat: neutral}]

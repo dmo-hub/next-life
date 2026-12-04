@@ -2833,6 +2833,86 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
   check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
 }
+// ใบ 367 fam-1: ได้ลูกคนแรก → นัดถามคนที่สองปีที่ 3 · คนมีคู่แยกใบตามอายุตอนถึงปี ไม่มีนัดสำรอง · รับเลี้ยงเดี่ยวมีใบ "รับอีกคน" ของตัวเอง
+{
+  const content = loadContent();
+  const PAIR = ['30', '35', '40'].map((k) => `fam_second_baby_${k}_01`);
+  const SINGLE = 'fam_second_adopt_01';
+  const byId = (id) => content.events.find((e) => e.id === id);
+  const missing = [];
+  let points = 0;
+  for (const e of content.events) {
+    for (const c of e.choices ?? []) {
+      for (const node of [c, ...(c.outcomes ?? [])]) {
+        if (!node.sets_flags?.includes('has_kids')) continue;
+        points++;
+        const want = e.id === 'fam_adopt_single_01' ? [SINGLE] : PAIR;
+        const got = (node.schedules ?? []).filter((x) => want.includes(x.event) && x.after_years.join() === '3,3');
+        if (got.length !== want.length) missing.push(`${e.id}#${c.id}`);
+      }
+    }
+  }
+  check('ใบ 367 ทุกจุดที่ได้ลูกคนแรกนัดถามคนที่สองปีที่ 3', points > 0 && missing.length === 0, `${points} จุด · ขาด ${missing.join(' ')}`);
+
+  const kids = (st) => st.kin.filter((m) => m.role === 'child').length;
+  const force = (st, id) => {
+    st.scheduled = [{ event: id, age: st.age }];
+    let got = nextCard(st);
+    for (let i = 0; i < 8 && got.id !== id; i++) {
+      if (got.choices?.length) choose(st, 0);
+      got = nextCard(st);
+    }
+    return got.id === id;
+  };
+  const parent = (seed, age, married = true) => {
+    const st = newLife(seed, content);
+    st.age = age;
+    st.money = 1e8;
+    if (married) applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
+    st.flags.married = married || undefined;
+    applyFamily(st, { sets_flags: ['has_kids'], family: [{ add: 'child' }] });
+    st.flags.has_kids = true;
+    return st;
+  };
+  const open = (st) => PAIR.filter((id) => whenOk(st, byId(id).when));
+  const bands = [30, 35, 40, 45, 46].map((a) => open(parent(9367, a)).join());
+  check('ใบ 367 อายุตอนถึงปีเปิดใบเดียว: 30 · 35 · 40 · 45 · เกิน 45 ไม่ถาม', bands.join('|') === [PAIR[0], PAIR[1], PAIR[2], PAIR[2], ''].join('|'), bands.join('|'));
+  const two = parent(9368, 32);
+  applyFamily(two, { family: [{ add: 'child' }] });
+  const dead = parent(9369, 32);
+  dead.kin.find((m) => m.role === 'child').alive = false;
+  const apart = parent(9370, 32);
+  spouseOf(apart).status = 'apart';
+  check('ใบ 367 ไม่ถามเมื่อมีลูกสองคน · ลูกเสียแล้ว · คู่แยกกันอยู่', [two, dead, apart].every((s) => open(s).length === 0));
+
+  const first = newLife(9371, content);
+  first.age = 27;
+  first.money = 1e8;
+  applyFamily(first, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
+  first.flags.married = true;
+  const met = force(first, 'young_baby_01');
+  const at = first.age;
+  if (met) choose(first, 0);
+  const rows367 = first.scheduled.filter((x) => PAIR.includes(x.event));
+  check('ใบ 367 กดได้ลูกคนแรกจริง = นัดสามใบ อีกสามปีพอดี', met && rows367.length === 3 && rows367.every((x) => x.age === at + 3), `${rows367.map((x) => x.age).join()} จาก ${at}`);
+
+  const counts = [];
+  for (let seed = 1; seed <= 24; seed++) {
+    const st = parent(seed, 31);
+    if (!force(st, PAIR[0])) continue;
+    const before = kids(st);
+    choose(st, 0);
+    counts.push(kids(st) - before);
+  }
+  check('ใบ 367 กดลอง: บาง seed ได้คนที่สองจริง บาง seed ยังเงียบ ไม่เกินหนึ่งคน', counts.includes(1) && counts.includes(0) && counts.every((n) => n <= 1), counts.join(''));
+
+  const solo = parent(9372, 38, false);
+  const asked = force(solo, SINGLE);
+  const had = kids(solo), cash = solo.money;
+  if (asked) choose(solo, 0);
+  check('ใบ 367 รับอีกคน (โสด): ผลแน่นอนได้ลูกบุญธรรมเพิ่มหนึ่ง จ่ายเงิน', asked && kids(solo) === had + 1 && solo.kin.at(-1).adopted === true && solo.money < cash, `${kids(solo)}`);
+  check('ใบ 367 ใบรับอีกคนไม่ขึ้นกับคนมีคู่ · เงินตึง', whenOk(parent(9373, 38), byId(SINGLE).when) === false && whenOk(Object.assign(parent(9374, 38, false), { money: 0 }), byId(SINGLE).when) === false);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
