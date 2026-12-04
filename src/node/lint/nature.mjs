@@ -22,6 +22,7 @@ export function checkNature(doc, ctx = {}) {
     for (const t of list(n.nodes)) if (ctx.treeNodes && !ctx.treeNodes.includes(t)) out.push(`natures.${id}.nodes ไม่รู้จักโหนดต้นไม้ ${t}`);
   }
   if (!(typeof doc.nature_mul === 'number' && doc.nature_mul >= 1)) out.push('nature_mul ต้องเป็นเลข ≥ 1');
+  if (doc.why !== undefined) out.push(...checkWhy(doc.why));
   if (!(isInt(doc.nature_age) && doc.nature_age > 0 && doc.nature_age < STAGE_AGES['วัยรุ่น'][0])) out.push('nature_age ต้องเป็นอายุช่วงเด็ก');
   if (Object.values(isObj(doc.natures) ? doc.natures : {}).some((n) => list(n?.nodes).length) && !(isInt(doc.node_pts) && doc.node_pts >= 1)) out.push('node_pts ต้องเป็นจำนวนเต็ม ≥ 1 เมื่อมีนิสัยผูกโหนด');
   const owner = {};
@@ -30,6 +31,17 @@ export function checkNature(doc, ctx = {}) {
     owner[t] = id;
   }
   if (!(typeof doc.heir_nature === 'number' && doc.heir_nature >= 0 && doc.heir_nature <= 1)) out.push('heir_nature ต้องอยู่ระหว่าง 0–1');
+  return out;
+}
+
+// คำบรรทัด "เพราะ…" บนการ์ดผล: ค่าสถานะครบทั้งสองฝั่ง · ทุกคำขึ้นจอ จึงห้ามตัวเลขและคำบัญชีแบบคำบนปุ่ม
+function checkWhy(why) {
+  if (!isObj(why) || !isObj(why.stat)) return ['why ต้องเป็น object ที่มี stat'];
+  const words = [['why.tree', why.tree]];
+  for (const k of STAT_KEYS) for (const side of ['high', 'low']) words.push([`why.stat.${k}.${side}`, why.stat[k]?.[side]]);
+  for (const [f, v] of Object.entries(isObj(why.flag) ? why.flag : {})) words.push([`why.flag.${f}`, v]);
+  const out = Object.keys(why.stat).filter((k) => !STAT_KEYS.includes(k)).map((k) => `why.stat.${k} ไม่ใช่ค่าสถานะ`);
+  for (const [at, v] of words) if (!(typeof v === 'string' && v.startsWith('เพราะ') && !FOCUS_BANNED.test(v))) out.push(`${at} ต้องขึ้นต้น "เพราะ" ไม่มีตัวเลข/คำบุญบาป`);
   return out;
 }
 
