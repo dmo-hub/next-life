@@ -2814,6 +2814,44 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
 }
+// ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const holder = (rank, i = 0) => {
+    const st = newLife(mixSeed(34, i), content);
+    st.age = 40;
+    E.setOffice(st, rank);
+    st.age = 42;
+    st.knowledge = 80;
+    return st;
+  };
+  const pick = (rank, idx) => {
+    const st = holder(rank);
+    st.pending = E.budgetCard(st);
+    E.choose(st, idx);
+    return st;
+  };
+  const three = [0, 1, 2].map((r) => E.budgetCard(holder(r)));
+  const pm = E.budgetCard(holder(4));
+  check('ใบ 34 ผู้นำท้องถิ่น/อบต./ส.ส. มีโครงการ + ทางคุมงานเองต่อท้าย', three.every((c) => c.choices.length === 5 && c.choices[0].effects.project && c.choices[2].text.startsWith('แบ่งโครงการ')));
+  check('ใบ 34 ตัวควบคุม: นายกฯ ได้การ์ดงบเดิม', pm.choices.length === 4 && pm.choices.every((c) => !c.schedules) && pm.choices[1].outcomes.length === 2);
+  for (const [idx, end] of [[0, 'thank'], [1, 'crack'], [4, 'thank']]) {
+    const st = pick(1, idx);
+    const [id, age] = Object.entries(st.projects ?? {})[0] ?? [];
+    const due = st.scheduled.find((x) => x.event === `proj_${id}_${end}`);
+    const ev = content.events.find((e) => e.id === due?.event);
+    check(`ใบ 34 ตัวเลือก ${idx} นัดการ์ด ${end} ใน 2–8 ปี อ้างอายุตอนทำ`, age === 42 && !!ev && due.age >= 44 && due.age <= 50 && E.fill(ev.text, { ...st, age: due.age }).includes('อายุ 42'), JSON.stringify(due));
+  }
+  const quiet = pick(1, 2);
+  check('ใบ 34 ตัวควบคุม: แบ่งให้หัวคะแนน ไม่มีโครงการ ไม่เกิดช่อง state', !('projects' in quiet) && !quiet.scheduled.some((x) => x.event.startsWith('proj_')));
+  const full = holder(0);
+  full.projects = Object.fromEntries(Object.keys(E.PROJECTS).map((k) => [k, 30]));
+  check('ใบ 34 ทำครบทุกโครงการแล้ว = การ์ดงบเดิม (ไม่นัดการ์ดที่ออกซ้ำไม่ได้)', E.budgetCard(full).choices.length === 4);
+  const seen = new Set(Array.from({ length: 80 }, (_, i) => E.budgetCard(holder(0, i)).choices[0].effects.project));
+  check('ใบ 34 โครงการออกครบ 4 ชนิด', seen.size === 4, [...seen].join(' '));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
