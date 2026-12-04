@@ -1391,6 +1391,65 @@ const f2 = (v) => v.toFixed(2);
   check('เฟส 3 คนจบโรงเรียนเตรียมทหารไม่เจอการ์ดบวชเรียนต่อ ม.ปลาย', grads > 0 && saw === 0, `เจอ ${saw}/${grads}`);
 }
 
+// เฟส 3 เงินในฉากโรงเรียนมีผลจริง (ฮับเคาะ 2026-12-03): small = ได้เงิน · -small = เสียเงิน · ขนาด numbers.school.money_small
+// SB-27b เก็บเบี้ยเลี้ยง (+) · SB-N2 ต่อราคารถจ่า ทางซื้อจริง (−) · SB-10 ออกเงินซื้อนาฬิกาให้เพื่อน (−) · ยังไม่ทำงาน เงินไม่ติดลบ (บ้านจ่ายส่วนเกิน)
+// ธงเฟส 3 ล้างตอนจบ SB-25 และตอนออกกลางทาง ตามรายชื่อ school.endClearFlags · ธงที่เฟส 4 อ่าน ธงจ่าขม ประวัติบาดเจ็บ ยังอยู่
+// ละครส่งรุ่น SB-23 ยังอ่านธงพวกนี้ จึงต้องล้างหลังการ์ดนี้ (ร่าง T12 ของ S3 · ฮับเคาะ 2026-12-03)
+{
+  const content = loadContent();
+  const P2 = (b) => ({ steps: [['p2']], cur: null, p2: { branches: [b], written: { [b]: true }, reason: {}, body: { [b]: true }, final: [b], chosen: b, scores: { [b]: 20 }, askNs: {}, steps: [['arrive', b]] } });
+  const PICK = { 'cadet:school:SB-27b': /เก็บไว้ใต้ล็อกเกอร์/, 'cadet:school:SB-N2': /ต่อราคา/, 'cadet:school:SB-10': /ออกเงินซื้อ/ };
+  const clearList = content.cadet.school?.endClearFlags ?? [];
+  const keep = ['cadet_egg', 'cadet_bunkmate', 'cadet_branch_friends', 'cadet_fair', 'cadet_harsh', 'cadet_silent', 'cadet_spoke', 'cadet_lost_friend', 'cadet_sweetheart', 'cadet_jaa_bike', 'cadet_saw_jaa', 'cadet_injured_stay'];
+  const present = keep.filter((f) => f !== 'cadet_sweetheart');   // ธงแฟนถูกบทเลิกกันใน SB-22 ล้างเองได้ตามเรื่อง จึงไม่เช็กว่าอยู่
+  const seen = { up: 0, upBad: 0, n2Down: 0, n2Bad: 0, n5Down: 0, n5Bad: 0 };
+  let negative = 0, grads = 0, gradBad = 0, quits = 0, quitBad = 0, sb23 = 0, sb23late = 0;
+  for (let i = 0; i < 80; i++) {
+    const br = ['army', 'navy', 'airforce', 'police'][i % 4], quit = i % 2 === 1;
+    const st = newLife(mixSeed(0x3e9, i), content);
+    Object.assign(st, { age: 16, sex: 'ชาย', health: 95, cadetInfo: { tries: 1, order: [br] }, cadet: P2(br) });
+    for (const f of [...clearList, ...keep]) st.flags[f] = true;   // ใส่ธงไว้ก่อน ดูว่าตัวไหนหาย ตัวไหนอยู่
+    const R = makeRng(i);
+    let state = 'in';
+    for (let g = 0; g < 1500 && !st.dead && state === 'in'; g++) {
+      const c = nextCard(st);
+      if (c.kind === 'death' || st.trip || st.court) break;
+      if (!st.cadet?.school && st.school !== 'cadet' && st.school !== 'police_cadet') { state = 'out'; break; }
+      if (c.id === 'cadet:school:SB-25') state = 'grad';
+      if (c.id === 'cadet:school:SB-23') { sb23++; if (!clearList.every((f) => st.flags[f])) sb23late++; }
+      const all = c.choices?.length ? openChoices(c) : [];
+      const quitK = all.find((k) => /ยื่นลาออก/.test(c.choices[k]));
+      if (quit && quitK !== undefined) { choose(st, quitK); state = 'out'; break; }
+      const forced = PICK[c.id] && all.find((k) => PICK[c.id].test(c.choices[k]));
+      const open = all.filter((k) => !/ยื่นลาออก|ขึ้นเลย ไม่รอเช็ก/.test(c.choices[k]));
+      const before = st.money;
+      if (forced !== undefined && forced !== false) choose(st, forced);
+      else if (open.length) choose(st, open[R.int(0, open.length - 1)]);
+      const d = st.money - before;
+      if (c.id === 'cadet:school:SB-27b') { seen.up++; if (!(d > 0)) seen.upBad++; }
+      if (c.id === 'cadet:school:SB-N2') { if (d < 0) seen.n2Down++; if (d > 0) seen.n2Bad++; }
+      if (c.id === 'cadet:school:SB-10') { if (d < 0) seen.n5Down++; if (d > 0 || (d === 0 && before > 0)) seen.n5Bad++; }
+      if (st.money < 0) negative++;
+    }
+    if (state === 'grad') {
+      for (let g = 0; g < 50 && st.cadet?.school; g++) { const c = nextCard(st); const o = c.choices?.length ? openChoices(c) : []; if (o.length) choose(st, o[0]); }
+      grads++;
+      if (clearList.some((f) => st.flags[f]) || present.some((f) => !st.flags[f])) gradBad++;
+    } else if (state === 'out' && quit) {
+      quits++;
+      if (clearList.some((f) => st.flags[f]) || present.some((f) => !st.flags[f])) quitBad++;
+    }
+  }
+  check('เฟส 3 เงินในฉากโรงเรียน: เก็บเบี้ยเลี้ยงได้เงิน · ต่อราคารถจ่า/ซื้อนาฬิกาให้เพื่อนเสียเงิน · เงินไม่ติดลบ',
+    seen.up > 0 && !seen.upBad && seen.n2Down > 0 && !seen.n2Bad && seen.n5Down > 0 && !seen.n5Bad && negative === 0,
+    `SB-27b ${seen.up - seen.upBad}/${seen.up} · SB-N2 ลด ${seen.n2Down} · SB-10 ลด ${seen.n5Down} · ติดลบ ${negative}`);
+  check('เฟส 3 รายชื่อธงที่ล้างไม่ทับธงที่เฟส 4 อ่าน', clearList.length === 9 && keep.concat('cadet_naiphon').every((f) => !clearList.includes(f)), `${clearList.length} ตัว`);
+  check('เฟส 3 ธงเฉพาะเฟส 3 ล้างตอนจบและตอนลาออก ธงที่เฟส 4 อ่านยังอยู่',
+    grads > 0 && quits > 0 && !gradBad && !quitBad,
+    `จบ ${grads - gradBad}/${grads} · ลาออก ${quits - quitBad}/${quits}`);
+  check('เฟส 3 ละครส่งรุ่น SB-23 ยังอ่านธงได้ (ล้างหลังการ์ดนี้)', sb23 > 0 && sb23late === 0, `${sb23late}/${sb23}`);
+}
+
 // หมวดบาปทรยศ (isekai ใบ 09): ยังไม่มีตัวเลือกจริงติดป้าย (ใบหลายคู่ใช้) ⇒ ฉีดการ์ดโพรบ — ป้ายลงบัญชีหมวดทรยศ · หน้าเฉลยขึ้นชื่อหมวด
 // อยู่ท้ายไฟล์เพราะ useIsekaiCards ต่อการ์ดเข้ากองกลางถาวร ข้ออื่นจะเห็นการ์ดโพรบ
 {
@@ -2556,64 +2615,6 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 29 นายกฯ ครบ 8 ปี: การ์ดผลพ้นตำแหน่ง · ป้าย retire · ปิดสาย (ชวนลงอีกไม่ได้)', !!endCard && endCard.tag === 'retire' && pmYears === E.OFFICE.cap && !pm.office && pm.officeBack?.rank === -1 && !E.officeDue(pm), `${endCard?.text} · ${pmYears} ปี`);
 }
 
-// เฟส 3 เงินในฉากโรงเรียนมีผลจริง (ฮับเคาะ 2026-12-03): small = ได้เงิน · -small = เสียเงิน · ขนาด numbers.school.money_small
-// SB-27b เก็บเบี้ยเลี้ยง (+) · SB-N2 ต่อราคารถจ่า ทางซื้อจริง (−) · SB-10 ออกเงินซื้อนาฬิกาให้เพื่อน (−) · ยังไม่ทำงาน เงินไม่ติดลบ (บ้านจ่ายส่วนเกิน)
-// ธงเฟส 3 ล้างตอนจบ SB-25 และตอนออกกลางทาง ตามรายชื่อ school.endClearFlags · ธงที่เฟส 4 อ่าน ธงจ่าขม ประวัติบาดเจ็บ ยังอยู่
-// ละครส่งรุ่น SB-23 ยังอ่านธงพวกนี้ จึงต้องล้างหลังการ์ดนี้ (ร่าง T12 ของ S3 · ฮับเคาะ 2026-12-03)
-{
-  const content = loadContent();
-  const P2 = (b) => ({ steps: [['p2']], cur: null, p2: { branches: [b], written: { [b]: true }, reason: {}, body: { [b]: true }, final: [b], chosen: b, scores: { [b]: 20 }, askNs: {}, steps: [['arrive', b]] } });
-  const PICK = { 'cadet:school:SB-27b': /เก็บไว้ใต้ล็อกเกอร์/, 'cadet:school:SB-N2': /ต่อราคา/, 'cadet:school:SB-10': /ออกเงินซื้อ/ };
-  const clearList = content.cadet.school?.endClearFlags ?? [];
-  const keep = ['cadet_egg', 'cadet_bunkmate', 'cadet_branch_friends', 'cadet_fair', 'cadet_harsh', 'cadet_silent', 'cadet_spoke', 'cadet_lost_friend', 'cadet_sweetheart', 'cadet_jaa_bike', 'cadet_saw_jaa', 'cadet_injured_stay'];
-  const present = keep.filter((f) => f !== 'cadet_sweetheart');   // ธงแฟนถูกบทเลิกกันใน SB-22 ล้างเองได้ตามเรื่อง จึงไม่เช็กว่าอยู่
-  const seen = { up: 0, upBad: 0, n2Down: 0, n2Bad: 0, n5Down: 0, n5Bad: 0 };
-  let negative = 0, grads = 0, gradBad = 0, quits = 0, quitBad = 0, sb23 = 0, sb23late = 0;
-  for (let i = 0; i < 80; i++) {
-    const br = ['army', 'navy', 'airforce', 'police'][i % 4], quit = i % 2 === 1;
-    const st = newLife(mixSeed(0x3e9, i), content);
-    Object.assign(st, { age: 16, sex: 'ชาย', health: 95, cadetInfo: { tries: 1, order: [br] }, cadet: P2(br) });
-    for (const f of [...clearList, ...keep]) st.flags[f] = true;   // ใส่ธงไว้ก่อน ดูว่าตัวไหนหาย ตัวไหนอยู่
-    const R = makeRng(i);
-    let state = 'in';
-    for (let g = 0; g < 1500 && !st.dead && state === 'in'; g++) {
-      const c = nextCard(st);
-      if (c.kind === 'death' || st.trip || st.court) break;
-      if (!st.cadet?.school && st.school !== 'cadet' && st.school !== 'police_cadet') { state = 'out'; break; }
-      if (c.id === 'cadet:school:SB-25') state = 'grad';
-      if (c.id === 'cadet:school:SB-23') { sb23++; if (!clearList.every((f) => st.flags[f])) sb23late++; }
-      const all = c.choices?.length ? openChoices(c) : [];
-      const quitK = all.find((k) => /ยื่นลาออก/.test(c.choices[k]));
-      if (quit && quitK !== undefined) { choose(st, quitK); state = 'out'; break; }
-      const forced = PICK[c.id] && all.find((k) => PICK[c.id].test(c.choices[k]));
-      const open = all.filter((k) => !/ยื่นลาออก|ขึ้นเลย ไม่รอเช็ก/.test(c.choices[k]));
-      const before = st.money;
-      if (forced !== undefined && forced !== false) choose(st, forced);
-      else if (open.length) choose(st, open[R.int(0, open.length - 1)]);
-      const d = st.money - before;
-      if (c.id === 'cadet:school:SB-27b') { seen.up++; if (!(d > 0)) seen.upBad++; }
-      if (c.id === 'cadet:school:SB-N2') { if (d < 0) seen.n2Down++; if (d > 0) seen.n2Bad++; }
-      if (c.id === 'cadet:school:SB-10') { if (d < 0) seen.n5Down++; if (d > 0 || (d === 0 && before > 0)) seen.n5Bad++; }
-      if (st.money < 0) negative++;
-    }
-    if (state === 'grad') {
-      for (let g = 0; g < 50 && st.cadet?.school; g++) { const c = nextCard(st); const o = c.choices?.length ? openChoices(c) : []; if (o.length) choose(st, o[0]); }
-      grads++;
-      if (clearList.some((f) => st.flags[f]) || present.some((f) => !st.flags[f])) gradBad++;
-    } else if (state === 'out' && quit) {
-      quits++;
-      if (clearList.some((f) => st.flags[f]) || present.some((f) => !st.flags[f])) quitBad++;
-    }
-  }
-  check('เฟส 3 เงินในฉากโรงเรียน: เก็บเบี้ยเลี้ยงได้เงิน · ต่อราคารถจ่า/ซื้อนาฬิกาให้เพื่อนเสียเงิน · เงินไม่ติดลบ',
-    seen.up > 0 && !seen.upBad && seen.n2Down > 0 && !seen.n2Bad && seen.n5Down > 0 && !seen.n5Bad && negative === 0,
-    `SB-27b ${seen.up - seen.upBad}/${seen.up} · SB-N2 ลด ${seen.n2Down} · SB-10 ลด ${seen.n5Down} · ติดลบ ${negative}`);
-  check('เฟส 3 รายชื่อธงที่ล้างไม่ทับธงที่เฟส 4 อ่าน', clearList.length === 9 && keep.concat('cadet_naiphon').every((f) => !clearList.includes(f)), `${clearList.length} ตัว`);
-  check('เฟส 3 ธงเฉพาะเฟส 3 ล้างตอนจบและตอนลาออก ธงที่เฟส 4 อ่านยังอยู่',
-    grads > 0 && quits > 0 && !gradBad && !quitBad,
-    `จบ ${grads - gradBad}/${grads} · ลาออก ${quits - quitBad}/${quits}`);
-  check('เฟส 3 ละครส่งรุ่น SB-23 ยังอ่านธงได้ (ล้างหลังการ์ดนี้)', sb23 > 0 && sb23late === 0, `${sb23late}/${sb23}`);
-}
 
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
