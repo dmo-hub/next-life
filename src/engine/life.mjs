@@ -2755,8 +2755,8 @@ function deathCard(st) {
   if (card.summary.money > 0 && !card.short && disputes(st)) card.will = !!st.flags.wish_will;
   // ฝังทอง (ข้อ 6): หักเฉพาะมรดกที่ทายาทได้ ทรัพย์สุทธิบนมรณบัตรคงเดิม (ฉายา/ด่านเงินอ่านยอดนั้น) · คิดใหม่จาก estate ทุกครั้งที่สร้างการ์ด
   const buried = st.flags.wish_bury ? Math.floor(Math.max(0, st.estate.money) * BURY.share) : 0;
-  st.buried = buried > 0 ? buried / (nationalIncome(era, st.seed, year) * 12) : 0;
   if (buried > 0) {
+    st.buried = buried / (nationalIncome(era, st.seed, year) * 12);
     st.estate.money -= buried;
     card.buried = `ฝังทองไว้ใต้ดินที่${provinceLabel(st)} ราว ${buried.toLocaleString('en-US')} บาท`;
   }
