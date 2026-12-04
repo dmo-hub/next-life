@@ -3,6 +3,7 @@
 // เวลาที่การ์ดโผล่สุ่มจาก stream แยก (rankRng) · ผลสุ่มในการ์ดใช้ rng ของโลกเพราะเป็นผลของการเลือก
 import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
+import { DRAFT_EVADED } from './career.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -318,10 +319,12 @@ export function recruitDue(st) {
   return true;
 }
 export function recruitCard(st) {
-  const join = (id, w, multipliers, text) => [
+  const evaded = !!st.flags[DRAFT_EVADED];
+  const caught = (text, effects) => [{ weight: 1, text: `ตรวจประวัติเจอว่าเคยหนีเกณฑ์ทหาร ${text}`, effects }];
+  const join = (id, w, multipliers, text) => (evaded ? caught('ชื่อถูกขีดออก กลับไปทำงานเดิมต่อ', { happiness: -1 }) : [
     { weight: w, ok: true, multipliers, text, effects: { ladder: id, happiness: 1 } },
     { weight: 1, text: 'สอบไม่ติด กลับไปทำงานเดิมต่อ', effects: { happiness: -1 } },
-  ];
+  ]);
   const lift = { stats: { knowledge: 1.6 } };
   return {
     id: 'recruit_gov',
@@ -336,7 +339,7 @@ export function recruitCard(st) {
         text: 'ฝากเส้นผู้ใหญ่ให้ช่วยดู',
         requires: { stats: { network: { min: 50 } }, edu: 'มัธยม', reason: 'ต้องจบมัธยมและมีคนรู้จักให้ฝาก' },
         merit: BRIBE,
-        outcomes: [
+        outcomes: evaded ? caught('ชื่อที่ฝากไว้ก็ช่วยไม่ได้ ที่ทำงานเดิมรู้กันทั่ว', { happiness: -2, relations: -1 }) : [
           { weight: RECRUIT.odds * 3, ok: true, text: 'ชื่อผ่านตามที่ฝากไว้ ได้บรรจุเป็นข้าราชการ', effects: { ladder: 'gov' } },
           { weight: 1, text: 'เรื่องฝากเส้นรั่ว ถูกตัดสิทธิ์สอบ ที่ทำงานเดิมก็รู้กันทั่ว', effects: { happiness: -2, relations: -1 } },
         ],

@@ -3492,6 +3492,21 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld137 เปลี่ยนงานหลังตอน 1 แล้วเรื่องยังจบ', opened >= 3 && closed === opened, `${closed}/${opened}`);
   check('tld137 ตอนห่างกันตามตัวคุมสาย', gaps.length > 0 && gaps.every((g) => g >= 4), gaps.join(' '));
 }
+// ---------- ใบ 131: ธงหนีทหารในการ์ดราชการ ----------
+{
+  const { jobCard, DRAFT_EVADED } = await import('../src/engine/career.mjs');
+  const { recruitCard } = await import('../src/engine/rank.mjs');
+  const content = loadContent();
+  const base = newLife(1, content);
+  const mk = (flags) => ({ ...base, age: 23, edu: 'อุดมศึกษา', flags });
+  const gov = (st) => jobCard(st, makeRng(1)).choices.find((c) => c.text === 'สอบ ก.พ. เข้ารับราชการ');
+  const joins = (cs) => cs.flatMap((c) => c.outcomes ?? []).filter((o) => o.effects.ladder).length;
+  const flagged = mk({ [DRAFT_EVADED]: true }), clean = mk({});
+  check('ใบ 131 ก.พ.: ติดธง = กดได้ ผลเดียว ค่าเท่าสอบตก', gov(flagged).outcomes.length === 1 && JSON.stringify(gov(flagged).outcomes[0].effects) === JSON.stringify(gov(clean).outcomes[1].effects) && gov(flagged).requires === undefined && gov(flagged).outcomes[0].text.includes('หนีเกณฑ์'));
+  const r1 = recruitCard(flagged).choices, r0 = recruitCard(clean).choices;
+  check('ใบ 131 ประกาศรับสมัคร: ติดธง = ทุกทางสมัครไม่ผ่าน ค่าเท่าทางตกเดิม', joins(r1) === 0 && r0.slice(0, 4).every((c, i) => r1[i].outcomes.length === 1 && JSON.stringify(r1[i].outcomes[0].effects) === JSON.stringify(c.outcomes[1].effects)));
+  check('ใบ 131 ตัวควบคุม: ไม่มีธง = ยังผ่านได้', joins(r0) === 4 && joins([gov(clean)]) === 1);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

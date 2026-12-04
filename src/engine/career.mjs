@@ -28,6 +28,8 @@ export const SCHOOL_FROM = 6;
 // ทุนสอบชิงมีภาระใช้ทุน (B118): ธงค้างจนการ์ดชดใช้ทุนเคลียร์ · การ์ดอยู่ใน content/scholarship_bond.yaml
 export const BOND_FLAG = 'scholar_bond';
 export const BOND_EVENT = 'scholar_bond_due';
+// ธงหนีเกณฑ์ทหาร (ใบ 131): การ์ดสมัครราชการ/ทหาร/ตำรวจยังกดได้ แต่ตรวจประวัติเจอ ผลเท่าสอบตกของทางนั้น (เจ้าของเคาะ 2026-12-04)
+export const DRAFT_EVADED = 'draft_evaded';
 const UNI_YEARS = TRACKS.uni.until - TRACKS.upper.until;
 
 const cash = (amount) => ({ unit: 'income_x', amount });
@@ -210,7 +212,7 @@ export function jobCard(st) {
   if (eduRank(st.edu) >= eduRank('อุดมศึกษา')) {
     choices.push({
       text: 'สอบ ก.พ. เข้ารับราชการ',
-      outcomes: [
+      outcomes: st.flags[DRAFT_EVADED] ? [{ weight: 1, text: 'ตรวจประวัติเจอว่าเคยหนีเกณฑ์ทหาร ไม่ได้บรรจุ ต้องรับจ้างทั่วไปไปก่อน', effects: { job: 'labor', happiness: -1 } }] : [
         { weight: 1.5, ok: true, multipliers: { stats: { knowledge: 1.6 } }, text: 'สอบผ่าน ได้บรรจุเป็นข้าราชการ', effects: { ladder: 'gov' } },
         { weight: 1, text: 'สอบไม่ผ่าน ต้องรับจ้างทั่วไปไปก่อน', effects: { job: 'labor', happiness: -1 } },
       ],
