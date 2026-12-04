@@ -1046,7 +1046,7 @@ function queueLosses(st, lost) {
 
 // มรดกจากรุ่นก่อน (ทางเป็นลูก) ถึงมือปีที่พ่อ/แม่ผู้เล่นรุ่นก่อนตาย · เก็บเป็นเท่าของรายได้ครัวเรือนทั้งปีของประเทศ แปลงเป็นบาทของปีนี้
 function receiveLegacy(st, year, stage) {
-  const { units, debt, from } = st.legacy;
+  const { units, debt, from, teacher } = st.legacy;
   st.legacy = null;
   // มรดกมาพร้อมการจากไป — มรดกตอนแรกเกิด (ตายปีที่ลูกเกิด) ต้องปิดชีวิตพ่อ/แม่ตรงนี้ ageParents ยังไม่เคยเดิน
   for (const p of st.parents) {
@@ -1059,7 +1059,9 @@ function receiveLegacy(st, year, stage) {
   const who = from ?? (ancestor?.sex === 'หญิง' ? 'แม่' : 'พ่อ');
   const sum = Math.round(baht).toLocaleString('en-US');
   // หลาน/เหลน (B18): รุ่นก่อนไม่ใช่พ่อแม่ มรดกตกทอดผ่านพ่อแม่ — พ่อแม่ไม่ได้จากไปด้วย
-  const text = !ancestor && from
+  const text = teacher
+    ? (baht > 0 ? `${who}จากไป แบ่งทรัพย์ไว้ให้ศิษย์ ${sum} บาท` : `${who}จากไป ไม่มีทรัพย์เหลือถึงศิษย์`)
+    : !ancestor && from
     ? (baht > 0 ? `มรดกจาก${who}ตกทอดผ่านพ่อแม่มาถึงเรา ${sum} บาท` : debt ? `${who}จากไปพร้อมหนี้ ทายาทรับผิดไม่เกินมรดก หนี้จึงไม่ตกถึงเรา` : `${who}จากไป ไม่มีทรัพย์เหลือตกทอดมาถึงเรา`)
     : baht > 0
       ? `${who}จากไป ทิ้งมรดกส่วนของเราไว้ ${sum} บาท`

@@ -3271,6 +3271,105 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   applyFamily(will, { family: [{ add: 'child' }] });
   check('ใบ tld18 จดหมายคำฝาก: ลูกก่อนศิษย์ · ศิษย์ก่อนเพื่อนรุ่น/คู่', first === 'disciple' && letterTo(will)?.role === 'child' && LETTER_TO[1][0] === 'disciple', `${first} → ${letterTo(will)?.role}`);
 }
+// ใบ tld18 ข้อ 2–3 การ์ดรับศิษย์ + เล่นต่อเป็นศิษย์
+{
+  const E = await import('../src/engine/index.mjs');
+  const { DISCIPLE, DISCIPLE_ASK, addMember } = await import('../src/engine/family.mjs');
+  const { DISCIPLE_HEIR, LEGACY } = await import('../src/engine/afterlife.mjs');
+  const content = loadContent();
+  const bot = BOTS['สายครอบครัว'];
+  const isAsk = (card) => card.choices?.length && String(card.id ?? '').startsWith(DISCIPLE_ASK.prefix);
+  const askRun = (p) => {
+    const was = DISCIPLE_ASK.p;
+    DISCIPLE_ASK.p = p;
+    const out = { asks: [], accepted: 0, named: 0, most: 0, stray: 0 };
+    try {
+      for (let i = 0; i < 40; i++) {
+        let before = null;
+        const ages = [];
+        const { state } = playLife(mixSeed(0x18d, i), content, (card, rng, st) => (isAsk(card) ? 0 : bot(card, rng, st)), (card, st) => {
+          const ds = (st.kin ?? []).filter((m) => m.role === 'disciple');
+          if (before !== null && ds.length > before) { out.accepted++; if (card.kind === 'result' && card.text.includes(ds.at(-1).name)) out.named++; }
+          before = null;
+          if (isAsk(card)) { ages.push(st.age); before = ds.length; }
+        });
+        out.asks.push(ages);
+        out.most = Math.max(out.most, (state.kin ?? []).filter((m) => m.role === 'disciple').length);
+        if (!ages.length && state.discAsk !== undefined) out.stray++;
+      }
+    } finally {
+      DISCIPLE_ASK.p = was;
+    }
+    return out;
+  };
+  const on = askRun(1), off = askRun(0);
+  const flat = on.asks.flat();
+  const [lo, hi] = DISCIPLE_ASK.teacher;
+  check('ใบ tld18 การ์ดรับศิษย์: ออกเฉพาะครูในช่วงอายุ · ห่าง ≥ gap · รับได้ไม่เกินเพดาน', flat.length > 0 && flat.every((a) => a >= lo && a <= hi + 1) && on.asks.every((xs) => xs.every((a, i) => !i || a - xs[i - 1] >= DISCIPLE_ASK.gap)) && on.most === DISCIPLE.max, `${flat.length} ใบ · ${Math.min(...flat)}–${Math.max(...flat)} · สูงสุด ${on.most} คน`);
+  check('ใบ tld18 กดรับแล้วได้ศิษย์ และผลเรียกชื่อคนใหม่', on.accepted > 0 && on.named === on.accepted, `รับ ${on.accepted} · มีชื่อ ${on.named}`);
+  check('ใบ tld18 ตัวควบคุม p=0: ไม่มีการ์ด ไม่มีศิษย์ ไม่มีช่อง discAsk', off.asks.flat().length === 0 && off.most === 0 && off.stray === 0);
+
+  const dead = () => {
+    for (let i = 0; i < 80; i++) {
+      const { state } = playLife(mixSeed(0x18e, i), content, bot);
+      if (state.kin && !state.tripLost && state.age >= 55 && !E.heirCandidates(state).length) return state;
+    }
+    throw new Error('ไม่มีชีวิตตั้งต้นสำหรับเทสศิษย์');
+  };
+  // ครูคนเดียวกันทุกกรณี: เล่นซ้ำจาก seed แล้วเติมคนเอง
+  const teacher = ({ kid, pupils }) => {
+    const st = dead();
+    const year = st.birthYear + st.age;
+    st.estate = { ...st.estate, money: 50e6, year };
+    st.fame = 3;
+    if (kid) addMember(st, 'child', { born: year - 18 });
+    for (const age of pupils) addMember(st, 'disciple', { born: year - age });
+    return st;
+  };
+  const toPath = (st) => {
+    const af = E.startAfterlife(st);
+    for (let g = 0; g < 400; g++) {
+      const card = E.nextAfterCard(af);
+      if (af.pending?.path) return { af, card };
+      if (card.choices?.length) E.chooseAfter(af, bot(card, af.botRng, af));
+    }
+    throw new Error('ไม่ถึงการ์ดทางเกิด');
+  };
+  const play = (st, want) => {
+    const { af, card } = toPath(st);
+    const b = card.manual.findIndex(Boolean);
+    E.chooseAfter(af, b, want(card.heirs).id);
+    const back = E.restore(E.snapshot({ st: af.st, af }, content), content).af;
+    let last = null;
+    for (let g = 0; g < 400 && !back.heir; g++) {
+      last = E.nextAfterCard(back);
+      if (last.choices?.length) E.chooseAfter(back, bot(last, back.botRng, back));
+      else if (last.done) break;
+    }
+    return { card, label: card.choices[b], af: back, carry: last, next: E.nextLife(back) };
+  };
+  const mix = teacher({ kid: true, pupils: [16, 35, 36] });
+  const list = E.heirCandidates(mix);
+  check('ใบ tld18 รายชื่อผู้สืบ: ลูกหลานก่อน ศิษย์ต่อท้าย · อายุศิษย์ตามช่วง', list.map((m) => m.role).join() === 'child,disciple,disciple' && list.slice(1).map((m) => m.age).join() === DISCIPLE_HEIR.age.join(), JSON.stringify(list.map((m) => [m.role, m.age])));
+  const st0 = teacher({ kid: false, pupils: [20] });
+  const t = play(st0, (h) => h[0]);
+  const h = t.af.heir, n = t.next;
+  check('ใบ tld18 มีแต่ศิษย์ก็เล่นต่อได้ · ปุ่มเป็น "ผู้สืบทอด"', t.label === 'เล่นต่อเป็นผู้สืบทอด' && t.card.text.includes('ศิษย์'), `${t.label} · ${t.card.text}`);
+  const units = E.legacyUnits(st0, 1) * DISCIPLE_HEIR.legacy;
+  check('ใบ tld18 มรดกศิษย์ = 20% ของกองทั้งก้อน', units > 0 && Math.abs(h.legacy.units - units) < 1e-9, `${h.legacy.units} / ${units}`);
+  check('ใบ tld18 ศิษย์ไม่รับของบ้านครู: ชั้นญาติ พ่อแม่ ธง ของตกทอด พี่น้อง สัตว์ ชื่อเสียง โบนัสบ้าน', h.tier === null && h.parents === null && !h.heirloom && !h.sibs && !h.deadKin && h.pets.length === 0 && h.fame === 0 && !Object.keys(h.homeFlags).length && !Object.keys(h.taboos).length && !h.kin.relations && !h.kin.network && !h.treeParent && !h.nature);
+  const intro = n.due.find((c) => c.kind === 'intro');
+  check('ใบ tld18 ชีวิตศิษย์: ชื่อ/อายุจริง · พ่อแม่ใหม่ · ครูอยู่ผังตระกูล · ไม่ใช่สายเลือด', n.name === h.name && n.age === 20 && n.parents.length === 2 && !n.parents.some((p) => p.ancestor) && n.lineage.at(-1).path === 'disciple' && n.lineage.at(-1).name === st0.name && !n.kin.some((m) => m.role === 'sibling') && !E.whenOk(n, { blood_heir: true }));
+  const said = JSON.stringify(intro);
+  check('ใบ tld18 การ์ดเปิด/ส่งต่อเรียกครู ไม่เรียกพ่อแม่หรือญาติ', said.includes(`ครู${st0.name}`) && said.includes('เล่นต่อเป็นศิษย์') && t.carry.text.includes('ศิษย์อายุ 20') && !E.CHRONICLE_ELDER.some((s) => said.includes(s.split('{e}').at(-1))), `${t.carry.text} · ${(intro.inherit ?? []).join(' / ')}`);
+  check('ใบ tld18 มรดกถึงมือพร้อมข้อความของศิษย์', n.due.some((c) => c.tag === 'inherit' && c.text.includes('ไว้ให้ศิษย์')));
+  const end = playLife(n.seed, content, bot, null, n);
+  check('ใบ tld18 ชีวิตศิษย์เดินจนจบและเข้าระหว่างชาติได้', end.state.dead && !!E.playAfterlife(end.state, bot).heir);
+  const withP = play(teacher({ kid: true, pupils: [20] }), (hs) => hs[0]).af.heir;
+  const without = play(teacher({ kid: true, pupils: [] }), (hs) => hs[0]);
+  check('ใบ tld18 ฝั่งลูกได้เท่าเดิมแม้มีศิษย์', JSON.stringify([withP.legacy, withP.cls, withP.carried, withP.bonus, withP.fame]) === JSON.stringify([without.af.heir.legacy, without.af.heir.cls, without.af.heir.carried, without.af.heir.bonus, without.af.heir.fame]));
+  check('ใบ tld18 ตัวควบคุม: ไม่มีศิษย์ ปุ่มป้ายเดิม', without.label === 'เล่นต่อเป็นผู้สืบสายเลือด', without.label);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
