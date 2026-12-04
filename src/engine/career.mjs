@@ -20,6 +20,11 @@ export const TRACKS = {
   cadet: { name: 'โรงเรียนนายร้อย จปร.', until: 22, edu: 'อุดมศึกษา', ladder: 'army' },
   police_cadet: { name: 'โรงเรียนนายร้อยตำรวจ', until: 22, edu: 'อุดมศึกษา', ladder: 'police' },
 };
+// เส้นเตรียมทหาร (เฟส 4 · เจ้าของเคาะติดยศตามปีจริง 2026-11-26): ติดยศที่อายุของเหล่าที่สอบติด
+// รายงานตัวอายุ 16 → ทบ./ทร./ทอ. ติดยศ 23 · ตร. 22 (cadetInfo.commissionAge คิดตอนรายงานตัว) · ไม่มีค่า = until เดิม
+export const trackUntil = (st, track) => (track?.ladder && st.cadetInfo?.commissionAge) || track?.until;
+// บันไดยศตามเหล่าที่สอบติด (ทร./ทอ. มีบันไดของตัวเอง · เดิมเข้าบันไดทหารบก)
+export const trackLadder = (st, track) => (track?.ladder && st.cadetInfo?.branch) || track?.ladder;
 export const EXAMS = [...new Set(Object.values(TRACKS).map((t) => t.exam).filter(Boolean))];
 // ธงที่แกนตั้งเมื่อสอบเข้ามหาวิทยาลัยติด (ทุกทางที่มีการสอบ) — การ์ดแก้บนตอนสอบเข้าอ่านธงนี้ ไม่ติด/ไม่ได้สอบ = ไม่ทวง
 export const EXAM_PASS = 'exam_pass:uni';

@@ -1,8 +1,8 @@
 // ป้ายเป้าหมายถัดไป (B89): บรรทัดเดียวบนหัวการ์ด บอกขั้นถัดไปของสายที่อยู่ + ค่าที่ยังขาด
 // อ่านอย่างเดียว ไม่ดึงเลขสุ่ม ไม่เขียน state — ชีวิตเดินเหมือนไม่มีป้าย
 // บอกทิศ ไม่บอกเลขเกณฑ์ ไม่บอกโอกาส · ด่านที่ตัดสินด้วยน้ำหนัก (สอบมหาวิทยาลัย เลือกตั้ง) ไม่บอกเงื่อนไข · บุญบาปไม่ขึ้นป้าย
-import { TRACKS } from './career.mjs';
-import { PROMO, OFFICE, officeFull, stepName, ladderOf } from './rank.mjs';
+import { TRACKS, trackUntil } from './career.mjs';
+import { promoOf, OFFICE, officeFull, stepName, ladderOf } from './rank.mjs';
 import { isWorking, moodMul, schoolOf } from './life.mjs';
 
 // ข้อความสั้นแบบ "ขาด…" — ป้ายต้องไม่ทำให้แถบหัวการ์ดตกบรรทัดเพิ่ม (เจ้าของเคาะ B89 A6)
@@ -18,8 +18,9 @@ function shortText(st, need) {
 function schoolGoal(st) {
   const id = schoolOf(st);
   const t = TRACKS[id];
-  if (!t || t.until <= st.age) return null;
-  return `จบ${t.name}อีก ${t.until - st.age} ปี`;
+  const until = trackUntil(st, t);
+  if (!t || until <= st.age) return null;
+  return `จบ${t.name}อีก ${until - st.age} ปี`;
 }
 
 // ครบวาระเมื่อไร + ขั้นที่ลุ้นต่อ · ยอดสาย = ไม่ขึ้น · ท้องถิ่นที่พ้นตำแหน่งตามอายุก่อนครบวาระ = ไม่ขึ้น
@@ -35,7 +36,7 @@ function officeGoal(st) {
 // ขั้นถัดไปในสายยศ: ค่าไม่ถึงบอกชื่อค่า · ถึงแล้วบอกปีที่เหลือ (ความสุขต่ำนับปีช้าลง จึงหารตัวคูณเดียวกับแกน)
 // ขั้นที่ตั้งชื่อจากอาชีพ บอกแค่ส่วนต่อท้าย — ชื่ออาชีพอยู่บนแถบเดียวกันแล้ว ซ้ำแล้วแถบตกบรรทัด
 function ladderGoal(st) {
-  const p = PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = promoOf(st)?.[st.ladder.rank];
   if (!p) return null;
   const step = ladderOf(st).steps[st.ladder.rank + 1];
   const next = `ขึ้น${step.name ?? step.suffix ?? stepName(st, st.ladder.rank + 1)}`;

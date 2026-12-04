@@ -187,6 +187,11 @@ const CADET = (() => {
     if (c.alone != null && alone(st) !== c.alone) return false;
     if (c.branch && ![].concat(c.branch).includes(info(st).branch)) return false;
     if (c.notBranch && [].concat(c.notBranch).includes(info(st).branch)) return false;
+    // เฟส 4: eye = ผลตรวจสายตานักบิน (F-2) · friend = เพื่อนเก่าคนนี้มาเหล่าเดียวกัน
+    if (c.eye != null && !!info(st).eye !== c.eye) return false;
+    if (c.friend && !(info(st).friends?.same ?? []).includes(c.friend)) return false;
+    // sweetheart = มีแฟน จากธงเตรียมทหาร (cadet_sweetheart) หรือจากระบบความสัมพันธ์ (kin role partner · E9)
+    if (c.sweetheart && !(has(st, 'cadet_sweetheart') || (st.kin ?? []).some((m) => m.role === 'partner' && m.alive && !m.left))) return false;
     return true;
   }
   // requires ของตัวเลือก: คีย์ rival* ล็อกไว้จนกว่าจะมีระบบเพื่อนคู่แข่ง (เจ้าของเคาะ 2026-11-06) · ที่เหลือใช้ condOk
@@ -258,7 +263,7 @@ const CADET = (() => {
     st.cadet.curId = c.id;
     return {
       kind: 'event', cadet: true, id: `cadet:${c.id}`, type: 'A', national: false, funeral: false,
-      age: st.age, stage: stageOf(st.age), title: c.title ? fillK(c.title, st) : null, text,
+      age: st.age, stage: stageOf(st.age), title: c.title ? fillK(c.title, st) : null, text, ...(c.variant && { variant: c.variant }),
       choices: options.map((o) => fillK(o.label, st)),
       hints: options.map((o) => (o.hint ? fillK(o.hint, st) : null)),
       fx: options.map(() => ''),
@@ -318,6 +323,8 @@ const CADET = (() => {
     if (!o) throw new Error('ตัวเลือกไม่ถูกต้อง');
     if (o.lock) throw new Error('ตัวเลือกนี้ล็อกอยู่');
     if (o._school) return chooseSchool(st, o);
+    if (o._academy) return chooseAcademy(st, o);
+    if (o._quiz) return chooseFlight(st, o);
     K.cur = null;
     const I = info(st), P = K.p2;
     applyFx(st, o.fx);
@@ -1206,7 +1213,7 @@ const CADET = (() => {
     info(st).branch = b;
     // ⚠ ชั่วคราว จนกว่าเปิดเฟส 3 (เจ้าของเคาะ 2026-11-06): เข้า track โรงเรียนนายร้อยเดิมของ career.mjs
     // กันการ์ดสอบมหาวิทยาลัย/ด่านเลือกทางเรียน/หางานหลังสอบติด · track นี้ให้วุฒิ + เข้าบันไดยศเองที่อายุ until
-    // ข้อจำกัดที่เจ้าของรับไว้: (ก) ติดยศที่ 22 ตายตัว ยังไม่ตาม commissionAge (ข) ทร./ทอ. เข้าบันได army (ค) ช่วงเรียนใช้กองปกติ
+    // ติดยศที่ commissionAge ของเหล่า และเข้าบันไดของเหล่านั้น (career.mjs trackUntil / trackLadder · เฟส 4 ขั้น 2) · ช่วงเรียนหลังเฟส 3 ยังใช้กองปกติจนขั้นเฟส 4
     st.school = b === 'police' ? 'police_cadet' : 'cadet';
     st.needJob = false;
     // เฟส 3: ต่อด้วยชีวิตในโรงเรียนเตรียมทหาร 2 ปี (แทนการ์ดชั่วคราว "ชุดปกติชุดแรก" · ฮับเคาะ 2026-11-16)
@@ -1244,7 +1251,9 @@ const CADET = (() => {
   // ชื่อเพื่อนในบทชนกับชื่อผู้เล่น (หรืออ่านเหมือนกัน) = ใช้ชื่อสำรองจาก school.friendNames แทนเพื่อนคนนั้น (ช่วง 5b ฮับเคาะ 2026-11-16)
   // แทนก่อนเติม {ชื่อ} ชื่อผู้เล่นจึงไม่ถูกแทนตาม
   const friendSub = (st, s) => Object.entries(SC(st).friendNames ?? {}).reduce((t, [name, f]) => ([].concat(f?.same ?? name).includes(st.name) && f?.alt ? t.replaceAll(name, f.alt) : t), s);
-  const schoolSub = (st, s) => friendSub(st, String(s ?? '')
+  // {เพื่อน1} {เพื่อน2} {เพื่อนอื่น} = เพื่อนเก่าที่มาเหล่าเดียวกัน 2 คน + คนที่ไปเหล่าอื่น (ฉากแยกย้าย SB-25 · เฟส 4) · สุ่มเฉพาะตอนข้อความมีคำนี้
+  const friendTokens = (st, s) => (!s.includes('{เพื่อน') ? s : (() => { const fr = friendsOf(st); return s.replaceAll('{เพื่อน1}', fr.same[0]).replaceAll('{เพื่อน2}', fr.same[1]).replaceAll('{เพื่อนอื่น}', fr.other); })());
+  const schoolSub = (st, s) => friendSub(st, friendTokens(st, String(s ?? ''))
     .replaceAll('{ผู้ใหญ่}', ADULT[family(st)] ?? 'ป้า')
     .replaceAll('{เหล่า}', BT(st, info(st).branch ?? 'army'))
     .replaceAll('{บรรทัดยกกอง}', has(st, 'cadet_n9_squad') ? SC(st).squadFence ?? '' : '')
@@ -1325,11 +1334,212 @@ const CADET = (() => {
       const options = (c.options?.length ? c.options : [{ label: 'ต่อ' }]).map((o) => ({ ...o, label: schoolSub(st, o.label), ...(o.hint && { hint: schoolSub(st, o.hint) }), _school: true }));
       return { id: `school:${id}`, title: schoolSub(st, pickText(st, c.title, c.titleBy)), text, options };   // titleBy = ชื่อฉากตามยุค (SB-22)
     }
-    // จบลำดับ (จบปี 2 หรือยังไม่มีบทปี 2): เข้า track โรงเรียนนายร้อยเดิมต่อ (ตั้งไว้ตั้งแต่รายงานตัว)
+    // จบลำดับ (จบปี 2): ล้างธงเฟส 3 แล้วต่อด้วยโรงเรียนเหล่า (เฟส 4) ปีถัดไป · ไม่มีบทเฟส 4 = เข้า track โรงเรียนนายร้อยเดิมต่อ
     K.school = null;
     clearSchoolFlags(st);
+    if (AC(st).order) { K.steps = [['academyStart']]; return null; }
     return 'END';
   };
+
+  // ═══ เฟส 4 โรงเรียนเหล่า (Demo รอบ 4 เจ้าของเล่นผ่าน 2026-12-03 · บทใน content/rules/cadet.yaml หมวด academy) ═══
+  // ปีละแถวตาม academy.order ของเหล่า · @ = ช่องกองสุ่มของปี · จบปีรอขึ้นอายุถัดไปแบบเฟส 3 · ติดยศที่ฉาก commission (G-3)
+  // แล้วเข้าบันไดยศตอนอายุติดยศ (career.mjs trackUntil) · พิการแล้ว (ธง disabled) ใช้ฉบับคนพิการ (dv) และทางเสี่ยงล็อก
+  const AC = (st) => D(st).academy ?? {};
+  const NA = (st) => N(st).academy ?? {};
+  const AW = (st) => AC(st).words ?? {};
+  const branchOf = (st) => info(st).branch ?? 'army';
+  const academyYears = (st) => N(st).academy_years?.[branchOf(st)] ?? 5;
+  // เพื่อนเก่าจากเตรียมทหาร 2 ใน 3 มาเหล่าเดียวกัน อีกคนไปเหล่าอื่น · สุ่มตอนใช้ครั้งแรก (เซฟที่ค้างกลางเฟส 3 ก็ได้ครบ) · เก็บข้ามชีวิตช่วงนี้ใน cadetInfo
+  function friendsOf(st) {
+    const I = info(st);
+    if (!I.friends) {
+      const all = [...(AW(st).friends ?? ['ต้อม', 'แบงก์', 'ดุ่ย'])];
+      const k = Math.floor(rand(st) * all.length);
+      I.friends = { same: all.filter((_, i) => i !== k), other: all[k] };
+    }
+    return I.friends;
+  }
+  const dis = (st) => has(st, 'disabled');
+  // คำแทนของเฟส 4 · ต่อด้วย schoolSub ({ผู้ใหญ่} {เหล่า} ชื่อเพื่อนสำรอง)
+  const academySub = (st, s) => {
+    const w = AW(st), b = branchOf(st), fr = friendsOf(st);
+    return schoolSub(st, String(s ?? '')
+      .replaceAll('{เหตุโจมตี}', (b === 'police' ? w.attacked?.police : w.attacked?.other) ?? '')
+      .replaceAll('{เพื่อน1}', fr.same[0]).replaceAll('{เพื่อน2}', fr.same[1]).replaceAll('{เพื่อนอื่น}', fr.other)
+      .replaceAll('{โรงเรียน}', w.school?.[b] ?? '').replaceAll('{ตำแหน่ง}', w.post?.[b] ?? '')
+      .replaceAll('{ยศแรก}', w.firstRank?.[b] ?? '').replaceAll('{ผู้กองยศ}', w.ongartRank?.[b] ?? '').replaceAll('{ที่ฝึก}', w.fieldPlace?.[b] ?? '')
+      .replaceAll('{ป้าจำ}', has(st, 'cadet_egg') ? w.auntEgg ?? '' : w.auntPlain ?? '')
+      .replaceAll('{นำหน้า}', st.title ?? '').replaceAll('{ต่อท้าย}', st.titleSuffix ? ` ${st.titleSuffix}` : '')
+      .replaceAll('{ปีเรียน}', numTh(academyYears(st))));
+  };
+  // ฉากในลำดับของปี (yi เริ่ม 0) · กองสุ่มของปีสุ่มครั้งเดียวตอนต้นปี ปีละ pool_rounds รอบ รอบละ pool_chance (ใบเดิมไม่ซ้ำในชีวิต)
+  function loadAcademyYear(st) {
+    const A = st.cadet.academy, ac = AC(st), n = NA(st), b = branchOf(st), y = A.yi + 1, last = y === academyYears(st);
+    A.queue = [...(ac.order?.[b]?.[A.yi] ?? []), '#year'];
+    const pool = Object.entries(ac.scenes ?? {}).filter(([id, c]) => c.pool && (!c.branch || c.branch === b)
+      && ((c.years ?? []).includes(y) || (last && (c.years ?? []).includes(99))) && condOk(st, c.when) && !A.seen.includes(id)).map(([id]) => id);
+    A.drawn = [];
+    for (let i = 0; i < (n.pool_rounds ?? 0); i++) {
+      if (rand(st) >= (n.pool_chance ?? 0)) continue;
+      const avail = pool.filter((id) => !A.drawn.includes(id));
+      if (avail.length) A.drawn.push(pickOne(st, avail));
+    }
+  }
+  // เริ่มเฟส 4: ต่อจากจบเฟส 3 · ปี 1 เริ่มอายุถัดไป · คำนำหน้ากลับเป็น นรม. ตอนรายงานตัว (ฉาก C-01)
+  S.academyStart = (st) => {
+    const K = st.cadet;
+    K.academy = { yi: 0, queue: [], drawn: [], seen: [], cur: null };
+    friendsOf(st);
+    loadAcademyYear(st);
+    K.waitAge = st.age + 1;
+    K.steps = [['academy']];
+    return 'HOLD';
+  };
+  S.academy = (st) => {
+    const K = st.cadet, A = K.academy, ac = AC(st), n = NA(st);
+    if (!A) return null;
+    while (A.queue.length) {
+      const id = A.queue.shift();
+      if (id === '#year') {
+        // จบปีสุดท้าย = จบโรงเรียนเหล่า · ยังไม่ใช่ = รอขึ้นปีหน้า ร่างกายฟื้น rest_year
+        if (A.yi + 1 >= academyYears(st)) { K.academy = null; info(st).academyDone = true; return 'END'; }
+        A.yi += 1;
+        heal(st, n.rest_year ?? 0);
+        loadAcademyYear(st);
+        K.waitAge = st.age + 1;
+        K.steps.unshift(['academy']);
+        return 'HOLD';
+      }
+      if (id === '@') { A.queue.unshift(...A.drawn); continue; }
+      if (id === 'F-8') { K.steps.unshift(['academy']); return flightQuiz(st); }
+      const c = ac.scenes?.[id];
+      if (!c || !condOk(st, c.when)) continue;
+      A.seen.push(id);
+      // ทอ. ตรวจสายตา (F-2): สุ่มผลตอนฉากขึ้นครั้งแรก เก็บไว้ให้ F-8 อ่าน (ไม่สุ่มตอนเริ่มโรงเรียน)
+      if (c.eyeCheck && info(st).eye == null) info(st).eye = rand(st) < (n.p_eye ?? 0.7);
+      // C-01 รายงานตัวโรงเรียนเหล่า = กลับเป็น นรม. · C-03 รับกระบี่สั้น = นนร. / นนอ. / นรต. ตามเหล่า
+      if (id === ac.order?.[branchOf(st)]?.[0]?.[0]) st.title = AW(st).newTitle ?? 'นรม.';
+      if (c.setTitle) st.title = AW(st).cadetTitle?.[branchOf(st)] ?? st.title;
+      A.cur = id;
+      K.steps.unshift(['academy']);
+      const v = dis(st) && c.dv ? { text: c.dv.text, options: c.dv.options } : c;
+      const lines = (c.contextLines ?? []).filter((x) => condOk(st, x.when)).map((x) => academySub(st, x.line));
+      const text = [academySub(st, pickText(st, v.text, v === c ? c.textBy : null)), ...lines].filter(Boolean).join(' ');
+      const options = (v.options?.length ? v.options : [{ label: 'ต่อ' }]).map((o) => ({ ...o, label: academySub(st, o.label), ...(o.hint && { hint: academySub(st, o.hint) }), _academy: true }));
+      return { id: `academy:${id}`, title: academySub(st, c.title), text, options, ...(v !== c && { variant: 'dv' }) };   // variant = ใช้ฉบับคนพิการ (เทสต์/หน้าตรวจอ่าน)
+    }
+    K.academy = null;
+    return 'END';
+  };
+  // โอกาสตาย / พิการของทางเสี่ยง (เหมือน Demo): ตั้งต้น + เพิ่มตามร่างกายที่ขาดจาก h_ref ทุก 10 แต้ม
+  // ฉากที่ตั้งตายหรือพิการเป็น 0 ร่างกายต่ำก็ไม่เพิ่มทางนั้น · ยุคเข้มคูณ era_mult เฉพาะ C-14 (ซ่อมในโรงเรียน)
+  function academyRisk(st, key) {
+    const n = NA(st), lack = Math.max(0, (n.h_ref ?? 90) - st.health) / 10;
+    const m = key === 'c14' && year(st) >= (n.era_strict ?? 2560) ? n.era_mult ?? 1 : 1;
+    const d = n[`d_${key}`] ?? 0, x = n[`x_${key}`] ?? 0, s = (n[`s_${key}`] ?? 0) * lack;
+    return { die: (d ? d + s : 0) * m, dis: (x ? x + s : 0) * m };
+  }
+  // ตายในโรงเรียนเหล่า: ภาคสนาม/สงคราม = ระหว่างปฏิบัติหน้าที่ (duty · เจ้าของเคาะ Q16-1) · ซ่อม C-14 = ระหว่างการฝึก (บอกชื่อโรงเรียนเหล่า)
+  const academyCause = (key) => (key === 'c14' ? 'training' : 'duty');
+  function chooseAcademy(st, o) {
+    const K = st.cadet, A = K.academy, id = A.cur, ac = AC(st);
+    K.cur = null;
+    A.cur = null;
+    const evId = `cadet:academy:${id}`;
+    if (o.risk) {
+      const p = academyRisk(st, o.risk), r = rand(st);
+      if (r < p.die) {
+        const n = NS(st);
+        const aid = `${sub(SC(st).deathAid, { เงินช่วย: baht((n.k_death ?? 0) * saveOf(st)) })}${has(st, 'family_debt') ? SC(st).deathAidDebt ?? '' : ''}`;
+        st.queue.push(S.res(st, [academySub(st, ac.lastScene?.[o.risk]), aid].filter(Boolean).join('\n'), TAG_MID, evId));
+        st.causePlace = AW(st).school?.[branchOf(st)];   // คำบนการ์ดตาย "การฝึกใน{โรงเรียนเหล่า}"
+        const fate = dieMidYear(st, academyCause(o.risk));
+        if (fate === 'dead') st.cadet = null;
+        else delete st.causePlace;
+        return;
+      }
+      if (!dis(st) && r < p.die + p.dis) {
+        st.flags.disabled = true;
+        A.queue.unshift('C-12');   // กลับมาเรียนหลังพิการ ขึ้นเป็นใบถัดไป
+        K.disLine = ac.disLine;
+      }
+    }
+    applyFx(st, o.fx);
+    setFlags(st, o);
+    schoolMerit(st, o.merit, `cadet:${id}`);
+    const fxSum = { ...o.fx };
+    let result = pickText(st, o.result, o.resultBy), pick = null;
+    const outs = o.outcomes ?? [];
+    if (outs.length) {
+      const ws = outs.map((x) => weightOf(st, x.weight));
+      let r = rand(st) * ws.reduce((s, w) => s + w, 0);
+      pick = outs.at(-1);
+      for (let i = 0; i < outs.length; i++) if ((r -= ws[i]) < 0) { pick = outs[i]; break; }
+      result = pickText(st, pick.result, pick.resultBy) ?? result;
+      applyFx(st, pick.fx);
+      setFlags(st, pick);
+      schoolMerit(st, pick.merit, `cadet:${id}`);
+      for (const [k, v] of Object.entries(pick.fx ?? {})) if (typeof v === 'number') fxSum[k] = (fxSum[k] ?? 0) + v;
+    }
+    // ลาออกระหว่างเรียน: สูตรเดียวกับเฟส 3 (k × เงินเก็บต่อปีของบ้าน × ปีที่เรียน)
+    if (o.resign) {
+      const n = NS(st), cost = (n.k_resign ?? 0) * saveOf(st) * Math.max(1, A.yi + 1);
+      if (stockOf(st) < cost) {
+        result = o.resultPoor ?? result;
+        applyFx(st, o.fxPoor);
+        for (const f of o.setFlagsPoor ?? []) st.flags[f] = true;
+      }
+      K.academy = null;
+      exitSchool(st);
+      if (result) K.steps.unshift(['res', academySub(st, result), fxTag(fxSum), evId]);
+      return;
+    }
+    // ติดยศ (G-3): คำนำหน้าเป็นยศย่อขั้นแรกของบันไดเหล่า · ทร. ต่อท้าย ร.น. · ได้ธงคนจบโรงเรียนเหล่า (สงวนนายพล)
+    if (ac.scenes?.[id]?.commission) commission(st);
+    const lines = [K.disLine && academySub(st, K.disLine), academySub(st, result)];
+    K.disLine = null;
+    const text = lines.filter(Boolean).join('\n');
+    if (text) K.steps.unshift(['res', text, fxTag(fxSum), evId]);
+  }
+  function commission(st) {
+    const L = st.content.era.careers?.ladders?.[branchOf(st)];
+    if (L?.steps?.[0]?.short) st.title = L.steps[0].short;
+    if (L?.titleSuffix) st.titleSuffix = L.titleSuffix;
+    const f = D(st).officer?.flag;
+    if (f) st.flags[f] = true;
+    info(st).commissioned = true;
+  }
+  // F-8 สอบเข้าโรงเรียนการบิน (ทอ. หลังติดยศ): สายตาผ่าน + ไม่พิการ ถึงสอบได้ · ถูก ≥ quiz_pass = ศิษย์การบิน · ตกแล้วสอบใหม่ไม่ได้
+  function flightQuiz(st) {
+    const K = st.cadet, A = K.academy, n = NA(st), bank = AC(st).flightQuiz ?? [];
+    if (!A.quiz) {
+      if (!info(st).eye || dis(st)) {
+        info(st).track = 'support';
+        return C('academy:F-8', 'สอบเข้าโรงเรียนการบิน', academySub(st, dis(st) ? 'พิการ · สอบโรงเรียนการบินไม่ได้ ไปสายช่างหรือสายสนับสนุน' : 'สายตาไม่ผ่านเกณฑ์นักบิน · สอบโรงเรียนการบินไม่ได้ ไปสายช่างหรือสายสนับสนุน'), [{ label: 'รับทราบ' }]);
+      }
+      const ix = bank.map((_, i) => i);
+      for (let i = ix.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [ix[i], ix[j]] = [ix[j], ix[i]]; }
+      A.quiz = { ix: ix.slice(0, n.quiz_n ?? 5), at: 0, right: 0 };
+    }
+    const Q = A.quiz;
+    if (Q.at >= Q.ix.length) {
+      const pass = Q.right >= (n.quiz_pass ?? 3);
+      info(st).track = pass ? 'pilot' : 'support';
+      A.quiz = null;
+      return C('academy:F-8', 'สอบเข้าโรงเรียนการบิน', `ได้ ${Q.right}/${Q.ix.length} ข้อ\n${pass ? 'รายชื่อศิษย์การบินรุ่นใหม่ติดบอร์ด มีชื่อ {ชื่อ} อยู่ด้วย' : 'ไม่มีชื่อบนบอร์ด ไปสายช่างหรือสายสนับสนุน สอบใหม่ไม่ได้'}`, [{ label: 'รับทราบ' }]);
+    }
+    const q = bank[Q.ix[Q.at]];
+    // ลำดับตัวเลือกตามคลัง (แบบ Demo ที่เจ้าของเล่น) · ข้อถูก = score มากกว่า 0
+    const opts = q.options.map((o, i) => ({ o, i }));
+    A.queue.unshift('F-8');   // ข้อถัดไป
+    return { id: 'academy:F-8', title: `สอบเข้าโรงเรียนการบิน · ข้อ ${Q.at + 1}/${Q.ix.length}`, text: q.q, options: opts.map(({ o }) => ({ label: o.label, _quiz: true, _right: (o.score ?? 0) > 0 })) };
+  }
+  function chooseFlight(st, o) {
+    const A = st.cadet.academy;
+    st.cadet.cur = null;
+    A.quiz.at += 1;
+    if (o._right) A.quiz.right += 1;
+  }
 
   // จบเฟส 3 หรือออกกลางทาง: ล้างธงที่ใช้แค่ในฉากเฟส 3 ตามรายชื่อในบท school.endClearFlags (ฮับเคาะ 2026-12-03)
   // ธงที่เฟส 4 ยังอ่าน ธงจ่าขม และธงหนี้ ไม่อยู่ในรายชื่อ จึงยังติดตัวต่อ

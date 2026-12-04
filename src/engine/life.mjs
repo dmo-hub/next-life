@@ -6,8 +6,8 @@ import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll,
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
-import { TRACKS, SCHOOL_FROM, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
-import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, ladderStartPay, officeStep, budgetDue, budgetCard } from './rank.mjs';
+import { TRACKS, SCHOOL_FROM, eduRank, schoolGate, jobCard, netAid, trackUntil, trackLadder } from './career.mjs';
+import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, leaveService, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, ladderStartPay, officeStep, budgetDue, budgetCard } from './rank.mjs';
 import { beliefOk, beliefFired, beliefChoice, moneyTight } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
@@ -146,12 +146,18 @@ export const isWorking = (st, age = st.age) => st.workFrom !== null && age >= st
 export const schoolOf = (st, age = st.age) => (st.school && age >= SCHOOL_FROM ? st.school : 'none');
 
 // คำนำหน้าของนักเรียนเตรียมทหาร: "นรม." ตั้งแต่วันรายงานตัว แล้วเป็น "นตท." เมื่อได้ชุดปกติ (เจ้าของเคาะ 2026-11-11)
-const CADET_TITLES = ['นรม.', 'นตท.'];
+// เฟส 4 โรงเรียนเหล่า: รายงานตัวกลับเป็น "นรม." · รับกระบี่สั้นแล้วเป็น นนร. (ทบ./ทร.) · นนอ. (ทอ.) · นรต. (ตร.) (เจ้าของเคาะ 2026-11-30)
+// ยศย่อหลังติดยศ (ร.ต. ฯลฯ) ไม่อยู่ในรายการนี้ ไม่งั้นจุดที่ล้างคำนำหน้านักเรียนจะลบยศไปด้วย
+const CADET_TITLES = ['นรม.', 'นตท.', 'นนร.', 'นนอ.', 'นรต.'];
+const ACADEMY_TITLES = ['นนร.', 'นนอ.', 'นรต.'];
 // ป้ายสถานะงานบนจอ: ก่อนมีงานไม่โชว์อาชีพ (อาชีพตอนเกิดเป็นของครอบครัว ใช้คิดเงินติดตัวเท่านั้น)
 export function jobText(st, age = st.age) {
   if (st.workFrom === null) {
     // นตท. (สอบติดเตรียมทหาร) ใช้ track โรงเรียนนายร้อยชั่วคราว — ป้ายบนจอต้องเป็นนักเรียนเตรียมทหาร (เจ้าของเคาะ A 2026-11-06)
     // ช่วงแรกเป็น "นรม." (นักเรียนใหม่) ได้ชุดปกติแล้วเป็น "นตท." ทั้งสองแบบคือนักเรียนเตรียมทหาร (เจ้าของเคาะ 2026-11-11)
+    // เฟส 4: อยู่โรงเรียนเหล่าแล้ว (หรือได้คำนำหน้าของโรงเรียนเหล่า) = ป้ายเป็นนักเรียนของโรงเรียนนั้น
+    const academy = st.content?.cadet?.academy?.words?.school?.[st.cadetInfo?.branch];
+    if (academy && (st.cadet?.academy || ACADEMY_TITLES.includes(st.title) || st.cadetInfo?.academyDone)) return `นักเรียน${academy}`;
     if (CADET_TITLES.includes(st.title)) return 'นักเรียนเตรียมทหาร';
     if (st.school && age >= SCHOOL_FROM) return `กำลังเรียน${TRACKS[st.school].name}`;
     return age < SCHOOL_FROM ? 'ยังไม่เข้าเรียน' : 'ยังไม่ทำงาน';
@@ -755,8 +761,11 @@ const CAUSE_TEXT = {
   road: ['จาก', 'อุบัติเหตุบนท้องถนน'], accident: ['จาก', 'อุบัติเหตุ'], assault: ['เพราะ', 'ถูกทำร้าย'], newborn: ['ด้วย', 'ภาวะแทรกซ้อนแรกเกิด'],
   // ตายระหว่างฝึกในโรงเรียนเตรียมทหาร (เฟส 3 · เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16) — เกิดจากฉากเสี่ยงในโรงเรียนเท่านั้น ไม่อยู่ในตารางสุ่มสาเหตุตาย
   training: ['ระหว่าง', 'การฝึกในโรงเรียนเตรียมทหาร'],
+  // เฟส 4 (เจ้าของเคาะ Q16-1 = ข · 2026-12-03): ตายในภาคสนาม/เหตุการณ์สงครามระหว่างเรียนโรงเรียนเหล่า
+  duty: ['ระหว่าง', 'ปฏิบัติหน้าที่'],
 };
-export const causeWords = (cause, age) => (cause === 'other' ? (age >= STAGES.at(-1).from ? ['ด้วย', 'วัยชรา'] : null) : CAUSE_TEXT[cause] ?? null);
+// place = ที่ฝึกตอนตาย (st.causePlace · ตายฝึกในโรงเรียนเหล่า = "การฝึกใน{ชื่อโรงเรียนเหล่า}" แทนโรงเรียนเตรียมทหาร)
+export const causeWords = (cause, age, place) => (cause === 'other' ? (age >= STAGES.at(-1).from ? ['ด้วย', 'วัยชรา'] : null) : cause === 'training' && place ? ['ระหว่าง', `การฝึกใน${place}`] : CAUSE_TEXT[cause] ?? null);
 // ตัวแทนมีเงื่อนไข {key:ทาง1|ทาง2|…} (B1 เส้นเตรียมทหาร · ยกจาก Demo) — แต่ละทางซ้อนตัวแทนธรรมดาได้หนึ่งชั้น เช่น {ลับ:{ผู้ใหญ่}ยังไม่รู้|…}
 // ค่าที่คืน = ลำดับทาง · ทางที่ไม่ได้เขียน = ว่าง · lint (util.condBranches) วัดความยาวที่ทางยาวสุด
 export const FILL_COND = {
@@ -869,6 +878,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.severance && isWorking(st)) st.money += (severanceDays(st) * monthlyIncome(st)) / 30;
   if (fx.retire && isWorking(st)) {
     st.retireBase = (monthlyIncome(st) * 12) / st.price;
+    leaveService(st);
     st.retiredAt = st.age + 1;
   }
   if (fx.invest) invest(st, fx.invest);
@@ -1068,7 +1078,9 @@ function invest(st, { asset, share }) {
 function finishTrack(st, year) {
   const track = st.school && TRACKS[st.school];
   // คนที่ด่านถูกเลื่อน อาจพ้นอายุจบของช่วงเรียนที่เลือกหลังสึกแล้ว ⇒ เทียบตรงตัวจะไม่ออกด่านอีกเลย
-  if (!track || (st.age !== track.until && !(st.schoolHeld && st.age > track.until))) return;
+  // เส้นเตรียมทหารจบตามอายุติดยศของเหล่า (trackUntil) ไม่ใช่ until ตายตัว
+  const until = trackUntil(st, track);
+  if (!track || (st.age !== until && !(st.schoolHeld && st.age > until))) return;
   if (eduRank(track.edu) > eduRank(st.edu)) st.edu = track.edu;
   // ด่านเรียนต่อ/หางานเป็นทางเลือกของฆราวาส ⇒ บวชอยู่ได้วุฒิก่อน แล้วรอออกปีแรกหลังสึก
   if (st.outside && (st.outside.kind === 'monk' || st.schoolHeld)) {
@@ -1095,8 +1107,15 @@ function trackExit(st, track, year, out = st.due) {
     // จบโรงเรียนนายร้อยเข้าบันไดยศ: เลิกเป็น นตท. (G2 เจ้าของเคาะ 2026-11-06) · เฟส 3 ค่อยใส่ยศจริง
     // ติดยศแล้วเอาคำนำหน้านักเรียนออก ทั้ง "นรม." และ "นตท." (เจ้าของเคาะ 2026-11-11)
     if (track.ladder && CADET_TITLES.includes(st.title)) delete st.title;
-    if (track.ladder) applyEffects(st, { ladder: track.ladder });
-    else dueJob(st);
+    // ติดยศจากโรงเรียนเหล่า = ได้พิจารณาขั้นนายพลก่อนคนสอบจากข้างนอก (เจ้าของเคาะ 2026-12-03 · rank.mjs promoCard)
+    // ชื่อธงอยู่ใน content/rules/cadet.yaml officer.flag · ไม่ส่งต่อทายาท · เฟส 4 จะย้ายไปตั้งที่ฉากประดับยศ
+    const officerFlag = st.content.cadet?.officer?.flag;
+    if (track.ladder && officerFlag) st.flags[officerFlag] = true;
+    if (track.ladder) {
+      applyEffects(st, { ladder: trackLadder(st, track) });
+      // เฟส 4: คนพิการ หรือ ทอ. ที่ไม่ได้เป็นศิษย์การบิน = สายสนับสนุน/สายช่าง (เลื่อนเร็วเท่าเดิม ใช้เกณฑ์ความรู้แทนร่างกาย · rank.mjs PROMO.support)
+      if (st.flags.disabled || st.cadetInfo?.track === 'support') st.ladder.support = true;
+    } else dueJob(st);
   }
 }
 
@@ -1188,6 +1207,7 @@ function stepYear(st) {
   // คนที่ยังนั่งตำแหน่งเต็มเวลาหลังเกษียณวัดใหม่ทุกปีจนเลิกทำงาน — ปีที่ปกติถึงเกษียณได้ค่าเดิม
   if (isWorking(st) && st.age + 1 >= RETIRE_AGE) {
     st.retireBase = (monthlyIncome(st) * 12) / st.price;
+    leaveService(st);   // เกษียณ: ลบคำนำหน้ายศ เก็บประวัติยศสุดท้าย (ไม่ยุ่งกับค่าบำนาญที่คิดต่อจากนี้)
     // บำนาญข้าราชการ (B40): ค่าจ้างสุดท้าย × ปีรับราชการ ÷ div ไม่เกิน cap เท่าของค่าจ้างสุดท้าย
     const pen = st.content.era.careers.pension;
     st.pension = ladderOf(st)?.pension ? Math.min(pen.cap, (st.age + 1 - st.ladder.from) / pen.div) * jobWage(st, st.birthYear + st.age) * 12 / st.price : 0;
@@ -1866,7 +1886,7 @@ function drawCard(st) {
     }
     // ชีวิตในโรงเรียนเตรียมทหารรอขึ้นปี 2 (เฟส 3): กองปกติปิดอยู่ ปีนั้นจึงอาจไม่มีการ์ดอื่นพาออกจากลูปนี้
     // ถึงปีที่รอแล้วต้องกลับไปเปิดฉากโรงเรียนต่อ ไม่งั้นเกมข้ามปีไปเรื่อย ๆ จนพ้นช่วงเรียน (S2 เจอตอนวัดในเกมจริง 2026-11-16)
-    if (st.cadet?.school && cadetActive(st)) {
+    if ((st.cadet?.school || st.cadet?.academy) && cadetActive(st)) {
       st.advance = false;
       return nextCard(st);
     }
@@ -2000,6 +2020,8 @@ export const arcSummary = (st) => Object.entries(st.arcs ?? {}).map(([key, a]) =
 function drawPool(st, year) {
   // เฟส 3 ชีวิตในโรงเรียนเตรียมทหาร (ฮับเคาะ P6): ระหว่าง 2 ปีนี้ขึ้นเฉพาะฉากโรงเรียน การ์ดกองปกติพักไว้
   if (st.cadet?.school) return null;
+  // เฟส 4 (ฮับเคาะ 2026-12-03 · E8): ตั้งแต่จบเตรียมทหารจนติดยศ ขึ้นเฉพาะฉากโรงเรียนเหล่า การ์ดกองปกติพักไว้ (ข่าวตามยุค/ต่างโลก/หลักไมล์ยังขึ้น)
+  if (st.cadet?.academy || (st.cadetInfo?.academyDone && TRACKS[st.school]?.ladder)) return null;
   const stage = stageOf(st.age);
   let pool = (lifeEventIndex(st.content.events).pool.get(stage) ?? []).filter((e) => (!st.done[e.id] || canRepeat(st, e)) && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && arcPoolOk(st, e) && awayOk(st, e));
   // เส้นเตรียมทหาร (เจ้าของ 2026-11-06): ถือธงนี้อยู่ = จั่วเฉพาะใบที่ต้องมีธงนี้ เรื่องชีวิตวัยรุ่นทั่วไปพักไว้ก่อน

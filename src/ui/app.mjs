@@ -108,7 +108,7 @@ function statusBar(card, s) {
   const r1 = el('div', 'sb-r1');
   const who = el('span', 'sb-who');
   // คำนำหน้า (เช่น นตท.) โชว์ที่หัวจอและสายตระกูล ไม่อยู่ในตัวบท (เจ้าของเคาะ A1 2026-11-06)
-  who.append(el('b', null, `${genLabel()}${st.title ?? ''}${st.name}`), whereLine(`${provinceLabel(st)} · ช่วง${card.stage}`), headJob(lifeJob(card.age)));
+  who.append(el('b', null, `${genLabel()}${st.title ?? ''}${st.name}${st.titleSuffix ? ` ${st.titleSuffix}` : ''}`), whereLine(`${provinceLabel(st)} · ช่วง${card.stage}`), headJob(lifeJob(card.age)));
   const age = el('span', 'sb-age');
   age.append(el('b', null, card.funeral ? `จากไปอายุ ${card.age}` : String(card.age)));
   if (!card.funeral) age.append(el('small', null, ' ปี'));
@@ -708,7 +708,7 @@ function lifeMarks(deathAge) {
   return STAGES.flatMap((s, i) => (s.from > deathAge ? [] : stageSummary(st, s.name, s.from, Math.min((STAGES[i + 1]?.from ?? Infinity) - 1, deathAge)).highlights));
 }
 // สาเหตุการตาย (B110): ตารางอยู่ engine (causeWords) ให้จดหมายคำฝากใช้ข้อยกเว้นชุดเดียวกัน · หายไปต่างโลกไม่ใช่การตาย
-const causeOf = (cause, age) => (isGone(st) ? null : causeWords(cause, age));
+const causeOf = (cause, age) => (isGone(st) ? null : causeWords(cause, age, st.causePlace));
 // เหตุและผล (gameslash-4): นัดที่ยิงแล้ว คู่ที่ห่างที่สุดไม่เกิน ECHO_MAX · แถบแยกใต้กราฟ — เส้นโค้งทับเส้นค่าสถานะแล้วอ่านไม่ออก
 // เล่าแค่ตัวเลือกกับชื่อการ์ดที่ผู้เล่นเห็นมาแล้ว ไม่มีสี/คำบอกดีร้าย · missed = นัดที่สุ่มไม่ผ่าน ไม่มีผลให้โยง
 const ECHO_MAX = 5;
@@ -804,7 +804,7 @@ function standingGens(lineage, life = null) {
 // ชีวิตนี้: จุดต้นช่วงวัยที่แกนจดไว้ + ฐานะ ณ ตอนนี้ (หรือตอนตาย) เป็นจุดท้าย
 function standingNow(dead) {
   const pts = [...st.standing.filter((p) => p.age < st.age), { age: st.age, cls: standingOf(st) }];
-  return { gen: st.gen, name: `${st.title ?? ''}${st.name}`, age: st.age, live: !dead, pts };
+  return { gen: st.gen, name: `${st.title ?? ''}${st.name}${st.titleSuffix ? ` ${st.titleSuffix}` : ''}`, age: st.age, live: !dead, pts };
 }
 // ช่องรุ่นถัดไปมีจุดเดียว จึงแคบกว่าช่องรุ่นปกติ
 const NEXT_GEN_W = 0.3;
@@ -1414,7 +1414,8 @@ const DEATH_KEY = 'next-life-deaths-v1';
 const DEATH_GROUPS = [
   ['ร่างกาย', ['newborn', 'infection', 'pneumonia', 'heart', 'stroke', 'cancer', 'diabetes_kidney', 'liver', 'chronic_resp']],
   // training = ตายระหว่างฝึกในโรงเรียนเตรียมทหาร (เฟส 3 · 2026-11-16) นับเป็นอุบัติเหตุบนหน้า "เคยจากไปแบบนี้"
-  ['อุบัติเหตุ', ['road', 'accident', 'training']],
+  // duty = ตายระหว่างปฏิบัติหน้าที่ในโรงเรียนเหล่า (เฟส 4 · ฮับเคาะ 2026-12-03 จัดเข้ากลุ่มอุบัติเหตุ)
+  ['อุบัติเหตุ', ['road', 'accident', 'training', 'duty']],
   ['อื่น ๆ', null],
 ];
 function deathRead() {
@@ -1690,7 +1691,7 @@ function deathShelf(body) {
 
 // ชีวิตช่วงไหน จบด้วยอะไร — ใช้เป็นหัวภาพแชร์เมื่อไม่มีฉายา · ไม่อ่านบัญชีบุญบาป
 function lifeLine(age) {
-  const why = isGone(st) ? null : causeWords(st.cause ?? 'other', age);
+  const why = isGone(st) ? null : causeWords(st.cause ?? 'other', age, st.causePlace);
   return `ชีวิตช่วง${stageOf(age)}${why ? ` ที่จบลง${why[0]}${why[1]}` : isGone(st) ? ' ที่หายไปจากบ้าน' : ''}`;
 }
 

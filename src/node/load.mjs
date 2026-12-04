@@ -391,13 +391,15 @@ export function loadCareers(fin) {
     return v;
   };
   const occIds = new Set(fin.occupations.map((o) => o.id));
-  const step = ({ name, occ, mul, suffix, full, pay }) => {
+  // short = ยศย่อของขั้น (ทหาร/ตำรวจ · ใช้เป็นคำนำหน้าชื่อหลังติดยศ · เฟส 4)
+  const step = ({ name, short, occ, mul, suffix, full, pay }) => {
     if (occ && !occIds.has(occ)) throw new Error(`ขั้น ${name} อ้างอาชีพที่ไม่มี: ${occ}`);
-    return { name, occ, mul, suffix, full, ...(pay && { pay: pay.v * (mw(fin.refYear) / mw(pay.y)) }) };
+    return { name, short, occ, mul, suffix, full, ...(pay && { pay: pay.v * (mw(fin.refYear) / mw(pay.y)) }) };
   };
   const ladders = Object.fromEntries(Object.entries(c.ladders).map(([id, l]) => {
     for (const o of l.occs ?? []) if (!occIds.has(o)) throw new Error(`สาย ${id} อ้างอาชีพที่ไม่มี: ${o}`);
-    return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step) }];
+    // titleSuffix = คำต่อท้ายชื่อของคนในบันไดนี้ (ทหารเรือ "ร.น." · เฟส 4)
+    return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, titleSuffix: l.titleSuffix, steps: l.steps.map(step) }];
   }));
   return { ladders, office: { steps: c.office.steps.map(step) }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
 }

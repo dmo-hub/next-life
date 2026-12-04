@@ -405,7 +405,8 @@ const CADET_FLAG_KEYS = ['setFlags', 'clearFlags', 'setFlagsPoor', 'flagsHas', '
 // cheat_death: แกนอ่านตอนผลสุ่มตาย (ถูกเรียกตัว B153) — มีผู้อ่านแล้วแม้ยังไม่มีการ์ดตั้ง
 // army_family / police_family (B5): แกนตั้งตอนเข้าสายยศ army/police (rank.mjs markService)
 // tree_teacher (ใบ 08): ด่านจบประถมของแกนตั้ง · treePace ในแกนอ่าน
-const ENGINE_FLAGS = ['vow_broken', 'bankrupt', 'isekai_call', 'cheat_death', 'army_family', 'police_family', 'tree_teacher'];
+// cadet_officer (เจ้าของเคาะ 2026-12-03): แกนตั้งตอนติดยศจากโรงเรียนเหล่า (life.mjs trackExit) · rank.mjs อ่านตอนพิจารณาขั้นนายพล
+const ENGINE_FLAGS = ['vow_broken', 'bankrupt', 'isekai_call', 'cheat_death', 'army_family', 'police_family', 'tree_teacher', 'cadet_officer'];
 const stale = [...ctx.flags.flags, ...ctx.flags.prefixes].filter((f) => !used.has(f) && !ENGINE_FLAGS.includes(f));
 rows.push(['ทะเบียนธง', `${ctx.flags.flags.size} ธง · ${ctx.flags.prefixes.size} ชื่อหน้า · ค้าง ${stale.length}`]);
 // ธงมีพารามิเตอร์ยังไม่มีเนื้อหาจริงใช้ (มีแค่ใน fixture สายลี้ลับ) จึงไม่นับว่าค้าง

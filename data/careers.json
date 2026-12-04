@@ -64,6 +64,7 @@
       "steps": [
         {
           "name": "ร้อยตรี",
+          "short": "ร.ต.",
           "occ": "officer",
           "pay": {
             "v": 17400,
@@ -74,6 +75,7 @@
         },
         {
           "name": "ร้อยเอก",
+          "short": "ร.อ.",
           "occ": "officer",
           "pay": {
             "v": 30000,
@@ -84,6 +86,7 @@
         },
         {
           "name": "พันเอก",
+          "short": "พ.อ.",
           "occ": "senior_officer",
           "pay": {
             "v": 52100,
@@ -94,6 +97,7 @@
         },
         {
           "name": "พลตรี",
+          "short": "พล.ต.",
           "occ": "senior_officer",
           "pay": {
             "v": 67900,
@@ -104,6 +108,130 @@
         },
         {
           "name": "พลเอก",
+          "short": "พล.อ.",
+          "occ": "senior_officer",
+          "pay": {
+            "v": 97800,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "เทียบ พล.ต.อ. (ส.8) ขั้นสูงสุด 76,800 + ประจำตำแหน่ง 21,000"
+          }
+        }
+      ]
+    },
+    "navy": {
+      "name": "ทหารเรือ",
+      "titleSuffix": "ร.น.",
+      "pension": true,
+      "steps": [
+        {
+          "name": "เรือตรี",
+          "short": "ร.ต.",
+          "occ": "officer",
+          "pay": {
+            "v": 17400,
+            "y": 2567,
+            "source": "https://www.thansettakij.com/economy/622508",
+            "note": "กลางช่วงแรกบรรจุนายทหาร ป.ตรี 16,550–18,230"
+          }
+        },
+        {
+          "name": "เรือเอก",
+          "short": "ร.อ.",
+          "occ": "officer",
+          "pay": {
+            "v": 30000,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "ค่าตั้ง — เทียบชั้น ส.1 ของตำรวจ 12,530–54,820"
+          }
+        },
+        {
+          "name": "นาวาเอก",
+          "short": "น.อ.",
+          "occ": "senior_officer",
+          "pay": {
+            "v": 52100,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "เทียบ พ.ต.อ. (ส.4) กลางช่วง 22,700–70,360 + ประจำตำแหน่ง 5,600"
+          }
+        },
+        {
+          "name": "พลเรือตรี",
+          "short": "พล.ร.ต.",
+          "occ": "senior_officer",
+          "pay": {
+            "v": 67900,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "เทียบ พล.ต.ต. (ส.6) กลางช่วง 29,980–76,800 + ประจำตำแหน่ง 14,500"
+          }
+        },
+        {
+          "name": "พลเรือเอก",
+          "short": "พล.ร.อ.",
+          "occ": "senior_officer",
+          "pay": {
+            "v": 97800,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "เทียบ พล.ต.อ. (ส.8) ขั้นสูงสุด 76,800 + ประจำตำแหน่ง 21,000"
+          }
+        }
+      ]
+    },
+    "airforce": {
+      "name": "ทหารอากาศ",
+      "pension": true,
+      "steps": [
+        {
+          "name": "เรืออากาศตรี",
+          "short": "ร.ต.",
+          "occ": "officer",
+          "pay": {
+            "v": 17400,
+            "y": 2567,
+            "source": "https://www.thansettakij.com/economy/622508",
+            "note": "กลางช่วงแรกบรรจุนายทหาร ป.ตรี 16,550–18,230"
+          }
+        },
+        {
+          "name": "เรืออากาศเอก",
+          "short": "ร.อ.",
+          "occ": "officer",
+          "pay": {
+            "v": 30000,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "ค่าตั้ง — เทียบชั้น ส.1 ของตำรวจ 12,530–54,820"
+          }
+        },
+        {
+          "name": "นาวาอากาศเอก",
+          "short": "น.อ.",
+          "occ": "senior_officer",
+          "pay": {
+            "v": 52100,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "เทียบ พ.ต.อ. (ส.4) กลางช่วง 22,700–70,360 + ประจำตำแหน่ง 5,600"
+          }
+        },
+        {
+          "name": "พลอากาศตรี",
+          "short": "พล.อ.ต.",
+          "occ": "senior_officer",
+          "pay": {
+            "v": 67900,
+            "y": 2567,
+            "source": "https://www.ktc.co.th/article/knowledge/salary-man/update-the-salary-police-man",
+            "note": "เทียบ พล.ต.ต. (ส.6) กลางช่วง 29,980–76,800 + ประจำตำแหน่ง 14,500"
+          }
+        },
+        {
+          "name": "พลอากาศเอก",
+          "short": "พล.อ.อ.",
           "occ": "senior_officer",
           "pay": {
             "v": 97800,
@@ -120,6 +248,7 @@
       "steps": [
         {
           "name": "ร้อยตำรวจตรี",
+          "short": "ร.ต.ต.",
           "occ": "officer",
           "pay": {
             "v": 17400,
@@ -130,6 +259,7 @@
         },
         {
           "name": "ร้อยตำรวจเอก",
+          "short": "ร.ต.อ.",
           "occ": "officer",
           "pay": {
             "v": 30000,
@@ -140,6 +270,7 @@
         },
         {
           "name": "พันตำรวจเอก",
+          "short": "พ.ต.อ.",
           "occ": "senior_officer",
           "pay": {
             "v": 52100,
@@ -150,6 +281,7 @@
         },
         {
           "name": "พลตำรวจตรี",
+          "short": "พล.ต.ต.",
           "occ": "senior_officer",
           "pay": {
             "v": 67900,
@@ -160,6 +292,7 @@
         },
         {
           "name": "พลตำรวจเอก",
+          "short": "พล.ต.อ.",
           "occ": "senior_officer",
           "pay": {
             "v": 97800,

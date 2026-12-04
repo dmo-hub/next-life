@@ -48,6 +48,19 @@ PROMO.police = [
   { years: 5, need: { network: 60 }, odds: 0.8 },
   { years: 3, need: { network: 70 }, odds: 0.6 },
 ];
+// ทหารเรือ / ทหารอากาศ (เฟส 4 · เจ้าของเคาะ K3 2026-12-01): ปีและเกณฑ์เลื่อนใช้ตัวเลขบันไดทหารบกเดิม
+PROMO.navy = PROMO.army;
+PROMO.airforce = PROMO.army;
+// สายสนับสนุน/สายช่าง (เฟส 4 · คนพิการ หรือ ทอ. ที่ไม่ได้เป็นนักบิน · เจ้าของเคาะ 2026-11-30 เลื่อนเร็วเท่าเดิม): ปีเท่าบันไดทหาร · เกณฑ์ความรู้แทนร่างกาย (ตัวเลขตาม Demo)
+// ใช้กับบันไดของเหล่าเดิม (ชื่อยศ/ยศย่อเหมือนเดิม) โดยตั้ง st.ladder.support
+PROMO.support = [
+  { years: 5, need: { knowledge: 50 }, odds: 3 },
+  { years: 6, need: { knowledge: 60 }, odds: 2 },
+  { years: 5, need: { network: 55 }, odds: 3 },
+  { years: 3, need: { network: 60 }, odds: 3 },
+];
+// ตารางเลื่อนขั้นของชีวิตนี้: สายสนับสนุนใช้ตารางของตัวเอง
+export const promoOf = (st) => PROMO[st.ladder?.support ? 'support' : st.ladder?.id];
 // การเมือง: ทุก term ปีมีการ์ดเลือกตั้ง · entry = โอกาสต่อปีที่ชาวบ้านชวนลงสมัครครั้งแรก (คอนเน็คชั่นถึง minNet)
 // odds[r] = น้ำหนักชนะตอนชิงขั้น r · ขั้นที่ full = งานเต็มเวลา รายได้ตำแหน่งแทนงานเดิม และไม่เกษียณตามอายุ
 // ผู้ใหญ่บ้าน/กำนันอยู่ได้ถึงอายุ 60 ตามกฎหมาย — ชวนลงสมัครครั้งแรกจึงหยุดก่อนนั้น (ซ้ำค่า RETIRE_AGE ของ life.mjs เพื่อไม่ import วน)
@@ -82,16 +95,46 @@ export const stepName = (st, rank) => {
   return s.name ?? `${st.occupationName}${s.suffix ?? ''}`;
 };
 
+// สงวนนายพลให้คนจบโรงเรียนเหล่า (เจ้าของเคาะ 2026-12-03): กติกาและตัวเลขอยู่ใน content/rules/cadet.yaml หมวด officer
+// คนนอก = อยู่บันไดทหาร/ตำรวจแต่ไม่มีธงคนจบโรงเรียนเหล่า (สอบเข้ามาจากข้างนอก)
+const officerRule = (st) => st.content.cadet?.officer;
+const outsider = (st) => {
+  const O = officerRule(st);
+  return !!O && !!st.ladder && O.ladders.includes(st.ladder.id) && !st.flags[O.flag];
+};
+// ถึงขั้นพิจารณานายพลแล้ว (พันเอก → พลตรี ขึ้นไป) และเป็นคนนอก
+const outsiderGeneral = (st) => outsider(st) && st.ladder.rank >= officerRule(st).general_from;
+// ถุงวาระ: ทุก bag_size ครั้งที่คนนอกถูกพิจารณาขั้นนายพล มีวาระว่าง bag_open ครั้ง (รุ่นโรงเรียนเหล่ายังไม่มีใครถึงคิว)
+// สลับลำดับด้วยเลขสุ่มของบันได (rankRng) ไม่กินเลขสุ่มของโลก · เก็บในตัวชีวิต เซฟได้ · หมดถุงสร้างใหม่
+function seatOpen(st) {
+  const O = officerRule(st);
+  st.rankRng ??= makeRng((st.seed ^ 0x1f83d9ab ^ 0x5be0cd19) >>> 0);
+  if (!st.ladder.seatBag?.length) {
+    const bag = Array.from({ length: O.bag_size }, (_, i) => i < O.bag_open);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(st.rankRng.next() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    st.ladder.seatBag = bag;
+  }
+  return st.ladder.seatBag.pop();
+}
+
 // ชื่อบนจอ: ขั้นในสาย · ตำแหน่งการเมืองต่อท้าย
+// ทหารคนนอกที่เป็นนายพลแล้ว ต่อท้าย "ฝ่ายอำนวยการ" (คุมกำลังรบไม่ได้ · ตำรวจไม่ต่อท้าย)
 export function rankName(st) {
-  const job = st.ladder ? stepName(st, st.ladder.rank) : st.occupationName;
+  const O = officerRule(st);
+  const staff = outsider(st) && O.staff_ladders.includes(st.ladder.id) && st.ladder.rank > O.general_from;
+  const support = st.ladder?.support && O?.support_label ? ` · ${O.support_label}` : '';   // สายสนับสนุน/สายช่าง (เฟส 4)
+  const job = st.ladder ? `${stepName(st, st.ladder.rank)}${staff ? ` · ${O.staff_label}` : ''}${support}` : st.occupationName;
   if (!st.office) return job;
   return officeFull(st) ? officeStep(st).name : `${job} · ${officeStep(st).name}`;
 }
 
 // B5 (เจ้าของเคาะ Q3 2026-11-10): เข้าสายยศทหาร/ตำรวจ = ตั้งธงทายาทให้ลูก (army_family / police_family · flags.yaml heir: tier 1)
 // afterlife heirFlags อ่านธงตอนตาย → ลูกทุกคนได้ รวมลูกที่เกิดก่อนพ่อแม่เข้ารับราชการ
-const SERVICE_FLAG = { army: 'army_family', police: 'police_family' };
+// ทหารเรือ / ทหารอากาศใช้ธงทายาททหารร่วมกับทหารบก (เจ้าของเคาะ K1 2026-12-01)
+const SERVICE_FLAG = { army: 'army_family', navy: 'army_family', airforce: 'army_family', police: 'police_family' };
 function markService(st, id) {
   const f = SERVICE_FLAG[id];
   if (!f) return;
@@ -101,6 +144,7 @@ function markService(st, id) {
 
 // เข้าสายตามงานที่ได้ (effects.job): อาชีพที่มีสายเอกชน/สายอาชีพสั้นเริ่มขั้นของอาชีพนั้น · งานอื่นออกจากสายเดิม
 export function enterByJob(st, occ) {
+  leaveService(st);
   const L = st.content.era.careers.ladders;
   const id = Object.keys(L).find((k) => L[k].occs?.includes(occ));
   st.ladder = id ? { id, rank: L[id].start?.[occ] ?? 0, since: st.age, prog: 0 } : null;
@@ -113,7 +157,24 @@ export function enterLadder(st, id) {
   markService(st, id);   // B5
   syncOcc(st);
 }
+// ยศย่อเป็นคำนำหน้าชื่อบนจอ (เจ้าของเคาะ K2 2026-12-01): เข้าบันได/เลื่อนยศ = คำนำหน้าเปลี่ยนเป็นยศย่อของขั้น · ทร. ต่อท้าย ร.น.
+function syncTitle(st) {
+  const s = stepOf(st), L = ladderOf(st);
+  if (!s?.short) return;
+  st.title = s.short;
+  if (L.titleSuffix) st.titleSuffix = L.titleSuffix;
+  else delete st.titleSuffix;
+}
+// ออกจากราชการ (เกษียณ · เปลี่ยนงาน): ลบคำนำหน้ายศ แต่เก็บประวัติว่าเคยรับราชการ + ยศสุดท้าย (เจ้าของเคาะ K5 2026-12-01)
+export function leaveService(st) {
+  const s = st.ladder && ladderOf(st)?.steps[st.ladder.rank];
+  if (!s?.short || st.title !== s.short) return;
+  st.service = { ladder: st.ladder.id, rank: s.name, short: s.short, age: st.age };
+  delete st.title;
+  delete st.titleSuffix;
+}
 function syncOcc(st) {
+  syncTitle(st);
   const occ = stepOf(st).occ;
   if (!occ) return;
   const o = st.content.era.finance.occupations.find((x) => x.id === occ);
@@ -141,18 +202,18 @@ export function setOffice(st, rank) {
 
 // สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
 export function ageRank(st, mood) {
-  if (st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank]) st.ladder.prog += mood;
+  if (st.ladder && promoOf(st)?.[st.ladder.rank]) st.ladder.prog += mood;
 }
 
 // ปีนี้ถึงคิวการ์ดเลื่อนขั้นไหม (ไม่ดึงเลขสุ่ม)
 export const promoDue = (st) => {
-  const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = st.ladder && promoOf(st)?.[st.ladder.rank];
   return !!p && st.ladder.prog >= p.years;
 };
 
 // "อีกราว N ปีจะเลื่อนขั้น" — บอกทิศ ไม่บอกสูตร · ค่าไม่ถึง = บอกว่าต้องเก่งขึ้นก่อน
 export function promoText(st, mood) {
-  const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = st.ladder && promoOf(st)?.[st.ladder.rank];
   if (!p) return null;
   const short = Object.entries(p.need).some(([k, v]) => st[k] < v);
   const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / mood));
@@ -163,25 +224,36 @@ const STAT_TH = { health: 'ชีวิต', knowledge: 'ความรู้',
 const needText = (need) => `${Object.keys(need).map((k) => STAT_TH[k]).join('/')}ยังไม่ถึง`;
 
 // การ์ดเลื่อนขั้น: รอตามคิว (ไม่ล็อก การ์ดจึงไม่ค้าง) · ทำผลงาน (ค่าถึงเกณฑ์) · วิ่งเต้น (บาป) · ขอพร
+// ขั้นนายพลของคนนอก (เจ้าของเคาะ 2026-12-03): รอคิว/ขอพรไม่มีผล · ทำผลงาน ปีปกติ โอกาส × merit_mult เกณฑ์ +merit_need_add · ปีวาระว่าง โอกาส × open_mult เกณฑ์ปกติ · ใส่ซอง × bribe_mult
 export function promoCard(st) {
-  const p = PROMO[st.ladder.id][st.ladder.rank];
+  const p = promoOf(st)[st.ladder.rank];
+  const O = officerRule(st);
+  const out = outsiderGeneral(st);
+  const open = out && seatOpen(st);
+  const meritMult = !out ? 1 : open ? O.open_mult : O.merit_mult;
+  const need = out && !open ? Object.fromEntries(Object.entries(p.need).map(([s, v]) => [s, v + O.merit_need_add])) : p.need;
   const next = stepName(st, st.ladder.rank + 1);
+  // ทหารคนนอกได้เป็นนายพล = ไปประจำฝ่ายอำนวยการ ไม่ใช่หน่วยกำลังรบ
+  const staff = out && O.staff_ladders.includes(st.ladder.id) ? O.text_staff : '';
   const lift = { stats: Object.fromEntries(Object.keys(p.need).map((k) => [k, 1.5])) };
-  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1 } });
+  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}${staff}`, effects: { promote: 1, happiness: 1 } });
   const miss = (text, fx = {}) => ({ weight: 1, text, effects: { promote: 0, ...fx } });
+  // คนนอกรอคิว/ขอพร: ที่นั่งนายพลให้รุ่นโรงเรียนเหล่าก่อน ผลมีทางเดียวคือไม่ได้
+  const queue = (wish) => (out ? [miss(O.text_wait)] : [win(p.odds * 0.6, wish ? { ...lift, wish: RANK_WISH } : lift), miss('รอบนี้ยังไม่ถึงคิว ต้องรอรอบหน้า')]);
+  const seat = !out ? '' : ` ${open ? O.text_open.replaceAll('{พันเอกพิเศษ}', O.colonel_special[st.ladder.id] ?? O.colonel_special.army) : O.text_normal}`;
   const k = 0.5 + st.ladder.rank * 0.5;
   return {
     id: `promo_${st.ladder.id}_${st.ladder.rank}`,
     category: 'work_money',
     type: 'A',
-    text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี รอบประเมินเลื่อนเป็น${next}มาถึงแล้ว`,
+    text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี รอบประเมินเลื่อนเป็น${next}มาถึงแล้ว${seat}`,
     choices: [
-      { text: 'ตั้งใจทำงาน รอผลประเมินตามคิว', outcomes: [win(p.odds * 0.6), miss('รอบนี้ยังไม่ถึงคิว ต้องรอรอบหน้า')] },
+      { text: 'ตั้งใจทำงาน รอผลประเมินตามคิว', outcomes: queue(false) },
       {
         text: 'รับงานยากมาโชว์ฝีมือ',
-        requires: { stats: Object.fromEntries(Object.entries(p.need).map(([s, v]) => [s, { min: v }])), reason: needText(p.need) },
+        requires: { stats: Object.fromEntries(Object.entries(need).map(([s, v]) => [s, { min: v }])), reason: needText(need) },
         effects: { health: -1 },
-        outcomes: [win(p.odds * 1.5), miss('งานยากล่มกลางทาง ผู้ใหญ่จำชื่อไปผิดทาง', { happiness: -1 })],
+        outcomes: [win(p.odds * 1.5 * meritMult), miss('งานยากล่มกลางทาง ผู้ใหญ่จำชื่อไปผิดทาง', { happiness: -1 })],
       },
       {
         text: 'วิ่งเต้น ฝากซองผู้ใหญ่',
@@ -189,12 +261,12 @@ export function promoCard(st) {
         effects: { money: rankCash(-k) },
         merit: BRIBE,
         outcomes: [
-          win(p.odds * 2.5, null),
+          win(p.odds * 2.5 * (out ? O.bribe_mult : 1), null),
           { ...miss('ซองไปผิดคน เรื่องรั่วถึงหู ถูกย้ายไปนั่งตำแหน่งลอย', { happiness: -2, relations: -1 }), weight: 0.7 },
           { weight: 0.3, text: 'ถูกสอบวินัยเรื่องรับส่งซอง ถูกไล่ออกพร้อมเสียค่าทนาย', effects: { job: 'labor', money: rankCash(-1), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] },
         ],
       },
-      { text: 'ไหว้ขอพรก่อนประเมิน', outcomes: [win(p.odds * 0.6, { ...lift, wish: RANK_WISH }), miss('รอบนี้ยังไม่ถึงคิว ต้องรอรอบหน้า')] },
+      { text: 'ไหว้ขอพรก่อนประเมิน', outcomes: queue(true) },
     ],
   };
 }
@@ -280,7 +352,8 @@ export function recruitCard(st) {
     choices: [
       { text: 'สมัครสอบข้าราชการพลเรือน', requires: { edu: 'อาชีวะ', reason: 'ต้องจบ ปวช. ขึ้นไป' }, outcomes: join('gov', RECRUIT.odds, lift, 'สอบผ่าน ได้บรรจุเป็นข้าราชการ') },
       { text: 'สมัครสอบนายทหารจากบุคคลภายนอก', requires: { stats: { health: { min: 55 } }, edu: 'อุดมศึกษา', reason: 'ต้องจบปริญญาและร่างกายผ่านเกณฑ์' }, outcomes: join('army', RECRUIT.odds, { stats: { health: 1.5, knowledge: 1.3 } }, 'ผ่านการคัดเลือก ได้ติดยศนายทหาร') },
-      { text: 'สมัครสอบเป็นตำรวจ', requires: { stats: { health: { min: 50 } }, edu: 'มัธยม', reason: 'ต้องจบมัธยมและร่างกายผ่านเกณฑ์' }, outcomes: join('police', RECRUIT.odds, { stats: { health: 1.5, knowledge: 1.3 } }, 'ผ่านทั้งข้อเขียนและร่างกาย ได้ติดยศตำรวจ') },
+      // ทางที่ไม่ใช่เตรียมทหาร เข้าเป็นนายร้อยตำรวจได้ต้องจบปริญญาตรี (เจ้าของเคาะ 2026-12-03 · เดิมจบมัธยมก็ได้)
+      { text: 'สมัครสอบเป็นตำรวจ', requires: { stats: { health: { min: 50 } }, edu: 'อุดมศึกษา', reason: 'ต้องจบปริญญาและร่างกายผ่านเกณฑ์' }, outcomes: join('police', RECRUIT.odds, { stats: { health: 1.5, knowledge: 1.3 } }, 'ผ่านทั้งข้อเขียนและร่างกาย ได้ติดยศตำรวจ') },
       {
         text: 'ฝากเส้นผู้ใหญ่ให้ช่วยดู',
         requires: { stats: { network: { min: 50 } }, edu: 'มัธยม', reason: 'ต้องจบมัธยมและมีคนรู้จักให้ฝาก' },

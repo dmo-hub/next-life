@@ -9,6 +9,7 @@ import { BOTS, readFx, random, withSpend, SPEND_WAY } from '../harness/bots.mjs'
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
+import { promoCard, rankName, recruitCard, PROMO } from '../src/engine/rank.mjs';
 
 const fails = [];
 const rows = [];
@@ -1799,7 +1800,7 @@ const f2 = (v) => v.toFixed(2);
       const c = nextCard(st);
       if (c.kind === 'death' || st.trip || st.court) break;
       if (c.id === 'pali_late_01') pali = true;
-      if (!st.cadet && st.school === 'cadet') grad = true;
+      if (st.school === 'cadet' && !st.cadet?.school && st.age >= 17) grad = true;   // จบเฟส 3 แล้ว (เฟส 4 ลำดับโรงเรียนเหล่ายังอยู่ใน st.cadet)
       const open = c.choices?.length ? openChoices(c).filter((k) => !/ยื่นลาออก|ขึ้นเลย ไม่รอเช็ก/.test(c.choices[k])) : [];
       if (open.length) choose(st, open[R.int(0, open.length - 1)]);
     }
@@ -1868,6 +1869,560 @@ const f2 = (v) => v.toFixed(2);
     `จบ ${grads - gradBad}/${grads} · ลาออก ${quits - quitBad}/${quits}`);
   check('เฟส 3 ละครส่งรุ่น SB-23 ยังอ่านธงได้ (ล้างหลังการ์ดนี้)', sb23 > 0 && sb23late === 0, `${sb23late}/${sb23}`);
 }
+
+// สงวนนายพลให้คนจบโรงเรียนเหล่า (เจ้าของเคาะ 2026-12-03 · cadet-promotion-edge.md §6–7) · ตัวเลขใน content/rules/cadet.yaml officer
+// คนนอก (ไม่มีธง cadet_officer) ขั้นนายพล: รอคิว/ขอพรไม่มีผล · ปีปกติทำผลงาน ×0.5 เกณฑ์ +10 · ปีวาระว่าง ×1.5 เกณฑ์ปกติ · ใส่ซอง ×0.5
+// ถุงวาระ 10 ครั้งมีวาระว่าง 5 · ทหารคนนอกเป็นนายพลป้าย "ฝ่ายอำนวยการ" · ตำรวจไม่ต่อท้าย · สอบตำรวจกลางทางต้องจบปริญญา
+{
+  const content = loadContent();
+  const O = content.cadet.officer;
+  const mk = (id, rank, officer) => {
+    const st = newLife(77, content);
+    st.ladder = { id, rank, since: st.age, prog: 0, from: st.age };
+    if (officer) st.flags[O.flag] = true;
+    return st;
+  };
+  const isOpen = (c) => c.text.includes(O.text_open.split('{')[0]);
+  const isNormal = (c) => c.text.includes(O.text_normal);
+  // ถุง: คนนอกถูกพิจารณา 30 ครั้งติด → ทุก 10 ครั้งมีวาระว่าง 5 พอดี
+  const out = mk('army', 2, false);
+  const opens = [];
+  for (let i = 0; i < 30; i++) opens.push(isOpen(promoCard(out)));
+  const perBag = [0, 1, 2].map((b) => opens.slice(b * 10, b * 10 + 10).filter(Boolean).length);
+  check('สงวนนายพล: ถุงวาระ 10 ครั้งมีวาระว่าง 5 ครั้งพอดี', perBag.every((n) => n === O.bag_open), perBag.join('/'));
+  // ปีปกติ vs ปีว่าง: น้ำหนักทางทำผลงานและเกณฑ์
+  const p = PROMO.army[2];
+  let normal = null, open = null;
+  const o2 = mk('army', 2, false);
+  for (let i = 0; i < 10 && !(normal && open); i++) { const c = promoCard(o2); if (isOpen(c)) open ??= c; else normal ??= c; }
+  const merit = (c) => c.choices[1];
+  const needN = (c) => merit(c).requires.stats.network.min;
+  const winW = (c) => merit(c).outcomes[0].weight;
+  const queueDead = (c) => c.choices[0].outcomes.length === 1 && !c.choices[0].outcomes[0].ok && c.choices[3].outcomes.length === 1 && !c.choices[3].outcomes[0].ok;
+  check('สงวนนายพล: ปีปกติ คนนอกรอคิว/ขอพรไม่มีผล ทำผลงาน ×0.5 เกณฑ์ +10',
+    !!normal && isNormal(normal) && queueDead(normal) && Math.abs(winW(normal) - p.odds * 1.5 * O.merit_mult) < 1e-9 && needN(normal) === p.need.network + O.merit_need_add,
+    normal ? `น้ำหนัก ${winW(normal)} · เกณฑ์ ${needN(normal)}` : 'ไม่เจอปีปกติ');
+  check('สงวนนายพล: ปีวาระว่าง คนนอกทำผลงาน ×1.5 เกณฑ์ปกติ รอคิวยังไม่มีผล',
+    !!open && queueDead(open) && Math.abs(winW(open) - p.odds * 1.5 * O.open_mult) < 1e-9 && needN(open) === p.need.network,
+    open ? `น้ำหนัก ${winW(open)} · เกณฑ์ ${needN(open)}` : 'ไม่เจอปีว่าง');
+  check('สงวนนายพล: คนนอกใส่ซอง ×0.5', !!normal && Math.abs(normal.choices[2].outcomes[0].weight - p.odds * 2.5 * O.bribe_mult) < 1e-9);
+  // คนจบโรงเรียนเหล่า: การ์ดเดิมทุกตัว ไม่แตะถุง
+  const ins = mk('army', 2, true), ci = promoCard(ins);
+  check('สงวนนายพล: คนจบโรงเรียนเหล่าได้การ์ดเดิม ไม่แตะถุงวาระ',
+    !ins.ladder.seatBag && ci.choices[0].outcomes.length === 2 && winW(ci) === p.odds * 1.5 && !isOpen(ci) && !isNormal(ci));
+  // ขั้นล่าง (ร้อยตรี/ร้อยเอก) เหมือนกันทั้งสองกลุ่ม
+  const same = [0, 1].every((r) => JSON.stringify(promoCard(mk('police', r, false))) === JSON.stringify(promoCard(mk('police', r, true))));
+  check('สงวนนายพล: ขั้นล่างการ์ดเหมือนกันทั้งคนนอกและคนจบโรงเรียนเหล่า', same);
+  // ป้ายยศ
+  const armyOut = mk('army', 3, false), armyIn = mk('army', 3, true), polOut = mk('police', 3, false), armyOut2 = mk('army', 2, false);
+  check('สงวนนายพล: ทหารคนนอกเป็นนายพลป้ายฝ่ายอำนวยการ · ตำรวจและคนจบโรงเรียนเหล่าไม่ต่อท้าย',
+    rankName(armyOut).includes(O.staff_label) && !rankName(armyIn).includes(O.staff_label) && !rankName(polOut).includes(O.staff_label) && !rankName(armyOut2).includes(O.staff_label),
+    [rankName(armyOut), rankName(armyIn), rankName(polOut)].join(' / '));
+  const winTxt = (c) => c.choices[1].outcomes[0].text;
+  check('สงวนนายพล: ทหารคนนอกได้เลื่อนเป็นนายพล = ไปประจำฝ่ายอำนวยการ · ตำรวจไม่มีคำนี้',
+    winTxt(promoCard(mk('army', 2, false))).includes('ฝ่ายอำนวยการ') && !winTxt(promoCard(mk('police', 2, false))).includes('ฝ่ายอำนวยการ'));
+  // สอบตำรวจกลางทางต้องจบปริญญา
+  const rc = recruitCard(newLife(5, content)).choices.find((c) => /ตำรวจ/.test(c.text));
+  check('สอบตำรวจกลางทางต้องจบปริญญา', rc?.requires?.edu === 'อุดมศึกษา', rc?.requires?.edu);
+  // คนจบโรงเรียนเหล่าจริงได้ธง · ธงไม่อยู่ในทะเบียนทายาท
+  let grads = 0, flagged = 0;
+  for (let i = 0; i < 24; i++) {
+    const br = ['army', 'police'][i % 2];
+    const st = newLife(mixSeed(0x0ff1, i), content);
+    Object.assign(st, { age: 16, sex: 'ชาย', health: 95, cadetInfo: { tries: 1, order: [br] },
+      cadet: { steps: [['p2']], cur: null, p2: { branches: [br], written: { [br]: true }, reason: {}, body: { [br]: true }, final: [br], chosen: br, scores: { [br]: 20 }, askNs: {}, steps: [['arrive', br]] } } });
+    const R = makeRng(i);
+    for (let g = 0; g < 3000 && !st.dead && !st.ladder && st.age <= 24; g++) {
+      const c = nextCard(st);
+      if (c.kind === 'death' || st.trip || st.court) break;
+      const opn = c.choices?.length ? openChoices(c).filter((k) => !/ลาออก|ขึ้นเลย ไม่รอเช็ก|บวช/.test(c.choices[k])) : [];
+      if (opn.length) choose(st, opn[R.int(0, opn.length - 1)]);
+    }
+    if (!st.ladder) continue;
+    grads++;
+    if (st.flags[O.flag]) flagged++;
+  }
+  const heirReg = readFileSync('content/rules/flags.yaml', 'utf8').split(/^heir:/m)[1] ?? '';
+  check('สงวนนายพล: คนจบโรงเรียนเหล่าได้ธง cadet_officer · ธงไม่ส่งต่อทายาท', grads > 0 && flagged === grads && !heirReg.includes(O.flag), `${flagged}/${grads}`);
+}
+
+// เฟส 4 ขั้น 1 (ยังไม่มีผลกับการเล่น): ตัวเลขโรงเรียนเหล่า · คลังข้อสอบโรงเรียนการบิน · ยศย่อทุกขั้นของบันไดทหาร/ตำรวจ
+{
+  const content = loadContent();
+  const A = content.cadet.numbers.academy ?? {};
+  const keys = Object.keys(A).filter((k) => /^d_/.test(k)).map((k) => k.slice(2));
+  const bad = keys.filter((k) => typeof A[`x_${k}`] !== 'number' || typeof A[`s_${k}`] !== 'number');
+  check('เฟส 4 ตัวเลข: จุดเสี่ยงทุกจุดมีค่าตาย/พิการ/ค่าเพิ่มตามร่างกายครบ', keys.length >= 21 && !bad.length && typeof A.h_ref === 'number', `${keys.length} จุด${bad.length ? ` · ขาด ${bad.join(' ')}` : ''}`);
+  const Q = content.cadet.academy?.flightQuiz ?? [];
+  const qBad = Q.filter((q) => !q.q || (q.options ?? []).length < 2 || q.options[0].score !== 5 || q.options.slice(1).some((o) => o.score !== 0));
+  check('เฟส 4 คลังข้อสอบโรงเรียนการบิน: ข้อแรกถูกทุกข้อ · มีพอสุ่ม', Q.length >= A.quiz_n && A.quiz_pass <= A.quiz_n && !qBad.length, `${Q.length} ข้อ`);
+  const L = content.era.careers.ladders;
+  const noShort = ['army', 'police'].flatMap((id) => L[id].steps.filter((x) => !x.short).map((x) => `${id}:${x.name}`));
+  check('ยศย่อครบทุกขั้นของบันไดทหาร/ตำรวจ', !noShort.length, noShort.join(' ') || `${L.army.steps.map((x) => x.short).join(' ')} · ${L.police.steps.map((x) => x.short).join(' ')}`);
+}
+
+// เฟส 4 ขั้น 2: ติดยศตามอายุจริงของเหล่า (รายงานตัว 16 → ทบ./ทร./ทอ. 23 · ตร. 22) · ทร./ทอ. เข้าบันไดของตัวเอง ใช้ธงทายาททหาร
+// เดินลูปปีจริงจากการ์ดรายงานตัวจนเข้าบันได (เจ้าของเคาะ 2026-11-26 · K1 K3 2026-12-01)
+{
+  const content = loadContent();
+  const L = content.era.careers.ladders;
+  const want = { army: 23, navy: 23, airforce: 23, police: 22 };
+  const res = {}, bad = [];
+  for (let i = 0; i < 32; i++) {
+    const br = ['army', 'navy', 'airforce', 'police'][i % 4];
+    const st = newLife(mixSeed(0x5e2a, i), content);
+    Object.assign(st, { age: 16, sex: 'ชาย', health: 95, cadetInfo: { tries: 1, order: [br] },
+      cadet: { steps: [['p2']], cur: null, p2: { branches: [br], written: { [br]: true }, reason: {}, body: { [br]: true }, final: [br], chosen: br, scores: { [br]: 20 }, askNs: {}, steps: [['arrive', br]] } } });
+    const R = makeRng(i);
+    for (let g = 0; g < 3000 && !st.dead && !st.ladder && st.age <= 25; g++) {
+      const c = nextCard(st);
+      if (c.kind === 'death' || st.trip || st.court) break;
+      const opn = c.choices?.length ? openChoices(c).filter((k) => !/ลาออก|ขึ้นเลย ไม่รอเช็ก|บวช/.test(c.choices[k])) : [];
+      if (opn.length) choose(st, opn[R.int(0, opn.length - 1)]);
+    }
+    if (!st.ladder) continue;
+    res[br] = (res[br] ?? 0) + 1;
+    const fam = br === 'police' ? 'police_family' : 'army_family';
+    if (st.ladder.id !== br || st.ladder.from !== want[br] || !st.flags[fam]) bad.push(`${br}:${st.ladder.id}@${st.ladder.from}${st.flags[fam] ? '' : ' ไม่มีธงทายาท'}`);
+  }
+  check('เฟส 4 ติดยศตามอายุจริงและเข้าบันไดของเหล่า (ทบ./ทร./ทอ. 23 · ตร. 22)', Object.keys(res).length === 4 && !bad.length, bad.join(' ') || JSON.stringify(res));
+  const navyShort = L.navy?.steps.map((x) => x.short).join(' '), airShort = L.airforce?.steps.map((x) => x.short).join(' ');
+  check('เฟส 4 บันไดทหารเรือ/ทหารอากาศ: ยศย่อครบ · ทร. ต่อท้าย ร.น. · ปีเลื่อนเท่าทหารบก',
+    L.navy?.titleSuffix === 'ร.น.' && !L.airforce?.titleSuffix && L.navy.steps.every((x) => x.short) && L.airforce.steps.every((x) => x.short) && PROMO.navy === PROMO.army && PROMO.airforce === PROMO.army,
+    `${navyShort} · ${airShort}`);
+}
+
+// ═══ เฟส 4 โรงเรียนเหล่า (ยกจากร่างเทสต์ของ S3 .claude/research/cadet-phase4-tests-draft.mjs · ปรับให้ตรงของจริง) ═══
+// ─── ตัวช่วยเฟส 4 ───────────────────────────────────────────────
+
+const P4_BRANCHES = ['army', 'navy', 'airforce', 'police'];
+const P4_ID = /^cadet:academy:/;                                   // รอ E2: prefix จริง
+const p4id = (c) => String(c.id).replace(P4_ID, '');
+const P4_STUDENT = ['นรม.', 'นนร.', 'นนอ.', 'นรต.'];
+const P4_SWORD = { army: 'นนร.', navy: 'นนร.', airforce: 'นนอ.', police: 'นรต.' };
+const P4_RANK0 = { army: 'ร.ต.', navy: 'ร.ต.', airforce: 'ร.ต.', police: 'ร.ต.ต.' };   // รอ W8: ถ้า S1 ยืนยันยศย่อต่างจากนี้ ให้อ่านจาก careers.json short แทน
+const P4_COMMISSION = { army: 23, navy: 23, airforce: 23, police: 22 };                // เข้าเตรียมทหารอายุ 16 (เคาะ 2026-11-26)
+
+// ชีวิตเริ่มที่การ์ดรายงานตัวเฟส 3 อายุ 16 (แบบชุดเฟส 3 ช่วง 5) แล้วเดินลูปปีจริงยาวถึงพ้นติดยศ
+const p4Life = (content, seed, br, year = 2550, extra = {}) => {
+  const st = newLife(seed, content);
+  Object.assign(st, { age: 16, birthYear: year - 16, sex: 'ชาย', health: 95, cadetInfo: { tries: 1, order: [br] },
+    cadet: { steps: [['p2']], cur: null, p2: { branches: [br], written: { [br]: true }, reason: {}, body: { [br]: true }, final: [br], chosen: br, scores: { [br]: 20 }, askNs: {}, steps: [['arrive', br]] } } }, extra);
+  return st;
+};
+
+// เดินลูปปีจริง · pick(c, open, st) คืน index หรือ undefined = สุ่ม · บอทเลี่ยงทางบวช (/บวช/) ลาออก และทางเสี่ยงของเฟส 3 เสมอ (ยกเว้นสั่ง)
+// on(c, st) เรียกทุกการ์ดก่อนเลือก · คืน true = หยุด
+const p4Walk = (st, R, { until = 24, pick, on, quit = false } = {}) => {
+  for (let g = 0; g < 6000 && !st.dead && st.age <= until; g++) {
+    const c = nextCard(st);
+    if (c.kind === 'death' || st.trip || st.court) break;
+    if (on?.(c, st)) break;
+    let open = c.choices?.length ? openChoices(c) : [];
+    if (!open.length) continue;
+    const want = pick?.(c, open, st);
+    if (want !== undefined && open.includes(want)) { choose(st, want); continue; }
+    const safe = open.filter((k) => !/บวช|ขึ้นเลย ไม่รอเช็ก/.test(c.choices[k]) && (quit || !/ยื่นลาออก|ลาออกตาม/.test(c.choices[k])));
+    if (safe.length) open = safe;
+    choose(st, open[R.int(0, open.length - 1)]);
+  }
+  return st;
+};
+
+// ฉากขึ้นแน่ของเหล่า (ไม่นับช่องสุ่ม @ / ขึ้นปี # / ฉากที่มีเงื่อนไข)          รอ W1: ชื่อช่องจริง
+const p4Fixed = (content, br) => (content.cadet.academy.order[br] ?? []).flat().filter((x) => !/^[@#]/.test(x) && !content.cadet.academy.scenes[x]?.when);
+const p4Scene = (content, id) => content.cadet.academy.scenes[id];
+// ตัวเลือกเสี่ยงของการ์ด (อ่านจาก yaml · ไม่เดาจากข้อความ)                    รอ W1: ช่อง risk
+const p4Risky = (content, c) => (p4Scene(content, p4id(c))?.options ?? []).map((o, k) => (o.risk ? k : -1)).filter((k) => k >= 0);
+
+// เนื้อหาที่ปรับตัวเลขฉากเสี่ยงทุกตัว (ใช้บังคับตาย/พิการ)                       รอ W2: ชื่อช่อง d_/x_/s_
+const p4WithNums = (base, f) => {
+  const a = { ...base.cadet.numbers.academy };
+  for (const k of Object.keys(a)) { const v = f(k, a[k]); if (v !== undefined) a[k] = v; }
+  return { ...base, cadet: { ...base.cadet, numbers: { ...base.cadet.numbers, academy: a } } };
+};
+const p4Text = (c) => [c.title, c.text, ...(c.choices ?? [])].join(' ');
+
+// ─── T1 ฉากขึ้นแน่ครบ · F-2 ขึ้นทุกคน ทอ. · ไม่มีวงเล็บค้าง · ไม่มีคำว่าฉากเสี่ยงบนจอ ─────
+// รอ: E2 (ตัวเดินฉาก) · W1 (order/scenes) · E1 (track ไม่ตัดจบก่อนเรียนครบ)
+{
+  const content = loadContent();
+  const miss = {}, raw = [], word = [];
+  let grads = 0, f2miss = 0;
+  for (const br of P4_BRANCHES) for (const year of [2550, 2568]) for (let i = 0; i < 6; i++) {
+    const st = p4Life(content, mixSeed(0x4a01, i * 8 + P4_BRANCHES.indexOf(br) * 2 + (year > 2560)), br, year), R = makeRng(i), seen = new Set();
+    p4Walk(st, R, { on: (c) => {
+      if (P4_ID.test(c.id)) seen.add(p4id(c));
+      const t = p4Text(c);
+      if (/\{[^}]*\}/.test(t)) raw.push(c.id);
+      if (/ฉากเสี่ยง|เสี่ยงตาย/.test(t)) word.push(c.id);
+    } });
+    if (st.dead || !st.ladder) continue;                         // ตาย / ลาออก / ออกกลางทาง ไม่นับ
+    grads++;
+    for (const id of p4Fixed(content, br)) if (!seen.has(id)) (miss[br] ??= new Set()).add(id);
+    if (br === 'airforce' && !seen.has('F-2')) f2miss++;
+  }
+  const m = Object.entries(miss).map(([b, s]) => `${b}:${[...s].join(',')}`).join(' ');
+  check('เฟส 4 ฉากขึ้นแน่ครบทุกชีวิตที่ติดยศ (4 เหล่า × 2550/2568)', grads > 0 && !m, m || `${grads} ชีวิต`);
+  check('เฟส 4 F-2 ตรวจสายตาขึ้นทุกคนใน ทอ.', f2miss === 0, `${f2miss}`);
+  check('เฟส 4 ไม่มีวงเล็บค้างบนจอ', raw.length === 0, raw.slice(0, 5).join(' '));
+  check('เฟส 4 ไม่มีคำว่า "ฉากเสี่ยง" / "เสี่ยงตาย" บนจอ', word.length === 0, word.slice(0, 5).join(' '));
+}
+
+// ─── T2 เพดานตาย ≤ 3.00% · พิการ ≤ 6.00% (เล่นคละ) · ฉากรบปี 4 ขึ้นทุกชีวิตที่ถึงปี 4 ─────
+// เพดานเป็นเกณฑ์ของเทสต์ ไม่ใช่ตัวตัดในเกม · seed คงที่ (ทอ. 5.92% ใน Demo ชิดเพดาน · เจ้าของเคาะคงไว้)
+// เดินลูปปีจริงช้า → ชุดนี้ใช้ 300 ชีวิตต่อเหล่าต่อยุค (ความคลาดราว ±1.4 จุด) · ตัวเลขละเอียดให้วัดขั้น 6 แยกนอก harness
+// รอ: E4 (riskP ตาย/พิการ) · E5 (disabled) · W2
+{
+  const content = loadContent();
+  const COMBAT = { army: 'A-7', navy: 'N-8', airforce: 'F-10', police: 'P-8' };
+  for (const br of P4_BRANCHES) for (const year of [2550, 2568]) {
+    let n = 0, dead = 0, dis = 0, y4 = 0, combat = 0;
+    for (let i = 0; i < 300; i++) {
+      const st = p4Life(content, mixSeed(0x4a02, i + (year > 2560 ? 5000 : 0)), br, year), R = makeRng(0x4a02 + i);
+      let inAcademy = false, sawY4 = false, sawCombat = false;
+      p4Walk(st, R, { on: (c) => {
+        if (!P4_ID.test(c.id)) return;
+        inAcademy = true;
+        if (st.age >= P4_COMMISSION[br] - 1) sawY4 = true;           // ปีสุดท้ายก่อนติดยศ ≈ ปี 4 ขึ้นไป · รอ E2: ถ้ามี st.cadet.academy.year ใช้แทน
+        if (p4id(c) === COMBAT[br]) sawCombat = true;
+      } });
+      if (!inAcademy) continue;                                      // ตาย/ออกในเฟส 3 ไม่นับ
+      n++;
+      if (st.dead && (st.cause === 'training' || st.cause === 'duty')) dead++;
+      if (st.flags.disabled) dis++;
+      if (sawY4 && st.ladder) { y4++; if (sawCombat) combat++; }
+    }
+    const pd = (100 * dead) / n, px = (100 * dis) / n;
+    // ตัวอย่าง 300 ชีวิตแกว่งราว ±1.5 จุด: ตกเมื่อขอบล่างช่วงมั่นใจ 95% เกินเพดาน (เกินจริง ไม่ใช่สุ่มแกว่ง) · วัดละเอียดนอก harness ราว 1,000 ชีวิตต่อช่อง (ขั้น 6)
+    const low = (k) => { const q = k / n; return 100 * (q - 1.96 * Math.sqrt((q * (1 - q)) / n)); };
+    check(`เฟส 4 ${br} ${year} ตาย ≤ 3.00%`, n > 0 && low(dead) <= 3, `${pd.toFixed(2)}% (${dead}/${n})`);
+    check(`เฟส 4 ${br} ${year} พิการ ≤ 6.00%`, n > 0 && low(dis) <= 6, `${px.toFixed(2)}% (${dis}/${n})`);
+    check(`เฟส 4 ${br} ${year} ฉากรบจริงขึ้นทุกชีวิตที่ถึงปีท้าย`, y4 > 0 && combat === y4, `${combat}/${y4}`);
+  }
+}
+
+// ─── T3 อายุติดยศ + คำนำหน้าทุกช่วง + บันไดถูกเหล่า + ไม่มีคำนำหน้านักเรียนค้าง ─────
+// รอ: E1 (commissionAge) · E6 (บันได navy/airforce + short) · E7 (คำนำหน้า · ไม่ลบตอนติดยศ · ร.น.) · W8
+{
+  const content = loadContent();
+  const LADDER = { army: 'army', navy: 'navy', airforce: 'airforce', police: 'police' };   // รอ E6: ชื่อจริง
+  const bad = [];
+  for (const br of P4_BRANCHES) for (let i = 0; i < 8; i++) {
+    const st = p4Life(content, mixSeed(0x4a03, i * 4 + P4_BRANCHES.indexOf(br)), br), R = makeRng(i);
+    const at = {};
+    p4Walk(st, R, { until: 24, on: (c, s) => {
+      if (!P4_ID.test(c.id)) return;
+      const id = p4id(c);
+      if (id === 'C-01') at.c01 = s.title;
+      if (id === 'C-03') at.c03 = s.title;                          // หลังเปลี่ยน (Demo เปลี่ยนตอนการ์ดขึ้น) · รอ E7: ถ้าเปลี่ยนตอนเลือก ให้อ่านการ์ดถัดไป
+      if (id === 'G-2') at.g2 = s.title;                            // รอบ 4: ยังเป็นนักเรียนตอนพิธีพระราชทานกระบี่
+      if (id === 'G-3') at.g3 = true;
+      if (!at.g3 && s.ladder) at.early = id;                        // เข้าบันไดก่อน G-3 = ผิด (จุดติดยศคือ G-3)
+    } });
+    if (st.dead || !st.ladder) continue;
+    const tag = `${br}#${i}`;
+    if (!at.g3) bad.push(`${tag} ไม่เจอ G-3`);
+    if (at.early) bad.push(`${tag} เข้าบันไดก่อน G-3 (ที่ ${at.early})`);
+    if (at.g2 !== P4_SWORD[br]) bad.push(`${tag} G-2 คำนำหน้า ${at.g2}`);
+    if (at.c01 !== 'นรม.') bad.push(`${tag} C-01=${at.c01}`);
+    if (at.c03 !== P4_SWORD[br]) bad.push(`${tag} C-03=${at.c03}`);
+    if (st.ladder.from !== P4_COMMISSION[br]) bad.push(`${tag} ติดยศอายุ ${st.ladder.from}`);
+    if (st.ladder.id !== LADDER[br] && st.ladder.id !== 'support') bad.push(`${tag} บันได ${st.ladder.id}`);
+    if (P4_STUDENT.includes(st.title)) bad.push(`${tag} คำนำหน้านักเรียนค้าง ${st.title}`);
+    // ยศย่อหลังติดยศ = ขั้นปัจจุบันของบันได (เลื่อนแล้วเปลี่ยนตาม · K2)
+    const short = st.content.era.careers.ladders[st.ladder.id]?.steps?.[st.ladder.rank]?.short;   // รอ W8: ช่อง short
+    if (!st.retired && st.title !== short) bad.push(`${tag} คำนำหน้า ${st.title} ≠ ยศ ${short}`);
+    if (br === 'navy' && !st.retired && st.titleSuffix !== 'ร.น.') bad.push(`${tag} ไม่มี ร.น.`);   // รอ E7: ชื่อช่อง
+    if (br !== 'navy' && st.titleSuffix) bad.push(`${tag} มีคำต่อท้าย ${st.titleSuffix}`);
+  }
+  check('เฟส 4 ติดยศตามปีจริง · คำนำหน้า นรม. → นนร./นนอ./นรต. → ยศย่อ · บันไดถูกเหล่า', bad.length === 0, bad.slice(0, 6).join(' · '));
+
+  // ยศย่อแรกต้องตรงตารางที่เจ้าของเคาะ
+  const sh = Object.fromEntries(P4_BRANCHES.map((b) => [b, content.era.careers.ladders[LADDER[b]]?.steps?.[0]?.short]));
+  check('เฟส 4 ยศย่อขั้นแรก ร.ต. / ร.ต. / ร.ต. / ร.ต.ต.', P4_BRANCHES.every((b) => sh[b] === P4_RANK0[b]), JSON.stringify(sh));
+
+  // K5: ออกราชการแล้วลบคำนำหน้ายศ + คำต่อท้าย แต่เก็บประวัติ
+  // รอ E6/E7: ชื่อฟังก์ชันออกราชการ (เกษียณ / ลาออก) · ตอนนี้เขียนเป็น leaveService(st)
+  // const st = ... ชีวิต ทร. ที่ติดยศแล้ว; leaveService(st);
+  // check('เฟส 4 ออกราชการ: ไม่มีคำนำหน้ายศ · เก็บเหล่าและยศสุดท้าย', !st.title && !st.titleSuffix && st.service?.branch === 'navy' && !!st.service?.lastRank);
+}
+
+// ─── T4 กองปกติปิดตั้งแต่จบ SB-25 (อายุ 17) จนติดยศ · ไม่แต่งงานก่อนติดยศ · ขึ้นปีจริงทุกปี ─────
+// ฮับเคาะ 2026-12-03: ช่วงหลัง SB-25 ก่อนเข้าโรงเรียนเหล่าเดิมยังเจอ teen_part_time_01 · teen_gang_01 · teen_moto_crash_01 · boxer_teen_01 → ต้องไม่เจอ
+// บอทเลือกทางจีบ / คบ / แต่ง ทุกครั้งที่มีให้เลือก
+// รอ: E8 (drawPool ปิดตั้งแต่จบ SB-25 ถึงติดยศ · บล็อกแต่งงาน) · E2 (รอขึ้นปีด้วย waitAge)
+{
+  const content = loadContent();
+  const OK_OUTSIDE = /^news_|^isekai|^grief|^mourn|^milestone|^era_|^after_era_|^undefined$/;   // รอ: ใส่ prefix การ์ดที่อนุญาตตามจริง (ข่าวตามยุค · ต่างโลก · หลักไมล์ · ไว้อาลัย) · ใช้รายการเดียวกับที่วัดเฟส 3
+  const TEEN = /^teen_part_time_01$|^teen_gang_01$|^teen_moto_crash_01$|^boxer_teen_01$/;   // 4 ใบที่ S2 เจอ · แยกรายงานให้เห็นชัด
+  const LOVE = /จีบ|คบ|ขอแต่ง|แต่งงาน|ขอเป็นแฟน/;
+  let leak = [], teen = [], wed = 0, n = 0, stuck = 0;
+  for (const br of P4_BRANCHES) for (let i = 0; i < 6; i++) {
+    const st = p4Life(content, mixSeed(0x4a04, i * 4 + P4_BRANCHES.indexOf(br)), br), R = makeRng(i);
+    let after25 = false, inAc = false, lastAge = 0, done = false;
+    const years = new Set();
+    p4Walk(st, R, {
+      pick: (c, open) => open.find((k) => LOVE.test(c.choices[k])),
+      on: (c, s) => {
+        if (String(c.id) === 'cadet:school:SB-25') { after25 = true; return; }   // เริ่มนับหลังการ์ด SB-25
+        if (P4_ID.test(c.id)) { inAc = true; years.add(s.age); }
+        if (s.ladder) done = true;
+        if (after25 && !done && !P4_ID.test(c.id) && !OK_OUTSIDE.test(String(c.id)) && !['result', 'era', 'isekai', 'stage', 'omen', 'alloc', 'intro'].includes(c.kind)) { leak.push(String(c.id)); if (TEEN.test(String(c.id))) teen.push(String(c.id)); }
+        if (inAc && !done && (s.kin ?? []).some((m) => m.role === 'spouse')) wed++;
+        lastAge = s.age;
+        return done;
+      } });
+    if (!inAc || st.dead || !done) continue;
+    n++;
+    // ทุกอายุระหว่างเข้าโรงเรียนเหล่า (18) ถึงก่อนติดยศ ต้องมีการ์ดเฟส 4 อย่างน้อยหนึ่งใบ (กันบั๊กข้ามปีแบบ 3f5b75af)
+    for (let a = 18; a < P4_COMMISSION[br]; a++) if (!years.has(a)) { stuck++; break; }
+  }
+  check('เฟส 4 ไม่มีการ์ดกองปกติตั้งแต่หลัง SB-25 จนติดยศ', n > 0 && leak.length === 0, leak.length ? [...new Set(leak)].slice(0, 6).join(' ') : `${n} ชีวิต`);
+  check('เฟส 4 ช่วงรอเข้าโรงเรียนเหล่าไม่เจอการ์ดวัยรุ่น 4 ใบที่ S2 เจอ', teen.length === 0, [...new Set(teen)].join(' '));
+  check('เฟส 4 ไม่มีคู่ครองก่อนติดยศ (บอทเลือกจีบ/แต่งทุกครั้ง)', wed === 0, `${wed}`);
+  check('เฟส 4 ขึ้นปีจริงทุกปีจนติดยศ', stuck === 0, `${stuck}/${n}`);
+}
+
+// ─── T5 ตายระหว่างฝึก: สาเหตุ training · ฉากสุดท้ายก่อนงานศพ · สัญญารอดยังกันได้ ─────
+// ตั้งโอกาสตายทุกฉาก = 1 · บอทเลือกทางเสี่ยงที่ฉากเสี่ยงแรก
+// รอ: E4 · W2 · W1 (lastScene ของเฟส 4)
+{
+  const base = loadContent();
+  const content = p4WithNums(base, (k) => (/^d_/.test(k) ? 1 : /^x_/.test(k) ? 0 : undefined));
+  let n = 0, bad = [], lastOk = 0;
+  for (const br of P4_BRANCHES) for (let i = 0; i < 3; i++) {
+    const st = p4Life(content, mixSeed(0x4a05, i * 4 + P4_BRANCHES.indexOf(br)), br), R = makeRng(i);
+    let risked = null, deathCard = null, before = null, afterRisk = null;
+    p4Walk(st, R, {
+      pick: (c) => { if (!P4_ID.test(c.id)) return; const r = p4Risky(content, c)[0]; if (r !== undefined) { risked = p4id(c); return r; } },
+      on: (c) => { if (c.kind === 'death') deathCard = c; else before = c; if (risked && afterRisk === null) afterRisk = c; } });
+    if (!risked) continue;
+    n++;
+    // เจ้าของเคาะ Q16-1 (2026-12-03): ฉากเสี่ยงภาคสนาม/สงคราม = สาเหตุใหม่ "ตายระหว่างปฏิบัติหน้าที่" · C-14 ซ่อมหลังไฟดับ = training
+    const want = risked === 'C-14' ? 'training' : 'duty';           // รอ E13: ชื่อ key จริงของสาเหตุใหม่
+    if (!st.dead || st.cause !== want) bad.push(`${br}#${i} ${risked} → ${st.cause}`);
+    // ตายแล้วบอทหยุดเดิน · ฉากสุดท้ายรออยู่ใบแรกในคิว (ก่อนงานศพ) แบบเฟส 3
+    const lastCard = st.queue.find((x) => x.kind === 'result');
+    if (st.dead && lastCard && Object.values(content.cadet.academy.lastScene).some((x) => String(lastCard.text).startsWith(x.slice(0, 15)))) lastOk++;              // การ์ดก่อนงานศพเป็นฉากสุดท้าย (LAST) · รอ E4: ถ้ามี tag ให้เช็ก tag แทน
+  }
+  check('เฟส 4 ตายในฉากเสี่ยง: ภาคสนาม/สงคราม = duty · C-14 = training', n > 0 && bad.length === 0, bad.join(' ') || `${n} ชีวิต`);
+  check('เฟส 4 ตายในฉากเสี่ยง: ฉากสุดท้ายเล่าก่อนงานศพ', lastOk === n, `${lastOk}/${n}`);
+  // คำบนการ์ดตาย (รอ E13 · คำจริงจาก S1 งาน 12)
+  check('เฟส 4 คำบนการ์ดตาย: duty = "ระหว่างปฏิบัติหน้าที่"', (causeWords('duty', 20) ?? []).join('') === 'ระหว่างปฏิบัติหน้าที่', (causeWords('duty', 20) ?? []).join(''));
+  // สาเหตุใหม่ต้องอยู่ในหน้า "เคยจากไปแบบนี้" (src/ui/app.mjs DEATH_GROUPS) และญาติผี (family.mjs KIN_GHOST.haunt.causes) · เช็กด้วย grep ตอนพอร์ต หรือ import KIN_GHOST:
+  // check('เฟส 4 duty อยู่ในรายการญาติผี', KIN_GHOST.haunt.causes.includes('duty'));
+  // สัญญารอดตาย: ใช้ dieMidYear เดียวกับเฟส 3 (เทสต์เฟส 3 ช่วง 2 ครอบอยู่แล้ว) · เพิ่มเช็กแบบเดียวกันด้วย dieMidYear(sv, 'duty')
+}
+
+// ─── T6 ฉบับตามธง: เล่าย้อนเรื่องเก่าอยู่ในเงื่อนไขของบท · ข้อความตั้งต้นเป็นฉบับกลาง · C-11 ขึ้นเมื่อมีแฟนจากระบบใดก็ได้ ─────
+{
+  const content = loadContent();
+  const S = content.cadet.academy.scenes;
+  const bad = [];
+  const ECHO = /เหมือนคืนแรกที่เตรียมทหาร|เคยซ่อมหนัก|เคยพาซ้อม|นายพลมานั่งข้าง|แบ่งไข่พะโล้/;
+  for (const [id, c] of Object.entries(S)) {
+    if (ECHO.test(c.text ?? '')) bad.push(`${id} ข้อความตั้งต้นเล่าย้อน`);
+    for (const o of c.options ?? []) if (ECHO.test(o.result ?? '')) bad.push(`${id} ผลตั้งต้นเล่าย้อน`);
+  }
+  if (!S['C-09']?.textBy?.length || !S['C-15']?.textBy?.length) bad.push('C-09/C-15 ไม่มีฉบับตามธง');
+  if (!S['C-11']?.when?.sweetheart) bad.push('C-11 ไม่อ่านแฟนจากระบบความสัมพันธ์');
+  check('เฟส 4 ฉบับตามธง: ไม่เล่าย้อนให้คนไม่มีธง · ฉบับกลาง · C-11 อ่านแฟนระบบใหม่', bad.length === 0, bad.slice(0, 5).join(' · '));
+}
+
+// ─── T7 เพื่อนเก่า: คนเดิมตลอด · สุ่มตอนใช้ครั้งแรก (เซฟกลางเรื่อง) · ชื่อชนใช้ชื่อสำรอง · นายพลตามธง ─────
+// รอ: E3 · W5 · W4
+{
+  const content = loadContent();
+  let bad = [];
+  for (let i = 0; i < 10; i++) {
+    const br = P4_BRANCHES[i % 4];
+    const st = p4Life(content, mixSeed(0x4a07, i), br), R = makeRng(i);
+    let first = null, naiphonEarly = false;
+    p4Walk(st, R, { on: (c, s) => {
+      if (P4_ID.test(c.id) && p4id(c) === 'C-06') s.__metNaiphon = true;
+      if (s.cadetInfo?.friends && !first) first = JSON.stringify(s.cadetInfo.friends);
+      if (first && s.cadetInfo?.friends && JSON.stringify(s.cadetInfo.friends) !== first) bad.push(`#${i} เพื่อนเปลี่ยน`);
+      // นายพลขึ้นได้เฉพาะคนมีธง หรือหลังฉากแนะนำตัว (ตร. = SB-25 · เหล่าอื่น = C-06)
+      if (P4_ID.test(c.id) && br !== 'police' && /นายพล/.test(p4Text(c)) && !s.flags.cadet_naiphon && !s.__metNaiphon) naiphonEarly = true;   // รอ: ชื่อธง/สถานะ "แนะนำตัวแล้ว" ตาม E2
+      return !!s.ladder;
+    } });
+    if (st.dead) continue;
+    const f = st.cadetInfo?.friends;           // รอ E3: หลังจบเฟส 4 เก็บไว้ที่ไหน
+    if (!f || f.same?.length !== 2 || !f.other || f.same.includes(f.other)) bad.push(`#${i} ${JSON.stringify(f)}`);
+    if (naiphonEarly) bad.push(`#${i} นายพลโผล่ก่อนแนะนำตัว`);
+  }
+  // เซฟกลางเรื่อง: ชีวิตที่อยู่เฟส 3 ปี 2 แต่ไม่มี friends (เซฟก่อนอัปเดต) เล่นต่อถึงเฟส 4 ต้องได้เพื่อนครบ
+  {
+    const st = p4Life(content, mixSeed(0x4a07, 99), 'army'), R = makeRng(99);
+    p4Walk(st, R, { until: 17 });
+    if (!st.dead && st.cadet) {
+      delete st.cadetInfo.friends;
+      p4Walk(st, R, { on: (c, s) => P4_ID.test(c.id) });
+      if (!st.dead && st.cadetInfo?.friends?.same?.length !== 2) bad.push('เซฟกลางเรื่องไม่มีเพื่อน');
+    }
+  }
+  check('เฟส 4 เพื่อนเก่า 2 คนเดิมตลอด · อีกคนไปเหล่าอื่น · นายพลไม่โผล่ก่อนแนะนำตัว', bad.length === 0, bad.slice(0, 6).join(' · '));
+  // ชื่อชน: ใช้วิธีเดียวกับเทสต์เฟส 3 ช่วง 5b (เล่นสองชีวิต seed เดียว ต่างแค่ชื่อ) โดยเปลี่ยน texts() ให้เดินถึงเฟส 4 · ยกบล็อกนั้นมาแก้ until
+}
+
+// ─── T8 คนพิการ: C-12 ทันที · ฉบับ dv ทุกใบหลังจากนั้น (รวม C-14) · ฉากรบทางเสี่ยงล็อก · ไม่ทอยอีก · ติดยศ สายสนับสนุน · F-8 สอบไม่ได้ · ทายาทไม่ได้ธง ─────
+// บังคับพิการที่ฉากเสี่ยงแรกที่เจอ (x = 1 · d = 0) · บอทเลือกทางเสี่ยงที่ฉากแรก แล้วเลือกสุ่มหลังจากนั้น
+// รอ: E5 · E4 · W1 (dv · lock) · E10
+{
+  const base = loadContent();
+  const content = p4WithNums(base, (k) => (/^d_/.test(k) ? 0 : /^x_/.test(k) ? 1 : undefined));
+  const DV = new Set(Object.entries(content.cadet.academy.scenes).filter(([, s]) => s.dv).map(([id]) => id));
+  const bad = [];
+  let n = 0;
+  // §16 (2026-12-03): ฉบับคนพิการเพิ่มเกิน 11 ใบ (ฉากภาคสนามใหม่ + O-1–O-3) · เช็กชุดขั้นต่ำที่ต้องมี
+  const DV_MIN = ['A-4', 'A-3', 'N-7', 'N-5', 'N-9', 'F-9', 'F-7', 'F-3', 'P-4', 'P-9', 'C-14', 'O-1', 'O-4'];   // รอบ 4: ชุดผู้กองมี dv ที่ O-1 กับ O-4 เท่านั้น (O-2 O-3 O-5 cond ไม่พิการ)
+  check('เฟส 4 ฉบับคนพิการครบชุดขั้นต่ำ (10 ใน Demo + C-14 + ชุดผู้กององอาจ)', DV_MIN.every((id) => DV.has(id)), DV_MIN.filter((id) => !DV.has(id)).join(' '));
+  for (const br of P4_BRANCHES) for (let i = 0; i < 4; i++) {
+    const st = p4Life(content, mixSeed(0x4a08, i * 4 + P4_BRANCHES.indexOf(br)), br), R = makeRng(i);
+    let disAt = null, nextId = null, dvMiss = [], riskOpen = [], c12 = false;
+    p4Walk(st, R, {
+      pick: (c, open, s) => { if (!s.flags.disabled && P4_ID.test(c.id)) { const r = p4Risky(content, c)[0]; if (r !== undefined) return r; } },
+      on: (c, s) => {
+        if (!P4_ID.test(c.id)) return !!s.ladder;
+        const id = p4id(c);
+        if (s.flags.disabled && disAt === null) disAt = id;
+        if (disAt !== null && nextId === null && id !== disAt && c.kind !== 'result') nextId = id;
+        if (id === 'C-12') c12 = true;
+        if (s.flags.disabled && id !== disAt && c.kind !== 'result') {
+          if (DV.has(id) && c.variant !== 'dv') dvMiss.push(id);   // รอ E5: การ์ดบอกว่าใช้ฉบับไหน (เช่น c.variant = 'dv')
+          // ทางเสี่ยงทุกตัวต้องล็อก (รวมฉากรบ A-7 N-8 F-10 P-8)
+          const sc = p4Scene(content, id);
+          (sc?.options ?? []).forEach((o, k) => { if (o.risk && !c.locked?.[k] && !(DV.has(id))) riskOpen.push(`${id}/${k}`); });
+        }
+        return !!s.ladder;
+      } });
+    if (!st.flags.disabled) continue;
+    n++;
+    if (disAt !== 'C-12') bad.push(`${br}#${i} ใบแรกหลังพิการ = ${disAt}`);
+    if (dvMiss.length) bad.push(`${br}#${i} ไม่ใช้ฉบับคนพิการ ${dvMiss.join(',')}`);
+    if (riskOpen.length) bad.push(`${br}#${i} ทางเสี่ยงไม่ล็อก ${riskOpen.join(',')}`);
+    if (st.dead) bad.push(`${br}#${i} ตายหลังพิการ`);              // d = 0 ทุกฉาก + ไม่มีทางเสี่ยงหลังพิการ → ต้องไม่ตาย
+    if (!st.dead && !st.ladder?.support) bad.push(`${br}#${i} ไม่อยู่สายสนับสนุน (${st.ladder?.id})`);   // รอ E6: ชื่อบันไดสายสนับสนุน
+    if (br === 'airforce' && st.cadetInfo?.track === 'pilot') bad.push(`${br}#${i} พิการแต่เป็นศิษย์การบิน`);
+  }
+  check('เฟส 4 คนพิการ: C-12 ทันที · ใช้ฉบับคนพิการ · ทางเสี่ยงล็อกครบ · ติดยศสายสนับสนุน · ทอ. ไม่ได้สอบบิน', n > 0 && bad.length === 0, bad.slice(0, 5).join(' · ') || `${n} ชีวิต`);
+  check('เฟส 4 ธง disabled ไม่ส่งต่อทายาท', !('disabled' in (base.heir ?? {})));
+}
+
+// ─── T9 สายตา F-2 + สอบโรงเรียนการบิน F-8 ─────
+// สายตาสุ่มตอน F-2 (ไม่ใช่ตอนเริ่ม) · ผ่าน + ตอบถูกพอ = ศิษย์การบิน · ไม่ผ่าน/ตก = สายช่าง · ไม่มีการ์ดสอบซ้ำ
+// รอ: E10 · W7
+{
+  const base = loadContent();
+  const QUIZ = /^cadet:academy:F-8/;                                // รอ E10: id การ์ดควิซ
+  const run = (pEye, right) => {
+    const content = p4WithNums(base, (k) => (k === 'p_eye' ? pEye : undefined));
+    const out = { n: 0, pilot: 0, support: 0, retake: 0, eyeEarly: 0, f2text: 0 };
+    for (let i = 0; i < 6; i++) {
+      const st = p4Life(content, mixSeed(0x4a09, i + pEye * 100 + right * 10), 'airforce'), R = makeRng(i);
+      let quizCards = 0, sawF2 = false;
+      p4Walk(st, R, {
+        until: 25,
+        pick: (c) => (QUIZ.test(c.id) ? (right ? 0 : c.choices.length - 1) : undefined),   // ตัวเลือกแรก = ถูก (แบบควิซเฟส 1)
+        on: (c, s) => {
+          if (!sawF2 && s.cadetInfo?.eye != null && P4_ID.test(c.id) && p4id(c) !== 'F-2') out.eyeEarly++;
+          if (P4_ID.test(c.id) && p4id(c) === 'F-2') { sawF2 = true; if (!(base.cadet.academy.scenes['F-2'].options ?? []).every((o) => /ผ่านเกณฑ์สายตานักบิน/.test(o.result) && (o.resultBy ?? []).some((x) => /ผ่านเกณฑ์สายตานักบิน/.test(x.text)))) out.f2text++; }
+          if (QUIZ.test(c.id)) quizCards++;
+          return s.age > P4_COMMISSION.airforce + 1;
+        } });
+      if (st.dead || st.flags.disabled) continue;
+      out.n++;
+      if (st.cadetInfo?.track === 'pilot') out.pilot++; else out.support++;
+      if (quizCards > (base.cadet.numbers.academy.quiz_n ?? 5) + 1) out.retake++;   // รอ W7: จำนวนข้อจริงของระบบควิซเฟส 1
+    }
+    return out;
+  };
+  const passRight = run(1, true), passWrong = run(1, false), blind = run(0, true);
+  check('เฟส 4 F-8 สายตาผ่าน + ตอบถูก = ศิษย์การบิน', passRight.n > 0 && passRight.pilot === passRight.n, JSON.stringify(passRight));
+  check('เฟส 4 F-8 ตอบผิด = สายช่าง ไม่มีสอบซ้ำ', passWrong.n > 0 && passWrong.pilot === 0 && passWrong.retake === 0, JSON.stringify(passWrong));
+  check('เฟส 4 F-8 สายตาไม่ผ่าน = สายช่าง ไม่ได้สอบ', blind.n > 0 && blind.pilot === 0, JSON.stringify(blind));
+  check('เฟส 4 สายตาสุ่มตอน F-2 ไม่ใช่ตอนเริ่ม · F-2 บอกผลตรง ๆ', [passRight, blind].every((o) => o.eyeEarly === 0 && o.f2text === 0), `${passRight.eyeEarly + blind.eyeEarly} · ${passRight.f2text + blind.f2text}`);
+}
+
+// ─── T10 ลาออกปีท้าย (C-10 "ลาออกตาม") · หักเงินตามสูตร · บ้านจน = หนี้ลาออก · คำนำหน้าหาย · ได้การ์ดหางาน ─────
+// รอ: E11 · W1 (C-10 ฉากสุ่มปีท้าย → บังคับขึ้นด้วย pool_show_all หรือ pool_chance = 1)
+{
+  const base = loadContent();
+  const content = p4WithNums(base, (k) => (k === 'pool_chance' ? 1 : /^d_|^x_/.test(k) ? 0 : undefined));
+  const run = (cls, i) => {
+    const st = p4Life(content, mixSeed(0x4a0a, i), 'army', 2550, { cls }), R = makeRng(i);
+    let quitAt = null, job = false, money0 = null;
+    p4Walk(st, R, {
+      until: 26, quit: true,
+      pick: (c, open, s) => { const q = c.choices.findIndex((x) => /ลาออกตาม/.test(x)); if (q >= 0 && quitAt === null) { quitAt = s.age; money0 = s.money; return q; }
+        if (quitAt !== null) { const w = c.choices.findIndex((x) => x === 'ออกไปหางานทำ'); if (w >= 0) return w; } },
+      on: (c) => { if (c.id === 'first_job') { job = true; return true; } } });
+    return { st, quitAt, job, money0 };
+  };
+  const poor = run('ยากจน', 1), rich = run('มั่งคั่ง', 2);
+  check('เฟส 4 ลาออกปีท้าย: เจอทางลาออก', poor.quitAt !== null && rich.quitAt !== null, `${poor.quitAt} · ${rich.quitAt}`);
+  check('เฟส 4 ลาออก: บ้านจน = cadet_resign_debt ไม่ใช่ family_debt', !!poor.st.flags.cadet_resign_debt && !poor.st.flags.family_debt);
+  check('เฟส 4 ลาออก: ไม่มีคำนำหน้านักเรียน ไม่อยู่บันไดยศ', [poor, rich].every((r) => !P4_STUDENT.includes(r.st.title) && !r.st.title && !r.st.ladder), `${poor.st.title} · ${rich.st.title}`);
+  check('เฟส 4 ลาออกแล้วได้การ์ดหางาน', poor.job && rich.job, `${poor.job} · ${rich.job}`);
+  // เงิน: 3 × เงินเก็บต่อปีของบ้าน × ปีที่เรียน · รอ E11: ถ้ามีฟังก์ชันคิดยอด (resignCost) เช็กยอดตรงแทนการเทียบเงินก่อน/หลัง
+}
+
+// ─── T11 ทายาท: ธงที่ส่งต่อยังเป็นแค่ army_family / police_family · ทร./ทอ. = army_family · ธงเฟส 4 ไม่ส่งต่อ · ทายาทไม่รับยศ ─────
+// รอ: E6 (SERVICE_FLAG navy/airforce) · W3 · lineage สั้น (ถ้าจะเดินชั่วคนจริง ใช้ playLife + nextLife แบบเทสต์ lineage ใน harness ราว 435)
+{
+  const content = loadContent();
+  const heirKeys = Object.keys(content.heir ?? {});
+  const P4_FLAGS = ['disabled', 'cadet_naiphon', 'cadet_pilot', 'cadet_support'];   // รอ W3: รายชื่อธงเฟส 4 จริง
+  check('เฟส 4 ธงเฟส 4 ไม่อยู่ในรายการส่งต่อทายาท', P4_FLAGS.every((f) => !heirKeys.includes(f)), heirKeys.filter((f) => P4_FLAGS.includes(f)).join(' '));
+  const want = { army: 'army_family', navy: 'army_family', airforce: 'army_family', police: 'police_family' };   // K1
+  const bad = [];
+  for (const br of P4_BRANCHES) {
+    const st = p4Life(content, mixSeed(0x4a0b, P4_BRANCHES.indexOf(br)), br), R = makeRng(P4_BRANCHES.indexOf(br));
+    p4Walk(st, R, { until: 25, pick: (c) => (P4_ID.test(c.id) ? openChoices(c).find((k) => !p4Risky(content, c).includes(k)) : undefined) });
+    if (st.dead) continue;
+    if (!st.ladder) { bad.push(`${br} ไม่ติดยศ`); continue; }
+    if (!st.flags[want[br]]) bad.push(`${br} ไม่มี ${want[br]}`);
+    if (br !== 'police' && st.flags.police_family) bad.push(`${br} ได้ police_family`);
+    // ทายาท: รอ — เดินต่อจนตายแล้ว nextLife(...) · เช็ก heir.parentFlags มีแค่ want[br] (และธงอื่นในรายการ heir) · heir.title ว่าง · heir.flags.disabled ไม่มี
+  }
+  check('เฟส 4 ธงครอบครัว: ทบ./ทร./ทอ. = army_family · ตร. = police_family', bad.length === 0, bad.join(' · '));
+}
+
+// ─── T13 ชุดผู้กององอาจ (รอบ 4 · บทที่เจ้าของตรวจผ่านทีละซีน · ห้ามเปลี่ยนบท) ─────
+// ทุกชีวิตที่ถึงปี 4 เห็น O-1–O-5 ต่อกันหลังฉากโดนโจมตี ก่อน C-41 · คนพิการเห็น O-1 กับ O-4 ฉบับวิทยุ · ธง pick ทุกคน · hurt เฉพาะทางผิด
+// ข้อความเทียบกับไฟล์การ์ดที่ผ่าน (ถ้า writer ลง yaml ต้องได้ข้อความเดียวกันหลังแทนคำ) · รอ W1 / E2
+{
+  const content = loadContent();
+  const ATTACK = { army: 'A-44', navy: 'N-44', airforce: 'F-44', police: 'P-44' };   // ฉากก่อนชุดผู้กอง (ORDER ของ Demo รอบ 4)
+  const WRONG = /นับสามแล้วดึง|แซวผู้กองทางวิทยุ/;                                     // ทางผิดแน่ (ทางสุ่มนับรวมด้วยไม่ได้)
+  const bad = [];
+  for (const br of P4_BRANCHES) for (const disabled of [false, true]) for (let i = 0; i < 4; i++) {
+    const st = p4Life(content, mixSeed(0x4a0d, i * 8 + P4_BRANCHES.indexOf(br) * 2 + disabled), br), R = makeRng(i);
+    const seen = [];
+    let afterAttack = false, wrong = false, pickSet = null;
+    p4Walk(st, R, {
+      pick: (c, open) => { if (/^O-/.test(p4id(c)) && i % 2) { const k = open.find((x) => WRONG.test(c.choices[x])); if (k !== undefined) { wrong = true; return k; } } },
+      on: (c, s) => {
+        if (!P4_ID.test(c.id)) return !!s.ladder;
+        const id = p4id(c);
+        if (disabled && id === 'C-01') s.flags.disabled = true;     // บังคับพิการตั้งแต่ต้น (ทดสอบฉบับวิทยุ)
+        if (id === ATTACK[br]) afterAttack = true;
+        if (/^O-/.test(id)) { seen.push(id); if (!afterAttack) bad.push(`${br} ${id} ขึ้นก่อนฉากโจมตี`); }
+        if (id === 'O-2' && pickSet === null) pickSet = !!s.flags.cadet_ongart_pick;
+        if (id === 'C-41' && seen.length && seen.at(-1) !== (disabled ? 'O-4' : 'O-5')) bad.push(`${br} C-41 มาก่อนชุดจบ`);
+        return !!s.ladder;
+      } });
+    if (st.dead || !st.ladder) continue;
+    const want = disabled ? 'O-1,O-4' : 'O-1,O-2,O-3,O-4,O-5';
+    if (seen.join() !== want) bad.push(`${br}${disabled ? ' พิการ' : ''} เห็น ${seen.join() || '-'}`);
+    if (!st.flags.cadet_ongart_pick) bad.push(`${br} ไม่มีธง pick`);
+    if (wrong && !st.flags.cadet_ongart_hurt) bad.push(`${br} เลือกทางผิดแต่ไม่มีธง hurt`);
+  }
+  check('เฟส 4 ชุดผู้กององอาจ O-1–O-5 ปี 4 หลังฉากโจมตี · คนพิการเห็น O-1 O-4 · ธง pick/hurt ถูก', bad.length === 0, [...new Set(bad)].slice(0, 6).join(' · '));
+  // ข้อความ: render แต่ละใบด้วยชื่อคงที่แล้วเทียบกับ p4r4-cards-s3.js ที่ render ด้วยตัวแทนคำชุดเดียวกัน (สคริปต์เทียบของ S3: scratchpad cmpO.mjs) · รอ E2: ฟังก์ชัน render จาก id
+}
+
 
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
