@@ -49,8 +49,18 @@ const setDlcDefault = (dlc) => {
 };
 const getDlcDefault = () => dlcDefault;
 
+// ฉากเรื่องเล่าระหว่างชาติปิดชั่วคราว (ds05): ก้อนปรโลกอ่านเป็นล็อกทุกทาง หยุดปลด · เปิดคืน = ตั้งค่าคงที่เป็น false
+const AFTERLIFE_HOLD = true;
+let afterHold = AFTERLIFE_HOLD;
+// ด่านกับห้องผู้พัฒนาปิด hold ตอนรันได้
+const setAfterlifeHold = (on) => {
+  afterHold = !!on;
+};
+const afterlifeHeld = () => afterHold;
+const onHold = (key) => afterHold && key === 'afterlife';
+
 // ชีวิตที่ไม่มีช่อง dlc = เกิดตอนปลดครบ (เซฟเก่า ทายาทของตระกูลเก่า) — ล็อกทีหลังไม่ดึงของที่เคยเล่นกลับ
-const dlcOpen = (st, key) => (st?.dlc ? st.dlc[key] === true : true);
+const dlcOpen = (st, key) => !onHold(key) && (st?.dlc ? st.dlc[key] === true : true);
 
 // ช่องที่เก็บลง st · ปลดครบ = undefined ให้ผู้เรียกไม่ใส่ช่อง
 const dlcStamp = (dlc) => (dlc && DLC_KEYS.some((k) => dlc[k] === false) ? { ...DLC_OPEN, ...dlc } : undefined);
@@ -65,14 +75,15 @@ const setDlcFrozen = (on) => {
 // คืน true เมื่อเพิ่งได้ใหม่ · ผู้เรียกแจ้งผู้เล่นและเขียนค่าเครื่อง
 function dlcEarn(st, key) {
   const i = DLC_KEYS.indexOf(key);
-  if (dlcFrozen || i < 0 || dlcOpen(st, key) || st.dlcEarned?.includes(key)) return false;
-  if (i > 0 && !dlcOpen(st, DLC_KEYS[i - 1])) return false;
+  if (dlcFrozen || i < 0 || onHold(key) || dlcOpen(st, key) || st.dlcEarned?.includes(key)) return false;
+  // ก้อนก่อนหน้าถูก hold = ไม่รอ
+  if (i > 0 && !onHold(DLC_KEYS[i - 1]) && !dlcOpen(st, DLC_KEYS[i - 1])) return false;
   (st.dlcEarned ??= []).push(key);
   return true;
 }
 
 // สถานะที่ชีวิตถัดไปรับ: ของชีวิตนี้ + ที่เพิ่งได้ + ค่าเครื่อง (ปลดจากตระกูลอื่นในเครื่องเดียวกันแล้ว ตระกูลนี้ได้ด้วย)
-const dlcNext = (st) => Object.fromEntries(DLC_KEYS.map((k) => [k, dlcOpen(st, k) || !!st.dlcEarned?.includes(k) || dlcDefault[k] === true]));
+const dlcNext = (st) => Object.fromEntries(DLC_KEYS.map((k) => [k, !onHold(k) && (dlcOpen(st, k) || !!st.dlcEarned?.includes(k) || dlcDefault[k] === true)]));
 
 // ข้อมูลยุคในรูปที่แกนเกมใช้ (สร้างจาก data/*.json โดย src/node/load.mjs) — ฟังก์ชันล้วน ไม่แตะ DOM/ไฟล์
 const MAX_AGE = 120;
@@ -2539,6 +2550,7 @@ function pickCause(rng, keys, w, allow = null) {
 
 
 
+
 // band = แถบเกือบตายเป็นสัดส่วนของโอกาสตายจากอุบัติเหตุของปีนั้น (ค่าตั้งของเกม วัดเป้าใน harness/near-death)
 // minAge = ต่ำกว่านี้ไม่มีทริป (การ์ดเล่าเหตุแบบผู้ใหญ่) · salt = stream เลือกใบศาล แยกจากทุก stream ของโลก
 const NEAR_DEATH = { band: 1, minAge: 15, causes: ['road', 'accident'], salt: 0x7f4a7c15 };
@@ -2563,7 +2575,7 @@ const hintLevel = (ledger) => {
 // เรียกจาก deathRoll ตอนรอด: over = u − ผลรวมโอกาสตาย (≥ 0) · now = โอกาสรายสาเหตุของปีนี้
 // สาเหตุของเหตุเกือบตายอ่านจากตำแหน่ง over ในแถบเอง ไม่ต้องสุ่มเพิ่ม
 function nearMiss(st, over, keys, now) {
-  if (st.nearDeath != null || st.court || st.age < NEAR_DEATH.minAge) return;
+  if (st.nearDeath != null || st.court || st.age < NEAR_DEATH.minAge || !dlcOpen(st, 'afterlife')) return;
   let edge = 0;
   for (const cause of NEAR_DEATH.causes) {
     edge += NEAR_DEATH.band * (now[keys.indexOf(cause)] ?? 0);
@@ -5256,7 +5268,7 @@ function faceDeath(st, cause, opts = {}) {
     st.health = Math.max(st.health, st.healthNatural, 1);
     return { fate: 'survive', card: { kind: 'result', type: 'B', age: st.age, stage: stageOf(st.age), text: PACT.surviveText, tag: 'survive' } };
   }
-  if (st.flags.cheat_death) {
+  if (st.flags.cheat_death && dlcOpen(st, 'afterlife')) {
     // ไปศาลก่อน แล้วตายปีนี้ด้วยสาเหตุเดิม · afterQueue = การ์ดผลที่รอในคิวเล่าก่อนเข้าศาล
     st.court = { ...summonsCourt(cause), ...(opts.afterQueue ? { afterQueue: true } : {}) };
     return { fate: 'court' };
@@ -10531,7 +10543,7 @@ function verdictCard(af) {
   const realm = realmOf(x);
   // กำหนดเวลาในภูมิ (ใบ 02: โทษมีกำหนดเวลา) เป็นสีสันของการ์ด — เวลานรกเทียบเวลามนุษย์ไม่ได้ จึงไม่ผูกปีเกิดชาติหน้า
   // รอบที่มีวงต่อ (steps มี loop) กำหนดเท่าปีทิพย์ที่จะเล่นจริง — คำบนการ์ดกับจำนวนปีในวงต้องตรงกัน
-  const loops = af.steps.includes('loop') && !af.st.flags?.isekai_call;
+  const loops = af.steps.includes('loop') && !af.st.flags?.isekai_call && dlcOpen(af.st, 'afterlife');
   const term = loops ? loopYears(netLedger(ledger)) : realm.id === 'human' ? 0 : Math.max(1, Math.round(Math.abs(netLedger(ledger)) * 10));
   af.verdict = { x, net: netLedger(ledger), realm, term };
   af.thaiVerdict ??= af.verdict;
@@ -10539,8 +10551,8 @@ function verdictCard(af) {
   const back = af.from ? `ดวงวิญญาณของ${af.from.name}ถูกดึงกลับจากต่างโลกมายืนหน้าปรโลกอีกครั้ง ` : '';
   // ชาติต่างโลกให้สกิลบนการ์ดจบของมันแล้ว — ตอนกลับมาปรโลกจึงไม่ให้ซ้ำจากชีวิตไทยเดิม
   const earn = af.from ? [] : thaiEarn(af.st);
-  // ศาลครั้งแรก = ปรโลกปลด (มีผลชาติหน้า)
-  dlcEarn(af.st, 'afterlife');
+  // ศาลครั้งแรก = ปรโลกปลด (มีผลชาติหน้า) · ระหว่าง hold ปลดต่างโลกที่จังหวะเดียวกันแทน
+  dlcEarn(af.st, afterlifeHeld() ? 'isekai' : 'afterlife');
   return emitAfter(af, {
     kind: 'verdict',
     type: 'B',
@@ -10743,6 +10755,8 @@ function chooseLoop(af, ev, idx) {
   if (o?.text) af.queue.push({ kind: 'result', type: 'B', text: fill(o.text, af.st), choices: [], loop: true, tag: 'afterlife', evId: ev.id });
 }
 
+const AFTER_STORY = ['transfer', 'devaduta', 'scene', 'loop'];
+
 // การ์ดถัดไปของช่วงที่ 7 · การ์ด carry (done) เป็นใบสุดท้าย แล้วผู้เรียกต่อ nextLife
 function nextAfterCard(af) {
   if (af.pending) throw new Error('ยังมีการ์ดที่รอเลือก');
@@ -10754,6 +10768,8 @@ function nextAfterCard(af) {
     return q.loop ? loopEmit(af, q) : emitAfter(af, q);
   }
   const step = af.steps[af.i++];
+  // ปรโลกล็อก = ข้ามฉากเรื่องเล่า · ไม่ตัดออกจาก steps ให้เซฟที่ค้างกลางฉากโหลดได้
+  if (AFTER_STORY.includes(step) && !dlcOpen(af.st, 'afterlife')) return nextAfterCard(af);
   if (step === 'loop') {
     if (!LOOP.paths.includes(af.path)) return nextAfterCard(af);
     af.loop ??= startLoop(af);
@@ -17263,9 +17279,17 @@ function dlcMigrate() {
   dlcWrite(b);
   return b;
 }
+// ค่าที่เกมใช้ = ค่าที่เครื่องจด ทับด้วย hold ของแกน
 function dlcDevice() {
+  const b = dlcStored();
+  return afterlifeHeld() ? { ...b, afterlife: false } : b;
+}
+function dlcStored() {
   try {
-    if (devHost() && new URLSearchParams(location.search).get('dlc') === 'all') return { ...DLC_OPEN };
+    if (devHost() && new URLSearchParams(location.search).get('dlc') === 'all') {
+      setAfterlifeHold(false);
+      return { ...DLC_OPEN };
+    }
     const raw = localStorage.getItem(DLC_KEY);
     if (raw === null) return dlcMigrate();
     const b = JSON.parse(raw);
@@ -17295,7 +17319,8 @@ function dlcNotice(keys) {
 // สิ่งที่ชีวิตนี้ได้ปลดใหม่ลงค่าเครื่องทันที (ทุกตระกูลในเครื่องได้ด้วย) · ค่าเครื่องที่เปลี่ยนมีผลกับทายาทผ่านค่าเริ่มของแกน
 function dlcSync() {
   const got = (af?.st ?? st).dlcEarned ?? [];
-  const dev = dlcDevice();
+  // เขียนทับค่าที่จดจริง ไม่ใช่ค่าที่ถูก hold ไม่งั้นเครื่องที่ปลดปรโลกแล้วเสียสิทธิ์ตอนเปิดคืน
+  const dev = dlcStored();
   const fresh = got.filter((k) => !dev[k]);
   if (!fresh.length) return;
   const next = { ...dev, ...Object.fromEntries(fresh.map((k) => [k, true])) };
