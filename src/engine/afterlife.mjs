@@ -3,7 +3,7 @@
 // ฉากเป็นเนื้อหา (stage ระหว่างชาติ + scene) ผ่านด่าน build ชุดเดียวกับการ์ดชีวิต · ปรโลก/ทางเกิด/ส่งต่อเป็นการ์ดที่แกนสร้าง
 // ใช้ stream สุ่มของตัวเอง — ระหว่างชาติไม่กินเลขสุ่มของโลกของชีวิตใด · ชีวิตที่มี heir ดึงเลขสุ่มของโลกตำแหน่งเดียวกับชีวิตแรก (harness/lineage ตรวจ)
 import { makeRng, mixSeed } from './rng.mjs';
-import { dlcOpen, dlcEarn, dlcNext } from './dlc.mjs';
+import { dlcOpen, dlcEarn, dlcNext, afterlifeHeld } from './dlc.mjs';
 import { pickBirthYear } from './era.mjs';
 import { pickRegion, placeName, nationalIncome } from './birth.mjs';
 import { newLedger, recordMerit, netLedger, SIN_CATS } from './merit.mjs';
@@ -190,7 +190,7 @@ function verdictCard(af) {
   const realm = realmOf(x);
   // กำหนดเวลาในภูมิ (ใบ 02: โทษมีกำหนดเวลา) เป็นสีสันของการ์ด — เวลานรกเทียบเวลามนุษย์ไม่ได้ จึงไม่ผูกปีเกิดชาติหน้า
   // รอบที่มีวงต่อ (steps มี loop) กำหนดเท่าปีทิพย์ที่จะเล่นจริง — คำบนการ์ดกับจำนวนปีในวงต้องตรงกัน
-  const loops = af.steps.includes('loop') && !af.st.flags?.isekai_call;
+  const loops = af.steps.includes('loop') && !af.st.flags?.isekai_call && dlcOpen(af.st, 'afterlife');
   const term = loops ? loopYears(netLedger(ledger)) : realm.id === 'human' ? 0 : Math.max(1, Math.round(Math.abs(netLedger(ledger)) * 10));
   af.verdict = { x, net: netLedger(ledger), realm, term };
   af.thaiVerdict ??= af.verdict;
@@ -198,8 +198,8 @@ function verdictCard(af) {
   const back = af.from ? `ดวงวิญญาณของ${af.from.name}ถูกดึงกลับจากต่างโลกมายืนหน้าปรโลกอีกครั้ง ` : '';
   // ชาติต่างโลกให้สกิลบนการ์ดจบของมันแล้ว — ตอนกลับมาปรโลกจึงไม่ให้ซ้ำจากชีวิตไทยเดิม
   const earn = af.from ? [] : thaiEarn(af.st);
-  // ศาลครั้งแรก = ปรโลกปลด (มีผลชาติหน้า)
-  dlcEarn(af.st, 'afterlife');
+  // ศาลครั้งแรก = ปรโลกปลด (มีผลชาติหน้า) · ระหว่าง hold ปลดต่างโลกที่จังหวะเดียวกันแทน
+  dlcEarn(af.st, afterlifeHeld() ? 'isekai' : 'afterlife');
   return emitAfter(af, {
     kind: 'verdict',
     type: 'B',
@@ -402,6 +402,8 @@ function chooseLoop(af, ev, idx) {
   if (o?.text) af.queue.push({ kind: 'result', type: 'B', text: fill(o.text, af.st), choices: [], loop: true, tag: 'afterlife', evId: ev.id });
 }
 
+const AFTER_STORY = ['transfer', 'devaduta', 'scene', 'loop'];
+
 // การ์ดถัดไปของช่วงที่ 7 · การ์ด carry (done) เป็นใบสุดท้าย แล้วผู้เรียกต่อ nextLife
 export function nextAfterCard(af) {
   if (af.pending) throw new Error('ยังมีการ์ดที่รอเลือก');
@@ -413,6 +415,8 @@ export function nextAfterCard(af) {
     return q.loop ? loopEmit(af, q) : emitAfter(af, q);
   }
   const step = af.steps[af.i++];
+  // ปรโลกล็อก = ข้ามฉากเรื่องเล่า · ไม่ตัดออกจาก steps ให้เซฟที่ค้างกลางฉากโหลดได้
+  if (AFTER_STORY.includes(step) && !dlcOpen(af.st, 'afterlife')) return nextAfterCard(af);
   if (step === 'loop') {
     if (!LOOP.paths.includes(af.path)) return nextAfterCard(af);
     af.loop ??= startLoop(af);

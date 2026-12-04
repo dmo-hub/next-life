@@ -4,6 +4,9 @@
 import { newLife, playLife, playAfterlife, nextLife, openChoices, TABOO, mixSeed, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, CLASSES, CARRY, carryLedger, AFTERLIFE_STAGE, REALMS, KIN_TIERS, kinTier, COURT_SCENES, makeRng, lifeTreeMain, treeStartNode } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { stuckCard, unfilledIn, heirChain } from './gates.mjs';
+import { setAfterlifeHold } from '../src/engine/dlc.mjs';
+// ด่านนี้วัดฉากระหว่างชาติ · วัดชุดเต็ม (ปิด hold ds05)
+setAfterlifeHold(false);
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {

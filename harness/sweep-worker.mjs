@@ -5,6 +5,9 @@ import { playLife, playAfterlife, mixSeed } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
 import { addGroup, groupKey, cardsInRange } from './gates.mjs';
+import { setAfterlifeHold } from '../src/engine/dlc.mjs';
+// ความครอบคลุมนับการ์ดระหว่างชาติ · วัดชุดเต็ม (ปิด hold ds05)
+setAfterlifeHold(false);
 
 const { bot, seed, n } = workerData;
 const content = loadContent();

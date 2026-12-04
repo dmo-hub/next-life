@@ -10,6 +10,9 @@ import { playLife, playAfterlife, nextLife, mixSeed, overlapStageOf, PATHS } fro
 import { pickKinGhost, deadKinOf } from '../src/engine/family.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
+import { setAfterlifeHold } from '../src/engine/dlc.mjs';
+// ด่านนี้วัดผีญาติในปรโลก · วัดชุดเต็ม (ปิด hold ds05)
+setAfterlifeHold(false);
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
