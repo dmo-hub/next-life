@@ -3564,7 +3564,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
       if (got.choices?.length) choose(st, 0);
       got = nextCard(st);
     }
-    return got.id === id;
+    return got.id === id ? got : null;
   };
   const parent = (seed, age, married = true) => {
     const st = newLife(seed, content);
@@ -3614,6 +3614,40 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   if (asked) choose(solo, 0);
   check('ใบ 367 รับอีกคน (โสด): ผลแน่นอนได้ลูกบุญธรรมเพิ่มหนึ่ง จ่ายเงิน', asked && kids(solo) === had + 1 && solo.kin.at(-1).adopted === true && solo.money < cash, `${kids(solo)}`);
   check('ใบ 367 ใบรับอีกคนไม่ขึ้นกับคนมีคู่ · เงินตึง', whenOk(parent(9373, 38), byId(SINGLE).when) === false && whenOk(Object.assign(parent(9374, 38, false), { money: 0 }), byId(SINGLE).when) === false);
+
+  // "คนเดียวพอ" ของใบคู่ทั้ง 3 ใบ (เจ้าของเคาะ decisions 540): ใบ 30 ได้เงินคืนครึ่งปี · ใบ 35 ได้ความสัมพันธ์ · ใบ 40 ได้ความสุข · สองใบหลังไม่ให้เงิน
+  const decline = PAIR.map((id, i) => {
+    const st = parent(9380 + i, [31, 36, 41][i]);
+    const card = force(st, id);
+    const idx = byId(id).choices.findIndex((c) => c.id === 'one_is_enough');
+    if (!card || idx < 0 || !openChoices(card).includes(idx)) return null;
+    const b = { m: st.money, h: st.happiness, r: st.relations };
+    choose(st, idx);
+    return { m: st.money - b.m, h: st.happiness - b.h, r: st.relations - b.r };
+  });
+  check('ใบ 367 คนเดียวพอ: ใบ 30 ได้เงิน · ใบ 35 ได้ความสัมพันธ์ไม่ได้เงิน · ใบ 40 ได้ความสุขไม่ได้เงิน', decline.every(Boolean) && decline[0].m > 0 && decline[1].m === 0 && decline[1].r > 0 && decline[2].m === 0 && decline[2].h > 0, JSON.stringify(decline));
+
+  // เงินตึง: ใบรับอีกคนเปิดได้ที่เงินต่ำกว่าค่ารับ (เกณฑ์เปิดผูกเงินเก็บเทียบรายได้ปี ค่ารับผูกค่าใช้จ่าย สองฐานไม่เท่ากันในบางอาชีพ) → ปุ่มรับต้องล็อก · เงินพอ = ไม่ล็อก (ตัวควบคุม)
+  const adoptIdx = byId(SINGLE).choices.findIndex((c) => c.id === 'adopt_again');
+  let tight = null, rich = null;
+  for (let seed = 1; seed <= 300 && !tight; seed++) {
+    for (const occupation of ['clerk', 'labor', 'farmer', 'craft']) {
+      const st = parent(seed, 38, false);
+      st.occupation = occupation;
+      st.money = 1e8;
+      const need = moneyValue(st, { unit: 'income_x', amount: 1 }, true);
+      st.money = need * 0.8;
+      if (!whenOk(st, byId(SINGLE).when)) continue;
+      const card = force(st, SINGLE);
+      if (card) { tight = { card, seed, occupation }; break; }
+    }
+  }
+  if (tight) {
+    const st = parent(tight.seed, 38, false);
+    st.occupation = tight.occupation;
+    rich = force(st, SINGLE);
+  }
+  check('ใบ 367 เงินตึง: ปุ่มรับอีกคนล็อก · เงินพอไม่ล็อก (ตัวควบคุม)', !!tight && !!rich && !!tight.card.locked[adoptIdx] && !rich.locked[adoptIdx] && !openChoices(tight.card).includes(adoptIdx) && openChoices(rich).includes(adoptIdx), tight ? `${tight.seed} ${tight.occupation}` : 'ไม่พบสถานะเงินตึงที่ใบเปิด');
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
