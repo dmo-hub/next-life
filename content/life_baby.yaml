@@ -123,7 +123,7 @@ events:
     years: [2500, 2650]
     when: {age: [18, 34], spouse: {status: together}, family: [{role: child, alive: true, count: [1, 1]}], flags: {has: [married, has_kids]}}
     title: "ให้มีน้องดีไหม"
-    text: "เด็กที่บ้านพ้นวัยร้องกลางดึกแล้ว วันก่อนลูกเพิ่งถามว่าทำไมบ้านเราไม่มีน้องเหมือนบ้านเพื่อน คืนนั้นคุณกับคู่ชีวิตนั่งคุยกันต่อจนดึก"
+    text: "ลูกที่บ้านโตจนช่วยงานบ้านได้แล้ว วันก่อนลูกเพิ่งถามว่าทำไมบ้านเราไม่มีน้องเหมือนบ้านเพื่อน คืนนั้นคุณกับคู่ชีวิตนั่งคุยกันต่อจนดึก"
     choices:
       - id: try_again
         text: "ลองมีอีกคน"
@@ -158,7 +158,7 @@ events:
     years: [2500, 2650]
     when: {age: [35, 39], spouse: {status: together}, family: [{role: child, alive: true, count: [1, 1]}], flags: {has: [married, has_kids]}}
     title: "เสื้อตัวเล็กในตู้"
-    text: "คุณรื้อเสื้อตัวเล็กของลูกออกมาจะยกให้ญาติ คู่ชีวิตจับมือไว้แล้วถามว่าเก็บไว้ให้น้องดีไหม อายุขนาดนี้ถ้าจะลองก็ต้องตัดสินใจแล้ว"
+    text: "คุณรื้อตู้เจอเสื้อผ้าสมัยลูกยังเล็กที่เก็บไว้ จะยกให้ญาติ คู่ชีวิตจับมือไว้แล้วถามว่าเก็บไว้ให้น้องดีไหม อายุขนาดนี้ถ้าจะลองก็ต้องตัดสินใจแล้ว"
     choices:
       - id: try_again
         text: "ลองมีอีกคน"
@@ -182,7 +182,7 @@ events:
         merit: [{cat: dana, level: 1}]
       - id: one_is_enough
         text: "เลี้ยงคนเดียวให้ดีที่สุด"
-        effects: {money: {unit: income_x, amount: 0.5}}
+        effects: {relations: 1}
         merit: [{cat: neutral}]
 
   - id: fam_second_baby_40_01
@@ -217,5 +217,5 @@ events:
         merit: [{cat: dana, level: 1}]
       - id: one_is_enough
         text: "บอกลูกว่ามีกันเท่านี้พอ"
-        effects: {money: {unit: income_x, amount: 0.5}}
+        effects: {happiness: 1}
         merit: [{cat: neutral}]
