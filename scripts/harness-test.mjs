@@ -2884,6 +2884,17 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const apart = parent(9370, 32);
   spouseOf(apart).status = 'apart';
   check('ใบ 367 ไม่ถามเมื่อมีลูกสองคน · ลูกเสียแล้ว · คู่แยกกันอยู่', [two, dead, apart].every((s) => open(s).length === 0));
+  // ใบ 35 · 40 ต้องปิดเงื่อนไขคู่/ลูกเองเหมือนใบ 30 · ถอด spouse together หรือ alive: true ของใบไหนแล้วต้องมีเคสตก
+  const CASES = [['ลูกสองคน', (seed, age) => { const s = parent(seed, age); applyFamily(s, { family: [{ add: 'child' }] }); return s; }],
+    ['ลูกเสียแล้ว', (seed, age) => { const s = parent(seed, age); s.kin.find((m) => m.role === 'child').alive = false; return s; }],
+    ['คู่แยกกันอยู่', (seed, age) => { const s = parent(seed, age); spouseOf(s).status = 'apart'; return s; }],
+    ['ไม่มีคู่ (ธงแต่งยังติด)', (seed, age) => { const s = parent(seed, age); s.kin = s.kin.filter((m) => m.role !== 'spouse'); return s; }]];
+  const leaks = [];
+  [[32, 0], [37, 1], [42, 2]].forEach(([age, bi]) => {
+    check(`ใบ 367 ตัวควบคุม: อายุ ${age} คู่อยู่ด้วยกัน ลูกคนเดียว = เปิดใบ ${PAIR[bi].slice(-5, -3)} ใบเดียว`, open(parent(9380 + bi, age)).join() === PAIR[bi]);
+    CASES.forEach(([name, mk], j) => { if (open(mk(9390 + bi * 10 + j, age)).length) leaks.push(`${age}:${name}`); });
+  });
+  check('ใบ 367 ใบ 30 · 35 · 40 ไม่เปิดเมื่อ ลูกสองคน · ลูกเสียแล้ว · คู่แยก · ไม่มีคู่', leaks.length === 0, leaks.join(' '));
 
   const first = newLife(9371, content);
   first.age = 27;
