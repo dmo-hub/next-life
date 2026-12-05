@@ -3515,6 +3515,41 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 131 ประกาศรับสมัคร: ติดธง = ทุกทางสมัครไม่ผ่าน ค่าเท่าทางตกเดิม', joins(r1) === 0 && r0.slice(0, 4).every((c, i) => r1[i].outcomes.length === 1 && JSON.stringify(r1[i].outcomes[0].effects) === JSON.stringify(c.outcomes[1].effects)));
   check('ใบ 131 ตัวควบคุม: ไม่มีธง = ยังผ่านได้', joins(r0) === 4 && joins([gov(clean)]) === 1);
 }
+// ใบ 375: การ์ดให้รู้สึกถึงผลนิสัยสุขภาพ (felt_health) · ทุกใบขึ้นเฉพาะมีธงของตัวเอง · ผลตัวเลือกเล็ก ไม่แตะตัวคูณ
+// ตัวเลือกเลิกล้างได้เฉพาะธงของใบนั้น · ใบออกกำลังไม่ตั้ง/ล้างธง · เล่นผ่านท่อจริงแล้วทุกใบต้องออกอย่างน้อยหนึ่งครั้ง
+{
+  const content = loadContent();
+  const felt = content.events.filter((e) => e.id.startsWith('felt_'));
+  const FLAG = { felt_sporty_stairs_01: 'sporty', felt_sporty_fall_01: 'sporty', felt_smoker_breath_01: 'smoker', felt_drinker_morning_01: 'heavy_drinker' };
+  const AGE = { กลางคน: 50, ชรา: 65 };
+  check('ใบ 375 การ์ดครบ 4 ใบ ตัวเลือกใบละ 4', felt.length === 4 && felt.every((e) => e.choices.length === 4 && FLAG[e.id]), felt.map((e) => e.id).join(','));
+  const gate = (e) => e.when?.flags?.has;
+  check('ใบ 375 when ผูกธงของตัวเองใบละธงเดียว', felt.every((e) => gate(e)?.length === 1 && gate(e)[0] === FLAG[e.id]));
+  for (const e of felt) {
+    const base = newLife(mixSeed(375, 1), content);
+    const at = (flags) => whenOk({ ...base, age: AGE[e.stage], flags }, e.when);
+    const others = ['sporty', 'smoker', 'heavy_drinker'].filter((f) => f !== FLAG[e.id]);
+    check(`ใบ 375 ${e.id}: มีธง ออกได้ · ไม่มีธง/มีธงอื่นอย่างเดียว ไม่ออก`, at({ [FLAG[e.id]]: true }) && !at({}) && !at(Object.fromEntries(others.map((f) => [f, true]))));
+    const sets = e.choices.flatMap((c) => [...(c.sets_flags ?? []), ...(c.clears_flags ?? [])]);
+    check(`ใบ 375 ${e.id}: ธงที่แตะมีแต่ธงของใบนี้ ใบออกกำลังไม่แตะ`, sets.every((f) => f === FLAG[e.id]) && (FLAG[e.id] !== 'sporty' || sets.length === 0) && e.choices.every((c) => !(c.sets_flags ?? []).length), sets.join());
+    const fx = e.choices.map((c) => c.effects ?? {});
+    check(`ใบ 375 ${e.id}: ผลตัวเลือกเล็ก (สุขภาพ ±1 · ไม่มีโรคเรื้อรัง/ตัวคูณ)`, fx.every((x) => Math.abs(x.health ?? 0) <= 1 && !x.chronic) && e.choices.every((c) => !c.multipliers && !c.outcomes) && !e.multipliers);
+  }
+  const names = Object.keys(BOTS);
+  const seen = Object.fromEntries(felt.map((e) => [e.id, 0]));
+  let bad = 0;
+  for (let i = 0; i < 240; i++) {
+    const base = BOTS[names[i % names.length]];
+    playLife(mixSeed(375, 100 + i), content, (card, rng, st) => {
+      if (seen[card.id] !== undefined) {
+        seen[card.id]++;
+        if (!st.flags[FLAG[card.id]]) bad++;
+      }
+      return base(card, rng, st);
+    });
+  }
+  check('ใบ 375 เล่นผ่านท่อจริง: ทุกใบออกอย่างน้อยหนึ่งครั้ง ไม่มีใบไหนออกตอนไม่มีธง', Object.values(seen).every((n) => n > 0) && bad === 0, `${JSON.stringify(seen)} ไม่มีธง ${bad}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

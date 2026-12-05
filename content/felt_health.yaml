@@ -1,0 +1,113 @@
+# ผลของนิสัยสุขภาพที่ผู้เล่นรู้สึกได้ (tld 375) · ออกกำลัง (sporty) / สูบ (smoker) / ดื่มหนัก (heavy_drinker)
+# ตัวคูณความเสี่ยงอยู่ที่ DEATH_RISK ตัวเลขเจ้าของเคาะ — ไฟล์นี้เล่าผลให้เห็นเท่านั้น ไม่เพิ่มหรือลดโอกาสตาย
+# ผลของตัวเลือกเล็กกว่าการ์ดโรคใน mid_health/old_health ตั้งใจ · ตัวเลือกเลิกบุหรี่/เหล้าใช้ clears_flags แบบเดียวกับการ์ดโรค
+events:
+  - id: felt_sporty_stairs_01
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {flags: {has: [sporty]}}
+    title: "บันไดสิบชั้น"
+    text: "ลิฟต์ตึกที่ไปติดต่อธุระเสียทั้งตึก ทุกคนบ่นพลางไล่กันขึ้นบันไดไปสิบชั้น พอถึงชั้นสี่คนที่มาด้วยกันเริ่มหอบจนต้องเกาะราว คุณยังก้าวขึ้นไปได้เรื่อย ๆ หายใจแค่เร็วขึ้นนิดเดียว เหมือนที่เคยวิ่งอยู่ทุกเช้า"
+    choices:
+      - id: carry_bag
+        text: "ช่วยถือกระเป๋าให้คนที่หอบ"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: tell_routine
+        text: "เล่าเรื่องออกกำลังทุกเช้าให้ฟัง"
+        effects: {relations: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: race_up
+        text: "ท้าแข่งกันขึ้นให้ถึงชั้นบนสุด"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: just_walk
+        text: "เดินขึ้นเงียบ ๆ ไม่ขออวด"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: felt_sporty_fall_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 3
+    when: {flags: {has: [sporty]}}
+    title: "ลื่นล้มในห้องน้ำ"
+    text: "พื้นห้องน้ำเปียกจนเท้าลื่น คุณล้มลงไปทั้งตัวแต่มือยันพื้นทัน ขาที่เคยแข็งแรงช่วยพยุงตัวไว้ ลุกขึ้นได้เองโดยไม่มีอะไรหัก คนในบ้านวิ่งมาดูแล้วอึ้งกับสิ่งที่ได้เห็น เพราะคนวัย {อายุ} ส่วนใหญ่ล้มแบบนี้ไม่ได้ลุกอีกเลย"
+    choices:
+      - id: rubber_mat
+        text: "ซื้อแผ่นยางกันลื่นมาปูทั้งบ้าน"
+        effects: {money: {unit: income_x, amount: -0.05}, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: keep_routine
+        text: "บอกคนในบ้านว่าเพราะยังออกกำลัง"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: teach_balance
+        text: "ชวนเพื่อนบ้านมาฝึกทรงตัวด้วยกัน"
+        effects: {relations: 2, happiness: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: laugh_it_off
+        text: "หัวเราะแล้วไปอาบน้ำต่อ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: felt_smoker_breath_01
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {flags: {has: [smoker]}}
+    title: "วิ่งตามรถเมล์ไม่ทัน"
+    text: "รถเมล์เพิ่งออกจากป้าย คุณวิ่งตามไปได้สามสิบก้าวก็หอบจนต้องก้มเอามือยันเข่า ปอดเหมือนมีอะไรเสียดแน่น เด็กนักเรียนที่ยืนอยู่ข้างทางมองอยู่ สมัยก่อนคุณวิ่งตามได้ไกลกว่านี้มาก"
+    choices:
+      - id: quit_today
+        text: "ทิ้งซองบุหรี่ในกระเป๋าลงถังขยะ"
+        effects: {happiness: -1, health: 1}
+        clears_flags: [smoker]
+        merit: [{cat: sila, level: 1}]
+      - id: cut_down
+        text: "ลดเหลือวันละไม่กี่มวน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: next_bus
+        text: "รอคันถัดไป จุดบุหรี่ระหว่างรอ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: tell_nobody
+        text: "แกล้งทำเป็นไม่เหนื่อย รีบเดินหนี"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: felt_drinker_morning_01
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {flags: {has: [heavy_drinker]}}
+    title: "เช้าที่มือสั่น"
+    text: "ตื่นมาตอนสาย ศีรษะหนักเหมือนมีค้อนทุบ มือที่จับแก้วน้ำสั่นจนน้ำหก เมื่อคืนที่งานเลี้ยงจำได้แค่ช่วงแรก ที่เหลือต้องให้เพื่อนเล่าให้ฟัง ว่าเมาแล้วพูดอะไรไปบ้าง"
+    choices:
+      - id: swear_off
+        text: "สาบานกับตัวเองว่าจะเลิกเหล้า"
+        effects: {happiness: -1, health: 1}
+        clears_flags: [heavy_drinker]
+        merit: [{cat: sila, level: 1}]
+      - id: apologize
+        text: "โทรขอโทษคนที่เมื่อคืนพูดไม่ดีใส่"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: hair_of_dog
+        text: "เปิดเบียร์ขวดแรกแก้เมาค้าง"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: skip_work
+        text: "โทรลาป่วยแล้วนอนต่อทั้งวัน"
+        effects: {money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
