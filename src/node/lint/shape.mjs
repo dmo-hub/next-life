@@ -18,20 +18,24 @@ import { isObj, isInt, isRange, list, choicesOf, effectSites, textsOf, placehold
 const KIN_ILL_ROLES = ['parent', 'spouse', 'child', 'grandchild'];
 // ตายในดันเจียนไม่มีกลุ่มสาเหตุของตัวเอง — ลงกลุ่มบาดเจ็บเดิมให้ด่าน causes และสถิติตายตามอายุยังเทียบ WHO ได้
 const DUNGEON_CAUSES = ['accident', 'assault'];
+// สภาวะชั่วคราว (B42): id + ปีสูงสุดที่ใส่ในการ์ดได้
+const COND_ID = /^[a-z][a-z0-9_]*$/;
+const COND_YEARS_MAX = 20;
 
 const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out'],
+  effects: ['invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
   chronic: STAT_KEYS,
+  cond: ['id', 'years', 'chronic'],
   invest: ['asset', 'share'],
   debt: ['kind', 'amount'],
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree'],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond'],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -118,6 +122,10 @@ function* shaped(e) {
       if (isObj(node.effects.money)) yield ['money', node.effects.money, `${path}.effects.money`];
       if (isObj(node.effects.invest)) yield ['invest', node.effects.invest, `${path}.effects.invest`];
       if (isObj(node.effects.chronic)) yield ['chronic', node.effects.chronic, `${path}.effects.chronic`];
+      if (isObj(node.effects.cond)) {
+        yield ['cond', node.effects.cond, `${path}.effects.cond`];
+        if (isObj(node.effects.cond.chronic)) yield ['chronic', node.effects.cond.chronic, `${path}.effects.cond.chronic`];
+      }
       if (isObj(node.effects.debt)) {
         yield ['debt', node.effects.debt, `${path}.effects.debt`];
         if (isObj(node.effects.debt.amount)) yield ['money', node.effects.debt.amount, `${path}.effects.debt.amount`];
@@ -352,6 +360,7 @@ export const rules = [
       if (w.sex !== undefined && !nonEmptySubset(w.sex, SEXES)) r('.when.sex', `sex ต้องเป็นรายการจาก ${SEXES.join(' ')}`);
       if (w.identity !== undefined && !nonEmptySubset(w.identity, IDENTITIES)) r('.when.identity', `identity ต้องเป็นรายการจาก ${IDENTITIES.join(' ')}`);
       if (w.tree !== undefined && !(Array.isArray(w.tree) && w.tree.length && w.tree.every((id) => ctx.treeIds?.includes(id)))) r('.when.tree', 'tree ต้องเป็นรายการ id โหนดต้นไม้ที่มีในทะเบียน (content/rules/tree.yaml)');
+      if (w.cond !== undefined && !(Array.isArray(w.cond) && w.cond.length && w.cond.every((id) => typeof id === 'string' && COND_ID.test(id)))) r('.when.cond', 'cond ต้องเป็นรายการ id สภาวะ (ต้องมีทุกตัวพร้อมกัน)');
       const top = OVERLAP_STAGE_MIN.length - 1;
       if (w.kin_ghost !== undefined && !nonEmptySubset(w.kin_ghost, ['haunt', 'warn'])) r('.when.kin_ghost', 'kin_ghost ต้องเป็นรายการจาก haunt warn (สีหน้าผีญาติ)');
       if (w.overlap_stage !== undefined && !isRange(w.overlap_stage, 0, top)) r('.when.overlap_stage', `overlap_stage ต้องเป็น [จาก, ถึง] ขั้น 0–${top} จำนวนเต็ม`);

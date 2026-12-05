@@ -874,7 +874,7 @@ export function homePays(st) {
 
 // hurt = ตัวคูณส่วนที่ติดลบของค่าและเงิน (ญาติช่วยประคองตอนเจอผลร้าย) · ส่วนที่เป็นบวกไม่แตะ
 // nat = ตัวคูณนิสัย (natureBoost) ส่วนที่เป็นบวกของค่าตรงนิสัยเท่านั้น · คืน true เมื่อตัวคูณมีผล (ป้าย "เพราะคุณเป็นคน…")
-function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
+export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   let hit = false;
   const cut = (v) => (v < 0 ? v * hurt : v);
   const up = (k, v) => (nat?.stat === k && v > 0 ? ((hit = true), v * nat.mul) : v);
@@ -949,8 +949,57 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     else delete st.chronic[k];
     st.chronicAge[k] = st.age;
   }
+  if (fx.cond) addCond(st, fx.cond);
+  if (fx.cond_end) endCond(st, fx.cond_end);
   return hit;
 }
+
+// สภาวะชั่วคราวมีวันหมด (B42 / 59a): st.conds = [{id, until, fx: {ค่า: ระดับที่ใส่เข้า st.chronic จริงหลังชนเพดาน}}]
+// ยังเป็นระบบเดียวบนเรื้อรัง — สภาวะแค่จดว่าส่วนไหนของ st.chronic เป็นของตัวเอง หมดแล้วถอนเท่านั้น (ซ้อนสองสภาวะ/ชนเพดาน ส่วนของอีกฝั่งไม่หาย)
+// ช่อง conds ใส่เมื่อมีสภาวะแรกเท่านั้น ชีวิตที่ไม่เคยเจอจึงเท่าเดิมทุกไบต์ · until = อายุที่สภาวะหมด
+function addCond(st, c) {
+  const have = st.conds?.find((x) => x.id === c.id);
+  // ชื่อเดิมยังอยู่ = ต่อเวลาอย่างเดียว ไม่ทบผล (สภาวะเดียวกันไม่ซ้อนตัวเอง)
+  if (have) {
+    have.until = Math.max(have.until, st.age + c.years);
+    return;
+  }
+  const applied = {};
+  for (const [k, v] of Object.entries(c.chronic ?? {})) {
+    const cur = st.chronic[k] ?? 0;
+    const lv = Math.max(-CHRONIC_MAX, Math.min(CHRONIC_MAX, cur + v));
+    if (lv === cur) continue;
+    applied[k] = lv - cur;
+    if (lv) st.chronic[k] = lv;
+    else delete st.chronic[k];
+    st.chronicAge[k] = st.age;
+  }
+  (st.conds ??= []).push({ id: c.id, until: st.age + c.years, fx: applied });
+}
+function withdrawCond(st, c) {
+  for (const [k, v] of Object.entries(c.fx)) {
+    const lv = Math.max(-CHRONIC_MAX, Math.min(CHRONIC_MAX, (st.chronic[k] ?? 0) - v));
+    if (lv) st.chronic[k] = lv;
+    else delete st.chronic[k];
+    st.chronicAge[k] = st.age;
+  }
+}
+function endCond(st, id) {
+  const i = st.conds?.findIndex((x) => x.id === id) ?? -1;
+  if (i < 0) return;
+  withdrawCond(st, st.conds[i]);
+  st.conds.splice(i, 1);
+  if (!st.conds.length) delete st.conds;
+}
+const expireConds = (st) => {
+  for (const c of (st.conds ?? []).filter((x) => st.age >= x.until)) endCond(st, c.id);
+};
+export const condActive = (st, id) => !!st.conds?.some((x) => x.id === id);
+// "อีกราว N ปี" สำหรับป้าย (59b) · หมดเมื่ออายุถึง until
+export const condYearsLeft = (st, id) => {
+  const c = st.conds?.find((x) => x.id === id);
+  return c ? Math.max(1, c.until - st.age) : 0;
+};
 
 // ไอเทมติดตัว (B78): state สร้างตอนได้ชิ้นแรก — ชีวิตที่ไม่เคยได้ของและเซฟก่อนมีระบบจึงไม่มีช่องนี้ ผู้อ่านใช้ itemsOf ได้ช่องว่าง
 const emptyItems = (reg) => ({ wear: Object.fromEntries(Object.keys(reg.slots).map((k) => [k, null])), bag: [], cap: reg.cap });
@@ -989,11 +1038,15 @@ function gainLoot(st, ids) {
 
 // เรื้อรังไหลทุกปี แล้วจางลงระดับละ 1 ทุก CHRONIC_FADE ปีนับจากครั้งล่าสุดที่ระดับเปลี่ยน
 // ไม่แตะเส้นสุขภาพธรรมชาติ — ป่วยเรื้อรังจึงเพิ่มโอกาสตายจริง
-function flowChronic(st) {
+export function flowChronic(st) {
+  expireConds(st);
   for (const [k, lv] of Object.entries(st.chronic)) {
     st[k] = clamp(st[k] + lv * CHRONIC_STEP[k]);
     if (st.age - st.chronicAge[k] < CHRONIC_FADE) continue;
-    const next = lv - Math.sign(lv);
+    // ส่วนของสภาวะที่ยังไม่หมดไม่จาง — จางเฉพาะส่วนที่เหลือ (ไม่มีสภาวะ = base เท่า lv ทางเดิมทุกไบต์)
+    const held = (st.conds ?? []).reduce((a, c) => a + (c.fx[k] ?? 0), 0);
+    if (!(lv - held)) continue;
+    const next = lv - Math.sign(lv - held);
     if (next) st.chronic[k] = next;
     else delete st.chronic[k];
     st.chronicAge[k] = st.age;
@@ -2452,6 +2505,7 @@ export function whenOk(st, when) {
   if (when.home_flags && !homeFlagsOk(st, when.home_flags)) return false;
   if (when.dark_gate && !darkGateOk(st)) return false;
   if (when.past_life && !pastLifeOk(st, when.past_life)) return false;
+  if (when.cond && !when.cond.every((id) => condActive(st, id))) return false;
   if (when.tree && !when.tree.every((id) => st.tree?.done?.[id] !== undefined)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }

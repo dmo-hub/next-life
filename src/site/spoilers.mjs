@@ -194,6 +194,7 @@ function conditions(e, L) {
   if (w.identity) out.push(`อัตลักษณ์${any(w.identity.map(esc))}`);
   if (w.overlap_stage) out.push(`ค่าซ้อนทับขั้น ${range(w.overlap_stage)}`);
   if (w.kin_ghost) out.push(`ผีญาติ${any(w.kin_ghost.map((m) => (m === 'haunt' ? 'มาทวง' : 'มาเตือน')))}`);
+  if (w.cond) out.push(`กำลังมีสภาวะชั่วคราว ${w.cond.map(esc).join(' + ')}`);
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
