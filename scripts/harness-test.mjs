@@ -3699,6 +3699,79 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   }
   check('ใบ 367 เงินตึง: ปุ่มรับอีกคนล็อก · เงินพอไม่ล็อก (ตัวควบคุม)', !!tight && !!rich && !!tight.card.locked[adoptIdx] && !rich.locked[adoptIdx] && !openChoices(tight.card).includes(adoptIdx) && openChoices(rich).includes(adoptIdx), tight ? `${tight.seed} ${tight.occupation}` : 'ไม่พบสถานะเงินตึงที่ใบเปิด');
 }
+// สภาวะชั่วคราวมีวันหมด (59a): จดส่วนของตัวเองบน st.chronic · หมดแล้วถอนเท่าที่ใส่จริง · ส่วนสภาวะไม่จาง · เซฟกลางสภาวะเดินต่อได้ผลเดิม
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const mk = () => { const s = newLife(mixSeed(1, 590), content); s.age = 30; s.chronic = {}; s.chronicAge = {}; delete s.conds; return s; };
+  const cond = (id, years, chronic) => ({ cond: { id, years, chronic } });
+  const year = (s) => { s.age += 1; E.flowChronic(s); };
+  const sig = (s) => JSON.stringify([s.chronic, s.conds ?? null]);
+
+  // ซ้อน 2 สภาวะบนค่าเดียว ชนเพดาน (±3): ก. -2 ได้ครบ · ข. -2 ได้แค่ -1 ⇒ ถอนข. คืนแค่ -1 ส่วนของก. ยังอยู่
+  const a = mk();
+  E.applyEffects(a, cond('a', 5, { happiness: -2 }));
+  E.applyEffects(a, cond('b', 2, { happiness: -2 }));
+  check('สภาวะ: ซ้อนชนเพดาน จดเท่าที่ใส่จริง', a.chronic.happiness === -3 && a.conds[0].fx.happiness === -2 && a.conds[1].fx.happiness === -1, sig(a));
+  year(a); year(a);
+  check('สภาวะ: ข. หมดก่อน ถอนส่วนตัวเอง ส่วนของก. อยู่ครบ', a.chronic.happiness === -2 && a.conds.length === 1 && a.conds[0].id === 'a', sig(a));
+  for (let i = 0; i < 3; i++) year(a);
+  check('สภาวะ: ก. หมดแล้วเรื้อรังกลับ 0 และไม่เหลือช่อง conds', !a.chronic.happiness && a.conds === undefined, sig(a));
+
+  // ถอนแบบกลับลำดับ: ก. หมดก่อนข. (ก. สั้นกว่า) · ใส่ข. ก่อนเพื่อให้ ก. เป็นตัวที่ถูกตัดตอนชนเพดาน
+  const b = mk();
+  E.applyEffects(b, cond('long', 4, { happiness: -2 }));
+  E.applyEffects(b, cond('short', 1, { happiness: -2 }));
+  year(b);
+  check('สภาวะ: ตัวที่ถูกตัดตอนชนเพดานหมดก่อน ถอนแค่ -1 ไม่กินส่วนของตัวยาว', b.chronic.happiness === -2 && b.conds.length === 1, sig(b));
+
+  // ส่วนของสภาวะไม่จาง: เกิน CHRONIC_FADE ปี ระดับยังคงอยู่ · ตัวควบคุม: เรื้อรังธรรมดาระดับเท่ากันจางลง
+  const c = mk();
+  E.applyEffects(c, cond('long', 12, { happiness: -2 }));
+  for (let i = 0; i < 8; i++) year(c);
+  const ctl = mk();
+  E.applyEffects(ctl, { chronic: { happiness: -2 } });
+  for (let i = 0; i < 8; i++) year(ctl);
+  check('สภาวะ: ส่วนของสภาวะไม่จางระหว่างอยู่', c.chronic.happiness === -2, sig(c));
+  check('สภาวะ ตัวควบคุม: เรื้อรังธรรมดาจางลงในเวลาเท่ากัน', ctl.chronic.happiness === -1 || ctl.chronic.happiness === undefined, sig(ctl));
+
+  // ส่วนที่ไม่ใช่ของสภาวะจางได้ตามเดิม · หมดสภาวะแล้วได้ฐานที่จางไปแล้ว ไม่คืนค่าเก่า
+  const d = mk();
+  E.applyEffects(d, { chronic: { happiness: -1 } });
+  E.applyEffects(d, cond('t', 12, { happiness: -1 }));
+  for (let i = 0; i < 6; i++) year(d);
+  check('สภาวะ: ฐานเรื้อรังจางทีละ 1 ส่วนสภาวะคงอยู่', d.chronic.happiness === -1 && d.conds[0].fx.happiness === -1, sig(d));
+  E.applyEffects(d, { cond_end: 't' });
+  check('สภาวะ: ปิดด้วย cond_end ถอนเท่าที่ใส่', !d.chronic.happiness && d.conds === undefined, sig(d));
+
+  // ชื่อเดิมซ้ำ = ต่อเวลา ไม่ทบผล · cond_end ชื่อที่ไม่มี = ไม่ทำอะไร
+  const e = mk();
+  E.applyEffects(e, cond('x', 2, { health: -1 }));
+  E.applyEffects(e, cond('x', 6, { health: -1 }));
+  E.applyEffects(e, { cond_end: 'nope' });
+  check('สภาวะ: ชื่อเดิมซ้ำต่อเวลาไม่ทบผล', e.chronic.health === -1 && e.conds.length === 1 && e.conds[0].until === 36, sig(e));
+
+  // when.cond ตามสภาวะที่มีจริง (ต้องมีทุกตัว) · ระหว่างอยู่/หลังหมด
+  const w = mk();
+  const on = [E.whenOk(w, { cond: ['x'] })];
+  E.applyEffects(w, cond('x', 1, { health: -1 }));
+  on.push(E.whenOk(w, { cond: ['x'] }), E.whenOk(w, { cond: ['x', 'y'] }));
+  year(w);
+  on.push(E.whenOk(w, { cond: ['x'] }));
+  check('สภาวะ: when.cond เปิดเฉพาะตอนมีสภาวะครบทุกตัว', on.join() === 'false,true,false,false', on.join());
+
+  // ชีวิตที่ไม่เคยเจอสภาวะ ไม่มีช่อง conds เลย (trace = main)
+  const clean = playLife(mixSeed(1, 591), content, BOTS.สุ่ม).state;
+  check('สภาวะ: ชีวิตที่ไม่เจอสภาวะไม่มีช่อง conds', !('conds' in clean));
+
+  // เซฟกลางสภาวะ: โหลดแล้วหมดตรงปีเดิม ถอนเท่าเดิม
+  const s1 = mk();
+  E.applyEffects(s1, cond('p', 3, { happiness: -2, health: -1 }));
+  year(s1);
+  const s2 = E.restore(E.snapshot({ st: s1 }, content), content).st;
+  for (const s of [s1, s2]) { year(s); year(s); }
+  check('สภาวะ: เซฟกลางสภาวะแล้วเดินต่อได้ผลเดียวกัน (conds ไม่ใช่ Map/Set)', sig(s1) === sig(s2) && s2.conds === undefined && !s2.chronic.happiness && !s2.chronic.health, `${sig(s1)} | ${sig(s2)}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
