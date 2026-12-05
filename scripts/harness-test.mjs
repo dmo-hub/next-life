@@ -3796,6 +3796,37 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 372 การ์ดลูก: 80/20 ปี ผ่าน · 60 ตก · ลูก 15 ปี ตก', whenOk(withKid(40, 80), chW) && !whenOk(withKid(40, 60), chW) && !whenOk(withKid(40, 80, 15), chW));
   const weights = ['close_ask_spouse_work_01', 'close_ask_spouse_old_01', 'close_ask_child_work_01', 'close_ask_child_old_01'].map((id) => card(id).weight);
   check('ใบ 372 weight 40 ทั้ง 4 ใบเข้ากอง · ใบถามซ้ำ/เฉลยไม่มี weight', weights.every((x) => x === 40) && [...REVEALS, 'close_ask_spouse_again_01', 'close_ask_child_again_01'].every((id) => card(id).weight === undefined));
+  // ผ่าน eventCard จริง (nextCard) — เรียก focusBonded ตรงไม่พิสูจน์ว่าการ์ดที่ออกจริงเรียกมัน
+  const fire = (st, id) => { st.queue.push({ kind: 'eraEvent', ev: card(id) }); nextCard(st); };
+  // ลูกตายอายุตอนตายยังอยู่ในช่วง age [18,120] ของการ์ด — ไม่ใส่ diedAge จะตกที่ช่วงอายุเอง ไม่ได้ทดสอบ alive: true
+  const kidsAt = (seed, spec) => {
+    const s2 = newLife(mixSeed(372, seed), content);
+    s2.age = 45;
+    const ks = spec.map(([bond, alive = true]) => { const m = addMember(s2, 'child', { age: 22, bond }); m.alive = alive; if (!alive) m.diedAge = 30; return m; });
+    return [s2, ks];
+  };
+  // pickFocus สุ่มคนเป้าใหม่ทุกครั้งที่การ์ดออก ⇒ ผ่านการ์ดจริงยืนยันได้แค่ "คนเป้าอยู่ในกลุ่มที่ผ่านเกณฑ์" · เลือกสูงสุดเมื่อคนที่สุ่มได้ไม่ผ่าน ยืนยันที่ focusBonded ด้านล่าง
+  const focusAcross = (spec, okIdx) => {
+    const got = new Set();
+    for (let sd = 0; sd < 24; sd++) {
+      const [s2, ks] = kidsAt(sd, spec);
+      fire(s2, 'close_ask_child_work_01');
+      got.add(okIdx.some((i) => s2.kinFocus.child === ks[i].id));
+    }
+    return [...got].join();
+  };
+  check('ใบ 372 การ์ดจริง: ลูก 50/72/90 → คนเป้าเป็นลูกที่ผูกพัน ≥70 ทุก seed', focusAcross([[50], [72], [90]], [1, 2]) === 'true');
+  const [three, ks3] = kidsAt(3, [[50], [72], [90]]);
+  pickFocus(three);
+  three.kinFocus.child = ks3[0].id;
+  focusBonded(three, [kidF(70)]);
+  check('ใบ 372 focusBonded: คนเป้าไม่ผ่าน มีผ่าน 2 คน (72/90) → เลือกผูกพันสูงสุด', three.kinFocus.child === ks3[2].id);
+  check('ใบ 372 การ์ดจริง: ลูกตายผูกพัน 95 + ลูกเป็น 75 → เรียกลูกที่ยังอยู่ ทุก seed', focusAcross([[95, false], [75]], [1]) === 'true');
+  const [deadOnly] = kidsAt(1, [[95, false]]);
+  check('ใบ 372 ลูกคนเดียวตายผูกพัน 95 = การ์ดลูกไม่ออก (ใบทำงาน/ใบชรา/ใบถามซ้ำ)', ['close_ask_child_work_01', 'close_ask_child_old_01', 'close_ask_child_again_01'].every((id) => !whenOk(deadOnly, { ...card(id).when, age: undefined })));
+  const deadSp = mk(40);
+  const dm = addMember(deadSp, 'spouse'); dm.bond = 90; dm.since = deadSp.age - 15; dm.alive = false;
+  check('ใบ 372 คู่ตายผูกพัน 90 อยู่ด้วยกัน 15 ปี = การ์ดคู่ไม่ออก (ใบทำงาน/ใบชรา/ใบถามซ้ำ)', ['close_ask_spouse_work_01', 'close_ask_spouse_old_01', 'close_ask_spouse_again_01'].every((id) => !whenOk(deadSp, { ...card(id).when, age: undefined })));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
