@@ -2843,10 +2843,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   };
   const find = (ok) => { for (let s = 1; s < 5000; s++) { const x = retOf(s); if (ok(x.r)) return x; } throw new Error('ใบ 365 หา seed ไม่ได้'); };
   // เดินปีแรกของชีวิตเดียวกัน ต่างกันแค่ข่าวของปีนั้นและช่องว่าง
-  const firstYear = ({ seed, year }, kind, { gap = true, money = START } = {}) => {
+  const firstYear = ({ seed, year }, kind, { gap = true, money = START, workFrom = null } = {}) => {
     const events = kind ? [{ id: 't365', from: protoYear(base.era, seed, year), name: 'ข่าวทดสอบ', kind }] : [];
     const st = newLife(seed, { ...base, era: { ...base.era, events } });
-    Object.assign(st, { money, alloc: { stock: 1 }, lastEraAge: gap ? 0 : null });
+    Object.assign(st, { money, workFrom, alloc: { stock: 1 }, lastEraAge: gap ? 0 : null });
     const walked = () => st.trail.find((t) => t.year === year);
     for (let i = 0; i < 50 && !walked(); i++) if (nextCard(st).choices?.length && !walked()) choose(st, 0);
     return { money: walked().money, news: st.lastEraAge === 1 };
@@ -2860,8 +2860,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 365 ข่าวชนิดอื่นที่ถูกข้าม หักเท่าเดิม', !other.news && other.money === none.money, `${other.money} / ${none.money}`);
   const gain = firstYear(up, null);
   check('ใบ 365 ข่าวเศรษฐกิจถูกข้าม ปีกำไรยังได้', firstYear(up, 'economy').money === gain.money && gain.money > START, `${gain.money}`);
-  const debt = { money: -START };
-  check('ใบ 365 ดอกหนี้ไม่แตะ', firstYear(down, 'economy', debt).money === firstYear(down, null, debt).money);
+  // ก่อนทำงานเงินติดลบถูกล้างเป็น 0 (homePays) ทั้งสองฝั่ง เทียบแล้ว 0===0 — ต้องให้ทำงานแล้วเพื่อให้ยอดติดลบอยู่ถึงสิ้นปี
+  const debt = { money: -START, workFrom: 0 };
+  const owed = firstYear(down, 'economy', debt), owedBase = firstYear(down, null, debt);
+  check('ใบ 365 ดอกหนี้ไม่แตะ', owed.money < 0 && owed.money === owedBase.money, `${owed.money} / ${owedBase.money}`);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
