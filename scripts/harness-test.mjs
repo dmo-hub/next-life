@@ -3844,12 +3844,13 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const exam = (karma) => ({ id: 'why_exam', stage: 'วัยรุ่น', category: 'study', title: 'สอบ', text: 'สอบ', choices: [{ id: 'a', text: 'สอบ', outcomes: [
     { weight: 1, ok: true, text: 'สอบผ่าน', multipliers: { stats: { knowledge: 3 }, ...(karma && { karma }) } },
     { weight: 1, text: 'สอบไม่ผ่าน' }] }] });
-  const sit = (knowledge, { karma, merit = 0, c = content, seeds = 40 } = {}) => {
+  const sit = (knowledge, { karma, merit = 0, sin = 0, c = content, seeds = 40 } = {}) => {
     const out = {};
     for (let i = 0; i < seeds; i++) {
       const st = newLife(mixSeed(77, i), c);
       Object.assign(st, { age: 17, knowledge, happiness: 60, pending: exam(karma) });
       if (merit) E.addMerit(st.ledger, 'dana', merit);
+      if (sin) E.addMerit(st.ledger, 'kill_animal', sin);
       let card = choose(st, 0);
       while (card && card.kind !== 'result') card = null;
       const r = card ?? st.queue.find((x) => x.evId === 'why_exam');
@@ -3862,6 +3863,14 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 65-18 สอบไม่ผ่านเพราะความรู้ต่ำก็บอกเหตุ', weak['สอบไม่ผ่าน'] === content.nature.why.stat.knowledge.low, JSON.stringify(weak));
   const karmic = sit(90, { karma: 20, merit: 50 });
   check('ใบ 65-18 กรรมดันมากกว่า = ไม่มีบรรทัด', 'สอบผ่าน' in karmic && karmic['สอบผ่าน'] === null, JSON.stringify(karmic));
+  const sinful = sit(90, { karma: 50, sin: 500 });
+  check('ใบ 65-18 กรรมติดลบดันสวนแรงกว่าเหตุ (ท่อจริง) = ไม่มีบรรทัด', 'สอบผ่าน' in sinful && sinful['สอบผ่าน'] === null, JSON.stringify(sinful));
+  const sinSt = newLife(mixSeed(77, 0), content);
+  Object.assign(sinSt, { age: 17, knowledge: 90, happiness: 60 });
+  E.addMerit(sinSt.ledger, 'kill_animal', 500);
+  const sinCard = exam(50);
+  const sinPush = E.whyPushes(sinSt, sinCard, sinCard.choices[0], sinCard.choices[0].outcomes[0]);
+  check('ใบ 65-18 เคสกรรมติดลบดันสวนจริง: karma ติดลบและแรงกว่าความรู้', sinPush.find((x) => x.id === 'karma').push < -sinPush.find((x) => x.id === 'stat:knowledge').push, JSON.stringify(sinPush));
   const bare = sit(90, { c: { ...content, nature: { ...content.nature, why: undefined } } });
   check('ใบ 65-18 ตัวควบคุม: ถอดคำ why = ไม่มีบรรทัด', 'สอบผ่าน' in bare && bare['สอบผ่าน'] === null, JSON.stringify(bare));
 }
