@@ -4093,6 +4093,32 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 166 ฟังฝัน (heed) ตั้งธง dream_spared และเจอใบข่าวปีถัดไป', hits > 0 && heedFlag && heedNews);
   check('ใบ 166 ตัวควบคุม: โทรเตือน (call_home) ไม่ตั้งธง ไม่เจอใบข่าว', hits > 0 && !callFlag && !callNews);
 }
+// ใบ 376 health-3: การ์ดสิทธิรักษา 3 ใบ ออกเฉพาะหลังปีเริ่มระบบ · อาชีพ/สายงานไม่ตรงไม่ออก
+{
+  const content = loadContent();
+  const IDS = ['workh_social_security_01', 'workh_gold_card_01', 'workh_civil_benefit_01'];
+  const force = (st, id) => {
+    st.scheduled = [{ event: id, age: st.age }];
+    let got = nextCard(st);
+    for (let i = 0; i < 8 && got.id !== id; i++) {
+      for (let k = 0; k < (got.choices?.length ?? 0); k++) { try { choose(st, k); break; } catch { /* ตัวเลือกล็อก ลองตัวถัดไป */ } }
+      got = nextCard(st);
+    }
+    return got.id === id;
+  };
+  const at = (id, year, { age = 35, occupation = 'factory', ladder, flags = {} } = {}) => {
+    const st = newLife(7376, content);
+    Object.assign(st, { age, birthYear: year - age, workFrom: 18, occupation, money: 1e7, flags: { ...st.flags, ...flags } });
+    if (ladder) st.ladder = { id: ladder, rank: 0, since: 20, prog: 0, from: 20 };
+    return force(st, id);
+  };
+  const [SS, GOLD, CIVIL] = IDS;
+  check('ใบ 376 ประกันสังคม: 2533 ออก · 2532 ไม่ออก', at(SS, 2533) && !at(SS, 2532), `${at(SS, 2533)} ${at(SS, 2532)}`);
+  check('ใบ 376 ประกันสังคม: เจ้าของกิจการ · อาชีพนอกกลุ่ม · ข้าราชการ ไม่ออก', !at(SS, 2560, { flags: { own_business: true } }) && !at(SS, 2560, { occupation: 'farmer' }) && !at(SS, 2560, { ladder: 'gov' }));
+  check('ใบ 376 บัตรทอง: 2545 ออก · 2544 ไม่ออก · มีประกันเอกชนไม่ออก', at(GOLD, 2545) && !at(GOLD, 2544) && !at(GOLD, 2560, { flags: { has_insurance: true } }), `${at(GOLD, 2545)} ${at(GOLD, 2544)}`);
+  check('ใบ 376 สิทธิข้าราชการ: gov · police · army ออก · สายอื่นไม่ออก', ['gov', 'police', 'army'].every((l) => at(CIVIL, 2530, { ladder: l })) && !at(CIVIL, 2530) && !at(CIVIL, 2530, { ladder: 'trade' }));
+  check('ใบ 376 ทั้งสามใบประกาศ years · ประกันสังคม/บัตรทองประกาศ systems', IDS.every((id) => content.events.find((e) => e.id === id)?.years) && content.events.find((e) => e.id === SS).systems?.[0] === 'social_security' && content.events.find((e) => e.id === GOLD).systems?.[0] === 'universal_health');
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
