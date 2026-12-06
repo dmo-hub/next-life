@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates } from '../src/engine/family.mjs';
 import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
-import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
@@ -927,7 +927,7 @@ const f2 = (v) => v.toFixed(2);
     return base(card, rng, st);
   };
   const N = 80;
-  let buriedN = 0, capOk = true, cardOk = true, estOk = true, childReach = 0, childMatch = 0, ctlTreasure = 0, ctlChild = 0, sample = null;
+  let ctlHasKey = 0, buriedN = 0, capOk = true, cardOk = true, estOk = true, childReach = 0, childMatch = 0, ctlTreasure = 0, ctlChild = 0, sample = null;
   for (let i = 0; i < N; i++) {
     const seed = mixSeed(161, i);
     let death = null;
@@ -950,6 +950,7 @@ const f2 = (v) => v.toFixed(2);
     }
     const ctl = playLife(seed, content, bot(false)).state;
     if (ctl.buried) ctlTreasure++;
+    if ('buried' in ctl) ctlHasKey++;
     const caf = playAfterlife(ctl, bot(false));
     if (caf.path === 'child') {
       ctlChild++;
@@ -961,6 +962,23 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 161 บรรทัดฝังขึ้นบนมรณบัตร', cardOk, '');
   check('ใบ 161 ทางเป็นลูก: เกิดจังหวัดเดิม มีสมบัติฝัง 1 ก้อนตรงยอด', childReach > 0 && childMatch === childReach, `${childMatch}/${childReach}`);
   check('ใบ 161 ตัวควบคุม: ไม่ฝัง = ไม่มีสมบัติให้ชาติหน้า', ctlTreasure === 0 && ctlChild > 0, `สมบัติ ${ctlTreasure} · ทางเป็นลูก ${ctlChild}`);
+  check('ใบ 161 ตัวควบคุม: ไม่ฝัง = ไม่มีช่อง buried ใน state เลย (ไม่ใช่แค่ falsy)', ctlHasKey === 0, `${ctlHasKey}/${N}`);
+  // ไม่มีทรัพย์ (ทรัพย์สุทธิ ≤ 0) ตอนคำสั่งเสีย: ตัวเลือกฝังต้องล็อก ข้ออื่นยังกดได้ · นับว่าถึงการ์ดจริงกันผ่านเงียบ
+  {
+    let reached = 0, lockedBury = 0, othersOpen = 0;
+    const broke = (card, st) => { if (st.age >= 50) st.money = -1e9; };
+    for (let i = 0; i < 20; i++) {
+      playLife(mixSeed(161, 500 + i), content, bot(false), (card, st) => {
+        broke(card, st);
+        if (card.id !== 'funeral_wishes_01') return;
+        if (netWorth(st) > 0) return;
+        reached++;
+        if (card.locked[buryAt]) lockedBury++;
+        if (!card.locked[enoughAt]) othersOpen++;
+      });
+    }
+    check('ใบ 161 ไม่มีทรัพย์ ตัวเลือกฝังล็อก ข้ออื่นยังกดได้', reached >= 10 && lockedBury === reached && othersOpen === reached, `ถึงการ์ด ${reached} · ล็อกฝัง ${lockedBury} · ข้ออื่นเปิด ${othersOpen}`);
+  }
   check('ใบ 161 มีการ์ดขุดเจอใน content', dig.length >= 2, `${dig.length}`);
   if (sample) {
     const home = sample.past.treasures[0].province;
