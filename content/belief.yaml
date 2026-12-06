@@ -692,3 +692,49 @@ events:
       - id: decline
         text: "ขอบคุณแล้วขอตัวกลับ"
         merit: [{cat: neutral}]
+
+  # ฝันเห็นปู่ (ใบ 166) — ออกเฉพาะชีวิตที่ชาติก่อนเคยไปเทวดา · ไม่บอกว่าเพราะบุญ ไม่บอกว่าฝันแม่น · ผลแค่ธง+ความสุข+ความสัมพันธ์
+  - id: bel_ancestor_dream_01
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [30, 60], past_life: {realm: [deva]}}
+    title: "ฝันเห็นปู่"
+    text: "คืนนี้คุณฝันเห็นปู่นั่งอยู่ที่ชานบ้านเก่า ไม่พูดอะไรนอกจากชี้มือไปทางถนนใหญ่แล้วส่ายหัวช้า ๆ ตื่นมายังจำสีเสื้อปู่ได้ชัด ทั้งที่คุณไม่เคยเห็นปู่ใส่เสื้อตัวนั้นเลย"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices:
+      - id: heed
+        text: "เลื่อนธุระที่ต้องเดินทางไปก่อน"
+        cost: {unit: fixed_baht, amount: 300, ref_year: 2560}
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [dream_spared]
+        schedules: [{event: bel_ancestor_dream_spared_01, after_years: [1, 1]}]
+      - id: call_home
+        text: "โทรหาคนที่บ้านแล้วบอกให้ระวังตัว"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ask_elder
+        text: "ถามญาติว่าปู่เคยใส่เสื้อนั้นไหม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: dismiss
+        text: "ล้างหน้าแล้วออกไปทำงานตามปกติ"
+        merit: [{cat: neutral}]
+  - id: bel_ancestor_dream_spared_01
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2660]
+    title: "ข่าวเมื่อวานนี้"
+    text: "ข่าวเช้านี้พูดถึงอุบัติเหตุบนถนนสายที่คุณเคยวางแผนจะผ่านในวันนั้น คนที่ไปแทนคุณยังนอนโรงพยาบาลอยู่ คุณนึกถึงภาพปู่ชี้มือไปทางถนนใหญ่ แล้วไม่ได้พูดอะไรกับใคร"
+    when: {flags: {has: [dream_spared]}}
+    choices:
+      - {id: visit, text: "ไปเยี่ยมคนที่ประสบเหตุ", cost: {unit: fixed_baht, amount: 200, ref_year: 2560}, effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: quiet, text: "นั่งเงียบ ๆ อยู่ครู่หนึ่ง", effects: {happiness: 1}, merit: [{cat: neutral}]}
+      - {id: tell_family, text: "เล่าให้คนที่บ้านฟังตอนกินข้าว", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: move_on, text: "ปิดข่าวแล้วไปทำงานต่อ", merit: [{cat: neutral}]}
