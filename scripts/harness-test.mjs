@@ -980,7 +980,7 @@ const f2 = (v) => v.toFixed(2);
     return base(card, rng, st);
   };
   const N = 80;
-  let ctlHasKey = 0, buriedN = 0, capOk = true, cardOk = true, estOk = true, childReach = 0, childMatch = 0, ctlTreasure = 0, ctlChild = 0, sample = null;
+  let ctlHasKey = 0, buriedN = 0, capOk = true, cardOk = true, estOk = true, childReach = 0, childMatch = 0, cardBothLines = false, ctlTreasure = 0, ctlChild = 0, sample = null;
   for (let i = 0; i < N; i++) {
     const seed = mixSeed(161, i);
     let death = null;
@@ -992,6 +992,7 @@ const f2 = (v) => v.toFixed(2);
       if (take > net * BURY.share + 1e-6) capOk = false;
       if (!near(state.estate.money, net - take, 1.5)) estOk = false;
       if (!death.buried) cardOk = false;
+      if (death.buryFailed) cardBothLines = true;
       const af = playAfterlife(state, bot(true));
       if (af.path === 'child') {
         const st2 = nextLife(af);
@@ -1031,6 +1032,23 @@ const f2 = (v) => v.toFixed(2);
       });
     }
     check('ใบ 161 ไม่มีทรัพย์ ตัวเลือกฝังล็อก ข้ออื่นยังกดได้', reached >= 10 && lockedBury === reached && othersOpen === reached, `ถึงการ์ด ${reached} · ล็อกฝัง ${lockedBury} · ข้ออื่นเปิด ${othersOpen}`);
+  }
+  // สั่งฝังแล้วงานศพกินทรัพย์หมด (ติดลบก่อนการ์ดงานศพ): ไม่ฝัง ไม่มีช่อง buried แต่มรณบัตรต้องบอก · ชีวิตที่ฝังได้ต้องไม่มีบรรทัดนี้
+  {
+    let reached = 0, told = 0, leaked = 0;
+    for (let i = 0; i < 30; i++) {
+      let death = null;
+      const { state } = playLife(mixSeed(161, 700 + i), content, (card, rng, st) => (card.id === 'funeral_rite_01' ? content.events.find((e) => e.id === 'funeral_rite_01').choices.findIndex((c) => c.id === 'body') : st.money < -1e8 && card.locked ? card.locked.findIndex((x) => !x) : bot(true)(card, rng, st)), (card, st) => {
+        if (card.id === 'funeral_rite_01') { st.funeralPick = 'body'; st.money = -1e9; }
+        if (card.kind === 'death') death = card;
+      });
+      if (!state.flags.wish_bury || !death) continue;
+      reached++;
+      if (death.buryFailed && !death.buried) told++;
+      if ('buried' in state) leaked++;
+    }
+    check('ใบ 161 สั่งฝังแต่ทรัพย์หมดหลังงานศพ: มรณบัตรบอก ไม่ฝัง', reached >= 10 && told === reached && leaked === 0, `ถึง ${reached} · บอก ${told} · รั่ว ${leaked}`);
+    check('ใบ 161 ฝังได้แล้วไม่มีบรรทัดฝังไม่ได้', buriedN > 0 && !cardBothLines, '');
   }
   check('ใบ 161 มีการ์ดขุดเจอใน content', dig.length >= 2, `${dig.length}`);
   if (sample) {
