@@ -7,6 +7,36 @@ const body = (x, top, foot, w) => circ(x, top - 9, 8) + torso(x, top, foot, w);
 const old = (x, top) => circ(x + 4, top - 9, 8) + `M${x - 8} 108V${top + 10}q4-12 14-10t8 12V108z`;
 const table = (x, w, y = 84) => [s(rect(x, y, w, 5)), f(`M${x + 4} ${y + 5}V108M${x + w - 4} ${y + 5}V108`, 2)];
 
+// ใบ 376 แตกวัย: ฉากเดียวกับใบพี่ · ใบวัยชราเปลี่ยนคนเป็นผู้สูงอายุ
+const ssScene = () => [
+  GROUND,
+  s(body(46, 60, 108, 10)),
+  ...table(78, 100),
+  s(rect(140, 50, 36, 34)),
+  k(rect(145, 55, 26, 24)),
+  a(rect(92, 66, 30, 18)),
+  l('M97 72h20M97 78h12', 1.6),
+];
+const goldScene = (elder) => [
+  GROUND,
+  s(rect(110, 40, 76, 68)),
+  k(rect(124, 56, 14, 52) + rect(150, 56, 22, 20)),
+  l('M148 44v10M143 49h10', 2),
+  s(elder ? old(36, 60) : body(40, 60, 108, 10)),
+  n(body(72, 62, 108, 9)),
+  a(rect(26, 84, 22, 14)),
+  l('M30 90h14', 1.4),
+];
+const civilScene = (elder) => [
+  GROUND,
+  ...table(60, 120),
+  s(elder ? old(30, 60) : body(34, 60, 108, 10)),
+  n(body(168, 62, 84, 9)),
+  a(rect(94, 56, 34, 28)),
+  l('M99 64h24M99 70h24M99 76h14', 1.4),
+  k(circ(142, 82, 2)),
+];
+
 export default {
   workh_office_syndrome_01: [
     GROUND,
@@ -115,4 +145,11 @@ export default {
     l('M99 64h24M99 70h24M99 76h14', 1.4),
     k(circ(142, 82, 2)),
   ],
+  workh_social_security_02: ssScene(),
+  workh_social_security_03: ssScene(),
+  workh_gold_card_02: goldScene(false),
+  workh_gold_card_03: goldScene(false),
+  workh_gold_card_04: goldScene(true),
+  workh_civil_benefit_03: civilScene(false),
+  workh_civil_benefit_04: civilScene(true),
 };

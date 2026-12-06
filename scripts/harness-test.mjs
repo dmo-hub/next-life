@@ -15,7 +15,7 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
-import { BURY, treasureUnits, pastOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
+import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
 // เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
 setAfterlifeHold(false);
 import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
@@ -4118,6 +4118,27 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 376 บัตรทอง: 2545 ออก · 2544 ไม่ออก · มีประกันเอกชนไม่ออก', at(GOLD, 2545) && !at(GOLD, 2544) && !at(GOLD, 2560, { flags: { has_insurance: true } }), `${at(GOLD, 2545)} ${at(GOLD, 2544)}`);
   check('ใบ 376 สิทธิข้าราชการ: gov · police · army ออก · สายอื่นไม่ออก', ['gov', 'police', 'army'].every((l) => at(CIVIL, 2530, { ladder: l })) && !at(CIVIL, 2530) && !at(CIVIL, 2530, { ladder: 'trade' }));
   check('ใบ 376 ทั้งสามใบประกาศ years · ประกันสังคม/บัตรทองประกาศ systems', IDS.every((id) => content.events.find((e) => e.id === id)?.years) && content.events.find((e) => e.id === SS).systems?.[0] === 'social_security' && content.events.find((e) => e.id === GOLD).systems?.[0] === 'universal_health');
+  // ช่วงอายุที่ออกจริงจากกองสุ่ม = stage ของใบ ∩ when.age · แต่ละตระกูลต้องครบช่วงที่เคาะ (decisions 552/553) ไม่เกินไม่ขาด
+  const reach = (ids, o = {}) => {
+    const evs = ids.map((id) => content.events.find((e) => e.id === id));
+    const ages = [];
+    for (let age = 0; age <= 100; age++) {
+      const st = newLife(7376, content);
+      Object.assign(st, { age, birthYear: 2560 - age, workFrom: 18, occupation: o.occupation ?? 'factory', flags: { ...st.flags } });
+      if (o.ladder) st.ladder = { id: o.ladder, rank: 0, since: 20, prog: 0, from: 20 };
+      const n = evs.filter((e) => e && e.stage === stageOf(age) && e.weight && whenOk(st, e.when)).length;
+      if (n > 1) return `ซ้อน ${n} ใบที่อายุ ${age}`;
+      if (n === 1) ages.push(age);
+    }
+    return ages.length ? `${ages[0]}-${ages.at(-1)}${ages.length === ages.at(-1) - ages[0] + 1 ? '' : ' ขาดช่วง'}` : 'ไม่ออก';
+  };
+  const SSF = ['workh_social_security_01', 'workh_social_security_02', 'workh_social_security_03'];
+  const GOLDF = ['workh_gold_card_01', 'workh_gold_card_02', 'workh_gold_card_03', 'workh_gold_card_04'];
+  const CIVILF = ['workh_civil_benefit_01', 'workh_civil_benefit_03', 'workh_civil_benefit_04'];
+  check('ใบ 376 ประกันสังคมออกครบ 22-59', reach(SSF) === '22-59', reach(SSF));
+  check('ใบ 376 บัตรทองออกครบ 25-100 (ไม่ซ้อนใบ)', reach(GOLDF) === '25-100', reach(GOLDF));
+  check('ใบ 376 สิทธิข้าราชการออกครบ 31-100 (ไม่ซ้อนใบ)', reach(CIVILF, { ladder: 'gov' }) === '31-100', reach(CIVILF, { ladder: 'gov' }));
+  check('ใบ 376 ใบที่แตกต่อวัยทุกใบประกาศ years', [...SSF, ...GOLDF, ...CIVILF].every((id) => content.events.find((e) => e.id === id)?.years));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
