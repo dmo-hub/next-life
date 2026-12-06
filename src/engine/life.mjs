@@ -2922,6 +2922,9 @@ function deathCard(st) {
     st.buried = buried / (nationalIncome(era, st.seed, year) * 12);
     st.estate.money -= buried;
     card.buried = `ฝังทองไว้ใต้ดินที่${provinceLabel(st)} ราว ${buried.toLocaleString('en-US')} บาท`;
+  } else if (st.flags.wish_bury) {
+    // สั่งฝังตอนยังมีทรัพย์ แต่งานศพกินหมดจนมรดกไม่เหลือ: ไม่แตะเลข บอกผู้เล่นว่าคำสั่งเสียไม่ได้ทำ ไม่ให้เงียบ
+    card.buryFailed = 'ตั้งใจฝังทองไว้ใต้ดิน แต่หลังงานศพไม่เหลือทรัพย์พอจะฝัง';
   }
   if (st.flags.wish_letter && letterTo(st)) card.letter = `ฝากจดหมายไว้กับ${letterToText(letterTo(st))}`;
   return card;
