@@ -14,6 +14,8 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
+import { humanWarnCard, warnPick, WARN } from '../src/engine/index.mjs';
+import { crossedLow } from '../src/engine/warn.mjs';
 import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
 
 const fails = [];
@@ -2832,6 +2834,51 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   let err = '';
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
   check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
+}
+// ใบ 195: ปุ่มไปหาหมอบนการ์ดเตือน — จ่าย 1 เท่า income_x แลกหลอด +20 · เงินไม่พอล็อก · บอท seek กดหมอ ที่เหลือกดช่างมันเหมือนก่อนมีปุ่ม
+{
+  const content = loadContent();
+  const warnAt = (money, health) => {
+    const st = newLife(7001, content);
+    st.money = money; st.health = health; st.lowWarned = true;
+    st.queue.unshift(humanWarnCard(st.age, 'x'));
+    return { st, card: nextCard(st) };
+  };
+  const docIdx = (c) => c.choices.indexOf(WARN.doctor);
+  const rich = warnAt(1e9, 15);
+  const fee = -moneyValue(rich.st, { unit: 'income_x', amount: -1 }, true) * WARN.doctorCost;
+  check('ใบ 195 การ์ดเตือนโลกหลัก: ช่างมันอยู่เลขเดิม ปุ่มหมอต่อท้าย', rich.card.choices[0] === WARN.ignore && docIdx(rich.card) === 1 && rich.card.choices.length === 2);
+  check('ใบ 195 เงินพอ: ปุ่มหมอไม่ล็อก', rich.card.locked[1] === null && rich.card.moneyGap === undefined);
+  const m0 = rich.st.money;
+  choose(rich.st, 1);
+  check('ใบ 195 กดหมอ: หลอด +20 เงินลด 1 เท่า income_x', rich.st.health === 15 + WARN.doctorHeal && near(m0 - rich.st.money, fee, 1e-3) && fee > 0, `${rich.st.health} · ${m0 - rich.st.money} / ${fee}`);
+  const top = warnAt(1e9, 90); const mTop = top.st.money; choose(top.st, 1);
+  check('ใบ 195 หลอดไม่เกิน 100', top.st.health === 100);
+  const ign = warnAt(1e9, 15); const mIgn = ign.st.money; choose(ign.st, 0);
+  check('ใบ 195 กดช่างมัน: หลอด/เงินไม่ขยับ', ign.st.health === 15 && ign.st.money === mIgn);
+  const poor = warnAt(0, 15);
+  check('ใบ 195 เงินไม่พอ: ปุ่มหมอล็อกพร้อมเหตุ + ยอดที่ขาด', poor.card.locked[1] === 'เงินไม่พอ' && poor.card.moneyGap[1] > 0 && poor.card.locked[0] === null);
+  let thrown = '';
+  try { choose(poor.st, 1); } catch (e) { thrown = e.message; }
+  check('ใบ 195 เงินไม่พอ: กดตรงผ่าน choose ก็ไม่ผ่าน หลอดไม่ขยับ', thrown === 'เงินไม่พอ' && poor.st.health === 15 && poor.st.pending?.warn === true, thrown || 'ไม่ throw');
+  check('ใบ 195 warnPick: seek เลือกหมอเมื่อเปิด · ล็อก/บอทอื่น/ไม่ระบุ = ช่างมัน', warnPick(rich.card, 'seek') === 1 && warnPick(poor.card, 'seek') === 0 && warnPick(rich.card, 'avoid') === 0 && warnPick(rich.card) === 0);
+  check('ใบ 195 warnPick: การ์ดต่างโลกที่ไม่มีปุ่มหมอ = ช่างมันเหมือนเดิม · ไม่ใช่การ์ดเตือน = −1', warnPick({ kind: 'warn', choices: ['x', WARN.ignore] }, 'seek') === 1 && warnPick({ kind: 'event', choices: ['a'] }, 'seek') === -1);
+  // หายแล้วตกใหม่ = เตือนใหม่ (เส้น 20 ซ้ำ)
+  const stillHigh = crossedLow(rich.st, rich.st.health, WARN.human);
+  rich.st.health = 10;
+  check('ใบ 195 ตกเส้น 20 ซ้ำหลังหาหมอ = เตือนใหม่', stillHigh === false && crossedLow(rich.st, rich.st.health, WARN.human) === true);
+  // ท่อจริง: บอทสุ่มที่ประกาศ seek ต้องกดหมอจริงในชีวิตจริง · avoid ไม่กดเลย · ต้องมีการ์ดเตือนออกถึงจะนับ (กันผ่านเงียบ)
+  const way = (health) => Object.assign((...a) => random(...a), random, { health });
+  const run = (bot) => {
+    let warns = 0, docs = 0;
+    for (let i = 0; i < 40; i++) {
+      const r = playLife(mixSeed(7000, i), content, bot);
+      for (const e of r.state.log) if (e.id === 'warn') { warns++; if (e.text === WARN.doctor) docs++; }
+    }
+    return { warns, docs };
+  };
+  const seek = run(way('seek')), avoid = run(way('avoid'));
+  check('ใบ 195 ท่อจริง: บอท seek กดหมอ ≥1 · avoid 0 · มีการ์ดเตือนออก', seek.docs >= 1 && avoid.docs === 0 && avoid.warns >= 1, `seek ${seek.docs}/${seek.warns} · avoid ${avoid.docs}/${avoid.warns}`);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

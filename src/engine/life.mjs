@@ -15,7 +15,7 @@ import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul } from './isekai.mjs';
-import { WARN, crossedLow, warnCard, warnPick } from './warn.mjs';
+import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart } from './past.mjs';
@@ -838,6 +838,10 @@ function spendBase(st) {
   const saving = yearlySaving(st, year);
   return saving > 0 ? Math.min(saving, SPEND_CAP * floor) : floor;
 }
+
+// ค่าหมอจากการ์ดเตือน (ใบ 195) = WARN.doctorCost เท่าของฐานใช้จ่ายปีนี้ · ขาดเท่าไหร่ (0 = พอ) ใช้ทั้งล็อกปุ่มและกันกดตรงผ่าน choose
+const doctorFee = (st) => WARN.doctorCost * spendBase(st);
+const doctorShort = (st) => Math.max(0, Math.ceil(doctorFee(st) - st.money));
 
 // เงินในผลตัวเลือก: ตัวเลขเปล่า = บาทของปีนั้น · {unit: income_x} = จำนวนเท่าของเงินเก็บต่อปีตอนนี้
 // · {unit: fixed_baht, ref_year} = บาทของปีอ้างอิง ปรับตามเงินเฟ้อจริงมาเป็นบาทของปีนี้
@@ -1904,7 +1908,15 @@ function drawCard(st) {
       if (spend) card.spend = spend;
       st.pending = { alloc: options };
     }
-    if (card.kind === 'warn') st.pending = { warn: true, choices: card.choices };
+    if (card.kind === 'warn') {
+      if (card.doctor) {
+        const short = doctorShort(st);
+        card.locked = card.choices.map((c) => (c === WARN.doctor && short > 0 ? 'เงินไม่พอ' : null));
+        if (short > 0) card.moneyGap = card.choices.map((c) => (c === WARN.doctor ? short : null));
+        else delete card.moneyGap;
+      }
+      st.pending = { warn: true, choices: card.choices };
+    }
     if (card.kind === 'memory') st.pending = { memory: true, choices: card.choices };
     // ปุ่มสร้างตอนการ์ดออก ไม่ใช่ตอนเข้าคิว — ขั้นที่เห็นต้องเป็นขั้นปัจจุบัน
     if (card.kind === 'upgrade') {
@@ -1946,7 +1958,7 @@ function drawCard(st) {
         return nextCard(st);
       }
       stepYear(st);
-      if (crossedLow(st, st.health, WARN.human)) st.due.push(warnCard(st.age, stageOf(st.age), WARN.text));
+      if (crossedLow(st, st.health, WARN.human)) st.due.push(humanWarnCard(st.age, stageOf(st.age)));
     }
     st.advance = true;
     // เฉียดตายปีนี้: ออกทริปก่อน · advance ปิดไว้ให้รอบถัดไปไม่ทอยตายซ้ำ แล้วเดินต่อจุดนี้เหมือนไม่มีทริป
@@ -2511,6 +2523,11 @@ export function choose(st, idx, loan) {
   }
   if (ev?.warn) {
     if (!ev.choices[idx]) throw new Error('ตัวเลือกไม่ถูกต้อง');
+    if (ev.choices[idx] === WARN.doctor) {
+      if (doctorShort(st) > 0) throw new Error('เงินไม่พอ');
+      st.money -= doctorFee(st);
+      st.health = clamp(st.health + WARN.doctorHeal);
+    }
     st.pending = null;
     st.log.push({ id: 'warn', age: st.age, choice: idx, text: ev.choices[idx] });
     return;
@@ -2684,7 +2701,7 @@ export function choose(st, idx, loan) {
   // เตือนต่อท้ายการ์ดผลของตัวเลือกนี้ ก่อนเรื่องต่อ — เรื่องต่อที่ทำชีวิตหมดล้างคิว การ์ดเตือนที่อยู่หลังจะไม่เคยออก
   if (!st.dead && crossedLow(st, st.health, WARN.human)) {
     const at = after.findIndex((x) => x.kind !== 'result');
-    after.splice(at < 0 ? after.length : at, 0, warnCard(st.age, stageOf(st.age), WARN.text));
+    after.splice(at < 0 ? after.length : at, 0, humanWarnCard(st.age, stageOf(st.age)));
   }
   st.queue.unshift(...after);
   cadetAfterChoice(st, ev, c, flagsBefore);
@@ -2886,7 +2903,7 @@ function tripBack(st) {
   const key = (c) => (c.kind === 'eraEvent' ? `e:${c.ev.id}` : ['alloc', 'stage', 'omen'].includes(c.kind) ? c.kind : null);
   st.due = st.due.filter((c, i) => !key(c) || !st.due.slice(i + 1).some((d) => key(d) === key(c))).map((c) => ({ ...c, age: st.age }));
   // ค่าจริงจากต่างโลก + ปีที่หายไปเขียนสุขภาพนอก choose/ขอบปี — ตัดสินเกณฑ์เตือนที่สภาพตอนกลับถึงบ้าน
-  if (crossedLow(st, st.health, WARN.human)) st.due.push(warnCard(st.age, stageOf(st.age), WARN.text));
+  if (crossedLow(st, st.health, WARN.human)) st.due.push(humanWarnCard(st.age, stageOf(st.age)));
   st.away = (st.away ?? 0) + away - isk.trip.thai;
   st.advance = false;
   const when = isk.trip.thai ? `ผ่านไป ${isk.trip.thai} ปี` : 'ผ่านไปแค่ไม่กี่เดือน';
@@ -2982,7 +2999,7 @@ export function playLife(seed, content, pickChoice, onCard, st = newLife(seed, c
     // บอทคืนเลขตัวเลือก หรือ {i, loan} เมื่อกู้มาจ่าย (B111)
     if (card.choices?.length) {
       // การ์ดย้อนความทรงจำไม่ดึงเลขบอท — งานศพหลังจากนี้เลือกเหมือนไม่มีการ์ดนี้
-      const p = card.entry && !pickChoice.isekai ? ENTRY.decline : card.kind === 'memory' ? 0 : warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, botFor(card), st);
+      const p = card.entry && !pickChoice.isekai ? ENTRY.decline : card.kind === 'memory' ? 0 : warnPick(card, pickChoice.health) >= 0 ? warnPick(card, pickChoice.health) : pickChoice(card, botFor(card), st);
       if (typeof p === 'object') choose(st, p.i, p.loan);
       else choose(st, p);
     }
