@@ -2881,6 +2881,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   // รีวิวไขว้ q5 (569): ข้าราชการ/ตำรวจ/ทหารมีสิทธิของตัวเอง บัตรทองไม่ออกทุกช่วงอายุ · สายอื่นยังออกครบ
   check('ใบ 376 บัตรทองไม่ออกกับ gov · police · army ทุกช่วงอายุ', ['gov', 'police', 'army'].every((l) => reach(GOLDF, { ladder: l }) === 'ไม่ออก'), ['gov', 'police', 'army'].map((l) => reach(GOLDF, { ladder: l })).join());
   check('ใบ 376 บัตรทองยังออกครบ 25-100 กับ private (ตัวควบคุมตัวกัน ladder)', reach(GOLDF, { ladder: 'private' }) === '25-100', reach(GOLDF, { ladder: 'private' }));
+  // กันเฉพาะ gov/police/army (574) · สายอื่นทุกตัวใน data/careers.json ยังได้บัตรทอง (ไม่ใช่กันทุกสายที่ไม่ใช่ none/private)
+  const GOLD_KEEP = Object.keys(JSON.parse(readFileSync(new URL('../data/careers.json', import.meta.url), 'utf8')).ladders).filter((l) => !['gov', 'police', 'army'].includes(l));
+  check('ใบ 376 บัตรทองออกครบ 25-100 กับทุกสายที่ไม่ใช่ gov/police/army (private · trade · hunter ฯลฯ)', GOLD_KEEP.length >= 3 && GOLD_KEEP.every((l) => reach(GOLDF, { ladder: l }) === '25-100'), GOLD_KEEP.map((l) => `${l}:${reach(GOLDF, { ladder: l })}`).join(' '));
   check('ใบ 376 ใบที่แตกต่อวัยทุกใบประกาศ years', [...SSF, ...GOLDF, ...CIVILF].every((id) => content.events.find((e) => e.id === id)?.years));
 }
 if (fails.length) {
