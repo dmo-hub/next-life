@@ -3950,7 +3950,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const content = loadContent();
   const mk = () => { const s = newLife(mixSeed(1, 590), content); s.age = 30; s.chronic = {}; s.chronicAge = {}; delete s.conds; return s; };
   const cond = (id, years, chronic) => ({ cond: { id, years, chronic } });
-  const year = (s) => { s.age += 1; E.flowChronic(s); };
+  const year = (s) => { s.age += 1; E.flowChronic(s); E.expireConds(s); };
   const sig = (s) => JSON.stringify([s.chronic, s.conds ?? null]);
 
   // ซ้อน 2 สภาวะบนค่าเดียว ชนเพดาน (±3): ก. -2 ได้ครบ · ข. -2 ได้แค่ -1 ⇒ ถอนข. คืนแค่ -1 ส่วนของก. ยังอยู่
@@ -4036,7 +4036,27 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('สภาวะเงิน: ปีที่สองหักอีกรอบ (สภาวะยังอยู่)', gap2 > gap1 * 1.5, `${Math.round(gap1)} → ${Math.round(gap2)}`);
   E.stepYear(m0); E.stepYear(m1);
   const gap3 = m0.money - m1.money;
-  check('สภาวะเงิน: ปีที่สภาวะหมดไม่หัก (ส่วนต่างโตแค่ดอกเบี้ย)', m1.conds === undefined && gap3 < gap2 * 1.25, `${Math.round(gap2)} → ${Math.round(gap3)}`);
+  check('สภาวะเงิน: years 3 หักครบ 3 รอบ (ปีที่ถึง until ยังหัก) แล้วสภาวะหมด', m1.conds === undefined && gap3 > gap2 * 1.5, `${Math.round(gap2)} → ${Math.round(gap3)}`);
+  E.stepYear(m0); E.stepYear(m1);
+  const gap4 = m0.money - m1.money;
+  check('สภาวะเงิน: ปีหลังหมดไม่หัก (ส่วนต่างโตแค่ดอกเบี้ย)', gap4 < gap3 * 1.25, `${Math.round(gap3)} → ${Math.round(gap4)}`);
+
+  // years N = ผลครบ N รอบ (decisions 580): ใส่ตอน 30 years 3 ⇒ เรื้อรังไหล + ป้ายตรงกันที่ 31 32 33 · ปี 33 รอบสุดท้ายแล้วหมด
+  const yy = mk();
+  E.applyEffects(yy, cond('y', 3, { happiness: -1 }));
+  const rounds = [];
+  for (let i = 0; i < 4; i++) {
+    const before = yy.happiness;
+    year(yy);
+    rounds.push(before - yy.happiness > 0 ? 1 : 0);
+  }
+  check('สภาวะ: years 3 หักเรื้อรังครบ 3 รอบ (31 32 33) รอบที่ 4 ไม่หัก', rounds.join() === '1,1,1,0' && yy.conds === undefined && !yy.chronic.happiness, `${rounds.join()} ${sig(yy)}`);
+  const yl = mk();
+  E.applyEffects(yl, cond('y', 3, { happiness: -1 }));
+  yl.content = { ...yl.content, conds: { y: { name: 'ทดสอบ' } } };
+  const labs = [E.condLabels(yl)[0]];
+  for (let i = 0; i < 3; i++) { year(yl); labs.push(E.condLabels(yl)[0] ?? null); }
+  check('สภาวะป้าย: ป้ายนับถอยหลังตรงจำนวนรอบที่เหลือ 3→2→1→หาย', labs.join('|') === 'ทดสอบ · อีก 3 ปี|ทดสอบ · อีก 2 ปี|ทดสอบ · อีก 1 ปี|', labs.join('|'));
 
   // ถอนด้วย cond_end กลางทาง = ปีถัดไปไม่หัก · ชื่อเดิมซ้ำต่อเวลาไม่ทบเงิน
   const m2 = mm(true);
