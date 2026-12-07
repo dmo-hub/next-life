@@ -5075,6 +5075,7 @@ function outcomeScore(o) {
   const m = fx.money;
   if (m) s += m.unit === 'income_x' ? Math.sign(m.amount) * Math.min(3, Math.max(1, Math.round(Math.abs(m.amount)))) : Math.sign(m.amount ?? m) * 2;
   if (fx.income_mult) s += fx.income_mult > 1 ? 2 : -2;
+  if (fx.edu_up) s += 1;
   return s;
 }
 // เกณฑ์แบ่งความกว้างของผล (แต้มสูงสุด − ต่ำสุด) เป็น 3 ระดับที่ผู้เล่นเห็น
@@ -5137,6 +5138,7 @@ function fixedFx(ev, c) {
   if (fx.settle) out.push(`ปิด${debtName(fx.settle)}`);
   if (fx.complain) out.push('ร้องเรียนดอกโหด');
   if (fx.income_mult) out.push(`รายได้\u00a0${fx.income_mult > 1 ? '↑' : '↓'}`);
+  if (fx.edu_up) out.push('วุฒิ\u00a0↑');
   if (fx.severance) out.push('ได้เงินชดเชย');
   if (fx.retire) out.push('เกษียณ');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]}\u00a0${v > 0 ? '↑' : '↓'}\u00a0ระยะยาว`);
@@ -5492,6 +5494,8 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.debt) borrow(st, fx.debt, s);
   if (fx.settle) settle(st, fx.settle);
   if (fx.complain) for (const d of st.debts) complainDebt(st.content.era, d);
+  // ยกทีละขั้นตาม EDU · ไม่ลดวุฒิและไม่เกินขั้นสูงสุด · ไม่แตะอาชีพ (วุฒิแค่เปิดอาชีพที่ล็อกไว้ตอนเลือกงานครั้งถัดไป)
+  if (fx.edu_up) st.edu = EDU[Math.min(EDU.length - 1, eduRank(st.edu))];
   if (fx.income_mult) {
     const m = nat?.job && fx.income_mult > 1 ? ((hit = true), 1 + (fx.income_mult - 1) * nat.mul) : fx.income_mult;
     st.incomeMult = Math.max(INCOME_MULT[0], Math.min(INCOME_MULT[1], st.incomeMult * m ** s));
@@ -11406,6 +11410,7 @@ function pickBase(a, p) {
   const fx = c.effects ?? {};
   a.work += lv(fx.network) + 0.5 * lv(fx.knowledge) - lv(fx.relations);
   if (fx.income_mult) a.work += fx.income_mult > 1 ? 1.5 : -0.5;
+  if (fx.edu_up) a.work += 0.5;
   if (fx.job) a.work += 1;
   if (AWAY.test(p.text)) a.away += 1.5;
   if (HOME.test(p.text)) a.away -= 1.5;
@@ -11462,6 +11467,7 @@ function pickWeight(c) {
   for (const v of Object.values(fx.chronic ?? {})) s += Math.abs(v);
   if (fx.money) s += 2;
   if (fx.income_mult) s += 2;
+  if (fx.edu_up) s += 1;
   if (fx.invest || fx.debt || fx.settle) s += 2;
   if (fx.job) s += 1;
   s += 1.5 * flagsOf(c).length;
