@@ -5587,6 +5587,7 @@ function endCond(st, id) {
 function condMoney(st, era, year) {
   for (const c of st.conds ?? []) if (c.money) st.money -= c.money * nationalIncome(era, st.seed, year) * 12;
 }
+// หมดอายุหลังคิดผลของปีที่ถึง until (เรื้อรัง+เงิน) — years: N มีผลครบ N รอบตรงป้าย "อีก N ปี"
 const expireConds = (st) => {
   for (const c of (st.conds ?? []).filter((x) => st.age >= x.until)) endCond(st, c.id);
 };
@@ -5639,7 +5640,6 @@ function gainLoot(st, ids) {
 // เรื้อรังไหลทุกปี แล้วจางลงระดับละ 1 ทุก CHRONIC_FADE ปีนับจากครั้งล่าสุดที่ระดับเปลี่ยน
 // ไม่แตะเส้นสุขภาพธรรมชาติ — ป่วยเรื้อรังจึงเพิ่มโอกาสตายจริง
 function flowChronic(st) {
-  expireConds(st);
   for (const [k, lv] of Object.entries(st.chronic)) {
     st[k] = clamp(st[k] + lv * CHRONIC_STEP[k]);
     if (st.age - st.chronicAge[k] < CHRONIC_FADE) continue;
@@ -5945,6 +5945,7 @@ function stepYear(st) {
   // (ทิศเดียวกับตัวคูณเงินเก็บ: save_mult สูง = ออมมาก = รายจ่ายน้อย) · ค่าเริ่ม normal = ÷1 = ค่าเดิม
   else if (st.retireBase !== null) st.money -= retireSpend(st, year) / spendMult(st) - st.pension * st.price;
   condMoney(st, era, year);
+  expireConds(st);
   let paid = 0;
   for (const d of st.debts) {
     const p = payDebt(era, st.seed, d, year);
