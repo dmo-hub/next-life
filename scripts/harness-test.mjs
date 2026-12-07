@@ -938,6 +938,33 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 159 เซฟเก่าชีวิตแรกไม่มีช่องความจำ', !('past' in o1));
 }
 
+// ใบ 193: เหตุเฉียบพลันที่รอดแต่หลอดลด ≥ ครึ่งเส้น = การ์ดผลบอกเหตุใบเดียว · self_harm ไม่ขึ้นจอ · ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ
+{
+  const content = loadContent();
+  const { HURT_TEXT } = await import('../src/engine/life.mjs');
+  const { isAcute } = await import('../src/engine/death.mjs');
+  const N = 600;
+  let cards = 0, wrongText = 0, selfHarm = 0, perLifeMax = 0, minWound = Infinity;
+  for (let k = 0; k < N; k++) {
+    let c = 0;
+    playLife(mixSeed(193, k), content, random, (card, st) => {
+      if (!card.hurt) return;
+      c++;
+      // แผลคงเหลือตอนการ์ดขึ้นจอ = hit หลังฟื้นครึ่งปี (HIT.heal) ⇒ hit ถึงเกณฑ์ครึ่งเส้นเหลือแผล ≥ ¼ ของเส้น
+      minWound = Math.min(minWound, st.wound / st.healthNatural);
+      if (!HURT_TEXT[card.hurt]?.includes(card.text) || card.tag !== 'sick') wrongText++;
+      if (card.hurt === 'self_harm') selfHarm++;
+    });
+    cards += c;
+    perLifeMax = Math.max(perLifeMax, c);
+  }
+  check('ใบ 193 มีการ์ดบอกเหตุออกจริง และเฉลี่ยไม่เกิน 0.5 ใบ/ชีวิต', cards > 0 && cards / N <= 0.5, `${cards} ใบ / ${N} ชีวิต`);
+  check('ใบ 193 การ์ดออกเฉพาะเมื่อหลอดลดถึงเกณฑ์ครึ่งเส้น', minWound >= 0.2, f2(minWound));
+  check('ใบ 193 ข้อความทุกใบมาจากรายการของสาเหตุนั้น ป้าย sick', wrongText === 0, `${wrongText}`);
+  check('ใบ 193 self_harm ไม่ขึ้นจอ', selfHarm === 0 && !HURT_TEXT.self_harm, `${selfHarm}`);
+  const missing = content.era.causes.keys.filter((k) => isAcute(k) && k !== 'self_harm' && (HURT_TEXT[k]?.length ?? 0) < 2);
+  check('ใบ 193 ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ', missing.length === 0, missing.join(','));
+}
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
 // เซฟเก่า (การ์ดค้างไม่มีป้าย) โหลดได้ และจออ่านเป็นหมวดกลาง
 {
