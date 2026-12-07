@@ -2617,7 +2617,8 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 
   // ระบบ A = การ์ด (st.rng) ดึงเพิ่ม 7 ครั้ง → ระบบ B = ด่านตาย ผลทุกปีเท่าเดิม · ต้องมีปีที่ตายจริงไม่งั้นเทสว่าง
   let deathSame = 0, deaths = 0;
-  const N = 30;
+  // ด่านตายเลิกคืนสาเหตุโรคเรื้อรังทุกปีหลังนัด (ใบ 191) ⇒ ปีที่ตายจริงเบาบาง ต้องใช้ชีวิตมากพอให้เทสไม่ว่าง
+  const N = 150;
   for (let i = 0; i < N; i++) {
     const s = mixSeed(18, i);
     const a = newLife(s, content), b = newLife(s, content);
@@ -2631,7 +2632,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     deaths += ra.filter(Boolean).length;
     if (same(ra, rb)) deathSame++;
   }
-  check('ใบ 18 การ์ดดึง st.rng เพิ่ม → ด่านตายอายุ 30–89 เท่าเดิมทุกปี', deathSame === N && deaths > N, `เท่าเดิม ${deathSame}/${N} · ปีที่ตาย ${deaths}`);
+  check('ใบ 18 การ์ดดึง st.rng เพิ่ม → ด่านตายอายุ 30–89 เท่าเดิมทุกปี', deathSame === N && deaths > N / 10, `เท่าเดิม ${deathSame}/${N} · ปีที่ตาย ${deaths}`);
 
   // ระบบ A = บอทดึงเลขเพิ่มหลังตัดสินใจ (ตัวเลือกใบนั้นเดิม) → ระบบ B = การเลือกของใบหลัง · ทั้งชีวิตต้องเท่าเดิม
   const greedy = (card, rng, st) => {
