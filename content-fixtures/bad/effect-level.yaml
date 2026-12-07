@@ -50,3 +50,33 @@ events:
       - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_cond_money_over
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "เงินสภาวะเกิน"
+    choices:
+      - {text: "ตกลง", effects: {cond: {id: laid_off, years: 2, money: 5}}, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_cond_money_none
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "สภาวะไม่มีผลเลย"
+    choices:
+      - {text: "ตกลง", effects: {cond: {id: laid_off, years: 2}}, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_cond_unnamed
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "สภาวะไม่มีชื่อ"
+    choices:
+      - {text: "ตกลง", effects: {cond: {id: no_such_name, years: 2, money: 0.4}}, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
