@@ -4207,6 +4207,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 376 ประกันสังคมออกครบ 22-59', reach(SSF) === '22-59', reach(SSF));
   check('ใบ 376 บัตรทองออกครบ 25-100 (ไม่ซ้อนใบ)', reach(GOLDF) === '25-100', reach(GOLDF));
   check('ใบ 376 สิทธิข้าราชการออกครบ 31-100 (ไม่ซ้อนใบ)', reach(CIVILF, { ladder: 'gov' }) === '31-100', reach(CIVILF, { ladder: 'gov' }));
+  // รีวิวไขว้ q5 (569): ข้าราชการ/ตำรวจ/ทหารมีสิทธิของตัวเอง บัตรทองไม่ออกทุกช่วงอายุ · สายอื่นยังออกครบ
+  check('ใบ 376 บัตรทองไม่ออกกับ gov · police · army ทุกช่วงอายุ', ['gov', 'police', 'army'].every((l) => reach(GOLDF, { ladder: l }) === 'ไม่ออก'), ['gov', 'police', 'army'].map((l) => reach(GOLDF, { ladder: l })).join());
+  check('ใบ 376 บัตรทองยังออกครบ 25-100 กับ private (ตัวควบคุมตัวกัน ladder)', reach(GOLDF, { ladder: 'private' }) === '25-100', reach(GOLDF, { ladder: 'private' }));
   check('ใบ 376 ใบที่แตกต่อวัยทุกใบประกาศ years', [...SSF, ...GOLDF, ...CIVILF].every((id) => content.events.find((e) => e.id === id)?.years));
 }
 if (fails.length) {
