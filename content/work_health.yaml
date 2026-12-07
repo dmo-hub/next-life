@@ -341,7 +341,7 @@ events:
     systems: [universal_health]
     lore_ref: lore-finance-series.html#6
     weight: 3
-    when: {age: [25, 120], flags: {not: [has_insurance]}}
+    when: {age: [25, 120], ladder: [none, private], flags: {not: [has_insurance]}}
     title: "บัตรประชาชนใบเดียว"
     text: "อายุ {อายุ} ปวดท้องรอบนี้ไม่หาย ในกระเป๋ามีบัตรประชาชนใบเดียว คนในซอยบอกว่าโรงพยาบาลรัฐใกล้บ้านใช้สิทธิบัตรทองได้ แต่คิวยาว"
     choices:
@@ -431,8 +431,8 @@ events:
     lore_ref: lore-finance-series.html#6
     weight: 3
     when: {age: [22, 59], occupation: [labor, service, craft, factory, clerk, technician], ladder: [none, private], flags: {not: [own_business]}}
-    title: "สิทธิที่จ่ายมาเกือบสามสิบปี"
-    text: "อายุ {อายุ} หมอบอกว่าต้องนอนโรงพยาบาลสองสามคืน ฝ่ายบุคคลถามว่าใช้สิทธิประกันสังคมไหม เงินที่ถูกหักมาเกือบสามสิบปีเพิ่งมีวันที่ได้ใช้จริงจัง"
+    title: "สิทธิที่จ่ายมาตลอด"
+    text: "อายุ {อายุ} หมอบอกว่าต้องนอนโรงพยาบาลสองสามคืน ฝ่ายบุคคลถามว่าใช้สิทธิประกันสังคมไหม เงินที่ถูกหักมาตลอดหลายปีเพิ่งมีวันที่ได้ใช้จริงจัง"
     choices:
       - id: use_right
         text: "ใช้สิทธิโรงพยาบาลที่ขึ้นทะเบียน"
@@ -460,7 +460,7 @@ events:
     systems: [universal_health]
     lore_ref: lore-finance-series.html#6
     weight: 3
-    when: {age: [25, 120], flags: {not: [has_insurance]}}
+    when: {age: [25, 120], ladder: [none, private], flags: {not: [has_insurance]}}
     title: "บัตรใบเดียวที่ย้ายมาด้วย"
     text: "อายุ {อายุ} ปวดท้องรอบนี้ไม่หาย ย้ายมาทำงานไกลบ้านแล้วไม่รู้ว่าสิทธิบัตรทองอยู่โรงพยาบาลไหน เพื่อนบอกให้เอาบัตรประชาชนไปถามหน่วยบริการ"
     choices:
@@ -490,7 +490,7 @@ events:
     systems: [universal_health]
     lore_ref: lore-finance-series.html#6
     weight: 3
-    when: {age: [25, 120], flags: {not: [has_insurance]}}
+    when: {age: [25, 120], ladder: [none, private], flags: {not: [has_insurance]}}
     title: "คิวยาวหน้าห้องตรวจ"
     text: "อายุ {อายุ} ปวดท้องรอบนี้ไม่หาย งานยุ่งจนลาไม่ได้ทั้งวัน บัตรทองใช้ได้แต่คิวหน้าห้องตรวจยาวตั้งแต่เช้า"
     choices:
@@ -520,7 +520,7 @@ events:
     systems: [universal_health]
     lore_ref: lore-finance-series.html#6
     weight: 3
-    when: {age: [25, 120], flags: {not: [has_insurance]}}
+    when: {age: [25, 120], ladder: [none, private], flags: {not: [has_insurance]}}
     title: "สิทธิของคนแก่"
     text: "อายุ {อายุ} ปวดท้องรอบนี้ไม่หาย ลูกหลานไม่อยู่ใกล้ บัตรทองยังใช้ได้ที่โรงพยาบาลรัฐใกล้บ้าน แต่การนั่งรอคิวทั้งเช้าเริ่มเหนื่อยกว่าเมื่อก่อน"
     choices:
