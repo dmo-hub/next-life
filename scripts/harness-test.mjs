@@ -13,6 +13,7 @@ import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, cen
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
+import { memoryEligible } from '../src/engine/memory.mjs';
 import { RELIGION_CLOSING } from '../src/engine/birth.mjs';
 import { speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } from '../src/engine/index.mjs';
 
@@ -2832,6 +2833,65 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   let err = '';
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
   check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
+}
+// ใบ 191 เลน B: โรคเรื้อรังที่ตรวจเจอแล้วลดหลอดเท่ากันทุกปี หมดตรงปีนัด — การ์ดดูแลที่บวกหลอดยืดชีวิตได้เอง
+// นัดบังคับตอนอายุ 40–55 ด้วย st.terminal แบบเดียวกับที่ scheduleIllness ตั้ง (ยังไม่ told · แกนบอกต่อตอนขึ้นปี)
+{
+  const content = loadContent();
+  const run = (cause, kAhead, id) => {
+    const o = { lives: 0, rateBad: 0, zeroBad: 0, delta: {}, early: 0 };
+    for (let i = 0; i < 300 && o.lives < 40; i++) {
+      let T = 0, told = false;
+      const st = playLife(mixSeed(191 + id, i), content, random, (card, s) => {
+        if (!T && s.age >= 40 && s.age <= 55 && !s.dead && !s.trip && !s.court && !s.terminal) {
+          T = s.age + kAhead;
+          s.terminal = { cause, age: T, told: false };
+        }
+        // การ์ดแรกหลังบอก: อัตราลด = หลอดตอนบอก ÷ ปีที่เหลือ · นัดปีเดียวกับวันบอก = หลอดหมดทันที
+        if (T && !told && s.terminal?.told && card.kind !== 'death') {
+          told = true;
+          const n = s.terminal.age - s.age;
+          if (n > 0 ? !near(s.terminal.rate, s.health / n, 1e-9) : s.health !== 0) o[n > 0 ? 'rateBad' : 'zeroBad']++;
+        }
+      }).state;
+      if (!T || !told || st.cause !== cause) continue;
+      o.lives++;
+      const d = st.age - T;
+      o.delta[d] = (o.delta[d] ?? 0) + 1;
+      if (d < -2) o.early++;
+    }
+    return o;
+  };
+  for (const k of [1, 2, 3]) {
+    const o = run('heart', k, k);
+    const near0 = ((o.delta[-1] ?? 0) + (o.delta[0] ?? 0) + (o.delta[1] ?? 0)) / Math.max(o.lives, 1);
+    check(`ใบ 191 นัดอีก ${k} ปี: อัตราลด = หลอดตอนบอก ÷ ปีเหลือ (นัดปีเดียวกัน = หลอด 0)`, o.lives >= 20 && o.rateBad + o.zeroBad === 0, `${o.lives} ชีวิต · ผิด ${o.rateBad + o.zeroBad}`);
+    check(`ใบ 191 นัดอีก ${k} ปี: ตายใน ±1 ปีของนัด ≥85% ไม่มีตายก่อนนัดเกิน 2 ปี`, near0 >= 0.85 && o.early === 0, `${(near0 * 100).toFixed(0)}% · ${JSON.stringify(o.delta)}`);
+    check(`ใบ 191 นัดอีก ${k} ปี: ตายตรงปีนัดเป็นส่วนใหญ่ (≥80%)`, (o.delta[0] ?? 0) / Math.max(o.lives, 1) >= 0.8, `${o.delta[0] ?? 0}/${o.lives}`);
+  }
+  // ปีที่ยืดได้ = หลอดที่บวกในปีนัด ÷ อัตราลด: บวกไม่ถึง 1 ปีของ drain = ตายปีนัด · บวก 1.5 ปี = ตายปีถัดไป (ใบ 191 · decisions 576)
+  const boost = (mult) => {
+    const o = { lives: 0, at: 0, next: 0 };
+    for (let i = 0; i < 300 && o.lives < 40; i++) {
+      let T = 0, set = false;
+      const st = playLife(mixSeed(1910, i), content, random, (card, s) => {
+        if (!T && s.age >= 40 && s.age <= 55 && !s.dead && !s.trip && !s.court && !s.terminal) { T = s.age + 2; s.terminal = { cause: 'heart', age: T, told: false }; }
+        if (T && !set && s.terminal?.told && s.age === T && card.kind !== 'death') { s.health = s.terminal.rate * mult; set = true; }
+      }).state;
+      if (!set || st.cause !== 'heart') continue;
+      o.lives++;
+      if (st.age === T) o.at++;
+      if (st.age === T + 1) o.next++;
+    }
+    return o;
+  };
+  const small = boost(0.5), big = boost(1.5);
+  check('ใบ 191 บวกหลอดปีนัด 0.5 ปีของ drain = ตายปีนัด (≥85%)', small.lives >= 20 && small.at / small.lives >= 0.85, `${small.at}/${small.lives}`);
+  check('ใบ 191 บวกหลอดปีนัด 1.5 ปีของ drain = ตายปีถัดไป (≥70%)', big.lives >= 20 && big.next / big.lives >= 0.7, `${big.next}/${big.lives}`);
+  // ตายก่อนนัดเพราะหลอดหมดเร็ว (ลดตามวัยซ้อน) ยังเป็นตายด้วยโรคที่บอกไว้ = ตายสงบ ได้การ์ดย้อนความทรงจำ · อุบัติเหตุไม่ได้
+  const calm = (cause, termCause, at) => memoryEligible({ dead: true, age: 70, cause, terminal: { cause: termCause, age: at, told: true } }, () => false);
+  check('ใบ 191 ตายก่อนนัด 1 ปีด้วยโรคที่บอก = ตายสงบ', calm('heart', 'heart', 71) && calm('heart', 'heart', 70));
+  check('ใบ 191 ตัวควบคุม: ตายด้วยสาเหตุอื่นจากโรคที่บอก/อุบัติเหตุ = ไม่ตายสงบ', !calm('road', 'heart', 71) && !calm('road', 'road', 70));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

@@ -633,6 +633,13 @@ export function deathRoll(st) {
 
 // โรคเรื้อรังที่ตรวจเจอแล้วกินหลอดเท่ากันทุกปี = หลอดวันตรวจเจอ ÷ ปีที่เหลือถึงนัด · ไม่ดูแลหมดราวปีนัด
 // หลอดที่การ์ดดูแลบวกเข้ามาจึงยืดชีวิตได้เอง · เซฟเก่าที่ป่วยค้างอยู่ตั้งอัตราตอนโหลดครั้งแรกจากหลอดตอนนั้น
+// ปีนัดขึ้นไป หลอดที่การ์ดดูแลบวกกลับมาต้องพอกินอีกหนึ่งปีเต็ม (≥ อัตราลด) ถึงจะยืดได้ — บวกน้อยกว่านั้นตายปีนัด
+// ปีที่ยืดได้จึง = หลอดที่บวก ÷ อัตราลด · เซฟเก่าที่ยังไม่มีอัตราไม่ตัดจนกว่าจะลดครั้งแรก
+const chronicSpent = (st) => {
+  const t = st.terminal;
+  return !!t?.told && st.age >= t.age && st.health < (t.rate ?? 0);
+};
+
 function chronicDrain(st) {
   const t = st.terminal;
   if (!t?.told) return;
@@ -1282,8 +1289,8 @@ function stepYear(st) {
     st.terminal.told = true;
     st.terminal.toldAge = st.age;
     // ตรวจเจอปีเดียวกับนัด = ไม่มีปีเหลือให้ drain ก่อนด่านตายของอายุนัด ⇒ หลอดหมดทันที ไม่งั้นตายเลยนัดไป 1 ปี
-    if (st.terminal.age > st.age) st.terminal.rate = st.health / (st.terminal.age - st.age);
-    else st.health = 0;
+    st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
+    if (st.terminal.age <= st.age) st.health = 0;
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick' });
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
@@ -1943,7 +1950,7 @@ function drawCard(st) {
     if (st.advance) {
       // สุ่มตายของปีที่อายุ st.age ก่อนขึ้นปีใหม่ — ทารกจึงตายได้ตั้งแต่ขวบปีแรกตามอัตราตายทารกจริง และอายุบนการ์ดตายเป็นปีเต็ม
       // สุขภาพหมดตัว = ตายด้วยสาเหตุตามสัดส่วนของอายุนั้น ไม่มีช่วงป่วย
-      const cause = st.health <= 0 ? healthCause(st) : deathRoll(st);
+      const cause = st.health <= 0 || chronicSpent(st) ? healthCause(st) : deathRoll(st);
       const d = cause && faceDeath(st, cause);
       if (d?.fate === 'survive') {
         st.queue.push(d.card);
