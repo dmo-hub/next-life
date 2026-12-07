@@ -563,7 +563,8 @@ function barYear(st) {
     if (st.health < line) st.health = clamp(Math.min(line, st.health + back));
   }
   if (st.health > line) st.health = clamp(st.health - (st.health - line) * HIT.excessFade);
-  else if (st.health < line) st.health = clamp(st.health + (line - st.health) * HIT.mend);
+  // โรคเรื้อรังที่ตรวจเจอแล้วไม่ฟื้นเข้าหาเส้น — ไม่งั้นหลอดที่ลดทีละปีถูกดึงกลับจนไม่หมดตามนัด
+  else if (st.health < line && !st.terminal?.told) st.health = clamp(st.health + (line - st.health) * HIT.mend);
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
@@ -611,7 +612,6 @@ export function deathChance(st) {
 // เหตุเฉียบพลัน (ใบ 190): กดหลอด เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล (st.wound ฟื้นใน stepYear)
 export function deathRoll(st) {
   const u = deathU(st.seed, st.gen ?? 1, st.age);
-  if (st.terminal && st.age >= st.terminal.age) return st.terminal.cause;
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
@@ -629,6 +629,15 @@ export function deathRoll(st) {
   else nearMiss(st, u - cSum - event, keys, hz);
   if (!st.terminal) scheduleIllness(st);
   return null;
+}
+
+// โรคเรื้อรังที่ตรวจเจอแล้วกินหลอดเท่ากันทุกปี = หลอดวันตรวจเจอ ÷ ปีที่เหลือถึงนัด · ไม่ดูแลหมดราวปีนัด
+// หลอดที่การ์ดดูแลบวกเข้ามาจึงยืดชีวิตได้เอง · เซฟเก่าที่ป่วยค้างอยู่ตั้งอัตราตอนโหลดครั้งแรกจากหลอดตอนนั้น
+function chronicDrain(st) {
+  const t = st.terminal;
+  if (!t?.told) return;
+  t.rate ??= st.health / Math.max(1, t.age - st.age);
+  st.health = clamp(st.health - t.rate);
 }
 
 function scheduleIllness(st) {
@@ -677,6 +686,7 @@ export function dieMidYear(st, cause) {
 }
 
 function healthCause(st) {
+  if (st.terminal?.told) return st.terminal.cause;
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   return pickCause(st.causeRng, era.causes.keys, causeShares(era, st.sex, py, bodyAge(st)));
@@ -1257,6 +1267,7 @@ function stepYear(st) {
   st.health = clamp(st.health * (1 - r));
   st.healthNatural *= 1 - r;
   barYear(st);
+  chronicDrain(st);
   st.happiness = clamp(st.happiness + (st.baseHappiness - st.happiness) * HAPPY_PULL);
   st.knowledge = clamp(st.knowledge + (knowledgeGain(st.age) * moodMul(st) * (100 - st.knowledge)) / 100);
   st.relations = clamp(st.relations * (1 - RELATION_FADE));
@@ -1270,6 +1281,9 @@ function stepYear(st) {
   if (st.terminal && !st.terminal.told) {
     st.terminal.told = true;
     st.terminal.toldAge = st.age;
+    // ตรวจเจอปีเดียวกับนัด = ไม่มีปีเหลือให้ drain ก่อนด่านตายของอายุนัด ⇒ หลอดหมดทันที ไม่งั้นตายเลยนัดไป 1 ปี
+    if (st.terminal.age > st.age) st.terminal.rate = st.health / (st.terminal.age - st.age);
+    else st.health = 0;
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick' });
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
