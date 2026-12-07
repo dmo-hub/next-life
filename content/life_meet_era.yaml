@@ -102,7 +102,7 @@ events:
     type: A
     category: family
     stage: หนุ่มสาว
-    years: [2540, 2555]
+    years: [2540, 2573]
     weight: 6
     when: {love_free: true, age: [18, 22], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
     title: "กระทู้ที่เหลือคนตอบสองคน"
