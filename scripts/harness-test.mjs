@@ -911,6 +911,29 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 159 เซฟเก่าชีวิตแรกไม่มีช่องความจำ', !('past' in o1));
 }
 
+// ใบ 192: ผลสั่งตายของห้องบอสไม่ตายตรง — กดหลอดแบบเหตุเฉียบพลัน · หลอดเต็มยังตายได้บ้าง หลอดต่ำตายบ่อยกว่า · รอดแล้วเป็นแผล ไม่ใช่มรณบัตร
+{
+  const content = loadContent();
+  const ev = content.events.find((e) => e.id === 'dungeon_hunt_boss_01');
+  const fight = (frac, n) => {
+    let dead = 0, woundOnly = 0;
+    for (let k = 0; k < n; k++) {
+      const st = newLife(mixSeed(192, k), content);
+      st.age = 30;
+      st.flags.hunter = true;
+      st.health = st.healthNatural * frac;
+      st.pending = { ...ev, choices: ev.choices.map((c) => ({ ...c })) };
+      choose(st, 0);
+      if (st.dead) dead++;
+      else if (st.wound > 0) woundOnly++;
+    }
+    return { dead: dead / n, woundOnly };
+  };
+  const full = fight(1, 3000), low = fight(0.4, 3000), over = fight(1.4, 3000);
+  check('ใบ 192 หลอดเต็มเข้าห้องบอส ตายได้บ้าง', full.dead > 0, f2(full.dead));
+  check('ใบ 192 หลอดต่ำตายบ่อยกว่าหลอดเต็ม และเต็มบ่อยกว่าเกินเส้น', low.dead > full.dead && full.dead > over.dead, `${f2(low.dead)} > ${f2(full.dead)} > ${f2(over.dead)}`);
+  check('ใบ 192 ผลสั่งตายที่หลอดรับไหว รอดเป็นแผล', full.woundOnly > 0, `${full.woundOnly}`);
+}
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
 // เซฟเก่า (การ์ดค้างไม่มีป้าย) โหลดได้ และจออ่านเป็นหมวดกลาง
 {
