@@ -488,3 +488,99 @@ events:
         text: "เก็บทุกอย่างไว้เองต่อ"
         effects: {happiness: 1, relations: -1}
         merit: [{cat: neutral}]
+
+  # ติดเตียง (tld 377 · decisions 550/563): ต่อเนื่องจากนัดป่วยหนัก st.terminal · สภาวะ bedridden อยู่ในช่วงป่วยเดิม ไม่ยืดอายุ
+  # ใบเปิดสภาวะต่อโรค (stroke ที่นี่ · ไต/มะเร็งรอข้อความที่เจ้าของผ่าน) แล้ว next เข้าใบดูแลร่วม
+  - id: bedh_stroke_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 6
+    when: {illness: {causes: [stroke], left: [0, 2]}}
+    title: "เตียงมาตั้งในห้องนั่งเล่น"
+    text: "ออกจากโรงพยาบาลมาได้ไม่กี่วัน หมอบอกตรง ๆ ว่าลุกเดินเองคงไม่ได้อีกแล้ว คนในบ้านขนเตียงมาตั้งในห้องนั่งเล่น ให้อยู่ใกล้คนที่เดินผ่านไปมา"
+    choices:
+      - id: accept_bed
+        text: "ยอมรับว่าต้องนอนเตียง"
+        effects: {happiness: -1, cond: {id: bedridden, years: 3, chronic: {health: -1}}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {next: bedh_who_cares_01, weight: 2, text: "ผ้าห่มผืนเดิมถูกดึงขึ้นมาถึงคอ เสียงทีวีดังแผ่วมาจากห้องข้าง ๆ", merit: [{cat: neutral}]}
+          - {next: bedh_who_cares_01, weight: 1, text: "คืนแรกนอนไม่หลับ ฟังเสียงเท้าคนเดินผ่านประตูไปมา", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - id: ask_physio
+        text: "ถามหมอว่ากายภาพช่วยได้ไหม"
+        effects: {cond: {id: bedridden, years: 3, chronic: {health: -1}}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {next: bedh_who_cares_01, weight: 1, ok: true, text: "หมอบอกว่าขยับมือซ้ายได้ก็ถือว่าดีแล้ว นัดกายภาพมาทุกอาทิตย์", effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {next: bedh_who_cares_01, weight: 2, text: "หมอพยักหน้าช้า ๆ แต่ไม่รับปากอะไรทั้งนั้น", merit: [{cat: neutral}]}
+      - id: back_to_room
+        text: "ขอย้ายกลับไปนอนห้องเดิม"
+        effects: {cond: {id: bedridden, years: 3, chronic: {health: -1}}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {next: bedh_who_cares_01, weight: 1, text: "ห้องเดิมอยู่ไกลเกินกว่าใครจะได้ยินเสียงเรียก คนในบ้านยืนยันให้อยู่ห้องนั่งเล่นต่อ", effects: {relations: -1}, merit: [{cat: neutral}]}
+          - {next: bedh_who_cares_01, weight: 1, ok: true, text: "ลูกหลานยอมขนเตียงไปห้องเดิมให้ แต่ต้องมีกระดิ่งไว้ข้างหมอน", effects: {happiness: 1}, merit: [{cat: neutral}]}
+      - id: say_nothing
+        text: "ไม่พูดอะไร หันหน้าเข้าผนัง"
+        effects: {happiness: -1, cond: {id: bedridden, years: 3, chronic: {health: -1}}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {next: bedh_who_cares_01, weight: 1, text: "ทุกคนเดินเบา ๆ ผ่านเตียงอยู่หลายวัน", merit: [{cat: neutral}]}
+          - {next: bedh_who_cares_01, weight: 1, text: "หลานแอบเอาของเล่นมาวางไว้ข้างหมอน", effects: {relations: 1}, merit: [{cat: neutral}]}
+  - id: bedh_who_cares_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    title: "ใครจะอยู่ข้างเตียง"
+    text: "คืนนั้นคนในบ้านนั่งคุยเรื่องเวรดูแลรอบโต๊ะข้าว ไม่มีใครพูดตรง ๆ ว่าใครว่าง"
+    choices:
+      - id: spouse_care
+        text: "ให้คู่ชีวิตเฝ้าเอง"
+        requires: {family: [{role: spouse, alive: true}]}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "คู่ชีวิตเล่าข่าวในตลาดให้ฟังทุกเช้า ห้องนั่งเล่นไม่เงียบเท่าที่กลัว", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}], schedules: [{event: bedh_tired_01, after_years: [1, 2]}]}
+          - {weight: 1, text: "คู่ชีวิตหลับคาเตียงทุกคืน วันไหนไม่สบายก็ไม่กล้าบอก", effects: {relations: -1}, merit: [{cat: neutral}], schedules: [{event: bedh_tired_01, after_years: [1, 2]}]}
+      - id: kids_rotate
+        text: "ให้ลูกผลัดกันมาดู"
+        requires: {family: [{role: child, alive: true}]}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "ลูกจัดเวรกันลงตัว วันหยุดมีคนมานั่งกินข้าวข้างเตียงเกือบทุกสัปดาห์", effects: {relations: 2}, merit: [{cat: neutral}], schedules: [{event: bedh_tired_01, after_years: [1, 2]}]}
+          - {weight: 1, text: "เวรล่มทุกอาทิตย์ ได้ยินเสียงเถียงกันหน้าห้องบ่อยขึ้นเรื่อย ๆ", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}], schedules: [{event: bedh_tired_01, after_years: [1, 2]}]}
+      - id: hire_carer
+        text: "จ้างคนดูแลประจำ"
+        effects: {happiness: 1, money: {unit: income_x, amount: -1.5}}
+        merit: [{cat: neutral}]
+      - id: care_home
+        text: "ขอไปสถานดูแลผู้ป่วย"
+        effects: {relations: -1, money: {unit: income_x, amount: -0.75}}
+        merit: [{cat: neutral}]
+  - id: bedh_tired_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    when: {cond: [bedridden]}
+    title: "เวรที่เริ่มเหนื่อย"
+    text: "คนที่เฝ้ามาเกือบสองปีเริ่มหลับคาขอบเตียงเป็นประจำ มือที่ป้อนข้าวสั่นเพราะเมื่อยล้า"
+    choices:
+      - id: let_rest
+        text: "บอกว่าไม่เป็นไร ให้พักบ้าง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: hire_some_days
+        text: "ขอจ้างคนมาช่วยบางวัน"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.75}}
+        merit: [{cat: neutral}]
+      - id: sit_outside
+        text: "ขอให้พยุงออกไปนั่งหน้าบ้าน"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: stare_ceiling
+        text: "นอนมองเพดานเงียบ ๆ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
