@@ -22,7 +22,7 @@ events:
         text: "ไม่อ่าน ฝนตามดวงเอา"
         outcomes:
           - {ok: true, weight: 1, text: "ติดคณะดังแบบงง ๆ ทั้งโรงเรียนแตกตื่น", multipliers: {karma: 1.5}, effects: {knowledge: 1, happiness: 3}, sets_flags: [good_student], merit: [{cat: neutral}]}
-          - {weight: 3, text: "ฝนผิดแถวตั้งแต่ข้อแรก รู้ตัวตอนหมดเวลา", effects: {happiness: -2}, merit: [{cat: neutral}], next: teen_exam_after_01}
+          - {weight: 3, text: "ฝนผิดแถวตั้งแต่ข้อแรก รู้ตัวตอนหมดเวลา", effects: {happiness: -2}, sets_flags: [exam_missed], merit: [{cat: neutral}], next: teen_exam_after_01}
         merit: [{cat: neutral}]
       - id: vocational
         text: "ไม่สอบ ไปเรียนสายอาชีพ"
@@ -536,6 +536,7 @@ events:
     category: study
     stage: วัยรุ่น
     years: [2500, 2650]
+    when: {flags: {has: [exam_missed]}}
     title: "ประกาศผลไม่มีชื่อ"
     text: "ประกาศผลออกเช้านี้ เลื่อนหาชื่อตัวเองสามรอบก็ไม่เจอ เพื่อนในห้องเริ่มโพสต์รูปชุดนักศึกษา รอบสองเปิดรับอีกเดือนเดียว"
     choices:
@@ -543,11 +544,11 @@ events:
         text: "อ่านหนักสอบรอบสอง"
         merit: [{cat: neutral}]
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {knowledge: 1.4}}, text: "รอบนี้ฝนทีละข้ออย่างใจเย็น ติดคณะที่เลือกเป็นอันดับสอง", effects: {knowledge: 2, happiness: 2}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "อ่านไม่ทัน คะแนนขาดไปนิดเดียว", effects: {knowledge: 1, happiness: -1}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, multipliers: {stats: {knowledge: 1.4}}, text: "รอบนี้ฝนทีละข้ออย่างใจเย็น ทำได้ดีกว่ารอบแรกมาก ผลจริงรอดูที่ด่านเรียนต่อ", effects: {knowledge: 2, happiness: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "อ่านไม่ทัน ทำได้แค่ครึ่งเดียว ผลจริงรอดูที่ด่านเรียนต่อ", effects: {knowledge: 1, happiness: -1}, merit: [{cat: neutral}]}
       - id: gap_year
         text: "พักปีหนึ่ง ทำงานแล้วสอบใหม่"
-        effects: {money: {unit: income_x, amount: 0.3}, knowledge: 1, happiness: -1}
+        effects: {money: {unit: income_x, amount: 0.3}, knowledge: 1, happiness: -1, exam_gap: true}
         merit: [{cat: neutral}]
       - id: go_vocational
         text: "เปลี่ยนไปเรียนสายอาชีพ"

@@ -29,6 +29,8 @@ export const SCHOOL_FROM = 6;
 export const BOND_FLAG = 'scholar_bond';
 export const BOND_EVENT = 'scholar_bond_due';
 const UNI_YEARS = TRACKS.uni.until - TRACKS.upper.until;
+// คนสอบเข้าช้าเพราะพักปีสอบใหม่ (ใบ 378) เรียนครบจำนวนปีเท่าคนอื่น · ไม่มี uniFrom = วันจบตามตาราง
+export const untilOf = (st, track) => (track === TRACKS.uni && st.uniFrom !== undefined ? st.uniFrom + UNI_YEARS : track.until);
 
 const cash = (amount) => ({ unit: 'income_x', amount });
 const pay = (amount) => ({ money: cash(-amount) });

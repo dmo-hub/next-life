@@ -6,7 +6,7 @@ import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll,
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
-import { TRACKS, SCHOOL_FROM, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
+import { TRACKS, SCHOOL_FROM, eduRank, schoolGate, jobCard, netAid, untilOf } from './career.mjs';
 import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, ladderStartPay, officeName, budgetDue, budgetCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
 import { beliefOk, beliefFired, beliefChoice, moneyTight } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
@@ -902,6 +902,12 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.school) {
     st.school = fx.school === 'none' ? null : fx.school;
     if (!st.school && st.workFrom === null) st.needJob = true;
+    // เข้ามหาวิทยาลัยหลังพักปีสอบใหม่ (ใบ 378): จำอายุเข้าไว้คิดวันจบ · คนเข้าตามตารางไม่มีช่องนี้
+    if (st.school === 'uni' && st.examRetried && st.uniFrom === undefined) st.uniFrom = st.age;
+  }
+  // พักปีสอบใหม่ (ใบ 378): ด่านเรียนต่อเลื่อนไปปีถัดไป · 1 ครั้งต่อชีวิต · ต้องยังอยู่ช่วงที่มีด่านสอบ
+  if (fx.exam_gap && st.school && TRACKS[st.school].exam && !st.examRetried && !st.examGap) {
+    st.examGap = { until: Math.max(st.age + 1, TRACKS[st.school].until + 1) };
   }
   if (fx.job) {
     const o = st.content.era.finance.occupations.find((x) => x.id === fx.job);
@@ -1116,8 +1122,12 @@ function invest(st, { asset, share }) {
 function finishTrack(st, year) {
   const track = st.school && TRACKS[st.school];
   // คนที่ด่านถูกเลื่อน อาจพ้นอายุจบของช่วงเรียนที่เลือกหลังสึกแล้ว ⇒ เทียบตรงตัวจะไม่ออกด่านอีกเลย
-  if (!track || (st.age !== track.until && !(st.schoolHeld && st.age > track.until))) return;
+  const until = track ? untilOf(st, track) : 0;
+  const retryYear = !!(st.examGap && st.age >= st.examGap.until);
+  if (!track || (st.age !== until && !(st.schoolHeld && st.age > until) && !retryYear)) return;
   if (eduRank(track.edu) > eduRank(st.edu)) st.edu = track.edu;
+  // พักปีสอบใหม่ (ใบ 378): จบ ม.ปลายแล้วถือด่านไว้ จนถึงปีสอบใหม่
+  if (st.examGap && st.age < st.examGap.until) return;
   // ด่านเรียนต่อ/หางานเป็นทางเลือกของฆราวาส ⇒ บวชอยู่ได้วุฒิก่อน แล้วรอออกปีแรกหลังสึก
   if (st.outside && (st.outside.kind === 'monk' || st.schoolHeld)) {
     st.schoolHeld = true;
@@ -1129,6 +1139,10 @@ function finishTrack(st, year) {
   if (cadetLive(st) && (st.school === 'upper' || st.school === 'voc')) {
     st.trackWait = true;
     return;
+  }
+  if (st.examGap) {
+    delete st.examGap;
+    st.examRetried = true;
   }
   trackExit(st, track, year);
 }

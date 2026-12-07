@@ -1,7 +1,7 @@
 // ป้ายเป้าหมายถัดไป (B89): บรรทัดเดียวบนหัวการ์ด บอกขั้นถัดไปของสายที่อยู่ + ค่าที่ยังขาด
 // อ่านอย่างเดียว ไม่ดึงเลขสุ่ม ไม่เขียน state — ชีวิตเดินเหมือนไม่มีป้าย
 // บอกทิศ ไม่บอกเลขเกณฑ์ ไม่บอกโอกาส · ด่านที่ตัดสินด้วยน้ำหนัก (สอบมหาวิทยาลัย เลือกตั้ง) ไม่บอกเงื่อนไข · บุญบาปไม่ขึ้นป้าย
-import { TRACKS } from './career.mjs';
+import { TRACKS, untilOf } from './career.mjs';
 import { PROMO, OFFICE, officeFull, officeNext, stepName, ladderOf } from './rank.mjs';
 import { isWorking, moodMul, schoolOf } from './life.mjs';
 
@@ -18,8 +18,10 @@ function shortText(st, need) {
 function schoolGoal(st) {
   const id = schoolOf(st);
   const t = TRACKS[id];
-  if (!t || t.until <= st.age) return null;
-  return `จบ${t.name}อีก ${t.until - st.age} ปี`;
+  if (!t) return null;
+  const until = untilOf(st, t);
+  if (until <= st.age) return null;
+  return `จบ${t.name}อีก ${until - st.age} ปี`;
 }
 
 // ครบวาระเมื่อไร + ขั้นที่ลุ้นต่อ · ยอดสาย = ไม่ขึ้น · ท้องถิ่นที่พ้นตำแหน่งตามอายุก่อนครบวาระ = ไม่ขึ้น
