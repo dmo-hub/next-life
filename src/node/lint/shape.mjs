@@ -24,7 +24,7 @@ const KEYS = {
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'only_sex', 'silly', 'breaks'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity'],
   chronic: STAT_KEYS,
   invest: ['asset', 'share'],
   debt: ['kind', 'amount'],
@@ -406,6 +406,7 @@ export const rules = [
           if (!isObj(ch)) r(`${path}.effects.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ}');
           else for (const [k, v] of Object.entries(ch)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
         }
+        if (node.effects.edu_up !== undefined && node.effects.edu_up !== 1) r(`${path}.effects.edu_up`, `edu_up ยกได้ทีละ 1 ขั้นเท่านั้น ได้ ${node.effects.edu_up}`);
         const im = node.effects.income_mult;
         if (im !== undefined && !(typeof im === 'number' && im >= INCOME_MULT[0] && im <= INCOME_MULT[1] && im !== 1)) r(`${path}.effects.income_mult`, `ตัวคูณรายได้ต้องอยู่ ${INCOME_MULT[0]}–${INCOME_MULT[1]} และไม่ใช่ 1 ได้ ${im}`);
       }

@@ -240,7 +240,7 @@ events:
     choices:
       - id: night_class
         text: "สมัครเรียนภาคค่ำ"
-        effects: {knowledge: 2, happiness: -1, money: {unit: income_x, amount: -0.3}}
+        effects: {knowledge: 2, happiness: -1, money: {unit: income_x, amount: -0.3}, edu_up: 1}
         merit: [{cat: neutral}]
       - id: read_alone
         text: "ยืมหนังสือมาอ่านเองทุกคืน"

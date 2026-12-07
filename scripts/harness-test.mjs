@@ -2833,6 +2833,33 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
   check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
 }
+// ใบ 380 ยกวุฒิหลังทำงาน: effects.edu_up ยกทีละขั้น · ไม่เกินอุดมศึกษา · ไม่ลดวุฒิ · ตัวเลือกที่ไม่ผูกไม่ขยับ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const after = (id, choiceId, edu) => {
+    const s = newLife(mixSeed(1, 3800), content);
+    s.age = 21;
+    s.edu = edu;
+    s.pending = ev(id);
+    const idx = s.pending.choices.findIndex((c) => c.id === choiceId);
+    if (idx < 0) throw new Error(`ไม่มีตัวเลือก ${choiceId}`);
+    E.choose(s, idx);
+    return s.edu;
+  };
+  const LADDER = [null, 'ประถม', 'มัธยม', 'อาชีวะ', 'อุดมศึกษา'];
+  const SW = ['young_scholarship_01', 'study_and_work'];
+  check('ใบ 380 ยกทีละขั้น: ภาคค่ำ+ทำงานยกจากทุกวุฒิขึ้น 1 ขั้น', LADDER.slice(0, 4).every((e, i) => after(...SW, e) === LADDER[i + 1]));
+  check('ใบ 380 เพดาน: อุดมศึกษาไม่ขยับ', after(...SW, 'อุดมศึกษา') === 'อุดมศึกษา');
+  check('ใบ 380 ตัวเลือกที่ไม่ผูกไม่ขยับวุฒิ (take_job)', LADDER.every((e) => after('young_scholarship_01', 'take_job', e) === e));
+  const ok = (id, cid) => ev(id).choices.find((c) => c.id === cid);
+  const outcomesAll = (c) => c.outcomes.every((o) => o.effects?.edu_up === 1);
+  check('ใบ 380 ทุนเรียน: ทุกผลของ take_scholarship ยก 1 ขั้น · จดหมายคำฝากเท่ากัน', outcomesAll(ok('young_scholarship_01', 'take_scholarship')) && ok('young_scholarship_01', 'heed_letter').effects.edu_up === 1);
+  check('ใบ 380 ภาคค่ำจากซองคำฝาก night_class ยก 1 ขั้น', ok('heir_heed_study_01', 'night_class').effects.edu_up === 1 && after('heir_heed_study_01', 'night_class', 'มัธยม') === 'อาชีวะ');
+  const withEdu = content.events.flatMap((e) => (e.choices ?? []).flatMap((c) => [c.effects, ...(c.outcomes ?? []).map((o) => o.effects)])).filter((x) => x?.edu_up !== undefined);
+  check('ใบ 380 ค่า edu_up ในเนื้อหาเป็น 1 ทุกที่', withEdu.length >= 5 && withEdu.every((x) => x.edu_up === 1), String(withEdu.length));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

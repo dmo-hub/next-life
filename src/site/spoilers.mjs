@@ -101,6 +101,7 @@ function effects(fx, L) {
   for (const k of Object.keys(STAT_LABELS)) if (k !== 'money' && fx[k] !== undefined) out.push(`${STAT_LABELS[k]} ${sgn(fx[k])}`);
   if (fx.money !== undefined) out.push(money(fx.money));
   if (fx.income_mult) out.push(`รายได้ ×${fx.income_mult}`);
+  if (fx.edu_up) out.push('ยกวุฒิ 1 ขั้น');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]} ${sgn(v)} ระยะยาว`);
   if (fx.job) out.push(`ได้งาน${L.occ(fx.job)}`);
   if (fx.debt) out.push(`กู้${debtName(fx.debt.kind)} ${moneyAmount(fx.debt.amount)}`);
