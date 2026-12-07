@@ -1012,6 +1012,7 @@ const f2 = (v) => v.toFixed(2);
     }
   }
   check('ใบ 161 มีชีวิตที่ฝังทองได้', buriedN >= 10, `${buriedN}/${N}`);
+  check('ใบ 161 สัดส่วนฝังที่เจ้าของเคาะ 10%', BURY.share === 0.1, `${BURY.share}`);
   check('ใบ 161 ยอดฝังไม่เกินเพดานของทรัพย์สุทธิ · มรดกลดเท่ายอดฝัง', capOk && estOk, `เพดาน ${capOk} · มรดก ${estOk}`);
   check('ใบ 161 บรรทัดฝังขึ้นบนมรณบัตร', cardOk, '');
   check('ใบ 161 ทางเป็นลูก: เกิดจังหวัดเดิม มีสมบัติฝัง 1 ก้อนตรงยอด', childReach > 0 && childMatch === childReach, `${childMatch}/${childReach}`);
@@ -1064,15 +1065,17 @@ const f2 = (v) => v.toFixed(2);
     const at = (s, e) => whenOk({ ...s, age: e.when.age[0] }, e.when);
     check('ใบ 161 จังหวัดเดียวกับที่ฝัง การ์ดขุดเจอออกได้', dig.every((e) => at(mk(home), e)), '');
     check('ใบ 161 ตัวควบคุม: คนละจังหวัด การ์ดขุดเจอไม่ออก', dig.every((e) => !at(mk(home + 'X'), e)), '');
-    const ev = dig[0];
     const unit = nationalIncome(content.era, mixSeed(161, 999), mk(home).birthYear + 25) * 12;
     const worth = treasureUnits(mk(home)) * unit;
-    for (const [id, share] of [['keep_all', 1], ['half_temple', 0.5], ['give_temple', 0]]) {
-      const s = mk(home);
-      s.pending = ev;
-      const before = s.money;
-      choose(s, ev.choices.findIndex((c) => c.id === id));
-      check(`ใบ 161 ขุดเจอ ${id}: ได้ ${share} ของก้อน · ก้อนหมด ไม่ออกซ้ำ`, near(s.money - before, worth * share, 1) && treasureUnits(s) === 0 && !at(s, ev), `${Math.round(s.money - before)} / ${Math.round(worth * share)}`);
+    // สัดส่วนที่เจ้าของเคาะ (ล็อกเป็นเลข ไม่อ่านจาก yaml) ทุกใบขุด × ทุกตัวเลือก — เดิมเช็กแค่ใบแรก 3 ข้อ ใบทุ่ง/ข้อแบ่งครอบครัวหลุด
+    for (const ev of dig) {
+      for (const [id, share] of [['keep_all', 1], ['share_family', 0.5], ['half_temple', 0.5], ['give_temple', 0]]) {
+        const s = mk(home);
+        s.pending = ev;
+        const before = s.money;
+        choose(s, ev.choices.findIndex((c) => c.id === id));
+        check(`ใบ 161 ขุดเจอ ${ev.id} ${id}: ได้ ${share} ของก้อน · ก้อนหมด ไม่ออกซ้ำ`, near(s.money - before, worth * share, 1) && treasureUnits(s) === 0 && !at(s, ev), `${Math.round(s.money - before)} / ${Math.round(worth * share)}`);
+      }
     }
     const carry = pastOf({ ...sample, buried: 0, flags: {} }, 'human', false);
     check('ใบ 161 สมบัติที่ยังไม่ได้ขุดส่งต่อข้ามชาติ', carry.treasures.length === sample.past.treasures.length && carry.treasures[0].units === sample.past.treasures[0].units, '');
