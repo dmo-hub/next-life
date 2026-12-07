@@ -45,7 +45,8 @@ export function lintContext() {
   const treeIds = Object.keys(treeDoc.nodes ?? {});
   const gateFocuses = treeDoc.gates ?? [];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
-  return { awayKinds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
+  const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
+  return { awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]

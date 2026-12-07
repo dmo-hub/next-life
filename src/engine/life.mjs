@@ -964,7 +964,7 @@ function addCond(st, c) {
     else delete st.chronic[k];
     st.chronicAge[k] = st.age;
   }
-  (st.conds ??= []).push({ id: c.id, until: st.age + c.years, fx: applied });
+  (st.conds ??= []).push({ id: c.id, until: st.age + c.years, fx: applied, ...(c.money && { money: c.money }) });
 }
 function withdrawCond(st, c) {
   for (const [k, v] of Object.entries(c.fx)) {
@@ -981,6 +981,10 @@ function endCond(st, id) {
   st.conds.splice(i, 1);
   if (!st.conds.length) delete st.conds;
 }
+// เงินรายปีของสภาวะ (59b): money = เท่าของรายได้ครัวเรือนต่อปี (รายได้ประชาชาติต่อคน × 12 ตามยุค — ไม่ผูกกับว่าทำงานอยู่ไหม ตกงานก็ยังหักได้) · ติดลบได้ตามกติกาหนี้เดิม ไม่มีเพดานพิเศษ
+function condMoney(st, era, year) {
+  for (const c of st.conds ?? []) if (c.money) st.money -= c.money * nationalIncome(era, st.seed, year) * 12;
+}
 const expireConds = (st) => {
   for (const c of (st.conds ?? []).filter((x) => st.age >= x.until)) endCond(st, c.id);
 };
@@ -990,6 +994,10 @@ export const condYearsLeft = (st, id) => {
   const c = st.conds?.find((x) => x.id === id);
   return c ? Math.max(1, c.until - st.age) : 0;
 };
+export const condLabels = (st) => (st.conds ?? []).flatMap((c) => {
+  const name = st.content.conds?.[c.id]?.name;
+  return name ? [`${name} · อีก ${condYearsLeft(st, c.id)} ปี`] : [];
+});
 
 // ไอเทมติดตัว (B78): state สร้างตอนได้ชิ้นแรก — ชีวิตที่ไม่เคยได้ของและเซฟก่อนมีระบบจึงไม่มีช่องนี้ ผู้อ่านใช้ itemsOf ได้ช่องว่าง
 const emptyItems = (reg) => ({ wear: Object.fromEntries(Object.keys(reg.slots).map((k) => [k, null])), bag: [], cap: reg.cap });
@@ -1278,7 +1286,7 @@ function dueJob(st) {
 const HEIR_UNI_KNOW = 55;
 
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
-function stepYear(st) {
+export function stepYear(st) {
   const prevStage = stageOf(st.age);
   lifeTreeYear(st);
   natureLock(st);
@@ -1334,6 +1342,7 @@ function stepYear(st) {
   // เกษียณยังเลือกได้ (เจ้าของเคาะ): ระดับใช้จ่ายมีผลกับรายจ่ายเกษียณ — ประหยัดใช้เงินเก็บช้าลง หรูหราใช้เร็วขึ้น
   // (ทิศเดียวกับตัวคูณเงินเก็บ: save_mult สูง = ออมมาก = รายจ่ายน้อย) · ค่าเริ่ม normal = ÷1 = ค่าเดิม
   else if (st.retireBase !== null) st.money -= retireSpend(st, year) / spendMult(st) - st.pension * st.price;
+  condMoney(st, era, year);
   let paid = 0;
   for (const d of st.debts) {
     const p = payDebt(era, st.seed, d, year);
