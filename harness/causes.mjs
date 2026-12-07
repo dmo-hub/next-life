@@ -151,7 +151,8 @@ for (let i = 0; i < n; i++) {
     if (!told) chronicUntold++;
   }
   // นัดแล้วตายก่อนนัดด้วยเหตุอื่นได้ (อุบัติเหตุ) · ถึงนัดแล้วต้องเป็นโรคที่บอกไว้
-  if (told && age >= told.at && (age !== told.at || st.cause !== told.cause) && !healthDeath) illWrong++;
+  // การดูแลที่บวกหลอดเกินหนึ่งปีของอัตราลดยืดชีวิตเลยนัดได้ (ใบ 191) — ปีนัดเองต้องไม่ตายด้วยเหตุอื่น
+  if (told && age === told.at && st.cause !== told.cause && !healthDeath) illWrong++;
   const b = BANDS.findIndex(([lo, hi]) => age >= lo && age <= hi);
   const py = protoYear(era, st.seed, st.birthYear + age);
   const s = causeShares(era, st.sex, py, age);
