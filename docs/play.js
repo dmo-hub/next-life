@@ -4113,7 +4113,7 @@ function crossedLow(holder, value, line) {
 }
 const warnCard = (age, stage, text, choices = [WARN.ignore]) => ({ kind: 'warn', age, stage, text, choices, fx: choices.map(() => ''), locked: choices.map(() => null) });
 // การ์ดเตือนโลกหลัก: ช่างมัน + ไปหาหมอ · ล็อกปุ่มหมอ (เงินไม่พอ) ใส่ตอนการ์ดขึ้นหน้า ไม่ใช่ตอนสร้าง เพราะเงินขยับระหว่างรอคิว
-const humanWarnCard = (age, stage) => ({ ...warnCard(age, stage, WARN.text, [WARN.ignore, WARN.doctor]), fx: ['', 'สุขภาพ\u00a0↑ · เงิน\u00a0↓'], doctor: true });
+const humanWarnCard = (age, stage) => ({ ...warnCard(age, stage, WARN.text, [WARN.ignore, WARN.doctor]), fx: ['', 'ชีวิต\u00a0↑ · เงิน\u00a0↓'], doctor: true });
 // บอทกด "ช่างมัน" บนการ์ดเตือนทุกโลกโดยไม่ดึงเลขสุ่ม ⇒ ทางเลือกหลังการ์ดเตือนเท่าเดิม · −1 = ไม่ใช่การ์ดเตือน
 // way = bot.health: 'seek' กดหมอเมื่อปุ่มไม่ล็อก · ตัวอื่นกดช่างมันเหมือนเดิม (ไม่ดึงเลขสุ่มทั้งสองทาง)
 const warnPick = (card, way) => {
