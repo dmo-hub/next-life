@@ -3936,6 +3936,45 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const seek = run(way('seek')), avoid = run(way('avoid'));
   check('ใบ 195 ท่อจริง: บอท seek กดหมอ ≥1 · avoid 0 · มีการ์ดเตือนออก', seek.docs >= 1 && avoid.docs === 0 && avoid.warns >= 1, `seek ${seek.docs}/${seek.warns} · avoid ${avoid.docs}/${avoid.warns}`);
 }
+// ใบ 166 ฝันปู่: ชาติก่อนเคยเทวดาเท่านั้นที่เจอ · ออกครั้งเดียว · ฟังฝัน (heed) ตั้งธง + ใบข่าวปีถัดไป · ตัวเลือกอื่นไม่ตั้งธงไม่เจอใบข่าว
+{
+  const content = loadContent();
+  const D = 'bel_ancestor_dream_01', S = 'bel_ancestor_dream_spared_01';
+  const choiceIds = content.events.find((e) => e.id === D).choices.map((c) => c.id);
+  const bot = Object.values(BOTS)[0];
+  const play = (i, deva, take) => {
+    const s1 = playLife(mixSeed(166, i), content, bot).state;
+    const af = playAfterlife(s1, bot);
+    if (!af.heir) return null;
+    const st2 = nextLife(af);
+    if (!st2.past) return null;
+    st2.past.realms = deva ? [...new Set([...st2.past.realms, 'deva'])] : st2.past.realms.filter((r) => r !== 'deva');
+    let shown = 0;
+    const pick = (card, rng, x) => (card.id === D ? choiceIds.indexOf(take) : bot(card, rng, x));
+    const see = (card) => { if (card.id === D) shown++; };
+    const s = playLife(st2.seed, content, Object.assign(pick, bot), see, st2).state;
+    return { shown, flag: !!s.flags?.dream_spared, news: !!s.done?.[S] };
+  };
+  let hits = 0, tried = 0, once = true, heedFlag = true, heedNews = true, callFlag = false, callNews = false, plainShown = 0;
+  for (let i = 0; i < 80 && hits < 3; i++) {
+    tried++;
+    const h = play(i, true, 'heed');
+    if (!h || !h.shown) continue;
+    hits++;
+    once = once && h.shown === 1;
+    heedFlag = heedFlag && h.flag;
+    heedNews = heedNews && h.news;
+    const c = play(i, true, 'call_home');
+    callFlag = callFlag || c.flag;
+    callNews = callNews || c.news;
+    plainShown += play(i, false, 'heed').shown;
+  }
+  check('ใบ 166 ชาติก่อนเคยเทวดาเจอใบฝันได้ (บังคับ realms)', hits === 3, `${hits}/3 ใน ${tried} ชีวิต`);
+  check('ใบ 166 ใบฝันออกครั้งเดียวต่อชีวิต', once && hits > 0);
+  check('ใบ 166 ไม่เคยเทวดา ไม่เจอใบฝัน (ชีวิตเดียวกัน ถอด deva)', plainShown === 0 && hits > 0, `เจอ ${plainShown}`);
+  check('ใบ 166 ฟังฝัน (heed) ตั้งธง dream_spared และเจอใบข่าวปีถัดไป', hits > 0 && heedFlag && heedNews);
+  check('ใบ 166 ตัวควบคุม: โทรเตือน (call_home) ไม่ตั้งธง ไม่เจอใบข่าว', hits > 0 && !callFlag && !callNews);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
