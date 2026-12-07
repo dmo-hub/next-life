@@ -2894,6 +2894,50 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 191 ตายก่อนนัด 1 ปีด้วยโรคที่บอก = ตายสงบ', calm('heart', 'heart', 71) && calm('heart', 'heart', 70));
   check('ใบ 191 ตัวควบคุม: ตายด้วยสาเหตุอื่นจากโรคที่บอก/อุบัติเหตุ = ไม่ตายสงบ', !calm('road', 'heart', 71) && !calm('road', 'road', 70));
 }
+// ใบ 191 เซฟเก่า: เซฟก่อน 191 มี terminal {cause, age, told} แต่ไม่มี rate — โหลดแล้วเล่นต่อต้องได้ผลเท่าเซฟใหม่ที่มี rate (ตั้งตอนหลอดลดปีแรกหลังโหลด)
+{
+  const content = loadContent();
+  // เล่นถึงการ์ดแรกหลังบอก → ภาพถ่าย → (ถอด rate ตามเซฟเก่า) → restore → เล่นต่อจนตาย · สายสุ่ม/บอทเท่ากันทั้งสองทาง
+  const play = (s, stripRate) => {
+    let st = newLife(s, content), T = 0, i = 0, snapped = false;
+    const bot = makeRng(s ^ 0x5bd1e995);
+    for (let guard = 0; guard < 400; guard++) {
+      let card = nextCard(st);
+      if (!T && st.age >= 40 && st.age <= 55 && !st.dead && !st.trip && !st.court && !st.terminal) { T = st.age + 3; st.terminal = { cause: 'heart', age: T, told: false }; }
+      if (T && !snapped && st.terminal?.told && card.kind !== 'death') {
+        snapped = true;
+        const snap = JSON.parse(snapshot({ st, card }, content));
+        if (stripRate) delete snap.root.st.terminal.rate;
+        const back = restore(JSON.stringify(snap), content);
+        repairLife(back.st, back.card);
+        st = back.st;
+        card = back.card;
+      }
+      i++;
+      if (card.kind === 'death') return { st, T, snapped, cards: i };
+      if (card.choices?.length) choose(st, random(card, bot));
+    }
+    return { st, T, snapped, cards: i, stuck: true };
+  };
+  let pairs = 0, same = 0, rated = 0, dead = 0;
+  const hist = {};
+  for (let k = 0; k < 400 && pairs < 30; k++) {
+    const s = mixSeed(1912, k);
+    const a = play(s, false);
+    if (!a.snapped || a.stuck || a.st.cause !== 'heart') continue;
+    const b = play(s, true);
+    pairs++;
+    if (b.snapped && !b.stuck && b.st.dead) dead++;
+    if (Number.isFinite(b.st.terminal?.rate) && b.st.terminal.rate > 0) rated++;
+    // rate ของเซฟเก่าคิดตอนหลอดลดปีแรกหลังโหลด (หลังตัวเลือกของการ์ดที่ค้างอยู่ขยับหลอดแล้ว) ⇒ ตายห่างได้ปีเดียว ไม่เท่าเป๊ะ
+    const dd = b.st.age - a.st.age;
+    hist[dd] = (hist[dd] ?? 0) + 1;
+    if (b.st.cause === a.st.cause && Math.abs(dd) <= 1) same++;
+  }
+  check('ใบ 191 เซฟเก่า (terminal ไม่มี rate · บอกแล้ว) โหลดแล้วเล่นต่อจนตาย', pairs >= 20 && dead === pairs, `${dead}/${pairs}`);
+  check('ใบ 191 เซฟเก่า: ตั้ง rate ให้เองหลังโหลด (จำกัด · > 0)', pairs >= 20 && rated === pairs, `${rated}/${pairs}`);
+  check('ใบ 191 เซฟเก่า: ผลใกล้เซฟใหม่ที่มี rate (สาเหตุเดิม · อายุตายห่างไม่เกิน 1 ปี ≥90%)', pairs >= 20 && same / pairs >= 0.9, `${same}/${pairs} ${JSON.stringify(hist)}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
