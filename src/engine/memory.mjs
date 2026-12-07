@@ -37,7 +37,8 @@ function flagsRead(content) {
 
 export function memoryEligible(st, isGone) {
   if (!st.dead || st.age < MEMORY.from || isGone(st)) return false;
-  return st.cause === 'other' || (!!st.terminal && CHRONIC.includes(st.cause) && st.terminal.cause === st.cause && st.age >= st.terminal.age);
+  // โรคที่บอกแล้วลดหลอดทีละปี หมดก่อนนัดได้ — ตายก่อนนัดยังเป็นตายด้วยโรคนั้น
+  return st.cause === 'other' || (!!st.terminal && CHRONIC.includes(st.cause) && st.terminal.cause === st.cause && st.terminal.told);
 }
 
 function weight(st, c, read) {
