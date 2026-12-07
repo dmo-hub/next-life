@@ -4016,6 +4016,48 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const s2 = E.restore(E.snapshot({ st: s1 }, content), content).st;
   for (const s of [s1, s2]) { year(s); year(s); }
   check('สภาวะ: เซฟกลางสภาวะแล้วเดินต่อได้ผลเดียวกัน (conds ไม่ใช่ Map/Set)', sig(s1) === sig(s2) && s2.conds === undefined && !s2.chronic.happiness && !s2.chronic.health, `${sig(s1)} | ${sig(s2)}`);
+
+  // เงินรายปี (59b): money = เท่าของรายได้ครัวเรือนต่อปี · หักเฉพาะปีที่สภาวะยังอยู่ · ไม่แตะเรื้อรังถ้าไม่ได้ใส่ chronic
+  // สองชีวิต seed เดียวกัน ต่างกันแค่สภาวะ ⇒ ส่วนต่างเงินปีแรกตรงสูตร (ไม่เอาดอกเบี้ยมาปน: ดูแค่ปีที่ 1 ตรงเป๊ะ)
+  const mm = (withCond) => {
+    const s = newLife(mixSeed(1, 592), content);
+    s.age = 30; s.workFrom = 18; s.money = 0; s.chronic = {}; s.chronicAge = {}; delete s.conds;
+    if (withCond) E.applyEffects(s, { cond: { id: 'jobless', years: 3, money: 0.4 } });
+    return s;
+  };
+  const m0 = mm(false), m1 = mm(true);
+  check('สภาวะเงิน: สภาวะมีแต่เงิน ไม่แตะเรื้อรัง และจดเงินไว้กับสภาวะ', !Object.keys(m1.chronic).length && m1.conds.length === 1 && m1.conds[0].money === 0.4 && Object.keys(m1.conds[0].fx).length === 0, JSON.stringify(m1.conds));
+  E.stepYear(m0); E.stepYear(m1);
+  const ni = (s) => nationalIncome(content.era, s.seed, s.birthYear + s.age) * 12;
+  const gap1 = m0.money - m1.money;
+  check('สภาวะเงิน: ปีแรกหัก 0.4 เท่าของรายได้ครัวเรือนต่อปี', near(gap1, 0.4 * ni(m1), 1), `${Math.round(gap1)} / ${Math.round(0.4 * ni(m1))}`);
+  E.stepYear(m0); E.stepYear(m1);
+  const gap2 = m0.money - m1.money;
+  check('สภาวะเงิน: ปีที่สองหักอีกรอบ (สภาวะยังอยู่)', gap2 > gap1 * 1.5, `${Math.round(gap1)} → ${Math.round(gap2)}`);
+  E.stepYear(m0); E.stepYear(m1);
+  const gap3 = m0.money - m1.money;
+  check('สภาวะเงิน: ปีที่สภาวะหมดไม่หัก (ส่วนต่างโตแค่ดอกเบี้ย)', m1.conds === undefined && gap3 < gap2 * 1.25, `${Math.round(gap2)} → ${Math.round(gap3)}`);
+
+  // ถอนด้วย cond_end กลางทาง = ปีถัดไปไม่หัก · ชื่อเดิมซ้ำต่อเวลาไม่ทบเงิน
+  const m2 = mm(true);
+  E.applyEffects(m2, { cond: { id: 'jobless', years: 5, money: 0.9 } });
+  check('สภาวะเงิน: ชื่อเดิมซ้ำต่อเวลา ไม่ทบ/ไม่เปลี่ยนเงินเดิม', m2.conds.length === 1 && m2.conds[0].money === 0.4 && m2.conds[0].until === 35, JSON.stringify(m2.conds));
+  const m3 = mm(true), m4 = mm(false);
+  E.applyEffects(m3, { cond_end: 'jobless' });
+  E.stepYear(m3); E.stepYear(m4);
+  check('สภาวะเงิน: ถอนด้วย cond_end แล้วปีถัดไปไม่หัก', near(m3.money, m4.money, 1e-6), `${Math.round(m3.money)} / ${Math.round(m4.money)}`);
+
+  // ป้ายแถบสถานะ: "{ชื่อ} · อีก {ปี} ปี" · ไม่มีชื่อในตาราง = ไม่ขึ้น · ไม่มีสภาวะ = ไม่มีบรรทัด
+  const lb = mm(true);
+  lb.content = { ...lb.content, conds: { jobless: { name: 'ตกงาน' } } };
+  check('สภาวะป้าย: ขึ้นรูป "ชื่อ · อีก N ปี"', E.condLabels(lb).join() === 'ตกงาน · อีก 3 ปี', E.condLabels(lb).join());
+  lb.age += 1;
+  check('สภาวะป้าย: ปีลดลงตามเวลา · ปีสุดท้ายยังเป็นรูปเดียวกัน', E.condLabels(lb).join() === 'ตกงาน · อีก 2 ปี', E.condLabels(lb).join());
+  lb.age += 1;
+  check('สภาวะป้าย: เหลือไม่ถึงปีขึ้น "อีก 1 ปี" ไม่ใช่ 0', E.condLabels(lb).join() === 'ตกงาน · อีก 1 ปี', E.condLabels(lb).join());
+  const nm = mm(true);
+  check('สภาวะป้าย: ไม่มีชื่อในตาราง = ไม่ขึ้นป้าย', E.condLabels(nm).length === 0 && E.condLabels(mm(false)).length === 0);
+  check('สภาวะป้าย: ตารางชื่อจริงโหลดได้ (ว่างได้ แต่ต้องเป็นอ็อบเจ็กต์)', content.conds && typeof content.conds === 'object' && !Array.isArray(content.conds));
 }
 // ใบ 372: when.family bond + การ์ดคนใกล้ตัวมาขอให้ช่วย (close_asks)
 {

@@ -426,6 +426,20 @@ const loadHeir = () => parse(read('content/rules/flags.yaml')).heir ?? {};
 // หมวด home: ของทะเบียนธง = ธงบ้านเกิด (ใบ 105) — แกนอ่านตอนสุ่มเกิด/เล่าที่การ์ดเกิด
 const loadHome = () => parse(read('content/rules/flags.yaml')).home ?? {};
 
+// ชื่อสภาวะชั่วคราว (B42 / 59b): id ตามรูปเดียวกับ lint ของ effects.cond · ชื่อสั้นพอขึ้นชิปแถบสถานะ
+const COND_NAME_MAX = 12;
+export function loadConds(p = 'content/rules/conds.yaml') {
+  const doc = parse(read(p)) ?? {};
+  const bad = [];
+  for (const [id, v] of Object.entries(doc.conds ?? {})) {
+    if (!/^[a-z][a-z0-9_]*$/.test(id)) bad.push(`${id}: id ต้องเป็น a-z 0-9 _ ขึ้นต้นด้วยตัวอักษร`);
+    const name = v?.name;
+    if (!(typeof name === 'string' && name.trim() && name.length <= COND_NAME_MAX)) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ไม่เกิน ${COND_NAME_MAX} ตัวอักษร`);
+  }
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return doc.conds ?? {};
+}
+
 // ชะตาลูกบนการ์ดตาย (ใบ 338): ไม่ใช่การ์ด ตรวจตอนโหลด · แต่ละกองต้องมีบรรทัดไม่ติดยุค >= FATE_MIN_PLAIN เพื่อให้ลูกพี่น้องในกองเดียวกันไม่ซ้ำ
 export const FATE_MIN_PLAIN = 3;
 export function loadChildFates(p = 'content/rules/child-fates.yaml') {
@@ -662,5 +676,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events) };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events), conds: loadConds() };
 }

@@ -21,6 +21,7 @@ const DUNGEON_CAUSES = ['accident', 'assault'];
 // สภาวะชั่วคราว (B42): id + ปีสูงสุดที่ใส่ในการ์ดได้
 const COND_ID = /^[a-z][a-z0-9_]*$/;
 const COND_YEARS_MAX = 20;
+const COND_MONEY_MAX = 1;
 
 const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free'],
@@ -29,7 +30,7 @@ const KEYS = {
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
   chronic: STAT_KEYS,
-  cond: ['id', 'years', 'chronic'],
+  cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
   debt: ['kind', 'amount'],
   money: ['unit', 'amount', 'ref_year', 'grey'],
@@ -437,8 +438,13 @@ export const rules = [
           else {
             if (typeof cd.id !== 'string' || !COND_ID.test(cd.id)) r(`${path}.effects.cond.id`, 'id สภาวะต้องเป็น a-z 0-9 _ ขึ้นต้นด้วยตัวอักษร');
             if (!(isInt(cd.years) && cd.years >= 1 && cd.years <= COND_YEARS_MAX)) r(`${path}.effects.cond.years`, `years ต้องเป็นจำนวนเต็ม 1–${COND_YEARS_MAX}`);
-            if (!isObj(cd.chronic) || !Object.keys(cd.chronic).length) r(`${path}.effects.cond.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ} อย่างน้อยหนึ่งค่า');
-            else for (const [k, v] of Object.entries(cd.chronic)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.cond.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
+            // เงินรายปี (59b): เท่าของรายได้ครัวเรือนต่อปี หักทุกปีที่สภาวะยังอยู่ · ต้องมีผลอย่างน้อยหนึ่งอย่าง (ค่าเรื้อรัง หรือเงิน)
+            const hasMoney = cd.money !== undefined;
+            if (hasMoney && !(typeof cd.money === 'number' && cd.money > 0 && cd.money <= COND_MONEY_MAX)) r(`${path}.effects.cond.money`, `money ต้องเป็นเลขบวก ไม่เกิน ${COND_MONEY_MAX} (เท่าของรายได้ครัวเรือนต่อปี)`);
+            if (typeof cd.id === 'string' && ctx.condIds && !ctx.condIds.includes(cd.id)) r(`${path}.effects.cond.id`, `สภาวะ ${cd.id} ไม่มีชื่อใน content/rules/conds.yaml`);
+            if (cd.chronic === undefined && !hasMoney) r(`${path}.effects.cond.chronic`, 'ต้องมี chronic หรือ money อย่างน้อยหนึ่งอย่าง');
+            else if (cd.chronic !== undefined && (!isObj(cd.chronic) || !Object.keys(cd.chronic).length)) r(`${path}.effects.cond.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ} อย่างน้อยหนึ่งค่า');
+            else if (cd.chronic) for (const [k, v] of Object.entries(cd.chronic)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.cond.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
           }
         }
         const ce = node.effects.cond_end;
