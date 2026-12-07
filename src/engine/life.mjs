@@ -633,19 +633,24 @@ export function deathRoll(st) {
 
 // โรคเรื้อรังที่ตรวจเจอแล้วกินหลอดเท่ากันทุกปี = หลอดวันตรวจเจอ ÷ ปีที่เหลือถึงนัด · ไม่ดูแลหมดราวปีนัด
 // หลอดที่การ์ดดูแลบวกเข้ามาจึงยืดชีวิตได้เอง · เซฟเก่าที่ป่วยค้างอยู่ตั้งอัตราตอนโหลดครั้งแรกจากหลอดตอนนั้น
-// ปีนัดขึ้นไป หลอดที่การ์ดดูแลบวกกลับมาต้องพอกินอีกหนึ่งปีเต็ม (≥ อัตราลด) ถึงจะยืดได้ — บวกน้อยกว่านั้นตายปีนัด
-// ปีที่ยืดได้จึง = หลอดที่บวก ÷ อัตราลด · เซฟเก่าที่ยังไม่มีอัตราไม่ตัดจนกว่าจะลดครั้งแรก
-const chronicSpent = (st) => {
-  const t = st.terminal;
-  return !!t?.told && st.age >= t.age && st.health < (t.rate ?? 0);
-};
-
+// ไม่ลดลงถึง 0 (เหลือพื้นเล็ก ๆ) — หลอด 0 กลางปีสั่งตายกลางปีซึ่งข้ามการ์ดย้อนความทรงจำ · ตัดตอนขอบปีผ่าน chronicSpent
+const CHRONIC_FLOOR = 0.01;
 function chronicDrain(st) {
   const t = st.terminal;
   if (!t?.told) return;
   t.rate ??= st.health / Math.max(1, t.age - st.age);
-  st.health = clamp(st.health - t.rate);
+  st.health = clamp(Math.max(st.health - t.rate, Math.min(st.health, CHRONIC_FLOOR)));
 }
+
+/// ปีนัดขึ้นไปตายตอนขอบปีผ่าน chronicSpent — หลอดหมดกลางปีไม่สั่งตายกลางปี (ข้ามการ์ดย้อนความทรงจำ)
+const chronicDue = (st) => !!st.terminal?.told && st.age >= st.terminal.age;
+
+// ปีนัดขึ้นไป หลอดที่การ์ดดูแลบวกกลับมาต้องพอกินอีกหนึ่งปีเต็ม (≥ อัตราลด) ถึงจะยืดได้ — บวกน้อยกว่านั้นตายปีนัด
+// ปีที่ยืดได้จึง = หลอดที่บวก ÷ อัตราลด · เซฟเก่าที่ยังไม่มีอัตราตัดเฉพาะหลอดหมด
+const chronicSpent = (st) => {
+  const t = st.terminal;
+  return !!t?.told && st.age >= t.age && (st.health <= CHRONIC_FLOOR || st.health < (t.rate ?? 0));
+};
 
 function scheduleIllness(st) {
   const era = st.content.era;
@@ -1290,7 +1295,7 @@ function stepYear(st) {
     st.terminal.toldAge = st.age;
     // ตรวจเจอปีเดียวกับนัด = ไม่มีปีเหลือให้ drain ก่อนด่านตายของอายุนัด ⇒ หลอดหมดทันที ไม่งั้นตายเลยนัดไป 1 ปี
     st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
-    if (st.terminal.age <= st.age) st.health = 0;
+    if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick' });
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
@@ -2681,7 +2686,7 @@ export function choose(st, idx, loan) {
   // ผลที่สั่งตาย (ดันเจียนของนักล่า) เดินทางเดียวกัน แต่สาเหตุมาจากการ์ด ไม่ใช่โรคตามสุขภาพ
   // โรคที่ถึงคิวกลางรอบรอให้รอบจบก่อน (ตัดกลางรอบ = ผู้เล่นไม่รู้ว่าออกจากเกตหรือไม่) แล้วตายด้วยโรคที่ใบสุดท้าย — บาดแผลของห้องบอสไม่ใช่เหตุ
   const runOn = ill && !doom && after.some((x) => x.kind === 'eraEvent' && x.ev.run === ev.run);
-  if (!st.dead && !st.court && !runOn && (doom || st.health <= 0)) {
+  if (!st.dead && !st.court && !runOn && (doom || (st.health <= 0 && !chronicDue(st)))) {
     const d = faceDeath(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), { afterQueue: true });
     // ตายก่อนถึงการ์ดไว้อาลัย: คนตายเลือกวิธีไว้อาลัยไม่ได้ แต่ข่าวการจากไปยังต้องเล่า
     // พ่อแม่สองคนจากไปปีเดียวกัน: ตายกลางการ์ดไว้อาลัยใบแรกแล้วบรรทัดแจ้งของอีกคนที่ยังรอคิวต้องไม่หาย

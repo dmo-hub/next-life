@@ -2851,7 +2851,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
         if (T && !told && s.terminal?.told && card.kind !== 'death') {
           told = true;
           const n = s.terminal.age - s.age;
-          if (n > 0 ? !near(s.terminal.rate, s.health / n, 1e-9) : s.health !== 0) o[n > 0 ? 'rateBad' : 'zeroBad']++;
+          if (n > 0 ? !near(s.terminal.rate, s.health / n, 1e-9) : s.health > 0.01) o[n > 0 ? 'rateBad' : 'zeroBad']++;
         }
       }).state;
       if (!T || !told || st.cause !== cause) continue;
@@ -2865,7 +2865,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   for (const k of [1, 2, 3]) {
     const o = run('heart', k, k);
     const near0 = ((o.delta[-1] ?? 0) + (o.delta[0] ?? 0) + (o.delta[1] ?? 0)) / Math.max(o.lives, 1);
-    check(`ใบ 191 นัดอีก ${k} ปี: อัตราลด = หลอดตอนบอก ÷ ปีเหลือ (นัดปีเดียวกัน = หลอด 0)`, o.lives >= 20 && o.rateBad + o.zeroBad === 0, `${o.lives} ชีวิต · ผิด ${o.rateBad + o.zeroBad}`);
+    check(`ใบ 191 นัดอีก ${k} ปี: อัตราลด = หลอดตอนบอก ÷ ปีเหลือ (นัดปีเดียวกัน = หลอดเหลือแค่พื้น)`, o.lives >= 20 && o.rateBad + o.zeroBad === 0, `${o.lives} ชีวิต · ผิด ${o.rateBad + o.zeroBad}`);
     check(`ใบ 191 นัดอีก ${k} ปี: ตายใน ±1 ปีของนัด ≥85% ไม่มีตายก่อนนัดเกิน 2 ปี`, near0 >= 0.85 && o.early === 0, `${(near0 * 100).toFixed(0)}% · ${JSON.stringify(o.delta)}`);
     check(`ใบ 191 นัดอีก ${k} ปี: ตายตรงปีนัดเป็นส่วนใหญ่ (≥80%)`, (o.delta[0] ?? 0) / Math.max(o.lives, 1) >= 0.8, `${o.delta[0] ?? 0}/${o.lives}`);
   }
