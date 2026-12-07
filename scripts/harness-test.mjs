@@ -2906,6 +2906,27 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   for (const s of [s1, s2]) { year(s); year(s); }
   check('สภาวะ: เซฟกลางสภาวะแล้วเดินต่อได้ผลเดียวกัน (conds ไม่ใช่ Map/Set)', sig(s1) === sig(s2) && s2.conds === undefined && !s2.chronic.happiness && !s2.chronic.health, `${sig(s1)} | ${sig(s2)}`);
 }
+// ใบ 377 ติดเตียง: สภาวะ bedridden เปิดจากทุกตัวเลือกของใบเริ่ม · หมดตามกำหนดแล้วถอนเรื้อรังคืน · ใบต่อเรียกเฉพาะตอนมีสภาวะ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const start = ev('bedh_stroke_01');
+  const condOf = (c) => c.effects?.cond;
+  check('ใบ 377 ใบเริ่ม: ทุกตัวเลือกเปิด bedridden 3 ปี เรื้อรังสุขภาพ -1 (ไม่เปิดช่องทางหนี)', start.choices.length >= 4 && start.choices.every((c) => condOf(c)?.id === 'bedridden' && condOf(c)?.years === 3 && condOf(c)?.chronic?.health === -1), start.choices.map((c) => JSON.stringify(condOf(c))).join(' | '));
+  check('ใบ 377 ใบเริ่ม: ทุกผลต่อเข้าใบดูแล (next)', start.choices.every((c) => c.outcomes.every((o) => o.next === 'bedh_who_cares_01')));
+  const mk = () => { const s = newLife(mixSeed(1, 3770), content); s.age = 70; s.chronic = {}; s.chronicAge = {}; delete s.conds; return s; };
+  const s = mk();
+  E.applyEffects(s, start.choices[0].effects);
+  const on = [E.whenOk(s, ev('bedh_tired_01').when), s.chronic.health, s.conds?.[0]?.until];
+  for (let i = 0; i < 3; i++) { s.age += 1; E.flowChronic(s); }
+  check('ใบ 377 สภาวะ: เริ่มแล้วใบเวรเหนื่อยเปิด เรื้อรัง -1 · ครบ 3 ปีหมด ถอนคืน 0 ไม่เหลือช่อง conds', on[0] === true && on[1] === -1 && on[2] === 73 && !s.chronic.health && s.conds === undefined && E.whenOk(s, ev('bedh_tired_01').when) === false, `${on.join()} → ${JSON.stringify(s.chronic)} ${s.conds}`);
+  const who = ev('bedh_who_cares_01');
+  const gated = (id) => who.choices.find((c) => c.id === id)?.requires?.family?.[0];
+  check('ใบ 377 ใบดูแล: ตัวเลือกคู่/ลูกซ่อนเมื่อไม่มีคนนั้น · จ้าง/สถานดูแล 1.5 เท่า และ 0.75 เท่าของรายได้ปี', gated('spouse_care')?.role === 'spouse' && gated('kids_rotate')?.role === 'child' && who.choices.find((c) => c.id === 'hire_carer')?.effects.money.amount === -1.5 && who.choices.find((c) => c.id === 'care_home')?.effects.money.amount === -0.75, JSON.stringify([gated('spouse_care'), gated('kids_rotate')]));
+  const tired = ev('bedh_tired_01');
+  check('ใบ 377 ใบเวรเหนื่อย: จ้างบางวัน −0.75 เท่ารายได้ปี ครบ ≥4 ตัวเลือก', tired.choices.length >= 4 && tired.choices.find((c) => c.id === 'hire_some_days')?.effects.money.amount === -0.75);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
