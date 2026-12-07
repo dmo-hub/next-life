@@ -78,12 +78,14 @@ const setup = (i) => ({
 // เล่นหนึ่งชาติ: picks ที่ส่งมา = เล่นซ้ำตามนั้น (โหลดเซฟ) · หมด picks แล้วให้บอทเลือกต่อ
 function play(cfg, bot, botRng, picks = []) {
   const isk = startIsekai(cfg);
-  const trace = [], cards = [], used = [];
+  const trace = [], cards = [], used = [], turns = [];
   for (let guard = 0; guard < CARD_CAP; guard++) {
+    const was = { age: isk.age, hp: isk.st?.hp, lifeAdd: isk.lifeAdd ?? 0 };
     const card = nextIsekaiCard(isk);
+    if (isk.age !== was.age) turns.push({ ...was, to: isk.age, hpTo: isk.st?.hp });
     cards.push(card);
     trace.push(JSON.stringify(card));
-    if (card.step === 'end') return { isk, trace, cards, picks: used, ended: true };
+    if (card.step === 'end') return { isk, trace, cards, picks: used, turns, ended: true };
     // ตาแรกของช่วงวัย (ui-redo 83): บอทเลือกโฟกัสจากใบรูปเดิมที่ผู้เล่นไม่เห็น · ลำดับ pick เดียวกับตัวเลือกการ์ด เซฟเล่นซ้ำจึงตรง
     if (card.entered) {
       const fc = isekaiFocusCard(isk);
@@ -98,7 +100,7 @@ function play(cfg, bot, botRng, picks = []) {
     card.pick = k;
     chooseIsekai(isk, k);
   }
-  return { isk, trace, cards, picks: used, ended: false };
+  return { isk, trace, cards, picks: used, turns, ended: false };
 }
 
 const fail = [];
@@ -121,7 +123,7 @@ let legendEvBad = 0, legendTextBad = 0, legendEndBad = 0, legendGot = 0, legendD
 let potionBad = 0, potionOver = 0, courtBad = 0, courtOver = 0, courtVisit = 0;
 const potionFrom = [], potionAdd = {};
 // เวลาเดินเอง (B68b): ใบตาไม่มีตัวเลือก แต่บอกสิ่งที่ทุ่มเทได้ · การ์ดบทบาทมีคนธรรมดาเสมอ · สิ้นอายุเฉพาะหลังวัยชรา
-let tickBad = 0, roleBad = 0, oldBad = 0;
+let tickBad = 0, roleBad = 0, oldBad = 0, capTurns = 0, capJump = 0;
 // ชาติทวีป (06b): ไม่มีบทบาท · มีแคว้น/เผ่า/ชาติ · แฟ้มเกิดครบจำนวน · ไม่มีใบทุ่มเทของบทบาท · อายุบนการ์ดเป็นเลขเต็ม
 let contBad = 0, contLives = 0, ageFrac = 0;
 const contSeen = { region: new Set(), race: new Set(), movedIn: new Set() };
@@ -245,6 +247,12 @@ Object.values(BOTS).forEach((bot, b) => {
     const pace = isk.race ? CONT_RACES[isk.race].pace : ISEKAI_ROLES[isk.role].pace ?? 1;
     if (isk.natural && isk.age < ISEKAI_STAGES.at(-1).from * pace) oldBad++;
     if (isk.natural && pace === 1) humanAges.push(isk.age);
+    // ใบ 194: เพดานอายุเป็นตัวเร่งทีละตา ไม่ใช่ดับวูบ — ตาที่ข้ามเพดานต้องไม่พา HP จากเกิน 30 ลงถึง 0 ในตาเดียว
+    for (const t of a.turns) {
+      if (t.to < (ISEKAI_STAGES.at(-1).from + t.lifeAdd + ISEKAI_TIME.cap) * pace) continue;
+      capTurns++;
+      if (t.hp > 30 && t.hpTo <= 0) capJump++;
+    }
     seen.end.add(`${isk.role ?? CONT_LIFE.world}:${isk.ending.id}`);
     if (isk.role) seen.role.add(isk.role);
     for (const s of isk.skills) seen.skill.add(s);
@@ -289,6 +297,8 @@ moveCount.sort((x, y) => x - y);
 check('ย้ายแคว้นตามถนนเท่านั้น · ชาติเก่าไม่มีใบทางแยก', moveBad, `ใบทางแยก ${moveCards} · ชาติที่ย้าย ${moveCount.filter((x) => x).length}/${moveCount.length} · ย้ายต่อชาติ p50/p90/max ${p50(moveCount)}/${moveCount[Math.floor(moveCount.length * 0.9)] ?? 0}/${moveCount.at(-1) ?? 0}`);
 check('อายุบนการ์ด/หน้าต่างสถานะเป็นเลขเต็ม (pace ไม่เต็มปัดตอนแสดง)', ageFrac);
 check('สิ้นอายุเฉพาะหลังวัยชรา', oldBad);
+// ไม่มีตาที่ข้ามเพดานเลย = วัดไม่ได้ ⇒ นับว่าตก
+check('ข้ามเพดานอายุ: HP ไม่ดับจากเกิน 30 ถึง 0 ในตาเดียว', capJump + (capTurns ? 0 : 1), `${capJump}/${capTurns} ตาที่ข้ามเพดาน`);
 check(`การ์ดเตือนออก 1 ใบต่อการตก HP ถึง ${WARN.isekai}`, warnBad, `${warnSeen} ใบ`);
 check('เตือนแล้วเปลี่ยนโฟกัส: ชี้พักผ่อน · ใบตาถัดไปทุ่มเทตามที่กด', warnFocusBad + (warnFocus ? 0 : 1), `กดเปลี่ยน ${warnFocus} ครั้ง`);
 // กดน้อยกว่าชาติไทยชัดเจน (เจ้าของเคาะ) · อายุขัยแบบมนุษย์ ไม่สั้นจนวัยชราหาย ไม่ยาวจนวัยชราน่าเบื่อ
