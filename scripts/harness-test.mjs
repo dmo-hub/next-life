@@ -2859,6 +2859,21 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 380 ภาคค่ำจากซองคำฝาก night_class ยก 1 ขั้น', ok('heir_heed_study_01', 'night_class').effects.edu_up === 1 && after('heir_heed_study_01', 'night_class', 'มัธยม') === 'อาชีวะ');
   const withEdu = content.events.flatMap((e) => (e.choices ?? []).flatMap((c) => [c.effects, ...(c.outcomes ?? []).map((o) => o.effects)])).filter((x) => x?.edu_up !== undefined);
   check('ใบ 380 ค่า edu_up ในเนื้อหาเป็น 1 ทุกที่', withEdu.length >= 5 && withEdu.every((x) => x.edu_up === 1), String(withEdu.length));
+  // ใบเรียนต่อกองสุ่ม career_study_01 (decisions 593)
+  const cs = ev('career_study_01');
+  const LOW = ['farmer', 'labor', 'factory', 'craft', 'service', 'clerk', 'technician'];
+  const raises = cs.choices.filter((c) => c.effects?.edu_up === 1).map((c) => c.id).sort();
+  check('ใบ 380 ใบเรียนต่อ: weight 2 · ≥4 ตัวเลือก · มีแค่ภาคค่ำกับสอบเทียบที่ยกวุฒิ', cs.weight === 2 && cs.choices.length >= 4 && raises.join() === 'equiv_exam,night_school', raises.join());
+  check('ใบ 380 ใบเรียนต่อ: ออกเฉพาะอาชีพวุฒิ ≤ อาชีวะ (ยกแล้วเปิดอาชีพได้จริง)', JSON.stringify([...cs.when.occupation].sort()) === JSON.stringify([...LOW].sort()));
+  check('ใบ 380 ใบเรียนต่อ: ภาคค่ำ/สอบเทียบยกจากทุกวุฒิ 1 ขั้น · ข้ามไม่ขยับ', ['night_school', 'equiv_exam'].every((cid) => LADDER.slice(0, 4).every((e, k) => after('career_study_01', cid, e) === LADDER[k + 1])) && LADDER.every((e) => after('career_study_01', 'skip', e) === e));
+  let seen = 0;
+  const NL = 120;
+  for (let k = 0; k < NL; k++) {
+    let hit = false;
+    playLife(mixSeed(380, k), content, random, (card) => { if (card.id === 'career_study_01') hit = true; });
+    if (hit) seen++;
+  }
+  check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 10% (โพรบ 29%)', seen / NL >= 0.1, `${seen}/${NL}`);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

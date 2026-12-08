@@ -385,3 +385,32 @@ events:
         text: "ปฏิเสธ แล้วเตือนคนที่สอบได้"
         effects: {relations: -2, network: -1, happiness: 1}
         merit: [{cat: help_others, level: 2}]
+
+  # เรียนต่อหลังเริ่มทำงาน (tld 380 · decisions 593) — ช่วงอายุจริงถูก stage ทำงาน (31–45) ตัดเอง
+  - id: career_study_01
+    away_block: [abroad, monk]
+    type: A
+    category: study
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], occupation: [farmer, labor, factory, craft, service, clerk, technician]}
+    title: "ใบสมัครเรียนต่อ"
+    text: "อายุ {อายุ} เพื่อนร่วมงานยื่นใบสมัครเรียนต่อให้ดู ศูนย์การเรียนเปิดรอบเย็นใกล้ที่ทำงาน ค่าเรียนไม่เกินรายได้สองสามเดือน แต่ต้องแลกกับทุกเย็นหลังเลิกงาน"
+    choices:
+      - id: night_school
+        text: "สมัครเรียนภาคค่ำ"
+        effects: {knowledge: 2, happiness: -1, money: {unit: income_x, amount: -0.3}, edu_up: 1}
+        merit: [{cat: neutral}]
+      - id: equiv_exam
+        text: "สอบเทียบวุฒิ อ่านเองตอนกลางคืน"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.1}, edu_up: 1}
+        merit: [{cat: neutral}]
+      - id: save_for_kids
+        text: "เก็บเงินไว้ให้คนที่บ้านเรียน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: skip
+        text: "พักผ่อนดีกว่า"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
