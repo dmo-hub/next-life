@@ -53,7 +53,8 @@ function yearDelta(age, s) {
 }
 // อ่านเหตุการณ์ดิบจาก st.pending (ตัวที่การ์ดนี้ตั้งไว้) · ไม่มีเหตุการณ์ดิบแต่ป้ายผลขึ้น ? = ซ่อนทั้งแถบ ดีกว่าเผยค่าที่ซ่อน
 function veil(card, i) {
-  const ev = card.kind === 'event' && card.id && st.pending?.id === card.id ? st.pending : null;
+  // การ์ดผลที่มีตัวเลือก (343) ตั้ง pending.res ตอนออก — อ่านค่าซ่อนจากตัวเลือกดิบชุดเดียวกับการ์ดเหตุการณ์
+  const ev = (card.kind === 'event' && card.id && st.pending?.id === card.id) || (card.kind === 'result' && st.pending?.res) ? st.pending : null;
   const keys = ev ? [...(ev.hidden ?? []), ...(ev.choices?.[i]?.hidden ?? [])] : card.fx?.[i]?.split(' · ').includes('?') ? SHOWN_STATS : [];
   if (keys.length) veiled.set(card.age, [...(veiled.get(card.age) ?? []), ...keys]);
 }
@@ -2874,7 +2875,7 @@ function render(card) {
       const rest = digestRest(card);
       body.append(el('h3', null, 'เรื่องใหญ่ของปีนี้'), list([card, ...rest].map((x) => x.text)));
       choices.append(enter(button(BTN.next, null, () => play(T.next, rest.length + 1))));
-    } else if (card.kind === 'era' || card.kind === 'omen' || card.kind === 'result') {
+    } else if (card.kind === 'era' || card.kind === 'omen' || (card.kind === 'result' && !card.choices?.length)) {
       body.append(el('h3', null, card.text));
       if (card.story) body.append(el('p', null, card.story));
       // ตรวจเจอโรค (B110): บอกเวลาที่เหลือให้เตรียมใจ (เจ้าของเคาะ) · left = ปีก่อนถึงนัด 0 = ปีนี้
@@ -2885,6 +2886,9 @@ function render(card) {
     } else {
       if (card.title) body.append(el('h3', null, card.title));
       body.append(el(card.title ? 'p' : 'h3', card.title ? null : 'lead', card.text));
+      // การ์ดผลมีตัวเลือก (343): บรรทัดเสริมชุดเดียวกับการ์ดผลปุ่มถัดไป
+      if (card.kind === 'result' && card.story) body.append(el('p', null, card.story));
+      if (card.kind === 'result' && card.illness) body.append(el('p', 'sub', card.illness.left ? `หมอว่าเหลือเวลาราว ${card.illness.left} ปี` : 'หมอว่านี่อาจเป็นปีสุดท้าย'));
       if (card.items?.length) {
         const ul = list(card.items);
         const price = card.kind === 'alloc' && [...ul.children].find((li) => li.textContent.startsWith(PRICE_ITEM));
