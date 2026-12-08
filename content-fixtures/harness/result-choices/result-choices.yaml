@@ -1,0 +1,12 @@
+# ชุดทดสอบของด่าน save (343): ชุดเดียว ด่านเติมทุกหมวดในหน่วยความจำ · ไม่ใช่เนื้อหาเกม
+sets:
+  good/happiness:
+    - choices:
+        - { text: "ยิ้มรับไว้", effects: { happiness: 1 } }
+        - { text: "เล่าให้คนที่บ้านฟัง", effects: { relations: 1 }, result: "ที่บ้านดีใจด้วย" }
+        - text: "ลองเสี่ยงต่อ"
+          outcomes:
+            - { weight: 1, text: "ได้อย่างที่หวัง", effects: { happiness: 1 } }
+            - { weight: 1, text: "พลาดไปหน่อย", effects: { health: -1 } }
+        - { text: "เลี้ยงขนมเพื่อน", cost: { unit: income_x, amount: 0.1 }, effects: { relations: 1 } }
+cards: {}
