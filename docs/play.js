@@ -2534,6 +2534,10 @@ const isAcute = (key) => key !== 'other' && !CHRONIC.includes(key);
 // (เลิกงานเสี่ยง ฯลฯ) other/acute พุ่งแล้วค้างทั้งชีวิต ⇒ หลอดต่ำเกินเส้นตั้งแต่วัยกลางคน
 // สัดส่วนรายปีปฏิทินแกว่งแรง (ปีเดียวกระโดด 3–5 เท่า) — ค่าไม่ลดจึงต้องเฉลี่ยหน้าต่างย้อนหลังก่อน ไม่งั้นเก็บยอดแหลมไว้
 const FRAIL_WINDOW = 5;
+// เพดานส่วนแก่ของหลอด (ใบ 384 · decisions 591) — ไม่มีเพดาน หลอดคนแก่ไหลลงพร้อมกันทั้งรุ่น หญิงตายกองช่วง 80–89
+// ส่วนเกินเพดานไม่ทิ้ง yearHazards เปลี่ยนเป็นโอกาสตาย other ตรง — ตัดทิ้งเฉย ๆ คนแก่ตายช้ากว่าตาราง
+const FRAIL_CAP = 0.75;
+// คืนค่าเต็มไม่ตัดเพดาน — barYear ใช้ส่วนใต้ FRAIL_CAP · yearHazards ใช้ส่วนเกิน
 function frailOf(st, year, age) {
   const era = st.content.era;
   const keys = era.causes.keys;
@@ -2545,7 +2549,7 @@ function frailOf(st, year, age) {
     acute += s.reduce((sum, x, j) => sum + (isAcute(keys[j]) ? x : 0), 0);
     other += s[oj] ?? 0;
   }
-  return acute > 0 ? Math.min(1, ((HIT.hi - 1) * other) / acute) : 0;
+  return acute > 0 ? ((HIT.hi - 1) * other) / acute : 0;
 }
 
 // สุ่มสาเหตุตามน้ำหนัก · เฉพาะดัชนีที่ allow ยอม (ไม่ใส่ = ทุกตัว)
@@ -5223,7 +5227,7 @@ function barYear(st) {
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
   if (age >= MAX_AGE || qx(era, st.sex, py, age) >= 1) return;
-  const want = st.healthNatural * frailOf(st, st.birthYear + st.age, age);
+  const want = st.healthNatural * Math.min(FRAIL_CAP, frailOf(st, st.birthYear + st.age, age));
   if (want > (st.frail ?? 0)) {
     st.health = clamp(st.health - (want - (st.frail ?? 0)));
     st.frail = want;
@@ -5239,6 +5243,10 @@ function yearHazards(st, py, age) {
   const span = ILL_YEARS[1] - ILL_YEARS[0] + 1;
   const unscheduled = (span - Math.max(0, Math.min(span, age - ILL_YEARS[0] + 1))) / span;
   const chronic = hz.map((x, j) => (CHRONIC.includes(keys[j]) ? x * unscheduled : 0));
+  // ส่วนแก่เกินเพดานหลอด (ใบ 384) ตายตรงเป็น other แทนการกดหลอด
+  const frail = frailOf(st, st.birthYear + st.age, age);
+  const oj = keys.indexOf('other');
+  if (frail > FRAIL_CAP && oj >= 0) chronic[oj] = hz[oj] * ((frail - FRAIL_CAP) / frail);
   const acute = hz.map((x, j) => (isAcute(keys[j]) ? x : 0));
   const cSum = chronic.reduce((s, x) => s + x, 0);
   const event = Math.min(1 - cSum, acute.reduce((s, x) => s + x, 0) / HIT_KILL);
