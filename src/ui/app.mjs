@@ -2884,6 +2884,8 @@ function render(card) {
     } else if (card.entry) {
       entryOffer(card, body, choices);
     } else {
+      // การ์ดผลมีตัวเลือก (344): ย่อภาพหมวดให้ปุ่มขึ้นจอแรกมากขึ้น
+      if (card.kind === 'result') box.classList.add('res-choice');
       if (card.title) body.append(el('h3', null, card.title));
       body.append(el(card.title ? 'p' : 'h3', card.title ? null : 'lead', card.text));
       // การ์ดผลมีตัวเลือก (343): บรรทัดเสริมชุดเดียวกับการ์ดผลปุ่มถัดไป
