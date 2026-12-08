@@ -141,7 +141,12 @@ export const isAcute = (key) => key !== 'other' && !CHRONIC.includes(key);
 // (เลิกงานเสี่ยง ฯลฯ) other/acute พุ่งแล้วค้างทั้งชีวิต ⇒ หลอดต่ำเกินเส้นตั้งแต่วัยกลางคน
 // สัดส่วนรายปีปฏิทินแกว่งแรง (ปีเดียวกระโดด 3–5 เท่า) — ค่าไม่ลดจึงต้องเฉลี่ยหน้าต่างย้อนหลังก่อน ไม่งั้นเก็บยอดแหลมไว้
 export const FRAIL_WINDOW = 5;
-export function frailOf(st, year, age) {
+// ใบ 384 โพรบเท่านั้น (branch นี้ไม่เข้า main): สลับทางด้วย env FRAIL_MODE = cap | capdirect | line · FRAIL_CAP
+const PROBE_ENV = globalThis.process?.env ?? {};
+export const FRAIL_MODE = PROBE_ENV.FRAIL_MODE ?? '';
+export const FRAIL_CAP = Number(PROBE_ENV.FRAIL_CAP ?? 0.75);
+export const frailOf = (st, year, age) => Math.min(1, frailRaw(st, year, age));
+export function frailRaw(st, year, age) {
   const era = st.content.era;
   const keys = era.causes.keys;
   const oj = keys.indexOf('other');
@@ -152,7 +157,7 @@ export function frailOf(st, year, age) {
     acute += s.reduce((sum, x, j) => sum + (isAcute(keys[j]) ? x : 0), 0);
     other += s[oj] ?? 0;
   }
-  return acute > 0 ? Math.min(1, ((HIT.hi - 1) * other) / acute) : 0;
+  return acute > 0 ? ((HIT.hi - 1) * other) / acute : 0;
 }
 
 // สุ่มสาเหตุตามน้ำหนัก · เฉพาะดัชนีที่ allow ยอม (ไม่ใส่ = ทุกตัว)
