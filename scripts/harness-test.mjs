@@ -942,7 +942,7 @@ const f2 = (v) => v.toFixed(2);
 {
   const content = loadContent();
   const { HURT_TEXT } = await import('../src/engine/life.mjs');
-  const { isAcute } = await import('../src/engine/death.mjs');
+  const { isAcute, HIT } = await import('../src/engine/death.mjs');
   const N = 600;
   let cards = 0, wrongText = 0, selfHarm = 0, perLifeMax = 0, minWound = Infinity;
   for (let k = 0; k < N; k++) {
@@ -959,7 +959,15 @@ const f2 = (v) => v.toFixed(2);
     perLifeMax = Math.max(perLifeMax, c);
   }
   check('ใบ 193 มีการ์ดบอกเหตุออกจริง และเฉลี่ยไม่เกิน 0.5 ใบ/ชีวิต', cards > 0 && cards / N <= 0.5, `${cards} ใบ / ${N} ชีวิต`);
-  check('ใบ 193 การ์ดออกเฉพาะเมื่อหลอดลดถึงเกณฑ์ครึ่งเส้น', minWound >= 0.2, f2(minWound));
+  check('ใบ 193 การ์ดออกเฉพาะเมื่อหลอดลดถึงเกณฑ์ครึ่งเส้น', minWound >= HIT.cardAt * (1 - HIT.heal) - 1e-9, f2(minWound));
+  // การ์ดบอกเหตุใช้ตัวสุ่มของตัวเอง (hurtRng) ไม่ดึง causeRng · ปิดเกณฑ์ให้ไม่มีการ์ดเลย ชีวิตต้องจบเหมือนเดิมทุกช่อง
+  const fin = (s0) => { const r = playLife(mixSeed(193, s0), content, random, null); return `${r.age}|${r.state.cause}|${r.state.causeRng.state}|${r.state.health}`; };
+  const keep = HIT.cardAt;
+  const withCards = [], without = [];
+  for (let k = 0; k < 150; k++) withCards.push(fin(k));
+  HIT.cardAt = Infinity;
+  try { for (let k = 0; k < 150; k++) without.push(fin(k)); } finally { HIT.cardAt = keep; }
+  check('ใบ 193 การ์ดบอกเหตุไม่ขยับตัวสุ่มสาเหตุ (ปิดการ์ดแล้วชีวิตจบเหมือนเดิม)', withCards.every((x, i) => x === without[i]), `${withCards.filter((x, i) => x !== without[i]).length} ชีวิตต่าง`);
   check('ใบ 193 ข้อความทุกใบมาจากรายการของสาเหตุนั้น ป้าย sick', wrongText === 0, `${wrongText}`);
   check('ใบ 193 self_harm ไม่ขึ้นจอ', selfHarm === 0 && !HURT_TEXT.self_harm, `${selfHarm}`);
   const missing = content.era.causes.keys.filter((k) => isAcute(k) && k !== 'self_harm' && (HURT_TEXT[k]?.length ?? 0) < 2);
