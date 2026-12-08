@@ -7934,7 +7934,7 @@ const ISEKAI = { stay: 4, chance: 0.2, skills: 3, worlds: 3, karmaStat: 3, karma
 // เวลาเดิน (B68b · เจ้าของเคาะ ตาละ 1 ปี วัยชราตาละ 5 ปี): ตัวเลขปีคูณ pace ของบทบาท (เอลฟ์แก่ช้า)
 // eventP = โอกาสมีเรื่องให้ตัดสินต่อตา · quiet = อายุก่อนหน้านี้ไม่มีเรื่องสุ่ม (เด็กเล็ก) · regen/decay = HP ต่อปีก่อนและหลังวัยชรา
 // gainK = ค่ายิ่งสูงยิ่งฝึกขึ้นช้า (ค่าที่ 20 ขึ้นครึ่งหนึ่งของค่าที่ 0) · later = เรื่องต่อมาถึงกี่ปีหลังเรื่องแรก · cap = เพดานอายุเกินวัยชรา · ตัวเร่งเริ่ม capLead ตาก่อนเพดาน หัก HP ตาละ capRamp·(ลำดับตา) (194 · เจ้าของเคาะ)
-const ISEKAI_TIME = { step: 1, oldStep: 5, eventP: 0.3, quiet: 6, regen: 2, decay: 2, decayGrow: 0.4, gainK: 20, joy: 60, wit: 10, later: 3, cap: 45, capLead: 1, capRamp: 20 };
+const ISEKAI_TIME = { step: 1, oldStep: 5, eventP: 0.3, quiet: 6, regen: 2, decay: 2, decayGrow: 0.4, gainK: 20, joy: 60, wit: 10, later: 3, cap: 45, capLead: 1, capRamp: 20, holdFrom: 30, holdHp: 10 };
 // เทพธิดาโผล่ถี่ตามกรรม (B68e · เจ้าของเคาะ): chance × (1 + ระดับกรรมสุทธิ) ไม่ต่ำกว่า chanceMin ⇒ บุญเต็ม 40% กลาง 20% บาปเต็ม 5%
 // ตายแบบต่างโลกได้โชคเพิ่ม fatedLuck · คำสัญญาที่ฝากไว้: รักษาได้ = บุญระดับ vowLevel · ผิด = ธงบนแล้วไม่แก้
 const GODDESS = { chanceMin: 0.05, fatedLuck: 10, vowLevel: 1 };
@@ -9812,6 +9812,7 @@ function isekaiYear(isk) {
   const p = isekaiPace(isk), oldAt = isekaiOldAge(isk);
   const units = isk.age >= oldAt ? T.oldStep : T.step;
   const before = isk.real && { ...isk.st };
+  const hp0 = isk.st.hp, held = !!isk.held;
   if (isk.age < oldAt) isk.st.hp = isekaiClamp(isk.st.hp + T.regen * units, 0, 100);
   else {
     let d = 0;
@@ -9828,6 +9829,14 @@ function isekaiYear(isk) {
   // หักตาละ capRamp·(k+1) ⇒ ไม่เกิน 5 ตาก็หักเกิน 100 ชีวิตจึงจบเสมอ
   const turn = T.oldStep * p, rampAt = oldAt + T.cap * p - T.capLead * turn;
   if (isk.age >= rampAt) isk.st.hp = isekaiClamp(isk.st.hp - T.capRamp * (Math.floor((isk.age - rampAt) / turn + 1e-9) + 1), 0, 100);
+  // ตาวัยชราเดินทีละหลายปี เสื่อม+โฟกัสรวมก้อนเดียวพาหลอดที่ยังเหลือมากหมดวูบได้ (382) — ค้างไว้อีกตาให้เห็นหลอดลดก่อนจบ
+  // ตรวจท้ายตาหลังทุกอย่างที่กิน HP ⇒ กันได้ครบไม่ต้องคาดล่วงหน้า
+  // ค้างได้ตาเดียวแล้วจบตรง ๆ: เสื่อม clamp ที่ 0 ก่อนโฟกัส/อาชีพบวก HP ⇒ ปล่อยตามเสื่อมจะประคองต่อได้อีกหลายสิบปีจนถึงตัวเร่ง
+  if (held) isk.st.hp = 0;
+  else if (units === T.oldStep && hp0 > T.holdFrom && isk.st.hp <= 0) {
+    isk.st.hp = T.holdHp;
+    isk.held = true;
+  }
   // ปีที่ทุ่มเท (รวม HP ฟื้น/เสื่อม) สะท้อนกลับค่าจริงทางเดียวกับผลการ์ด แต่เบากว่า (B136) — ส่วนต่างหลังตัวเร่งแล้วเท่านั้น
   if (before) for (const k of Object.keys(isk.st)) if (isk.st[k] !== before[k]) linkBack(isk, k, isk.st[k] - before[k], LINK.tick);
   // ทริปไม่กลับเองตามเวลาแล้ว (B154) — นับปีที่ตามหาทางกลับ ครบเมื่อไร isekaiDue ยื่นการ์ดทางกลับ

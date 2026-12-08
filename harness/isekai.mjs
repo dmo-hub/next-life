@@ -123,7 +123,7 @@ let legendEvBad = 0, legendTextBad = 0, legendEndBad = 0, legendGot = 0, legendD
 let potionBad = 0, potionOver = 0, courtBad = 0, courtOver = 0, courtVisit = 0;
 const potionFrom = [], potionAdd = {};
 // เวลาเดินเอง (B68b): ใบตาไม่มีตัวเลือก แต่บอกสิ่งที่ทุ่มเทได้ · การ์ดบทบาทมีคนธรรมดาเสมอ · สิ้นอายุเฉพาะหลังวัยชรา
-let tickBad = 0, roleBad = 0, oldBad = 0, capTurns = 0, capJump = 0;
+let tickBad = 0, roleBad = 0, oldBad = 0, capTurns = 0, capJump = 0, oldJump = 0, holds = 0, holdLong = 0;
 // ชาติทวีป (06b): ไม่มีบทบาท · มีแคว้น/เผ่า/ชาติ · แฟ้มเกิดครบจำนวน · ไม่มีใบทุ่มเทของบทบาท · อายุบนการ์ดเป็นเลขเต็ม
 let contBad = 0, contLives = 0, ageFrac = 0;
 const contSeen = { region: new Set(), race: new Set(), movedIn: new Set() };
@@ -253,6 +253,16 @@ Object.values(BOTS).forEach((bot, b) => {
       capTurns++;
       if (t.hp > 30 && t.hpTo <= 0) capJump++;
     }
+    // ใบ 382: ตาวัยชราทุกตา (ไม่ใช่แค่ข้ามเพดาน) ไม่พา HP จากเกิน holdFrom ถึง 0 · ตาที่ถูกค้างไว้ที่ holdHp ต้องเป็นตารองสุดท้ายของชาติ
+    a.turns.forEach((t, k) => {
+      if (t.age < (ISEKAI_STAGES.at(-1).from + t.lifeAdd) * pace) return;
+      if (t.hp > ISEKAI_TIME.holdFrom && t.hpTo <= 0) oldJump++;
+      if (t.hp > ISEKAI_TIME.holdFrom && t.hpTo === ISEKAI_TIME.holdHp) {
+        holds++;
+        // จบด้วยการ์ดก่อนถึงตาถัดไปก็นับว่าจบ
+        if (k < a.turns.length - 2 || (k === a.turns.length - 2 && a.turns.at(-1).hpTo > 0)) holdLong++;
+      }
+    });
     seen.end.add(`${isk.role ?? CONT_LIFE.world}:${isk.ending.id}`);
     if (isk.role) seen.role.add(isk.role);
     for (const s of isk.skills) seen.skill.add(s);
@@ -299,6 +309,8 @@ check('อายุบนการ์ด/หน้าต่างสถานะ
 check('สิ้นอายุเฉพาะหลังวัยชรา', oldBad);
 // ไม่มีตาที่ข้ามเพดานเลย = วัดไม่ได้ ⇒ นับว่าตก
 check('ข้ามเพดานอายุ: HP ไม่ดับจากเกิน 30 ถึง 0 ในตาเดียว', capJump + (capTurns ? 0 : 1), `${capJump}/${capTurns} ตาที่ข้ามเพดาน`);
+// ไม่มีตาที่ถูกค้างเลย = กลไกไม่ได้ถูกทดสอบ ⇒ นับว่าตก
+check('วัยชรา: HP ไม่ดับจากเกิน 30 ถึง 0 ในตาเดียว · ตาที่ค้างไว้จบในตาถัดไป', oldJump + holdLong + (holds ? 0 : 1), `ตกวูบ ${oldJump} · ค้างแล้วไม่จบตาถัดไป ${holdLong}/${holds}`);
 check(`การ์ดเตือนออก 1 ใบต่อการตก HP ถึง ${WARN.isekai}`, warnBad, `${warnSeen} ใบ`);
 check('เตือนแล้วเปลี่ยนโฟกัส: ชี้พักผ่อน · ใบตาถัดไปทุ่มเทตามที่กด', warnFocusBad + (warnFocus ? 0 : 1), `กดเปลี่ยน ${warnFocus} ครั้ง`);
 // กดน้อยกว่าชาติไทยชัดเจน (เจ้าของเคาะ) · อายุขัยแบบมนุษย์ ไม่สั้นจนวัยชราหาย ไม่ยาวจนวัยชราน่าเบื่อ
