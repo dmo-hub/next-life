@@ -683,12 +683,22 @@ try {
   const real = flagUnreadContext();
   // ตัวควบคุมบนของจริง: ธงที่แกนอ่านเองต้องไม่ติดรายการ แม้ไม่มีการ์ดไหนอ่าน
   if (names([{ file: 'unread-case', e: { id: 'unread_04', choices: [{ id: 'a', sets_flags: ['married'] }] } }], real).length) fails.push('flag-unread: married แกนอ่านอยู่ ต้องไม่เตือน');
+  // ธงที่ชุดตัวเลือกการ์ดผลตั้ง/อ่านต้องนับ — ห่อชุดเป็นการ์ดเทียมทางเดียวกับของจริงข้างล่าง
+  const withResultDocs = (events, doc) => [...events, ...checkResultChoices(doc, new Set(events.map((x) => x.e.id))).docs.flatMap(({ file, doc: d }) => d.events.map((e) => ({ file, e })))];
+  const rcChoice = (c) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...c });
+  const rcSet = (c) => ({ sets: { loot: [{ choices: [rcChoice(c), rcChoice(), rcChoice(), rcChoice()] }] } });
+  const rcCases = [
+    ['เตือน: ชุดการ์ดผลตั้งธง', withResultDocs([], rcSet({ sets_flags: ['zz_flag'] })), true],
+    ['เตือน: ผลสุ่มของชุดตั้งธง', withResultDocs([], rcSet({ outcomes: [{ weight: 1, text: 'ได้', sets_flags: ['zz_flag'] }, { weight: 1, text: 'ไม่ได้' }] })), true],
+    ['ไม่เตือน: ชุดตั้ง การ์ดอ่าน', withResultDocs([reader({ when: { flags: { has: ['zz_flag'] } } })], rcSet({ sets_flags: ['zz_flag'] })), false],
+  ];
+  for (const [name, events, want] of rcCases) {
+    if (names(events).includes('zz_flag') !== want) fails.push(`flag-unread "${name}": ต้อง${want ? 'เตือน' : 'ไม่เตือน'}`);
+  }
   const docs = dir('content/').map((f) => load('content/', f));
-  const events = docs.flatMap(({ file, doc }) => (doc.events ?? []).map((e) => ({ file, e })));
-  const resultDocs = checkResultChoices(parse(readFileSync(new URL(RESULT_FILE, root), 'utf8')), new Set(events.map((x) => x.e.id))).docs;
-  events.push(...resultDocs.flatMap(({ file, doc }) => doc.events.map((e) => ({ file, e }))));
+  const events = withResultDocs(docs.flatMap(({ file, doc }) => (doc.events ?? []).map((e) => ({ file, e }))), parse(readFileSync(new URL(RESULT_FILE, root), 'utf8')));
   const unread = unreadFlags(events, real);
-  rows.push(['flag-unread เคสเตือน/ไม่เตือน', `${cases.length + 2} เคส`]);
+  rows.push(['flag-unread เคสเตือน/ไม่เตือน', `${cases.length + rcCases.length + 2} เคส`]);
   console.log(`เตือน: flag-unread ธงตั้งแล้วไม่มีใครอ่าน ${unread.length} ธง (ไม่ตก · ตั้งใจปูไว้ = ใส่ unread_ok ใน content/rules/flags.yaml พร้อมเหตุผล)`);
   for (const { flag, sites } of unread) console.log(`  ${flag} · ตั้ง ${sites.length} จุด · เช่น ${sites[0].file} ${sites[0].id}`);
 }
