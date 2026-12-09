@@ -3492,6 +3492,80 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld137 เปลี่ยนงานหลังตอน 1 แล้วเรื่องยังจบ', opened >= 3 && closed === opened, `${closed}/${opened}`);
   check('tld137 ตอนห่างกันตามตัวคุมสาย', gaps.length > 0 && gaps.every((g) => g >= 4), gaps.join(' '));
 }
+// ใบ 196 สุขภาพเชิงรุก: การ์ดนัดอายุออกแน่ · ทุกทางที่บวกหลอดมีต้นทุน · ทางถูกบวกน้อยกว่าทางแพง · ทางที่ล้างธงล้างจริง · ใบธงออกเฉพาะคนมีธง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('h196_'));
+  const byId = (id) => cards.find((e) => e.id === id);
+  const money = (c) => c.effects?.money?.amount ?? 0;
+  const gain = (c) => (c.effects?.health ?? 0);
+  const costly = (c) => money(c) < 0 || (c.effects?.happiness ?? 0) < 0 || (c.effects?.relations ?? 0) < 0 || gain(c) <= 0;
+  const outcomeCost = (o) => (o.effects?.money?.amount ?? 0) < 0 || (o.effects?.happiness ?? 0) < 0 || (o.effects?.health ?? 0) < 0;
+  const shape = (list) => {
+    const bad = [];
+    for (const e of list) {
+      if (!e.at_age) bad.push(`${e.id} ไม่นัดอายุ`);
+      for (const c of e.choices) {
+        if (c.outcomes) {
+          if (c.outcomes.some((o) => (o.effects?.health ?? 0) > 0) && !(money(c) < 0 || c.outcomes.some(outcomeCost))) bad.push(`${e.id}/${c.id} บวกหลอดไม่มีต้นทุน`);
+        } else if (!costly(c)) bad.push(`${e.id}/${c.id} บวกหลอดไม่มีต้นทุน`);
+      }
+      const top = Math.max(...e.choices.map(gain));
+      const cheap = e.choices.filter((c) => gain(c) > 0 && money(c) >= -0.1 && !c.outcomes);
+      if (cheap.some((c) => gain(c) >= top) && top > 1) bad.push(`${e.id} ทางถูกบวกเท่าทางแพง`);
+    }
+    return bad;
+  };
+  check('ใบ 196 ครบ 7 ใบ นัดอายุทุกใบ ตรวจสุขภาพเหลือ 2 วัย', cards.length === 7 && cards.filter((e) => e.id.startsWith('h196_checkup')).length === 2 && cards.every((e) => e.at_age), cards.map((e) => e.id).join(' '));
+  check('ใบ 196 ทุกทางที่บวกหลอดมีต้นทุน · ทางถูกบวกน้อยกว่าทางแพง', shape(cards).length === 0, shape(cards).join(' · '));
+  // ตัวควบคุม: ถอดต้นทุนของทางแพง / ยกทางถูกให้เท่าทางแพง = ตก
+  const noCost = cards.map((e) => (e.id === 'h196_checkup_mid' ? { ...e, choices: e.choices.map((c) => (c.id === 'private_full' ? { ...c, effects: { ...c.effects, money: undefined } } : c)) } : e));
+  check('ใบ 196 ตัวควบคุม: ทางแพงไม่เสียเงิน = ตก', shape(noCost).length > 0);
+  const flat = cards.map((e) => (e.id === 'h196_checkup_mid' ? { ...e, choices: e.choices.map((c) => (c.id === 'pharmacy' ? { ...c, effects: { ...c.effects, health: 3 } } : c)) } : e));
+  check('ใบ 196 ตัวควบคุม: ทางถูกบวกเท่าทางแพง = ตก', shape(flat).length > 0);
+
+  // ออกแน่: ชีวิตที่ถึงอายุนัดเห็นใบตรวจทั้ง 2 วัย · ใบธงออกเฉพาะคนมีธง
+  const seenAt = (seed, force) => {
+    const seen = new Set();
+    const st = newLife(seed, content);
+    for (let g = 0; g < 400; g++) {
+      if (force) force(st);
+      const card = nextCard(st);
+      if (card.kind === 'death') break;
+      if (card.id?.startsWith('h196_')) seen.add(card.id);
+      if (card.choices?.length) choose(st, random(card, makeRng(seed + g)));
+    }
+    return seen;
+  };
+  let n = 0, both = 0;
+  for (let k = 0; k < 60; k++) {
+    const seed = mixSeed(1962, k);
+    const seen = seenAt(seed);
+    const lived = (() => { const s = newLife(seed, content); let a = 0; for (let g = 0; g < 400; g++) { const c = nextCard(s); if (c.kind === 'death') break; a = s.age; if (c.choices?.length) choose(s, random(c, makeRng(seed + g))); } return a; })();
+    if (lived < 66) continue;
+    n++;
+    if (seen.has('h196_checkup_mid') && seen.has('h196_checkup_old')) both++;
+  }
+  check('ใบ 196 ชีวิตที่อยู่ถึง 66 เห็นใบตรวจ 46 และ 64 ทุกชีวิต', n >= 20 && both === n, `${both}/${n}`);
+  const smoke = byId('h196_quit_smoke'), drink = byId('h196_quit_drink'), ex = byId('h196_exercise_habit');
+  check('ใบ 196 ใบธง: เลิกบุหรี่/เหล้าออกเฉพาะคนมีธง · ออกกำลังเฉพาะคนไม่มีธง sporty', smoke.when.flags.has[0] === 'smoker' && drink.when.flags.has[0] === 'heavy_drinker' && ex.when.flags.not[0] === 'sporty');
+  const pick = (card, id, flags) => {
+    const st = newLife(mixSeed(1963, 1), content);
+    st.age = card.at_age; st.flags = { ...st.flags, ...flags };
+    st.pending = card;
+    E.choose(st, card.choices.findIndex((c) => c.id === id));
+    return st;
+  };
+  const clears = (card, id, flag) => !pick(card, id, { [flag]: true }).flags[flag];
+  check('ใบ 196 ทางถูกล้างธง (คลินิก/หักดิบ · บำบัด/ตลอดพรรษา) ล้างจริง', clears(smoke, 'clinic', 'smoker') && clears(smoke, 'cold_turkey', 'smoker') && clears(drink, 'rehab', 'heavy_drinker') && clears(drink, 'lent', 'heavy_drinker'));
+  let kept = 0;
+  for (let i = 0; i < 20; i++) { const s = newLife(mixSeed(1964, i), content); s.age = 34; s.flags = { ...s.flags, smoker: true }; s.pending = smoke; E.choose(s, smoke.choices.findIndex((c) => c.id === 'cut_down')); if (s.flags.smoker) kept++; }
+  check('ใบ 196 ตัวควบคุม: ค่อยๆลด/ไม่เลิก ไม่ล้างธง', kept === 20 && pick(smoke, 'keep_going', { smoker: true }).flags.smoker && pick(drink, 'keep_going', { heavy_drinker: true }).flags.heavy_drinker, `${kept}/20`);
+  check('ใบ 196 ออกกำลัง: ทุกทางที่เริ่มตั้งธง sporty · ไม่เริ่มไม่ตั้ง', ['gym', 'park', 'football'].every((id) => pick(ex, id, {}).flags.sporty) && !pick(ex, 'not_now', {}).flags.sporty);
+  const h = (card, id) => { const st = pick(card, id, {}); return st; };
+  check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

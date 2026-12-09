@@ -1,31 +1,6 @@
-# สุขภาพเชิงรุก (tld 196) — ผู้เล่นเริ่มดูแลตัวเองเอง ไม่ใช่รอโรคมาหา · นัดตามวัยทุกใบ (at_age) ให้ออกแน่
+# สุขภาพเชิงรุก (tld 196) — ผู้เล่นเริ่มดูแลตัวเองเอง ไม่ใช่รอโรคมาหา · ใบตรวจนัดตามอายุ (at_age) ออกทุกชีวิตที่ถึงวัย · ใบเลิกเหล้า/บุหรี่/เริ่มออกกำลังออกเฉพาะคนที่ธงตรง
 # ทุกตัวเลือกที่บวกหลอดมีต้นทุน (เงิน/เวลา/ความสุข) · ทางถูกบวกน้อยกว่าทางแพงเสมอ · ธงใช้ของ 375 (smoker · heavy_drinker · sporty)
 events:
-  - id: h196_checkup_young
-    type: A
-    category: health
-    stage: ทำงาน
-    at_age: 32
-    years: [2500, 2650]
-    title: "ใบนัดตรวจสุขภาพ"
-    text: "อายุ {อายุ} ปี ที่ทำงานแจกใบนัดตรวจสุขภาพประจำปี เพื่อนร่วมงานครึ่งหนึ่งบอกว่าไม่ว่าง อีกครึ่งบอกว่าไม่เคยไปสักครั้ง"
-    choices:
-      - id: private_full
-        text: "จองตรวจเต็มชุดที่โรงพยาบาลเอกชน"
-        effects: {health: 2, money: {unit: income_x, amount: -0.4}}
-        merit: [{cat: neutral}]
-      - id: state_basic
-        text: "ตรวจฟรีของรัฐ นั่งรอคิวทั้งเช้า"
-        effects: {health: 1, happiness: -1}
-        merit: [{cat: neutral}]
-      - id: pharmacy
-        text: "แวะวัดความดันที่ร้านยาพอเป็นพิธี"
-        effects: {health: 1, money: {unit: income_x, amount: -0.02}}
-        merit: [{cat: neutral}]
-      - id: skip_it
-        text: "ไว้ปีหน้า งานยังเยอะ"
-        merit: [{cat: neutral}]
-
   - id: h196_checkup_mid
     type: A
     category: health
@@ -66,7 +41,7 @@ events:
         merit: [{cat: neutral}]
       - id: local_unit
         text: "ตรวจที่สถานีอนามัยกับเพื่อนบ้าน"
-        effects: {health: 1, relations: 1}
+        effects: {health: 1, relations: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: herb_massage
         text: "ไปนวดแผนโบราณให้สบายตัวแทน"
