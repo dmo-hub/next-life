@@ -1,4 +1,4 @@
-# ผิดกติกาเดียว: ภาค/จังหวัดที่ไม่มีในข้อมูล · blood_heir ที่ไม่ใช่ true · ศาสนาที่ไม่มีในข้อมูล
+# ผิดกติกาเดียว: working ที่ไม่ใช่ true/false · ค่าผิดใน not · not ซ้อน not · ภาค/จังหวัดที่ไม่มีในข้อมูล · blood_heir ที่ไม่ใช่ true · ศาสนาที่ไม่มีในข้อมูล
 events:
   - id: bad_case_01
     type: A
@@ -50,6 +50,39 @@ events:
     years: [2500, 2650]
     text: "สภาวะไม่ใช่รายการ"
     when: {cond: ตกงาน}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_working
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {working: yes}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_not_inner
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {not: {region: [อีสาน]}}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_not_nested
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {not: {not: {sex: [ชาย]}}}
     choices:
       - {text: "ตกลง", merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}

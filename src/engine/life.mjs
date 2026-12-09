@@ -2637,6 +2637,10 @@ export function whenOk(st, when) {
   for (const [k, b] of Object.entries(when.stats ?? {})) if (!inBound(st[k], b)) return false;
   // อาชีพนับเมื่อมีงานของตัวเองแล้ว — อาชีพครอบครัวก่อนทำงานไม่ทำให้การ์ดที่ทำงานออก
   if (when.occupation && !(st.workFrom !== null && when.occupation.includes(st.occupation))) return false;
+  // ทำงานอยู่ปีนี้ (ใบ 381) — ต่างจาก occupation ที่นับตั้งแต่ได้งานแรกแม้เกษียณ/ออกแล้ว
+  if (when.working !== undefined && isWorking(st) !== when.working) return false;
+  // ยกเว้นทั้งก้อน (ใบ 381): ไม่ออกเมื่อเงื่อนไขย่อยผ่านครบทุกข้อ · กันกลุ่มที่ต้องหลายคีย์ร่วมกัน เช่น ลูกจ้างประกันสังคม = อาชีพ + ladder + ไม่ใช่กิจการตัวเอง
+  if (when.not && whenOk(st, when.not)) return false;
   if (when.school && !when.school.includes(schoolOf(st))) return false;
   if (when.ladder && !when.ladder.includes(st.ladder?.id ?? 'none')) return false;
   if (MONEY_KEYS.some((k) => when[k])) {

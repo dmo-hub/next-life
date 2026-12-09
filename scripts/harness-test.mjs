@@ -4115,7 +4115,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const [SS, GOLD, CIVIL] = IDS;
   check('ใบ 376 ประกันสังคม: 2533 ออก · 2532 ไม่ออก', at(SS, 2533) && !at(SS, 2532), `${at(SS, 2533)} ${at(SS, 2532)}`);
   check('ใบ 376 ประกันสังคม: เจ้าของกิจการ · อาชีพนอกกลุ่ม · ข้าราชการ ไม่ออก', !at(SS, 2560, { flags: { own_business: true } }) && !at(SS, 2560, { occupation: 'farmer' }) && !at(SS, 2560, { ladder: 'gov' }));
-  check('ใบ 376 บัตรทอง: 2545 ออก · 2544 ไม่ออก · มีประกันเอกชนไม่ออก', at(GOLD, 2545) && !at(GOLD, 2544) && !at(GOLD, 2560, { flags: { has_insurance: true } }), `${at(GOLD, 2545)} ${at(GOLD, 2544)}`);
+  check('ใบ 376 บัตรทอง: 2545 ออก · 2544 ไม่ออก · มีประกันเอกชนไม่ออก', at(GOLD, 2545, { occupation: 'farmer' }) && !at(GOLD, 2544, { occupation: 'farmer' }) && !at(GOLD, 2560, { occupation: 'farmer', flags: { has_insurance: true } }), `${at(GOLD, 2545, { occupation: 'farmer' })} ${at(GOLD, 2544, { occupation: 'farmer' })}`);
   check('ใบ 376 สิทธิข้าราชการ: gov · police · army ออก · สายอื่นไม่ออก', ['gov', 'police', 'army'].every((l) => at(CIVIL, 2530, { ladder: l })) && !at(CIVIL, 2530) && !at(CIVIL, 2530, { ladder: 'trade' }));
   check('ใบ 376 ทั้งสามใบประกาศ years · ประกันสังคม/บัตรทองประกาศ systems', IDS.every((id) => content.events.find((e) => e.id === id)?.years) && content.events.find((e) => e.id === SS).systems?.[0] === 'social_security' && content.events.find((e) => e.id === GOLD).systems?.[0] === 'universal_health');
   // ช่วงอายุที่ออกจริงจากกองสุ่ม = stage ของใบ ∩ when.age · แต่ละตระกูลต้องครบช่วงที่เคาะ (decisions 552/553) ไม่เกินไม่ขาด
@@ -4136,15 +4136,48 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const GOLDF = ['workh_gold_card_01', 'workh_gold_card_02', 'workh_gold_card_03', 'workh_gold_card_04'];
   const CIVILF = ['workh_civil_benefit_01', 'workh_civil_benefit_03', 'workh_civil_benefit_04'];
   check('ใบ 376 ประกันสังคมออกครบ 22-59', reach(SSF) === '22-59', reach(SSF));
-  check('ใบ 376 บัตรทองออกครบ 25-100 (ไม่ซ้อนใบ)', reach(GOLDF) === '25-100', reach(GOLDF));
+  check('ใบ 376 บัตรทองออกครบ 25-100 (ไม่ซ้อนใบ)', reach(GOLDF, { occupation: 'farmer' }) === '25-100', reach(GOLDF, { occupation: 'farmer' }));
   check('ใบ 376 สิทธิข้าราชการออกครบ 31-100 (ไม่ซ้อนใบ)', reach(CIVILF, { ladder: 'gov' }) === '31-100', reach(CIVILF, { ladder: 'gov' }));
   // รีวิวไขว้ q5 (569): ข้าราชการ/ตำรวจ/ทหารมีสิทธิของตัวเอง บัตรทองไม่ออกทุกช่วงอายุ · สายอื่นยังออกครบ
   check('ใบ 376 บัตรทองไม่ออกกับ gov · police · army ทุกช่วงอายุ', ['gov', 'police', 'army'].every((l) => reach(GOLDF, { ladder: l }) === 'ไม่ออก'), ['gov', 'police', 'army'].map((l) => reach(GOLDF, { ladder: l })).join());
-  check('ใบ 376 บัตรทองยังออกครบ 25-100 กับ private (ตัวควบคุมตัวกัน ladder)', reach(GOLDF, { ladder: 'private' }) === '25-100', reach(GOLDF, { ladder: 'private' }));
+  check('ใบ 376 บัตรทองยังออกครบ 25-100 กับ private (ตัวควบคุมตัวกัน ladder)', reach(GOLDF, { ladder: 'private', occupation: 'farmer' }) === '25-100', reach(GOLDF, { ladder: 'private', occupation: 'farmer' }));
   // กันเฉพาะ gov/police/army (574) · สายอื่นทุกตัวใน data/careers.json ยังได้บัตรทอง (ไม่ใช่กันทุกสายที่ไม่ใช่ none/private)
   const GOLD_KEEP = Object.keys(JSON.parse(readFileSync(new URL('../data/careers.json', import.meta.url), 'utf8')).ladders).filter((l) => !['gov', 'police', 'army'].includes(l));
-  check('ใบ 376 บัตรทองออกครบ 25-100 กับทุกสายที่ไม่ใช่ gov/police/army (private · trade · hunter ฯลฯ)', GOLD_KEEP.length >= 3 && GOLD_KEEP.every((l) => reach(GOLDF, { ladder: l }) === '25-100'), GOLD_KEEP.map((l) => `${l}:${reach(GOLDF, { ladder: l })}`).join(' '));
+  check('ใบ 376 บัตรทองออกครบ 25-100 กับทุกสายที่ไม่ใช่ gov/police/army (private · trade · hunter ฯลฯ)', GOLD_KEEP.length >= 3 && GOLD_KEEP.every((l) => reach(GOLDF, { ladder: l, occupation: 'farmer' }) === '25-100'), GOLD_KEEP.map((l) => `${l}:${reach(GOLDF, { ladder: l, occupation: 'farmer' })}`).join(' '));
   check('ใบ 376 ใบที่แตกต่อวัยทุกใบประกาศ years', [...SSF, ...GOLDF, ...CIVILF].every((id) => content.events.find((e) => e.id === id)?.years));
+}
+// ใบ 381: when.working + when.not (ยกเว้นทั้งก้อน) · บัตรทองไม่ออกกับลูกจ้างประกันสังคมที่ทำงานอยู่ (เงื่อนไขชุดเดียวกับการ์ดประกันสังคม)
+{
+  const content = loadContent();
+  const GOLDF = ['workh_gold_card_01', 'workh_gold_card_02', 'workh_gold_card_03', 'workh_gold_card_04'];
+  const evs = GOLDF.map((id) => content.events.find((e) => e.id === id));
+  const life = (age, o = {}) => {
+    const st = newLife(7381, content);
+    Object.assign(st, { age, birthYear: 2560 - age, workFrom: 'workFrom' in o ? o.workFrom : 18, retiredAt: o.retiredAt ?? null, occupation: o.occupation ?? 'factory', flags: { ...st.flags, ...(o.flags ?? {}) } });
+    if (o.ladder) st.ladder = { id: o.ladder, rank: 0, since: 20, prog: 0, from: 20 };
+    return st;
+  };
+  // ช่วงอายุที่ใบบัตรทองออกจากกองสุ่ม (stage ∩ when) · ช่วงขาด = เขียนเป็นหลายท่อน
+  const reach = (o) => {
+    const ages = [];
+    for (let age = 0; age <= 100; age++) if (evs.some((e) => e.stage === stageOf(age) && whenOk(life(age, o), e.when))) ages.push(age);
+    const parts = [];
+    for (const a of ages) if (parts.length && parts.at(-1)[1] === a - 1) parts.at(-1)[1] = a; else parts.push([a, a]);
+    return parts.map(([a, z]) => `${a}-${z}`).join(',') || 'ไม่ออก';
+  };
+  check('ใบ 381 บัตรทองทุกใบมี when.not ชุดเดียวกับการ์ดประกันสังคม', evs.every((e) => e?.when?.not?.working === true && JSON.stringify(e.when.not.occupation) === JSON.stringify(content.events.find((x) => x.id === 'workh_social_security_01').when.occupation)));
+  check('ใบ 381 ลูกจ้างโรงงาน private ทำงานอยู่ไม่เห็นบัตรทอง · เกษียณ 60 แล้วเห็น', reach({ ladder: 'private' }) === '60-100', reach({ ladder: 'private' }));
+  check('ใบ 381 ลูกจ้าง none (ไม่มีสายยศ) ก็ถูกกันเหมือน private', reach({}) === '60-100', reach({}));
+  check('ใบ 381 ทุกอาชีพในรายการประกันสังคมถูกกันตอนทำงาน', ['labor', 'service', 'craft', 'factory', 'clerk', 'technician'].every((occupation) => reach({ occupation, ladder: 'private' }) === '60-100'));
+  check('ใบ 381 เกษตรกร · ผู้บริหาร · วิชาชีพ ยังเห็นครบ 25-100', ['farmer', 'manager', 'professional'].every((occupation) => reach({ occupation, ladder: 'private' }) === '25-100'), ['farmer', 'manager', 'professional'].map((occupation) => reach({ occupation, ladder: 'private' })).join());
+  check('ใบ 381 ลูกจ้างนอกระบบ (trade) ยังเห็นครบ 25-100', reach({ ladder: 'trade' }) === '25-100', reach({ ladder: 'trade' }));
+  check('ใบ 381 เจ้าของกิจการยังเห็นครบ 25-100', reach({ ladder: 'private', flags: { own_business: true } }) === '25-100', reach({ ladder: 'private', flags: { own_business: true } }));
+  check('ใบ 381 ยังไม่มีงานของตัวเอง (อาชีพครอบครัวเป็นโรงงาน) ยังเห็นครบ 25-100', reach({ workFrom: null, ladder: 'private' }) === '25-100', reach({ workFrom: null, ladder: 'private' }));
+  check('ใบ 381 ออกจากงานก่อนเกษียณ (retiredAt 40) เห็นตั้งแต่ 40', reach({ ladder: 'private', retiredAt: 40 }) === '40-100', reach({ ladder: 'private', retiredAt: 40 }));
+  // คีย์ทั่วไป: not ไม่ออกเมื่อเงื่อนไขย่อยผ่านครบทุกข้อ · ผ่านไม่ครบ = ไม่ยกเว้น
+  const st = life(35, { ladder: 'private' });
+  check('ใบ 381 when.not ผ่านครบ = ไม่ออก · ผ่านไม่ครบ = ออก', !whenOk(st, { not: { occupation: ['factory'], ladder: ['private'] } }) && whenOk(st, { not: { occupation: ['factory'], ladder: ['trade'] } }) && whenOk(st, { not: { occupation: ['farmer'] } }));
+  check('ใบ 381 when.working true/false ตามช่วงทำงาน', whenOk(st, { working: true }) && !whenOk(st, { working: false }) && whenOk(life(70), { working: false }) && whenOk(life(30, { workFrom: null }), { working: false }));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
