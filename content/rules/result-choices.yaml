@@ -3,5 +3,50 @@
 # cards: คีย์ = รหัสการ์ดต้นทาง (ทับชุดตามหมวด)
 # แต่ละคีย์ = รายการแบบ [{ages?: [ต่ำ, สูง], choices: [4 ตัว]}]
 # ต่อตัวเลือก: ค่า ±1 · ขยับ ≤2 ค่า · เงิน income_x ≤0.5 · ต้องมีผลทันทีอย่างน้อย 1 อย่าง · merit ไม่ใส่ = neutral
-sets: {}
+sets:
+  good/health:
+    - choices:
+      - {text: "ทำให้เป็นนิสัยประจำวัน", effects: {health: 1, happiness: -1}}
+      - {text: "ฉลองด้วยของอร่อยเต็มที่", effects: {happiness: 1, health: -1}}
+      - {text: "ชวนคนใกล้ตัวมาทำด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: help_others, level: 1}]}
+      - text: "ลองวิธีใหม่ที่เขาบอกต่อกัน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้ผลเกินคาด", effects: {health: 1}}
+          - {weight: 1, text: "เข้ากับตัวเองไม่ได้", effects: {health: -1}}
+  good/happiness:
+    - choices:
+      - {text: "เก็บความสุขนี้ไว้คนเดียว", effects: {happiness: 1, relations: -1}}
+      - {text: "เลี้ยงคนที่อยู่ด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "เอาแรงใจนี้ไปเรียนรู้เพิ่ม", effects: {knowledge: 1, happiness: -1}}
+      - text: "ปล่อยใจฟุ้งไปกับมัน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ฟุ้งจนอารมณ์ดีทั้งวัน", effects: {happiness: 1}}
+          - {weight: 1, text: "ฟุ้งจนเสียงาน", effects: {money: {unit: income_x, amount: -0.2}}}
+  good/knowledge:
+    - choices:
+      - {text: "ฝึกซ้ำจนชำนาญ", effects: {knowledge: 1, happiness: -1}}
+      - {text: "พาตัวเองไปกินของดี", effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}}
+      - {text: "เอาไปรับงานเสริม", effects: {money: {unit: income_x, amount: 0.3}, health: -1}}
+      - text: "อ่านต่อยอดอีกเล่ม"
+        outcomes:
+          - {weight: 1, ok: true, text: "เข้าใจกว่าเดิม", effects: {knowledge: 1}}
+          - {weight: 1, text: "ตำราขัดกันเอง สับสนไปพักหนึ่ง", effects: {knowledge: -1}}
+  good/relations:
+    - choices:
+      - {text: "ตอบแทนน้ำใจเขาคนนั้น", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "ฉลองกับทุกคนที่อยู่ในเรื่อง", effects: {happiness: 1, health: -1}}
+      - {text: "ถอยออกมาพักคนเดียว", effects: {health: 1, relations: -1}}
+      - text: "ฝากคำขอบคุณไว้กับอีกคน"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขาซึ้งใจ", effects: {relations: 1}}
+          - {weight: 1, text: "คำไม่ถึงตัวเขา", effects: {relations: -1}}
+  good/money:
+    - choices:
+      - {text: "เก็บเข้าบัญชีไม่แตะ", effects: {money: {unit: income_x, amount: 0.5}, happiness: -1}}
+      - {text: "พาครอบครัวไปเลี้ยง", effects: {money: {unit: income_x, amount: -0.4}, relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {text: "ซื้อของที่ใช้ทำงาน", effects: {money: {unit: income_x, amount: -0.2}, knowledge: 1}}
+      - text: "เอาไปลงทุนเสี่ยงโชค"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้กำไร", effects: {money: {unit: income_x, amount: 0.5}}}
+          - {weight: 1, text: "ขาดทุน", effects: {money: {unit: income_x, amount: -0.5}}}
 cards: {}
