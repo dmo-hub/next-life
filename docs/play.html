@@ -709,7 +709,7 @@ body:has(#app > .card.i) .logo b { font-family:var(--ft); font-weight:600; font-
   body:has(.mnav) { padding-bottom:0; padding-left:var(--rail-w); }
   .mnav { top:0; right:auto; width:var(--rail-w); max-width:none; flex-direction:column; gap:4px; margin:0; padding:max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); border-top:0; border-right:1px solid var(--rule2); box-shadow:4px 0 16px rgb(0 0 0 / .06); }
   .mnav button { flex:none; flex-direction:row; justify-content:flex-start; gap:10px; min-height:46px; padding:0 12px; border-radius:var(--r); font-size:15px; }
-  .mnav button:hover { background:var(--paper2); }
+  @media (hover:hover) { .mnav button:hover { background:var(--paper2); } }
   .mnav button[aria-expanded="true"], .mnav button[aria-pressed="true"] { background:var(--paper2); }
   .mnav .new-dot { position:static; margin-left:6px; }
   body:has(.mnav) .choices.pin { bottom:env(safe-area-inset-bottom); }

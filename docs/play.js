@@ -1698,6 +1698,8 @@ const SCHOOL_FROM = 6;
 // ทุนสอบชิงมีภาระใช้ทุน (B118): ธงค้างจนการ์ดชดใช้ทุนเคลียร์ · การ์ดอยู่ใน content/scholarship_bond.yaml
 const BOND_FLAG = 'scholar_bond';
 const BOND_EVENT = 'scholar_bond_due';
+// ธงหนีเกณฑ์ทหาร (ใบ 131): การ์ดสมัครราชการ/ทหาร/ตำรวจยังกดได้ แต่ตรวจประวัติเจอ ผลเท่าสอบตกของทางนั้น (เจ้าของเคาะ 2026-12-04)
+const DRAFT_EVADED = 'draft_evaded';
 const UNI_YEARS = TRACKS.uni.until - TRACKS.upper.until;
 
 const cash = (amount) => ({ unit: 'income_x', amount });
@@ -1880,7 +1882,7 @@ function jobCard(st) {
   if (eduRank(st.edu) >= eduRank('อุดมศึกษา')) {
     choices.push({
       text: 'สอบ ก.พ. เข้ารับราชการ',
-      outcomes: [
+      outcomes: st.flags[DRAFT_EVADED] ? [{ weight: 1, text: 'ตรวจประวัติเจอว่าเคยหนีเกณฑ์ทหาร ไม่ได้บรรจุ ต้องรับจ้างทั่วไปไปก่อน', effects: { job: 'labor', happiness: -1 } }] : [
         { weight: 1.5, ok: true, multipliers: { stats: { knowledge: 1.6 } }, text: 'สอบผ่าน ได้บรรจุเป็นข้าราชการ', effects: { ladder: 'gov' } },
         { weight: 1, text: 'สอบไม่ผ่าน ต้องรับจ้างทั่วไปไปก่อน', effects: { job: 'labor', happiness: -1 } },
       ],
@@ -1935,6 +1937,7 @@ function netAid(st, ev, o) {
 // สายยศ/ตำแหน่ง (B40): ขั้นในสายอาชีพเลื่อนตามปีในขั้น + ค่าที่เกี่ยว ผ่านการ์ดเลื่อนขั้นที่แกนสร้าง (วิ่งผ่าน eventCard/choose เหมือนการ์ดเนื้อหา)
 // ตำแหน่งการเมือง (office) แยกจากสายอาชีพ: ขั้นท้องถิ่นทำควบงานเดิม ขั้นระดับชาติเป็นงานเต็มเวลา — B79 อ่าน st.office ต่อ
 // เวลาที่การ์ดโผล่สุ่มจาก stream แยก (rankRng) · ผลสุ่มในการ์ดใช้ rng ของโลกเพราะเป็นผลของการเลือก
+
 
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
@@ -2251,10 +2254,12 @@ function recruitDue(st) {
   return true;
 }
 function recruitCard(st) {
-  const join = (id, w, multipliers, text) => [
+  const evaded = !!st.flags[DRAFT_EVADED];
+  const caught = (text, effects) => [{ weight: 1, text: `ตรวจประวัติเจอว่าเคยหนีเกณฑ์ทหาร ${text}`, effects }];
+  const join = (id, w, multipliers, text) => (evaded ? caught('ชื่อถูกขีดออก กลับไปทำงานเดิมต่อ', { happiness: -1 }) : [
     { weight: w, ok: true, multipliers, text, effects: { ladder: id, happiness: 1 } },
     { weight: 1, text: 'สอบไม่ติด กลับไปทำงานเดิมต่อ', effects: { happiness: -1 } },
-  ];
+  ]);
   const lift = { stats: { knowledge: 1.6 } };
   return {
     id: 'recruit_gov',
@@ -2269,7 +2274,7 @@ function recruitCard(st) {
         text: 'ฝากเส้นผู้ใหญ่ให้ช่วยดู',
         requires: { stats: { network: { min: 50 } }, edu: 'มัธยม', reason: 'ต้องจบมัธยมและมีคนรู้จักให้ฝาก' },
         merit: BRIBE,
-        outcomes: [
+        outcomes: evaded ? caught('ชื่อที่ฝากไว้ก็ช่วยไม่ได้ ที่ทำงานเดิมรู้กันทั่ว', { happiness: -2, relations: -1 }) : [
           { weight: RECRUIT.odds * 3, ok: true, text: 'ชื่อผ่านตามที่ฝากไว้ ได้บรรจุเป็นข้าราชการ', effects: { ladder: 'gov' } },
           { weight: 1, text: 'เรื่องฝากเส้นรั่ว ถูกตัดสิทธิ์สอบ ที่ทำงานเดิมก็รู้กันทั่ว', effects: { happiness: -2, relations: -1 } },
         ],
