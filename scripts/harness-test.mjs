@@ -4735,6 +4735,36 @@ try {
 } catch (e) {
   check('ใบ 411 เทสแผงโหนดไม่โยน error', false, String(e.message).slice(0, 120));
 }
+
+// ---------- ใบ 132: เนื้อหาเกณฑ์ทหาร ----------
+{
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const lot = ev('sex_lottery_01');
+  const ch = (id) => lot.choices.find((c) => c.id === id);
+  const sched = (c) => JSON.stringify([c.schedules, ...(c.outcomes ?? []).map((o) => o.schedules)].flat().filter(Boolean));
+  check('ใบ 132 การ์ดจับเป็นหลักไมล์อายุ 21 ไม่สุ่ม', lot.at_age === 21 && lot.weight === undefined);
+  check('ใบ 132 ใบแดง/สมัครเอง/ส่งคนบ้านกลับ นัดการ์ดปลดประจำการ', sched(ch('draw')).includes('"after_years":[2,2]') && sched(ch('volunteer')).includes('"after_years":[1,1]') && sched(ch('send_family_home')).includes('draft_discharge_01'));
+  check('ใบ 132 ตัวเลือกหลบหนีตั้งธง draft_evaded ต่อท้ายลิสต์', ch('evade')?.sets_flags?.[0] === 'draft_evaded' && lot.choices.at(-1).id === 'evade');
+  check('ใบ 132 รด. ตั้งธง rotc_done · การ์ดจับข้ามคนที่มีธง', ev('draft_rotc_01').choices.some((c) => c.sets_flags?.includes('rotc_done')) && lot.when.flags.not.includes('rotc_done'));
+  check('ใบ 132 การ์ดปลดประจำการออกทางนัดอย่างเดียว', ev('draft_discharge_01') && ev('draft_discharge_01').at_age === undefined && ev('draft_discharge_01').weight === undefined);
+  const play = (mode) => {
+    const seen = { lot: 0, rotc: 0, disch: 0, flag: 0 };
+    for (let seed = 1; seed <= 40; seed++) {
+      const pick = (card, rng) => {
+        const ids = (ev(card.id)?.choices ?? []).map((c) => c.id);
+        const want = card.id === 'draft_rotc_01' ? (mode === 'rotc' ? 'join' : 'skip_saturday') : card.id === 'sex_lottery_01' ? (mode === 'evade' ? 'evade' : 'draw') : null;
+        return want && ids.includes(want) ? ids.indexOf(want) : random(card, rng);
+      };
+      const { state } = playLife(seed, content, pick, (card) => { if (card.id === 'sex_lottery_01') seen.lot++; if (card.id === 'draft_rotc_01') seen.rotc++; if (card.id === 'draft_discharge_01') seen.disch++; });
+      if (state.flags.draft_evaded) seen.flag++;
+    }
+    return seen;
+  };
+  const evadeRun = play('evade'), rotcRun = play('rotc');
+  check('ใบ 132 หลบหนี: ทุกคนที่เจอการ์ดจับติดธง ไม่มีการ์ดปลด', evadeRun.lot > 0 && evadeRun.flag === evadeRun.lot && evadeRun.disch === 0, JSON.stringify(evadeRun));
+  check('ใบ 132 รด. ครบ: ไม่เจอการ์ดจับเลย', rotcRun.rotc > 0 && rotcRun.lot < evadeRun.lot, JSON.stringify(rotcRun));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
