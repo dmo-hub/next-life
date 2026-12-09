@@ -23,3 +23,16 @@ events:
         outcomes:
           - {weight: 1, ok: true, multipliers: {wish: 2}, text: "ได้ตำแหน่งใหม่ที่ดีกว่าที่คิด", effects: {job: manager}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ไม่มีอะไรเปลี่ยน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+  - id: work_gold_queue_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2545, 2650]
+    text: "คิวโรงพยาบาลรัฐยาวตั้งแต่ตีห้า ต้องเลือกว่าจะรอหรือไปที่อื่น"
+    when: {occupation: [farmer, labor], not: {working: true, occupation: [labor], ladder: [none, private], flags: {not: [own_business]}}}
+    weight: 1
+    choices:
+      - {text: "นั่งรอคิว", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - {text: "ไปคลินิกจ่ายเอง", effects: {health: 1}, merit: [{cat: neutral}]}
+      - {text: "ซื้อยากินเอง", effects: {health: -1}, merit: [{cat: neutral}]}
+      - {text: "กลับไปทำงานก่อน", effects: {relations: 1}, merit: [{cat: neutral}]}

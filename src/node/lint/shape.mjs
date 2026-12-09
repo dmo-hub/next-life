@@ -31,7 +31,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'dark_gate', 'past_life', 'tree', ...MONEY_KEYS],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'dark_gate', 'past_life', 'tree', 'working', 'not', ...MONEY_KEYS],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -47,12 +47,20 @@ const KEYS = {
   odds: ['source', 'formula', 'max_mult', 'prize_scope', 'direction', 'ref_scale'],
 };
 
+// ตรวจเงื่อนไขใน when.not ด้วยกติกาเดียวกับ when แล้วชี้ path ไปที่ .when.not
+const notPath = (r) => (p, m) => r(p.replace(/^\.when/, '.when.not'), m);
+
 // เดินทุก object ที่รู้จักรูปร่าง แล้วส่ง (ชนิด, node, path) ให้ผู้เรียก — กติกา unknown-key ใช้ตัวนี้ตัวเดียว
 function* shaped(e) {
   yield ['event', e, ''];
   if (isObj(e.when)) {
     const w = e.when;
     yield ['when', w, '.when'];
+    // ยกเว้นทั้งก้อน (ใบ 381) ใช้ key ชุดเดียวกับ when
+    if (isObj(w.not)) {
+      yield ['when', w.not, '.when.not'];
+      if (isObj(w.not.flags)) yield ['whenFlags', w.not.flags, '.when.not.flags'];
+    }
     if (isObj(w.stats)) {
       yield ['stats', w.stats, '.when.stats'];
       for (const [k, b] of Object.entries(w.stats)) if (isObj(b)) yield ['bound', b, `.when.stats.${k}`];
@@ -357,6 +365,12 @@ export const rules = [
       if (w.overlap_stage !== undefined && !isRange(w.overlap_stage, 0, top)) r('.when.overlap_stage', `overlap_stage ต้องเป็น [จาก, ถึง] ขั้น 0–${top} จำนวนเต็ม`);
       if (w.ancestor !== undefined && w.ancestor !== true) r('.when.ancestor', 'ancestor ต้องเป็น true (มีแถวชาติไทยในผังตระกูล)');
       if (w.blood_heir !== undefined && w.blood_heir !== true) r('.when.blood_heir', 'blood_heir ต้องเป็น true (เล่นต่อเป็นผู้สืบสายเลือด)');
+      if (w.working !== undefined && typeof w.working !== 'boolean') r('.when.working', 'working ต้องเป็น true/false (ทำงานอยู่ปีนี้)');
+      if (w.not !== undefined) {
+        if (!isObj(w.not) || !Object.keys(w.not).length) r('.when.not', 'not ต้องเป็นเงื่อนไขย่อยอย่างน้อย 1 ข้อ (ไม่ออกเมื่อผ่านครบทุกข้อ)');
+        else if (w.not.not !== undefined) r('.when.not.not', 'not ซ้อน not ไม่ได้ — เขียนเงื่อนไขตรง ๆ');
+        else this.event({ ...e, when: w.not }, ctx, notPath(r));
+      }
       if (w.stats !== undefined) {
         if (!isObj(w.stats)) r('.when.stats', 'stats ต้องเป็น object');
         else for (const [k, b] of Object.entries(w.stats)) if (!bound(b)) r(`.when.stats.${k}`, 'ต้องเป็น {min, max} 0–100 min ≤ max');
@@ -659,6 +673,8 @@ export const rules = [
       const occ = ctx.occupations;
       const w = isObj(e.when) ? e.when.occupation : undefined;
       if (w !== undefined && !nonEmptySubset(w, occ)) r('.when.occupation', `ต้องเป็นรายการจาก ${occ.join(' ')}`);
+      const wn = isObj(e.when) && isObj(e.when.not) ? e.when.not.occupation : undefined;
+      if (wn !== undefined && !nonEmptySubset(wn, occ)) r('.when.not.occupation', `ต้องเป็นรายการจาก ${occ.join(' ')}`);
       const ws = isObj(e.when) ? e.when.school : undefined;
       if (ws !== undefined && !nonEmptySubset(ws, SCHOOL_VALUES)) r('.when.school', `ต้องเป็นรายการจาก ${SCHOOL_VALUES.join(' ')}`);
       const mults = [[e.multipliers, '.multipliers']];
@@ -710,6 +726,8 @@ export const rules = [
       const ids = [...ctx.ladders, 'none'];
       const wl = isObj(e.when) ? e.when.ladder : undefined;
       if (wl !== undefined && !nonEmptySubset(wl, ids)) r('.when.ladder', `ต้องเป็นรายการจาก ${ids.join(' ')}`);
+      const wnl = isObj(e.when) && isObj(e.when.not) ? e.when.not.ladder : undefined;
+      if (wnl !== undefined && !nonEmptySubset(wnl, ids)) r('.when.not.ladder', `ต้องเป็นรายการจาก ${ids.join(' ')}`);
       const mults = [[e.multipliers, '.multipliers']];
       for (const { node, path } of effectSites(e)) {
         if (path.includes('outcomes')) mults.push([node.multipliers, `${path}.multipliers`]);

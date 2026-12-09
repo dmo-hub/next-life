@@ -197,6 +197,7 @@ function conditions(e, L) {
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
+  if (w.working !== undefined) out.push(w.working ? 'ทำงานอยู่ปีนี้' : 'ไม่ได้ทำงานปีนี้');
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
   if (w.school) out.push(`เรียน${any(w.school.map((s) => esc(TRACKS[s]?.name ?? (s === 'none' ? 'ไม่ได้เรียน' : s))))}`);
   for (const [k, b] of Object.entries(w.stats ?? {})) out.push(bound(k, b));
@@ -229,6 +230,7 @@ function conditions(e, L) {
   // ธงบ้านเกิดสุ่มตอนเกิดใหม่ (ทายาทหนี้สืบจากรุ่นก่อน) — การ์ดออกเฉพาะชีวิตที่บ้านเป็นแบบนั้น
   out.push(...flagCond(w.home_flags, L, 'บ้านเกิด'));
   out.push(...pastCond(w.past_life, L));
+  if (w.not) out.push(`ยกเว้นตอนที่ ${conditions({ when: w.not }, L).join(' และ ')}`);
   if (e.realm) out.push(`ไป${any(e.realm.map((r) => REALMS.find((x) => x.id === r)?.name ?? r))}`);
   if (e.repeat) out.push(`ออกซ้ำได้ ${e.repeat.max} ครั้ง เว้น ${e.repeat.gap} ปี`);
   if (e.weight !== undefined) out.push(`น้ำหนักในกองสุ่ม ${e.weight}`);
