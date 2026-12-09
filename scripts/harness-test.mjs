@@ -8,7 +8,7 @@ import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
-import { setAfterlifeHold } from '../src/engine/index.mjs';
+import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
@@ -186,6 +186,24 @@ const f2 = (v) => v.toFixed(2);
   const st = { parents: [], kin: [{ role: 'disciple', alive: false }] };
   const open = { locked: [null, null, null, null] };
   check('tld393 ตอนเล่น: ศิษย์ตายแล้วการ์ดยังเอ่ย = จับได้', kinDeadRefs(open, card('{ชื่อศิษย์}แวะมาหา'), st).length === 1);
+}
+
+// ใบ 384 เพดานหลอดแก่ (decisions 591): ปีที่ส่วนแก่ขยับ หลอดถูกกดไม่เกิน 0.75 ของสุขภาพธรรมชาติปีนั้น · ส่วนเกินไปเป็นโอกาสตาย other ตรง
+// วัดตอนขยับเท่านั้น — สุขภาพธรรมชาติลดทีหลังได้ ค่าสะสมเทียบตอนจบจึงเกินเพดานเอง · ตัวควบคุม: ต้องเจอปีที่ frailOf เกินเพดาน · mutant FRAIL_CAP=1 ต้องตก
+{
+  const base = loadContent();
+  let over = 0, worst = 0;
+  for (let k = 0; k < 60 && over < 20; k++) {
+    const seed = mixSeed(384, k);
+    let fr = 0, hn = 0;
+    playLife(seed, base, random, (c, s) => {
+      if ((s.frail ?? 0) > fr) worst = Math.max(worst, s.frail / Math.max(hn, s.healthNatural));
+      fr = s.frail ?? 0;
+      hn = s.healthNatural;
+      if (!s.dead && frailOf(s, s.birthYear + s.age, s.age + (s.away ?? 0)) > 0.75) over++;
+    });
+  }
+  check('ใบ 384 เพดานหลอดแก่: ส่วนแก่กดหลอด ≤ 0.75 ของสุขภาพธรรมชาติ', over >= 20 && worst <= 0.75 + 1e-9, `ปีที่เกินเพดาน ${over} · สูงสุด ${worst.toFixed(3)}`);
 }
 
 // B159 ป้าย parentFrom: การ์ดที่ when.parent_flags.has ตรงธงที่ทายาทถือ = ป้าย [{flag, tier}] · ไม่ถือธง = การ์ดไม่ออกและไม่มีช่องบนใบไหนเลย
