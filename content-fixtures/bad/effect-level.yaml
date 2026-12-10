@@ -6,7 +6,7 @@ events:
     years: [2500, 2650]
     text: "ข้อความการ์ด"
     choices:
-      - {text: "ตกลง", effects: {health: 5}, merit: [{cat: neutral}]}
+      - {text: "ตกลง", effects: {health: 5, happiness: -1}, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
