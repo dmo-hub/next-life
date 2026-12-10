@@ -35,4 +35,4 @@ events:
       - {text: "นั่งรอคิว", effects: {happiness: -1}, merit: [{cat: neutral}]}
       - {text: "ไปคลินิกจ่ายเอง", effects: {health: 1}, merit: [{cat: neutral}]}
       - {text: "ซื้อยากินเอง", effects: {health: -1}, merit: [{cat: neutral}]}
-      - {text: "กลับไปทำงานก่อน", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {text: "เปิดร้านเล็ก ๆ ของตัวเอง", effects: {relations: 1}, sets_flags: [own_business], merit: [{cat: neutral}]}

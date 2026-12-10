@@ -15,8 +15,12 @@ function flagRefs(e) {
   for (const { node, path } of effectSites(e)) {
     for (const k of ['sets_flags', 'clears_flags']) list(node[k]).forEach((f, i) => out.push({ f, path: `${path}.${k}[${i}]`, set: k === 'sets_flags' }));
   }
-  const w = isObj(e.when) && isObj(e.when.flags) ? e.when.flags : {};
-  for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, path: `.when.flags.${k}[${i}]`, need: true }));
+  // when.not.flags (ใบ 381) อ่านธงเหมือน when.flags — ไม่ตรวจ = สะกดผิดแล้วข้อยกเว้นไม่เคยทำงานเงียบ ๆ
+  const whens = isObj(e.when) ? [[e.when, '.when'], [e.when.not, '.when.not']] : [];
+  for (const [wn, at] of whens) {
+    const w = isObj(wn) && isObj(wn.flags) ? wn.flags : {};
+    for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, path: `${at}.flags.${k}[${i}]`, need: true }));
+  }
   for (const { c, path } of choicesOf(e)) {
     const q = isObj(c.requires) && isObj(c.requires.flags) ? c.requires.flags : {};
     for (const k of ['has', 'not']) list(q[k]).forEach((f, i) => out.push({ f, path: `${path}.requires.flags.${k}[${i}]`, need: true }));
