@@ -97,7 +97,7 @@ events:
         text: "สมัครเรียน รด. ให้ครบ"
         hint: "เรียนครบแล้วไม่ต้องจับใบดำใบแดง"
         sets_flags: [rotc_done]
-        effects: {health: 1, knowledge: 1, happiness: -1}
+        effects: {knowledge: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: ask_senior
         text: "ถามรุ่นพี่ก่อนว่าเหนื่อยไหม"
