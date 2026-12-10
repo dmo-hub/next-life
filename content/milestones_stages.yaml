@@ -30,6 +30,7 @@ events:
     text: "อายุ {อายุ} ปี ผู้ใหญ่ที่นับอายุแบบโบราณทักว่ายังอยู่ในช่วงเบญจเพส ให้ระวังตัวไว้ก่อน บ้างว่าให้ทำบุญ บ้างว่าอย่าเดินทางไกล ส่วนเพื่อนบอกว่าคิดมากไปเอง"
     choices:
       - text: "ไปทำบุญสะเดาะเคราะห์ที่วัด"
+        hide_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
       - text: "ไม่แตะเหล้าบุหรี่เลยตลอดปีนี้"
@@ -41,6 +42,10 @@ events:
       - text: "ไม่ไปไหนไกล อยู่บ้านไว้ก่อน"
         effects: { relations: 1, happiness: -1, network: -1 }
         merit: [{ cat: neutral }]
+      - text: "แบ่งเงินให้ทานคนที่กำลังลำบาก"
+        show_if: { religion: [อิสลาม, คริสต์] }
+        effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
+        merit: [{ cat: dana, level: 1 }]
   - id: milestone_body_signal
     type: A
     category: health
@@ -73,6 +78,7 @@ events:
         effects: { relations: 2, money: { unit: income_x, amount: -0.5 } }
         merit: [{ cat: neutral }]
       - text: "ทำบุญวันเกิดเงียบ ๆ ที่วัด"
+        hide_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
       - text: "เริ่มเรียนสิ่งที่อยากเรียนมานาน"
@@ -81,3 +87,7 @@ events:
       - text: "นั่งวางแผนเงินไว้ใช้ยามแก่"
         effects: { money: { unit: income_x, amount: 0.3 }, knowledge: 1, happiness: -1 }
         merit: [{ cat: neutral }]
+      - text: "ให้ทานเงียบ ๆ วันเกิด ไม่จัดงาน"
+        show_if: { religion: [อิสลาม, คริสต์] }
+        effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
+        merit: [{ cat: dana, level: 1 }]
