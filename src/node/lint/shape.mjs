@@ -1,4 +1,6 @@
 // กติกาโครงข้อมูล: ฟิลด์บังคับ · ชนิด · key นอกรายการ · ระดับผล · หน่วยเงิน · ช่องแทนค่า
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import {
   STAT_KEYS, EFFECT_KEYS, CLASSES, SEXES, STAGE_AGES, STAGE_NAMES, CATEGORIES, PLACEHOLDERS,
   HEAVY_TAGS, ENGINE_CARD, ID_RE, YEAR_MIN, YEAR_MAX, FAMILY_ROLES, MIN_CHOICES, FLAG_RE, EDU, SCHOOL_VALUES,
@@ -149,6 +151,21 @@ function* shaped(e) {
 const bound = (b) => isObj(b) && ['min', 'max'].every((k) => b[k] === undefined || (typeof b[k] === 'number' && b[k] >= 0 && b[k] <= 100)) && !(b.min > b.max);
 const nonEmptySubset = (v, of) => Array.isArray(v) && v.length > 0 && v.every((x) => of.includes(x));
 const positive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+// health-plus-cost: ตัวเลือกบวกหลอดสุขภาพโดยไม่มีต้นทุนในตัวเลือกเดียวกัน
+const resultSites = (c) => [c, ...list(c.outcomes).filter(isObj)];
+export function healthPlusNoCost(c) {
+  const sites = resultSites(c);
+  if (!sites.some((n) => isObj(n.effects) && (n.effects.health > 0 || n.effects.chronic?.health > 0))) return false;
+  return !sites.some((n) => {
+    const f = n.effects;
+    if (!isObj(f)) return false;
+    return (isObj(f.money) ? f.money.amount < 0 : f.money < 0) || ['happiness', 'relations', 'knowledge', 'network', 'health'].some((k) => f[k] < 0) || f.chronic?.health < 0;
+  });
+}
+// ลายนิ้วมือจากผลของตัวเลือก (effects ของตัวเลือกกับทุกผลสุ่ม) — ข้อความ/hint แก้ได้โดยไม่หลุด baseline แต่แก้ผลแล้วหลุด
+export const effectFingerprint = (c) => createHash('sha1').update(JSON.stringify(resultSites(c).map((n) => n.effects ?? null))).digest('hex').slice(0, 12);
+export const HEALTH_COST_BASELINE = JSON.parse(readFileSync(new URL('./health-cost-baseline.json', import.meta.url), 'utf8'));
+
 // คะแนนผลของ ok-direction: ผลรวมค่าสถานะ + ทิศเงิน (ขนาดเงินต่างหน่วยกัน income_x/fixed_baht เทียบตรงไม่ได้)
 const okScore = (o) => STAT_KEYS.reduce((s, k) => s + (typeof o.effects?.[k] === 'number' ? o.effects[k] : 0), 0) + Math.sign(o.effects?.money?.amount ?? 0);
 // ป้าย ok = ผลดีต่อผู้เล่น (แกนใช้คิดโอกาส) · การ์ดที่ตั้งใจให้ทาง ok ค่าต่ำกว่าใส่ที่นี่พร้อมเหตุผล · lint-test พิมพ์รายการนี้ทุกรอบ
@@ -225,6 +242,17 @@ export const rules = [
         }
         const least = always + [...new Set([...Object.keys(show), ...Object.keys(hide)])].reduce((n, k) => n + Math.min(show[k] ?? 0, hide[k] ?? 0), 0);
         if (least < MIN_CHOICES) r('.choices', `ตอนซ่อนมากสุดเหลือ ${least} ตัวเลือก ต้องเหลืออย่างน้อย ${MIN_CHOICES} (show_if/hide_if ต้องจับคู่เงื่อนไขเดียวกัน)`);
+      }
+    },
+  },
+  {
+    id: 'health-plus-cost',
+    desc: 'ตัวเลือกที่บวกหลอดสุขภาพ (effects.health > 0 หรือ chronic.health > 0 ที่ตัวเลือกหรือผลสุ่มใด) ต้องมีต้นทุนอย่างน้อยหนึ่งอย่างในตัวเลือกเดียวกัน: เงินลด · ความสุข/ความสัมพันธ์/ความรู้/เครือข่ายลด · หลอดลด (ผลสุ่มฝั่งเสีย) — ทางเลือกฟรีที่หลอดขึ้นทำให้ทางเดียวชนะทุกครั้ง · การ์ดเดิมที่เจ้าของเคาะให้ผ่านอยู่ใน health-cost-baseline.json ผูกกับลายนิ้วมือผลของตัวเลือก — แก้ผลเมื่อไรกลับมาถูกตรวจ',
+    event(e, ctx, r) {
+      for (const { c, path } of choicesOf(e)) {
+        if (!healthPlusNoCost(c)) continue;
+        if (HEALTH_COST_BASELINE[`${e.id}${path}`] === effectFingerprint(c)) continue;
+        r(path, 'บวกหลอดสุขภาพแต่ไม่มีต้นทุน (เงิน/ความสุข/ความสัมพันธ์ลด) — ใส่ต้นทุนหรือให้ผลสุ่มมีฝั่งเสีย');
       }
     },
   },

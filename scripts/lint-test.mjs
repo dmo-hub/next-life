@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { RULES, DOC_SHAPE, lintContext, lintDocs, formatProblem } from '../src/node/lint/index.mjs';
 import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/results.mjs';
-import { OK_DIRECTION_SKIP } from '../src/node/lint/shape.mjs';
+import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
 import { strings, isObj } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
 import { loadEvents, loadEra, loadContent, checkNames } from '../src/node/load.mjs';
@@ -528,6 +528,27 @@ try {
   const realIds = new Set(real.map((e) => e.id));
   for (const id of OK_DIRECTION_SKIP.keys()) if (!realIds.has(id)) fails.push(`ok-direction ยกเว้น "${id}" ไม่มีการ์ดนี้ใน content/ แล้ว`);
   rows.push(['ok-direction ยกเว้น', [...OK_DIRECTION_SKIP].map(([id, why]) => `${id} (${why})`).join(' · ') || '-']);
+  // health-plus-cost baseline: ทุกรายการต้องยังมีการ์ด+ตัวเลือกจริงและยังตรงลายนิ้วมือ (ไม่ตรง = ค้างเปล่า) · ตัวควบคุม: การ์ดใน baseline ที่ถูกแก้ผลต้องกลับมาตก ส่วนแก้ข้อความต้องไม่ตก
+  const hcEvents = new Map(realDocs.flatMap(({ doc }) => doc.events ?? []).map((e) => [e.id, e]));
+  let hcStale = 0;
+  for (const [key, fp] of Object.entries(HEALTH_COST_BASELINE)) {
+    const m = /^(.+?)\.choices\[(\d+)\]$/.exec(key);
+    const c = m && hcEvents.get(m[1])?.choices?.[Number(m[2])];
+    if (!c || effectFingerprint(c) !== fp || !healthPlusNoCost(c)) { hcStale++; fails.push(`health-plus-cost baseline "${key}": ไม่มีตัวเลือกนี้/ผลถูกแก้/มีต้นทุนแล้ว — ลบออกจาก health-cost-baseline.json`); }
+  }
+  const hcKey = Object.keys(HEALTH_COST_BASELINE)[0];
+  const [, hcId, hcIdx] = /^(.+?)\.choices\[(\d+)\]$/.exec(hcKey);
+  const hcRun = (mut) => {
+    const e = structuredClone(hcEvents.get(hcId));
+    mut(e.choices[Number(hcIdx)]);
+    return lintDocs([{ file: 'hc-baseline-case.yaml', doc: { events: [e] } }], ctx).filter((p) => p.rule === 'health-plus-cost').length;
+  };
+  const hcSite = (c) => (isObj(c.effects) && c.effects.health > 0 ? c : (c.outcomes ?? []).find((o) => o.effects?.health > 0));
+  if (hcRun(() => {})) fails.push(`health-plus-cost baseline: ${hcKey} ไม่แก้อะไรต้องผ่าน`);
+  if (hcRun((c) => { c.text = `${c.text} (แก้ถ้อยคำ)`; c.hint = 'แก้ hint'; })) fails.push(`health-plus-cost baseline: ${hcKey} แก้แค่ข้อความต้องยังผ่าน`);
+  if (!hcRun((c) => { hcSite(c).effects.health += 1; })) fails.push(`health-plus-cost baseline: ${hcKey} แก้เลขหลอดแล้วต้องกลับมาถูกตรวจ`);
+  if (!hcRun((c) => { hcSite(c).effects.money = { unit: 'income_x', amount: 0.1 }; })) fails.push(`health-plus-cost baseline: ${hcKey} เพิ่มเงินบวกต้องกลับมาถูกตรวจ`);
+  rows.push(['health-plus-cost baseline', `${Object.keys(HEALTH_COST_BASELINE).length} ตัวเลือก · ค้างเปล่า ${hcStale} · ตัวควบคุมแก้ผล 2 แบบ + แก้ข้อความ 1 แบบ`]);
   // ด่าน afterlife-coverage ตรวจได้แค่ scene ที่มีเนื้อหา — ชุดจริงต้องมีครบทุก scene ไม่งั้นแกนเดินช่วงที่ 7 แล้วหาการ์ดไม่เจอ
   const open = SCENES.map((sc) => real.filter((e) => e.scene === sc && !e.when).length);
   rows.push(['ฉากระหว่างชาติ (ใบไม่มี when)', SCENES.map((sc, i) => `${sc} ${open[i]}`).join(' · ')]);

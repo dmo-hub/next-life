@@ -78,7 +78,7 @@ events:
       - {text: "ลองทำคลิปตลก", outcomes: [{weight: 1, text: "คลิปดังชั่วข้ามคืน", effects: {happiness: 2}, sets_flags: [likes_clips], merit: [{cat: neutral}]}, {weight: 3, text: "ไม่มีใครดู", effects: {happiness: -1}, merit: [{cat: neutral}]}], merit: [{cat: neutral}]}
       - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
       - {text: "ชวนเพื่อนทำช่องคลิปด้วยกัน", requires: {flags: {has: [likes_clips]}, reason: "ยังไม่เคยทำคลิป"}, merit: [{cat: neutral}]}
-      - {text: "ไปเตะบอลแทน", effects: {health: 1, chronic: {health: 1}}, merit: [{cat: neutral}]}
+      - {text: "ไปเตะบอลแทน", effects: {health: 1, chronic: {health: 1}, happiness: -1}, merit: [{cat: neutral}]}
   - id: work_flood_01
     type: A
     category: society
