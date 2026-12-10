@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates } from '../src/engine/family.mjs';
-import { pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
+import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { setAfterlifeHold } from '../src/engine/index.mjs';
@@ -3492,6 +3492,18 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld137 เปลี่ยนงานหลังตอน 1 แล้วเรื่องยังจบ', opened >= 3 && closed === opened, `${closed}/${opened}`);
   check('tld137 ตอนห่างกันตามตัวคุมสาย', gaps.length > 0 && gaps.every((g) => g >= 4), gaps.join(' '));
 }
+// ---------- ใบ 360: คำใต้ชื่อบนปุ่มเลือกผู้สืบสกุล ----------
+{
+  const kid = (id, born, extra) => ({ id, role: 'child', born, alive: true, bond: 50, ...extra });
+  const home = (a, b, c) => ({ kin: [kid(1, 2000, a), kid(2, 2002, b), kid(3, 2004, c), { id: 9, role: 'grandchild', of: 1, alive: true }] });
+  const say = (st, id) => heirWords(st, id).join(' · ');
+  const st = home({ bond: 90 }, { bond: 10, far: true }, {});
+  check('ใบ 360 ผู้สมัครต่างความผูกพัน/ลำดับ/ที่อยู่ ได้คำต่างกัน', say(st, 1) === 'ผูกพัน · คนโต · มีลูกแล้ว' && say(st, 2) === 'ห่างเหิน · คนรอง · อยู่ไกล' && say(st, 3) === 'คุ้นเคย · คนเล็ก', [1, 2, 3].map((i) => say(st, i)).join(' | '));
+  const hid = home({ bond: 90, notMine: true }, { bond: 10, far: true, notMine: true }, { notMine: true, paternity: true });
+  check('ใบ 360 notMine ไม่เปลี่ยนคำสักตัว', [1, 2, 3].every((i) => say(hid, i) === say(st, i)));
+  check('ใบ 360 ลูกคนเดียวไม่บอกลำดับ · ไม่มีเลขในคำ', say({ kin: [kid(1, 2000)] }, 1) === 'คุ้นเคย' && ![1, 2, 3].some((i) => /[0-9๐-๙]/.test(say(st, i))));
+}
+
 // ---------- ใบ 131: ธงหนีทหารในการ์ดราชการ ----------
 {
   const { jobCard, DRAFT_EVADED } = await import('../src/engine/career.mjs');

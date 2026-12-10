@@ -953,6 +953,23 @@ function spouseSpan(st, m) {
   return end === undefined || Number.isNaN(end) ? null : { since: m.since, together: Math.max(1, end - m.since), ...(m.leftAge !== undefined && { leftAge: m.leftAge }) };
 }
 
+// คำบอกความต่างของผู้สมัครสืบสกุลแต่ละคน (ใบ 360) · อ่าน state ล้วน — ไม่อ่าน notMine และไม่มีเลข
+// ลำดับพี่น้องเทียบปีเกิด ไม่ใช้ order (ลูกบุญธรรมเข้าบ้านทีหลังแต่อาจเป็นคนโต) · ไม่มีช่องคู่ของลูก จึงบอกได้แค่ว่ามีลูกแล้ว
+export function heirWords(st, id) {
+  const kin = st.kin ?? [];
+  const m = kin.find((x) => x.id === id);
+  if (!m) return [];
+  const words = [bondLabel(m.bond ?? BOND_START[m.role])];
+  if (m.role === 'child') {
+    const sibs = kin.filter((x) => x.role === 'child').sort((a, b) => a.born - b.born || a.id - b.id);
+    const i = sibs.indexOf(m);
+    if (sibs.length > 1) words.push(i === 0 ? 'คนโต' : i === sibs.length - 1 ? 'คนเล็ก' : i === 1 ? 'คนรอง' : 'คนกลาง');
+  }
+  if (m.far) words.push('อยู่ไกล');
+  if (kin.some((g) => g.role === 'grandchild' && g.alive && g.of === m.id)) words.push('มีลูกแล้ว');
+  return words;
+}
+
 // รายชื่อให้แผงครอบครัว (B36c) อ่านอย่างเดียว — ช่องที่ไล่ไว้เท่านั้น ไม่มีค่าบัญชีหรือค่าที่อนุมานกรรมได้
 export function familyOf(st) {
   const year = kinYearOf(st);
