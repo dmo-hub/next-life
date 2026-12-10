@@ -7,7 +7,7 @@ import {
 import { INCOME_MULT, MONEY_KEYS, PACT, OVERLAP_STAGE_MIN, CHAIN_QUOTA_FROM } from '../../engine/life.mjs';
 import { ASSETS, DEBTS } from '../../engine/finance.mjs';
 import { EXAMS, TRACKS } from '../../engine/career.mjs';
-import { COURT_STAGES, PET_KINDS, HERD_KINDS, PET_CAUSES, FILIAL_WAYS, IDENTITY, IDENTITIES } from '../../engine/family.mjs';
+import { COURT_STAGES, PET_KINDS, HERD_KINDS, PET_CAUSES, FILIAL_WAYS, IDENTITY, IDENTITIES, KID_PATH } from '../../engine/family.mjs';
 import { CHRONIC, ILL_YEARS, HEREDITARY, CARE_CAUSES } from '../../engine/death.mjs';
 import { SIN_CATS } from '../../engine/merit.mjs';
 import { RELIGIONS } from '../../engine/birth.mjs';
@@ -23,7 +23,7 @@ const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
-  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt'],
+  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out'],
   chronic: STAT_KEYS,
   invest: ['asset', 'share'],
@@ -767,8 +767,11 @@ export const rules = [
         if (!Array.isArray(node.family) || !node.family.length) { r(`${path}.family`, 'family ต้องเป็นรายการไม่ว่าง'); continue; }
         node.family.forEach((o, i) => {
           const p = `${path}.family[${i}]`;
-          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond', 'adopt'].filter((k) => isObj(o) && o[k] !== undefined);
-          if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup drop marry far back die bond หรือ adopt อย่างเดียว');
+          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond', 'adopt', 'path'].filter((k) => isObj(o) && o[k] !== undefined);
+          if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup drop marry far back die bond adopt หรือ path อย่างเดียว');
+          // ทางเรียนของลูก (ใบ 379): path = ขั้น p1|p2|p3 · pick = ทางของขั้นนั้นตาม KID_PATH
+          if (o.path !== undefined && !(Object.hasOwn(KID_PATH, o.path) && KID_PATH[o.path].includes(o.pick))) r(`${p}.path`, `path ต้องคู่กับ pick ของขั้นนั้น: ${Object.entries(KID_PATH).map(([k, v]) => `${k}=${v.join('|')}`).join(' · ')}`);
+          if (o.pick !== undefined && o.path === undefined) r(`${p}.pick`, 'pick ใช้กับ path เท่านั้น');
           if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'stepchild', 'disciple'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter stepchild disciple');
           if (o.adopt !== undefined && o.adopt !== 'stepchild') r(`${p}.adopt`, 'adopt ใช้ได้กับ stepchild');
           // สัตว์ไม่มีตารางชีพในข้อมูล — อายุขัยของชนิดต้องมาจากเนื้อหา · ชนิดต้องอยู่ในตารางของแกน (ผลต่อปีอ่านจากตาราง ชนิดสะกดผิด = ไม่มีผลเงียบ)

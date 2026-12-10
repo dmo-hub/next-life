@@ -416,7 +416,7 @@ export function newLife(seed, content, heir = null) {
   if (st.legacy && st.legacy.age <= st.age) receiveLegacy(st, birthYear + st.age, stageOf(st.age));
   if (st.age > 0 && st.letter && !st.letter.read && !st.legacy && st.age >= st.letter.age) receiveLetter(st);
   receiveSibFeud(st);
-  if (heir?.start) startSchool(st, birthYear + st.age);
+  if (heir?.start) startSchool(st, birthYear + st.age, heir.kidPath);
   st.trail.push({ year: birthYear + st.age, money: Math.round(st.money) });
   st.statTrail.push(statPoint(st));
   st.stageMark = markStage(st);
@@ -1191,15 +1191,22 @@ function skipToAge(st, age) {
 // ช่วงเรียนตามอายุจริง: ถึงมัธยมปลายเสมอ (16–18) · 18 = เพิ่งจบ ออกด่านสอบ/ทางต่อปีนี้
 // 19–22 = เรียนมหาวิทยาลัยถ้าความรู้ถึงเกณฑ์ (ปีจบ = ออกการ์ดหางานปีนี้) · ไม่ถึง = เลิกเรียนแล้ว หางานทันที
 // เกินปีจบมหาวิทยาลัย (ศิษย์) ความรู้ถึงเกณฑ์ = จบมาแล้ว หางาน — ช่วงเรียนจบเฉพาะปีที่อายุตรง ตั้งให้เรียนจะค้างตลอดชีวิต
-function startSchool(st, year) {
+// kp = ทางเรียนที่พ่อแม่เลือกให้ (ใบ 379): p2 work ออกทำงานตั้งแต่จบ ม.ต้น (p3 uni ทับได้) · p2 voc เข้าสายอาชีวะ · p3 uni/work ตัดสินเรื่องมหาวิทยาลัยแทนเกณฑ์ความรู้
+function startSchool(st, year, kp = null) {
   st.edu = TRACKS.lower.edu;
-  if (st.age <= TRACKS.upper.until) {
-    st.school = 'upper';
+  if (kp?.p2 === 'work' && kp.p3 !== 'uni') {
+    st.school = null;
+    dueJob(st);
+    return;
+  }
+  const lower = kp?.p2 === 'voc' ? 'voc' : 'upper';
+  if (st.age <= TRACKS[lower].until) {
+    st.school = lower;
     finishTrack(st, year);
     return;
   }
-  st.edu = TRACKS.upper.edu;
-  if (st.knowledge >= HEIR_UNI_KNOW) {
+  st.edu = TRACKS[lower].edu;
+  if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
     if (st.age <= TRACKS.uni.until) {
       st.school = 'uni';
       finishTrack(st, year);

@@ -368,6 +368,16 @@ const NOT_MINE = { p: 0.3, before: 1, after: 2, keepBond: 4, cutTo: 15 };
 // ถึงอายุ at ลูกที่ยังอยู่ได้ bond ± step × score (ไม่เกิน cap) — ลูกที่เห็นเราดูแลพ่อแม่ผูกพันกับเรามากขึ้น · kinAid ทำงานต่อเอง
 const FILIAL_WAYS = ['self', 'share', 'hire', 'home', 'away'];
 const FILIAL = { at: 60, step: 3, cap: 5 };
+// ทางเรียนที่พ่อแม่เลือกให้ลูก (ใบ 379): p1 จบประถม · p2 จบ ม.ต้น · p3 หลัง ม.ปลาย · ค่าที่ลงได้ในแต่ละขั้น · ตัวเลขผลต่อทายาทอยู่ content/rules/kidpath.yaml
+const KID_PATH = { p1: ['near', 'far', 'help'], p2: ['general', 'voc', 'work'], p3: ['uni', 'work'] };
+// ทางเรียนที่พ่อแม่เลือกเป็นบรรทัดเดียวบนแผงครอบครัว (เรียงตามขั้น) · ไม่มีทาง = null
+const kidPathText = (kp, path) => Object.keys(KID_PATH).filter((s) => path?.[s]).map((s) => kp.names[s][path[s]]).join(' → ') || null;
+// ค่าเริ่มของทายาทจากทางเรียนที่พ่อแม่เลือก (เฉพาะขั้นที่ตารางมีตัวเลข) · ไม่มีทาง = {}
+function kidPathBonus(kp, path) {
+  const out = {};
+  for (const [step, pick] of Object.entries(path ?? {})) for (const [k, v] of Object.entries(kp?.heir_bonus?.[step]?.[pick] ?? {})) out[k] = (out[k] ?? 0) + v;
+  return out;
+}
 
 // สัตว์ (B44) — ค่าตั้งของเกม · อายุขัยตามชนิดโดยประมาณ · เงินต่อปีเป็นสัดส่วนของเงินเก็บรายปีของชีวิตนั้น
 // (บาทคงที่บีบส่วนต่างทรัพย์ของชั้นล่างที่ห่างกันน้อยจนลำดับพลิกในด่าน finance)
@@ -736,6 +746,11 @@ function applyFamily(st, c, care = 0) {
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
     if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
+    // ทางเรียนของลูกเป้า: ใส่ช่องเมื่อมีค่า · p3 บันทึกเฉพาะลูกอายุในช่วง p3_age (ไม่งั้นทางที่ทายาทไม่มีวันถึง)
+    if (op.path) {
+      const m = focusOf(st, 'child');
+      if (m?.alive && (op.path !== 'p3' || kinInRange(memberAge(st, m), st.content.kidPath.p3_age))) (m.path ??= {})[op.path] = op.pick;
+    }
     if (op.adopt) adoptStepchild(st, focusOf(st, op.adopt));
     // คนจีบหลุด (โดนปฏิเสธ/เราปฏิเสธ): เฉพาะคนเป้าของการ์ด — สั่งซ้ำบนใบเดียวไม่ลามไปอีกคน
     if (op.drop) {
@@ -1289,7 +1304,7 @@ function familyOf(st) {
   const causeOf = (m) => (!m.alive && m.cause ? { cause: m.cause } : {});
   const parents = st.parents.map((p) => ({ role: 'parent', name: p.name ?? null, sex: p.sex, age: p.alive ? p.age : diedOf(p), alive: p.alive, diedAge: diedOf(p), ...causeOf(p), ...bondOf(p) }));
   // คนจีบที่ยังอยู่ (ไม่หลุด) ส่งพร้อม stage ให้จอวาดหัวแยก "กำลังจีบ" นอกคนในบ้าน · ไม่ส่ง bond · แฟนที่ยังคบส่ง together (ปีที่คบ)
-  const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }) }));
+  const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.path && { path: kidPathText(st.content.kidPath, m.path) }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }) }));
   return [...parents, ...kin];
 }
 
@@ -5071,7 +5086,7 @@ function newLife(seed, content, heir = null) {
   if (st.legacy && st.legacy.age <= st.age) receiveLegacy(st, birthYear + st.age, stageOf(st.age));
   if (st.age > 0 && st.letter && !st.letter.read && !st.legacy && st.age >= st.letter.age) receiveLetter(st);
   receiveSibFeud(st);
-  if (heir?.start) startSchool(st, birthYear + st.age);
+  if (heir?.start) startSchool(st, birthYear + st.age, heir.kidPath);
   st.trail.push({ year: birthYear + st.age, money: Math.round(st.money) });
   st.statTrail.push(statPoint(st));
   st.stageMark = markStage(st);
@@ -5846,15 +5861,22 @@ function skipToAge(st, age) {
 // ช่วงเรียนตามอายุจริง: ถึงมัธยมปลายเสมอ (16–18) · 18 = เพิ่งจบ ออกด่านสอบ/ทางต่อปีนี้
 // 19–22 = เรียนมหาวิทยาลัยถ้าความรู้ถึงเกณฑ์ (ปีจบ = ออกการ์ดหางานปีนี้) · ไม่ถึง = เลิกเรียนแล้ว หางานทันที
 // เกินปีจบมหาวิทยาลัย (ศิษย์) ความรู้ถึงเกณฑ์ = จบมาแล้ว หางาน — ช่วงเรียนจบเฉพาะปีที่อายุตรง ตั้งให้เรียนจะค้างตลอดชีวิต
-function startSchool(st, year) {
+// kp = ทางเรียนที่พ่อแม่เลือกให้ (ใบ 379): p2 work ออกทำงานตั้งแต่จบ ม.ต้น (p3 uni ทับได้) · p2 voc เข้าสายอาชีวะ · p3 uni/work ตัดสินเรื่องมหาวิทยาลัยแทนเกณฑ์ความรู้
+function startSchool(st, year, kp = null) {
   st.edu = TRACKS.lower.edu;
-  if (st.age <= TRACKS.upper.until) {
-    st.school = 'upper';
+  if (kp?.p2 === 'work' && kp.p3 !== 'uni') {
+    st.school = null;
+    dueJob(st);
+    return;
+  }
+  const lower = kp?.p2 === 'voc' ? 'voc' : 'upper';
+  if (st.age <= TRACKS[lower].until) {
+    st.school = lower;
     finishTrack(st, year);
     return;
   }
-  st.edu = TRACKS.upper.edu;
-  if (st.knowledge >= HEIR_UNI_KNOW) {
+  st.edu = TRACKS[lower].edu;
+  if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
     if (st.age <= TRACKS.uni.until) {
       st.school = 'uni';
       finishTrack(st, year);
@@ -11145,7 +11167,8 @@ function makeHeir(af, r) {
     cls = CLASSES[mixStanding(death, clampIdx(Math.round(4.5 + 4.5 * x + gauss(rng) * FATE.sd)))];
   }
   const kin = (k) => (tier && (k === 'relations' || k === 'network') ? Math.max(-FATE.bonusCap, Math.min(FATE.bonusCap, (st[k] - 50) * FATE.kin * tier.kin)) : 0);
-  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' && !pupil ? fame * FAME.network : 0)]));
+  const kidBonus = kidPathBonus(st.content.kidPath, blood?.path);
+  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' && !pupil ? fame * FAME.network : 0) + (kidBonus[k] ?? 0)]));
   const gen = st.gen ?? 1;
   // broke = จากไปพร้อมหนี้ — ฉายาตระกูล (titles.mjs) นับรุ่นติดกัน · tier = กลับมาเกิดเป็นชั้นไหนของตัวเอง (ทางเป็นลูก)
   // ชีวิตต่างโลกต่อท้ายเป็นรุ่นของตัวเอง (B68) — แถวชาติไทยบันทึกทางว่าไปต่างโลกกับภูมิที่ปรโลกชี้ให้ชาติไทย แม้ขากลับจะเกิดใหม่ตามกรรมของชาติต่างโลก
@@ -11199,6 +11222,8 @@ function makeHeir(af, r) {
     ...(tier && lifeGatesOpen(st).length && { gates: lifeGatesOpen(st) }),
     // เริ่มกลางวัย (B76): อายุจริงปีที่รุ่นก่อนตาย · newLife อ่านแล้วข้ามวัยเด็ก
     ...(chosen && { start: { age: st.birthYear + st.age - chosen.born, kinId: chosen.id } }),
+    // ทางเรียนที่พ่อแม่เลือกให้ลูกคนนี้ (ใบ 379) · ลูกที่ไม่เคยเจอจุดตัดสินใจไม่มีช่อง
+    ...(blood?.path && { kidPath: blood.path }),
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
     fame: pupil ? 0 : fame,
@@ -16681,7 +16706,7 @@ function kinList(members, mateName = null) {
       if (m.role === 'partner' && m.status === 'ex') return row([who, m.age != null && `อายุ ${m.age}`, 'เลิกกันแล้ว'].filter(Boolean).join(' · '), false);
       // พี่น้องที่ออกจากบ้านเดิมไปก่อนไม่ใช่การแยกทางแบบคู่
       const leftWord = m.role === 'sibling' ? 'ย้ายออกไปแล้ว' : `${m.status === 'apart' ? 'แยกกันอยู่' : m.status === 'divorced' ? 'หย่าแล้ว' : 'แยกทางแล้ว'}${togetherText(m)}`;
-      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`].filter(Boolean).join(' · '), false);
+      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`, m.path].filter(Boolean).join(' · '), false);
     });
   return ul;
 }

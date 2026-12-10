@@ -70,7 +70,7 @@ function labels(content, flags, systems) {
   const ladder = (id) => (id === 'none' ? 'ไม่อยู่สายเลื่อนขั้น' : ((n) => (n.startsWith('สาย') ? n : `สาย${n}`))(ladders[id]?.name ?? id));
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature };
+  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -90,6 +90,7 @@ function family(f, L) {
   if (f.bond) return `ความผูกพันกับ${who} ${sgn(f.d)}`;
   if (f.die) return `${who}ตาย`;
   if (f.leave) return `${who}จากไป`;
+  if (f.path) return `ลูกได้ทางเรียน: ${esc(L.kidPath[f.path][f.pick])}`;
   if (f.far) return 'ลูกย้ายไปอยู่ไกล';
   if (f.back) return 'ลูกกลับมาอยู่ใกล้';
   return esc(JSON.stringify(f));
