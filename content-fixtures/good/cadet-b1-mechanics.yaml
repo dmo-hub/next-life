@@ -28,7 +28,7 @@ events:
         merit: [{cat: neutral}]
       - id: sleep
         text: "เข้านอนเร็ว"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         result: "หลับก่อนสี่ทุ่ม {ผู้ใหญ่}ปิดไฟให้แล้วบอกว่าพรุ่งนี้สู้ ๆ{ถิ่น}"   # Q1 ผลทางเดียว
         merit: [{cat: neutral}]
       - id: read
@@ -38,7 +38,7 @@ events:
         merit: [{cat: neutral}]
       - id: run
         text: "ออกไปวิ่งรอบหมู่บ้าน"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]
       # R1: ตัวแทนฝั่งทายาทกั้นระดับตัวเลือกด้วย show_if.parent_flags (คู่กับ hide_if เงื่อนไขเดียวกัน)
       - id: heir_story
