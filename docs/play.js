@@ -322,6 +322,16 @@ function pickName(seed, sex, birthYear, names, taken = []) {
 // ชื่อจริง (names-fun): ฉากจริงจังเรียกด้วยชื่อนี้ ชื่อเล่นขำจึงไม่ไปอยู่บนหนังสืองานศพ · stream แยกจากชื่อเล่น — ชื่อเล่นเดิมของทุก seed ไม่เปลี่ยนเพราะชื่อจริง
 const pickRealName = (seed, sex, birthYear, names) => makeRng(seed ^ 0x2c4e1a77).pick(nameEra(names, birthYear).จริง[sex]);
 
+// ชื่อที่หมอดูยื่นให้เลือก 3 ชื่อ (ใบ 134) · stream แยก ผูกอายุ+จำนวนครั้งที่เปลี่ยนแล้ว ไม่ดึงเลขสุ่มของโลก
+// ทุกครั้งที่เปิดการ์ดได้ชุดเดิม (เรียกซ้ำตอนเติมข้อความกับตอนกดเลือกต้องตรงกัน) · ไม่ยื่นชื่อที่ใช้อยู่
+function pickNameOffers(seed, sex, birthYear, names, current, age, renames, n = 3) {
+  const rng = makeRng((seed ^ 0x5be3c9a1 ^ Math.imul(age + 1, 0x9e3779b1) ^ Math.imul(renames + 1, 0x85ebca6b)) >>> 0);
+  const pool = nameEra(names, birthYear).จริง[sex].filter((x) => x !== current);
+  const out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
+  return out;
+}
+
 // ครอบครัวเป็นคนจริง (B36a): คู่ครอง · ลูก · หลาน มีชื่อ เพศ ปีเกิด ยังอยู่/จากไป · พ่อแม่อยู่ใน st.parents แบบเดิม
 // ทุกสุ่มของสมาชิกใหม่มาจาก st.kinRng (stream แยกจากโลกและจาก famRng ของพ่อแม่) — ชีวิตที่ไม่มีครอบครัวของตัวเองไม่ดึงเลขนี้เลย
 // ชะตาการตายของพ่อแม่และลำดับสุ่มของโลกจึงเหมือนก่อนมีระบบนี้ทุกหลัก
@@ -5412,12 +5422,19 @@ const ILL_TEXT = {
 // ช่องแทนค่าครบทุกตัวในรายการปิดของด่าน build (PLACEHOLDERS) — ตัวที่ไม่เติมจะโผล่เป็น {ชื่อ} ดิบบนการ์ด
 // ชื่อ = ชื่อเล่นที่สุ่มตอนเกิด (คำบรรยายยังเรียกผู้เล่นว่า "คุณ") · ลูกยังไม่มีชื่อ: เพศลูกรู้ตอนส่งไปเกิด ชื่อจึงตั้งที่รุ่นถัดไป
 // จังหวัด = จังหวัดที่เกิด · ภาค = ภาคที่เกิด · คำพูดตามเพศ
+const nameOffers = (st) => pickNameOffers(st.seed, st.sex, st.birthYear, st.content.era.names, st.realName ?? st.name, st.age, st.renames ?? 0);
+
 const FILL = {
   อายุ: (st) => st.age,
   ภาค: (st) => regionLabel(st),
   จังหวัด: (st) => provinceLabel(st),
   เงิน: (st) => Math.round(st.money).toLocaleString('en-US'),
   ชื่อ: (st) => st.name,
+  // ใบ 134: ชื่อจริงตอนนี้ (หลังเปลี่ยนแล้วคือชื่อใหม่) · ชื่อเสนอ1–3 = ที่หมอดูยื่น ใช้ได้เฉพาะก่อนกดเลือก (กดแล้วชุดเปลี่ยนตามจำนวนครั้ง)
+  ชื่อจริง: (st) => st.realName ?? st.name,
+  ชื่อเสนอ1: (st) => nameOffers(st)[0],
+  ชื่อเสนอ2: (st) => nameOffers(st)[1],
+  ชื่อเสนอ3: (st) => nameOffers(st)[2],
   // ผู้ใหญ่คนเดียวที่ดูแลในบ้าน (เจ้าของเคาะ ก 2026-11-06 · ใช้แทน "ผู้ใหญ่ในบ้าน" ที่หมายถึงคนเดียว): แม่ยังอยู่ = แม่ · มีแต่พ่อ = พ่อ · ไม่มีพ่อแม่ = ป้า
   ผู้ใหญ่: (st) => homeElder(st),
   // ---- เส้นเตรียมทหาร B1 (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-09 · ยกจาก Demo fill) ----
@@ -7281,6 +7298,11 @@ function applyChoice(st, ev, c, text) {
   });
   for (const f of c.sets_flags ?? []) raiseFlag(st, f);
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  // เปลี่ยนชื่อจริงตามหมอดู (ใบ 134) — ชื่อเล่น/แถบสถานะคงเดิม · ช่อง renames ใส่เมื่อเปลี่ยนจริงเท่านั้น
+  if (c.rename) {
+    st.realName = nameOffers(st)[c.rename - 1];
+    st.renames = (st.renames ?? 0) + 1;
+  }
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
@@ -16135,6 +16157,7 @@ function render(card) {
     head.append(portrait(card.age), el('h3', null, fullName()), el('p', 'dates', `${genLabel()}${gone ? `หายตัวเมื่ออายุ ${card.age} ปี` : `สิริอายุ ${card.age} ปี`}`));
     const why = causeOf(card.cause, card.age);
     if (why) head.append(el('p', 'sub', `จากไป${why.join('')}`));
+    if (st.renames) head.append(el('p', 'sub', `เปลี่ยนชื่อ ${st.renames} ครั้ง`));
     body.append(head);
     if (gone) body.append(el('p', 'call', LOST.call));
     const tl = titleLine(card);
