@@ -1926,6 +1926,29 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 90 ชีวิตไม่มีแฟน: แต่งตามเดิม (ธง married เพิ่มคู่ ไม่ผ่านทางแปลงบท)', g.kin.filter((m) => m.role === 'spouse').length === 1 && g.kin.some((m) => m.role === 'partner'));
 }
 
+// ใบ 369: การ์ดที่กรองอายุ/เพศลูกแล้วเรียกชื่อ ต้องได้ชื่อลูกคนที่ตรง ไม่ใช่คนที่สุ่มได้
+{
+  const content = loadContent();
+  const ev = content.events.find((e) => e.id === 'school_parade_costume_01');
+  const seen = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    const st = newLife(seed, { ...content, events: [ev] });
+    st.age = 40;
+    applyFamily(st, { family: [{ add: 'child' }, { add: 'child' }] });
+    const kids = st.kin.filter((m) => m.role === 'child');
+    kids[0].born -= 20;
+    kids[1].born -= 10;
+    st.scheduled.push({ event: ev.id, age: 40 });
+    let card;
+    for (let g = 0; g < 30 && card?.id !== ev.id; g++) {
+      card = nextCard(st);
+      if (card.id !== ev.id && card.choices?.length) choose(st, openChoices(card)[0]);
+    }
+    seen.push(card?.id === ev.id && st.kinFocus.child === kids[1].id && card.text.includes(kids[1].name));
+  }
+  check('ใบ 369 การ์ดลูกอายุ 8–15: เรียกชื่อลูกคนที่อายุตรง ทุก seed (ถอด focusChildFit ตัวนี้ต้องตก)', seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
+}
+
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
 {
   const content = loadContent();

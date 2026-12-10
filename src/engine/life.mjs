@@ -1,6 +1,6 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded } from './family.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf } from './death.mjs';
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
@@ -1821,6 +1821,8 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
   if (ev.when?.child_not_mine) focusChildNotMine(st, ev.when.child_not_mine);
   if (ev.when?.ex_spouse) focusExSpouse(st, ev.when.ex_spouse);
   if (ev.when?.family) { focusCourter(st, ev.when.family); focusBonded(st, ev.when.family); }
+  // เฉพาะใบที่เรียกชื่อลูก: ใบที่ไม่เอ่ยชื่อแต่ผลลงที่ลูกยังทอยตามเดิม
+  if (ev.when?.family && JSON.stringify([ev.title, ev.text, ev.choices]).includes('{ชื่อลูก}')) focusChildFit(st, ev.when.family);
   if (ev.id.startsWith(SIB_FEUD)) focusFeudSib(st);
   // การ์ดเล่าเรื่อง (choices: [] ใบ 07) ไม่มีอะไรให้เลือก — ไม่ตั้ง pending ไม่งั้นใบถัดไปเปิดไม่ได้
   st.pending = ev.choices.length ? ev : null;

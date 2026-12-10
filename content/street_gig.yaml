@@ -293,12 +293,12 @@ events:
     weight: 0.0625
     when: {age: [31, 45], occupation: [labor, craft], family: [{role: child, alive: true, age: [4, 17]}]}
     title: "กลับบ้านปีละสองหน"
-    text: "แคมป์คนงานย้ายตามโครงการทีละสองสามปี หยุดงานวันหนึ่งก็ไม่มีเงินวันนั้น คุณจึงได้กลับบ้านแค่ปีใหม่กับสงกรานต์ คราวนี้ลูกฝากข่าวมาว่างานโรงเรียนอยู่อาทิตย์หน้า ซึ่งตรงกับวันเทปูนใหญ่พอดี"
+    text: "แคมป์คนงานย้ายตามโครงการทีละสองสามปี หยุดงานวันหนึ่งก็ไม่มีเงินวันนั้น คุณจึงได้กลับบ้านแค่ปีใหม่กับสงกรานต์ คราวนี้{ชื่อลูก}ฝากข่าวมาว่างานโรงเรียนอยู่อาทิตย์หน้า ซึ่งตรงกับวันเทปูนใหญ่พอดี"
     choices:
       - id: gig_ch_go_01
         text: "ลางานกลับไปงานโรงเรียน"
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกเห็นคุณยืนหลังห้องแล้วลืมบทไปครึ่งเพลง แต่เย็นนั้นเดินจูงมือไม่ยอมปล่อย", effects: {relations: 2, happiness: 2, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "{ชื่อลูก}เห็นคุณยืนหลังห้องแล้วลืมบทไปครึ่งเพลง แต่เย็นนั้นเดินจูงมือไม่ยอมปล่อย", effects: {relations: 2, happiness: 2, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "กลับถึงแคมป์ หัวหน้าชุดเอาคนอื่นลงแทนไปแล้ว ต้องรอโครงการหน้า", effects: {relations: 1, money: {unit: income_x, amount: -0.06}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: gig_ch_money_01
@@ -308,7 +308,7 @@ events:
       - id: gig_ch_letter_01
         text: "เขียนจดหมายยาวฝากครูอ่านให้"
         outcomes:
-          - {weight: 1, ok: true, text: "ครูให้ลูกอ่านหน้าห้อง ลูกอ่านตะกุกตะกักแต่เสียงดังที่สุดในวันนั้น", effects: {relations: 2, knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ครูให้{ชื่อลูก}อ่านหน้าห้อง เสียงอ่านตะกุกตะกักแต่เสียงดังที่สุดในวันนั้น", effects: {relations: 2, knowledge: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "จดหมายไปถึงหลังงานเลิกสามวัน ลูกเก็บไว้ในกล่องเดียวกับของขวัญปีใหม่", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: gig_ch_visit_01
@@ -318,7 +318,7 @@ events:
       - id: gig_ch_helmet_01
         text: "ฝากหมวกแข็งไปนั่งแทนตัว"
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกวางหมวกไว้บนเก้าอี้หน้าเวที ครูบอกว่าเป็นผู้ปกครองที่นั่งนิ่งที่สุดในงาน", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "{ชื่อลูก}วางหมวกไว้บนเก้าอี้หน้าเวที ครูบอกว่าเป็นผู้ปกครองที่นั่งนิ่งที่สุดในงาน", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "หมวกไปถึงหลังงานเลิก เลยกลายเป็นที่ใส่ลูกแก้ว", effects: {happiness: -1, knowledge: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
