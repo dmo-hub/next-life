@@ -362,7 +362,7 @@ events:
     weight: 0.25
     when: {age: [46, 59], family: [{role: child, alive: true, age: [13, 25]}]}
     title: "บ้านนี้มีสองวิทยุ"
-    text: "คุณเปิดลูกทุ่งตั้งแต่เช้าตามเคย ลูกเปิดเพลงสตริงจากอีกห้องแข่งกัน ร้านเทปหน้าตลาดย้ายลูกทุ่งจากชั้นหน้าไปไว้ชั้นล่างข้างถ่านไฟฉาย"
+    text: "คุณเปิดลูกทุ่งตั้งแต่เช้าตามเคย {ชื่อลูก}เปิดเพลงสตริงจากอีกห้องแข่งกัน ร้านเทปหน้าตลาดย้ายลูกทุ่งจากชั้นหน้าไปไว้ชั้นล่างข้างถ่านไฟฉาย"
     choices:
       - id: volume_war
         text: "เร่งเสียงลูกทุ่งสู้"
@@ -379,8 +379,8 @@ events:
       - id: mash_up
         text: "ร้องลูกทุ่งใส่ทำนองสตริง"
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกหัวเราะออกมาจากห้อง แล้วร้องตามให้ท่อนหนึ่ง", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ลูกปิดประตูห้อง แล้วไม่ออกมากินข้าวเย็น", effects: {relations: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "{ชื่อลูก}หัวเราะออกมาจากห้อง แล้วร้องตามให้ท่อนหนึ่ง", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อลูก}ปิดประตูห้อง แล้วไม่ออกมากินข้าวเย็น", effects: {relations: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: show_quiz_01
