@@ -111,3 +111,13 @@ export function pickName(seed, sex, birthYear, names, taken = []) {
 
 // ชื่อจริง (names-fun): ฉากจริงจังเรียกด้วยชื่อนี้ ชื่อเล่นขำจึงไม่ไปอยู่บนหนังสืองานศพ · stream แยกจากชื่อเล่น — ชื่อเล่นเดิมของทุก seed ไม่เปลี่ยนเพราะชื่อจริง
 export const pickRealName = (seed, sex, birthYear, names) => makeRng(seed ^ 0x2c4e1a77).pick(nameEra(names, birthYear).จริง[sex]);
+
+// ชื่อที่หมอดูยื่นให้เลือก 3 ชื่อ (ใบ 134) · stream แยก ผูกอายุ+จำนวนครั้งที่เปลี่ยนแล้ว ไม่ดึงเลขสุ่มของโลก
+// ทุกครั้งที่เปิดการ์ดได้ชุดเดิม (เรียกซ้ำตอนเติมข้อความกับตอนกดเลือกต้องตรงกัน) · ไม่ยื่นชื่อที่ใช้อยู่
+export function pickNameOffers(seed, sex, birthYear, names, current, age, renames, n = 3) {
+  const rng = makeRng((seed ^ 0x5be3c9a1 ^ Math.imul(age + 1, 0x9e3779b1) ^ Math.imul(renames + 1, 0x85ebca6b)) >>> 0);
+  const pool = nameEra(names, birthYear).จริง[sex].filter((x) => x !== current);
+  const out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
+  return out;
+}

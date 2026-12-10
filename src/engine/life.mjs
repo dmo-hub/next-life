@@ -3,7 +3,7 @@ import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
 import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk,childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText } from './family.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf } from './death.mjs';
-import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
+import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName, pickNameOffers } from './birth.mjs';
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
 import { TRACKS, SCHOOL_FROM, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
@@ -708,12 +708,19 @@ export const ILL_TEXT = {
 // ช่องแทนค่าครบทุกตัวในรายการปิดของด่าน build (PLACEHOLDERS) — ตัวที่ไม่เติมจะโผล่เป็น {ชื่อ} ดิบบนการ์ด
 // ชื่อ = ชื่อเล่นที่สุ่มตอนเกิด (คำบรรยายยังเรียกผู้เล่นว่า "คุณ") · ลูกยังไม่มีชื่อ: เพศลูกรู้ตอนส่งไปเกิด ชื่อจึงตั้งที่รุ่นถัดไป
 // จังหวัด = จังหวัดที่เกิด · ภาค = ภาคที่เกิด · คำพูดตามเพศ
+const nameOffers = (st) => pickNameOffers(st.seed, st.sex, st.birthYear, st.content.era.names, st.realName ?? st.name, st.age, st.renames ?? 0);
+
 export const FILL = {
   อายุ: (st) => st.age,
   ภาค: (st) => regionLabel(st),
   จังหวัด: (st) => provinceLabel(st),
   เงิน: (st) => Math.round(st.money).toLocaleString('en-US'),
   ชื่อ: (st) => st.name,
+  // ใบ 134: ชื่อจริงตอนนี้ (หลังเปลี่ยนแล้วคือชื่อใหม่) · ชื่อเสนอ1–3 = ที่หมอดูยื่น ใช้ได้เฉพาะก่อนกดเลือก (กดแล้วชุดเปลี่ยนตามจำนวนครั้ง)
+  ชื่อจริง: (st) => st.realName ?? st.name,
+  ชื่อเสนอ1: (st) => nameOffers(st)[0],
+  ชื่อเสนอ2: (st) => nameOffers(st)[1],
+  ชื่อเสนอ3: (st) => nameOffers(st)[2],
   // ผู้ใหญ่คนเดียวที่ดูแลในบ้าน (เจ้าของเคาะ ก 2026-11-06 · ใช้แทน "ผู้ใหญ่ในบ้าน" ที่หมายถึงคนเดียว): แม่ยังอยู่ = แม่ · มีแต่พ่อ = พ่อ · ไม่มีพ่อแม่ = ป้า
   ผู้ใหญ่: (st) => homeElder(st),
   // ---- เส้นเตรียมทหาร B1 (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-09 · ยกจาก Demo fill) ----
@@ -2577,6 +2584,11 @@ function applyChoice(st, ev, c, text) {
   });
   for (const f of c.sets_flags ?? []) raiseFlag(st, f);
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  // เปลี่ยนชื่อจริงตามหมอดู (ใบ 134) — ชื่อเล่น/แถบสถานะคงเดิม · ช่อง renames ใส่เมื่อเปลี่ยนจริงเท่านั้น
+  if (c.rename) {
+    st.realName = nameOffers(st)[c.rename - 1];
+    st.renames = (st.renames ?? 0) + 1;
+  }
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);

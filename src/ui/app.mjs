@@ -2739,6 +2739,7 @@ function render(card) {
     head.append(portrait(card.age), el('h3', null, fullName()), el('p', 'dates', `${genLabel()}${gone ? `หายตัวเมื่ออายุ ${card.age} ปี` : `สิริอายุ ${card.age} ปี`}`));
     const why = causeOf(card.cause, card.age);
     if (why) head.append(el('p', 'sub', `จากไป${why.join('')}`));
+    if (st.renames) head.append(el('p', 'sub', `เปลี่ยนชื่อ ${st.renames} ครั้ง`));
     body.append(head);
     if (gone) body.append(el('p', 'call', LOST.call));
     const tl = titleLine(card);

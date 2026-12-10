@@ -53,6 +53,18 @@ export const rules = [
     },
   },
   {
+    id: 'belief-rename',
+    desc: '(ข2) rename (ใบ 134 เปลี่ยนชื่อจริงตามหมอดู) ใส่ได้เฉพาะตัวเลือกของการ์ดหมอดู (belief.kind fortune) เป็น 1 2 หรือ 3 = ชื่อที่ยื่นลำดับนั้น',
+    event(e, ctx, r) {
+      (e.choices ?? []).forEach((c, i) => {
+        if (c?.rename === undefined) return;
+        if (!(beliefOf(e)?.kind === 'fortune')) r(`.choices[${i}].rename`, 'rename ใช้ได้เฉพาะการ์ดหมอดู (belief.kind: fortune)');
+        else if (![1, 2, 3].includes(c.rename)) r(`.choices[${i}].rename`, `rename ต้องเป็น 1 2 หรือ 3 (ได้ ${JSON.stringify(c.rename)})`);
+      });
+    },
+  },
+
+  {
     id: 'belief-effects',
     desc: '(ข) สายลี้ลับ (ยกเว้น lottery_numen) ให้ผลได้แค่ ความสุข · ความสัมพันธ์ · เงินจ่ายออก · ธง · ป้ายบุญ — ห้ามแตะสุขภาพ ความรู้ หรือได้เงินเข้า',
     event(e, ctx, r) {

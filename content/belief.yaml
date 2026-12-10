@@ -68,6 +68,51 @@ events:
         text: "หัวเราะกับเพื่อนแล้วลืมไป"
         merit: [{cat: neutral}]
 
+  # หมอดูทักชื่อจริง (ใบ 134) — ยื่นให้เลือก 3 ชื่อ + ไม่เปลี่ยน · ชื่อที่ยื่นสุ่มจากตัวสุ่มแยก (birth.mjs pickNameOffers) ไม่กินเลขสุ่มของโลก
+  # เปลี่ยนแค่ชื่อจริง (หน้าตาย/สมุด) ชื่อเล่นและแถบสถานะคงเดิม · ออกได้ 3 ช่วงวัย เว้นกันหลายปี ผลมีแค่ธงเงียบ ๆ ไม่แตะค่าสถานะ
+  - id: bel_fortune_name_young
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 1
+    title: "หมอดูทักชื่อ"
+    text: "หมอดูอ่านวันเดือนปีเกิดของคุณแล้วเงยหน้าขึ้นช้า ๆ บอกว่าชื่อ {ชื่อจริง} ที่ใช้อยู่ไม่ค่อยเข้ากับดวง ถ้าอยากลองเปลี่ยน ท่านเขียนให้ได้สามชื่อ"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices: &fortune_name_choices
+      - {id: name_1, text: "ใช้ชื่อ {ชื่อเสนอ1}", rename: 1, result: "ท่านจดชื่อ {ชื่อจริง} ลงกระดาษแดงให้ พกไว้ในกระเป๋าตังค์ ส่วนบัตรประชาชนต้องไปที่อำเภออีกหลายรอบ", merit: [{cat: neutral}]}
+      - {id: name_2, text: "ใช้ชื่อ {ชื่อเสนอ2}", rename: 2, result: "ท่านจดชื่อ {ชื่อจริง} ลงกระดาษแดงให้ พกไว้ในกระเป๋าตังค์ ส่วนบัตรประชาชนต้องไปที่อำเภออีกหลายรอบ", merit: [{cat: neutral}]}
+      - {id: name_3, text: "ใช้ชื่อ {ชื่อเสนอ3}", rename: 3, result: "ท่านจดชื่อ {ชื่อจริง} ลงกระดาษแดงให้ พกไว้ในกระเป๋าตังค์ ส่วนบัตรประชาชนต้องไปที่อำเภออีกหลายรอบ", merit: [{cat: neutral}]}
+      - {id: keep, text: "ขอใช้ชื่อเดิมต่อไป", merit: [{cat: neutral}]}
+
+  - id: bel_fortune_name_mid
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    title: "หมอดูทักชื่อ"
+    text: "หมอดูอ่านวันเดือนปีเกิดของคุณแล้วเงยหน้าขึ้นช้า ๆ บอกว่าชื่อ {ชื่อจริง} ที่ใช้อยู่ไม่ค่อยเข้ากับดวง ถ้าอยากลองเปลี่ยน ท่านเขียนให้ได้สามชื่อ"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices: *fortune_name_choices
+
+  - id: bel_fortune_name_old
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 1
+    title: "หมอดูทักชื่อ"
+    text: "หมอดูอ่านวันเดือนปีเกิดของคุณแล้วเงยหน้าขึ้นช้า ๆ บอกว่าชื่อ {ชื่อจริง} ที่ใช้อยู่ไม่ค่อยเข้ากับดวง ถ้าอยากลองเปลี่ยน ท่านเขียนให้ได้สามชื่อ"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices: *fortune_name_choices
+
   - id: bel_fortune_cards
     away_block: [abroad, monk]
     type: B
