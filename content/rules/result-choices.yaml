@@ -7,7 +7,7 @@ sets:
   good/health:
     - choices:
       - {text: "ทำให้เป็นนิสัยประจำวัน", effects: {health: 1, happiness: -1}}
-      - {text: "ฉลองด้วยของอร่อยเต็มที่", effects: {happiness: 1, health: -1}}
+      - {text: "ฉลองด้วยของอร่อยเต็มที่", effects: {happiness: 1}}
       - {text: "ชวนคนใกล้ตัวมาทำด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: help_others, level: 1}]}
       - text: "ลองวิธีใหม่ที่เขาบอกต่อกัน"
         outcomes:
@@ -34,7 +34,7 @@ sets:
   good/relations:
     - choices:
       - {text: "ตอบแทนน้ำใจเขาคนนั้น", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: help_others, level: 1}]}
-      - {text: "ฉลองกับทุกคนที่อยู่ในเรื่อง", effects: {happiness: 1, health: -1}}
+      - {text: "ฉลองกับทุกคนที่อยู่ในเรื่อง", effects: {happiness: 1}}
       - {text: "ถอยออกมาพักคนเดียว", effects: {health: 1, relations: -1}}
       - text: "ฝากคำขอบคุณไว้กับอีกคน"
         outcomes:
