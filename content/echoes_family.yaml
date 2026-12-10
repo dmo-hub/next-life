@@ -253,7 +253,7 @@ events:
     weight: 6
     when: {flags: {has: [ex_bitter, married]}, family: [{role: spouse, alive: true}]}
     title: "กล่องจดหมายเก่า"
-    text: "คนที่คุณเลิกด้วยเมื่อหลายปีก่อนมายืนหน้าบ้าน ถือกล่องจดหมายที่คุณเคยเขียนให้ บอกว่าจะเอาไปให้คู่ชีวิตคุณอ่าน ถ้าวันนี้คุณไม่ออกมาคุยด้วย"
+    text: "คนที่คุณเลิกด้วยเมื่อหลายปีก่อนมายืนหน้าบ้าน ถือกล่องจดหมายที่คุณเคยเขียนให้ บอกว่าจะเอาไปให้{ชื่อคู่}อ่าน ถ้าวันนี้คุณไม่ออกมาคุยด้วย"
     choices:
       - id: talk_out
         text: "ออกไปคุยกันหน้าบ้าน"
@@ -261,14 +261,14 @@ events:
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "เขาระบายจนหมดแล้ววางกล่องไว้ให้ เดินจากไปไม่หันกลับมา", effects: {happiness: -1}, merit: [{cat: neutral}]}
-          - {weight: 2, text: "เสียงดังจนข้างบ้านออกมาดู คู่ชีวิตรู้เรื่องทั้งหมดจากปากคนอื่น", effects: {relations: -3, happiness: -2}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "เสียงดังจนข้างบ้านออกมาดู {ชื่อคู่}รู้เรื่องทั้งหมดจากปากคนอื่น", effects: {relations: -3, happiness: -2}, merit: [{cat: neutral}]}
       - id: call_spouse
         text: "เรียกคู่ชีวิตออกมาฟังด้วยกัน"
         clears_flags: [ex_bitter]
         merit: [{cat: sila, level: 1}]
         outcomes:
-          - {weight: 2, ok: true, text: "คู่ชีวิตยืนข้างคุณ ฟังจนจบแล้วบอกให้เขากลับไป เรื่องจบที่หน้าประตู", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "คู่ชีวิตเงียบไปทั้งเดือน ถามซ้ำแต่เรื่องที่คุณไม่เคยเล่า", effects: {relations: -3, happiness: -2}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "{ชื่อคู่}ยืนข้างคุณ ฟังจนจบแล้วบอกให้เขากลับไป เรื่องจบที่หน้าประตู", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อคู่}เงียบไปทั้งเดือน ถามซ้ำแต่เรื่องที่คุณไม่เคยเล่า", effects: {relations: -3, happiness: -2}, merit: [{cat: neutral}]}
       - id: pay_off
         text: "ยื่นเงินให้ไปเงียบ ๆ"
         clears_flags: [ex_bitter]
