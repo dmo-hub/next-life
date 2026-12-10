@@ -31,7 +31,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'dark_gate', 'past_life', 'tree', ...MONEY_KEYS],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'dark_gate', 'past_life', 'tree', ...MONEY_KEYS],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -662,6 +662,8 @@ export const rules = [
       if (w !== undefined && !nonEmptySubset(w, occ)) r('.when.occupation', `ต้องเป็นรายการจาก ${occ.join(' ')}`);
       const ws = isObj(e.when) ? e.when.school : undefined;
       if (ws !== undefined && !nonEmptySubset(ws, SCHOOL_VALUES)) r('.when.school', `ต้องเป็นรายการจาก ${SCHOOL_VALUES.join(' ')}`);
+      const we = isObj(e.when) ? e.when.edu : undefined;
+      if (we !== undefined && !nonEmptySubset(we, EDU)) r('.when.edu', `ต้องเป็นรายการจาก ${EDU.join(' ')}`);
       const mults = [[e.multipliers, '.multipliers']];
       for (const { node, path } of effectSites(e)) {
         if (path.includes('outcomes')) {

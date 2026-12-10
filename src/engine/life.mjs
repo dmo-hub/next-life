@@ -2403,6 +2403,8 @@ export function whenOk(st, when) {
   // อาชีพนับเมื่อมีงานของตัวเองแล้ว — อาชีพครอบครัวก่อนทำงานไม่ทำให้การ์ดที่ทำงานออก
   if (when.occupation && !(st.workFrom !== null && when.occupation.includes(st.occupation))) return false;
   if (when.school && !when.school.includes(schoolOf(st))) return false;
+  // วุฒิยังไม่ตั้ง (null) นับเป็นขั้นต่ำสุด ไม่ให้หลุดจากกองที่ใบเรียนต่อเปิดให้คนวุฒิต่ำ
+  if (when.edu && !when.edu.includes(st.edu ?? EDU[0])) return false;
   if (when.ladder && !when.ladder.includes(st.ladder?.id ?? 'none')) return false;
   if (MONEY_KEYS.some((k) => when[k])) {
     const r = moneyRatios(st);

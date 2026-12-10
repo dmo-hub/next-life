@@ -394,7 +394,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
-    when: {age: [31, 45], occupation: [farmer, labor, factory, craft, service, clerk, technician]}
+    when: {age: [31, 45], occupation: [farmer, labor, factory, craft, service, clerk, technician], edu: [ประถม, มัธยม, อาชีวะ]}
     title: "ใบสมัครเรียนต่อ"
     text: "อายุ {อายุ} เพื่อนร่วมงานยื่นใบสมัครเรียนต่อให้ดู ศูนย์การเรียนเปิดรอบเย็นใกล้ที่ทำงาน ค่าเรียนไม่เกินรายได้สองสามเดือน แต่ต้องแลกกับทุกเย็นหลังเลิกงาน"
     choices:

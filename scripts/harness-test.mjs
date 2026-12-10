@@ -2866,14 +2866,21 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 380 ใบเรียนต่อ: weight 2 · ≥4 ตัวเลือก · มีแค่ภาคค่ำกับสอบเทียบที่ยกวุฒิ', cs.weight === 2 && cs.choices.length >= 4 && raises.join() === 'equiv_exam,night_school', raises.join());
   check('ใบ 380 ใบเรียนต่อ: ออกเฉพาะอาชีพวุฒิ ≤ อาชีวะ (ยกแล้วเปิดอาชีพได้จริง)', JSON.stringify([...cs.when.occupation].sort()) === JSON.stringify([...LOW].sort()));
   check('ใบ 380 ใบเรียนต่อ: ภาคค่ำ/สอบเทียบยกจากทุกวุฒิ 1 ขั้น · ข้ามไม่ขยับ', ['night_school', 'equiv_exam'].every((cid) => LADDER.slice(0, 4).every((e, k) => after('career_study_01', cid, e) === LADDER[k + 1])) && LADDER.every((e) => after('career_study_01', 'skip', e) === e));
-  let seen = 0;
+  check('ใบ 380 ใบเรียนต่อ: when.edu ตัดคนจบอุดมศึกษาออก (decisions 597)', JSON.stringify(cs.when.edu) === JSON.stringify(['ประถม', 'มัธยม', 'อาชีวะ']), JSON.stringify(cs.when.edu));
+  let seen = 0, shown = 0, degreeInWindow = 0;
   const NL = 120;
   for (let k = 0; k < NL; k++) {
-    let hit = false;
-    playLife(mixSeed(380, k), content, random, (card) => { if (card.id === 'career_study_01') hit = true; });
+    let hit = false, sawDegree = false;
+    playLife(mixSeed(380, k), content, random, (card, s) => {
+      if (card.id === 'career_study_01') { hit = true; if (s.edu === 'อุดมศึกษา') shown++; }
+      // ต้องมีชีวิตที่ถึงอายุ 31–45 ด้วยอาชีพในกองและวุฒิอุดมศึกษา ไม่งั้นข้อห้ามด้านบนผ่านเพราะไม่เคยเจอเคส
+      if (s.age >= 31 && s.age <= 45 && s.workFrom !== null && LOW.includes(s.occupation) && s.edu === 'อุดมศึกษา') sawDegree = true;
+    });
     if (hit) seen++;
+    if (sawDegree) degreeInWindow++;
   }
-  check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 10% (โพรบ 29%)', seen / NL >= 0.1, `${seen}/${NL}`);
+  check('ใบ 380 ใบเรียนต่อ: ไม่ออกให้คนวุฒิอุดมศึกษา (และเคสนี้เกิดจริงในตัวอย่าง)', shown === 0 && degreeInWindow > 0, `ออกให้จบอุดม ${shown} · ชีวิตเข้าเคส ${degreeInWindow}/${NL}`);
+  check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 10%', seen / NL >= 0.1, `${seen}/${NL}`);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
