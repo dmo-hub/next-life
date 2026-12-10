@@ -4519,6 +4519,45 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const high = run(90);
   check('ใบ 394 ตัวควบคุม: หลอดลดแต่ไม่ข้ามเกณฑ์ = ไม่มีการ์ดเตือน', high.reached && high.st.health > WARN.human && high.warns === 0, `ถึง ${high.reached} · หลอด ${high.st.health} · เตือน ${high.warns}`);
 }
+
+// tld 364 นายพลถูกจับตา: ใบใบ้ตั้งธงได้เฉพาะยศสูงสายทหาร · ใบเรียกสอบออกทางนัดเท่านั้นและล้างธงทุกทาง · ไม่มีคำยึดอำนาจ
+{
+  const content = loadContent();
+  const hint = content.events.find((e) => e.id === 'army_hint_01');
+  const summon = content.events.find((e) => e.id === 'army_summon_01');
+  check('tld364 มีการ์ดใบ้ + ใบเรียกสอบ', !!hint && !!summon);
+  const texts = (e) => [e.title, e.text, ...e.choices.flatMap((c) => [c.text, c.hint, ...(c.outcomes ?? []).map((o) => o.text)])].filter(Boolean).join(' ');
+  const BANNED = /ยึดอำนาจ|รัฐประหาร|ปฏิวัติ|กบฏ/;
+  check('tld364 ไม่มีคำยึดอำนาจ/รัฐประหาร', !BANNED.test(texts(hint) + texts(summon)));
+  check('tld364 ตัวควบคุม: สแกนจับคำได้', BANNED.test(texts({ ...hint, text: `${hint.text} รัฐประหาร` })));
+  check('tld364 ใบใบ้อยู่ stage กลางคน (decisions 621)', hint.stage === 'กลางคน');
+  const setters = content.events.filter((e) => e.choices?.some((c) => c.sets_flags?.includes('army_watched') || c.outcomes?.some((o) => o.sets_flags?.includes('army_watched'))));
+  check('tld364 ธง army_watched ตั้งจากใบใบ้ใบเดียว', setters.length === 1 && setters[0] === hint, setters.map((e) => e.id).join());
+
+  const st = newLife(1, content);
+  Object.assign(st, { age: 45, workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 5 } });
+  check('tld364 ยศสูงสายทหาร อายุ 45 เข้าใบใบ้ได้', whenOk(st, hint.when));
+  check('tld364 สายตำรวจยศสูงไม่ได้ใบใบ้', !whenOk({ ...st, ladder: { id: 'police', rank: 5 } }, hint.when));
+  check('tld364 ทหารยังไม่ถึงยศสูงไม่ได้ใบใบ้', !whenOk({ ...st, occupation: 'officer' }, hint.when));
+  check('tld364 อายุ 39 ไม่ได้ใบใบ้', !whenOk({ ...st, age: 39 }, hint.when));
+  check('tld364 ใบเรียกสอบไม่มีธง = ไม่ออก · มีธง = ออก', !whenOk(st, summon.when) && whenOk({ ...st, flags: { ...st.flags, army_watched: true } }, summon.when));
+  check('tld364 ใบเรียกสอบไม่อยู่กองสุ่ม (ไม่มี weight)', !summon.weight);
+  check('tld364 ใบเรียกสอบล้างธงทุกทาง', summon.choices.every((c) => c.clears_flags?.includes('army_watched')), summon.choices.filter((c) => !c.clears_flags?.includes('army_watched')).map((c) => c.id).join());
+
+  // ทางที่ตั้งธงต้องนัดใบเรียกสอบ 2–5 ปี · ทางที่ไม่ตั้งธงไม่นัด
+  const bad = [];
+  hint.choices.forEach((c, idx) => {
+    const x = newLife(1, content);
+    Object.assign(x, { age: 45, workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 5 }, pending: hint });
+    choose(x, idx);
+    const due = x.scheduled.find((s) => s.event === summon.id);
+    const flagged = !!x.flags.army_watched;
+    if (flagged !== !!due) bad.push(`${c.id} ธง ${flagged} นัด ${!!due}`);
+    if (due && (due.age < 47 || due.age > 50)) bad.push(`${c.id} นัดอายุ ${due.age}`);
+  });
+  const flaggedWays = hint.choices.filter((c) => c.sets_flags?.includes('army_watched')).length;
+  check('tld364 ใบใบ้: ตั้งธง ⇔ นัดใบเรียกสอบใน 2–5 ปี', bad.length === 0 && flaggedWays > 0 && flaggedWays < hint.choices.length, bad.join(' · ') || `ตั้งธง ${flaggedWays}/${hint.choices.length} ทาง`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

@@ -75,6 +75,97 @@ events:
           - {weight: 2, ok: true, text: "หลายปีต่อมาพลทหารคนนั้นเปิดอู่ของตัวเอง ส่งของฝากมาให้ทุกปีใหม่", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "นายรุ่นเดียวกันหัวเราะว่าเลี้ยงลูกน้องเสียคน", effects: {network: -1}, merit: [{cat: neutral}]}
 
+  - id: army_hint_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {ladder: [army], occupation: [senior_officer], age: [40, 59]}
+    multipliers: {rank: 1.3}
+    title: "แฟ้มที่ถูกวางไว้ใต้สุด"
+    text: "ในที่ประชุมสัปดาห์นี้ ท่านผู้บัญชาการไม่ได้ถามเรื่องงานของคุณเลย เขาถามเรื่องคนที่คุณพาไปกินข้าวด้วยเดือนก่อน แล้วยิ้มบาง ๆ"
+    choices:
+      - id: explain_all
+        text: "เล่าให้ฟังตรง ๆ ทุกอย่าง"
+        hint: "เปิดทางให้เขาถามต่อ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: keep_quiet
+        text: "ไม่ตอบอะไร ยิ้มรับ"
+        hint: "ปล่อยให้เขาคิดเอง"
+        effects: {network: -1}
+        sets_flags: [army_watched]
+        schedules: [{event: army_summon_01, after_years: [2, 5]}]
+        merit: [{cat: neutral}]
+      - id: ask_around
+        text: "ถามรุ่นน้องว่าใครพูดอะไร"
+        hint: "ได้ข่าวแต่ทิ้งรอยไว้"
+        effects: {network: 1}
+        sets_flags: [army_watched]
+        schedules: [{event: army_summon_01, after_years: [2, 5]}]
+        merit: [{cat: neutral}]
+      - id: pull_back
+        text: "งดงานเลี้ยง ไม่ไปไหนนอกเวลา"
+        hint: "ชีวิตเงียบลงมาก"
+        effects: {relations: -1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: feed_rumor
+        text: "ปล่อยข่าวใส่คนที่น่าจะพูด"
+        hint: "ได้เปรียบแต่ศัตรูเพิ่ม"
+        effects: {network: 1, relations: -1}
+        sets_flags: [army_watched]
+        schedules: [{event: army_summon_01, after_years: [2, 5]}]
+        merit: [{cat: neutral}]
+
+  - id: army_summon_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {ladder: [army], occupation: [senior_officer], flags: {has: [army_watched]}}
+    title: "หนังสือเรียกตัวเข้ากรม"
+    text: "จดหมายสีน้ำตาลมาถึงตอนเช้า ให้เข้าพบคณะกรรมการสอบข้อเท็จจริงบ่ายพรุ่งนี้ ไม่ระบุเรื่อง คนเอาจดหมายมาส่งไม่ยอมสบตา"
+    choices:
+      - id: tell_truth
+        text: "เข้าไปตอบทุกข้อตามจริง"
+        hint: "ตรงไปตรงมา ผลแล้วแต่ฟ้า"
+        clears_flags: [army_watched]
+        merit: [{cat: sila, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "กรรมการจดเงียบ ๆ แล้วปิดแฟ้ม คุณเดินออกมาได้ยินแต่เสียงรองเท้าตัวเอง", effects: {happiness: 1, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตอบครบทุกข้อ แต่ถูกย้ายไปนั่งเก้าอี้ที่ไม่มีลูกน้อง", effects: {network: -2, happiness: -1}, merit: [{cat: neutral}]}
+      - id: bring_witness
+        text: "พาลูกน้องที่ไว้ใจไปยืนยัน"
+        hint: "ต้องติดค้างเขาไปอีกนาน"
+        clears_flags: [army_watched]
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ลูกน้องตอบตรงกับคุณทุกคำ กรรมการพยักหน้าแล้วให้กลับ", effects: {network: 1, relations: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คำของลูกน้องไม่ตรงกับคุณสองจุด เขาถูกเรียกสอบต่อ ส่วนคุณเสียคนที่ไว้ใจไปคนหนึ่ง", effects: {relations: -2, network: -1}, merit: [{cat: neutral}]}
+      - id: ask_elder
+        text: "ไปหาผู้ใหญ่ที่เคารพ ขอให้ช่วยพูด"
+        hint: "ค่าตอบแทนไม่ได้เป็นเงินอย่างเดียว"
+        clears_flags: [army_watched]
+        effects: {money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+      - id: hide_papers
+        text: "ลบเอกสารบางชุดก่อนเข้าห้อง"
+        hint: "ถ้าถูกจับได้ ไม่มีที่ให้ยืน"
+        clears_flags: [army_watched]
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "กรรมการถามวนอยู่ชั่วโมงหนึ่งแล้วปิดแฟ้ม ไม่มีใครเอ่ยถึงเอกสารชุดนั้น", effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "กรรมการเปิดสำเนาที่คุณไม่รู้ว่ามีอยู่", effects: {network: -3, happiness: -2}, merit: [{cat: neutral}]}
+      - id: ask_retire
+        text: "ยื่นขอเกษียณก่อนกำหนด"
+        hint: "ถอยออกมาก่อนที่จะถูกถาม"
+        clears_flags: [army_watched]
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
   - id: service_procure_01
     away_block: [abroad, monk]
     type: A
