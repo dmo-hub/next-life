@@ -18,12 +18,12 @@ events:
         text: "รอจับตามคิว ลุ้นที่โต๊ะ"
         outcomes:
           - {weight: 1, ok: true, text: "มือล้วงขึ้นมาเป็นใบดำ เพื่อนในแถวตะโกนเฮ แม่ใครสักคนที่รั้วยกมือไหว้ฟ้า", effects: {happiness: 2}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ใบแดง ต้องไปเป็นทหารเกณฑ์สองปี ตัดผมเกรียนพรุ่งนี้เช้า", schedules: [{event: draft_discharge_01, after_years: [2, 2]}], effects: {health: 1, network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใบแดง ต้องไปเป็นทหารเกณฑ์สองปี ตัดผมเกรียนพรุ่งนี้เช้า", schedules: [{event: draft_discharge_01, after_years: [2, 2]}], effects: {network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: volunteer
         text: "สมัครเองก่อนจับ เป็นแค่ปีเดียว"
         schedules: [{event: draft_discharge_01, after_years: [1, 1]}]
-        effects: {health: 1, network: 1, happiness: -1}
+        effects: {network: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: defer
         text: "ยื่นผ่อนผันไว้เรียนต่อ"
@@ -43,7 +43,7 @@ events:
         show_if: {school: [none]}
         outcomes:
           - {weight: 1, ok: true, text: "ได้ใบดำ เดินออกมาหน้ารั้ว คนที่บ้านยังยืนรออยู่ที่เดิม", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ได้ใบแดง ต้องเป็นทหารสองปี คุณคิดตลอดทางว่าจะบอกที่บ้านว่ายังไง", schedules: [{event: draft_discharge_01, after_years: [2, 2]}], effects: {health: 1, network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ได้ใบแดง ต้องเป็นทหารสองปี คุณคิดตลอดทางว่าจะบอกที่บ้านว่ายังไง", schedules: [{event: draft_discharge_01, after_years: [2, 2]}], effects: {network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       # หลบหนีเกณฑ์ (ใบ 132 · ข้อ 209 223): ตั้งธงที่ใบ 131 อ่านตอนสมัครราชการ/ทหาร/ตำรวจ · ต่อท้ายลิสต์ ลำดับเดิมไม่ขยับ
       - id: evade
