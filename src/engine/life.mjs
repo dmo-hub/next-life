@@ -1206,7 +1206,14 @@ function startSchool(st, year, kp = null) {
     return;
   }
   st.edu = TRACKS[lower].edu;
-  if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
+  if (kp?.p3 === 'hvoc') {
+    if (st.age <= TRACKS.hvoc.until) {
+      st.school = 'hvoc';
+      finishTrack(st, year);
+      return;
+    }
+    st.edu = TRACKS.hvoc.edu;
+  } else if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
     if (st.age <= TRACKS.uni.until) {
       st.school = 'uni';
       finishTrack(st, year);

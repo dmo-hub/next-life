@@ -46,7 +46,7 @@ export const NOT_MINE = { p: 0.3, before: 1, after: 2, keepBond: 4, cutTo: 15 };
 export const FILIAL_WAYS = ['self', 'share', 'hire', 'home', 'away'];
 export const FILIAL = { at: 60, step: 3, cap: 5 };
 // ทางเรียนที่พ่อแม่เลือกให้ลูก (ใบ 379): p1 จบประถม · p2 จบ ม.ต้น · p3 หลัง ม.ปลาย · ค่าที่ลงได้ในแต่ละขั้น · ตัวเลขผลต่อทายาทอยู่ content/rules/kidpath.yaml
-export const KID_PATH = { p1: ['near', 'far', 'help'], p2: ['general', 'voc', 'work'], p3: ['uni', 'work'] };
+export const KID_PATH = { p1: ['near', 'far', 'help'], p2: ['general', 'voc', 'work'], p3: ['uni', 'work', 'hvoc'] };
 // ทางเรียนที่พ่อแม่เลือกเป็นบรรทัดเดียวบนแผงครอบครัว (เรียงตามขั้น) · ไม่มีทาง = null
 export const kidPathText = (kp, path) => Object.keys(KID_PATH).filter((s) => path?.[s]).map((s) => kp.names[s][path[s]]).join(' → ') || null;
 // ค่าเริ่มของทายาทจากทางเรียนที่พ่อแม่เลือก (เฉพาะขั้นที่ตารางมีตัวเลข) · ไม่มีทาง = {}
@@ -739,9 +739,9 @@ export function familyOk(st, f) {
   const year = kinYearOf(st);
   const pool = f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, years: m.since === undefined ? undefined : st.age - m.since }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, years: m.since === undefined ? undefined : st.age - m.since, path: m.path }));
   // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน
-  const n = pool.filter((m) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years)))).length;
+  const n = pool.filter((m) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.path === undefined || Object.entries(f.path).every(([step, pick]) => m.path?.[step] === pick))).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
 }
 

@@ -3595,6 +3595,53 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   // ทายาท ≤18 ที่เลือกอาชีวะเข้า track ปวช. (ลูก 17)
   const young = heirWith({ p2: 'voc' }, 17)?.life;
   check('ใบ 379 p2 voc ลูก 17: เข้า track ปวช.', young?.school === 'voc', young ? String(young.school) : 'ไม่มีชีวิต');
+  // ใบ 386 ทางปวส. ที่จุดตัดสินใจที่ 3 (ลูกสายอาชีวะ 18–19)
+  {
+    const F = await import('../src/engine/family.mjs');
+    const V = 'kidpath_voc_01';
+    const t386 = [['hvoc', -0.3, 'hvoc'], ['work', 0.4, 'work'], ['uni', -1, 'uni']];
+    for (const [cid, m, pk] of t386) {
+      const c = choiceOf(V, cid), ops = opsOf(c);
+      check(`ใบ 386 ${V}/${cid}: เงิน ${m} · ตั้ง p3=${pk}`, money(c) === m && ops.length === 1 && ops[0].path === 'p3' && ops[0].pick === pk, JSON.stringify([money(c), ops]));
+    }
+    const kc = choiceOf(V, 'kid_choose');
+    check('ใบ 386 kid_choose: ผลสุ่ม hvoc −0.3 (w2) / work +0.3 (w1) ตั้ง p3', kc.outcomes.length === 2 && kc.outcomes[0].weight === 2 && kc.outcomes[1].weight === 1 && kc.outcomes[0].family[0].pick === 'hvoc' && kc.outcomes[0].effects.money.amount === -0.3 && kc.outcomes[1].family[0].pick === 'work' && kc.outcomes[1].effects.money.amount === 0.3 && kc.outcomes.every((o) => o.family.length === 1 && o.family[0].path === 'p3'));
+    check('ใบ 386: ตัวเลือก ≥4 · น้ำหนัก 60 · ไม่แตะ mid_kid_uni_01 (น้ำหนัก 2 ยังเท่าเดิม)', ev(V).choices.length === 4 && ev(V).weight === 60 && ev('mid_kid_uni_01').weight === 2 && ev('mid_kid_uni_01').choices.length === 5);
+    check('ใบ 386 KID_PATH.p3 ต่อท้าย hvoc · ชื่อทางมี', F.KID_PATH.p3.join() === 'uni,work,hvoc' && kp.names.p3.hvoc === 'เรียนต่อ ปวส.');
+    // เงื่อนไข when.family.path: เฉพาะลูก p2=voc อายุ 18–19 (เคสเชิงลบต้องยืนยันว่าถึงเงื่อนไข: ลูกคนเดียวกันเปลี่ยนแค่ path/อายุ)
+    const kidFam = (age, path) => {
+      const s = newLife(mixSeed(7, 3860), content);
+      s.age = 40;
+      const k = E.addMember(s, 'child', { age });
+      if (path) k.path = { ...path };
+      return s;
+    };
+    const w = ev(V).when.family[0];
+    check('ใบ 386 when: ลูก voc 18 และ 19 ผ่าน', F.familyOk(kidFam(18, { p2: 'voc' }), w) && F.familyOk(kidFam(19, { p2: 'voc' }), w));
+    check('ใบ 386 when: ลูก general/work/ไม่มี path ไม่ผ่าน (อายุ 18 เท่ากัน)', !F.familyOk(kidFam(18, { p2: 'general' }), w) && !F.familyOk(kidFam(18, { p2: 'work' }), w) && !F.familyOk(kidFam(18, null), w) && !F.familyOk(kidFam(18, { p1: 'far' }), w));
+    check('ใบ 386 when: ลูก voc อายุ 17 / 20 ไม่ผ่าน', !F.familyOk(kidFam(17, { p2: 'voc' }), w) && !F.familyOk(kidFam(20, { p2: 'voc' }), w));
+    check('ใบ 386 when: path หลายขั้นต้องตรงทุกขั้น', F.familyOk(kidFam(18, { p2: 'voc', p1: 'far' }), { role: 'child', path: { p2: 'voc', p1: 'far' } }) && !F.familyOk(kidFam(18, { p2: 'voc', p1: 'near' }), { role: 'child', path: { p2: 'voc', p1: 'far' } }));
+    // กลไก: กดตัวเลือกจริงที่ลูก voc 18 → p3 (p2 เดิมอยู่)
+    const pickV = (cid, age = 18) => {
+      const s = newLife(mixSeed(7, 3861), content);
+      s.age = 40;
+      const kid = E.addMember(s, 'child', { age });
+      kid.path = { p2: 'voc' };
+      s.kinFocus.child = kid.id;
+      s.pending = ev(V);
+      E.choose(s, s.pending.choices.findIndex((c) => c.id === cid));
+      return kid;
+    };
+    check('ใบ 386 กด ปวส./ทำงาน/เทียบโอน: p3 ลงถูก p2 ไม่หาย', pickV('hvoc').path?.p3 === 'hvoc' && pickV('work').path?.p3 === 'work' && pickV('uni').path?.p3 === 'uni' && pickV('hvoc').path?.p2 === 'voc');
+    // ทายาท p3=hvoc: ≤20 เข้า track ปวส. · 21 วุฒิอาชีวะหางาน · ตัวควบคุม p2 voc อย่างเดียวไม่เข้า
+    const hv20 = heirWith({ p2: 'voc', p3: 'hvoc' }, 20)?.life, hv21 = heirWith({ p2: 'voc', p3: 'hvoc' }, 21)?.life, hv19 = heirWith({ p2: 'voc', p3: 'hvoc' }, 19)?.life, ctl19 = heirWith({ p2: 'voc' }, 19)?.life, hv17 = heirWith({ p2: 'voc', p3: 'hvoc' }, 17)?.life;
+    check('ใบ 386 ทายาท p3 hvoc อายุ 19: เข้า track ปวส. · อายุ 20 = ปีจบ ได้วุฒิอาชีวะ หางาน', hv19?.school === 'hvoc' && hv20?.school === null && hv20.edu === 'อาชีวะ', `${hv19?.school} ${hv20?.school} ${hv20?.edu}`);
+    check('ใบ 386 ตัวควบคุม: p2 voc ไม่มี p3 อายุ 19 ไม่เข้า ปวส. (เทสนี้ต้องแยกได้)', ctl19?.school === null && ctl19.edu === 'อาชีวะ', `${ctl19?.school} ${ctl19?.edu}`);
+    check('ใบ 386 ทายาท p3 hvoc อายุ 21: วุฒิอาชีวะ หางานเลย ไม่เรียนต่อ', hv21?.school === null && hv21.edu === 'อาชีวะ', `${hv21?.school} ${hv21?.edu}`);
+    check('ใบ 386 ทายาท p3 hvoc อายุ 17: เข้า track ปวช. ก่อน (ไม่ข้ามด่าน)', hv17?.school === 'voc', String(hv17?.school));
+    const hvNo = heirWith({ p2: 'voc', p3: 'hvoc' }, 20);
+    check('ใบ 386 ไม่มี heir_bonus ของ hvoc: ค่าเริ่มเท่า p2 voc เฉย ๆ', ['knowledge', 'network', 'relations', 'health', 'happiness'].every((k) => near(hvNo.heir.bonus[k] - heirWith({ p2: 'voc' }, 20).heir.bonus[k], 0)) && !kp.heir_bonus.p3);
+  }
   // แผงครอบครัว: ลูกที่มี path ได้บรรทัดทางเรียนเรียงตามขั้น · ลูกที่ไม่มี path ไม่มีช่อง
   {
     const s = newLife(mixSeed(7, 3792), content);

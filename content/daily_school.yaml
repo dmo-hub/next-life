@@ -537,3 +537,35 @@ events:
           - {weight: 2, ok: true, text: "ลูกเลือกสายสามัญ บอกว่ายังไม่รู้จะเป็นอะไร แต่ยังไม่อยากหยุดเรียน", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, family: [{path: p2, pick: general}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกเลือกสายอาชีวะ เพราะอยากมีฝีมือติดตัวไว้ก่อน", effects: {relations: 1, money: {unit: income_x, amount: -0.2}}, family: [{path: p2, pick: voc}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+
+  - id: kidpath_voc_01
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 60
+    when: {age: [34, 50], family: [{role: child, alive: true, age: [18, 19], path: {p2: voc}}]}
+    title: "ลูกจบ ปวช."
+    text: "{ชื่อลูก}จบ ปวช.แล้ว ครูฝึกที่โรงงานบอกว่ามีที่ให้ต่อ ปวส.อีกสองปี เรียนไปฝึกไป หรือจะเข้างานเลยตอนนี้ก็มีคนรับ ลูกถือใบแสดงผลการเรียนยืนรอฟังคำตอบ"
+    choices:
+      - id: hvoc
+        text: "ให้เรียนต่อ ปวส."
+        effects: {relations: 1, money: {unit: income_x, amount: -0.3}}
+        family: [{path: p3, pick: hvoc}]
+        merit: [{cat: neutral}]
+      - id: work
+        text: "ให้ไปทำงานเลย"
+        effects: {happiness: -1, money: {unit: income_x, amount: 0.4}}
+        family: [{path: p3, pick: work}, {bond: child, d: -4}]
+        merit: [{cat: neutral}]
+      - id: uni
+        text: "ให้ลองเทียบโอนเข้ามหาวิทยาลัย"
+        effects: {relations: 1, money: {unit: income_x, amount: -1}}
+        family: [{path: p3, pick: uni}]
+        merit: [{cat: neutral}]
+      - id: kid_choose
+        text: "ให้ลูกตัดสินใจเอง"
+        outcomes:
+          - {weight: 2, ok: true, text: "ลูกขอต่อ ปวส. บอกว่าอยากได้ใบประกาศก่อนเข้าโรงงาน", effects: {relations: 2, money: {unit: income_x, amount: -0.3}}, family: [{path: p3, pick: hvoc}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกขอเข้างานที่ฝึกอยู่เลย ได้ค่าแรงรายวันมาช่วยบ้าน", effects: {money: {unit: income_x, amount: 0.3}}, family: [{path: p3, pick: work}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]

@@ -163,11 +163,12 @@ function flagCond(f, L, who = '') {
 
 const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
-function famCond(f) {
+function famCond(f, L) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}`;
+  const kidPath = f.path ? ` ที่${Object.entries(f.path).map(([s, v]) => esc(L.kidPath[s][v])).join(' และ ')}` : '';
+  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${kidPath}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
@@ -203,7 +204,7 @@ function conditions(e, L) {
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
   if (w.school) out.push(`เรียน${any(w.school.map((s) => esc(TRACKS[s]?.name ?? (s === 'none' ? 'ไม่ได้เรียน' : s))))}`);
   for (const [k, b] of Object.entries(w.stats ?? {})) out.push(bound(k, b));
-  for (const f of w.family ?? []) out.push(famCond(f));
+  for (const f of w.family ?? []) out.push(famCond(f, L));
   if (w.loss) out.push(w.loss.after ? `เสีย${any(w.loss.roles.map((r) => FAMILY_ROLE_NAMES[r] ?? r))}มาแล้ว ${w.loss.after}–${w.loss.within} ปี` : `เพิ่งเสีย${any(w.loss.roles.map((r) => FAMILY_ROLE_NAMES[r] ?? r))}${w.loss.within ? ` ภายใน ${w.loss.within} ปี` : 'ปีนี้'}`);
   if (w.kin_illness) {
     const k = w.kin_illness;
@@ -245,7 +246,7 @@ function locks(q, L) {
   for (const [k, b] of Object.entries(q.stats ?? {})) out.push(bound(k, b));
   if (q.age) out.push(`อายุ${q.age.min !== undefined ? ` ≥ ${q.age.min}` : ''}${q.age.max !== undefined ? ` ≤ ${q.age.max}` : ''}`);
   if (q.edu) out.push(`จบ${esc(Array.isArray(q.edu) ? q.edu.join(' หรือ ') : q.edu)}`);
-  for (const f of q.family ?? []) out.push(famCond(f));
+  for (const f of q.family ?? []) out.push(famCond(f, L));
   if (q.nature) out.push(`เป็นคน${esc(L.nature(q.nature))}`);
   if (q.isekai_lineage) out.push('ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยข้ามไปแล้วกลับบ้าน');
   out.push(...flagCond(q.flags, L));
