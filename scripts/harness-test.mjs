@@ -4607,7 +4607,8 @@ import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
 }
 
 // ใบ 371 ป้าย "ยังไม่เคยลอง" · ที่เก็บข้ามชีวิตเป็น object ล้วน (ห้าม Map/Set) · ไม่มีที่เก็บ = ไม่ขึ้นป้ายเท็จ
-{
+// โยน error กลางเทส = ตกเป็นข้อ ไม่ใช่ทำให้ทั้งไฟล์ล้ม (mutant ที่ทำที่เก็บพังจะเห็นเป็นข้อที่ตก)
+try {
   const U = await import('../src/ui/untried.mjs');
   const mem = (init = {}) => {
     const s = { ...init };
@@ -4616,7 +4617,9 @@ import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
   const key = U.UNTRIED_KEY;
   // 1) เซฟเก่า/เครื่องใหม่/ข้อมูลเสีย ⇒ ไม่มีป้ายเลย
   const bad = [undefined, 'ไม่ใช่ json', '[]', '"x"', '{"c":[]}', '{"c":null}', 'null'];
-  check('tld371 ไม่มีที่เก็บหรือข้อมูลเสีย ⇒ ไม่ขึ้นป้ายเท็จ', bad.every((v) => U.untriedMarks(U.untriedRead(mem(v === undefined ? {} : { [key]: v })), 'ev_a', 3, 'L2').length === 0));
+  // โยน error = ตก (ที่เก็บเสียต้องกลายเป็นที่เก็บว่าง ไม่ใช่ทำให้เกมพัง)
+  const marksOf = (v) => { try { return U.untriedMarks(U.untriedRead(mem(v === undefined ? {} : { [key]: v })), 'ev_a', 3, 'L2').length; } catch { return -1; } };
+  check('tld371 ไม่มีที่เก็บหรือข้อมูลเสีย ⇒ ไม่ขึ้นป้ายเท็จ ไม่โยน error', bad.every((v) => marksOf(v) === 0), bad.map(marksOf).join(' '));
   check('tld371 storage ที่โยน error ⇒ ไม่พัง ไม่มีป้าย', U.untriedMarks(U.untriedRead({ getItem: () => { throw new Error('x'); } }), 'ev_a', 3, 'L1').length === 0);
   // 2) ข้ามชีวิตผ่านที่เก็บจริง (stringify แล้วอ่านกลับ) — Map/Set จะหายตรงนี้
   const st = mem();
@@ -4676,6 +4679,8 @@ import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
   check('tld371 build.mjs ใส่ untried.mjs ก่อน app.mjs', bld.indexOf("'./src/ui/untried.mjs'") > 0 && bld.indexOf("'./src/ui/untried.mjs'") < bld.indexOf("'./src/ui/app.mjs'"));
   const tpl = readFileSync(new URL('../src/ui/template.html', import.meta.url), 'utf8');
   check('tld371 CSS ป้ายตามค่าเจ้าของเคาะ (ใต้ข้อความ 12px 600 #7A5C12 ไม่มีกรอบ)', /\.choice \.untried \{[^}]*display:block[^}]*calc\(12px[^}]*font-weight:600[^}]*color:#7A5C12/.test(tpl) && !/\.choice \.untried \{[^}]*border/.test(tpl));
+} catch (e) {
+  check('tld371 เทสป้ายไม่โยน error', false, String(e.message).slice(0, 120));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
