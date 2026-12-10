@@ -8,7 +8,7 @@ sets:
     - choices:
       - {text: "ทำให้เป็นนิสัยประจำวัน", effects: {health: 1, happiness: -1}}
       - {text: "ฉลองด้วยของอร่อยเต็มที่", effects: {happiness: 1, health: -1}}
-      - {text: "ชวนคนใกล้ตัวมาทำด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "ชวนคนใกล้ตัวมาทำด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: help_others, level: 1}]}
       - text: "ลองวิธีใหม่ที่เขาบอกต่อกัน"
         outcomes:
           - {weight: 1, ok: true, text: "ได้ผลเกินคาด", effects: {health: 1}}
@@ -16,7 +16,7 @@ sets:
   good/happiness:
     - choices:
       - {text: "เก็บความสุขนี้ไว้คนเดียว", effects: {happiness: 1, relations: -1}}
-      - {text: "เลี้ยงคนที่อยู่ด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "เลี้ยงคนที่อยู่ด้วยกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: help_others, level: 1}]}
       - {text: "เอาแรงใจนี้ไปเรียนรู้เพิ่ม", effects: {knowledge: 1, happiness: -1}}
       - text: "ปล่อยใจฟุ้งไปกับมัน"
         outcomes:
@@ -33,7 +33,7 @@ sets:
           - {weight: 1, text: "ตำราขัดกันเอง สับสนไปพักหนึ่ง", effects: {knowledge: -1}}
   good/relations:
     - choices:
-      - {text: "ตอบแทนน้ำใจเขาคนนั้น", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "ตอบแทนน้ำใจเขาคนนั้น", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: help_others, level: 1}]}
       - {text: "ฉลองกับทุกคนที่อยู่ในเรื่อง", effects: {happiness: 1, health: -1}}
       - {text: "ถอยออกมาพักคนเดียว", effects: {health: 1, relations: -1}}
       - text: "ฝากคำขอบคุณไว้กับอีกคน"
@@ -43,7 +43,7 @@ sets:
   good/money:
     - choices:
       - {text: "เก็บเข้าบัญชีไม่แตะ", effects: {money: {unit: income_x, amount: 0.5}, happiness: -1}}
-      - {text: "พาครอบครัวไปเลี้ยง", effects: {money: {unit: income_x, amount: -0.4}, relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {text: "พาครอบครัวไปเลี้ยง", effects: {money: {unit: income_x, amount: -0.1}, relations: 1}, merit: [{cat: help_others, level: 1}]}
       - {text: "ซื้อของที่ใช้ทำงาน", effects: {money: {unit: income_x, amount: -0.2}, knowledge: 1}}
       - text: "เอาไปลงทุนเสี่ยงโชค"
         outcomes:
