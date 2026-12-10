@@ -4378,6 +4378,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     return kid;
   };
   check('ใบ 379 กดโรงเรียนดัง: ลูกได้ path.p1=far', pick(A, 'far', 11).path?.p1 === 'far');
+  // ดังไกลบ้าน/ออกทำงานหักความสนิทลูก 4 จากค่าตั้งต้น 75 · ทางที่เหลือ (help/general/voc) ไม่แตะ — ถอดตัวหักแล้วเทสอื่นไม่จับ
+  const bondOf = (id, cid, age) => pick(id, cid, age).bond;
+  check('ใบ 379 กดโรงเรียนดัง: ความสนิทลูก 75→71 · help ไม่แตะ', bondOf(A, 'far', 11) === 71 && bondOf(A, 'help', 11) === 75, JSON.stringify([bondOf(A, 'far', 11), bondOf(A, 'help', 11)]));
+  check('ใบ 379 กดออกทำงานช่วยบ้าน: ความสนิทลูก 75→71 · general/voc ไม่แตะ', bondOf(B, 'work', 15) === 71 && bondOf(B, 'general', 15) === 75 && bondOf(B, 'voc', 15) === 75, JSON.stringify([bondOf(B, 'work', 15), bondOf(B, 'general', 15), bondOf(B, 'voc', 15)]));
   check('ใบ 379 กดจบ ม.ต้นสายอาชีวะ: ลูกได้ path.p2=voc ไม่มี p1', ((k) => k.path?.p2 === 'voc' && !('p1' in k.path))(pick(B, 'voc', 15)));
   check('ใบ 379 ลูกที่ไม่เคยเจอการ์ด = ไม่มีช่อง path', !('path' in E.addMember(newLife(mixSeed(7, 3791), content), 'child', { age: 12 })));
   check('ใบ 379 p3 ลูกอายุ 19 = บันทึก · อายุ 8 / 30 = ไม่บันทึก', pick('mid_kid_uni_01', 'pay_full', 19).path?.p3 === 'uni' && !('path' in pick('mid_kid_uni_01', 'pay_full', 8)) && !('path' in pick('mid_kid_uni_01', 'pay_full', 30)));
