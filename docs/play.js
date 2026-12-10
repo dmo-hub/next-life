@@ -673,6 +673,14 @@ function focusCourter(st, conds) {
   const fit = livingOf(st, 'courter').filter((m) => stages.includes(m.stage));
   if (fit.length && !fit.some((m) => m.id === st.kinFocus.courter)) st.kinFocus.courter = fit[0].id;
 }
+// การ์ดที่ระบุอายุ/เพศลูก (when.family child) และเรียกชื่อลูก ต้องเรียกคนที่ตรงเงื่อนไข · คนที่สุ่มได้ตรงอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
+function focusChildFit(st, conds) {
+  const need = conds.filter((f) => f.role === 'child' && (f.age !== undefined || f.sex !== undefined) && f.count?.[1] !== 0);
+  if (!need.length) return;
+  const year = kinYearOf(st);
+  const fit = livingOf(st, 'child').filter((m) => need.every((f) => (f.sex === undefined || m.sex === f.sex) && kinInRange(memberAge(st, m, year), f.age)));
+  if (fit.length && !fit.some((m) => m.id === st.kinFocus.child)) st.kinFocus.child = fit[0].id;
+}
 // คนเป้าของการ์ดใบปัจจุบัน (ยังคืนคนเดิมแม้ผลการ์ดใบนี้ทำให้เขาจากไป — การ์ดผลจะได้เรียกชื่อถูกคน) · นอกการ์ด = คนล่าสุดที่ยังอยู่
 function focusOf(st, role) {
   const id = st.kinFocus?.[role];
@@ -6558,6 +6566,8 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
   if (ev.when?.child_not_mine) focusChildNotMine(st, ev.when.child_not_mine);
   if (ev.when?.ex_spouse) focusExSpouse(st, ev.when.ex_spouse);
   if (ev.when?.family) { focusCourter(st, ev.when.family); focusBonded(st, ev.when.family); }
+  // เฉพาะใบที่เรียกชื่อลูก: ใบที่ไม่เอ่ยชื่อแต่ผลลงที่ลูกยังทอยตามเดิม
+  if (ev.when?.family && JSON.stringify([ev.title, ev.text, ev.choices]).includes('{ชื่อลูก}')) focusChildFit(st, ev.when.family);
   if (ev.id.startsWith(SIB_FEUD)) focusFeudSib(st);
   // การ์ดเล่าเรื่อง (choices: [] ใบ 07) ไม่มีอะไรให้เลือก — ไม่ตั้ง pending ไม่งั้นใบถัดไปเปิดไม่ได้
   st.pending = ev.choices.length ? ev : null;
@@ -6864,6 +6874,12 @@ function drawCard(st) {
       // ใบรับมือยุคถูกเลือกตอนขึ้นปี ก่อนด่านเรียนต่อของปีเดียวกันได้ตอบ — เลิกเรียนไปแล้วใบเรื่องโรงเรียนต้องไม่ออก
       if (card.ev.era && !whenOk(st, card.ev.when)) {
         delete st.done[card.ev.id];
+        return nextCard(st);
+      }
+      // การ์ดรับศิษย์ทอยตอนขึ้นปีเช่นกัน — เกษียณก่อนกำหนดหรือไปบวช/ต่างแดนในปีนั้นแล้วต้องไม่ออก และไม่นับว่าถูกถาม
+      if (card.ev.id.startsWith(DISCIPLE_ASK.prefix) && !(whenOk(st, card.ev.when) && awayOk(st, card.ev))) {
+        delete st.done[card.ev.id];
+        delete st.discAsk;
         return nextCard(st);
       }
       if (card.grief) st.grief = card.grief;
