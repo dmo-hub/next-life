@@ -40,7 +40,7 @@ events:
     weight: 0.0625
     when: {age: [31, 45], family: [{role: child, alive: true}]}
     title: "งานกาชาดคืนวันเสาร์"
-    text: "งานกาชาดประจำปีที่สวนกลางเมือง เข้าประตูมาก็เจอซุ้มสลากกาชาดเรียงยาว ไฟประดับเต็มต้นไม้ ลูกเดินนำไปหยุดหน้าซุ้มปาลูกดอกทีละซุ้ม ในกระเป๋ามีเงินที่ตั้งใจไว้สำหรับคืนนี้แค่ก้อนเดียว"
+    text: "งานกาชาดประจำปีที่สวนกลางเมือง เข้าประตูมาก็เจอซุ้มสลากกาชาดเรียงยาว ไฟประดับเต็มต้นไม้ {ชื่อลูก}เดินนำไปหยุดหน้าซุ้มปาลูกดอกทีละซุ้ม ในกระเป๋ามีเงินที่ตั้งใจไว้สำหรับคืนนี้แค่ก้อนเดียว"
     choices:
       - id: many_tickets
         text: "ซื้อสลากกาชาดทีเดียวสิบใบ"
@@ -55,14 +55,14 @@ events:
       - id: every_booth
         text: "ปล่อยลูกเล่นทุกซุ้มที่อยากเล่น"
         outcomes:
-          - {weight: 1, ok: true, text: "ได้ตุ๊กตาตัวใหญ่จากซุ้มยิงปืนจุก ลูกหอบกลับบ้านทั้งที่ตุ๊กตาตัวโตกว่ากระเป๋า", effects: {relations: 2, happiness: 1, money: {unit: income_x, amount: -0.08}}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ได้ตุ๊กตาตัวใหญ่จากซุ้มยิงปืนจุก {ชื่อลูก}หอบกลับบ้านทั้งที่ตุ๊กตาตัวโตกว่ากระเป๋า", effects: {relations: 2, happiness: 1, money: {unit: income_x, amount: -0.08}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ครบทุกซุ้มได้แค่พวงกุญแจสามอัน เงินหมดก่อนถึงซุ้มอาหาร ต้องกลับไปกินข้าวต้มที่บ้าน", effects: {relations: 1, happiness: -1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: dart_duel
         text: "ท้าลูกแข่งปาลูกดอกเอง"
         outcomes:
-          - {weight: 1, ok: true, text: "ปาแตกสามใบติด คนเฝ้าซุ้มยกตุ๊กตาให้ ลูกเล่าเรื่องนี้ซ้ำทั้งสัปดาห์", effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "คุณพลาดทั้งสิบดอก ลูกปาต่อแตกทุกใบ คุณได้หน้าที่หอบตุ๊กตาเดินทั้งงาน", effects: {happiness: 1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ปาแตกสามใบติด คนเฝ้าซุ้มยกตุ๊กตาให้ {ชื่อลูก}เล่าเรื่องนี้ซ้ำทั้งสัปดาห์", effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คุณพลาดทั้งสิบดอก {ชื่อลูก}ปาต่อแตกทุกใบ คุณได้หน้าที่หอบตุ๊กตาเดินทั้งงาน", effects: {happiness: 1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: tour_rocket_pool_01

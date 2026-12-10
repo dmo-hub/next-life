@@ -152,7 +152,7 @@ events:
     when: {age: [22, 40], spouse: {status: together}, flags: {has: [married], not: [has_kids, home_owner]}}
     multipliers: {flags: {guarantor: 0.5}}
     title: "บ้านหลังแรก"
-    text: "คู่ชีวิตกระซิบข่าวดี กำลังจะมีเจ้าตัวเล็ก ห้องเช่าที่อยู่กันสองคนเริ่มแคบลงทุกวัน ถึงเวลาตัดสินใจเรื่องบ้าน"
+    text: "{ชื่อคู่}กระซิบข่าวดี กำลังจะมีเจ้าตัวเล็ก ห้องเช่าที่อยู่กันสองคนเริ่มแคบลงทุกวัน ถึงเวลาตัดสินใจเรื่องบ้าน"
     choices:
       - id: house_loan_insured
         text: "กู้ซื้อบ้านเดี่ยว พ่วงประกัน"
@@ -176,7 +176,7 @@ events:
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, text: "พ่อแม่ช่วยทำกับข้าวช่วยดูบ้าน เงินเหลือเก็บทุกเดือน", effects: {relations: 2, money: {unit: income_x, amount: 0.5}}, merit: [{cat: neutral}], multipliers: {stats: {relations: 2}}}
-          - {weight: 1, text: "พ่อแม่กับคู่ชีวิตเปิดศึกกันทุกมื้อ บ้านไม่เคยสงบ", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "พ่อแม่กับ{ชื่อคู่}เปิดศึกกันทุกมื้อ บ้านไม่เคยสงบ", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
       - id: auction_house
         text: "ประมูลบ้านมือสองครึ่งราคา"
         sets_flags: [has_kids, home_owner]
