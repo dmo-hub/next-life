@@ -3429,7 +3429,7 @@ function kinList(members, mateName = null) {
       if (m.role === 'partner' && m.status === 'ex') return row([who, m.age != null && `อายุ ${m.age}`, 'เลิกกันแล้ว'].filter(Boolean).join(' · '), false);
       // พี่น้องที่ออกจากบ้านเดิมไปก่อนไม่ใช่การแยกทางแบบคู่
       const leftWord = m.role === 'sibling' ? 'ย้ายออกไปแล้ว' : `${m.status === 'apart' ? 'แยกกันอยู่' : m.status === 'divorced' ? 'หย่าแล้ว' : 'แยกทางแล้ว'}${togetherText(m)}`;
-      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`].filter(Boolean).join(' · '), false);
+      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`, m.path].filter(Boolean).join(' · '), false);
     });
   return ul;
 }

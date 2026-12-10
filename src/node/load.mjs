@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { brassLx, e0FromLx, stdFor, MAX_AGE } from '../engine/era.mjs';
 import { normCdf, DEFAULT_RELIGION } from '../engine/birth.mjs';
-import { CLASSES } from '../engine/life.mjs';
+import { CLASSES, STAT_KEYS } from '../engine/life.mjs';
+import { KID_PATH } from '../engine/family.mjs';
 import { lintDocs, formatProblem } from './lint/index.mjs';
 import { checkResultChoices, RESULT_FILE } from './lint/results.mjs';
 import { MERIT_CATS } from './lint/vocab.mjs';
@@ -450,6 +451,26 @@ export function loadChildFates(p = 'content/rules/child-fates.yaml') {
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
 }
+// ทางเรียนที่พ่อแม่เลือกให้ลูก (ใบ 379) — ชื่อทางต้องครบทุกค่าใน KID_PATH · ค่าเริ่มทายาทอ้างได้เฉพาะทางที่มีจริงกับค่าสถานะที่มีจริง
+export function loadKidPath(p = 'content/rules/kidpath.yaml') {
+  const doc = parse(read(p)) ?? {};
+  const bad = [];
+  const age = doc.p3_age;
+  if (!(Array.isArray(age) && age.length === 2 && age.every(Number.isInteger) && age[0] <= age[1])) bad.push('p3_age ต้องเป็น [จาก, ถึง] จำนวนเต็ม');
+  for (const [step, picks] of Object.entries(KID_PATH)) {
+    for (const pick of picks) if (typeof doc.names?.[step]?.[pick] !== 'string' || !doc.names[step][pick].trim()) bad.push(`names.${step}.${pick} ต้องเป็นข้อความ`);
+    for (const pick of Object.keys(doc.names?.[step] ?? {})) if (!picks.includes(pick)) bad.push(`names.${step}.${pick} ไม่ใช่ทางของขั้น ${step}`);
+  }
+  for (const [step, byPick] of Object.entries(doc.heir_bonus ?? {})) {
+    if (!Object.hasOwn(KID_PATH, step)) { bad.push(`heir_bonus.${step} ไม่ใช่ขั้น`); continue; }
+    for (const [pick, fx] of Object.entries(byPick ?? {})) {
+      if (!KID_PATH[step].includes(pick)) bad.push(`heir_bonus.${step}.${pick} ไม่ใช่ทางของขั้น`);
+      for (const [k, v] of Object.entries(fx ?? {})) if (!STAT_KEYS.includes(k) || !Number.isFinite(v) || Math.abs(v) > 10) bad.push(`heir_bonus.${step}.${pick}.${k} ต้องเป็นค่าสถานะ ±10`);
+    }
+  }
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return { p3_age: age, names: doc.names, heir_bonus: doc.heir_bonus ?? {} };
+}
 // หมวด taboo: (dynasty-3) — ธงต้นเหตุ/ธงที่ผิดต้องอยู่ทะเบียน · การ์ดที่แกนตั้งธง mark ต้องมีจริง · ผิดรูป = ข้อห้ามไม่มีวันเกิดแบบเงียบ จึงหยุดตอนโหลด
 function loadTaboo(events) {
   const reg = parse(read('content/rules/flags.yaml'));
@@ -641,5 +662,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events) };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events) };
 }

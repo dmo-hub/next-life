@@ -473,3 +473,67 @@ events:
           - {weight: 1, ok: true, text: "ได้เป็นคนเปิดศาลา เจ้าหน้าที่มาถึงก็ยกตำแหน่งหัวหน้าห้องให้เลย", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ไปผิดวัน ศาลามีหมาหนึ่งตัวกับไม้กวาดหนึ่งอัน คุณนั่งรอจนได้ถามหมาว่ารุ่นไหน", effects: {happiness: 1, health: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+
+  - id: kidpath_primary_01
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 60
+    when: {age: [31, 45], family: [{role: child, alive: true, age: [11, 12]}]}
+    title: "ลูกจบประถม"
+    text: "{ชื่อลูก}เรียนจบประถมปีนี้ ครูประจำชั้นถามว่าจะส่งต่อที่ไหน โรงเรียนใกล้บ้านเดินถึงในสิบนาที โรงเรียนดังในเมืองต้องฝากหอพักและจ่ายค่าเทอมเต็ม ที่บ้านก็มีงานให้ช่วยไม่ขาดมืออยู่แล้ว"
+    choices:
+      - id: near
+        text: "ส่งเข้าโรงเรียนใกล้บ้าน"
+        effects: {relations: 1}
+        family: [{path: p1, pick: near}]
+        merit: [{cat: neutral}]
+      - id: far
+        text: "ส่งโรงเรียนดังในเมือง ให้อยู่หอ"
+        effects: {relations: -1, money: {unit: income_x, amount: -1}}
+        family: [{path: p1, pick: far}, {bond: child, d: -4}]
+        merit: [{cat: neutral}]
+      - id: help
+        text: "ให้ลูกช่วยงานบ้านอีกปีก่อน"
+        effects: {happiness: -1, money: {unit: income_x, amount: 0.3}}
+        family: [{path: p1, pick: help}]
+        merit: [{cat: neutral}]
+      - id: kid_choose
+        text: "ถามลูกว่าอยากไปทางไหน"
+        outcomes:
+          - {weight: 2, ok: true, text: "ลูกขอเรียนใกล้บ้าน จะได้กลับมาช่วยเก็บของตอนเย็น", effects: {relations: 1}, family: [{path: p1, pick: near}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกอยากตามเพื่อนเข้าโรงเรียนดัง ค่าหอก็ตกมาที่เรา", effects: {money: {unit: income_x, amount: -1}}, family: [{path: p1, pick: far}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
+  - id: kidpath_lower_01
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 60
+    when: {age: [32, 45], family: [{role: child, alive: true, age: [15, 16]}]}
+    title: "ลูกจบมัธยมต้น"
+    text: "{ชื่อลูก}จบมัธยมต้นแล้ว ครูแนะแนวยื่นใบสมัครมาสามแบบ สายสามัญต่อมัธยมปลาย สายอาชีวะที่เรียนไปฝึกไป หรือออกไปหางานทำเลย ลูกนั่งเงียบอยู่ข้างโต๊ะอาหาร รอฟังว่าเราจะว่ายังไง"
+    choices:
+      - id: general
+        text: "ให้เรียนมัธยมปลายสายสามัญ"
+        effects: {money: {unit: income_x, amount: -0.3}}
+        family: [{path: p2, pick: general}]
+        merit: [{cat: neutral}]
+      - id: voc
+        text: "ให้ไปเรียนสายอาชีวะ"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        family: [{path: p2, pick: voc}]
+        merit: [{cat: neutral}]
+      - id: work
+        text: "ให้ออกไปทำงานช่วยบ้าน"
+        effects: {happiness: -1, money: {unit: income_x, amount: 0.6}}
+        family: [{path: p2, pick: work}, {bond: child, d: -4}]
+        merit: [{cat: neutral}]
+      - id: kid_choose
+        text: "ให้ลูกตัดสินใจเอง"
+        outcomes:
+          - {weight: 2, ok: true, text: "ลูกเลือกสายสามัญ บอกว่ายังไม่รู้จะเป็นอะไร แต่ยังไม่อยากหยุดเรียน", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, family: [{path: p2, pick: general}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกเลือกสายอาชีวะ เพราะอยากมีฝีมือติดตัวไว้ก่อน", effects: {relations: 1, money: {unit: income_x, amount: -0.2}}, family: [{path: p2, pick: voc}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]

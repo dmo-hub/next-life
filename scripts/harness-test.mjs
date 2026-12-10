@@ -4350,6 +4350,117 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
 }
+
+// ใบ 379 พ่อแม่เลือกทางเรียนให้ลูก: ช่อง path บนลูก (ใส่เมื่อมีค่า) → ทายาทสายเลือด (ค่าเริ่ม + startSchool)
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const kp = content.kidPath;
+  const choiceOf = (id, cid) => ev(id).choices.find((c) => c.id === cid);
+  const opsOf = (c) => [...(c.family ?? []), ...(c.outcomes ?? []).flatMap((o) => o.family ?? [])].filter((o) => o.path);
+  const money = (c) => c.effects?.money?.amount;
+  // ล็อกเลขเงินและทางของทุกตัวเลือกของ 2 การ์ดใหม่ (ทุกใบ × ทุกตัวเลือก)
+  const A = 'kidpath_primary_01', B = 'kidpath_lower_01';
+  const table = [[A, 'near', undefined, 'p1', 'near'], [A, 'far', -1, 'p1', 'far'], [A, 'help', 0.3, 'p1', 'help'], [B, 'general', -0.3, 'p2', 'general'], [B, 'voc', -0.2, 'p2', 'voc'], [B, 'work', 0.6, 'p2', 'work']];
+  for (const [id, cid, m, step, pick] of table) {
+    const c = choiceOf(id, cid), ops = opsOf(c);
+    check(`ใบ 379 ${id}/${cid}: เงิน ${m ?? 'ไม่แตะ'} · ตั้ง ${step}=${pick}`, money(c) === m && ops.length === 1 && ops[0].path === step && ops[0].pick === pick, JSON.stringify([money(c), ops]));
+  }
+  for (const id of [A, B]) {
+    const c = choiceOf(id, 'kid_choose');
+    check(`ใบ 379 ${id}/kid_choose: ทุกผลสุ่มตั้งทางขั้นเดียวกัน`, c.outcomes.length === 2 && c.outcomes.every((o) => opsOf({ family: o.family }).length === 1 && o.family[0].path === (id === A ? 'p1' : 'p2')));
+    check(`ใบ 379 ${id}: ตัวเลือก ≥4 · น้ำหนัก 60`, ev(id).choices.length >= 4 && ev(id).weight === 60);
+  }
+  const uni = ev('mid_kid_uni_01');
+  check('ใบ 379 mid_kid_uni_01: 4 ทางจ่ายเงิน = uni · kid_choose ทำงาน=work เรียนต่อ=uni', ['pay_full', 'student_loan', 'second_job', 'borrow_uni'].every((id) => opsOf(choiceOf('mid_kid_uni_01', id))[0]?.pick === 'uni')
+    && opsOf(choiceOf('mid_kid_uni_01', 'kid_choose')).map((o) => o.pick).join() === 'work,uni' && uni.weight === 2);
+  check('ใบ 379 ค่าเริ่มทายาท far/help ตามตาราง', kp.heir_bonus.p1.far.knowledge === 3 && kp.heir_bonus.p1.far.network === 2 && kp.heir_bonus.p1.help.knowledge === -2 && kp.heir_bonus.p1.help.relations === 2 && kp.p3_age.join() === '17,22');
+
+  // กลไก: เลือกตัวเลือกจริงในการ์ด → ช่องบนลูกเป้า
+  const pick = (id, cid, kidAge, { dead = false, extraKid = false } = {}) => {
+    const s = newLife(mixSeed(7, 3790), content);
+    s.age = 40;
+    const kid = E.addMember(s, 'child', { age: kidAge });
+    if (extraKid) E.addMember(s, 'child', { age: 4 });
+    if (dead) { kid.alive = false; kid.diedAge = kidAge; }
+    s.kinFocus.child = kid.id;
+    s.pending = ev(id);
+    E.choose(s, s.pending.choices.findIndex((c) => c.id === cid));
+    return kid;
+  };
+  check('ใบ 379 กดโรงเรียนดัง: ลูกได้ path.p1=far', pick(A, 'far', 11).path?.p1 === 'far');
+  check('ใบ 379 กดจบ ม.ต้นสายอาชีวะ: ลูกได้ path.p2=voc ไม่มี p1', ((k) => k.path?.p2 === 'voc' && !('p1' in k.path))(pick(B, 'voc', 15)));
+  check('ใบ 379 ลูกที่ไม่เคยเจอการ์ด = ไม่มีช่อง path', !('path' in E.addMember(newLife(mixSeed(7, 3791), content), 'child', { age: 12 })));
+  check('ใบ 379 p3 ลูกอายุ 19 = บันทึก · อายุ 8 / 30 = ไม่บันทึก', pick('mid_kid_uni_01', 'pay_full', 19).path?.p3 === 'uni' && !('path' in pick('mid_kid_uni_01', 'pay_full', 8)) && !('path' in pick('mid_kid_uni_01', 'pay_full', 30)));
+  check('ใบ 379 p3 ขอบอายุ 17 และ 22 บันทึก · 16 และ 23 ไม่', pick('mid_kid_uni_01', 'pay_full', 17).path?.p3 === 'uni' && pick('mid_kid_uni_01', 'pay_full', 22).path?.p3 === 'uni' && !('path' in pick('mid_kid_uni_01', 'pay_full', 16)) && !('path' in pick('mid_kid_uni_01', 'pay_full', 23)));
+  check('ใบ 379 ลูกที่ตายแล้วไม่ถูกบันทึก', !('path' in pick(A, 'far', 11, { dead: true })));
+  check('ใบ 379 มีลูกสองคน: ลงที่ลูกเป้าของการ์ดเท่านั้น', ((s) => { const k = pick(A, 'help', 11, { extraKid: true }); return k.path?.p1 === 'help'; })());
+
+  // ทายาทสายเลือด: ค่าเริ่ม + ทางเรียนตอนเริ่มชีวิต
+  const bot = BOTS['สายครอบครัว'];
+  let base = null;
+  for (let i = 0; i < 60 && !base; i++) {
+    const { state } = playLife(mixSeed(0x379, i), content, bot);
+    if (state.kin && state.funeral && !state.tripLost) base = { state, seed: i };
+  }
+  const heirWith = (path, kidAge, low = true) => {
+    const { state } = playLife(mixSeed(0x379, base.seed), content, bot);
+    for (const m of state.kin.filter((k) => k.role === 'child' || k.role === 'grandchild')) { m.alive = false; m.diedAge = 1; }
+    state.estate.money = 5e6;
+    const kid = E.addMember(state, 'child', { age: kidAge });
+    if (path) kid.path = { ...path };
+    const af = startAfterlife(state);
+    // ความรู้เริ่มต่ำกว่าเกณฑ์มหาวิทยาลัยแน่ ๆ (ค่าเริ่มของทายาทสุ่มจากฐานะ) — เทสแยกทางเรียนออกจากเกณฑ์ความรู้ได้
+    if (low) af.bonus = { ...af.bonus, knowledge: (af.bonus.knowledge ?? 0) - 45 };
+    for (let g = 0; g < 400 && !af.heir; g++) {
+      const card = nextAfterCard(af);
+      if (card.done) break;
+      if (af.pending?.path) {
+        const b = (card.manual ?? []).findIndex(Boolean);
+        if (b < 0) return null;
+        chooseAfter(af, b, kid.id);
+      } else if (card.choices?.length) chooseAfter(af, bot(card, af.botRng, af));
+    }
+    return af.heir ? { heir: af.heir, life: nextLife(af) } : null;
+  };
+  check('ใบ 379 ฐานทดสอบหาชีวิตที่มีงานศพได้', !!base);
+  const none = heirWith(null, 20), far = heirWith({ p1: 'far' }, 20), help = heirWith({ p1: 'help' }, 20), nearP = heirWith({ p1: 'near' }, 20);
+  const d = (a, k) => a.heir.bonus[k] - none.heir.bonus[k];
+  check('ใบ 379 ลูกไม่มี path: ทายาทไม่มีช่อง kidPath', none && !('kidPath' in none.heir));
+  check('ใบ 379 ทายาทสายเลือดรับ kidPath ของลูกคนนั้น', far.heir.kidPath.p1 === 'far');
+  check('ใบ 379 far: ความรู้ +3 เครือข่าย +2 ค่าอื่นไม่ขยับ', near(d(far, 'knowledge'), 3) && near(d(far, 'network'), 2) && near(d(far, 'relations'), 0) && near(d(far, 'health'), 0));
+  check('ใบ 379 help: ความรู้ −2 สัมพันธ์ +2', near(d(help, 'knowledge'), -2) && near(d(help, 'relations'), 2));
+  check('ใบ 379 near: ไม่มีค่าเริ่มเพิ่ม', ['knowledge', 'network', 'relations', 'health', 'happiness'].every((k) => near(d(nearP, k), 0)));
+
+  // startSchool: ทางเรียนตัดสินแทนเกณฑ์ความรู้ (ลูก 20 ปี = เลย ม.ปลาย/ปวช. แล้ว)
+  const at20 = (path) => heirWith(path, 20)?.life;
+  const plain = at20(null);
+  check('ใบ 379 ฐาน: ทายาท 20 ปีความรู้ต่ำไม่ขึ้นมหาวิทยาลัย (เทสนี้ต้องแยกได้)', plain && plain.knowledge < 55 && plain.school === null && plain.edu === 'มัธยม', plain ? `${plain.knowledge} ${plain.school} ${plain.edu}` : 'ไม่มีชีวิต');
+  const u = at20({ p3: 'uni' }), v = at20({ p2: 'voc' }), w = at20({ p2: 'work' }), wu = at20({ p2: 'work', p3: 'uni' }), vw = at20({ p2: 'voc', p3: 'work' });
+  check('ใบ 379 p3 uni: เข้ามหาวิทยาลัยทั้งที่ความรู้ต่ำกว่าเกณฑ์', u.school === 'uni' && u.edu === 'มัธยม');
+  check('ใบ 379 p2 voc: วุฒิอาชีวะ ไม่ขึ้นมหาวิทยาลัย', v.edu === 'อาชีวะ' && v.school === null);
+  check('ใบ 379 p2 work: วุฒิมัธยมต้น ไม่เรียนต่อ', w.edu === 'มัธยม' && w.school === null);
+  check('ใบ 379 p2 work + p3 uni: p3 ชนะ เข้ามหาวิทยาลัย', wu.school === 'uni');
+  check('ใบ 379 p2 voc + p3 work: วุฒิอาชีวะ ไม่เรียนต่อ', vw.edu === 'อาชีวะ' && vw.school === null);
+  const hi = heirWith(null, 20, false)?.life, hiWork = heirWith({ p3: 'work' }, 20, false)?.life;
+  const hiW2 = heirWith({ p2: 'work' }, 20, false)?.life, teenW = heirWith({ p2: 'work' }, 17)?.life, teenN = heirWith(null, 17)?.life;
+  check('ใบ 379 p2 work: ความรู้ถึงเกณฑ์ก็ไม่ขึ้นมหาวิทยาลัย · ทายาท 17 ไม่เข้า track ม.ปลาย (ฐานเข้า)', hiW2?.school === null && hiW2.edu === 'มัธยม' && teenN?.school === 'upper' && teenW?.school === null, `${hiW2?.school} ${teenN?.school} ${teenW?.school}`);
+  check('ใบ 379 p3 work: ความรู้ถึงเกณฑ์ก็ไม่ขึ้นมหาวิทยาลัย (ฐานขึ้น)', hi?.knowledge >= 55 && hi.school === 'uni' && hiWork.school === null && hiWork.edu === 'มัธยม', hi ? `${hi.knowledge} ${hi.school} ${hiWork?.school}` : 'ไม่มีชีวิต');
+  // ทายาท ≤18 ที่เลือกอาชีวะเข้า track ปวช. (ลูก 17)
+  const young = heirWith({ p2: 'voc' }, 17)?.life;
+  check('ใบ 379 p2 voc ลูก 17: เข้า track ปวช.', young?.school === 'voc', young ? String(young.school) : 'ไม่มีชีวิต');
+  // แผงครอบครัว: ลูกที่มี path ได้บรรทัดทางเรียนเรียงตามขั้น · ลูกที่ไม่มี path ไม่มีช่อง
+  {
+    const s = newLife(mixSeed(7, 3792), content);
+    const a = E.addMember(s, 'child', { age: 12 }), z = E.addMember(s, 'child', { age: 8 });
+    a.path = { p2: 'voc', p1: 'far' };
+    const rows2 = E.familyOf(s).filter((r) => r.role === 'child');
+    check('ใบ 379 แผงครอบครัว: ทางเรียนเรียงตามขั้น p1 → p2 · ลูกไม่มี path ไม่มีช่อง', rows2.find((r) => r.id === a.id).path === 'เรียนโรงเรียนดังในเมือง → เรียนสายอาชีวะ' && !('path' in rows2.find((r) => r.id === z.id)));
+  }
+  // ตัวควบคุม: ถอดช่อง/ตารางออก = กลับเป็นเดิม
+  check('ใบ 379 ตัวควบคุม: ไม่มีตาราง kidPath ในเนื้อหา → ค่าเริ่มไม่ขยับ', Object.keys(E.kidPathBonus({}, { p1: 'far' })).length === 0 && Object.keys(E.kidPathBonus(kp, null)).length === 0);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
