@@ -3505,6 +3505,17 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ tld18 กดรับแล้วได้ศิษย์ และผลเรียกชื่อคนใหม่', on.accepted > 0 && on.named === on.accepted, `รับ ${on.accepted} · มีชื่อ ${on.named}`);
   check('ใบ tld18 ตัวควบคุม p=0: ไม่มีการ์ด ไม่มีศิษย์ ไม่มีช่อง discAsk', off.asks.flat().length === 0 && off.most === 0 && off.stray === 0);
 
+  const askEv = content.events.find((c) => c.id === 'disciple_trade_01');
+  const queuedAsk = (patch) => {
+    const st = newLife(7, content);
+    Object.assign(st, { age: 51, queue: [{ kind: 'eraEvent', ev: askEv, age: 51 }], discAsk: 51, occupation: 'craft', workFrom: 25 }, patch);
+    st.done[askEv.id] = true;
+    const card = nextCard(st);
+    return { shown: card.id === askEv.id, done: !!st.done[askEv.id], asked: st.discAsk !== undefined };
+  };
+  const stays = queuedAsk({}), quit = queuedAsk({ occupation: 'service' }), monk = queuedAsk({ outside: { kind: 'monk' } });
+  check('ใบ 387 อาชีพเปลี่ยน/ออกจากบ้านก่อนการ์ดรับศิษย์โชว์ = ไม่โชว์ และคืนโควตาถาม', stays.shown && [quit, monk].every((r) => !r.shown && !r.done && !r.asked), JSON.stringify({ stays, quit, monk }));
+
   const dead = () => {
     for (let i = 0; i < 80; i++) {
       const { state } = playLife(mixSeed(0x18e, i), content, bot);

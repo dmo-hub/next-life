@@ -2129,6 +2129,12 @@ function drawCard(st) {
         delete st.done[card.ev.id];
         return nextCard(st);
       }
+      // การ์ดรับศิษย์ทอยตอนขึ้นปีเช่นกัน — เกษียณก่อนกำหนดหรือไปบวช/ต่างแดนในปีนั้นแล้วต้องไม่ออก และไม่นับว่าถูกถาม
+      if (card.ev.id.startsWith(DISCIPLE_ASK.prefix) && !(whenOk(st, card.ev.when) && awayOk(st, card.ev))) {
+        delete st.done[card.ev.id];
+        delete st.discAsk;
+        return nextCard(st);
+      }
       if (card.grief) st.grief = card.grief;
       return eventCard(st, card.ev);
     }
