@@ -96,24 +96,28 @@ events:
       - id: pay_full
         text: "จ่ายเต็ม ไม่ให้ลูกลำบาก"
         effects: {money: {unit: income_x, amount: -1.5}, relations: 2, happiness: 1}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: dana, level: 1}]
       - id: student_loan
         text: "ให้ลูกหางานพิเศษจ่ายเอง"
         effects: {relations: -1, knowledge: 1, health: 1}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: neutral}]
       - id: second_job
         text: "รับงานกะดึกเพิ่มอีกงาน"
         effects: {health: -2, income_mult: 1.2, relations: 1}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: neutral}]
       - id: borrow_uni
         text: "กู้ธนาคารมาจ่ายค่าเทอม"
         effects: {relations: 2, happiness: 1, debt: {kind: bank_loan, amount: {unit: income_x, amount: 1.5}}, money: {unit: income_x, amount: -1.5}}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: neutral}]
       - id: kid_choose
         text: "ให้ลูกเลือกเองว่าจะไปทางไหน"
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ลูกขอไปทำงานก่อนแล้วค่อยเรียนภาคค่ำ สามปีต่อมาลูกส่งเงินกลับบ้าน", effects: {relations: 2, happiness: 1, health: 1, money: {unit: income_x, amount: 0.5}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ลูกเลือกเรียนต่อ แต่ค่าเทอมทั้งหมดก็ยังตกมาที่เราอยู่ดี", effects: {relations: 1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ลูกขอไปทำงานก่อนแล้วค่อยเรียนภาคค่ำ สามปีต่อมาลูกส่งเงินกลับบ้าน", effects: {relations: 2, happiness: 1, health: 1, money: {unit: income_x, amount: 0.5}}, family: [{path: p3, pick: work}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกเลือกเรียนต่อ แต่ค่าเทอมทั้งหมดก็ยังตกมาที่เราอยู่ดี", effects: {relations: 1, money: {unit: income_x, amount: -1}}, family: [{path: p3, pick: uni}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: mid_parent_care_01

@@ -108,3 +108,24 @@ events:
       - {text: "ทางที่สอง", family: [{add: child, adopted: true, age: 15}], merit: [{cat: neutral}]}
       - {text: "ทางที่สาม", merit: [{cat: neutral}]}
       - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  # ใบ 379 ทางเรียนของลูก: path ต้องคู่กับ pick ของขั้นนั้น · pick เดี่ยวไม่ได้ · path อย่างเดียวไม่ได้
+  - id: bad_case_kidpath
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{path: p2, pick: near}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", family: [{path: p4, pick: near}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", family: [{path: p1}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", family: [{bond: child, d: 3, path: p1, pick: far}], merit: [{cat: neutral}]}
+  - id: ok_case_kidpath
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{path: p1, pick: far}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", family: [{path: p2, pick: voc}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", family: [{path: p3, pick: work}, {bond: child, d: -4}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
