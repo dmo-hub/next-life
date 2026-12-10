@@ -2,6 +2,7 @@ import { newLife, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAft
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
+import { UNTRIED_KEY, UNTRIED_TEXT, untriedRead, untriedWrite, untriedNote, untriedMarks } from './untried.mjs';
 import { treeViewSvg, treeViewBranches, TREE_VIEW_BRANCH, treeViewNeed, treeViewNeedText } from './treeview.mjs';
 
 // APP_VERSION · APP_BUILD มาจาก src/version.json — build.mjs ประกาศไว้หัวสคริปต์ ไม่เขียนเลขในไฟล์นี้
@@ -52,6 +53,17 @@ function yearDelta(age, s) {
   return Object.fromEntries(SHOWN_STATS.filter((k) => !hide.has(k)).map((k) => [k, Math.round(s[k]) - Math.round(from.base[k])]));
 }
 // อ่านเหตุการณ์ดิบจาก st.pending (ตัวที่การ์ดนี้ตั้งไว้) · ไม่มีเหตุการณ์ดิบแต่ป้ายผลขึ้น ? = ซ่อนทั้งแถบ ดีกว่าเผยค่าที่ซ่อน
+// ป้ายยังไม่เคยลอง: เฉพาะการ์ดเหตุการณ์ที่มีทางให้เลือกมากกว่าหนึ่ง · จำชีวิตด้วย lifeKey (seed:รุ่น) ไม่ใช่เลขชีวิต
+// เก็บข้ามชีวิตในคีย์ของตัวเอง ไม่เข้าเซฟ ⇒ ไม่แตะสุ่ม · ไม่มีที่เก็บ/เซฟเก่า = ไม่ขึ้นป้าย
+const untriedCard = (card) => card.kind === 'event' && !!card.id && card.choices?.length > 1;
+function untriedFor(card) {
+  if (!untriedCard(card)) return new Set();
+  return new Set(untriedMarks(untriedRead(localStorage), card.id, card.choices.length, lifeKey()));
+}
+function untriedPick(card, i) {
+  if (!untriedCard(card)) return;
+  untriedWrite(localStorage, untriedNote(untriedRead(localStorage), card.id, i, lifeKey()));
+}
 function veil(card, i) {
   const ev = card.kind === 'event' && card.id && st.pending?.id === card.id ? st.pending : null;
   const keys = ev ? [...(ev.hidden ?? []), ...(ev.choices?.[i]?.hidden ?? [])] : card.fx?.[i]?.split(' · ').includes('?') ? SHOWN_STATS : [];
@@ -2051,7 +2063,7 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), play(loanPick(i, o.kind))));
+    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     return b;
@@ -2086,11 +2098,13 @@ function spendRowEl(spend, body) {
   return () => k;
 }
 
-function button(label, fx, onclick, hint = null) {
+function button(label, fx, onclick, hint = null, mark = null) {
   const b = el('button', 'choice');
   const main = el('span', null, label);
   // อยู่ในก้อนเดียวกับข้อความตัวเลือก ป้ายผลด้านขวาจึงยังชิดขวาเหมือนการ์ดที่ไม่มีบรรทัดรอง
   if (hint) main.append(el('small', 'hint', hint));
+  // ป้ายยังไม่เคยลอง (tld 371): ใต้ข้อความตัวเลือก บรรทัดเล็ก ไม่มีกรอบ — ค่าที่เจ้าของเคาะจากหน้า tweak
+  if (mark) main.append(el('small', 'untried', mark));
   b.append(main);
   if (fx) {
     const tag = el('span', 'fx');
@@ -2894,6 +2908,7 @@ function render(card) {
       if (card.disclaimer) body.append(el('p', 'note', card.disclaimer));
       const spendAt = card.spend ? spendRowEl(card.spend, body) : null;
       let n = 0;
+      const untried = untriedFor(card);
       card.choices.forEach((c, i) => {
         // ตัวเลือกประตูเข้าสายที่ยังไม่เปิด (โฟกัสใบ 04) ไม่บอกว่ามีอยู่ — ต่างจากตัวที่ล็อกด้วยเงิน/ค่าสถานะ
         if (card.hidden?.[i]) return;
@@ -2902,9 +2917,10 @@ function render(card) {
         const fx = why ?? card.fx?.[i];
         const b = numbered(button(c, fx, () => {
           veil(card, i);
+          untriedPick(card, i);
           play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
           if (card.kind === 'upgrade') upgradeFx(card, i);
-        }, card.hints?.[i]), ++n);
+        }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
         if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
         if (why) b.disabled = true;
         choices.append(b, ...loanButtons(card, i));

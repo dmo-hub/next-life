@@ -3492,6 +3492,77 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld137 เปลี่ยนงานหลังตอน 1 แล้วเรื่องยังจบ', opened >= 3 && closed === opened, `${closed}/${opened}`);
   check('tld137 ตอนห่างกันตามตัวคุมสาย', gaps.length > 0 && gaps.every((g) => g >= 4), gaps.join(' '));
 }
+// ใบ 371 ป้าย "ยังไม่เคยลอง" · ที่เก็บข้ามชีวิตเป็น object ล้วน (ห้าม Map/Set) · ไม่มีที่เก็บ = ไม่ขึ้นป้ายเท็จ
+{
+  const U = await import('../src/ui/untried.mjs');
+  const mem = (init = {}) => {
+    const s = { ...init };
+    return { s, getItem: (k) => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); } };
+  };
+  const key = U.UNTRIED_KEY;
+  // 1) เซฟเก่า/เครื่องใหม่/ข้อมูลเสีย ⇒ ไม่มีป้ายเลย
+  const bad = [undefined, 'ไม่ใช่ json', '[]', '"x"', '{"c":[]}', '{"c":null}', 'null'];
+  check('tld371 ไม่มีที่เก็บหรือข้อมูลเสีย ⇒ ไม่ขึ้นป้ายเท็จ', bad.every((v) => U.untriedMarks(U.untriedRead(mem(v === undefined ? {} : { [key]: v })), 'ev_a', 3, 'L2').length === 0));
+  check('tld371 storage ที่โยน error ⇒ ไม่พัง ไม่มีป้าย', U.untriedMarks(U.untriedRead({ getItem: () => { throw new Error('x'); } }), 'ev_a', 3, 'L1').length === 0);
+  // 2) ข้ามชีวิตผ่านที่เก็บจริง (stringify แล้วอ่านกลับ) — Map/Set จะหายตรงนี้
+  const st = mem();
+  const pick = (id, i, life) => U.untriedWrite(st, U.untriedNote(U.untriedRead(st), id, i, life));
+  const marks = (id, n, life) => U.untriedMarks(U.untriedRead(st), id, n, life);
+  check('tld371 ยังไม่เคยเจอการ์ด ⇒ ไม่ขึ้นป้าย', marks('ev_a', 3, 'L1').length === 0);
+  pick('ev_a', 1, 'L1');
+  check('tld371 การ์ดเดิมในชีวิตเดียวกัน ⇒ ไม่ขึ้นป้าย (ยังไม่ใช่ชีวิตก่อน)', marks('ev_a', 3, 'L1').length === 0);
+  check('tld371 ชีวิตถัดไปเจอการ์ดเดิม ⇒ ป้ายเฉพาะทางที่ไม่เคยกด', marks('ev_a', 3, 'L2').join() === '0,2', marks('ev_a', 3, 'L2').join());
+  check('tld371 การ์ดอื่นที่ไม่เคยเจอไม่ขึ้นป้าย', marks('ev_b', 3, 'L2').length === 0);
+  pick('ev_a', 0, 'L2');
+  check('tld371 กดทางใหม่แล้วป้ายทางนั้นหาย ทางอื่นยังอยู่', marks('ev_a', 3, 'L3').join() === '2', marks('ev_a', 3, 'L3').join());
+  check('tld371 ทางที่เคยกดในชีวิตก่อนไม่ขึ้นป้าย (ไม่ใช่ทุกปุ่ม)', !marks('ev_a', 3, 'L3').includes(0) && !marks('ev_a', 3, 'L3').includes(1));
+  pick('ev_a', 2, 'L3');
+  check('tld371 ลองครบทุกทางแล้วไม่เหลือป้าย', marks('ev_a', 3, 'L4').length === 0);
+  const raw = JSON.parse(st.s[key]);
+  check('tld371 ที่เก็บเป็น object/อาร์เรย์ล้วน ไม่มี Map/Set', raw.c && typeof raw.c === 'object' && !Array.isArray(raw.c) && Array.isArray(raw.c.ev_a.p) && raw.c.ev_a.p.length === 3);
+  // 3) คีย์แปลก ๆ ไม่ชนต้นแบบ object
+  const o = U.untriedRead(mem());
+  check('tld371 id ชื่อ constructor/__proto__ ไม่ทำให้พังหรือขึ้นป้ายเท็จ', U.untriedMarks(o, 'constructor', 3, 'L2').length === 0 && U.untriedMarks(o, '__proto__', 3, 'L2').length === 0);
+  // 4) เพดานแถว
+  const big = mem();
+  const bs = U.untriedRead(big);
+  for (let k = 0; k < 4005; k++) U.untriedNote(bs, `c${k}`, 0, 'L1');
+  U.untriedWrite(big, bs);
+  const kept = Object.keys(JSON.parse(big.s[key]).c);
+  check('tld371 ที่เก็บเกินเพดานตัดแถวเก่า', kept.length === 4000 && kept[0] === 'c5' && kept.at(-1) === 'c4004', String(kept.length));
+
+  // 5) สายไฟจริงใน app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดช่วงโค้ดมารันกับที่เก็บปลอม
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const from = app.indexOf('const untriedCard = ');
+  const code = app.slice(from, app.indexOf('function veil(card, i) {'));
+  check('tld371 ตัดโค้ด app.mjs ช่วงป้ายเจอ', from > 0 && code.includes('function untriedPick'));
+  const mk = (life) => {
+    const store = mem();
+    const env = { localStorage: store, lifeKey: () => life.v, ...Object.fromEntries(Object.entries(U)) };
+    const fn = new Function(...Object.keys(env), `${code}\nreturn { untriedFor, untriedPick };`);
+    return { store, ...fn(...Object.values(env)) };
+  };
+  const life = { v: 'S:1' };
+  const ui = mk(life);
+  const ev = { kind: 'event', id: 'ev_a', choices: ['x', 'y', 'z'] };
+  ui.untriedPick(ev, 1);
+  life.v = 'S:2';
+  check('tld371 app: ชีวิตถัดไปเจอการ์ดเดิม ป้ายตรงที่เก็บ', [...ui.untriedFor(ev)].join() === '0,2', [...ui.untriedFor(ev)].join());
+  check('tld371 app: การ์ดที่ไม่ใช่ event / ไม่มี id / ตัวเลือกเดียว ไม่ขึ้นป้ายและไม่จด', (() => {
+    for (const c of [{ kind: 'stage', id: 'ev_a', choices: ['x', 'y', 'z'] }, { kind: 'event', choices: ['x', 'y', 'z'] }, { kind: 'event', id: 'ev_a', choices: ['x'] }]) {
+      ui.untriedPick(c, 0);
+      if (ui.untriedFor(c).size) return false;
+    }
+    return JSON.parse(ui.store.s[key]).c.ev_a.p.join() === '1';
+  })());
+  const picked = app.slice(app.indexOf("const b = numbered(button(c, fx, () => {"), app.indexOf("if (card.kind === 'upgrade' && card.desc"));
+  check('tld371 app: ปุ่มปกติจดตอนกด + ป้ายข้ามปุ่มที่ล็อก', picked.includes('untriedPick(card, i)') && picked.includes('!why && untried.has(i) ? UNTRIED_TEXT : null'));
+  check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', app.includes('(veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind)))'));
+  const bld = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
+  check('tld371 build.mjs ใส่ untried.mjs ก่อน app.mjs', bld.indexOf("'./src/ui/untried.mjs'") > 0 && bld.indexOf("'./src/ui/untried.mjs'") < bld.indexOf("'./src/ui/app.mjs'"));
+  const tpl = readFileSync(new URL('../src/ui/template.html', import.meta.url), 'utf8');
+  check('tld371 CSS ป้ายตามค่าเจ้าของเคาะ (ใต้ข้อความ 12px 600 #7A5C12 ไม่มีกรอบ)', /\.choice \.untried \{[^}]*display:block[^}]*calc\(12px[^}]*font-weight:600[^}]*color:#7A5C12/.test(tpl) && !/\.choice \.untried \{[^}]*border/.test(tpl));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

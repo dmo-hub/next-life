@@ -13068,6 +13068,59 @@ const STAT_HELP = [
   ['ทุกค่า', 'บางทางเลือกต้องมีค่าถึงก่อนจึงกดได้ (ปุ่มบอกเหตุผล) · ค่าที่สูงหรือต่ำมากทำให้ผลบางเรื่องเอียงดีหรือร้าย และเปลี่ยนเรื่องที่จะเจอ'],
 ];
 
+// ป้าย "ยังไม่เคยลอง" (tld 371): จำตัวเลือกที่กดข้ามชีวิต แล้วบอกบนปุ่มของการ์ดที่เคยเจอในชีวิตก่อน
+// อ่านการ์ดอย่างเดียว ไม่แตะสุ่ม/ไม่เข้าเซฟชีวิต ⇒ ผลเกม/บอทไม่ขยับ · ไม่มีที่เก็บ (เครื่องใหม่/เซฟเก่า) = ไม่ขึ้นป้าย ไม่เดาว่าเคยเจอ
+// ที่เก็บเป็น object ล้วน (ห้าม Map/Set — JSON.stringify ทำเป็น {} แล้วโหลดกลับว่างเงียบ)
+const UNTRIED_KEY = 'next-life-untried-v1';
+const UNTRIED_TEXT = 'ยังไม่เคยลอง';
+// การ์ดละ 1 แถวเล็ก ๆ — กันที่เก็บบวมถ้าเนื้อหาโตหลายพันใบ · เกินแล้วตัดแถวที่เก่าสุด (ลำดับคีย์ตามเวลาเพิ่ม)
+const UNTRIED_CAP = 4000;
+
+const fresh = () => ({ v: 1, c: {} });
+
+// แถวของการ์ด: { l: ชีวิตล่าสุดที่เจอ, r: 1 = เคยเจอก่อนชีวิต l, p: [index ตัวเลือกที่เคยกด] }
+function untriedRead(storage) {
+  try {
+    const o = JSON.parse(storage.getItem(UNTRIED_KEY));
+    if (!o || typeof o !== 'object' || Array.isArray(o) || !o.c || typeof o.c !== 'object' || Array.isArray(o.c)) return fresh();
+    return o;
+  } catch {
+    return fresh();
+  }
+}
+
+function untriedWrite(storage, store) {
+  try {
+    const ids = Object.keys(store.c);
+    for (const id of ids.slice(0, Math.max(0, ids.length - UNTRIED_CAP))) delete store.c[id];
+    storage.setItem(UNTRIED_KEY, JSON.stringify(store));
+  } catch {
+    // ไม่มีที่เก็บ — แค่ไม่มีป้าย เกมเล่นต่อตามเดิม
+  }
+}
+
+// กดตัวเลือก i ของการ์ด id ในชีวิต life · แถวเก่าที่ข้อมูลเสีย (p ไม่ใช่อาร์เรย์) เริ่มแถวใหม่แทนพัง
+function untriedNote(store, id, i, life) {
+  const e = Object.hasOwn(store.c, id) ? store.c[id] : null;
+  if (!e || !Array.isArray(e.p)) {
+    store.c[id] = { l: life, r: 0, p: [i] };
+    return store;
+  }
+  if (e.l !== life) {
+    e.r = 1;
+    e.l = life;
+  }
+  if (!e.p.includes(i)) e.p.push(i);
+  return store;
+}
+
+// index ตัวเลือก (0..n-1) ที่ต้องขึ้นป้าย · ต้องเคยเจอการ์ดนี้ในชีวิตก่อนหน้า (ไม่ใช่ชีวิตนี้) และยังไม่เคยกดตัวนั้นเลย
+function untriedMarks(store, id, n, life) {
+  const e = Object.hasOwn(store.c, id) ? store.c[id] : null;
+  if (!e || !Array.isArray(e.p) || !(e.r === 1 || e.l !== life)) return [];
+  return Array.from({ length: n }, (_, i) => i).filter((i) => !e.p.includes(i));
+}
+
 // จอต้นไม้โฟกัส (ใบ 12 · แบบ 4 กลุ่มดาว): ผังกับตัววาด SVG ล้วน ไม่แตะ DOM/สถานะเกม — แอปกับหน้าเว็บโฟกัสใช้ชุดเดียวกัน
 // ชื่อระดับบนสุดขึ้นต้น tv/TREE_VIEW ทั้งหมด — build ต่อทุกโมดูลเป็นสคริปต์เดียว ชื่อซ้ำกับโมดูลอื่นไม่ได้
 
@@ -13264,6 +13317,7 @@ function treeViewSvg(defs, { info = () => ({ st: 'plain', g: 0 }), only = null, 
 
 
 
+
 // APP_VERSION · APP_BUILD มาจาก src/version.json — build.mjs ประกาศไว้หัวสคริปต์ ไม่เขียนเลขในไฟล์นี้
 // ชื่อไทยของเกม (B86) — คำว่า "ชาติหน้า" ที่เหลือในเกมเป็นเนื้อเรื่อง ไม่ใช่ชื่อเกม
 const GAME_NAME = 'เกิดใหม่ทั้งที ชาตินี้ขอชิงมาเกิด';
@@ -13312,6 +13366,17 @@ function yearDelta(age, s) {
   return Object.fromEntries(SHOWN_STATS.filter((k) => !hide.has(k)).map((k) => [k, Math.round(s[k]) - Math.round(from.base[k])]));
 }
 // อ่านเหตุการณ์ดิบจาก st.pending (ตัวที่การ์ดนี้ตั้งไว้) · ไม่มีเหตุการณ์ดิบแต่ป้ายผลขึ้น ? = ซ่อนทั้งแถบ ดีกว่าเผยค่าที่ซ่อน
+// ป้ายยังไม่เคยลอง: เฉพาะการ์ดเหตุการณ์ที่มีทางให้เลือกมากกว่าหนึ่ง · จำชีวิตด้วย lifeKey (seed:รุ่น) ไม่ใช่เลขชีวิต
+// เก็บข้ามชีวิตในคีย์ของตัวเอง ไม่เข้าเซฟ ⇒ ไม่แตะสุ่ม · ไม่มีที่เก็บ/เซฟเก่า = ไม่ขึ้นป้าย
+const untriedCard = (card) => card.kind === 'event' && !!card.id && card.choices?.length > 1;
+function untriedFor(card) {
+  if (!untriedCard(card)) return new Set();
+  return new Set(untriedMarks(untriedRead(localStorage), card.id, card.choices.length, lifeKey()));
+}
+function untriedPick(card, i) {
+  if (!untriedCard(card)) return;
+  untriedWrite(localStorage, untriedNote(untriedRead(localStorage), card.id, i, lifeKey()));
+}
 function veil(card, i) {
   const ev = card.kind === 'event' && card.id && st.pending?.id === card.id ? st.pending : null;
   const keys = ev ? [...(ev.hidden ?? []), ...(ev.choices?.[i]?.hidden ?? [])] : card.fx?.[i]?.split(' · ').includes('?') ? SHOWN_STATS : [];
@@ -15311,7 +15376,7 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), play(loanPick(i, o.kind))));
+    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     return b;
@@ -15346,11 +15411,13 @@ function spendRowEl(spend, body) {
   return () => k;
 }
 
-function button(label, fx, onclick, hint = null) {
+function button(label, fx, onclick, hint = null, mark = null) {
   const b = el('button', 'choice');
   const main = el('span', null, label);
   // อยู่ในก้อนเดียวกับข้อความตัวเลือก ป้ายผลด้านขวาจึงยังชิดขวาเหมือนการ์ดที่ไม่มีบรรทัดรอง
   if (hint) main.append(el('small', 'hint', hint));
+  // ป้ายยังไม่เคยลอง (tld 371): ใต้ข้อความตัวเลือก บรรทัดเล็ก ไม่มีกรอบ — ค่าที่เจ้าของเคาะจากหน้า tweak
+  if (mark) main.append(el('small', 'untried', mark));
   b.append(main);
   if (fx) {
     const tag = el('span', 'fx');
@@ -16154,6 +16221,7 @@ function render(card) {
       if (card.disclaimer) body.append(el('p', 'note', card.disclaimer));
       const spendAt = card.spend ? spendRowEl(card.spend, body) : null;
       let n = 0;
+      const untried = untriedFor(card);
       card.choices.forEach((c, i) => {
         // ตัวเลือกประตูเข้าสายที่ยังไม่เปิด (โฟกัสใบ 04) ไม่บอกว่ามีอยู่ — ต่างจากตัวที่ล็อกด้วยเงิน/ค่าสถานะ
         if (card.hidden?.[i]) return;
@@ -16162,9 +16230,10 @@ function render(card) {
         const fx = why ?? card.fx?.[i];
         const b = numbered(button(c, fx, () => {
           veil(card, i);
+          untriedPick(card, i);
           play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
           if (card.kind === 'upgrade') upgradeFx(card, i);
-        }, card.hints?.[i]), ++n);
+        }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
         if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
         if (why) b.disabled = true;
         choices.append(b, ...loanButtons(card, i));
