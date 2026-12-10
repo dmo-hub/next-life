@@ -9,4 +9,4 @@ events:
       - {text: "หนึ่ง", hint: "เสียเงินแต่สบายตัว", effects: {health: 3, money: {unit: fixed_baht, amount: -500}}, merit: [{cat: neutral}]}
       - {text: "สอง", hint: "เหนื่อยใจ", effects: {health: 2, happiness: -1}, merit: [{cat: neutral}]}
       - {text: "สาม", hint: "ลุ้นผล", outcomes: [{weight: 1, text: "ดีขึ้น", effects: {health: 2}}, {weight: 1, text: "ทรุด", effects: {health: -2}}], merit: [{cat: neutral}]}
-      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: "สี่", hint: "จ่ายค่าบริการ", cost: {unit: fixed_baht, amount: 300}, effects: {health: 2}, merit: [{cat: neutral}]}

@@ -140,6 +140,7 @@ const resultSites = (c) => [c, ...list(c.outcomes).filter(isObj)];
 export function healthPlusNoCost(c) {
   const sites = resultSites(c);
   if (!sites.some((n) => isObj(n.effects) && (n.effects.health > 0 || n.effects.chronic?.health > 0))) return false;
+  if (isObj(c.cost) && c.cost.amount > 0) return false;
   return !sites.some((n) => {
     const f = n.effects;
     if (!isObj(f)) return false;
