@@ -2913,6 +2913,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 381 ลูกจ้างนอกระบบ (trade) ยังเห็นครบ 25-100', reach({ ladder: 'trade' }) === '25-100', reach({ ladder: 'trade' }));
   check('ใบ 381 เจ้าของกิจการยังเห็นครบ 25-100', reach({ ladder: 'private', flags: { own_business: true } }) === '25-100', reach({ ladder: 'private', flags: { own_business: true } }));
   check('ใบ 381 ยังไม่มีงานของตัวเอง (อาชีพครอบครัวเป็นโรงงาน) ยังเห็นครบ 25-100', reach({ workFrom: null, ladder: 'private' }) === '25-100', reach({ workFrom: null, ladder: 'private' }));
+  check('ใบ 381 เริ่มงานช้า (30) เห็นช่วงก่อนเริ่มงาน แล้วถูกกันจนเกษียณ', reach({ ladder: 'private', workFrom: 30 }) === '25-29,60-100', reach({ ladder: 'private', workFrom: 30 }));
   check('ใบ 381 ออกจากงานก่อนเกษียณ (retiredAt 40) เห็นตั้งแต่ 40', reach({ ladder: 'private', retiredAt: 40 }) === '40-100', reach({ ladder: 'private', retiredAt: 40 }));
   // คีย์ทั่วไป: not ไม่ออกเมื่อเงื่อนไขย่อยผ่านครบทุกข้อ · ผ่านไม่ครบ = ไม่ยกเว้น
   const st = life(35, { ladder: 'private' });

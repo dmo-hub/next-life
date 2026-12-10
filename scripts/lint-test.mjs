@@ -188,6 +188,12 @@ for (const [name, when, merit, pass, at] of ancestorCases) {
   if (!ok) fails.push(`ผีบรรพบุรุษ "${name}": ต้อง${pass ? 'ผ่าน' : `ตกที่ ${at}`} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
 }
 rows.push(['ผีบรรพบุรุษ ป้ายบุญบาป', `${ancestorCases.length} เคส`]);
+// when.not.flags (ใบ 381) ต้องถูกตรวจธงเหมือน when.flags — ไฟล์ bad/flag-unset ตกจากใบอื่นอยู่แล้ว จึงต้องเช็กที่ path ตรงนี้
+{
+  const ps = lintDocs([{ file: 'not-flag-case', doc: { events: [overlapCard({ when: { not: { flags: { has: ['zz_never_set'] } } } })] } }], ctx);
+  if (!ps.some((p) => p.rule === 'flag-unset' && p.path === '.when.not.flags.has[0]')) fails.push(`when.not.flags ไม่ถูกตรวจ flag-unset ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+  rows.push(['when.not.flags ตรวจธง', '1 เคส']);
+}
 rows.push(['overlap_stage ตก/ผ่าน', `${overlapCases.length} เคส`]);
 // อัตลักษณ์ (ใบ 215): การ์ดเดียวกัน ต่างแค่ when/effects.identity — ตกต้องตกที่ช่อง identity เท่านั้น
 const idCard = (when, fx) => ({ id: 'identity_case_01', type: 'A', stage: 'วัยรุ่น', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...(when && { when }), choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, ...(n === 1 && fx && { effects: fx }), merit: [{ cat: 'neutral' }] })) });
