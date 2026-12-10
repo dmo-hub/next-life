@@ -2088,7 +2088,7 @@ function chooseResult(st, res, c, idx, loan) {
   } else if (c.result) tell(fill(c.result, st), fxTag(c.effects, c.hidden ?? []));
   const doom = o?.effects?.die;
   if (!st.dead && !st.court && (doom || st.health <= 0)) return dieInCard(st, doom ?? healthCause(st), after);
-  if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(warnCard(st.age, stageOf(st.age), WARN.text));
+  if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(humanWarnCard(st.age, stageOf(st.age)));
   st.queue.unshift(...after);
 }
 
