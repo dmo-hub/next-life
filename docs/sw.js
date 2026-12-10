@@ -1,6 +1,6 @@
 // build สร้าง (src/site/play-files.mjs) — ห้ามแก้มือ
 const CACHE = "nl-v0.6.216";
-const ART = "nl-art-011fa84f1d";
+const ART = "nl-art-84584524fd";
 const CORE = ["play.html","play-data.js?v=v0.6.216","play.js?v=v0.6.216","favicon.svg","fonts/Sarabun-Regular.woff2","fonts/Sarabun-SemiBold.woff2","fonts/Srisakdi-Bold.woff2","fonts/Maitree-SemiBold.woff2"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
