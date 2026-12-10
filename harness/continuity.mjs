@@ -1,6 +1,6 @@
 // เรื่องต่อ + ผลย้อน (เฟส 1): ผู้เล่นเจอผลของการเลือกตามมาจริงไหม — บอททุกสายเล่นเนื้อหาจริง
 // เรื่องต่อ = การ์ดปลายทาง next ของผลสุ่ม (ออกปีเดียวกัน) · ผลย้อน = การ์ดที่ schedules นัดไว้ปีหลัง
-// ปลายทางทั้งสองแบบไม่อยู่ในกองสุ่ม/หลักไมล์ (ด่านตรวจข้างล่าง) การ์ดที่เห็นจึงนับเป็นผลของการเลือกได้ตรง ๆ
+// ปลายทางทั้งสองแบบไม่อยู่ในกองสุ่ม/หลักไมล์ (ด่านตรวจข้างล่าง) การ์ดที่เห็นจึงนับเป็นผลของการเลือกได้ตรง ๆ — เว้นรายชื่อ TWO_WAY
 // ด่าน: ผลย้อนออกตรงปีที่นัด · ออกเมื่อ when ของมันผ่านเท่านั้น — เว้นการ์ดสายลี้ลับ (category belief) ที่ระบบความเชื่อปล่อยเอง
 // และล้างธงที่ when อ่านไปพร้อมกับการ์ด (ตรวจที่ npm run belief) · --min-next / --min-echo = เป้าสัดส่วนชีวิต (ไม่ใส่ = รายงานอย่างเดียว)
 // รายชื่อปลายทางที่ไม่เคยออกให้เลน A ดูว่าเนื้อหาใหม่ถึงผู้เล่นจริง · ตารางแยกหมวดให้แต่ละเลนวัดก้อนของตัวเอง
@@ -25,7 +25,9 @@ for (const e of content.events) for (const c of e.choices ?? []) {
   }
 }
 const fail = [];
-const drawn = [...NEXT, ...ECHO].filter((id) => byId[id] && (byId[id].weight || byId[id].age !== undefined));
+// ผลย้อนที่ตั้งใจให้ออกจากกองสุ่มได้ด้วย (แยกกันอยู่แล้วไปเซ็นหย่าเองได้ ไม่ต้องผ่านการ์ดคืนดี) — นับเป็นผลย้อนเฉพาะรอบที่อยู่ในช่วงนัด
+const TWO_WAY = new Set(['fam_divorce_01', 'fam_divorce_kids_01']);
+const drawn = [...NEXT, ...ECHO].filter((id) => byId[id] && (byId[id].weight || byId[id].age !== undefined) && !(TWO_WAY.has(id) && !NEXT.has(id)));
 if (drawn.length) fail.push(`ปลายทางที่อยู่ในกองสุ่ม/หลักไมล์ด้วย นับแยกไม่ได้: ${drawn.join(' ')}`);
 
 // หมวดของสาย — จับจากเนื้อของการ์ด ไม่ใช่ชื่อไฟล์: สายหนี้/โกงหลายสายอยู่ในไฟล์ช่วงวัย (young · mid · old) ไม่ใช่ debt/corruption.yaml
@@ -145,13 +147,16 @@ for (const [name, bot] of Object.entries(BOTS)) {
         next++;
         catNext[catOf.get(card.id)] = (catNext[catOf.get(card.id)] ?? 0) + 1;
       }
-      if (ECHO.has(card.id)) {
+      const inBooked = () => booked.some(([id, lo, hi]) => id === card.id && st.age >= lo && st.age <= hi);
+      const fromPool = TWO_WAY.has(card.id) && !inBooked();
+      if (fromPool && !whenOk(st, byId[card.id].when)) offWhen++;
+      if (ECHO.has(card.id) && !fromPool) {
         echo++;
         catEcho.add(catOf.get(card.id));
-        if (byId[card.id].category !== 'belief' && !st.cadet?.retake?.includes(card.id) && !(byId[card.id].away_block && (st.flags.abroad_went || st.flags.pali_novice || st.flags.pali_left)) && !booked.some(([id, lo, hi]) => id === card.id && st.age >= lo && st.age <= hi)) offDate++;
+        if (byId[card.id].category !== 'belief' && !st.cadet?.retake?.includes(card.id) && !(byId[card.id].away_block && (st.flags.abroad_went || st.flags.pali_novice || st.flags.pali_left)) && !inBooked()) offDate++;
         if (byId[card.id].category !== 'belief' && !whenOk(st, byId[card.id].when)) offWhen++;
       }
-      if (NEXT.has(card.id) || ECHO.has(card.id)) seenTarget.set(card.id, (seenTarget.get(card.id) ?? 0) + 1);
+      if (NEXT.has(card.id) || (ECHO.has(card.id) && !fromPool)) seenTarget.set(card.id, (seenTarget.get(card.id) ?? 0) + 1);
     });
     echoCheck(state, shown);
     r.lives++;
