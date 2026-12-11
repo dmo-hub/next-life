@@ -1,0 +1,142 @@
+# เพื่อนรุ่น (tld 06): นัดเจอ 4 ครั้งต่อชีวิต อายุนัดมาจาก COHORT_PLAN ใน life.mjs (id การ์ดผูกกับที่นั่น)
+# ไม่มี weight เพราะใส่แล้วจะออกทางกองสุ่มซ้ำกับนัด · ไม่ใส่ when.age เพราะนัดเลื่อนได้ และ when ไม่ผ่านในปีนัด = ใบหายถาวร
+events:
+  - id: cohort_child
+    arc: cohort
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {family: [{role: peer, alive: true}]}
+    title: "ลูกแก้วเม็ดสุดท้าย"
+    text: "{ชื่อเพื่อนรุ่น}เกิดปีเดียวกับคุณ เล่นด้วยกันทุกเย็นจนผู้ใหญ่สองบ้านเรียกกินข้าวสลับชื่อ วันนี้ในวงเหลือลูกแก้วสีฟ้าเม็ดเดียว {ชื่อเพื่อนรุ่น}ย่อตัวเล็งอยู่ แล้วหันมาบอกว่า 'ตาสุดท้าย ใครได้เก็บเลย'"
+    choices:
+      - id: cohort_child_rival
+        text: "เล็งให้แม่น เอาให้ชนะ"
+        effects: {}
+        family: [{tie: rival}]
+        result: "ลูกแก้วสีฟ้าอยู่ในกระเป๋าคุณ เช้าวันต่อมา{ชื่อเพื่อนรุ่น}มายืนรอที่วงก่อนใคร"
+        merit: [{cat: neutral}]
+      - id: cohort_child_respect
+        text: "ขอให้สอนวิธีดีด"
+        effects: {}
+        family: [{tie: respect}]
+        result: "{ชื่อเพื่อนรุ่น}จับนิ้วคุณวางใหม่ ดีดกันอยู่จนมองไม่เห็นเส้นวง"
+        merit: [{cat: neutral}]
+      - id: cohort_child_apart
+        text: "บอกว่าเบื่อแล้ว เดินกลับบ้าน"
+        effects: {}
+        family: [{tie: apart}]
+        result: "วันต่อมาวงลูกแก้วมีเด็กคนอื่นนั่งแทนที่คุณ"
+        merit: [{cat: neutral}]
+      - id: cohort_child_keep
+        text: "ชวนผลัดกันเก็บคนละวัน"
+        effects: {}
+        result: "ลูกแก้วย้ายกระเป๋าทุกเช้า จนวันหนึ่งไม่มีใครจำได้ว่าเป็นตาใคร"
+        merit: [{cat: neutral}]
+
+  - id: cohort_young
+    arc: cohort
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {family: [{role: peer, alive: true}]}
+    title: "คนข้างหน้าในแถว"
+    text: "คุณไปทำบัตรที่อำเภอ คนข้างหน้าในแถวคือ{ชื่อเพื่อนรุ่น} ป้าแถวบ้านที่นั่งรออยู่จำได้ทั้งคู่ เล่าให้คนทั้งม้านั่งฟังว่า{ชื่อเพื่อนรุ่น}{งานเพื่อนรุ่น} {บ้านเพื่อนรุ่น} แล้วหันมาถามว่าคุณล่ะ ไปถึงไหนแล้ว"
+    choices:
+      - id: cohort_young_rival
+        text: "เล่าให้ดูดีกว่าเพื่อนนิดหนึ่ง"
+        effects: {}
+        family: [{tie: rival}]
+        result: "ป้าพยักหน้าถูกใจ {ชื่อเพื่อนรุ่น}อมยิ้ม ไม่ได้ช่วยแก้ให้"
+        merit: [{cat: neutral}]
+      - id: cohort_young_respect
+        text: "บอกป้าว่าเพื่อนเก่งกว่า"
+        effects: {}
+        family: [{tie: respect}]
+        result: "{ชื่อเพื่อนรุ่น}รีบโบกมือว่าอย่าไปฟัง แล้วขยับที่ให้คุณนั่งข้าง ๆ"
+        merit: [{cat: neutral}]
+      - id: cohort_young_apart
+        text: "ก้มหน้ากรอกแบบฟอร์มต่อ"
+        effects: {}
+        family: [{tie: apart}]
+        result: "พอเงยหน้าขึ้นมา {ชื่อเพื่อนรุ่น}ได้บัตรแล้ว เดินลงบันไดไปก่อน"
+        merit: [{cat: neutral}]
+      - id: cohort_young_keep
+        text: "ถามเรื่องหลานของป้าแทน"
+        effects: {}
+        result: "ป้าเล่าเรื่องหลานจนถึงคิว คุณกับ{ชื่อเพื่อนรุ่น}มองหน้ากันแล้วกลั้นหัวเราะ"
+        merit: [{cat: neutral}]
+
+  - id: cohort_mid
+    arc: cohort
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: peer, alive: true}]}
+    title: "ร่มที่ยืมไป"
+    text: "{ชื่อเพื่อนรุ่น}มายืนหน้าบ้าน ถือร่มมาคืนคันหนึ่ง บอกว่ายืมไปตั้งแต่เมื่อไรก็ลืมแล้ว คุณเองก็จำไม่ได้ว่าเคยมีร่มคันนี้ ถามข่าวกันได้ความว่า{งานเพื่อนรุ่น} {บ้านเพื่อนรุ่น} ระหว่างคุย{ชื่อเพื่อนรุ่น}ชะโงกมองเข้ามาในบ้าน"
+    choices:
+      - id: cohort_mid_rival
+        text: "พาเดินดูบ้านทุกห้อง"
+        effects: {}
+        family: [{tie: rival}]
+        result: "{ชื่อเพื่อนรุ่น}ชมทุกห้อง แล้วนัดให้ไปดูบ้านตัวเองบ้างวันอาทิตย์หน้า"
+        merit: [{cat: neutral}]
+      - id: cohort_mid_respect
+        text: "ขอคำแนะนำเรื่องที่คิดไม่ตก"
+        effects: {}
+        family: [{tie: respect}]
+        result: "{ชื่อเพื่อนรุ่น}ฟังจนจบ แล้วตอบมาประโยคเดียว คุณจดไว้หลังซองจดหมาย"
+        merit: [{cat: neutral}]
+      - id: cohort_mid_apart
+        text: "รับร่มไว้ คุยกันแค่หน้าประตู"
+        effects: {}
+        family: [{tie: apart}]
+        result: "{ชื่อเพื่อนรุ่น}บอกว่าแค่ผ่านมาทางนี้ ร่มคันนั้นพิงอยู่ข้างประตูต่อมาอีกนาน"
+        merit: [{cat: neutral}]
+      - id: cohort_mid_keep
+        text: "ยื่นร่มคืน บอกให้ยืมต่อ"
+        effects: {}
+        result: "วันนั้นแดดออก {ชื่อเพื่อนรุ่น}กางร่มเดินกลับไปจนสุดทาง"
+        merit: [{cat: neutral}]
+
+  - id: cohort_old
+    arc: cohort
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {family: [{role: peer, alive: true}]}
+    title: "รายชื่อคนรุ่นเดียวกัน"
+    text: "{ชื่อเพื่อนรุ่น}เอากระดาษรายชื่อคนรุ่นเดียวกันมาให้ดู ขีดฆ่าไปแล้วหลายชื่อ ชื่อคุณสองคนอยู่ติดกัน ถามข่าวกันได้ความว่า{งานเพื่อนรุ่น} {บ้านเพื่อนรุ่น} {ชื่อเพื่อนรุ่น}ยื่นปากกาให้ บอกว่าช่วยเก็บรายชื่อนี้ต่อที"
+    choices:
+      - id: cohort_old_rival
+        text: "บอกว่าจะอยู่ให้นานกว่า"
+        effects: {}
+        family: [{tie: rival}]
+        result: "{ชื่อเพื่อนรุ่น}เขียนคำท้าไว้ท้ายกระดาษ แล้วให้คุณเซ็นชื่อกำกับ"
+        merit: [{cat: neutral}]
+      - id: cohort_old_respect
+        text: "รับไว้ คัดใหม่ให้อ่านง่าย"
+        effects: {}
+        family: [{tie: respect}]
+        result: "คุณคัดอยู่สองคืน ชื่อของ{ชื่อเพื่อนรุ่น}อยู่บรรทัดแรก"
+        merit: [{cat: neutral}]
+      - id: cohort_old_apart
+        text: "ส่งคืน บอกว่าไม่อยากนับ"
+        effects: {}
+        family: [{tie: apart}]
+        result: "{ชื่อเพื่อนรุ่น}พับกระดาษใส่กระเป๋าเสื้อ แล้วคุยเรื่องฝนอยู่อีกพักหนึ่ง"
+        merit: [{cat: neutral}]
+      - id: cohort_old_keep
+        text: "ไล่โทรหาคนที่ยังไม่ถูกขีด"
+        effects: {}
+        result: "สายแรกไม่มีคนรับ สายที่สองถามว่าใคร บอกชื่อไปสองรอบกว่าจะหัวเราะกัน"
+        merit: [{cat: neutral}]
