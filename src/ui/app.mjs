@@ -2343,14 +2343,14 @@ const LOST = {
   call: 'ใครพบเห็น โปรดแจ้งคนที่บ้าน ทุกคนยังรออยู่',
 };
 
-// คนรุ่นเดียวกันที่อยู่เลยอายุนี้ (B142) — ตารางชีพเดียวกับที่ชีวิตนี้ทอยตาย (ปีต้นแบบของ seed นี้) ไม่ใช่สถิติผู้เล่น
-// lifeQx อ่าน hash ไม่ดึงเลขสุ่ม ผลเกมจึงไม่ขยับ · ตายอายุ N = ไม่ถึงวันเกิดปีที่ N+1 ⇒ นับคนที่รอดถึง N+1
+// คนรุ่นเดียวกันที่จากไปก่อนอายุนี้ (B142 · B24) — ตารางชีพเดียวกับที่ชีวิตนี้ทอยตาย (ปีต้นแบบของ seed นี้) ไม่ใช่สถิติผู้เล่น
+// lifeQx อ่าน hash ไม่ดึงเลขสุ่ม ผลเกมจึงไม่ขยับ · "ก่อนอายุ N" = ไม่ถึงวันเกิดปีที่ N ไม่รวมคนที่ตายอายุเดียวกัน
 function outliveLine(age) {
   let alive = 1;
-  for (let a = 0; a <= age && a < MAX_AGE; a++) alive *= 1 - lifeQx(st.content.era, st.seed, st.sex, st.birthYear + a, a);
-  const pct = alive * 100;
-  const shown = pct < 1 ? 'ไม่ถึง 1%' : pct > 99 ? 'กว่า 99%' : `${Math.round(pct)}%`;
-  return `${st.sex}ไทยที่เกิดปีเดียวกัน ${shown} อยู่ได้นานกว่าคุณ`;
+  for (let a = 0; a < age && a < MAX_AGE; a++) alive *= 1 - lifeQx(st.content.era, st.seed, st.sex, st.birthYear + a, a);
+  const died = (1 - alive) * 100;
+  const shown = died > 99 ? 'กว่า 99' : `ราว ${Math.round(died)}`;
+  return `${st.sex}ไทยที่เกิดปีเดียวกัน ${shown} ใน 100 คน จากไปก่อนอายุนี้`;
 }
 
 // โอกาสเกิดแบบนี้ (B141) — คูณตามลำดับที่ newLife สุ่มจริง: ภาค×จังหวัดตามประชากร แล้วฐานะตามรายได้ของภาคนั้นในปีเกิด
@@ -2396,7 +2396,7 @@ const sourced = (node, src) => (node.append(' ', srcTag(src)), node);
 function outliveSrc(age) {
   const era = st.content.era;
   const ys = [];
-  for (let a = 0; a <= age && a < MAX_AGE; a++) ys.push(protoYear(era, st.seed, st.birthYear + a));
+  for (let a = 0; a < age && a < MAX_AGE; a++) ys.push(protoYear(era, st.seed, st.birthYear + a));
   return inData(era.src.mort, ys) ? [true, `คำนวณจาก${srcText(MORT_WHAT, era.src.mort)}`] : [false, NO_MORT];
 }
 
@@ -2758,8 +2758,8 @@ function render(card) {
     const rest = el('div', 'body d-rest');
     after.push(rest);
     const sum = [];
-    // คนหายไม่รู้อายุตาย จึงเทียบรุ่นไม่ได้ (B142)
-    if (!gone) sum.push(sourced(el('p', 'sub', outliveLine(card.age)), outliveSrc(card.age)));
+    // คนหายไม่รู้อายุตาย จึงเทียบรุ่นไม่ได้ (B142) · ตายในขวบแรกไม่มีใคร "จากไปก่อน" ให้นับ
+    if (!gone && card.age > 0) sum.push(sourced(el('p', 'sub', outliveLine(card.age)), outliveSrc(card.age)));
     if (card.summary.debt) sum.push(el('p', 'sub', `หนี้ผ่อนค้าง ${baht(card.summary.debt)}`));
     if (card.summary.bankruptcies) sum.push(el('p', 'sub', `เคยล้มละลาย ${card.summary.bankruptcies} ครั้ง`));
     if (card.summary.grey) sum.push(el('p', 'sub', `เงินเทาที่หายไปกับตัว ${baht(card.summary.grey)}`));
