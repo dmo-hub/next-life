@@ -25,6 +25,7 @@ events:
       - id: skip_it
         text: "ยังแข็งแรงดี ไม่ต้องตรวจก็ได้"
         merit: [{cat: neutral}]
+      - {id: tree_compare_results, text: "เอาผลตรวจทุกปีไปให้หมอเทียบ", show_if: {tree: [s3]}, result: "หมอวงตัวเลขที่ขยับขึ้นทีละนิดสามปีติด นัดอีกทีเดือนหน้า ยังไม่ต้องกินยา", effects: {health: 2, money: {unit: income_x, amount: -0.2}, chronic: {health: 1}}, merit: [{cat: neutral}]}
 
   - id: h196_checkup_old
     type: A
@@ -139,6 +140,7 @@ events:
       - id: not_now
         text: "ไว้ก่อน ช่วงนี้งานเยอะ"
         merit: [{cat: neutral}]
+      - {id: tree_kid_coach, text: "รับคุมซ้อมบอลให้เด็กในซอย", show_if: {tree: [s2]}, result: "เสาร์แรกมีเด็กมาสี่คนกับบอลแฟบใบเดียว เสาร์ที่สามต้องแบ่งเป็นสองทีม", effects: {network: 1, happiness: 1}, sets_flags: [sporty], merit: [{cat: help_others, level: 1}]}
 
   - id: h196_folk_doctor
     type: A

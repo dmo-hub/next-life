@@ -66,6 +66,7 @@ events:
         family: [{bond: spouse, d: 3}]
         effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
         merit: [{cat: neutral}]
+      - {id: tree_temple_pair, text: "ชวนไปวัดด้วยกันเช้าวันพระ", show_if: {tree: [m17]}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, result: "นั่งข้างกันในศาลาโดยไม่ได้พูดอะไร ขากลับ{ชื่อคู่}เป็นคนถามว่าเย็นนี้กินอะไรดี", effects: {happiness: 1}, family: [{bond: spouse, d: 5}], merit: [{cat: dana, level: 1}]}
 
   # ← ผูกพันกับคู่ต่ำนาน · แยกใบตามรุ่นที่แต่ง (ใบ 93 แก้ต่อ · เจ้าของเคาะทาง ข): คู่แต่งก่อน 2540 หย่าเกินกรอบ ~1/10 (ข้อ 488)
   #   ใบ _old_01 ของรุ่นนั้นจึงมี weight ครึ่งหนึ่ง · engine ไม่มีตัวคูณน้ำหนักตามปีแต่ง ⇒ ใช้ใบคู่ข้อความเดียวกันแทน

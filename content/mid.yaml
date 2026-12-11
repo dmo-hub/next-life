@@ -119,6 +119,7 @@ events:
           - {weight: 2, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ลูกขอไปทำงานก่อนแล้วค่อยเรียนภาคค่ำ สามปีต่อมาลูกส่งเงินกลับบ้าน", effects: {relations: 2, happiness: 1, health: 1, money: {unit: income_x, amount: 0.5}}, family: [{path: p3, pick: work}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกเลือกเรียนต่อ แต่ค่าเทอมทั้งหมดก็ยังตกมาที่เราอยู่ดี", effects: {relations: 1, money: {unit: income_x, amount: -1}}, family: [{path: p3, pick: uni}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - {id: tree_pair_fund, text: "ถอนกองเงินที่ตั้งไว้กับคู่", show_if: {tree: [m11], spouse: {status: together}}, result: "สมุดบัญชีที่มีชื่อสองคนบางลงไปมาก {ชื่อคู่}นับเงินใส่ซองให้ลูก แล้วนับซ้ำอีกรอบ", effects: {money: {unit: income_x, amount: -1}, relations: 2}, family: [{bond: spouse, d: 3}], merit: [{cat: neutral}]}
 
   - id: mid_parent_care_01
     office_ok: "ประชุมญาติแบ่งเวรดูแลพ่อแม่ ไม่ใช่ประชุมที่ทำงาน"
@@ -212,6 +213,7 @@ events:
         text: "พาครอบครัวเที่ยวที่ไม่เคยไป"
         effects: {relations: 2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: neutral}]
+      - {id: tree_solo_trip, text: "หยุดพัก ไปเที่ยวคนเดียวสามวัน", show_if: {tree: [s4]}, result: "ลงรถผิดสถานีเลยได้กินก๋วยเตี๋ยวร้านที่ไม่มีชื่อ กลับถึงบ้านยังเล่าเรื่องร้านนั้นไม่จบ", effects: {happiness: 2, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
 
   - id: mid_risky_bet_01
     office_ok: "บริษัทของรุ่นน้องที่ร่วมทุน ไม่ใช่ที่ทำงานของผู้เล่น"

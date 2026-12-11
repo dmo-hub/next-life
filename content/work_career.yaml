@@ -242,6 +242,7 @@ events:
         outcomes:
           - {weight: 2, ok: true, multipliers: {stats: {network: 1.6}}, text: "ลูกน้องที่เคยช่วยไว้เมื่อสิบปีก่อน ตอนนี้เป็นเจ้าของบริษัท รับเข้าทำงานทันที", effects: {job: clerk, happiness: 2, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 2, text: "ทุกคนบอกว่าจะช่วยดู แล้วก็หายเงียบ สุดท้ายต้องรับจ้างรายวัน", effects: {job: labor, happiness: -1}, merit: [{cat: neutral}]}
+      - {id: tree_paid_course, text: "ลงคอร์สทักษะที่งานใหม่ต้องใช้", show_if: {tree: [m12]}, cost: {unit: income_x, amount: 0.3}, effects: {severance: true}, merit: [{cat: neutral}], outcomes: [{weight: 2, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "ใบรับรองใบใหม่วางไว้หน้าแรกของแฟ้ม รอบนี้มีคนโทรกลับมานัดสัมภาษณ์", effects: {job: clerk, knowledge: 1, happiness: 1}, merit: [{cat: neutral}]}, {weight: 2, text: "เรียนจบเป็นคนอายุมากสุดในรุ่น ทุกที่ยังถามอายุก่อนถามวิชา ระหว่างรอต้องรับจ้างรายวัน", effects: {job: labor, knowledge: 2, happiness: -1}, merit: [{cat: neutral}]}]}
 
   - id: career_factory_tech_01
     away_block: [abroad, monk]

@@ -19,7 +19,7 @@ import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addM
 // เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
 setAfterlifeHold(false);
 import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
-import { humanWarnCard, warnPick, WARN } from '../src/engine/index.mjs';
+import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 
 const fails = [];
@@ -250,6 +250,55 @@ const f2 = (v) => v.toFixed(2);
   // ตารางจริง (เจ้าของเคาะ): ทุกเป้ามีสกิล ≥1 และสกิลมีจริง — ทะเบียนตกด่านโหลดอยู่แล้ว ข้อนี้กันตารางว่างกลับมา
   const real = Object.keys(base.skillMap.lifeGoal ?? {});
   check('lg03 ตารางจริงครบ 5 แขนง', real.length === 5, real.join());
+}
+
+// โหนดต้นไม้ปลดตัวเลือก (tld 395 · 396): การ์ดเดิมได้ตัวเลือกต่อท้าย เห็นเฉพาะคนปลดโหนด · แถวในตารางผูกโหนดกับการ์ด ย้ายการ์ดต้องแก้ตรงนี้ด้วย
+{
+  const base = loadContent();
+  const UNLOCK = {
+    m11: 'mid_kid_uni_01', m12: 'career_midlife_restart_01', m13: 'midh_kidney_stone_01', m14: 'bel_merit_wish_birthday', m15: 'kp_exam_01',
+    m16: 'milestone_body_signal', m17: 'fam_quarrel_mid_01', m18: 'oldh_dementia_01', m19: 'school_elder_roll_01', m20: 'workh_burnout_01',
+    o1: 'bel_teen_grandma_merit', mo4: 'debt_cash_short_01', r3: 'court_meet_friend_01', r7: 'old_reunion_01', k3: 'old_learn_new_01',
+    s2: 'h196_exercise_habit', s3: 'h196_checkup_mid', s4: 'mid_crisis_01',
+  };
+  const TEMPLE = ['m17', 'm19', 'm20'];
+  const others = Object.keys(UNLOCK);
+  const life = (done, { religion = 'พุทธ', spouse = true } = {}) => {
+    const st = newLife(11, base);
+    st.religion = religion;
+    st.tree = { cur: null, done: Object.fromEntries(done.map((id) => [id, 0])), yrs: {}, cards: {}, hist: [] };
+    st.kin = spouse ? [{ role: 'spouse', name: 'ก', alive: true, age: 40, bond: 60, since: 20 }] : [];
+    return st;
+  };
+  const bad = { last: [], on: [], off: [], rel: [] };
+  for (const [node, id] of Object.entries(UNLOCK)) {
+    const c = base.events.find((e) => e.id === id)?.choices.at(-1);
+    if (!c?.show_if?.tree?.includes(node)) { bad.last.push(node); continue; }
+    if (choiceHidden(life([node]), c)) bad.on.push(node);
+    if (!choiceHidden(life(others.filter((x) => x !== node)), c)) bad.off.push(node);
+    for (const religion of ['อิสลาม', 'คริสต์']) if (choiceHidden(life([node], { religion }), c) !== TEMPLE.includes(node)) bad.rel.push(`${node} ${religion}`);
+  }
+  check('tld 395/396 ครบ 18 โหนด ตัวเลือกอยู่ท้ายการ์ด', others.length === 18 && !bad.last.length, bad.last.join(' '));
+  check('tld 395/396 ปลดโหนดแล้วเห็นตัวเลือก', !bad.on.length, bad.on.join(' '));
+  check('tld 395/396 ปลดครบทุกโหนดยกเว้นตัวนั้น = ไม่เห็น', !bad.off.length, bad.off.join(' '));
+  check('tld 395/396 ข้อวัด/สวดมนต์ซ่อนจากอิสลามและคริสต์ ข้ออื่นเห็นทุกศาสนา', !bad.rel.length, bad.rel.join(' '));
+  const pair = base.events.find((e) => e.id === UNLOCK.m11).choices.at(-1);
+  check('tld 395 m11 ไม่มีคู่อยู่ด้วยกัน = ไม่เห็นกองเงินร่วม', choiceHidden(life(['m11'], { spouse: false }), pair));
+  const court = base.events.find((e) => e.id === UNLOCK.r3).choices;
+  const next = (c) => JSON.stringify([c.family, c.schedules]);
+  check('tld 396 r3 บอกตรง ๆ เริ่มจีบและนัดการ์ดต่อเท่าข้อเดิม', next(court.at(-1)) === next(court.find((c) => c.id === 'court_friend_stay')));
+  // ท่อจริง: การ์ดนัดตามอายุสองใบออกเกือบทุกชีวิต จึงเป็นตัววัดว่า hidden ขึ้นการ์ดตรงกับโหนด
+  const show = (done) => {
+    let on = 0, all = 0;
+    for (let i = 0; i < 20; i++) playLife(mixSeed(395, i), base, random, (c, st) => {
+      if (st.trip || (c.id !== UNLOCK.m16 && c.id !== UNLOCK.s3)) return;
+      all++;
+      if (!c.hidden?.at(-1)) on++;
+    }, Object.assign(newLife(mixSeed(395, i), base), { tree: life(done).tree }));
+    return [on, all];
+  };
+  const [on, seen] = show(['m16', 's3']), [off, seen0] = show(['o1']);
+  check('tld 395/396 ในชีวิตจริง ปุ่มขึ้นทุกครั้งที่มีโหนด ไม่ขึ้นเลยเมื่อไม่มี', seen >= 20 && seen0 >= 20 && on === seen && off === 0, `มีโหนด ${on}/${seen} · ไม่มี ${off}/${seen0}`);
 }
 
 // ประตูเข้าสาย (โฟกัสใบ 04): ตัวเลือกติดป้าย gate ซ่อน (hidden + locked) จนประตูเปิด — ไม่ตัดออก เลขลำดับจึงตรงเนื้อหา · ประตูเปิดจากโฟกัสครบ chain_years · ทายาท · ธงชวน

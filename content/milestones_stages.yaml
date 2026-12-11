@@ -66,6 +66,7 @@ events:
       - text: "ลองยาสมุนไพรที่คนแถวบ้านบอก"
         effects: { happiness: 1, network: 1, money: { unit: income_x, amount: -0.1 } }
         merit: [{ cat: neutral }]
+      - {text: "ลงแข่งกีฬาศิษย์เก่าในนามรุ่น", show_if: {tree: [m16]}, effects: {health: 1, network: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: neutral}]}
   - id: milestone_fourth_cycle
     type: A
     category: family
