@@ -162,6 +162,29 @@ const f2 = (v) => v.toFixed(2);
   check('B138 ตอนเล่น: แม่ตายแล้วตัวเลือกยังเปิด = จับได้ · ล็อกอยู่ = ไม่นับ', kinDeadRefs({ locked: [null, null, null, null] }, ev, st).length === 1 && kinDeadRefs({ locked: [null, null, null, 'แม่ไม่อยู่แล้ว'] }, ev, st).length === 0);
 }
 
+// ใบ tld393 คนรอบตัว: ศิษย์ · เพื่อนรุ่น ต้องกั้นด้วยคนนั้น · คู่อริยังไม่มีบทบาทจริง จึงตกแม้เขียนเงื่อนไข
+// เคสผ่านทุกข้อจับคู่กับข้อความเดียวกันแบบไม่กั้นที่ต้องตก — กันเขียวเพราะตัวจับไม่เคยถึง
+{
+  const card = (text, extra = {}) => ({ id: 'x', stage: 'ชรา', text, ...extra, choices: [{ text: 'ก' }, { text: 'ข' }, { text: 'ค' }, { text: 'ง' }] });
+  const alive = (role) => ({ when: { family: [{ role, alive: true }] } });
+  const who = (c) => kinGaps([c]).map((g) => g.who).join();
+  for (const [role, text] of [['disciple', '{ชื่อศิษย์}แวะมาหา'], ['disciple', 'ลูกศิษย์ของคุณแวะมาหา'], ['peer', 'เพื่อนรุ่นคนเดิมโทรมา']]) {
+    check(`tld393 «${text}» ไม่กั้น = ตก`, who(card(text)) === role, who(card(text)));
+    check(`tld393 «${text}» กั้นด้วย ${role} = ผ่าน`, who(card(text, alive(role))) === '');
+  }
+  const others = ['คืนสู่เหย้าศิษย์เก่าทุกรุ่น', 'ฝากตัวเป็นศิษย์ครู', 'ศิษย์รุ่นหลังยกมือไหว้', 'ศิษย์คุณครูมาเยี่ยม', 'เพื่อนรุ่นเดียวกันโทรมา', 'ไปเป็นเพื่อนรุ่นพี่'];
+  for (const text of others) check(`tld393 «${text}» ไม่ใช่คนของเรา`, who(card(text)) === '', who(card(text)));
+  const take = card('{ชื่อศิษย์}ยืนรอหน้าบ้าน');
+  take.choices[0].family = [{ add: 'disciple' }];
+  check('tld393 การ์ดที่รับศิษย์เองเอ่ยชื่อได้', who(take) === '');
+  check('tld393 คู่อริ = ตก', who(card('คู่อริเดินผ่านหน้าบ้าน')) === 'rival');
+  check('tld393 คู่อริ = ตกแม้มี when.family', who(card('คู่อริเดินผ่านหน้าบ้าน', alive('rival'))) === 'rival');
+  check('tld393 คู่อริ = ตกแม้เป็นการ์ดสูญเสีย', who(card('คู่อริมางานศพ', { when: { loss: {} } })) === 'rival');
+  const st = { parents: [], kin: [{ role: 'disciple', alive: false }] };
+  const open = { locked: [null, null, null, null] };
+  check('tld393 ตอนเล่น: ศิษย์ตายแล้วการ์ดยังเอ่ย = จับได้', kinDeadRefs(open, card('{ชื่อศิษย์}แวะมาหา'), st).length === 1);
+}
+
 // B159 ป้าย parentFrom: การ์ดที่ when.parent_flags.has ตรงธงที่ทายาทถือ = ป้าย [{flag, tier}] · ไม่ถือธง = การ์ดไม่ออกและไม่มีช่องบนใบไหนเลย
 // หน้าจอเช็กแค่ว่ามีช่อง ⇒ ช่องว่าง [] ก็นับว่าพัง
 {
