@@ -313,10 +313,12 @@ function classOdds(birth, ratio) {
 const nameEra = (names, birthYear) => names.eras.find((e) => birthYear >= e.from && birthYear <= e.to) ?? names.eras.at(-1);
 
 // taken = ชื่อรุ่นก่อนในตระกูล ให้ผังตระกูลแยกคนได้ · ยุคนั้นใช้ครบทุกชื่อแล้วค่อยยอมซ้ำ
-function pickName(seed, sex, birthYear, names, taken = []) {
+// clash = ชื่อเพื่อนรุ่น: สุ่มใหม่เฉพาะเมื่อได้ชื่อชนกัน — ใส่ใน taken แล้วลิสต์สั้นลง ชื่อของทุกคนเลื่อนแม้ไม่ชน
+function pickName(seed, sex, birthYear, names, taken = [], clash = null) {
   const pool = nameEra(names, birthYear)[sex];
   const free = pool.filter((n) => !taken.includes(n));
-  return makeRng(seed ^ 0x510e527f).pick(free.length ? free : pool);
+  const name = makeRng(seed ^ 0x510e527f).pick(free.length ? free : pool);
+  return clash && name === clash ? pickName(seed, sex, birthYear, names, [...taken, clash]) : name;
 }
 
 // ชื่อจริง (names-fun): ฉากจริงจังเรียกด้วยชื่อนี้ ชื่อเล่นขำจึงไม่ไปอยู่บนหนังสืองานศพ · stream แยกจากชื่อเล่น — ชื่อเล่นเดิมของทุก seed ไม่เปลี่ยนเพราะชื่อจริง
@@ -441,7 +443,8 @@ function newKin(seed) {
 }
 
 // ชื่อทุกคนในบ้าน (รวมรุ่นก่อนในผังตระกูล) — ชื่อใหม่เลี่ยงชุดนี้
-const kinTakenNames = (st) => [st.name, ...st.parents.map((p) => p.name), ...st.kin.flatMap((m) => [m.name, m.mate]), ...(st.lineage ?? []).map((l) => l.name)].filter(Boolean);
+// เพื่อนรุ่นไม่อยู่ในชุด: ส่งเป็น clash ของ pickName แทน
+const kinTakenNames = (st) => [st.name, ...st.parents.map((p) => p.name), ...st.kin.filter((m) => !m.cohort).flatMap((m) => [m.name, m.mate]), ...(st.lineage ?? []).map((l) => l.name)].filter(Boolean);
 
 // พ่อแม่ที่ยังไม่มีชื่อ (ชีวิตแรก/ทางเกิดใหม่) ได้ชื่อจาก seed ตามยุคปีเกิดของเขา — ไม่ดึงเลขสุ่ม ไม่แตะชื่อผู้เล่น
 function nameParents(st) {
@@ -461,6 +464,8 @@ const DISC_ID_BASE = 30000;
 const DISCIPLE = { max: 3, age: [15, 19], salt: 0xd15c };
 // การ์ดมาขอเป็นศิษย์: ครูอายุ teacher ปี · ถามซ้ำห่าง ≥ gap ปี · p = โอกาสต่อปีที่เข้าเงื่อนไข (ค่าตั้งของเกม จูนให้ราว 1/3 ของชีวิตที่เข้าเงื่อนไขเห็นการ์ด)
 const DISCIPLE_ASK = { prefix: 'disciple_', teacher: [35, 65], gap: 3, p: 0.03, salt: 0xd15d };
+// เพื่อนรุ่น (tld 06): id ชุดแยก + own ⇒ ไม่ดึง kinRng/kinCauseRng · ไม่ตั้ง kinFocus.peer ⇒ คนเป้าของการ์ดอื่นไม่ขยับ
+const COHORT_ID_BASE = 40000;
 const ownRoll = (st, m, year, salt) => makeRng(mixSeed(st.seed ^ salt, m.id * 1000 + (year % 1000)));
 function addMember(st, role, extra = {}) {
   const year = kinYearOf(st);
@@ -468,8 +473,9 @@ function addMember(st, role, extra = {}) {
   if (role === 'courter' && livingOf(st, 'courter').length >= COURT_MAX) return null;
   if (role === 'disciple' && st.kin.filter((m) => m.role === 'disciple').length >= DISCIPLE.max) return null;
   // ลูกติดใช้ id/เลขสุ่มชุด own ด้วย: เข้าบ้านแล้วเลขสุ่มของคนในบ้านคนอื่นไม่ขยับ
-  const own = role === 'partner' || role === 'courter' || role === 'sibling' || role === 'stepchild' || role === 'disciple';
-  const id = role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : role === 'disciple' ? DISC_ID_BASE + (st.discSeq = (st.discSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
+  const cohort = role === 'peer' && extra.cohort === true;
+  const own = role === 'partner' || role === 'courter' || role === 'sibling' || role === 'stepchild' || role === 'disciple' || cohort;
+  const id = cohort ? COHORT_ID_BASE + 1 : role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : role === 'disciple' ? DISC_ID_BASE + (st.discSeq = (st.discSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
   // สัตว์ติดบ้าน/ส่งต่อทายาทส่ง sex born maxAge มาเอง — ไม่ดึง kinRng ลำดับสุ่มของคนในบ้านจึงไม่ขยับ
   const mate = role === 'spouse' || role === 'partner' || role === 'courter';
   const disc = role === 'disciple' ? makeRng(mixSeed(st.seed ^ DISCIPLE.salt, id)) : null;
@@ -479,8 +485,8 @@ function addMember(st, role, extra = {}) {
   // คู่ ≥20 ตอนแต่ง (ข้อ 309 · K4 เจ้าของเคาะ 11-23): ปีเกิดที่สุ่มได้ถูกย้ายให้ไม่น้อยกว่าเกณฑ์ ไม่ดึงเลขสุ่มเพิ่ม · ปีเกิดที่ส่งมาเอง (ทายาท) ไม่แตะ
   const born = role === 'courter' ? Math.min(born0, year - COURT_MIN.partner) : role === 'spouse' && extra.born === undefined ? Math.min(born0, year - COURT_MIN.spouse) : born0;
   // ชื่อคู่ใจสุ่มจาก seed+id ไม่ดึงเลข · ฝูงไม่มีชื่อ
-  const name = role === 'herd' ? null : role === 'sibling' && extra.name ? extra.name : role === 'pet' ? (extra.name ?? petName(st, extra.kind, id)) : pickName(mixSeed(st.seed, 0x4b1d + id), sex, born, st.content.era.names, kinTakenNames(st));
-  const m = { id, role, sex, born, alive: true, diedAge: null, name, bond: extra.bond ?? BOND_START[role], ...(own && { own: true }) };
+  const name = role === 'herd' ? null : role === 'sibling' && extra.name ? extra.name : role === 'pet' ? (extra.name ?? petName(st, extra.kind, id)) : pickName(mixSeed(st.seed, 0x4b1d + id), sex, born, st.content.era.names, kinTakenNames(st), cohortOf(st)?.name);
+  const m = { id, role, sex, born, alive: true, diedAge: null, name, bond: extra.bond ?? BOND_START[role], ...(own && { own: true }), ...(cohort && { cohort: true }) };
   if (ANIMAL.includes(role)) {
     m.kind = extra.kind;
     m.maxAge = extra.maxAge ?? st.kinRng.int(...extra.life);
@@ -508,9 +514,18 @@ function addMember(st, role, extra = {}) {
   }
   st.kin.push(m);
   // คนที่เพิ่งเข้าบ้านในการ์ดนี้คือคนที่ข้อความพูดถึง ("ได้ลูกชื่อ {ชื่อลูก}")
-  if (st.kinFocus) st.kinFocus[role] = id;
+  if (st.kinFocus && !cohort) st.kinFocus[role] = id;
   return m;
 }
+
+// เพื่อนรุ่นคนเดียวของชีวิต เกิดปีเดียวกับเรา เพศเดียวกับเรา (decisions tld 503) · เรียกครั้งเดียวตอนเกิด — เซฟเก่าไม่เติมย้อน
+function cohortAtBirth(st) {
+  if (st.kin.some((m) => m.cohort)) return null;
+  return addMember(st, 'peer', { cohort: true, sex: st.sex, born: st.birthYear });
+}
+const cohortOf = (st) => st.kin?.find((m) => m.cohort) ?? null;
+// ความสัมพันธ์กับเพื่อนรุ่น: แข่งกัน · เคารพกัน · ห่างกัน — ช่อง tie บนตัวเพื่อนเกิดเมื่อผู้เล่นเลือกครั้งแรก ก่อนนั้นไม่มีช่อง
+const COHORT_TIES = ['rival', 'respect', 'apart'];
 
 // เงินของเราตอนคู่เข้าบ้าน (จาก trail รายปี) · ไม่มี since/trail (เซฟเก่า) = ไม่แบ่ง · ฐานติดลบนับ 0 · ไม่งอก = ไม่เสีย
 function splitMarital(st, m) {
@@ -740,7 +755,8 @@ function bondAdd(st, list, d) {
     // ลดไม่ทะลุ BOND_FLOOR (การ์ดทะเลาะใบ 92) — ด่าน family ถือช่วงพื้น–100 · บวกยังตัดที่ 100
     m.bond = d < 0 ? (b > BOND_FLOOR ? Math.max(BOND_FLOOR, b + d) : b) : bondClamp(b + d);
   }
-  if (d > 0 && list.length) st.kinCared = true;
+  // ดูแลเพื่อนรุ่นไม่ใช่ดูแลคนในบ้าน: ความผูกพันในบ้านปีนั้นยังลดตามเดิม
+  if (d > 0 && list.some((m) => !m.cohort)) st.kinCared = true;
 }
 
 // ผลครอบครัวของตัวเลือก/ผลสุ่ม: family = [{add, n?} | {leave: spouse} | {die: role} | {bond: role|all, d}] + ธงเดิมที่ตั้ง
@@ -759,6 +775,7 @@ function applyFamily(st, c, care = 0) {
       const m = focusOf(st, 'child');
       if (m?.alive && (op.path !== 'p3' || kinInRange(memberAge(st, m), st.content.kidPath.p3_age))) (m.path ??= {})[op.path] = op.pick;
     }
+    if (op.tie && cohortOf(st)?.alive) cohortOf(st).tie = op.tie;
     if (op.adopt) adoptStepchild(st, focusOf(st, op.adopt));
     // คนจีบหลุด (โดนปฏิเสธ/เราปฏิเสธ): เฉพาะคนเป้าของการ์ด — สั่งซ้ำบนใบเดียวไม่ลามไปอีกคน
     if (op.drop) {
@@ -1058,7 +1075,7 @@ function focusChildFar(st, w) {
 // ชื่อคู่ของลูกอยู่บนตัวลูก ไม่ใช่สมาชิกอีกคน · สุ่มจาก seed+id ครั้งแรกที่ถูกเรียก ไม่ดึง kinRng เซฟเก่าจึงได้ชื่อเอง
 function childMate(st, m) {
   if (!m) return null;
-  m.mate ??= pickName(mixSeed(st.seed, 0x3a7e + m.id), kinOtherSex(m.sex), m.born, st.content.era.names, kinTakenNames(st));
+  m.mate ??= pickName(mixSeed(st.seed, 0x3a7e + m.id), kinOtherSex(m.sex), m.born, st.content.era.names, kinTakenNames(st), cohortOf(st)?.name);
   return m.mate;
 }
 const childMateWord = (m) => (m?.sex === 'หญิง' ? 'ลูกเขย' : 'ลูกสะใภ้');
@@ -1070,10 +1087,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
 function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
@@ -1200,7 +1217,8 @@ function deadKinOf(st) {
   const one = (m, role) => ({ name: m.name ?? null, role, bond: m.bond ?? BOND_START[role], cause: m.cause ?? null, gen });
   return [
     ...st.parents.filter((p) => !p.alive && !p.ancestor).map((p) => one(p, 'parent')),
-    ...(st.kin ?? []).filter((m) => !m.alive && m.role !== 'herd').map((m) => one(m, m.role)),
+    // เพื่อนรุ่นไม่ใช่ญาติ: ถ้านับ เขาจะมาเป็นผีญาติของตระกูลรุ่นต่อไป
+    ...(st.kin ?? []).filter((m) => !m.alive && m.role !== 'herd' && !m.cohort).map((m) => one(m, m.role)),
   ];
 }
 
@@ -1981,8 +1999,8 @@ function netAid(st, ev, o) {
   st.netRng ??= makeRng((st.seed ^ 0x9b05688c) >>> 0);
   if (st.netRng.next() >= (st.network - NET_AID.base) / NET_AID.span) return null;
   const sex = st.netRng.next() < 0.5 ? 'ชาย' : 'หญิง';
-  const taken = [st.name, ...(st.kin ?? []).map((m) => m.name)];
-  return { who: NET_WHO[kind], name: pickName(st.netRng.int(1, 0x7fffffff), sex, st.birthYear, st.content.era.names, taken) };
+  const taken = [st.name, ...(st.kin ?? []).filter((m) => !m.cohort).map((m) => m.name)];
+  return { who: NET_WHO[kind], name: pickName(st.netRng.int(1, 0x7fffffff), sex, st.birthYear, st.content.era.names, taken, st.kin?.find((m) => m.cohort)?.name) };
 }
 
 // สายยศ/ตำแหน่ง (B40): ขั้นในสายอาชีพเลื่อนตามปีในขั้น + ค่าที่เกี่ยว ผ่านการ์ดเลื่อนขั้นที่แกนสร้าง (วิ่งผ่าน eventCard/choose เหมือนการ์ดเนื้อหา)
@@ -2667,11 +2685,14 @@ function cohortLife(era, seed, friend) {
     const { years, min } = t.wedSpread;
     const mean = bandAt(t.wedAge, friend.born + 25)[friend.sex];
     wed = Math.max(min, Math.round(mean - years + uWedAge * 2 * years));
-    if (uDiv < bandAt(t.divorce, friend.born + wed).target) {
-      divorced = wed + t.divorceAfter.min + Math.floor(uDivAt * (t.divorceAfter.max - t.divorceAfter.min + 1));
-    }
     const n = childCount({ mean: t.childrenMean[key], childless: t.childless[key], married }, uKids);
     for (let i = 0; i < n; i++) kids.push(wed + t.birthGap.first + i * t.birthGap.next);
+    if (uDiv < bandAt(t.divorce, friend.born + wed).target) {
+      // หย่าได้ตั้งแต่ปีถัดจากลูกคนสุดท้าย: ตัดลูกที่เกิดหลังหย่าทิ้งแทน จะทำให้ลูกเฉลี่ยของรุ่นต่ำกว่าข้อมูล
+      const from = Math.max(t.divorceAfter.min, n ? kids.at(-1) - wed + 1 : 0);
+      const to = Math.max(t.divorceAfter.max, from);
+      divorced = wed + from + Math.floor(uDivAt * (to - from + 1));
+    }
   }
   return { level, edu: t.eduGroup[level], job, wed, divorced, kids };
 }
@@ -2693,6 +2714,18 @@ function cohortAt(era, seed, friend, age) {
     status,
     children: life.kids.filter((a) => a <= age).length,
   };
+}
+
+// คำบนการ์ดของภาพจาก cohortAt: วลีต่อท้ายชื่อเขาได้ตรง ๆ ("{ชื่อเพื่อนรุ่น}{งานเพื่อนรุ่น}")
+const COHORT_JOB_WORDS = {
+  farmer: 'ทำไร่ทำนา', labor: 'รับจ้างทั่วไป', factory: 'ทำงานโรงงาน', craft: 'เป็นช่างฝีมือ', service: 'ค้าขาย', clerk: 'ทำงานสำนักงาน',
+  technician: 'เป็นช่างเทคนิค', professional: 'ทำงานวิชาชีพ', manager: 'เป็นผู้บริหาร',
+};
+const cohortJobText = (now) => (now.job === null ? 'ยังเรียนอยู่' : `${now.working ? '' : 'เคย'}${COHORT_JOB_WORDS[now.job]}`);
+function cohortHomeText({ status, children }) {
+  if (status === 'single') return 'ยังโสด';
+  const kids = children ? `มีลูก ${children} คน` : status === 'married' ? 'ไม่มีลูก' : '';
+  return [status === 'married' ? 'แต่งงานแล้ว' : 'หย่าแล้ว', kids].filter(Boolean).join(' ');
 }
 
 // เฉียดตาย + โกงความตายถูกเรียกตัว (B153): ทริปศาลทั้งตัวขณะยังมีชีวิต
@@ -4875,6 +4908,7 @@ const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, k
 
 
 
+
 const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
 // ชื่อเดิม 3 ระดับ (ยากจน · ชนชั้นกลาง · ร่ำรวย) คงไว้ที่ระดับ 3 · 6 · 9 เนื้อหาที่อ้างชื่อเดิมจึงยังใช้ได้
@@ -5313,6 +5347,7 @@ function newLife(seed, content, heir = null) {
   for (const p of st.parents) if (!p.alive) inherit(st, p.cause);
   petsAtBirth(st, heir, CLASSES.indexOf(cls));
   sibsAtBirth(st, heir);
+  cohortAtBirth(st);
   if (heir?.start) skipToAge(st, heir.start.age);
   // บ้านที่รับมาเป็นของผู้ใหญ่ ไม่ใช่ของเด็ก — ธงขึ้นเมื่ออายุถึง · ช่องมีเฉพาะทายาทที่ได้บ้าน
   if (heir?.house) st.houseDue = true;
@@ -5334,6 +5369,7 @@ function newLife(seed, content, heir = null) {
   if (heir?.gates?.length) st.gates = [...heir.gates];
   overlapPlan(st);
   driftPlan(st);
+  cohortPlan(st);
   return st;
 }
 
@@ -5601,6 +5637,12 @@ const ILL_TEXT = {
   chronic_resp: 'หายใจหอบเหนื่อยง่ายขึ้นทุกวัน หมอบอกว่าปอดเสื่อมเรื้อรัง',
 };
 
+// ชีวิตของเพื่อนรุ่นตอนนี้ (ตายแล้ว = ตอนตาย) · เซฟเก่าไม่มีเพื่อน = null
+function cohortNow(st) {
+  const m = cohortOf(st);
+  return m && cohortAt(st.content.era, st.seed, m, memberAge(st, m));
+}
+
 // ช่องแทนค่าครบทุกตัวในรายการปิดของด่าน build (PLACEHOLDERS) — ตัวที่ไม่เติมจะโผล่เป็น {ชื่อ} ดิบบนการ์ด
 // ชื่อ = ชื่อเล่นที่สุ่มตอนเกิด (คำบรรยายยังเรียกผู้เล่นว่า "คุณ") · ลูกยังไม่มีชื่อ: เพศลูกรู้ตอนส่งไปเกิด ชื่อจึงตั้งที่รุ่นถัดไป
 // จังหวัด = จังหวัดที่เกิด · ภาค = ภาคที่เกิด · คำพูดตามเพศ
@@ -5641,6 +5683,9 @@ const FILL = {
   ชื่อลูกติด: (st) => focusOf(st, 'stepchild')?.name ?? 'เด็กคนนั้น',
   // ใช้ได้เฉพาะ result ของตัวเลือกรับ (ใบ tld18) — ก่อนรับ ค่าคือศิษย์คนก่อน
   ชื่อศิษย์: (st) => focusOf(st, 'disciple')?.name ?? 'ศิษย์',
+  ชื่อเพื่อนรุ่น: (st) => cohortOf(st)?.name ?? 'เพื่อนรุ่นเดียวกัน',
+  งานเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortJobText(cohortNow(st)) : 'มีงานของตัวเอง'),
+  บ้านเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortHomeText(cohortNow(st)) : 'มีบ้านของตัวเอง'),
   ชื่อหลาน: (st) => focusOf(st, 'grandchild')?.name ?? 'หลาน',
   // ผีญาติ (ใบ 26): คนที่การ์ดผีญาติเลือกจากรายชื่อคนตายของตระกูล — ว่างเมื่อไม่มีรายชื่อ (การ์ดไม่ออกอยู่แล้วเพราะ when.kin_ghost)
   ผีญาติ: (st) => pickKinGhost(st)?.name ?? 'ญาติ',
@@ -7907,7 +7952,31 @@ function deathCard(st) {
     card.buryFailed = 'ตั้งใจฝังทองไว้ใต้ดิน แต่หลังงานศพไม่เหลือทรัพย์พอจะฝัง';
   }
   if (st.flags.wish_letter && letterTo(st)) card.letter = `ฝากจดหมายไว้กับ${letterToText(letterTo(st))}`;
+  const peer = card.short ? null : cohortTable(st);
+  if (peer) card.cohort = peer;
   return card;
+}
+
+// ตารางหน้าจบ คุณ กับ เพื่อนรุ่น (tld 06): คืนคำพร้อมวาง จอไม่คิดเอง · เซฟเก่าไม่มีเพื่อน = null
+// เหตุที่เกมไม่มีคำให้ (causeWords คืน null) ไม่เดาแทน — รวมเหตุที่ตั้งใจไม่ขึ้นจอ
+function cohortTable(st) {
+  const m = cohortOf(st);
+  if (!m) return null;
+  const now = cohortNow(st);
+  const gone = isGone(st);
+  const cause = (key, age) => causeWords(key ?? 'other', age)?.[1] ?? 'ไม่ได้บันทึกไว้';
+  const kids = (n) => (n ? `${n} คน` : 'ไม่มี');
+  const age = memberAge(st, m);
+  return {
+    name: m.name,
+    rows: [
+      ['อายุ', `${gone ? 'หายตัวไปตอน' : 'จากไปตอน'} ${st.age} ปี`, m.alive ? `${age} ปี ยังอยู่` : `จากไปตอน ${age} ปี`],
+      // ตายก่อนวัยทำงาน: "ยังเรียนอยู่" ใช้กับเด็กเล็กหรือคนที่จากไปแล้วไม่ได้
+      ['งาน', jobText(st), now.job === null && !m.alive ? 'ยังไม่ทำงาน' : cohortJobText(now)],
+      ['ลูก', kids(st.kin.filter((x) => x.role === 'child').length), kids(now.children)],
+      ['สาเหตุ', gone ? 'ไม่มีใครรู้' : cause(st.cause, st.age), m.alive ? '–' : cause(m.cause, age)],
+    ],
+  };
 }
 
 // งานศพ (B25): ตายหลังพ้นวัยเด็ก → การ์ดคำสั่งเสีย (วนจนกด "พอ") แล้วการ์ดแบบงานศพ ก่อนมรณบัตร
@@ -7997,6 +8066,18 @@ function overlapPlan(st, run = 0, stage = overlapStageOf(st)) {
   for (let left = rng.int(lo, hi); left > 0 && pool.length && from <= OVERLAP_PLAN.ages[1]; left--) {
     const [ev] = pool.splice(rng.int(0, pool.length - 1), 1);
     st.scheduled.push({ event: ev.id, age: rng.int(...span(ev)), overlap: true });
+  }
+}
+
+// นัดเจอเพื่อนรุ่น 4 ครั้งต่อชีวิต (decisions tld 506): อายุกลาง ± spread ปี จากตัวสุ่มแยก ไม่ดึง st.rng
+// ดึงเลขครบทุกนัดเสมอ แม้ใบไม่มีในเนื้อหาหรือทายาทเริ่มเล่นหลังอายุนัด — อายุของนัดที่เหลือจึงไม่เลื่อน
+const COHORT_PLAN = { salt: 0x0c0506, spread: 3, meets: [['cohort_child', 10], ['cohort_young', 25], ['cohort_mid', 42], ['cohort_old', 60]] };
+function cohortPlan(st) {
+  if (!cohortOf(st)) return;
+  const rng = makeRng(mixSeed(st.seed, COHORT_PLAN.salt));
+  for (const [event, mid] of COHORT_PLAN.meets) {
+    const age = mid + rng.int(-COHORT_PLAN.spread, COHORT_PLAN.spread);
+    if (age > st.age && st.content.events.some((e) => e.id === event)) st.scheduled.push({ event, age });
   }
 }
 
@@ -16589,6 +16670,7 @@ function render(card) {
     if (card.memo === 'full') sum.push(memoFull(card));
     // ปณิธานที่สำเร็จ (life-goal 02): ไม่มีสักอัน = ไม่มีบรรทัด
     if (card.goals?.length) sum.push(el('p', 'sub', `ปณิธานที่ทำสำเร็จ: ${card.goals.join(' · ')}`));
+    if (card.cohort) sum.push(cohortBox(card.cohort));
     sum.push(helpBox());
     // บัญชีบุญบาปเฉลยที่ปรโลกในระหว่างชาติ ไม่ใช่การ์ดตาย · กราฟทั้งชีวิตแทนสรุปช่วงวัยสุดท้าย (B38a) ชีวิตสั้นก็มีกราฟ
     const chart = card.life && lifeChart(card.life, card.age, card.cause);
@@ -17004,6 +17086,27 @@ function clanParts(chart = true) {
 // แท็บที่เปิดค้างจำต่อการ์ด: กลับจากชั้นสมุด/วาดซ้ำยังอยู่แท็บเดิม · ชีวิตถัดไปเริ่มที่สรุป
 const DEATH_TABS = ['สรุป', 'ชีวิตนี้', 'ครอบครัว', 'ตระกูล', 'ฉายา', 'อนุสรณ์'];
 const deathTabOf = new WeakMap();
+// ตารางเทียบกับเพื่อนรุ่น (tld 06 · เจ้าของเลือกแบบเรียบ decisions 505)
+function cohortBox({ name, rows }) {
+  const t = el('table', 'd-peer');
+  const cell = (tag, text, scope) => {
+    const c = el(tag, null, text);
+    if (scope) c.scope = scope;
+    return c;
+  };
+  const head = el('tr');
+  head.append(el('td'), cell('th', 'คุณ', 'col'), cell('th', name, 'col'));
+  const top = el('thead');
+  top.append(head);
+  const body = el('tbody');
+  for (const [k, you, them] of rows) {
+    const r = el('tr');
+    r.append(cell('th', k, 'row'), cell('td', you), cell('td', them));
+    body.append(r);
+  }
+  t.append(el('caption', null, 'คนเกิดปีเดียวกัน'), top, body);
+  return t;
+}
 function deathTabs(card, parts) {
   const wrap = el('div', 'd-tabs');
   const bar = el('div', 'd-tab-bar');
