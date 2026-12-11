@@ -331,7 +331,8 @@ function tvPanel(card, id, redraw) {
   box.append(el('b', null, d.name), el('span', `ft-word${i.st === 'done' ? ' full' : ''}`, i.word));
   const row = (label, text) => text && box.append(el('span', 'ft-fx', `${label}${text}`));
   row('ระหว่างทุ่ม: ', focusWords({ fx: d.fx }, STAT_LABELS));
-  row('ปลดแล้วติดตัว: ', focusWords({ fx: d.light }, STAT_LABELS));
+  // โหนด nolight ปลดตัวเลือกอย่างเดียว ไม่มี light ให้อ่าน
+  if (d.light) row('ปลดแล้วติดตัว: ', focusWords({ fx: d.light }, STAT_LABELS));
   row('ช่วงวัยที่ทุ่มได้: ', d.stages.join(' · '));
   if (d.keystone) {
     box.append(el('p', 'tv-warn', d.warn));

@@ -4682,6 +4682,59 @@ try {
 } catch (e) {
   check('tld371 เทสป้ายไม่โยน error', false, String(e.message).slice(0, 120));
 }
+// ใบ 411 แผงโหนดต้นไม้ต้องเปิดได้ทุกโหนด ทุกสถานะ (โหนด nolight ไม่มี light เคยโยน TypeError แผงไม่เปิด ทุ่มไม่ได้)
+// แผงอยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดช่วงโค้ดมารันกับ el ปลอมและชีวิตจริง
+try {
+  const E = await import('../src/engine/index.mjs');
+  const V = await import('../src/ui/treeview.mjs');
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const code = app.slice(app.indexOf('const stageIdx = '), app.indexOf('function treeScreen(card) {'));
+  check('ใบ 411 ตัดโค้ดแผงโหนดเจอ', code.includes('function tvNodeInfo(') && code.includes('function tvPanel('));
+  const el = (tag, cls, text) => ({ tag, cls, textContent: text ?? '', kids: [], append(...k) { this.kids.push(...k); } });
+  const st = newLife(1, loadContent());
+  const names = [...new Set(code.match(/[A-Za-z_$][\w$]*/g))].filter((n) => n in E || n in V);
+  const env = { ...Object.fromEntries(names.map((n) => [n, E[n] ?? V[n]])), el, st, saveWrite: () => {} };
+  const ui = new Function(...Object.keys(env), `${code}\nreturn { tvPanel, tvNodeInfo };`)(...Object.values(env));
+  const defs = E.lifeTreeDefs(st);
+  const ids = Object.keys(defs);
+  const ageIn = (stage) => Array.from({ length: 100 }, (_, a) => a).find((a) => E.stageOf(a) === stage);
+  const fresh = (done) => ({ cur: null, done, yrs: {}, cards: {}, hist: [] });
+  const LIGHT = 'ปลดแล้วติดตัว: ';
+  const want = {
+    open: (id) => { st.tree = fresh(Object.fromEntries((defs[id].pre ?? []).map((p) => [p, 0]))); },
+    act: (id) => { want.open(id); st.tree.cur = id; },
+    done: (id) => { want.open(id); st.tree.done[id] = st.age; },
+  };
+  const bad = [];
+  let lights = 0;
+  for (const id of ids) {
+    st.age = ageIn(defs[id].stages[0]);
+    for (const [state, set] of Object.entries(want)) {
+      try {
+        set(id);
+        const got = ui.tvNodeInfo(id).st;
+        // เพิ่งเริ่มทุ่มแต่ไม่มีการ์ดให้ตอบก็ขึ้น wait ได้ ใช้แผงเดียวกัน
+        if (got !== state && !(state === 'act' && got === 'wait')) { bad.push(`${id}/${state} ได้ ${got}`); continue; }
+        const box = ui.tvPanel({}, id, () => {});
+        if (box.kids[0]?.textContent !== defs[id].name) bad.push(`${id}/${state} ไม่มีชื่อ`);
+        const row = box.kids.find((k) => k.textContent.startsWith(LIGHT));
+        if (row && state === 'open') lights++;
+        if (row && (!defs[id].light || row.textContent === LIGHT)) bad.push(`${id}/${state} บรรทัดติดตัวว่าง`);
+        if (!row && defs[id].light && E.focusWords({ fx: defs[id].light }, E.STAT_LABELS)) bad.push(`${id}/${state} บรรทัดติดตัวหาย`);
+        if (state !== 'open') continue;
+        box.kids.find((k) => k.tag === 'button').onclick();
+        if (st.tree.cur !== id) bad.push(`${id} กดทุ่มแล้วไม่ติด`);
+      } catch (e) {
+        bad.push(`${id}/${state} ${String(e.message).slice(0, 60)}`);
+      }
+    }
+  }
+  const dark = ids.filter((id) => defs[id].nolight);
+  check('ใบ 411 มีโหนด nolight ให้วัด และโหนดอื่นยังบอกผลติดตัว', dark.length > 0 && lights > 0, `nolight ${dark.length} · มีบรรทัด ${lights} · ทั้งหมด ${ids.length}`);
+  check('ใบ 411 แผงเปิดครบทุกโหนดทั้งทุ่มได้/กำลังทุ่ม/ปลดแล้ว และกดทุ่มติด', bad.length === 0, bad.slice(0, 4).join(' | '));
+} catch (e) {
+  check('ใบ 411 เทสแผงโหนดไม่โยน error', false, String(e.message).slice(0, 120));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
