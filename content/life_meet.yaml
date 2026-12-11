@@ -1,6 +1,6 @@
 # ทางเจอแบบเป็นแฟนเลย (ใบ 355) — การ์ดเจอเพิ่มแฟนด้วย add: partner แล้วนัดการ์ดขอแต่งในไฟล์นี้ ไม่ผ่านขั้นจีบ
 # การ์ดขอแต่งไม่มี weight (ออกจากนัดเท่านั้น) · การ์ดกองสุ่มออกได้ใบละครั้งต่อชีวิต จึงมีหลายใบให้แฟนคนถัดไปยังมีใบขอเหลือ
-# ช่วงอายุกว้าง: ใช้ได้ทั้งแฟนวัย 20 และวัยกลางคน ข้อความจึงไม่อ้างวัยหรือพ่อแม่
+# ใบขอวัยหนุ่มสาวกับใบขอวัยดึกแยกช่วงอายุกัน · การ์ดเจอต้องนัดใบที่ช่วงอายุไปถึง ไม่งั้นนัดหายเงียบ · ข้อความไม่อ้างวัยหรือพ่อแม่
 events:
   - id: meet_ask_them_01
     away_block: [abroad, monk]
@@ -259,6 +259,34 @@ events:
         effects: {health: 1, relations: -1}
         merit: [{cat: neutral}]
 
+  - id: meet_ask_late_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {love_free: true, age: [47, 62], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "ชื่อคนติดต่อฉุกเฉิน"
+    text: "ใบประวัติคนไข้มีช่องให้กรอกชื่อคนติดต่อฉุกเฉิน {ชื่อแฟน}เขียนชื่อคุณ แล้วชะงักตรงช่องความสัมพันธ์ ถามว่าจะให้เขียนว่าอะไรดี"
+    choices:
+      - id: meet_late_register
+        text: "เขียนคู่สมรส แล้วไปจดทะเบียน"
+        effects: {happiness: 3, relations: 2}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_late_partner
+        text: "เขียนคนในบ้านก็พอ ไม่ต้องจด"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: meet_late_kin
+        text: "บอกให้เขียนเบอร์ญาติไปก่อน"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: meet_late_pen
+        text: "ยื่นปากกาให้เลือกคำเอง"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+
   - id: meet_late_01
     away_block: [abroad, monk]
     type: A
@@ -275,7 +303,7 @@ events:
         result: "ผลตรวจออกบ่าย ข้าวกินกันถึงเย็น นัดหมอรอบหน้า{ชื่อแฟน}ขอเลื่อนให้ตรงวันกัน"
         effects: {happiness: 3, health: 1, money: {unit: income_x, amount: -0.02}}
         family: [{add: partner}]
-        schedules: [{event: meet_ask_us_01, after_years: [1, 2]}, {event: meet_ask_paper_01, after_years: [3, 3]}]
+        schedules: [{event: meet_ask_late_01, after_years: [1, 2]}]
         merit: [{cat: neutral}]
       - id: meet_late_walk
         text: "ชวนไปเดินออกกำลังตอนเช้า"
