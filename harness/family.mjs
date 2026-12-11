@@ -50,7 +50,14 @@ const wedData = JSON.parse(readFileSync(new URL('../data/first-marriage-age.json
 const WED_SPREAD = 3, WED_AGE = [wedData.harness_mean_age.from, wedData.harness_mean_age.to], WED_MIN = 2000;
 const wedCohort = new Map();
 // ใบ 93 (B114 ข้อ 153 167): สัดส่วนคู่แรกของชีวิตที่หย่า แยกตามปีที่แต่ง · กรอบอยู่ data/divorce-rate.json
-const divBands = JSON.parse(readFileSync(new URL('../data/divorce-rate.json', import.meta.url), 'utf8')).bands.map((x) => ({ ...x, wed: 0, div: 0 }));
+const divBands = JSON.parse(readFileSync(new URL('../data/divorce-rate.json', import.meta.url), 'utf8')).bands.map((x) => ({ ...x, by: Object.fromEntries(Object.keys(BOTS).map((b) => [b, { wed: 0, div: 0 }])) }));
+// เฉลี่ยอัตรารายบอทน้ำหนักเท่ากัน ไม่รวมกอง: การ์ดทางพบคู่เปลี่ยนได้ว่าบอทไหนได้แต่งบ่อย ค่ารวมกองจึงขยับทั้งที่อัตราหย่าของแต่ละบอทไม่ขยับ
+// บอทที่ไม่มีคู่ในช่วงนั้นเลยได้ 0/0 = NaN ⇒ ช่วงตก — ห้ามกรองบอทนั้นทิ้งแล้วเฉลี่ยจากที่เหลือ
+const divJudge = (x, rows) => {
+  const wed = rows.reduce((t, c) => t + c.wed, 0), div = rows.reduce((t, c) => t + c.div, 0);
+  const rate = rows.reduce((t, c) => t + c.div / c.wed, 0) / rows.length;
+  return { wed, div, rate, ok: wed >= 300 && Math.abs(rate - x.target) <= x.tolerance };
+};
 // ใบ 94 (B114 ข้อ 153): ชีวิตคู่ที่มีนอกใจ (เราหรือคู่) ต่อชีวิตที่เคยแต่ง · ราวครึ่งจบหย่า · วัดเฉพาะบอทสุ่ม (สายบุญไม่เคยรับ สายบาปรับทุกใบ)
 const CHEAT = { from: 0.10, to: 0.15, divFrom: 0.30, divTo: 0.70, wed: 0, cheat: 0, div: 0, us: 0, them: 0 };
 // ใบ 97 (B114 ข้อ 158 161 162): ชีวิตที่เคยหย่า → คืนดีกับคู่เก่า · ไม่เกิน 1 ครั้งต่อชีวิต · ไม่เกิน 5 ปีหลังหย่า · วัดบอทสุ่ม (ทางคืนดีเป็น 1 ใน 4 ตัวเลือก)
@@ -161,8 +168,8 @@ for (const [bot, pick] of Object.entries(BOTS)) {
       // คืนดีกับคู่เก่า (ใบ 97) สถานะกลับเป็น together แต่ชีวิตคู่นี้เคยจบด้วยการหย่าแล้ว — นับเป็นหย่า ไม่งั้นอัตราหย่าตามยุคต่ำเกินจริง
       const ended = first?.status === 'divorced' || first?.reunited !== undefined;
       if (band && first) {
-        band.wed++;
-        if (ended) band.div++;
+        band.by[bot].wed++;
+        if (ended) band.by[bot].div++;
       }
       if (bot === 'สุ่ม' && first) {
         CHEAT.wed++;
@@ -315,8 +322,15 @@ check('  การ์ดรักใหม่ขึ้นได้ · แต่�
   check('  ญาติช่วยประคองตอนแก่: กตัญญูมากกว่าละทิ้ง และห่างกว่าตัวควบคุม', g.aid > a.aid && g.aid - a.aid > g0.aid - a0.aid ? 0 : 1);
 }
 for (const x of divBands) {
-  const r = x.div / Math.max(1, x.wed);
-  check(`หย่าตามยุค (ใบ 93) · แต่ง ${x.from}–${x.to} ใกล้ ${x.target} ±${x.tolerance}`, x.wed >= 300 && Math.abs(r - x.target) <= x.tolerance ? 0 : 1, ` ${x.div}/${x.wed} = ${fmt(r)}`);
+  const rows = Object.values(x.by), r = divJudge(x, rows);
+  check(`หย่าตามยุค (ใบ 93) · แต่ง ${x.from}–${x.to} ใกล้ ${x.target} ±${x.tolerance}`, r.ok ? 0 : 1, ` เฉลี่ยรายบอท ${r.rate.toFixed(3)} · รวมกอง ${r.div}/${r.wed} = ${fmt(r.div / Math.max(1, r.wed))} · บอทน้อยสุด ${Math.min(...rows.map((c) => c.wed))} คู่`);
+  // ขยายจำนวนคู่ให้พ้นพื้น 300 ก่อนบิดค่า — ไม่งั้นตอน n เล็กข้อที่ต้องตกจะตกเพราะพื้นตัวอย่าง ไม่ใช่เพราะกรอบ
+  const big = rows.map((c) => ({ wed: c.wed * 1000, div: c.div * 1000 }));
+  const none = big.map((c) => ({ ...c, div: 0 })), all = big.map((c) => ({ ...c, div: c.wed }));
+  check('  ตัวควบคุม ไม่มีใครหย่า / หย่าทุกคู่ ต้องหลุดกรอบ', divJudge(x, none).ok || divJudge(x, all).ok ? 1 : 0);
+  const heavy = rows.map((c, i) => (i ? c : { wed: c.wed * 10, div: c.div * 10 }));
+  check('  ตัวควบคุม บอทตัวเดียวแต่งมากขึ้น 10 เท่า ค่าต้องไม่ขยับ', Math.abs(divJudge(x, heavy).rate - r.rate) < 1e-9 ? 0 : 1);
+  check('  ตัวควบคุม บอทตัวหนึ่งไม่มีคู่เลย ต้องตก', divJudge(x, big.map((c, i) => (i ? c : { wed: 0, div: 0 }))).ok ? 1 : 0);
 }
 {
   const r = CHEAT.cheat / Math.max(1, CHEAT.wed), d = CHEAT.div / Math.max(1, CHEAT.cheat);
