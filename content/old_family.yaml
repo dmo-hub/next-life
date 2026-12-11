@@ -206,7 +206,6 @@ events:
         text: "ไม่เรียน ดูละครดีกว่า"
         effects: {happiness: 1, knowledge: -1, health: -2}
         merit: [{cat: neutral}]
-      - {id: tree_online_course, text: "ลงคอร์สออนไลน์ เรียนเองที่บ้าน", show_if: {tree: [k3]}, result: "คาบแรกปิดไมค์ไม่เป็น ทั้งห้องได้ยินเสียงไก่หลังบ้าน คาบที่ห้าครูเรียกชื่อให้ตอบคนแรก", effects: {knowledge: 2, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
 
   - id: old_care_home_01
     type: A

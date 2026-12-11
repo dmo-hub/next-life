@@ -46,6 +46,7 @@ events:
         show_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
+      - {text: "นัดกลุ่มติวมาอ่านหนังสือที่บ้าน", show_if: {tree: [m15]}, effects: {knowledge: 1, relations: 1, happiness: -1}, merit: [{cat: neutral}]}
   - id: milestone_body_signal
     type: A
     category: health
@@ -92,3 +93,5 @@ events:
         show_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
+      - {text: "เปิดบัญชียามแก่ในชื่อสองคน", show_if: {tree: [m11], spouse: {status: together}}, effects: {money: {unit: income_x, amount: 0.3}, relations: 1}, family: [{bond: spouse, d: 3}], merit: [{cat: neutral}]}
+      - {text: "ใส่บาตรเช้าวันเกิดกับคู่", show_if: {tree: [m17], spouse: {status: together}}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, effects: {happiness: 1, money: {unit: income_x, amount: -0.05}}, family: [{bond: spouse, d: 5}], merit: [{cat: dana, level: 1}]}

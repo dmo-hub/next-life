@@ -297,7 +297,6 @@ events:
         text: "ไปเป็นเพื่อนเพื่อนสอบเฉย ๆ"
         effects: {relations: 2, happiness: 1}
         merit: [{cat: neutral}]
-      - {id: tree_study_group, text: "ตั้งวงติวกับเพื่อนในกลุ่มแชต", show_if: {tree: [m15]}, merit: [{cat: neutral}], outcomes: [{weight: 1.5, ok: true, multipliers: {stats: {knowledge: 1.8}}, text: "ผ่านกันหลายคน รูปใบผลสอบถูกส่งลงกลุ่มแชตก่อนเที่ยง", sets_flags: [kp_pass_a], effects: {happiness: 2, relations: 1}, schedules: [{event: kp_agency_01, after_years: [1, 1]}], merit: [{cat: neutral}]}, {weight: 3, text: "ไม่ผ่าน แต่ชีตที่ช่วยกันสรุปมีรุ่นน้องขอไปใช้ต่อ", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}]}
 
   - id: kp_agency_01
     type: A
