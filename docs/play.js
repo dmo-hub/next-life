@@ -4316,7 +4316,31 @@ const treeOffers = (h, defs, stage) => Object.keys(defs).filter((id) => treeOpen
 function treeInvest(h, defs, id, stage) {
   if (!treeOpen(h, defs[id], id, stage)) throw new Error(`ทุ่มโหนดนี้ตอนนี้ไม่ได้: ${id}`);
   (h.tree ??= { cur: null, done: {}, yrs: {}, cards: {}, hist: [] }).cur = id;
+  delete h.tree.rest;
 }
+
+// พักไม่ทุ่ม (ใบ 398): อยู่จนกว่าจะเลือกทุ่มเอง · t.rest กันการ์ดด่านที่ค้างอยู่ปลดแล้วเลื่อนกลับไปทุ่มต่อเอง
+function treeRest(h) {
+  if (!h.tree?.cur) return;
+  h.tree.cur = null;
+  h.tree.rest = true;
+}
+
+// หมดไฟ (ใบ 398): ทุ่มแขนงเดียวครบ cfg.years ปี นับเฉพาะปีตั้งแต่อายุ cfg.from · คืน true = ปีนี้หมดไฟอยู่
+// เรียกก่อน treeYearEnd เพราะหลังปิดปีโหนดอาจปลดแล้วเลื่อน อ่านไม่ออกว่าปีนี้หลอดเดินหรือรอ
+// หลอดเดิน = +1 · หลอดปีเต็มแล้ว (รอการ์ดหมวด/รอการ์ดด่าน) หรือปีล้างโหนด = ค้างค่าเดิม ไม่ตัดตอน · ไม่ได้ทุ่มแขนงนั้น 1 ปี = หายและเริ่มนับใหม่
+// t.burn = { b: แขนง, n: ปีที่นับได้ } มีเฉพาะตอนกำลังนับ
+function treeBurnYear(h, defs, stage, age, cfg) {
+  const t = h.tree;
+  if (!t || !cfg || age < cfg.from) return false;
+  const def = t.cur && treeOpen(h, defs[t.cur], t.cur, stage) ? defs[t.cur] : null;
+  if (!def || (t.burn && t.burn.b !== def.branch)) delete t.burn;
+  if (!def) return false;
+  const still = t.respec === age || (t.yrs[t.cur] ?? 0) >= def.years;
+  if (!still) (t.burn ??= { b: def.branch, n: 0 }).n++;
+  return treeBurnt(h, cfg);
+}
+const treeBurnt = (h, cfg) => !!cfg && (h?.tree?.burn?.n ?? 0) >= cfg.years;
 
 // นับการ์ดที่ตอบ: เฉพาะโหนดที่กำลังทุ่ม และหมวดการ์ดตรงหมวดของโหนด
 // "ใช้" โหนดที่ปลดแล้ว (ใบ 09 ข้อ 63) = ตอบการ์ดหมวดตรง ไม่ต้องทุ่ม · จดอายุล่าสุดไว้กันสนิม · ไม่ส่ง age = ไม่จด
@@ -4453,7 +4477,7 @@ function treeGateDone(h, defs, stage, id, idx, age) {
   t.done[id] = age;
   (t.gate ??= {})[id] = idx;
   t.pend = null;
-  t.cur = treeNext(h, defs, stage, id);
+  t.cur = t.rest ? null : treeNext(h, defs, stage, id);
 }
 
 // ── จุดเกิด (ใบ 06 · ข้อ 15 39 17 · ข้อ 97) ── ทุกชีวิตเริ่ม 1 แขนง: ถ่วงน้ำหนักตาม ฐานะ > อาชีพ > แขนงพ่อแม่ (ตัวเลขใน tree.yaml start)
@@ -7221,6 +7245,9 @@ function lifeTreeMigrate(st) {
 const treeOffersNow = (st) => treeOffers(st, lifeTreeDefs(st), stageOf(st.age));
 // สนิม + ล้างโหนด (ใบ 09): ล้างจ่ายด้วยเวลา = ปีนั้นหลอดไม่ขยับ · ผู้เรียกเช็กมีชีวิตอยู่
 const lifeTreeRespec = (st, id) => treeRespec(st, lifeTreeDefs(st), id, st.age);
+const lifeTreeRest = (st) => treeRest(st);
+// หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
+const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
 const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
@@ -7228,6 +7255,7 @@ function lifeTreeYear(st) {
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
+  if (treeBurnYear(st, c.nodes, stageOf(st.age), st.age, c.burnout)) st.happiness = clamp(st.happiness - c.burnout.happy);
   const r = treeYearEnd(st, c.nodes, stageOf(st.age), st.age, c.pace);
   if (r) applyEffects(st, c.nodes[r.id].fx, c.year_scale);
   if (r?.unlocked) treeNature(st, r.id);

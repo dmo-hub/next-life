@@ -4350,6 +4350,70 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
 }
+// หมดไฟ (ใบ 398): เดินปีผ่าน lifeTreeYear ของจริง · ต้นไม้ย่อ: long/other ยาวไม่มีการ์ด · short ปีเต็มแล้วรอการ์ด
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const B = base.tree.burnout;
+  check('ใบ 398 ตัวเลขตามที่เคาะ: 10 ปี ตั้งแต่อายุ 18 ความสุข -3', B.years === 10 && B.from === 18 && B.happy === 3, JSON.stringify(B));
+  const STG = ['เด็ก', 'วัยรุ่น', 'หนุ่มสาว', 'ทำงาน', 'กลางคน', 'ชรา'];
+  const nd = (branch, over = {}) => ({ name: branch, branch, size: 's', stages: STG, pre: [], years: 60, cards: 0, cat: ['belief'], fx: {}, light: {}, roll: 0, ...over });
+  const nodes = { long: nd('occ'), other: nd('rel'), short: nd('occ', { years: 3, cards: 1 }), gate: nd('occ', { years: 3, size: 'b', gate: { title: 'ด่าน', text: 'ด่าน', results: [{ text: 'ก', fx: {} }, { text: 'ข', fx: {} }] } }) };
+  const withBurn = { ...base, tree: { ...base.tree, nodes, pace: null, start: undefined } };
+  const noBurn = { ...withBurn, tree: { ...withBurn.tree, burnout: undefined } };
+  // plan(st, i) สั่งก่อนปิดปีที่ i · คืนความสุขที่หายไปรายปี
+  const walk = (from, years, plan, content = withBurn) => {
+    const st = newLife(398, content);
+    st.tree = undefined;
+    st.age = from;
+    const lost = [];
+    for (let i = 0; i < years; i++) {
+      plan(st, i);
+      st.happiness = 50;
+      E.lifeTreeYear(st);
+      lost.push(50 - st.happiness);
+      st.age += 1;
+    }
+    return { st, lost };
+  };
+  const go = (id) => (st) => { if (st.tree?.cur !== id) E.treeInvestNode(st, id); };
+  const at = (id, from, n = 1) => (st, i) => go(i >= from && i < from + n ? id : 'long')(st);
+  const rest = (from, n = 1) => (st, i) => (i >= from && i < from + n ? E.lifeTreeRest(st) : go('long')(st));
+  const hits = (r) => r.lost.map((x, i) => (x ? i : -1)).filter((i) => i >= 0).join();
+
+  const nine = walk(30, 9, go('long')), ten = walk(30, 12, go('long'));
+  check('ใบ 398 ทุ่ม 9 ปี = ไม่หมดไฟ', hits(nine) === '' && nine.st.tree.burn.n === 9 && E.lifeTreeBurnt(nine.st) === null, hits(nine));
+  check('ใบ 398 ครบปีที่ 10 = หมดไฟ ลดปีละ 3 ต่อเนื่อง บอกแขนงได้', ten.lost.slice(9).join() === '3,3,3' && hits(ten) === '9,10,11' && E.lifeTreeBurnt(ten.st) === 'occ', ten.lost.join());
+  const kid = walk(8, 20, go('long'));
+  check('ใบ 398 ปีก่อน 18 ไม่นับ: เริ่มอายุ 8 หมดไฟตอนอายุ 27', kid.lost.findIndex((x) => x) + 8 === 27, hits(kid));
+  const sw = walk(30, 24, at('other', 12));
+  check('ใบ 398 สลับแขนง 1 ปีหลังหมดไฟ = หายปีนั้น แล้วนับใหม่อีก 10 ปี', hits(sw) === '9,10,11,22,23', hits(sw));
+  const rs = walk(30, 24, rest(12));
+  check('ใบ 398 พักไม่ทุ่ม 1 ปี = หายเหมือนสลับ', hits(rs) === '9,10,11,22,23', hits(rs));
+  check('ใบ 398 พัก 1 ปี แขนงเดิมยังไม่ขึ้นสนิม', (() => {
+    const h = { tree: { cur: null, done: { long: 40 }, yrs: {}, cards: {}, hist: [] } };
+    return !E.treeRusty(h, 'long', 41, base.tree.rust) && E.treeRusty(h, 'long', 40 + base.tree.rust.years, base.tree.rust);
+  })());
+  // รอการ์ด: long 8 ปี → short 3 ปี (นับได้ 3 รวมเกิน 10) เทียบกับช่วงรอที่ต้องไม่เพิ่มและไม่ล้าง
+  const wait = walk(30, 14, (st, i) => go(i < 6 ? 'long' : i < 12 ? 'short' : 'long')(st));
+  check('ใบ 398 ปีรอการ์ดหยุดนับ ไม่ตัดตอน: 6+3 ปี รอ 3 ปี แล้วปีถัดไปเป็นปีที่ 10', hits(wait) === '12,13', `${hits(wait)} · n ${wait.st.tree.burn?.n}`);
+  const away = { tree: { cur: 'short', done: {}, yrs: { short: 3 }, cards: {}, hist: [], burn: { b: 'rel', n: 9 } } };
+  check('ใบ 398 รอการ์ดของแขนงอื่น = ออกจากแขนงเดิมแล้ว ตัวนับเดิมหาย', E.treeBurnYear(away, nodes, 'ทำงาน', 40, B) === false && !away.tree.burn, JSON.stringify(away.tree.burn));
+  const respec = walk(30, 13, (st, i) => { go('long')(st); if (i === 5) st.tree.respec = st.age; });
+  check('ใบ 398 ปีล้างโหนดหยุดนับ ไม่ตัดตอน', hits(respec) === '10,11,12', hits(respec));
+  const off = walk(30, 15, go('long'), noBurn);
+  check('ใบ 398 ตัวควบคุม: ไม่มี burnout ใน content = ไม่ลด ไม่มีช่อง state ใหม่', hits(off) === '' && !('burn' in off.st.tree) && !('rest' in off.st.tree), JSON.stringify(Object.keys(off.st.tree)));
+  // พักตอนการ์ดด่านค้าง: ตอบแล้วปลด แต่ต้องไม่เลื่อนกลับไปทุ่มเอง · ทุ่มใหม่ = เลิกพัก
+  const answer = (resting) => {
+    const { st } = walk(30, 3, go('gate'));
+    if (st.tree.pend !== 'gate') return 'ไม่ถึงด่าน';
+    if (resting) E.lifeTreeRest(st);
+    E.treeGateDone(st, nodes, 'ทำงาน', 'gate', 0, st.age);
+    return `${st.tree.done.gate !== undefined}|${st.tree.cur}`;
+  };
+  check('ใบ 398 พักอยู่แล้วตอบการ์ดด่าน = ปลดโหนด แต่ยังพัก', answer(true) === 'true|null' && answer(false) === 'true|long', `${answer(true)} · ${answer(false)}`);
+  check('ใบ 398 ทุ่มใหม่ = เลิกพัก', (() => { const { st } = walk(30, 1, go('long')); E.lifeTreeRest(st); const on = st.tree.rest; E.treeInvestNode(st, 'other'); return on === true && !('rest' in st.tree) && st.tree.cur === 'other'; })());
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
