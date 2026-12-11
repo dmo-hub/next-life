@@ -48,11 +48,14 @@ export function cohortLife(era, seed, friend) {
     const { years, min } = t.wedSpread;
     const mean = bandAt(t.wedAge, friend.born + 25)[friend.sex];
     wed = Math.max(min, Math.round(mean - years + uWedAge * 2 * years));
-    if (uDiv < bandAt(t.divorce, friend.born + wed).target) {
-      divorced = wed + t.divorceAfter.min + Math.floor(uDivAt * (t.divorceAfter.max - t.divorceAfter.min + 1));
-    }
     const n = childCount({ mean: t.childrenMean[key], childless: t.childless[key], married }, uKids);
     for (let i = 0; i < n; i++) kids.push(wed + t.birthGap.first + i * t.birthGap.next);
+    if (uDiv < bandAt(t.divorce, friend.born + wed).target) {
+      // หย่าได้ตั้งแต่ปีถัดจากลูกคนสุดท้าย: ตัดลูกที่เกิดหลังหย่าทิ้งแทน จะทำให้ลูกเฉลี่ยของรุ่นต่ำกว่าข้อมูล
+      const from = Math.max(t.divorceAfter.min, n ? kids.at(-1) - wed + 1 : 0);
+      const to = Math.max(t.divorceAfter.max, from);
+      divorced = wed + from + Math.floor(uDivAt * (to - from + 1));
+    }
   }
   return { level, edu: t.eduGroup[level], job, wed, divorced, kids };
 }
