@@ -76,14 +76,20 @@ events:
       - id: replant
         text: "ค้ำต้นที่รอด ปลูกใหม่ที่เหลือ"
         effects: {health: -1, happiness: -1, money: {unit: income_x, amount: -0.3}}
+        result: "ไม้ค้ำหมดก่อนต้นหมด คุณเดินดูแถวที่เหลือจนมืด"
+        next: era_dis_typhoon_care_01
         merit: [{cat: neutral}]
       - id: sell_logs
         text: "ขายไม้ยางที่ล้มให้โรงเลื่อย"
         effects: {money: {unit: income_x, amount: 0.2}, happiness: -1}
+        result: "รถโรงเลื่อยขนออกไปหลายเที่ยว แปลงเดิมเหลือแต่ตอ"
+        next: era_dis_typhoon_care_01
         merit: [{cat: neutral}]
       - id: help_neighbors
         text: "ช่วยเพื่อนบ้านเคลียร์สวนก่อน"
         effects: {health: -1, relations: 2}
+        result: "สวนบ้านโน้นเปิดทางเดินได้ก่อนค่ำ สวนคุณยังนอนระเกะระกะอยู่"
+        next: era_dis_typhoon_care_01
         merit: [{cat: help_others, level: 1}]
       - id: go_city
         text: "เข้าเมืองหางานระหว่างรอต้นโต"
@@ -94,6 +100,8 @@ events:
         requires: {flags: {has: ["braced:typhoon_gay"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:typhoon_gay"]
         effects: {happiness: 1, money: {unit: income_x, amount: 0.1}}
+        result: "ต้นที่ค้ำไว้ยังยืนอยู่เป็นแถว เพื่อนบ้านเดินมาจับไม้ค้ำดู"
+        next: era_dis_typhoon_care_01
         merit: [{cat: neutral}]
 
   - id: era_dis_typhoon_adult_01
@@ -109,10 +117,14 @@ events:
       - id: go_help
         text: "ลงพื้นที่ไปช่วยรื้อซาก"
         effects: {health: -1, relations: 2, knowledge: 1}
+        result: "คุณลากสังกะสีบิดออกจากกองไม้ทั้งวัน มือแตกหลายแผล เจ้าของบ้านต้มน้ำมาให้กิน"
+        next: era_dis_typhoon_care_01
         merit: [{cat: help_others, level: 2}]
       - id: donate_tv
         text: "โอนเงินช่วยผ่านทีวี"
         effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
+        result: "ชื่อคุณวิ่งผ่านล่างจอแวบเดียว คุณนั่งดูต่อจนรายการปิด"
+        next: era_dis_typhoon_care_01
         merit: [{cat: dana, level: 1}]
       - id: contractor
         text: "รับจ้างซ่อมบ้านหลังพายุ"
@@ -125,16 +137,22 @@ events:
         hint: "ราคา: บาปเบา"
         effects: {happiness: 1, relations: -2, money: {unit: income_x, amount: 1.5, grey: true}}
         sets_flags: [dirty_money]
+        result: "คนซื้อควักเงินจ่ายเงียบ ๆ บางคนมองหน้าคุณนานก่อนหิ้วน้ำไป"
+        next: era_dis_typhoon_care_01
         merit: [{cat: greed_harm, level: 1}]
       - id: stay_home
         text: "ปิดทีวี ไปวิ่งให้หายเครียด"
         effects: {health: 1, relations: -1}
+        result: "คุณวิ่งจนขาล้า เหงื่อท่วมเสื้อ หัวโล่งขึ้นมาพักหนึ่ง"
+        next: era_dis_typhoon_care_01
         merit: [{cat: neutral}]
       - id: use_braced
         text: "ของที่มัดไว้รอด เอาไปแจกชายฝั่ง"
         requires: {flags: {has: ["braced:typhoon_gay"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:typhoon_gay"]
         effects: {relations: 2, happiness: 1}
+        result: "ของที่มัดไว้หมดตั้งแต่ช่วงเช้า คนรับยกถุงทูนหัวเดินกลับ"
+        next: era_dis_typhoon_care_01
         merit: [{cat: help_others, level: 1}]
 
   # ---------- SARS ----------
@@ -255,8 +273,8 @@ events:
       - id: cheap_trip
         text: "คว้าตั๋วถูกไปเที่ยวนอก"
         outcomes:
-          - {weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทริปคุ้มที่สุดในชีวิต ถ่ายรูปสถานที่ดังได้โดยไม่มีคนติดเฟรม", effects: {happiness: 3, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ไข้ขึ้นที่สนามบินขากลับ ถูกกักตัวสิบสี่วัน ทั้งที่สุดท้ายเป็นแค่หวัด", effects: {health: -1, happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {next: era_dis_sars_care_01, weight: 3, ok: true, multipliers: {stats: {health: 1.3}}, text: "ทริปคุ้มที่สุดในชีวิต ถ่ายรูปสถานที่ดังได้โดยไม่มีคนติดเฟรม", effects: {happiness: 3, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
+          - {next: era_dis_sars_care_01, weight: 1, text: "ไข้ขึ้นที่สนามบินขากลับ ถูกกักตัวสิบสี่วัน ทั้งที่สุดท้ายเป็นแค่หวัด", effects: {health: -1, happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: hoard_masks
         text: "ตุนหน้ากากไว้ขาย"
@@ -269,20 +287,28 @@ events:
         text: "ใช้ช่วงซบเซาไปเรียนเพิ่ม"
         requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บไม่พอค่าเรียน"}
         effects: {knowledge: 2, money: {unit: income_x, amount: -1}, income_mult: 1.15}
+        result: "ห้องเรียนมีคนนั่งเว้นเก้าอี้ คุณจดเต็มสมุดไปหลายเล่ม"
+        next: era_dis_sars_care_01
         merit: [{cat: neutral}]
       - id: careful_routine
         text: "ล้างมือ ใส่หน้ากาก ใช้ชีวิตปกติ"
         effects: {health: 1}
+        result: "มือแห้งจนลอก หน้ากากตากอยู่ริมหน้าต่างทุกเย็น"
+        next: era_dis_sars_care_01
         merit: [{cat: neutral}]
       - id: airport_screening
         text: "อาสาช่วยคัดกรองที่สนามบิน"
         effects: {health: -1, relations: 2, knowledge: 1}
+        result: "คุณยืนถือเครื่องวัดไข้ทั้งกะ รอยสายหน้ากากติดแก้มจนถึงบ้าน"
+        next: era_dis_sars_care_01
         merit: [{cat: help_others, level: 2}]
       - id: use_braced
         text: "แจกหน้ากากที่ตุนไว้ให้เพื่อนบ้าน"
         requires: {flags: {has: ["braced:sars"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:sars"]
         effects: {relations: 2, health: 1}
+        result: "หน้ากากหมดกล่องภายในเย็นเดียว ป้าบ้านติดกันเอาแกงมาแลก"
+        next: era_dis_sars_care_01
         merit: [{cat: help_others, level: 1}]
 
   # ---------- สึนามิ ----------
@@ -1184,4 +1210,66 @@ events:
       - id: cook_on
         text: "ทำกับข้าวที่หัดไว้ต่อ"
         effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: era_dis_typhoon_care_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ลุงกับเสื้อชุดเดียว"
+    text: "หลังพายุไม่กี่วัน ลุงคนหนึ่งจากหมู่บ้านชายทะเลมานั่งอยู่หน้าตลาด บ้านกับเรือไปพร้อมลม มีเสื้อติดตัวอยู่ชุดเดียว แกถามคนที่เดินผ่านว่าพอมีเสื้อผ้าเก่าบ้างไหม"
+    choices:
+      - id: give_goods
+        text: "หาเสื้อผ้ากับข้าวสารมาให้"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "ลุงลองเสื้อตรงนั้นเลย แขนยาวเลยมือ แกพับขึ้นสองทบ"
+        merit: [{cat: dana, level: 1}]
+      - id: give_money
+        text: "ให้เงินลุงไว้ซื้อของจำเป็น"
+        requires: {money: {unit: income_x, amount: 0.2}, reason: "เงินเก็บไม่พอ"}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        result: "ลุงม้วนแบงก์เหน็บขอบกางเกง ถามชื่อคุณซ้ำสองรอบ"
+        merit: [{cat: dana, level: 1}]
+      - id: photo
+        text: "ถ่ายรูปคู่ลุง ล้างไปอวดเพื่อน"
+        effects: {network: 1}
+        result: "รูปออกมาชัดดี คนดูชมว่าคุณมีน้ำใจ ลุงไม่ได้เห็นรูปใบนั้น"
+        merit: [{cat: neutral}]
+      - id: walk_past
+        text: "ส่ายหน้า แล้วเดินเข้าตลาด"
+        effects: {health: 1}
+        result: "ลุงหันไปถามคนถัดไปด้วยประโยคเดิม"
+        merit: [{cat: neutral}]
+
+  - id: era_dis_sars_care_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    title: "แท็กซี่ที่ไม่มีคนโบก"
+    text: "พี่คนขับแท็กซี่ที่เคยวิ่งรับฝรั่งจากสนามบิน มาจอดอยู่ปากซอยทั้งวัน เปิดประตูรถนั่งเอาขาห้อยออกมา เขาบ่นว่าค่างวดรถใกล้ถึงกำหนด ข้าวเช้ายังไม่ได้กิน"
+    choices:
+      - id: give_goods
+        text: "แบ่งข้าวกล่องกับหน้ากากให้"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "พี่เขาแขวนหน้ากากไว้ที่กระจกมองหลัง กินข้าวในรถจนหมดกล่อง"
+        merit: [{cat: dana, level: 1}]
+      - id: give_money
+        text: "ช่วยออกค่างวดรถบางส่วน"
+        requires: {money: {unit: income_x, amount: 0.2}, reason: "เงินเก็บไม่พอ"}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        result: "เขานับสองรอบ แล้วจดชื่อคุณไว้หลังใบเสร็จเติมน้ำมัน"
+        merit: [{cat: dana, level: 1}]
+      - id: photo
+        text: "ถ่ายรูปคู่รถว่าง ลงเว็บบอร์ด"
+        effects: {network: 1}
+        result: "กระทู้มีคนมาตอบยาวหลายหน้า ไม่มีใครถามว่ารถคันนั้นจอดอยู่ซอยไหน"
+        merit: [{cat: neutral}]
+      - id: walk_past
+        text: "บอกว่าไว้คราวหน้า แล้วเดินไป"
+        effects: {health: 1}
+        result: "เขาพยักหน้า ดึงประตูรถปิดช้า ๆ"
         merit: [{cat: neutral}]
