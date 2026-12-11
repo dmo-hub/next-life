@@ -1,0 +1,266 @@
+# ทารก 0–4: ตัวเลือกเป็นปฏิกิริยา ไม่ใช่คำพูด · บุญบาปกลาง · ผลเป็นคู่ได้-เสีย รวมทั้งชุดเป็นศูนย์ ไม่แตะสุขภาพ
+events:
+  - id: baby_night_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [0, 0], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "ตาสว่างกลางดึก"
+    text: "บ้านหลับกันหมด มีแค่คุณที่ตาสว่าง มุ้งไหวอยู่เหนือหน้า แม่เพิ่งล้มตัวลงนอนได้ไม่ถึงชั่วโมง"
+    choices:
+      - text: "ร้องจนแม่ลุกมาอุ้ม"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "กำนิ้วแม่ไว้แล้วนอนนิ่ง"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "จ้องมุ้งไหวจนหลับไปเอง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "หัวเราะใส่เงาบนเพดาน"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_bath_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [0, 0], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "กะละมังใบใหญ่"
+    text: "แม่เอาข้อศอกจุ่มลองน้ำก่อน แล้วค่อย ๆ หย่อนคุณลงกะละมัง ฟองสบู่ลอยมาติดพุง"
+    choices:
+      - text: "ตีน้ำกระเด็นเต็มพื้น"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ซบแขนแม่ ไม่ดิ้นสักนิด"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "จ้องฟองสบู่ตาไม่กะพริบ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ฉี่ลงกะละมังหน้าตาเฉย"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_guests_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [0, 0]}
+    title: "คนมาดูเต็มบ้าน"
+    text: "ป้าข้างบ้านอุ้มต่อจากลุง ลุงอุ้มต่อจากใครไม่รู้ ทุกคนลงความเห็นว่าจมูกคุณเหมือนคนละคน"
+    choices:
+      - text: "ยิ้มให้ทุกหน้าที่ก้มลงมา"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ร้องจ้าจนได้กลับลงเบาะ"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "หลับคาอกป้าข้างบ้าน"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กระชากแว่นลุงไม่ปล่อย"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+  - id: baby_spoon_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [1, 1], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "ข้าวบดช้อนแรก"
+    text: "ข้าวบดกับกล้วยน้ำว้า แม่เป่าสามทีแล้วทำเสียงรถไฟพาช้อนมาจ่อปาก"
+    choices:
+      - text: "กลืนแล้วอ้าปากรออีกคำ"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "พ่นคืนใส่หน้าแม่"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ปัดช้อนกระเด็นลงพื้น"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "เอามือละเลงดูก่อนกิน"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: baby_steps_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [1, 1], family: [{role: parent, sex: ชาย, alive: true}]}
+    title: "สามก้าวจากโต๊ะ"
+    text: "คุณปล่อยมือจากขาโต๊ะ พ่อนั่งยองรออยู่ห่างออกไปแค่สามก้าว กางแขนค้างจนเมื่อย"
+    choices:
+      - text: "โผเดินเข้าอกพ่อ"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ล้มแล้วร้องจนคนวิ่งมา"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ล้มแล้วลุกลองใหม่เอง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งแปะลง คลานต่อเอา"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_teeth_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [0, 1], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "ฟันซี่แรก"
+    text: "เหงือกคันจนน้ำลายยืด เจออะไรก็อยากเอาเข้าปาก ฟันซี่เล็ก ๆ กำลังดันขึ้นมา"
+    choices:
+      - text: "งับนิ้วแม่เต็มแรง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "งอแงซุกอกแม่ทั้งคืน"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองกัดของทีละอย่าง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เคี้ยวมุมผ้าห่มจนเปียก"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_market_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [2, 2], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "ชายเสื้อหลุดมือ"
+    text: "ที่ตลาด แม่หันไปต่อราคาปลา คุณปล่อยชายเสื้อแค่แป๊บเดียว รอบตัวมีแต่ขาคนแปลกหน้า"
+    choices:
+      - text: "ร้องลั่นจนแม่หันมาเจอ"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินตามกลิ่นกล้วยปิ้ง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งดูปลาดิ้นในถาด"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "มุดใต้แผงผักเล่นซ่อน"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_toy_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [2, 2]}
+    title: "รถไม้ของข้างบ้าน"
+    text: "ลูกป้าข้างบ้านวางรถไม้ล้อเบี้ยวทิ้งไว้ คุณหยิบมาไถได้สองรอบ เจ้าของก็เดินกลับมา"
+    choices:
+      - text: "กอดรถไว้ ไม่ยอมคืน"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ยื่นคืนให้แล้วยิ้ม"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ร้องจนได้ไถต่ออีกรอบ"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งไถด้วยกันคนละข้าง"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: baby_rain_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [3, 3], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "ฝนบนหลังคาสังกะสี"
+    text: "ฝนเทลงมาจนหลังคาดังกลบเสียงทุกอย่าง ฟ้าแลบทีหนึ่ง แม่รีบเก็บผ้าที่ราว"
+    choices:
+      - text: "วิ่งไปกอดขาแม่ไว้"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กระโดดแอ่งน้ำหน้าบ้าน"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "แบมือรองน้ำจากชายคา"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "มุดผ้าห่ม ปิดหูแน่น"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_haircut_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [3, 3], family: [{role: parent, sex: ชาย, alive: true}]}
+    title: "ช่างตัดผมประจำบ้าน"
+    text: "พ่อผูกผ้าขาวม้ารอบคอคุณ ถือกรรไกรอย่างมั่นใจ ทั้งที่รอบก่อนหน้าม้าเบี้ยวอยู่เป็นเดือน"
+    choices:
+      - text: "ดิ้นจนผมแหว่งไปแถบ"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งนิ่งให้พ่อเล็มจนเสร็จ"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "วิ่งหนีทั้งผ้าคลุม"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "สัปหงกพิงมือพ่อ"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: baby_dog_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [4, 4]}
+    title: "หมาหน้าปากซอย"
+    text: "หมาสีน้ำตาลหูพับนอนขวางทาง พอคุณเดินเข้าไปใกล้ มันลุกขึ้นยืน ตัวสูงเท่าอกคุณพอดี"
+    choices:
+      - text: "ร้องจนผู้ใหญ่ออกมาดู"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ยื่นขนมในมือให้มัน"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนนิ่ง ดูว่ามันจะทำอะไร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "วิ่งหนีไม่หันหลังมอง"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+  - id: baby_blackout_01
+    type: A
+    category: family
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [4, 4], family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "คืนไฟดับ"
+    text: "ไฟดับทั้งซอย แม่จุดเทียนตั้งบนจานสังกะสี เงาของทุกคนยืดขึ้นไปถึงขื่อ"
+    choices:
+      - text: "เกาะแม่ไม่ยอมห่าง"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เป่าเทียนดับแล้วหัวเราะ"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ทำมือเป็นรูปสัตว์บนฝา"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "หลับก่อนไฟจะมา"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
