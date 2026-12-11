@@ -104,7 +104,7 @@ export const passive = (card, rng, h) => (h.pending?.alloc || !card.fx ? random(
 
 
 // ทางดูแลสุขภาพนอกต้นไม้ (ของในตลาด · ปุ่มหาหมอ) อ่าน bot.health ('avoid' | 'seek') ตัดสินแทนบอทชุดเดียวกัน
-const withHealth = (bot, health) => Object.assign((...a) => bot(...a), bot, health && { health });
+const withHealth = (bot, health) => Object.assign((card, ...a) => (health === 'avoid' && card.id?.startsWith('h196_') ? card.choices.length - 1 : bot(card, ...a)), bot, health && { health });
 
 const RAW_BOTS = {
   สุ่ม: random,
