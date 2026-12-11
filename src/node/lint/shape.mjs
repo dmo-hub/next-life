@@ -27,7 +27,7 @@ const KEYS = {
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic'],
   invest: ['asset', 'share'],
@@ -35,7 +35,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -445,6 +445,7 @@ export const rules = [
         if (ce !== undefined && !(typeof ce === 'string' && COND_ID.test(ce))) r(`${path}.effects.cond_end`, 'cond_end ต้องเป็น id สภาวะ');
         // เนื้อหาถอดตำแหน่งได้อย่างเดียว · ให้ตำแหน่งเป็นหน้าที่การ์ดเลือกตั้งของแกน
         if (node.effects.office_out !== undefined && node.effects.office_out !== true) r(`${path}.effects.office_out`, `office_out ต้องเป็น true ได้ ${node.effects.office_out}`);
+        if (node.effects.edu_up !== undefined && node.effects.edu_up !== 1) r(`${path}.effects.edu_up`, `edu_up ยกได้ทีละ 1 ขั้นเท่านั้น ได้ ${node.effects.edu_up}`);
         const im = node.effects.income_mult;
         if (im !== undefined && !(typeof im === 'number' && im >= INCOME_MULT[0] && im <= INCOME_MULT[1] && im !== 1)) r(`${path}.effects.income_mult`, `ตัวคูณรายได้ต้องอยู่ ${INCOME_MULT[0]}–${INCOME_MULT[1]} และไม่ใช่ 1 ได้ ${im}`);
       }
@@ -703,6 +704,8 @@ export const rules = [
       if (wn !== undefined && !nonEmptySubset(wn, occ)) r('.when.not.occupation', `ต้องเป็นรายการจาก ${occ.join(' ')}`);
       const ws = isObj(e.when) ? e.when.school : undefined;
       if (ws !== undefined && !nonEmptySubset(ws, SCHOOL_VALUES)) r('.when.school', `ต้องเป็นรายการจาก ${SCHOOL_VALUES.join(' ')}`);
+      const we = isObj(e.when) ? e.when.edu : undefined;
+      if (we !== undefined && !nonEmptySubset(we, EDU)) r('.when.edu', `ต้องเป็นรายการจาก ${EDU.join(' ')}`);
       const mults = [[e.multipliers, '.multipliers']];
       for (const { node, path } of effectSites(e)) {
         if (path.includes('outcomes')) {

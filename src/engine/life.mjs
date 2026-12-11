@@ -6,7 +6,7 @@ import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll,
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
-import { TRACKS, SCHOOL_FROM, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
+import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
 import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, ladderStartPay, officeName, budgetDue, budgetCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
 import { beliefOk, beliefFired, beliefChoice, moneyTight } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
@@ -528,6 +528,7 @@ function outcomeScore(o) {
   const m = fx.money;
   if (m) s += m.unit === 'income_x' ? Math.sign(m.amount) * Math.min(3, Math.max(1, Math.round(Math.abs(m.amount)))) : Math.sign(m.amount ?? m) * 2;
   if (fx.income_mult) s += fx.income_mult > 1 ? 2 : -2;
+  if (fx.edu_up) s += 1;
   return s;
 }
 // เกณฑ์แบ่งความกว้างของผล (แต้มสูงสุด − ต่ำสุด) เป็น 3 ระดับที่ผู้เล่นเห็น
@@ -590,6 +591,7 @@ function fixedFx(ev, c) {
   if (fx.settle) out.push(`ปิด${debtName(fx.settle)}`);
   if (fx.complain) out.push('ร้องเรียนดอกโหด');
   if (fx.income_mult) out.push(`รายได้\u00a0${fx.income_mult > 1 ? '↑' : '↓'}`);
+  if (fx.edu_up) out.push('วุฒิ\u00a0↑');
   if (fx.severance) out.push('ได้เงินชดเชย');
   if (fx.retire) out.push('เกษียณ');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]}\u00a0${v > 0 ? '↑' : '↓'}\u00a0ระยะยาว`);
@@ -965,6 +967,8 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.debt) borrow(st, fx.debt, s);
   if (fx.settle) settle(st, fx.settle);
   if (fx.complain) for (const d of st.debts) complainDebt(st.content.era, d);
+  // ยกทีละขั้นตาม EDU · ไม่ลดวุฒิและไม่เกินขั้นสูงสุด · ไม่แตะอาชีพ (วุฒิแค่เปิดอาชีพที่ล็อกไว้ตอนเลือกงานครั้งถัดไป)
+  if (fx.edu_up) st.edu = EDU[Math.min(EDU.length - 1, eduRank(st.edu))];
   if (fx.income_mult) {
     const m = nat?.job && fx.income_mult > 1 ? ((hit = true), 1 + (fx.income_mult - 1) * nat.mul) : fx.income_mult;
     st.incomeMult = Math.max(INCOME_MULT[0], Math.min(INCOME_MULT[1], st.incomeMult * m ** s));
@@ -2678,6 +2682,8 @@ export function whenOk(st, when) {
   // ยกเว้นทั้งก้อน (ใบ 381): ไม่ออกเมื่อเงื่อนไขย่อยผ่านครบทุกข้อ · กันกลุ่มที่ต้องหลายคีย์ร่วมกัน เช่น ลูกจ้างประกันสังคม = อาชีพ + ladder + ไม่ใช่กิจการตัวเอง
   if (when.not && whenOk(st, when.not)) return false;
   if (when.school && !when.school.includes(schoolOf(st))) return false;
+  // วุฒิยังไม่ตั้ง (null) นับเป็นขั้นต่ำสุด ไม่ให้หลุดจากกองที่ใบเรียนต่อเปิดให้คนวุฒิต่ำ
+  if (when.edu && !when.edu.includes(st.edu ?? EDU[0])) return false;
   if (when.ladder && !when.ladder.includes(st.ladder?.id ?? 'none')) return false;
   if (MONEY_KEYS.some((k) => when[k])) {
     const r = moneyRatios(st);
