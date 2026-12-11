@@ -1,4 +1,4 @@
-import { newLife, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry } from '../engine/index.mjs';
+import { newLife, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRest, lifeTreeBurnt, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -307,6 +307,27 @@ function tvRespec(box, card, id, d, redraw) {
   };
   box.append(b);
 }
+// หมดไฟ (ใบ 398 · ข้อ 661 669): burn = ยังทุ่มแขนงที่หมดไฟ · heal = เลิกทุ่มแขนงนั้นแล้ว รอปิดปี · rest = พักอยู่เฉย ๆ
+// แกนล้างหมดไฟตอนสิ้นปี จึงแยก heal ไว้บอกทันที ไม่งั้นกดพักแล้วเหมือนปุ่มไม่ทำงาน
+function tvRestState() {
+  const b = lifeTreeBurnt(st), cur = st.tree?.cur;
+  if (b) return cur && lifeTreeDefs(st)[cur]?.branch === b ? 'burn' : 'heal';
+  return st.tree?.rest ? 'rest' : null;
+}
+const tvBurnTag = () => el('span', 'tv-burn', 'หมดไฟ');
+const tvBurnMenu = (b) => {
+  b?.querySelector('.tv-burn')?.remove();
+  if (b && tvRestState() === 'burn') b.append(tvBurnTag());
+};
+const tvBurnSync = () => tvBurnMenu(root.querySelector('.mnav [data-menu="focus"]'));
+function tvRestNote() {
+  const s = tvRestState();
+  if (s !== 'heal' && s !== 'rest') return null;
+  const box = el('div', 'tv-rest');
+  const name = TREE_VIEW_BRANCH[lifeTreeBurnt(st)]?.name;
+  box.append(el('b', null, s === 'heal' ? `กำลังพักจากแขนง${name}` : 'กำลังพัก'), el('p', null, s === 'heal' ? 'พ้นปีนี้ไปแล้วจะหายหมดไฟ' : 'แตะโหนดเพื่อเริ่มทุ่มใหม่'));
+  return box;
+}
 // แผงของโหนดที่แตะ: ชื่อ · สถานะ · ผลเป็นทิศ (ไม่มีเลข) · keystone บอกข้อเสียก่อนทุ่ม (ข้อ 60) · ปุ่มทุ่ม
 function tvPanel(card, id, redraw) {
   const d = lifeTreeDefs(st)[id], i = tvNodeInfo(id);
@@ -326,12 +347,25 @@ function tvPanel(card, id, redraw) {
     row('เสียถาวรทุกปี: ', focusWords({ fx: d.cost }, STAT_LABELS));
   }
   if (i.st === 'done') tvRespec(box, card, id, d, redraw);
+  if (st.tree?.cur === id) {
+    if (tvRestState() === 'burn') box.append(el('p', 'ft-note', 'พักหรือสลับแขนงสักปีแล้วจะหาย'));
+    const b = el('button', 'tv-go', 'พักไม่ทุ่ม');
+    b.type = 'button';
+    b.onclick = () => {
+      lifeTreeRest(st);
+      saveWrite(card);
+      tvBurnSync();
+      redraw(id);
+    };
+    box.append(b);
+  }
   if (i.st === 'open') {
     const b = el('button', 'tv-go', d.keystone ? 'รับรู้ข้อเสียแล้ว · ทุ่มโหนดนี้' : 'ทุ่มโหนดนี้');
     b.type = 'button';
     b.onclick = () => {
       treeInvestNode(st, id, !!d.keystone);
       saveWrite(card);
+      tvBurnSync();
       redraw(id);
     };
     box.append(b);
@@ -367,10 +401,14 @@ function treeScreen(card) {
     };
     bar.append(zb('−', 'ซูมออก', -TV_ZOOM[2]), zb('+', 'ซูมเข้า', TV_ZOOM[2]));
   }
+  const note = tvRestNote();
+  if (note) wrap.append(note);
   wrap.append(bar);
   if (!full && brs.length > 1) {
     const tabs = el('div', 'tv-tabs');
     for (const b of brs) tabs.append(btn(TREE_VIEW_BRANCH[b]?.name ?? b, b === tvUi.br, () => { tvUi.br = b; redraw(); }));
+    const burnt = lifeTreeBurnt(st);
+    if (burnt) tabs.children[brs.indexOf(burnt)]?.append(tvBurnTag());
     wrap.append(tabs);
   }
   const { svg, w } = treeViewSvg(defs, { info: tvNodeInfo, only: full ? null : tvUi.br, sel: tvUi.sel });
@@ -470,6 +508,7 @@ function lifeMenu(card, box, after = false) {
     b.dataset.menu = id;
     b.insertAdjacentHTML('beforeend', menuIcon(id));
     b.append(el('span', null, label));
+    if (id === 'focus' && !after && !isk && card.kind !== 'death') tvBurnMenu(b);
     if (sheets[id]) {
       b.setAttribute('aria-expanded', 'false');
       b.onclick = () => {
