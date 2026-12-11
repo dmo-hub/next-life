@@ -199,6 +199,7 @@ events:
         requires: {flags: {has: [has_insurance]}, reason: "ไม่มีประกันสุขภาพ"}
         effects: {health: 2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: neutral}]
+      - {id: tree_health_fund, text: "จ่ายจากเงินที่กันไว้รักษาตัว", show_if: {tree: [m13]}, result: "ซองที่เขียนว่าค่าหมอถูกเปิดเป็นครั้งแรก จ่ายเสร็จยังเหลือค่ารถกลับบ้าน", effects: {health: 2, money: {unit: income_x, amount: -0.7}}, merit: [{cat: neutral}]}
 
   - id: midh_liver_01
     type: A

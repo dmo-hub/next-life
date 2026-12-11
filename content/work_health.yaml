@@ -111,6 +111,7 @@ events:
           - {weight: 1, ok: true, text: "หัวหน้าใหม่ใจดี ทีมน่ารัก ได้ขึ้นเงินเดือนด้วย", effects: {happiness: 2, income_mult: 1.15}, merit: [{cat: neutral}], multipliers: {stats: {relations: 2}}}
           - {weight: 1, text: "หนีเสือปะจระเข้ หัวหน้าใหม่โหดกว่าเดิมสองเท่า", effects: {happiness: -2, health: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - {id: tree_run_chant, text: "วิ่งเช้า สวดมนต์ก่อนนอน", show_if: {tree: [m20]}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, result: "อาทิตย์แรกยังตื่นตีสามเหมือนเดิม อาทิตย์ที่สี่นาฬิกาปลุกดังก่อนคุณลืมตา", effects: {health: 1, happiness: 1}, merit: [{cat: bhavana, level: 1}]}
 
   - id: workh_drunk_drive_01
     away_block: [monk]

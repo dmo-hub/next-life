@@ -69,6 +69,7 @@ events:
           - {weight: 2, ok: true, multipliers: {stats: {relations: 1.3}}, text: "สมุดเล่มนั้นกลายเป็นของรักที่สุดในบ้าน หลานอ่านซ้ำจนปกขาด", effects: {relations: 3, happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "เขียนเรื่องเดิมซ้ำสิบหน้า แต่ทุกคนก็อ่านจนจบ", effects: {relations: 1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - {id: tree_read_aloud, text: "อ่านหนังสือออกเสียงทุกเช้า", show_if: {tree: [m18]}, result: "หลานแปะกระดาษข้างเตาว่าปิดแก๊สหรือยัง คุณอ่านแผ่นนั้นออกเสียงก่อนเปิดหนังสือทุกวัน", effects: {knowledge: 1, happiness: 1, chronic: {knowledge: 1}}, merit: [{cat: neutral}]}
 
   - id: oldh_hipfall_01
     type: A

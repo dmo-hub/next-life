@@ -94,6 +94,7 @@ events:
         text: "โทรเรียกเพื่อนคนอื่นมาเต็มโต๊ะ"
         effects: {relations: 1, network: 1, money: {unit: income_x, amount: -0.05}}
         merit: [{cat: neutral}]
+      - {id: tree_say_serious, text: "บอกตรง ๆ ว่าหาคนคบจริงจัง", show_if: {tree: [r3]}, result: "{ชื่อคนจีบ}วางที่คีบ บอกว่าดี จะได้ไม่ต้องเดา แล้วคีบหมูชิ้นที่สุกพอดีมาใส่จานคุณ", effects: {happiness: 1, relations: 1, money: {unit: income_x, amount: -0.03}}, family: [{add: courter}], schedules: [{event: court_date_friend_01, after_years: [1, 1]}, {event: court_date_friend_01, after_years: [2, 2]}], merit: [{cat: neutral}]}
 
   - id: court_meet_app_01
     away_block: [abroad, monk]
