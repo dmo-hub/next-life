@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { playLife, mixSeed } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { random } from './bots.mjs';
-const RUN = ['main', 'no196', 'no361'];
+const RUN = ['half', 'none'];
 const { values } = parseArgs({ options: { n: { type: 'string', default: '2000' }, seed: { type: 'string', default: '7' } } });
 const n = Number(values.n), seed = Number(values.seed);
 const A196 = /^h196_/, A361 = /^age_(pass_on_62|wet_floor_66|front_seat_70|pill_basket_74|phone_book_78|give_away_82)$/;
