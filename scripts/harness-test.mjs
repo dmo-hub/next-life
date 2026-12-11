@@ -4338,6 +4338,30 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
 }
+// ใบ 394: ตัวเลือกบนการ์ดผล (chooseResult) พาชีวิตข้ามเกณฑ์สุขภาพ = การ์ดเตือนเข้าคิว · ชุดตัวเลือกฉีดเอง ไม่พึ่งเนื้อหา/สุ่ม
+{
+  const hurt = { text: 'ฝืนต่อ', effects: { health: -1 }, merit: [{ cat: 'neutral' }] };
+  const content = { ...loadContent(), resultChoices: { sets: { h394: [{ choices: [hurt, { ...hurt, text: 'ฝืนอีกแบบ' }] }] } } };
+  const run = (health) => {
+    const st = newLife(3941, content);
+    st.health = health; st.lowWarned = false;
+    st.queue.unshift({ kind: 'result', type: 'A', age: st.age, stage: 'x', text: 'ผลทดสอบ', rc: 'h394' });
+    const card = nextCard(st);
+    const viaResult = st.pending?.res?.key === 'h394' && card.choices.length === 2;
+    choose(st, 0);
+    const reached = viaResult && st.log.at(-1)?.id === 'result' && st.health < health;
+    const warns = st.queue.filter((c) => c.kind === 'warn').length;
+    return { st, reached, warns };
+  };
+  const low = run(WARN.human + 1);
+  check('ใบ 394 กดบนการ์ดผลแล้วหลอดข้ามเกณฑ์ = การ์ดเตือน 1 ใบเข้าคิว', low.reached && low.st.health <= WARN.human && low.warns === 1, `ถึง ${low.reached} · หลอด ${low.st.health} · เตือน ${low.warns}`);
+  const next = nextCard(low.st);
+  let thrown = '';
+  try { choose(low.st, warnPick(next)); nextCard(low.st); } catch (e) { thrown = e.message; }
+  check('ใบ 394 ใบถัดไปเป็นการ์ดเตือน กดแล้วเกมเดินต่อได้', next.kind === 'warn' && !thrown, thrown || next.kind);
+  const high = run(90);
+  check('ใบ 394 ตัวควบคุม: หลอดลดแต่ไม่ข้ามเกณฑ์ = ไม่มีการ์ดเตือน', high.reached && high.st.health > WARN.human && high.warns === 0, `ถึง ${high.reached} · หลอด ${high.st.health} · เตือน ${high.warns}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
