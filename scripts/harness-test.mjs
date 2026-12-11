@@ -1978,6 +1978,42 @@ const f2 = (v) => v.toFixed(2);
   }
 }
 
+// ใบ 404: ธง has_kids อย่างเดียวไม่พอ ต้องมีลูกที่ยังอยู่และอยู่วัยมหาลัย ไม่งั้นการ์ดเรียกชื่อลูกผิดวัย
+{
+  const content = loadContent();
+  const ev = content.events.find((e) => e.id === 'mid_kid_uni_01');
+  // ages = อายุลูกตามลำดับเกิดในลิสต์ · dead = ลำดับคนที่ตายแล้ว
+  const run = (seed, ages, dead = []) => {
+    const st = newLife(seed, { ...content, events: [ev] });
+    st.age = 45;
+    applyFamily(st, { family: ages.map(() => ({ add: 'child' })) });
+    st.flags.has_kids = true;
+    const kids = st.kin.filter((m) => m.role === 'child');
+    kids.forEach((k, i) => { k.born -= ages[i]; });
+    for (const i of dead) { kids[i].alive = false; kids[i].diedAge = ages[i]; }
+    st.scheduled.push({ event: ev.id, age: 45 });
+    let card;
+    for (let g = 0; g < 30 && card?.id !== ev.id && st.age === 45; g++) {
+      card = nextCard(st);
+      if (card.id !== ev.id && card.choices?.length) choose(st, openChoices(card)[0]);
+    }
+    return { st, kids, card: card?.id === ev.id ? card : null };
+  };
+  const seen = [];
+  for (let seed = 1; seed <= 16; seed++) {
+    const at = seed % 2;
+    const { st, kids, card } = run(seed, at ? [5, 19] : [19, 5]);
+    const target = kids[at], other = kids[1 - at];
+    const named = !!card && card.text.includes(target.name);
+    if (named) choose(st, openChoices(card).find((i) => ev.choices[i].id === 'pay_full'));
+    seen.push(named && target.path?.p3 === 'uni' && other.path === undefined);
+  }
+  check('ใบ 404 ลูกสองคนต่างวัย: เรียกชื่อและลง p3 ที่คนอายุ 17–22 ทุก seed', seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
+  check('ใบ 404 ขอบอายุ: 17 และ 22 การ์ดออก · 16 และ 23 ไม่ออก', !!run(1, [17]).card && !!run(1, [22]).card && !run(1, [16]).card && !run(1, [23]).card);
+  check('ใบ 404 ไม่มีลูกวัยมหาลัย (5 กับ 30): การ์ดไม่ออก', !run(1, [5, 30]).card);
+  check('ใบ 404 ลูกวัยมหาลัยตายแล้ว เหลือคนวัย 5: การ์ดไม่ออก', !run(1, [19, 5], [0]).card);
+}
+
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
 {
   const content = loadContent();
