@@ -10,3 +10,4 @@ arcs:
   job_technician: {name: "ข้อต่อที่ขันตอนรีบ"}
   job_professional: {name: "ซองที่มีแต่เหรียญ"}
   job_manager: {name: "ตารางสามชื่อ"}
+  cohort: {name: "คนเกิดปีเดียวกัน"}
