@@ -26,6 +26,11 @@ events:
         text: "บอกว่าลืมไปหมดแล้ว"
         effects: { health: 1, happiness: -1 }
         merit: [{ cat: neutral }]
+      - id: teach_like_master
+        text: "สอนอย่างที่ช่างเคยสอนคุณ"
+        show_if: {flags: {has: [teen_apprentice]}}
+        effects: { happiness: 2, health: -1 }
+        merit: [{ cat: dana, level: 1 }]
 
   - id: age_wet_floor_66
     type: A
@@ -169,3 +174,8 @@ events:
         text: "เก็บเข้าที่เดิมทีละชิ้น"
         effects: { happiness: 1, health: -1 }
         merit: [{ cat: neutral }]
+      - id: give_quietly
+        text: "ยกให้เงียบ ๆ อย่างปีครบสี่รอบ"
+        show_if: {flags: {has: [gave_at_48]}}
+        effects: { happiness: 2 }
+        merit: [{ cat: dana, level: 1 }]

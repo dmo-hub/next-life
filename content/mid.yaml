@@ -321,6 +321,11 @@ events:
         text: "บล็อกเพื่อนแล้วนอนต่อ"
         effects: {health: 1, relations: -1}
         merit: [{cat: neutral}]
+      - id: kept_for_old
+        text: "เงินนี้กันไว้ยามแก่ ไม่ลง"
+        show_if: {flags: {has: [planned_old_age]}}
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
 
   - id: mid_insurance_01
     away_block: [abroad, monk]

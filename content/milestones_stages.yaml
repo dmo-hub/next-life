@@ -13,9 +13,11 @@ events:
         effects: { knowledge: 2, happiness: -1, health: -1 }
         merit: [{ cat: neutral }]
       - text: "หางานพิเศษเก็บเงินไว้เอง"
+        sets_flags: [teen_earner]
         effects: { money: { unit: income_x, amount: 0.5 }, knowledge: -1, network: 1 }
         merit: [{ cat: neutral }]
       - text: "ฝากตัวฝึกวิชากับช่างในชุมชน"
+        sets_flags: [teen_apprentice]
         effects: { knowledge: 1, network: 1, happiness: -1 }
         merit: [{ cat: neutral }]
       - text: "ยังไม่รู้ ขอเที่ยวกับเพื่อนก่อน"
@@ -78,16 +80,20 @@ events:
         effects: { relations: 2, money: { unit: income_x, amount: -0.5 } }
         merit: [{ cat: neutral }]
       - text: "ทำบุญวันเกิดเงียบ ๆ ที่วัด"
+        sets_flags: [gave_at_48]
         hide_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
       - text: "เริ่มเรียนสิ่งที่อยากเรียนมานาน"
+        sets_flags: [learner_at_48]
         effects: { knowledge: 2, happiness: 1, relations: -1 }
         merit: [{ cat: neutral }]
       - text: "นั่งวางแผนเงินไว้ใช้ยามแก่"
+        sets_flags: [planned_old_age]
         effects: { money: { unit: income_x, amount: 0.3 }, knowledge: 1, happiness: -1 }
         merit: [{ cat: neutral }]
       - text: "ให้ทานเงียบ ๆ วันเกิด ไม่จัดงาน"
+        sets_flags: [gave_at_48]
         show_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]

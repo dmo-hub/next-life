@@ -4338,6 +4338,43 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
 }
+// ใบ 397: ธงจากหมุด 6 · 17 · 48 เปิดตัวเลือกเสริมบนการ์ดเดิม
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const rows = [
+    ['school_start', 'เรียนไปด้วย ช่วยงานที่บ้านไปด้วย', 'kid_helped_home', 'teen_part_time_01', 'help_at_home'],
+    ['school_start', 'ตั้งใจเรียนเต็มที่', 'kid_studied_hard', 'bel_vow_exam', 'revise'],
+    ['milestone_teen_crossroad', 'ฝากตัวฝึกวิชากับช่างในชุมชน', 'teen_apprentice', 'age_pass_on_62', 'teach_like_master'],
+    ['milestone_teen_crossroad', 'หางานพิเศษเก็บเงินไว้เอง', 'teen_earner', 'young_loan_01', 'remember_wage'],
+    ['milestone_fourth_cycle', 'ทำบุญวันเกิดเงียบ ๆ ที่วัด', 'gave_at_48', 'age_give_away_82', 'give_quietly'],
+    ['milestone_fourth_cycle', 'ให้ทานเงียบ ๆ วันเกิด ไม่จัดงาน', 'gave_at_48', 'age_give_away_82', 'give_quietly'],
+    ['milestone_fourth_cycle', 'เริ่มเรียนสิ่งที่อยากเรียนมานาน', 'learner_at_48', 'old_learn_new_01', 'keep_studying'],
+    ['milestone_fourth_cycle', 'นั่งวางแผนเงินไว้ใช้ยามแก่', 'planned_old_age', 'mid_scam_01', 'kept_for_old'],
+  ];
+  const flags397 = [...new Set(rows.map((r) => r[2]))];
+  const after = (pin, idx) => {
+    const st = newLife(mixSeed(397, idx), content);
+    st.age = pin.at_age;
+    st.religion = pin.choices[idx].show_if?.religion?.[0] ?? 'พุทธ';
+    st.pending = pin;
+    choose(st, idx);
+    return flags397.filter((f) => st.flags[f]).join();
+  };
+  for (const [pinId, text, flag, destId, cid] of rows) {
+    const pin = ev(pinId), dest = ev(destId);
+    const c = dest.choices.find((x) => x.id === cid);
+    const got = after(pin, pin.choices.findIndex((x) => x.text === text));
+    const st = newLife(mixSeed(397, 99), content);
+    const bare = E.choiceHidden(st, c);
+    st.flags = { ...st.flags, [flag]: true };
+    check(`ใบ 397 ${flag}: หมุดตั้งธง · มีธงเห็น ${cid} · ไม่มีธงไม่เห็น`, got === flag && bare && !E.choiceHidden(st, c), `${got} bare=${bare}`);
+  }
+  const quiet = rows.map((r) => r[1]);
+  const others = ['school_start', 'milestone_teen_crossroad', 'milestone_fourth_cycle'].flatMap((id) => ev(id).choices.map((c, i) => [ev(id), c, i])).filter(([, c]) => !quiet.includes(c.text));
+  check('ใบ 397 ตัวควบคุม: ตัวเลือกหมุดข้ออื่นไม่ตั้งธง', others.length > 0 && others.every(([pin, , i]) => after(pin, i) === ''), String(others.length));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
