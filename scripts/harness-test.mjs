@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
-import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { setAfterlifeHold } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
@@ -1415,6 +1415,39 @@ const f2 = (v) => v.toFixed(2);
   const sites = cards.flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]));
   const over = sites.filter((x) => Math.abs(x.effects?.money?.amount ?? 0) > 0.5 || (x.family ?? []).some((o) => o.d > 10 || o.d < -15) || x.next || x.schedules);
   check('ใบ tld16 การ์ดแย่งมรดก 2 วัย · ผลอยู่ในเพดาน', cards.length === 2 && sites.length > 0 && over.length === 0, `${cards.length} ใบ · เกิน ${over.length}`);
+}
+
+// ใบ 410: สาเหตุ newborn ตายตอนอายุ 0 ได้ป้ายเดิม · อายุ 1+ ได้ป้ายใหม่ ทั้งการ์ดตายของผู้เล่น ญาติ และจดหมายคำฝาก
+{
+  const content = loadContent();
+  const baby = 'ด้วยภาวะแทรกซ้อนแรกเกิด', grown = 'ด้วยโรคที่เป็นมาแต่กำเนิด';
+  const say = (cause, age) => (causeWords(cause, age) ?? []).join('');
+  const me = (age) => {
+    const st = newLife(410, content);
+    st.age = age;
+    dieMidYear(st, 'newborn');
+    let card;
+    for (let g = 0; g < 40 && card?.kind !== 'death'; g++) {
+      card = nextCard(st);
+      if (card.kind !== 'death' && card.choices?.length) choose(st, openChoices(card)[0]);
+    }
+    return card?.kind === 'death' ? say(card.cause, card.age) : null;
+  };
+  check('ใบ 410 ผู้เล่น: อายุ 0 ป้ายเดิม · อายุ 1 และ 12 ป้ายใหม่', me(0) === baby && me(1) === grown && me(12) === grown, [me(0), me(1), me(12)].join(' · '));
+  const kid = (age) => {
+    const st = newLife(410, content);
+    st.age = 40;
+    applyFamily(st, { family: [{ add: 'child' }] });
+    const m = st.kin.find((k) => k.role === 'child');
+    m.born -= age;
+    applyFamily(st, { family: [{ die: 'child', cause: 'newborn' }] });
+    return m.alive ? null : say(m.cause, m.diedAge);
+  };
+  check('ใบ 410 ญาติ: อายุ 0 ป้ายเดิม · อายุ 1 และ 12 ป้ายใหม่', kid(0) === baby && kid(1) === grown && kid(12) === grown, [kid(0), kid(1), kid(12)].join(' · '));
+  check('ใบ 410 สาเหตุอื่นไม่ขยับตามอายุ', ['infection', 'heart', 'road'].every((k) => say(k, 0) === say(k, 40) && say(k, 0)));
+  check('ใบ 410 สมุดเคยจากไป: คำรวมสองวัย · สาเหตุอื่นใช้ป้ายเดิม', causeBookWords('newborn').join('') === 'ด้วยภาวะแรกเกิดหรือโรคที่เป็นมาแต่กำเนิด' && causeBookWords('other').join('') === 'ด้วยวัยชรา' && causeBookWords('heart').join('') === say('heart', 60));
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  check('ใบ 410 หน้าสมุดใช้ป้ายของสมุด', app.slice(app.indexOf('function deathShelf'), app.indexOf('function lifeLine')).includes('causeBookWords'));
 }
 
 // เฟส 3 เตรียมทหาร ช่วง 2 (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16): ตายระหว่างฝึก = สาเหตุ training ผ่านด่านตายเดียว

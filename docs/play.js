@@ -5595,7 +5595,14 @@ const CAUSE_TEXT = {
   // ตายระหว่างฝึกในโรงเรียนเตรียมทหาร (เฟส 3 · เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16) — เกิดจากฉากเสี่ยงในโรงเรียนเท่านั้น ไม่อยู่ในตารางสุ่มสาเหตุตาย
   training: ['ระหว่าง', 'การฝึกในโรงเรียนเตรียมทหาร'],
 };
-const causeWords = (cause, age) => (cause === 'other' ? (age >= STAGES.at(-1).from ? ['ด้วย', 'วัยชรา'] : null) : CAUSE_TEXT[cause] ?? null);
+// กลุ่ม newborn ของ WHO รวมความผิดปกติแต่กำเนิด ซึ่งคนโตตายได้จริง — พ้นขวบปีแรกแล้วเรียกว่าแรกเกิดไม่ได้ (ใบ 410)
+const causeWords = (cause, age) => {
+  if (cause === 'other') return age >= STAGES.at(-1).from ? ['ด้วย', 'วัยชรา'] : null;
+  if (cause === 'newborn' && age >= 1) return ['ด้วย', 'โรคที่เป็นมาแต่กำเนิด'];
+  return CAUSE_TEXT[cause] ?? null;
+};
+// สมุด "เคยจากไป" จำแค่สาเหตุ ไม่จำอายุ: newborn ใช้คำที่ถูกทั้งสองวัย · สาเหตุอื่นใช้ป้ายของอายุสุดท้าย
+const causeBookWords = (cause) => (cause === 'newborn' ? ['ด้วย', 'ภาวะแรกเกิดหรือโรคที่เป็นมาแต่กำเนิด'] : causeWords(cause, MAX_AGE));
 // ตัวแทนมีเงื่อนไข {key:ทาง1|ทาง2|…} (B1 เส้นเตรียมทหาร · ยกจาก Demo) — แต่ละทางซ้อนตัวแทนธรรมดาได้หนึ่งชั้น เช่น {ลับ:{ผู้ใหญ่}ยังไม่รู้|…}
 // ค่าที่คืน = ลำดับทาง · ทางที่ไม่ได้เขียน = ว่าง · lint (util.condBranches) วัดความยาวที่ทางยาวสุด
 const FILL_COND = {
@@ -15383,7 +15390,7 @@ function deathShelf(body) {
   const known = DEATH_GROUPS.flatMap(([, ks]) => ks ?? []);
   let shown = 0;
   for (const [name, keys] of DEATH_GROUPS) {
-    const words = (keys ?? c.filter((k) => !known.includes(k))).filter((k) => c.includes(k)).map((k) => causeWords(k, MAX_AGE)).filter(Boolean);
+    const words = (keys ?? c.filter((k) => !known.includes(k))).filter((k) => c.includes(k)).map(causeBookWords).filter(Boolean);
     if (!words.length) continue;
     const s = el('section', 'bk-sec');
     s.append(el('div', 'h', name));
