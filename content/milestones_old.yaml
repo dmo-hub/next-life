@@ -115,6 +115,7 @@ events:
           - { weight: 2, ok: true, text: "ง่วงทั้งบ่าย ตื่นมาก็ปกติดี", effects: { happiness: 1 }, merit: [{ cat: neutral }] }
           - { weight: 1, text: "ลุกจากเก้าอี้แล้วโลกหมุน หมอถามว่ากินยาซ้ำหรือเปล่า", effects: { health: -2 }, merit: [{ cat: neutral }] }
         merit: [{ cat: neutral }]
+      - {id: tree_home_nurse, text: "จ้างพยาบาลมาจัดยาถึงบ้าน", show_if: {tree: [m13]}, result: "ฝากล่องมีคำว่าเช้า เย็น ก่อนนอน เขียนตัวโต ค่าจ้างหยิบจากซองที่เขียนไว้ว่าค่าหมอ", effects: {health: 2, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
 
   - id: age_phone_book_78
     type: A
@@ -142,6 +143,7 @@ events:
         text: "ปิดสมุด เก็บเข้าลิ้นชัก"
         effects: { health: 1, happiness: -1 }
         merit: [{ cat: neutral }]
+      - {id: tree_learn_video, text: "หัดโทรแบบเห็นหน้าจากคลิปสอน", show_if: {tree: [k3]}, result: "สายแรกเห็นแต่เพดานบ้านเขา สายที่สองเห็นกันครึ่งหน้า คุยจนแบตหมด", effects: {knowledge: 1, relations: 1}, merit: [{cat: neutral}]}
 
   - id: age_give_away_82
     type: A

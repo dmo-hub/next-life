@@ -330,7 +330,6 @@ events:
       - {id: build_tree, text: "ร่วมปลูกต้นไม้ในลานวัด", cost: {unit: income_x, amount: 0.03}, effects: {happiness: 1}, merit: [{cat: dana, level: 2}], sets_flags: [built_tree], schedules: [{event: bel_built_tree_later, after_years: [10, 20]}]}
       - {id: work, text: "งานเยอะ ไว้ปีหน้า", merit: [{cat: neutral}]}
       - {id: precepts, text: "ขอถือศีลฟังธรรมที่วัดทั้งวัน", show_if: {tree: [o4]}, effects: {happiness: 1}, merit: [{cat: sila, level: 1}]}
-      - {id: tree_merit_budget, text: "ทำบุญตามงบที่ตั้งไว้ทั้งปี", show_if: {tree: [m14]}, cost: {unit: income_x, amount: 0.015}, effects: {happiness: 1}, merit: [{cat: dana, level: 2}]}
   - id: bel_hope_birthday
     type: A
     category: belief

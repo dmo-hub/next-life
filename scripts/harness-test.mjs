@@ -256,9 +256,9 @@ const f2 = (v) => v.toFixed(2);
 {
   const base = loadContent();
   const UNLOCK = {
-    m11: 'mid_kid_uni_01', m12: 'career_midlife_restart_01', m13: 'midh_kidney_stone_01', m14: 'bel_merit_wish_birthday', m15: 'kp_exam_01',
-    m16: 'milestone_body_signal', m17: 'fam_quarrel_mid_01', m18: 'oldh_dementia_01', m19: 'school_elder_roll_01', m20: 'workh_burnout_01',
-    o1: 'bel_teen_grandma_merit', mo4: 'debt_cash_short_01', r3: 'court_meet_friend_01', r7: 'old_reunion_01', k3: 'old_learn_new_01',
+    m11: 'milestone_fourth_cycle', m12: 'career_midlife_restart_01', m13: 'age_pill_basket_74', m14: 'h196_checkup_old', m15: 'milestone_benchapet',
+    m16: 'milestone_body_signal', m17: 'milestone_fourth_cycle', m18: 'oldh_dementia_01', m19: 'school_elder_roll_01', m20: 'h196_folk_doctor',
+    o1: 'bel_teen_grandma_merit', mo4: 'debt_cash_short_01', r3: 'court_meet_friend_01', r7: 'old_reunion_01', k3: 'age_phone_book_78',
     s2: 'h196_exercise_habit', s3: 'h196_checkup_mid', s4: 'mid_crisis_01',
   };
   const TEMPLE = ['m17', 'm19', 'm20'];
@@ -271,19 +271,23 @@ const f2 = (v) => v.toFixed(2);
     return st;
   };
   const bad = { last: [], on: [], off: [], rel: [] };
+  const byTree = (node) => (c) => c.show_if?.tree?.includes(node);
+  const pick = (node) => base.events.find((e) => e.id === UNLOCK[node])?.choices.find(byTree(node));
   for (const [node, id] of Object.entries(UNLOCK)) {
-    const c = base.events.find((e) => e.id === id)?.choices.at(-1);
-    if (!c?.show_if?.tree?.includes(node)) { bad.last.push(node); continue; }
+    const c = pick(node);
+    // การ์ดเดียวรับได้หลายโหนด: ข้อของโหนดต้องอยู่หลังข้อเดิมทั้งหมด และโหนดหนึ่งมีการ์ดเดียว
+    const cards = base.events.filter((e) => e.choices?.some(byTree(node))).map((e) => e.id);
+    const list = base.events.find((e) => e.id === id)?.choices ?? [];
+    if (!c || cards.join() !== id || list.slice(list.indexOf(c)).some((x) => !x.show_if?.tree)) { bad.last.push(`${node} ${cards}`); continue; }
     if (choiceHidden(life([node]), c)) bad.on.push(node);
     if (!choiceHidden(life(others.filter((x) => x !== node)), c)) bad.off.push(node);
     for (const religion of ['อิสลาม', 'คริสต์']) if (choiceHidden(life([node], { religion }), c) !== TEMPLE.includes(node)) bad.rel.push(`${node} ${religion}`);
   }
-  check('tld 395/396 ครบ 18 โหนด ตัวเลือกอยู่ท้ายการ์ด', others.length === 18 && !bad.last.length, bad.last.join(' '));
+  check('tld 395/396 ครบ 18 โหนด โหนดละการ์ด ตัวเลือกอยู่ท้ายการ์ด', others.length === 18 && !bad.last.length, bad.last.join(' '));
   check('tld 395/396 ปลดโหนดแล้วเห็นตัวเลือก', !bad.on.length, bad.on.join(' '));
   check('tld 395/396 ปลดครบทุกโหนดยกเว้นตัวนั้น = ไม่เห็น', !bad.off.length, bad.off.join(' '));
   check('tld 395/396 ข้อวัด/สวดมนต์ซ่อนจากอิสลามและคริสต์ ข้ออื่นเห็นทุกศาสนา', !bad.rel.length, bad.rel.join(' '));
-  const pair = base.events.find((e) => e.id === UNLOCK.m11).choices.at(-1);
-  check('tld 395 m11 ไม่มีคู่อยู่ด้วยกัน = ไม่เห็นกองเงินร่วม', choiceHidden(life(['m11'], { spouse: false }), pair));
+  check('tld 395 m11 m17 ไม่มีคู่อยู่ด้วยกัน = ไม่เห็นข้อที่ทำกับคู่', ['m11', 'm17'].every((node) => choiceHidden(life([node], { spouse: false }), pick(node))));
   const court = base.events.find((e) => e.id === UNLOCK.r3).choices;
   const next = (c) => JSON.stringify([c.family, c.schedules]);
   check('tld 396 r3 บอกตรง ๆ เริ่มจีบและนัดการ์ดต่อเท่าข้อเดิม', next(court.at(-1)) === next(court.find((c) => c.id === 'court_friend_stay')));
