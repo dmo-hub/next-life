@@ -864,6 +864,17 @@ for (const [name, count, want] of [['ไม่ระบุ count', undefined, 0]
   if (got !== want) fails.push(`wed-gate "${name}": ต้องตก ${want} ได้ ${got}`);
 }
 rows.push(['wed-gate ตัวควบคุม count', '4 เคส']);
+// ทุกทางที่ทำให้แต่งต้องถูกกั้นเท่ากัน · years เริ่ม 0 หรือไม่ระบุ = ยังไม่ครบปี ไม่นับเป็นตัวกั้น
+{
+  const makers = { 'ธง married': { sets_flags: ['married'] }, 'op marry': { family: [{ marry: 'partner' }] }, 'add spouse': { family: [{ add: 'spouse' }] } };
+  const gates = [['years [1, 99]', [1, 99], 0], ['years [0, 99]', [0, 99], 1], ['ไม่ระบุ years', undefined, 1]];
+  for (const [make, part] of Object.entries(makers)) for (const [name, years, want] of gates) {
+    const e = { id: 'wed_gate_case', when: { family: [{ role: 'partner', alive: true, ...(years && { years }) }] }, choices: [{ text: 'ตกลง', ...part }] };
+    const got = lintDocs([{ file: `wed-gate:${make}`, doc: { events: [e] } }], ctx).filter((p) => p.rule === 'wed-gate').length;
+    if (got !== want) fails.push(`wed-gate "${make} · ${name}": ต้องตก ${want} ได้ ${got}`);
+  }
+  rows.push(['wed-gate ทางแต่ง × years', '9 เคส']);
+}
 
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
