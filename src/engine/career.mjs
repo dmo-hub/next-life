@@ -260,6 +260,6 @@ export function netAid(st, ev, o) {
   st.netRng ??= makeRng((st.seed ^ 0x9b05688c) >>> 0);
   if (st.netRng.next() >= (st.network - NET_AID.base) / NET_AID.span) return null;
   const sex = st.netRng.next() < 0.5 ? 'ชาย' : 'หญิง';
-  const taken = [st.name, ...(st.kin ?? []).map((m) => m.name)];
-  return { who: NET_WHO[kind], name: pickName(st.netRng.int(1, 0x7fffffff), sex, st.birthYear, st.content.era.names, taken) };
+  const taken = [st.name, ...(st.kin ?? []).filter((m) => !m.cohort).map((m) => m.name)];
+  return { who: NET_WHO[kind], name: pickName(st.netRng.int(1, 0x7fffffff), sex, st.birthYear, st.content.era.names, taken, st.kin?.find((m) => m.cohort)?.name) };
 }
