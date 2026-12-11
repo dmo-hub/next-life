@@ -65,7 +65,7 @@ Snapshot: v0.6.31. All scripts live in `scripts/` and `harness/`.
 
 | Gate | Checks | Threshold |
 |---|---|---|
-| 4 | Lives that die after 60 have 100–180 cards (`CARD_MIN/MAX`) | ≥ `CARD_SHARE 0.9` of them |
+| 4 | Lives that die after 60 have 100–190 cards (`CARD_MIN/MAX`) | ≥ `CARD_SHARE 0.9` of them |
 | 3a | Life table the game uses vs real e0 / IMR, per year (no randomness) | `E0_TOL .05`, `IMR_TOL .5/1000` |
 | 3b | Random bot's mean age per birth decade × sex vs the age the data predicts along that life path | `AGE_TOL 3` years; groups under `MIN_LIVES 500` not judged |
 
