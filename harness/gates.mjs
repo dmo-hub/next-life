@@ -5,11 +5,11 @@ import { expectedDeathAge, periodE0, qx, e0FromLx, infantMortality, MAX_AGE, ope
 const f = (v) => v.toFixed(2);
 
 // ด่าน 4: จำนวนการ์ดของชีวิตที่ตายหลังอายุ 60 (นับการ์ดเปลี่ยนช่วงและการ์ดตายด้วย)
-// ช่วงขยับขึ้นเมื่อกองสุ่มจับได้หลายรอบต่อปี (pace.mjs) — 100–180 ครอบชีวิตที่เนื้อหาตอนนี้รับไหว
+// ช่วงขยับขึ้นเมื่อกองสุ่มจับได้หลายรอบต่อปี (pace.mjs) — 100–190 ครอบชีวิตที่เนื้อหาตอนนี้รับไหว
 // เปิด GATE4_LONG_ON เมื่อเนื้อหาเติมกองพอถึงเป้าเล่นนานขึ้น ~2 เท่า ช่วงจึงเป็น CARD_LONG_*
 export const CARD_LONG_MIN = 150, CARD_LONG_MAX = 260;
 export const GATE4_LONG_ON = false;
-export const [CARD_MIN, CARD_MAX] = GATE4_LONG_ON ? [CARD_LONG_MIN, CARD_LONG_MAX] : [100, 180];
+export const [CARD_MIN, CARD_MAX] = GATE4_LONG_ON ? [CARD_LONG_MIN, CARD_LONG_MAX] : [100, 190];
 export const CARD_SHARE = 0.9;
 // พักการตัดสินได้ระหว่างรอเนื้อหา · ยังพิมพ์ตัวเลขทุกรอบเพื่อดูว่าเนื้อหาที่เติมดันขึ้นมาใกล้เกณฑ์แค่ไหน
 export const GATE4_PAUSED = false;

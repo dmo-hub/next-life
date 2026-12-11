@@ -9,7 +9,7 @@ Snapshot: v0.6.31 (2026-11-03) · repo `D:\dev\g` · remote `dmo-hub/next-life` 
   - It plays as a text/card-based life sim with a generational roguelite structure. Each life is narrative-driven, and the setting is historical Thailand.
 - **Loop:**
   1. Birth is random, using real statistics from 2500–2569 BE.
-  2. A life takes 15–20 minutes, about 100–180 cards.
+  2. A life takes 15–20 minutes, about 100–190 cards.
   3. Death leads to ปรโลก (the afterlife), where the merit/sin ledger is revealed.
   4. The player continues as a descendant, is reborn by karma, or goes to another world (ต่างโลก).
   5. There is no ending and no nirvana.
