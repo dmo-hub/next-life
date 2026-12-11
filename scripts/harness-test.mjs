@@ -284,6 +284,10 @@ const f2 = (v) => v.toFixed(2);
     for (const religion of ['อิสลาม', 'คริสต์']) if (choiceHidden(life([node], { religion }), c) !== TEMPLE.includes(node)) bad.rel.push(`${node} ${religion}`);
   }
   check('tld 395/396 ครบ 18 โหนด โหนดละการ์ด ตัวเลือกอยู่ท้ายการ์ด', others.length === 18 && !bad.last.length, bad.last.join(' '));
+  // engine บวกบุญของตัวเลือกกับของผลลัพธ์ทั้งคู่ · ตารางที่เคาะคิดบุญจากผลลัพธ์อย่างเดียว
+  const real = (m) => [m].flat().some((x) => x && x.cat !== 'neutral');
+  const twice = others.filter((node) => real(pick(node)?.merit) && pick(node).outcomes?.some((o) => real(o.merit)));
+  check('tld 395 บุญไม่บวกซ้อนระหว่างตัวเลือกกับผลลัพธ์', !twice.length, twice.join(' '));
   check('tld 395/396 ปลดโหนดแล้วเห็นตัวเลือก', !bad.on.length, bad.on.join(' '));
   check('tld 395/396 ปลดครบทุกโหนดยกเว้นตัวนั้น = ไม่เห็น', !bad.off.length, bad.off.join(' '));
   check('tld 395/396 ข้อวัด/สวดมนต์ซ่อนจากอิสลามและคริสต์ ข้ออื่นเห็นทุกศาสนา', !bad.rel.length, bad.rel.join(' '));

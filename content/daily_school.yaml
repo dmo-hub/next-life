@@ -473,7 +473,7 @@ events:
           - {weight: 1, ok: true, text: "ได้เป็นคนเปิดศาลา เจ้าหน้าที่มาถึงก็ยกตำแหน่งหัวหน้าห้องให้เลย", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ไปผิดวัน ศาลามีหมาหนึ่งตัวกับไม้กวาดหนึ่งอัน คุณนั่งรอจนได้ถามหมาว่ารุ่นไหน", effects: {happiness: 1, health: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
-      - {id: tree_dhamma_exam, text: "ขอลงสอบธรรมศึกษาด้วย", show_if: {tree: [m19]}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, merit: [{cat: bhavana, level: 1}], outcomes: [{weight: 2, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "สอบผ่านในห้องเดียวกับเด็กมัธยม เขาอ่านชื่อคุณเป็นคนสุดท้าย เด็กทั้งห้องตบมือให้", effects: {knowledge: 2, happiness: 1}, merit: [{cat: bhavana, level: 2}]}, {weight: 1, text: "ลืมแว่นไว้ที่บ้าน เขียนได้ครึ่งหน้าก็หมดเวลา กรรมการบอกว่าปีหน้ายังเปิดสอบ", effects: {knowledge: 1}, merit: [{cat: bhavana, level: 1}]}]}
+      - {id: tree_dhamma_exam, text: "ขอลงสอบธรรมศึกษาด้วย", show_if: {tree: [m19]}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, merit: [{cat: neutral}], outcomes: [{weight: 2, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "สอบผ่านในห้องเดียวกับเด็กมัธยม เขาอ่านชื่อคุณเป็นคนสุดท้าย เด็กทั้งห้องตบมือให้", effects: {knowledge: 2, happiness: 1}, merit: [{cat: bhavana, level: 2}]}, {weight: 1, text: "ลืมแว่นไว้ที่บ้าน เขียนได้ครึ่งหน้าก็หมดเวลา กรรมการบอกว่าปีหน้ายังเปิดสอบ", effects: {knowledge: 1}, merit: [{cat: bhavana, level: 1}]}]}
 
   - id: kidpath_primary_01
     type: A
