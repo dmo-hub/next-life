@@ -201,6 +201,7 @@ function conditions(e, L) {
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
