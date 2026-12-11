@@ -4521,6 +4521,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 }
 
 import { isWorking as isWorking364, RETIRE_AGE as RETIRE_AGE364 } from '../src/engine/life.mjs';
+import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
 // tld 364 นายพลถูกจับตา: ใบใบ้ตั้งธงได้เฉพาะยศสูงสายทหาร · ใบเรียกสอบออกทางนัดเท่านั้นและล้างธงทุกทาง · ไม่มีคำยึดอำนาจ
 {
   const content = loadContent();
@@ -4549,10 +4550,35 @@ import { isWorking as isWorking364, RETIRE_AGE as RETIRE_AGE364 } from '../src/e
   check('tld364 ใบเรียกสอบ: มีธงแต่สายตำรวจ/ยังไม่ถึงยศสูง = ไม่ออก (decisions 634)', !whenOk({ ...watched, ladder: { id: 'police', rank: 5 } }, summon.when) && !whenOk({ ...watched, occupation: 'officer' }, summon.when));
   const ri = summon.choices.findIndex((c) => c.id === 'ask_retire');
   const rx = newLife(1, content);
-  Object.assign(rx, { age: 50, workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 3 }, flags: { army_watched: true }, pending: summon });
+  Object.assign(rx, { age: 50, workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 3, from: 22 }, flags: { army_watched: true }, pending: summon });
   const workingBefore = isWorking364(rx, 51);
   choose(rx, ri);
   check('tld364 ขอเกษียณก่อนกำหนด = เกษียณจริงปีถัดไป (decisions 634)', ri >= 0 && workingBefore && rx.retiredAt === 51 && !isWorking364(rx, 51), `ri ${ri} ก่อน ${workingBefore} retiredAt ${rx.retiredAt}`);
+  // บำนาญตอนขอออกก่อน (decisions 641): เทียบชีวิตเดียวกันที่เลือกอยู่ต่อจนถึง 60
+  const officerAt50 = (seed) => Object.assign(newLife(seed, content), { age: 50, health: 95, workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 3, since: 45, prog: 0, from: 22 }, flags: { army_watched: true }, pending: summon });
+  const stayAt = summon.choices.findIndex((c) => c.id !== 'ask_retire' && !c.requires);
+  const pens = [];
+  for (let seed = 1; seed <= 40 && pens.length < 5; seed++) {
+    const early = officerAt50(seed), stay = officerAt50(seed), R = makeRng(seed);
+    choose(early, ri);
+    choose(stay, stayAt);
+    for (let g = 0; g < 500 && !stay.dead && stay.age < RETIRE_AGE364; g++) {
+      const c = nextCard(stay);
+      if (c.kind === 'death' || stay.trip || stay.court) break;
+      const open = c.choices?.length ? openChoices(c) : [];
+      if (open.length) choose(stay, open[R.int(0, open.length - 1)]);
+    }
+    if (stay.age >= RETIRE_AGE364 && stay.ladder?.id === 'army' && stay.retiredAt === undefined) pens.push([early.pension, stay.pension]);
+  }
+  check('tld364 ขอเกษียณก่อนได้บำนาญ > 0 และไม่เกินทางที่อยู่ถึง 60 (decisions 641)', pens.length >= 3 && pens.every(([e, s]) => e > 0 && e <= s), pens.map(([e, s]) => `${Math.round(e)}/${Math.round(s)}`).join(' '));
+  const out50 = officerAt50(1);
+  choose(out50, ri);
+  const pen364 = content.era.careers.pension, share = out50.pension * out50.incomeMult / out50.retireBase;
+  check('tld364 บำนาญนับปีราชการถึงวันออก (decisions 641)', near(share, Math.min(pen364.cap, (51 - 22) / pen364.div)), `ส่วนของค่าจ้างสุดท้าย ${f2(share)}`);
+  const office = Object.assign(newLife(1, content), { age: 52, workFrom: 22, occupation: 'clerk', ladder: { id: 'private', rank: 2, since: 45, prog: 0 } });
+  office.pending = earlyCard364(office);
+  choose(office, 0);
+  check('tld364 early_retire ของสายไม่มีบำนาญยังได้ 0 (decisions 641)', office.retiredAt === 53 && office.pension === 0, `retiredAt ${office.retiredAt} บำนาญ ${office.pension}`);
   check('tld364 ใบเรียกสอบล้างธงทุกทาง', summon.choices.every((c) => c.clears_flags?.includes('army_watched')), summon.choices.filter((c) => !c.clears_flags?.includes('army_watched')).map((c) => c.id).join());
 
   // ทางที่ตั้งธงต้องนัดใบเรียกสอบ 2–5 ปี · ทางที่ไม่ตั้งธงไม่นัด

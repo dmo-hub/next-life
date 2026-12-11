@@ -932,6 +932,14 @@ export function homePays(st) {
   if (st.workFrom === null && st.money < 0) st.money = 0;
 }
 
+// บำนาญข้าราชการ (B40) ของคนที่ปีนี้เป็นปีทำงานสุดท้าย: ค่าจ้างสุดท้าย × ปีรับราชการ ÷ div ไม่เกิน cap เท่าของค่าจ้างสุดท้าย
+// ครบเกษียณกับขอออกก่อนใช้สูตรเดียวกัน (decisions 641)
+function pensionNow(st) {
+  if (!ladderOf(st)?.pension) return 0;
+  const pen = st.content.era.careers.pension;
+  return Math.min(pen.cap, (st.age + 1 - st.ladder.from) / pen.div) * jobWage(st, st.birthYear + st.age) * 12 / st.price;
+}
+
 // hurt = ตัวคูณส่วนที่ติดลบของค่าและเงิน (ญาติช่วยประคองตอนเจอผลร้าย) · ส่วนที่เป็นบวกไม่แตะ
 // nat = ตัวคูณนิสัย (natureBoost) ส่วนที่เป็นบวกของค่าตรงนิสัยเท่านั้น · คืน true เมื่อตัวคูณมีผล (ป้าย "เพราะคุณเป็นคน…")
 export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
@@ -951,6 +959,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.retire && isWorking(st)) {
     st.retireBase = (monthlyIncome(st) * 12) / st.price;
     st.retiredAt = st.age + 1;
+    st.pension = pensionNow(st);
   }
   if (fx.invest) invest(st, fx.invest);
   if (fx.debt) borrow(st, fx.debt, s);
@@ -1391,9 +1400,7 @@ function stepYear(st) {
   // คนที่ยังนั่งตำแหน่งเต็มเวลาหลังเกษียณวัดใหม่ทุกปีจนเลิกทำงาน — ปีที่ปกติถึงเกษียณได้ค่าเดิม
   if (isWorking(st) && st.age + 1 >= RETIRE_AGE) {
     st.retireBase = (monthlyIncome(st) * 12) / st.price;
-    // บำนาญข้าราชการ (B40): ค่าจ้างสุดท้าย × ปีรับราชการ ÷ div ไม่เกิน cap เท่าของค่าจ้างสุดท้าย
-    const pen = st.content.era.careers.pension;
-    st.pension = ladderOf(st)?.pension ? Math.min(pen.cap, (st.age + 1 - st.ladder.from) / pen.div) * jobWage(st, st.birthYear + st.age) * 12 / st.price : 0;
+    st.pension = pensionNow(st);
   }
   // ปีทำงานต่ออาชีพ — อาชีพหลักที่ชาติถัดไปจำได้ (past.mjs) · ช่องเกิดปีแรกที่ทำงาน
   if (isWorking(st)) {
