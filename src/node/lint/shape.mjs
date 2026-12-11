@@ -431,6 +431,18 @@ export const rules = [
           if (!isObj(ch)) r(`${path}.effects.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ}');
           else for (const [k, v] of Object.entries(ch)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
         }
+        const cd = node.effects.cond;
+        if (cd !== undefined) {
+          if (!isObj(cd)) r(`${path}.effects.cond`, 'cond ต้องเป็น {id, years, chronic}');
+          else {
+            if (typeof cd.id !== 'string' || !COND_ID.test(cd.id)) r(`${path}.effects.cond.id`, 'id สภาวะต้องเป็น a-z 0-9 _ ขึ้นต้นด้วยตัวอักษร');
+            if (!(isInt(cd.years) && cd.years >= 1 && cd.years <= COND_YEARS_MAX)) r(`${path}.effects.cond.years`, `years ต้องเป็นจำนวนเต็ม 1–${COND_YEARS_MAX}`);
+            if (!isObj(cd.chronic) || !Object.keys(cd.chronic).length) r(`${path}.effects.cond.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ} อย่างน้อยหนึ่งค่า');
+            else for (const [k, v] of Object.entries(cd.chronic)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.cond.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
+          }
+        }
+        const ce = node.effects.cond_end;
+        if (ce !== undefined && !(typeof ce === 'string' && COND_ID.test(ce))) r(`${path}.effects.cond_end`, 'cond_end ต้องเป็น id สภาวะ');
         // เนื้อหาถอดตำแหน่งได้อย่างเดียว · ให้ตำแหน่งเป็นหน้าที่การ์ดเลือกตั้งของแกน
         if (node.effects.office_out !== undefined && node.effects.office_out !== true) r(`${path}.effects.office_out`, `office_out ต้องเป็น true ได้ ${node.effects.office_out}`);
         const im = node.effects.income_mult;

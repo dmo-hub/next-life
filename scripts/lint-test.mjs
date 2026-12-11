@@ -39,11 +39,15 @@ const ruleIds = [DOC_SHAPE, ...RULES].map((r) => r.id);
 const bad = dir('content-fixtures/bad/');
 for (const f of bad) {
   const want = f.replace(/\.yaml$/, '');
-  const got = [...new Set(lintDocs([load('content-fixtures/bad/', f)], ctx).map((p) => p.rule))];
+  const source = load('content-fixtures/bad/', f);
+  const problems = lintDocs([source], ctx);
+  const got = [...new Set(problems.map((p) => p.rule))];
   const ok = got.length === 1 && got[0] === want;
   rows.push([want, ok ? 'ตกถูกกติกา' : `ได้ ${got.join(', ') || 'ผ่าน (ไม่ตก)'}`]);
   if (!ok) fails.push(`bad/${f}: ต้องตกด้วย ${want} อย่างเดียว ได้ [${got.join(', ')}]`);
   if (!ruleIds.includes(want)) fails.push(`bad/${f}: ไม่มีกติกาชื่อ ${want}`);
+  // ไฟล์ตกจากการ์ดใบอื่นอยู่แล้ว เคสที่หลุดจึงต้องจับรายใบ · การ์ดประกอบที่ต้องผ่านขึ้นต้น ok_
+  if (want !== DOC_SHAPE.id) for (const e of source.doc.events) if (!e.id.startsWith('ok_') && !problems.some((p) => p.id === e.id)) fails.push(`bad/${f}: เคส ${e.id} หลุด (ไม่มีข้อผิด)`);
 }
 for (const id of ruleIds) if (!bad.includes(`${id}.yaml`)) fails.push(`กติกา ${id} ไม่มีไฟล์ bad ทดสอบ`);
 
