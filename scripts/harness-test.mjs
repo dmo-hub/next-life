@@ -4350,6 +4350,62 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
 }
+// ใบ 406: การ์ดตามมาหลังใบผ่านงานปลอม — นัดจากผลเลิกจ้างของ pay_damage ผลเดียว · อยู่นอกบ้านต้องเลื่อนจนกลับ ไม่ออกผิดที่และไม่หาย
+{
+  const content = loadContent();
+  const ASK = 'risky_cert_asked_01';
+  const caught = content.events.find((e) => e.id === 'risky_cert_caught_01');
+  const asked = content.events.find((e) => e.id === ASK);
+  const life = (seed) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { age: 26, birthYear: 2534, workFrom: 18, occupation: 'clerk' });
+    return st;
+  };
+  // บังคับผลทีละอัน: การ์ดสำเนาเหลือผลเดียว จึงไม่ต้องล่าหา seed
+  const play = (seed, ci, oi) => {
+    const c = caught.choices[ci];
+    const only = c.outcomes ? { ...c, outcomes: [c.outcomes[oi]] } : c;
+    const st = life(seed);
+    st.pending = { ...caught, choices: caught.choices.map((x, i) => (i === ci ? only : x)) };
+    choose(st, ci);
+    return st.scheduled.filter((x) => x.event === ASK);
+  };
+  const paths = caught.choices.flatMap((c, ci) => (c.outcomes ?? [null]).map((o, oi) => ({ ci, oi, fired: c.id === 'pay_damage' && !o?.ok })));
+  const wrong = paths.filter((p) => play(4061, p.ci, p.oi).length !== (p.fired ? 1 : 0)).map((p) => `${caught.choices[p.ci].id}#${p.oi}`);
+  check('ใบ 406 นัดจากผลยังเลิกจ้างผลเดียว · ผลอื่นทุกทางไม่นัด', paths.filter((p) => p.fired).length === 1 && wrong.length === 0, wrong.join(' '));
+  const hit = paths.find((p) => p.fired);
+  const waits = new Set(Array.from({ length: 40 }, (_, k) => play(mixSeed(4062, k), hit.ci, hit.oi)[0]?.age - 26));
+  check('ใบ 406 เว้น 1–2 ปี ออกครบทั้งสองค่า', [...waits].sort().join() === '1,2', [...waits].join());
+
+  // เดินผ่านทางออกการ์ดจริง · ตรึงอาชีพและธงกิจการไว้ ไม่ให้การ์ดอื่นระหว่างทางทำ when ตกจนวัดอย่างอื่นแทน
+  const walk = (seed, kind) => {
+    const st = life(seed);
+    st.scheduled.push({ event: ASK, age: 27 });
+    const bot = makeRng(seed);
+    for (let g = 0; g < 200; g++) {
+      Object.assign(st, { occupation: 'clerk', ladder: null });
+      delete st.flags.own_business;
+      if (kind && st.age < 30) st.outside = { kind, from: 26 };
+      else delete st.outside;
+      const card = nextCard(st);
+      if (card.kind === 'death') return 'dead';
+      if (card.id === ASK) return { age: st.age, away: st.outside?.kind ?? null };
+      if (card.choices?.length) choose(st, random(card, bot));
+    }
+    return null;
+  };
+  const seeds = Array.from({ length: 24 }, (_, k) => mixSeed(4063, k));
+  // ตายก่อนถึงปีนัดไม่ใช่เรื่องของนัด จึงตัดออก · เหลือน้อยเกินไปถือว่าไม่ได้วัด
+  const alive = (list) => list.filter((r) => r !== 'dead');
+  const say = (list) => list.map((r) => (r ? `${r.age}${r.away ? `@${r.away}` : ''}` : '-')).join();
+  const home = alive(seeds.map((s) => walk(s)));
+  check('ใบ 406 อยู่บ้าน: การ์ดนัดออกตรงปีที่นัด', home.length >= 12 && home.every((r) => r?.age === 27), say(home));
+  for (const kind of ['abroad', 'monk']) {
+    const got = alive(seeds.map((s) => walk(s, kind)));
+    check(`ใบ 406 ${kind}: ไม่ออกตอนอยู่นอกบ้าน กลับแล้วออกปีนั้น`, got.length >= 12 && got.every((r) => r?.age === 30 && r.away === null), say(got));
+  }
+  check('ใบ 406 ทุกทางเลือกของการ์ดตามมาไม่ล็อกและไม่ตั้งธง', asked.choices.length === 4 && asked.choices.every((c) => !c.requires && !c.sets_flags && !(c.outcomes ?? []).some((o) => o.sets_flags)));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

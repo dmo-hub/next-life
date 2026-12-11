@@ -149,7 +149,7 @@ events:
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, ok: true, text: "บริษัทหักเงินก้อนใหญ่แล้วให้ทำงานต่อแบบภาคทัณฑ์", effects: {money: {unit: income_x, amount: -1}, happiness: -1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "บริษัทรับเงินแล้วยังเลิกจ้าง ชื่อคุณอยู่ในรายชื่อที่ฝ่ายบุคคลส่งต่อกัน", effects: {money: {unit: income_x, amount: -1}, income_mult: 0.85, happiness: -2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "บริษัทรับเงินแล้วยังเลิกจ้าง ชื่อคุณอยู่ในรายชื่อที่ฝ่ายบุคคลส่งต่อกัน", effects: {money: {unit: income_x, amount: -1}, income_mult: 0.85, happiness: -2}, schedules: [{event: risky_cert_asked_01, after_years: [1, 2]}], merit: [{cat: neutral}]}
       - id: ask_parents
         text: "ขอพ่อแม่ไปรับรองให้"
         requires: {family: [{role: parent, alive: true}], reason: "ไม่มีพ่อแม่ไปรับรองให้"}
@@ -190,6 +190,41 @@ events:
         text: "เก็บเป็นความลับคนเดียว"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
+
+  # ← risky_cert_caught_01 "จ่ายค่าเสียหายขอทำงานต่อ" (ผลยังเลิกจ้าง)
+  - id: risky_cert_asked_01
+    office_ok: "ใบกรองอาชีพลูกจ้างแล้ว บริษัทก่อนคือที่ทำงานเก่าของลูกจ้าง"
+    when: {occupation: [factory, clerk, service, technician, professional, manager, officer, senior_officer], flags: {not: [own_business]}, ladder: [none, private]}
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    title: "ชื่อที่ส่งต่อกัน"
+    text: "ที่ทำงานใหม่เรียกคุยรอบสอง ฝ่ายบุคคลบอกว่าเห็นชื่อคุณในรายชื่อที่ส่งต่อกันมา เรื่องใบผ่านงานปลอมที่บริษัทก่อน แล้วถามว่ามีอะไรจะเล่าไหม"
+    choices:
+      - id: tell_all
+        text: "เล่าตามจริงตั้งแต่ใบปลอม"
+        merit: [{cat: sila, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เขาฟังจนจบ แล้วรับเข้าทำงานโดยให้ทดลองงานนานกว่าคนอื่น", effects: {income_mult: 1.1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขาขอบคุณที่พูดตรง แต่ตำแหน่งนี้ให้คนอื่นไป คืนนั้นคุณเปิดประกาศรับสมัครหน้าต่อไป", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - id: deny
+        text: "บอกว่าคงเป็นคนชื่อซ้ำกัน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เขาจดไว้แล้วไม่ได้ตามต่อ อาทิตย์ถัดมาคุณได้เริ่มงาน", effects: {income_mult: 1.1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "เขาเลื่อนสำเนาใบผ่านงานข้ามโต๊ะมาให้ดู การคุยจบตรงนั้น คุณต้องไปหาที่อื่น", effects: {happiness: -2}, merit: [{cat: neutral}]}
+      - id: small_place
+        text: "ถอนใบสมัคร หาที่เล็กกว่า"
+        effects: {income_mult: 1.05}
+        merit: [{cat: neutral}]
+      - id: ask_senior
+        text: "ขอพี่ที่รู้จักช่วยรับรอง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "พี่โทรหาให้เอง บอกว่าถ้ามีอะไรพี่รับผิดชอบ คุณได้งาน", effects: {income_mult: 1.1, network: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "พี่ฟังเรื่องแล้วเงียบไปนาน ก่อนบอกว่าเรื่องนี้ขอไม่ยุ่ง คุณต้องหาทางเอง", effects: {network: -1}, merit: [{cat: neutral}]}
 
   # ทำงาน — ฝากชื่อขึ้นตำแหน่ง
   - id: work_risky_string_01
