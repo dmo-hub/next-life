@@ -606,7 +606,7 @@ events:
     choices:
       - {id: go_temple, text: "ไปวัดกับยาย ช่วยถือถุงของ", cost: {unit: fixed_baht, amount: 20, ref_year: 2560}, effects: {happiness: 1, relations: 1}, merit: [{cat: dana, level: 1}]}
       - {id: sit_listen, text: "นั่งฟังพระเทศน์ข้างยาย", effects: {happiness: 1}, merit: [{cat: neutral}]}
-      - {id: ask_story, text: "ถามยายว่าทำไมต้องไปวัด", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: ask_story, text: "เกาะผ้าถุงยาย มองธูปเทียนตาแป๋ว", effects: {relations: 1}, merit: [{cat: neutral}]}
       - {id: play_home, text: "อยู่บ้านเล่นกับเพื่อนบ้านแทน", merit: [{cat: neutral}]}
 
   # ช่วงวัยรุ่น (ใบ 16 · ข้อ 91) — เพิ่มการ์ดหมวด belief วัย 13–18 ให้โหนด o2 ปลดได้ · เล่าแบบเคารพ ไม่บอกว่าพิธีได้ผล
