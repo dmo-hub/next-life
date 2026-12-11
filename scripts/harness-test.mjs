@@ -3255,8 +3255,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const ids = new Set(content.events.map((e) => e.id));
   const adv = { 'cadet:apply#ส่งใบสมัคร (# เหล่า)': -1, 'cadet:apply#อ่านเกณฑ์ท้ายใบอีกรอบ': 1 };
   const opt = { ids, adv, eps: 0, spendArms: ['normal'], treeArms: ['none'] };
-  const seed = 1789458063;
-  const loop = learnedLife(seed, content, opt);
+  // seed ตายตัวใช้ไม่ได้: เพิ่มการ์ดแล้วชีวิตเดิมไม่เจอใบสมัครอีก — หาชีวิตแรกที่ชนเพดาน
+  let seed = 0, loop;
+  do loop = learnedLife(++seed, content, opt); while (!loop.capped && seed < 200);
   check('ใบ 358 ชีวิตที่บอทกดใบสมัครวน ชนเพดานแล้วจบเอง', loop.capped && loop.age > 0 && loop.seed === seed, `capped=${loop.capped} อายุ ${loop.age}`);
   check('ใบ 358 press ไม่โตเกินเพดาน (+ แขนงใช้จ่าย/ต้นไม้ 2)', loop.press.length === LEARNED_CAP + 2, `${loop.press.length}`);
   const again = learnedLife(seed, content, opt);
@@ -3266,7 +3267,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   // ตัวควบคุม: ปิดเพดานชั้นแรก ⇒ วนจริง และเพดานแข็งต้องหยุดพร้อมบอก seed
   let err = '';
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
-  check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`), err || 'ไม่ throw');
+  check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`) && err.includes('cadet:apply'), err || 'ไม่ throw');
 }
 // ใบ 356 หญิงข้ามเพศ: แถว lineage เก็บเพศที่ใช้เรียก · ไม่เจอลูกไม่ใช่ลูกเรา (ธง notMine + การ์ด 4 ใบ) · ชายหญิงปกติเท่าเดิม
 {
