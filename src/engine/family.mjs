@@ -748,6 +748,13 @@ export function focusBonded(st, conds) {
     if (fit.length && !fit.some((m) => m.id === st.kinFocus[f.role])) st.kinFocus[f.role] = fit.reduce((a, m) => (m.bond > a.bond ? m : a)).id;
   }
 }
+// การ์ดที่มี when.family ศิษย์ เรียกคนที่รับมาก่อนสุดซึ่งผ่านทุกเงื่อนไข · ไม่อยู่ใน pickFocus เพราะใบรับศิษย์ต้องให้ bond ลงคนที่เพิ่งเพิ่ม · ไม่ดึงเลขสุ่ม
+export function focusDisciple(st, conds) {
+  const need = conds.filter((f) => f.role === 'disciple');
+  if (!need.length) return;
+  const m = famPool(st, need[0]).find((x) => need.every((f) => famFit(x, f)));
+  if (m) st.kinFocus.disciple = m.id;
+}
 
 // จดการดูแลพ่อแม่จากตัวเลือก (ผู้เรียกคิด score จากป้ายบุญบาป) · ผลสุ่มของตัวเลือกเดียวกันเติมแค่ score ไม่นับครั้งซ้ำ
 export function filialNote(st, way, score, outcome = false) {

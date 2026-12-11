@@ -3644,6 +3644,19 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   }
   const pool = byId('pupil_visit_01');
   check('ใบ tld392 ใบกองสุ่ม weight 2 ออกครั้งเดียว', pool.weight === 2 && !pool.repeat, `${pool.weight} · ${JSON.stringify(pool.repeat)}`);
+  // ศิษย์สองคน: ชื่อบนการ์ดกับคนที่ได้ bond ต้องเป็นคนเดียวกัน คือคนรับมาก่อนสุดที่ผ่าน when · อายุเรียงตามลำดับรับ
+  for (const [id, ages, want] of [['pupil_visit_01', [30, 28], 0], ['pupil_visit_01', [16, 30], 1], ['pupil_visit_02', [30, 16], 0], ['pupil_visit_02', [16, 30], 0]]) {
+    const ev = byId(id);
+    const st = newLife(7, content);
+    Object.assign(st, { age: 65, queue: [{ kind: 'eraEvent', ev, age: 65 }], discAsk: 65 });
+    st.done[ev.id] = true;
+    const ds = ages.map((a) => addMember(st, 'disciple', { born: st.birthYear + 65 - a }));
+    const card = E.nextCard(st);
+    E.choose(st, 0);
+    const named = ds.map((m) => card.text.includes(m.name));
+    const gain = ds.map((m) => m.bond - BOND_START.disciple);
+    check(`ใบ tld392 ${id} ศิษย์อายุ ${ages.join('+')} เรียกและลง bond คนที่ ${want + 1}`, card.id === id && named.join() === ds.map((_, i) => i === want).join() && gain.join() === ds.map((_, i) => (i === want ? 8 : 0)).join(), JSON.stringify({ shown: card.id, named, gain }));
+  }
 }
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
