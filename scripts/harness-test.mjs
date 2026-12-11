@@ -4682,6 +4682,25 @@ try {
 } catch (e) {
   check('tld371 เทสป้ายไม่โยน error', false, String(e.message).slice(0, 120));
 }
+// ใบ 413 วุฒิปัจจุบันในแผงตัวฉัน · standParts อยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดฟังก์ชันจริงมารัน
+try {
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const src = app.match(/\nfunction standParts\(card\) \{\n[\s\S]*?\n\}\n/)[0];
+  const line = (st, { goal = null, school = 'none', card = { kind: 'event', age: 30 } } = {}) => {
+    const env = { st, classNow: () => 'ชนชั้นกลาง', nextGoal: () => goal, schoolOf: () => school, jobText: () => 'ครู' };
+    return new Function(...Object.keys(env), `${src}\nreturn standParts;`)(...Object.values(env))(card).join(' · ');
+  };
+  check('tld413 วุฒิต่อท้ายอาชีพ ก่อนเป้าหมาย', line({ edu: 'อุดมศึกษา' }, { goal: 'ขึ้นครูชำนาญการ' }) === 'ฐานะชนชั้นกลาง · ครู · วุฒิอุดมศึกษา · ขึ้นครูชำนาญการ', line({ edu: 'อุดมศึกษา' }, { goal: 'ขึ้นครูชำนาญการ' }));
+  check('tld413 ช่วงเรียน วุฒิต่อท้ายป้ายเรียน', line({ edu: 'มัธยม' }, { goal: 'จบมัธยมปลายอีก 2 ปี', school: 'upper' }) === 'ฐานะชนชั้นกลาง · จบมัธยมปลายอีก 2 ปี · วุฒิมัธยม');
+  check('tld413 ยังไม่มีวุฒิ ไม่ขึ้นอะไร', [null, undefined].every((edu) => line({ edu }) === 'ฐานะชนชั้นกลาง · ครู'));
+  const st = { edu: 'มัธยม' };
+  const before = line(st);
+  st.edu = 'อาชีวะ';
+  check('tld413 วุฒิขยับแล้วบรรทัดตาม', before.endsWith('วุฒิมัธยม') && line(st).endsWith('วุฒิอาชีวะ'));
+  check('tld413 แผงตัวฉันใช้บรรทัดนี้', /\n  metaLine\(meta, standParts\(card\)\);\n/.test(app));
+} catch (e) {
+  check('tld413 เทสวุฒิไม่โยน error', false, String(e.message).slice(0, 120));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

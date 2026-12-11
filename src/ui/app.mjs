@@ -677,7 +677,7 @@ function standParts(card) {
   if (card.kind === 'death') return [`ฐานะ${classNow(st)}`, card.job, st.edu && `วุฒิ${st.edu}`].filter(Boolean);
   const goal = nextGoal(st);
   const school = goal && schoolOf(st) !== 'none';
-  return [`ฐานะ${classNow(st)}`, school ? goal : jobText(st, card.age), goal && !school && goal].filter(Boolean);
+  return [`ฐานะ${classNow(st)}`, school ? goal : jobText(st, card.age), st.edu && `วุฒิ${st.edu}`, goal && !school && goal].filter(Boolean);
 }
 // จอแคบให้ตัดบรรทัดได้แค่ที่ตัวคั่น — เบราว์เซอร์ตัดคำไทยกลาง "ราย|ได้" ได้แม้เว้นวรรคแบบไม่ตัด จึงต้องห่อ span
 const metaLine = (row, parts) => parts.forEach((t, i) => row.append(...(i ? [' · '] : []), el('span', null, t)));
