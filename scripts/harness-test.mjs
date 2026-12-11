@@ -4704,6 +4704,13 @@ try {
     const m = late.reduce((s, l) => s + l.kids.length, 0) / late.length;
     check(`tld06 เพื่อนรุ่น: ยกพื้นแล้วลูกเฉลี่ยรุ่นเกิด ${born} ยังตรงตาราง`, Math.abs(m - era.cohort.childrenMean[cohortKey(era.cohort, born)]) < 0.08, m.toFixed(3));
   }
+  for (const born of [2505, 2525, 2545]) {
+    const split = Array.from({ length: 4000 }, (_, i) => cohortLife(era, i + 1, { ...f, born })).filter((l) => l.divorced !== null);
+    const { min, max } = era.cohort.divorceAfter;
+    const many = split.filter((l) => l.kids.length > 1);
+    check(`tld06 เพื่อนรุ่น: รุ่นเกิด ${born} ไม่มีลูกเกิดปีที่หย่าหรือหลังหย่า`, many.length > 50 && split.every((l) => l.kids.every((k) => k < l.divorced)), `หย่า ${split.length} · ลูก 2 คนขึ้นไป ${many.length}`);
+    check(`tld06 เพื่อนรุ่น: รุ่นเกิด ${born} ปีหย่ายังอยู่ในช่วงของตาราง`, split.every((l) => l.divorced - l.wed >= min && l.divorced - l.wed <= max));
+  }
   check('tld06 เพื่อนรุ่น: ปีเกิดนอกตารางใช้รุ่นขอบ', cohortKey(era.cohort, 2493) === '2500' && cohortKey(era.cohort, 2578) === '2540');
   const kid = cohortAt(era, 1, f, 10), old = cohortAt(era, 1, f, 70);
   check('tld06 เพื่อนรุ่น: เด็กยังไม่มีงาน · แก่เลิกทำงานแต่ยังจำงานได้', kid.job === null && kid.payRatio === null && !old.working && old.job !== null);
