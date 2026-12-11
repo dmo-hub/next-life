@@ -3518,6 +3518,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld364 ไม่มีคำยึดอำนาจ/รัฐประหาร', !BANNED.test(texts(hint) + texts(summon)));
   check('tld364 ตัวควบคุม: สแกนจับคำได้', BANNED.test(texts({ ...hint, text: `${hint.text} รัฐประหาร` })));
   check('tld364 ใบใบ้อยู่ stage กลางคน (decisions 621)', hint.stage === 'กลางคน');
+  check('tld364 ใบเรียกสอบอยู่ stage กลางคนคู่ใบใบ้ ภาพจึงอยู่ไฟล์เดียวกัน (decisions 625)', summon.stage === 'กลางคน');
   const setters = content.events.filter((e) => e.choices?.some((c) => c.sets_flags?.includes('army_watched') || c.outcomes?.some((o) => o.sets_flags?.includes('army_watched'))));
   check('tld364 ธง army_watched ตั้งจากใบใบ้ใบเดียว', setters.length === 1 && setters[0] === hint, setters.map((e) => e.id).join());
 

@@ -123,7 +123,7 @@ events:
     away_block: [abroad, monk]
     type: A
     category: society
-    stage: ทำงาน
+    stage: กลางคน
     years: [2500, 2650]
     when: {ladder: [army], occupation: [senior_officer], flags: {has: [army_watched]}}
     title: "หนังสือเรียกตัวเข้ากรม"
