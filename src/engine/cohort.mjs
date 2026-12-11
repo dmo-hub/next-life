@@ -78,3 +78,15 @@ export function cohortAt(era, seed, friend, age) {
     children: life.kids.filter((a) => a <= age).length,
   };
 }
+
+// คำบนการ์ดของภาพจาก cohortAt: วลีต่อท้ายชื่อเขาได้ตรง ๆ ("{ชื่อเพื่อนรุ่น}{งานเพื่อนรุ่น}")
+export const COHORT_JOB_WORDS = {
+  farmer: 'ทำไร่ทำนา', labor: 'รับจ้างทั่วไป', factory: 'ทำงานโรงงาน', craft: 'เป็นช่างฝีมือ', service: 'ค้าขาย', clerk: 'ทำงานสำนักงาน',
+  technician: 'เป็นช่างเทคนิค', professional: 'ทำงานวิชาชีพ', manager: 'เป็นผู้บริหาร',
+};
+export const cohortJobText = (now) => (now.job === null ? 'ยังเรียนอยู่' : `${now.working ? '' : 'เคย'}${COHORT_JOB_WORDS[now.job]}`);
+export function cohortHomeText({ status, children }) {
+  if (status === 'single') return 'ยังโสด';
+  const kids = children ? `มีลูก ${children} คน` : status === 'married' ? 'ไม่มีลูก' : '';
+  return [status === 'married' ? 'แต่งงานแล้ว' : 'หย่าแล้ว', kids].filter(Boolean).join(' ');
+}
