@@ -719,6 +719,41 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 25 ไม่มีของตกทอด (สักยันต์อย่างเดียว · เกิดใหม่ตามกรรม) = ไม่มีช่อง heirloom/items · ไม่มีบรรทัด', !('heirloom' in tattoo.heir) && !('items' in tattoo.st) && !tattoo.line && !('heirloom' in reborn.heir) && !('items' in reborn.st) && !reborn.line);
   const back = E.restore(E.snapshot({ st: phra.st }, content), content).st;
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
+
+  // ใบ tld373 เลือกผู้รับของชิ้นสุดท้าย: ทายาท = ได้ของ · พี่น้อง = ทายาทไม่ได้ของ แต่เริ่มผูกพันกับเขาตามความผูกพันที่ผู้ตายมีให้
+  const gift = (pathId, sibBonds, pick) => {
+    const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
+    delete p.items;
+    p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    const heirKid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
+    for (const bond of sibBonds) addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = bond;
+    p.flags.has_kids = true;
+    p.flags['has_amulet:phra'] = true;
+    const af = E.startAfterlife(p);
+    const P = E.PATHS.findIndex((x) => x.id === pathId);
+    let card = E.nextAfterCard(af);
+    for (; !card.done; card = E.nextAfterCard(af)) {
+      if (card.kind === 'path') E.chooseAfter(af, P, heirKid.id);
+      else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+    const after = pick === null ? null : E.giveHeirloom(af, pick);
+    const heir = af.heir;
+    const st = nextLife(af);
+    return { card, after, heir, st, sib: st.kin.find((m) => m.role === 'sibling'), line: st.due.find((d) => d.kind === 'intro').inherit.find((s) => s.startsWith('ของตกทอด')) };
+  };
+  const keep = gift('blood', [90], 0);
+  const skip = gift('blood', [90], null);
+  check('ใบ tld373 การ์ดส่งต่อให้เลือกผู้รับ = ทายาท + พี่น้องที่ยังอยู่ · ให้ทายาทหรือไม่กดได้ชีวิตเดียวกัน', keep.card.gift?.to.length === 2 && keep.st.items?.wear.charm === 'heir_phra' && JSON.stringify(keep.heir) === JSON.stringify(skip.heir) && !keep.after.gift, JSON.stringify(keep.card.gift));
+  const [near, mid, far] = [90, 50, 10].map((bond) => gift('blood', [bond], 1));
+  const bonds = [near, mid, far].map((r) => r.heir.sibs[0].bond);
+  check('ใบ tld373 ให้พี่น้อง: ความผูกพันตั้งต้นต่างตามความผูกพันที่ผู้ตายมีให้ (84/60/36) และติดไปถึงชีวิตทายาท', bonds.join('/') === '84/60/36' && near.sib.bond > far.sib.bond, `${bonds.join('/')} · ในชีวิต ${near.sib.bond}/${far.sib.bond}`);
+  check('ใบ tld373 ให้พี่น้อง: ทายาทไม่ได้ของ · บรรทัดเปิดชีวิตบอกว่าของอยู่กับใคร', !near.heir.heirloom && !near.st.items && !!near.line?.includes(`อยู่กับ${near.card.gift.to[1].name}`) && !!near.after.given, near.line ?? JSON.stringify(near.st.items));
+  const only = gift('blood', [], null);
+  const baby = gift('child', [90], null);
+  check('ใบ tld373 ลูกคนเดียว และทางกลับมาเกิดเป็นลูกหลานตัวเอง = ไม่มีการ์ดเลือก ของถึงทายาทเหมือนเดิม', !only.card.gift && only.st.items?.wear.charm === 'heir_phra' && !baby.card.gift && baby.st.items?.wear.charm === 'heir_phra');
+  const kept = E.restore(E.snapshot({ st: near.st }, content), content).st;
+  check('ใบ tld373 เซฟทายาทที่ยกของให้พี่น้องแล้วโหลด ความผูกพันคงเดิม', kept.kin.find((m) => m.role === 'sibling')?.bond === near.sib.bond && !kept.items);
 }
 
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปที่จนต้องถูกชวน · ทุกครั้งที่ออกต้องเงินตึง + เลือกบาปเองถึงเกณฑ์

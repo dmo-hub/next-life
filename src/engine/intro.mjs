@@ -85,6 +85,7 @@ function inheritText(st, heir) {
     // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน
     const loom = heir.heirloom && st.content.items.list[heir.heirloom.id];
     if (loom) out.push(`ของตกทอด — ${loom.name}ของ${heir.heirloom.from} อยู่ในช่อง${st.content.items.slots[loom.slot]}ของคุณ · ${loom.text}`);
+    if (heir.loomTo) out.push(`ของตกทอด — ${st.content.items.list[heir.loomTo.id].name}ของ${heir.loomTo.from} อยู่กับ${heir.loomTo.to}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);

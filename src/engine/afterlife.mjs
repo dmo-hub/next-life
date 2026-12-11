@@ -8,7 +8,7 @@ import { pickBirthYear } from './era.mjs';
 import { pickRegion, placeName, nationalIncome, regionRatio, classOdds } from './birth.mjs';
 import { newLedger, recordMerit, netLedger, SIN_CATS } from './merit.mjs';
 import { goalsMet, titlesOf } from './titles.mjs';
-import { heirPets, heirSibs, letterTo, deadKinOf, speechSex, spouseOf, parentSpouseOf } from './family.mjs';
+import { heirPets, heirSibs, giftSibBond, letterTo, deadKinOf, speechSex, spouseOf, parentSpouseOf } from './family.mjs';
 import { CHRONIC } from './death.mjs';
 import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenOk, poolMultiplier, fill, reckoning, weighted, AFTERLIFE_STAGE, disputes, choiceHints, noteDeed, standingOf, funeralGuests, realAt, netWorth, lifeTreeMain, lifeGatesOpen, overlapOf, overlapStep, overlapLeftIsekai, overlapStageOf, OVERLAP_STAGE_MIN, TABOO } from './life.mjs';
 import { ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
@@ -275,7 +275,12 @@ function carryCard(af) {
   const h = af.heir;
   const amount = carryAmount(h);
   const who = af.path === 'blood' ? `เล่นต่อเป็น${h.name} ${h.tier ? kinTier(h.tier).name : 'ศิษย์'}อายุ ${h.start.age} ปี` : af.path === 'child' ? `กลับมาเกิดเป็น${kinTier(h.tier).name}ของตัวเอง` : af.from ? 'กลับจากต่างโลกมาเกิดใหม่' : 'ไปเกิดใหม่';
-  return emitAfter(af, {
+  // ผู้รับของ (tld373) เป็นตัวเลือกบนการ์ดใบนี้ ไม่ใช่การ์ดขั้นใหม่ — เซฟที่ไม่มีปุ่มนี้เล่นซ้ำได้เท่าเดิม และไม่กด = ของถึงทายาท
+  const gift = af.path === 'blood' && h.heirloom && h.sibs?.length && {
+    item: af.st.content.items.list[h.heirloom.id].name,
+    to: [{ name: h.name, word: 'คุณจะเล่นต่อ' }, ...h.sibs.map((s) => ({ name: s.name ?? 'พี่น้อง', word: `${s.born < h.birthYear ? 'พี่' : 'น้อง'}${s.sex === 'หญิง' ? 'สาว' : 'ชาย'}` }))],
+  };
+  const card = emitAfter(af, {
     kind: 'carry',
     type: 'B',
     text: `ก่อนดื่มน้ำลืมชาติ พญายมแจ้งว่ากรรมที่ติดตัวไปครั้งนี้${amount} · ${who} เป็น${h.sex} ฐานะ${h.cls}`,
@@ -283,7 +288,27 @@ function carryCard(af) {
     note: 'กติกาแฟนตาซีของเกม ได้แรงบันดาลใจจากไตรภูมิพระร่วงและคติไทย',
     choices: [],
     done: true,
+    ...(gift && { gift }),
   });
+  if (gift) af.gift = card;
+  return card;
+}
+
+// k = ลำดับใน card.gift.to (0 = ทายาท) · มอบแล้วเปลี่ยนไม่ได้
+export function giveHeirloom(af, k) {
+  const card = af.gift;
+  if (!card?.gift.to[k]) throw new Error('ไม่มีของให้เลือกผู้รับ');
+  delete af.gift;
+  const { gift, ...rest } = card;
+  const h = af.heir;
+  const to = gift.to[k].name;
+  if (k) {
+    const blood = af.st.kin.find((m) => m.id === af.blood);
+    h.sibs = h.sibs.map((s, i) => (i === k - 1 ? { ...s, bond: giftSibBond(af.st, blood, i) } : s));
+    h.loomTo = { ...h.heirloom, to };
+    delete h.heirloom;
+  }
+  return { ...rest, given: `${gift.item} ยกให้${to}แล้ว` };
 }
 
 // ผังตระกูล (ใบ 05: เลิกเมื่อไรก็ดูได้) — หน้าจอวาดระหว่างชีวิตจาก st.lineage และบนการ์ดส่งต่อ
