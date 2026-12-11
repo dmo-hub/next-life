@@ -41,7 +41,7 @@ events:
       - {text: "ทางที่สอง", merit: [{cat: neutral}]}
       - {text: "ทางที่สาม", merit: [{cat: neutral}]}
       - {text: "ทางที่สี่", merit: [{cat: neutral}]}
-  - id: bad_after_open_01
+  - id: ok_after_open_01
     type: B
     stage: ระหว่างชาติ
     scene: transfer
