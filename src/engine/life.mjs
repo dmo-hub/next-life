@@ -2977,6 +2977,16 @@ function dieInCard(st, cause, after) {
   }
 }
 
+// ความฝันวัยเด็กบนการ์ดตาย (ใบ 399) · "เคยฝัน" อ่านจาก flagAge เพราะ cadet_dream ถูกล้างตอนเข้าสอบ/สละ และ kru_temp ถูกล้างตอนลาออก
+// ทำได้ (decisions 646): ครู = บรรจุหรืออัตราจ้าง · เตรียมทหาร = สอบติด แม้ภายหลังสละสิทธิ์หรือออกกลางคัน
+export function childDreams(st) {
+  const ever = (f) => !!st.flags[f] || st.flagAge?.[f] !== undefined;
+  const out = [];
+  if (ever('kru_dream')) out.push({ id: 'kru', ok: ever('kru_civil') || ever('kru_temp') });
+  if (ever('cadet_dream') || st.cadetInfo?.tries) out.push({ id: 'cadet', ok: !!(st.flags.cadet_passed || st.cadetInfo?.cadetWon) });
+  return out;
+}
+
 function deathCard(st) {
   const year = st.birthYear + st.age;
   const era = st.content.era;
@@ -3014,6 +3024,8 @@ function deathCard(st) {
   }
   if (st.age < STAGES[1].from) card.short = true;
   if (st.goalsDone?.length) card.goals = goalNames(st);
+  const dreams = childDreams(st);
+  if (dreams.length) card.dreams = dreams;
   const pets = petsAfter(st);
   if (pets) card.pets = pets;
   // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)

@@ -220,6 +220,35 @@ const f2 = (v) => v.toFixed(2);
   check('lg02 ไม่สำเร็จเลย = ไม่มีรายการบนตัว', !newLife(11, base).goalsDone);
 }
 
+// ความฝันวัยเด็กบนการ์ดตาย (ใบ 399 · decisions 646) · เดินถึงการ์ดตายจริง ไม่เรียกฟังก์ชันตรง
+{
+  const base = loadContent();
+  const end = (flags, ages = {}, cadetInfo) => {
+    const s = newLife(11, base);
+    s.age = 40;
+    Object.assign(s.flags, flags);
+    Object.assign(s.flagAge, ages);
+    if (cadetInfo) s.cadetInfo = cadetInfo;
+    dieMidYear(s, 'other');
+    for (let i = 0; i < 20; i++) {
+      const c = nextCard(s);
+      if (c.kind === 'death') return (c.dreams ?? []).map((d) => `${d.id}:${d.ok ? 1 : 0}`).join();
+      for (let k = 0; k < 6; k++) { try { choose(s, k); break; } catch {} }
+    }
+    return 'ไม่ถึงการ์ดตาย';
+  };
+  const is = (name, got, want) => check(name, got === want, got);
+  is('399 ไม่เคยฝัน = ไม่มีบรรทัด', end({}), '');
+  is('399 ฝันครู + บรรจุ = ★', end({ kru_dream: true, kru_civil: true }), 'kru:1');
+  is('399 ฝันครู + เคยเป็นอัตราจ้างแล้วลาออก (ธงถูกล้าง) = ★', end({ kru_dream: true }, { kru_temp: 24 }), 'kru:1');
+  is('399 ฝันครู ไม่ได้สอน = ✕', end({ kru_dream: true }), 'kru:0');
+  is('399 สอบเตรียมทหารไม่ติด (ธงฝันถูกล้าง) = ✕', end({}, { cadet_dream: 14 }, { tries: 1 }), 'cadet:0');
+  is('399 เลิกฝันก่อนสอบ = ✕', end({}, { cadet_dream: 14 }), 'cadet:0');
+  is('399 สอบติดและรายงานตัว = ★', end({ cadet_passed: true }, { cadet_dream: 14 }, { tries: 1 }), 'cadet:1');
+  is('399 สอบติดแต่สละสิทธิ์ = ★', end({}, { cadet_dream: 14 }, { tries: 1, cadetWon: true }), 'cadet:1');
+  is('399 ฝันทั้งสองอย่าง = สองบรรทัด', end({ kru_dream: true }, { cadet_dream: 14 }, { tries: 1 }), 'kru:0,cadet:0');
+}
+
 // สกิลจากเป้าชีวิต (life-goal ใบ 03): skillMap.lifeGoal เทียบ id แขนงของต้นไม้ · thaiEarn ให้สกิลเมื่อ st.goalsDone มี id นั้น · ชื่อเป้าชุดเดียวกับการ์ดตายกับสมุด
 {
   const { writeFileSync, mkdtempSync } = await import('node:fs');

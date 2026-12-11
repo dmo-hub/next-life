@@ -1075,6 +1075,7 @@ const CADET = (() => {
       paper: paperHead(st, none ? 'none' : pass.length === P.branches.length ? 'all' : 'some', false) })[P.how] ?? `ไล่หาเลข ${no}`;
     const lines = P.branches.map((b) => (pass.includes(b) ? `${BT(st, b)} ติด` : `${BT(st, b)} ไม่ติด (${why(b)})`));
     P.final = pass;
+    if (!none) info(st).cadetWon = true;   // สอบติดแล้วแม้สละสิทธิ์/ไม่รายงานตัว (ใบ 399)
     P.steps = none ? [['failed']] : [['cheer', 'final'], ['chooseOrPack']];
     // บล็อกคะแนน + รวม + ลำดับ (เจ้าของเคาะ B · C1–C4): ทุกเหล่าที่ถึงรอบสุดท้าย (ผ่านข้อเขียนและพละ)
     const reached = P.branches.filter((b) => P.written[b] && P.body?.[b]);

@@ -3765,6 +3765,7 @@ const CADET = (() => {
       paper: paperHead(st, none ? 'none' : pass.length === P.branches.length ? 'all' : 'some', false) })[P.how] ?? `ไล่หาเลข ${no}`;
     const lines = P.branches.map((b) => (pass.includes(b) ? `${BT(st, b)} ติด` : `${BT(st, b)} ไม่ติด (${why(b)})`));
     P.final = pass;
+    if (!none) info(st).cadetWon = true;   // สอบติดแล้วแม้สละสิทธิ์/ไม่รายงานตัว (ใบ 399)
     P.steps = none ? [['failed']] : [['cheer', 'final'], ['chooseOrPack']];
     // บล็อกคะแนน + รวม + ลำดับ (เจ้าของเคาะ B · C1–C4): ทุกเหล่าที่ถึงรอบสุดท้าย (ผ่านข้อเขียนและพละ)
     const reached = P.branches.filter((b) => P.written[b] && P.body?.[b]);
@@ -7722,6 +7723,16 @@ function dieInCard(st, cause, after) {
   }
 }
 
+// ความฝันวัยเด็กบนการ์ดตาย (ใบ 399) · "เคยฝัน" อ่านจาก flagAge เพราะ cadet_dream ถูกล้างตอนเข้าสอบ/สละ และ kru_temp ถูกล้างตอนลาออก
+// ทำได้ (decisions 646): ครู = บรรจุหรืออัตราจ้าง · เตรียมทหาร = สอบติด แม้ภายหลังสละสิทธิ์หรือออกกลางคัน
+function childDreams(st) {
+  const ever = (f) => !!st.flags[f] || st.flagAge?.[f] !== undefined;
+  const out = [];
+  if (ever('kru_dream')) out.push({ id: 'kru', ok: ever('kru_civil') || ever('kru_temp') });
+  if (ever('cadet_dream') || st.cadetInfo?.tries) out.push({ id: 'cadet', ok: !!(st.flags.cadet_passed || st.cadetInfo?.cadetWon) });
+  return out;
+}
+
 function deathCard(st) {
   const year = st.birthYear + st.age;
   const era = st.content.era;
@@ -7759,6 +7770,8 @@ function deathCard(st) {
   }
   if (st.age < STAGES[1].from) card.short = true;
   if (st.goalsDone?.length) card.goals = goalNames(st);
+  const dreams = childDreams(st);
+  if (dreams.length) card.dreams = dreams;
   const pets = petsAfter(st);
   if (pets) card.pets = pets;
   // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)
@@ -15000,6 +15013,7 @@ function memoUnseen() {
 // ผู้เล่นเดิมจึงได้ภาพหลักย้อนหลัง · n = ภาพที่เพิ่งได้แต่ยังไม่เปิดดู (จุดแดงแบบสมุดฉายา)
 const PICS_KEY = 'next-life-pics-v1';
 // วิกฤตน้ำมันครั้งแรกเกิดก่อนปีเกิดแรกสุดของเกม ไม่มีชีวิตไหนทันเห็น — ไม่ตั้งช่องที่ปลดไม่ได้ตลอดกาล
+const DREAM_NAME = { kru: 'เป็นครู', cadet: 'เข้าเตรียมทหาร' };
 const ERA_KIND_LABEL = { economy: 'เศรษฐกิจ', disaster: 'ภัยพิบัติ', accident: 'อุบัติภัย', health: 'สุขภาพ', city: 'เมือง', sport: 'กีฬา' };
 const PIC_EVENTS = ERA_EVENTS.filter((e) => ERA_PICS[e.id]);
 const PIC_ALL = PIC_EVENTS.reduce((n, e) => n + 1 + ERA_PICS[e.id].length, 0);
@@ -16379,6 +16393,8 @@ function render(card) {
     const rest = el('div', 'body d-rest');
     after.push(rest);
     const sum = [];
+    // ความฝันวัยเด็ก (ใบ 399): บนสุดของแท็บ แยกจากบรรทัดปณิธานท้ายแท็บ
+    for (const d of card.dreams ?? []) sum.push(el('p', 'sub', `${d.ok ? '★' : '✕'} ฝันวัยเด็ก: ${DREAM_NAME[d.id]}`));
     // คนหายไม่รู้อายุตาย จึงเทียบรุ่นไม่ได้ (B142)
     if (!gone) sum.push(sourced(el('p', 'sub', outliveLine(card.age)), outliveSrc(card.age)));
     if (card.summary.debt) sum.push(el('p', 'sub', `หนี้ผ่อนค้าง ${baht(card.summary.debt)}`));
