@@ -864,7 +864,7 @@ events:
         merit: [{cat: help_others, level: 2}]
       - id: use_savings
         text: "ใช้เงินสำรองประคองช่วงปิดเมือง"
-        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินสำรองเก็บไว้"}
+        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินก้อนที่ตั้งใจเก็บไว้"}
         clears_flags: [kept_savings]
         effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}
         result: "ยอดในสมุดบัญชีลดลงทีละบรรทัด ข้าวยังมีกินครบมื้อ"

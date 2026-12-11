@@ -128,7 +128,7 @@ events:
           - {weight: 1, text: "ฝนทิ้งช่วงทั้งปี ต้นข้าวเหลืองตายคานา ต้องกลับเข้าเมืองไปหางานใหม่", effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
         merit: [{cat: care_parents, level: 1}]
       - text: "ใช้เงินสำรองรอโรงงานเปิดกะ"
-        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินสำรองเก็บไว้"}
+        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินก้อนที่ตั้งใจเก็บไว้"}
         clears_flags: [kept_savings]
         effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: neutral}]
@@ -283,7 +283,7 @@ events:
         sets_flags: ["crisis:tyk_kitchen"]
         merit: [{cat: dana, level: 2}]
       - text: "ใช้เงินสำรองประคองจนตั้งตัวได้"
-        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินสำรองเก็บไว้"}
+        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินก้อนที่ตั้งใจเก็บไว้"}
         clears_flags: [kept_savings]
         effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}
         result: "เงินก้อนที่เก็บไว้บางลงทุกเดือน ค่าเช่ายังจ่ายตรงวัน"
