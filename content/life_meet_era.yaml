@@ -110,7 +110,7 @@ events:
     choices:
       - id: meet_web_chat
         text: "เข้าห้องแชต คุยจนฟ้าสาง"
-        result: "ค่าโทรศัพท์บ้านเดือนนั้นขึ้นเท่าตัว เจอตัวจริงครั้งแรก{ชื่อแฟน}ถือหม้อพะโล้มาด้วย"
+        result: "คุยกันจนฟ้าสางอยู่หลายคืน เจอตัวจริงครั้งแรก{ชื่อแฟน}ถือหม้อพะโล้มาด้วย"
         effects: {happiness: 3, health: -1, money: {unit: income_x, amount: -0.04}}
         family: [{add: partner}]
         schedules: [{event: meet_ask_home_01, after_years: [1, 2]}, {event: meet_ask_them_01, after_years: [3, 3]}]

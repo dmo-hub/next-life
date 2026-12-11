@@ -932,7 +932,7 @@ export const rules = [
         || (Array.isArray(p.family) ? p.family : []).some((o) => isObj(o) && (o.add === 'spouse' || o.marry !== undefined)));
       if (!makes) return;
       const fam = isObj(e.when) && Array.isArray(e.when.family) ? e.when.family : [];
-      const gated = fam.some((f) => isObj(f) && f.role === 'partner' && f.alive === true && Array.isArray(f.years) && f.years[0] >= 1 && !(f.count && f.count[1] === 0));
+      const gated = fam.some((f) => isObj(f) && f.role === 'partner' && f.alive === true && Array.isArray(f.years) && f.years[0] >= 1 && !(f.count && f.count[0] === 0));
       if (!gated) r('.when.family', 'การ์ดที่ทำให้แต่งต้องมี family: [{role: partner, alive: true, years: [1, ...]}] (แฟนคบ ≥ 1 ปี)');
     },
   },

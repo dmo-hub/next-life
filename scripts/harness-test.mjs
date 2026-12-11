@@ -4422,6 +4422,30 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 355 add: partner มีชื่อ และเริ่มนับปีคบที่อายุตอนเจอ', rows355.every((r) => r.name && r.since === 18));
   check('ใบ 355 ตัวควบคุม: แฟนที่อายุมากกว่าเกณฑ์ยังสุ่มกระจาย ไม่ถูกบีบเป็นอายุเดียว', new Set(rows355.map((r) => r.age)).size >= 5);
 }
+// ใบ 355: การ์ดเจอนัดใบขอแต่ง ช่วงอายุต้องไปถึงใบขอ ไม่งั้นนัดหายเงียบ
+{
+  const content = loadContent();
+  const byId = new Map(content.events.map((e) => [e.id, e]));
+  const links = content.events.filter((e) => !e.id.startsWith('meet_ask_'))
+    .flatMap((e) => e.choices.flatMap((c) => (c.schedules ?? []).filter((x) => x.event.startsWith('meet_ask_')).map((x) => ({ from: e, to: byId.get(x.event), after: x.after_years }))));
+  const lost = links.filter((l) => l.from.when.age[1] + l.after[1] > l.to.when.age[1] || l.from.when.age[0] + l.after[1] < l.to.when.age[0]);
+  check('ใบ 355 การ์ดเจอทุกใบนัดใบขอแต่งที่ช่วงอายุไปถึง', links.length >= 10 && !lost.length, lost.map((l) => `${l.from.id}→${l.to.id}`).join(' ') || `${links.length} นัด`);
+
+  const late = byId.get('meet_ask_late_01').when;
+  const young = byId.get('meet_ask_us_01').when;
+  const at = (age) => {
+    const st = newLife(355, content);
+    st.age = 46;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    st.age = age;
+    return st;
+  };
+  check('ใบ 355 แฟนที่เจอตอน 46: ใบขอวัยดึกออกได้ที่ 47 และ 62 · ใบขอวัยหนุ่มสาวไม่ออก', whenOk(at(47), late) && whenOk(at(62), late) && !whenOk(at(63), late) && !whenOk(at(47), young));
+  const wed = at(48);
+  applyFamily(wed, byId.get('meet_ask_late_01').choices.find((c) => c.id === 'meet_late_register'));
+  check('ใบ 355 ตอบรับใบขอวัยดึก = ได้คู่สมรส และใบขอไม่ออกซ้ำ', wed.kin.some((m) => m.role === 'spouse' && m.alive) && !whenOk(wed, late));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

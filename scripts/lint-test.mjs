@@ -857,6 +857,14 @@ try {
   rows.push(['คำออฟฟิศ การ์ดจริง', `${og.total} ใบมีคำ · ยกเว้น ${og.exempt} · ค้าง ${og.missing.length}`]);
 }
 
+// wed-gate (ใบ 174): count ที่เริ่มจาก 0 แปลว่าไม่มีแฟนก็เข้าเงื่อนไข จึงไม่นับเป็นตัวกั้น
+for (const [name, count, want] of [['ไม่ระบุ count', undefined, 0], ['count [1, 1]', [1, 1], 0], ['count [0, 0]', [0, 0], 1], ['count [0, 1]', [0, 1], 1]]) {
+  const e = { id: 'wed_gate_case', when: { family: [{ role: 'partner', alive: true, years: [1, 99], ...(count && { count }) }] }, choices: [{ text: 'ตกลง', sets_flags: ['married'] }] };
+  const got = lintDocs([{ file: `wed-gate:${name}`, doc: { events: [e] } }], ctx).filter((p) => p.rule === 'wed-gate').length;
+  if (got !== want) fails.push(`wed-gate "${name}": ต้องตก ${want} ได้ ${got}`);
+}
+rows.push(['wed-gate ตัวควบคุม count', '4 เคส']);
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 console.log(`\nกติกา ${ruleIds.length} · ไฟล์ bad ${bad.length}`);
