@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates, focusBonded } from '../src/engine/family.mjs';
-import { cohortLife, cohortAt, cohortKey } from '../src/engine/cohort.mjs';
+import { cohortLife, cohortAt, cohortKey, cohortJobText, cohortHomeText, COHORT_JOB_WORDS } from '../src/engine/cohort.mjs';
+import { PLACEHOLDERS as LINT_SLOTS } from '../src/node/lint/vocab.mjs';
 import { cohortOf, deadKinOf, applyFamily as famOps, familyOk as famOk } from '../src/engine/family.mjs';
 import { COHORT_PLAN, cohortPlan, fill as fillText } from '../src/engine/life.mjs';
 import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/index.mjs';
@@ -4770,6 +4771,33 @@ try {
   cohortPlan(old);
   famOps(old, { family: [{ tie: 'rival' }, { bond: 'peer', d: 5 }] });
   check('tld06 เซฟเก่าไม่มีเพื่อน: ไม่มีนัด · ชื่อเป็นคำกลาง · ตัวเลือกไม่พัง', named && !plan(old).length && fillText('{ชื่อเพื่อนรุ่น}', old) === 'เพื่อนรุ่นเดียวกัน');
+  check('tld06 ช่องงาน/บ้าน: เซฟเก่าไม่มีเพื่อนได้คำกลาง', fillText('{งานเพื่อนรุ่น}|{บ้านเพื่อนรุ่น}', old) === 'มีงานของตัวเอง|มีบ้านของตัวเอง');
+  // เทียบจากเส้นชีวิตดิบ (cohortLife) ไม่ผ่าน cohortAt — ช่องอ่าน seed หรืออายุผิดต้องตก
+  const slots = { bad: 0, seen: new Set() };
+  for (let i = 0; i < 200; i++) {
+    const st = newLife(mixSeed(6, i), content);
+    const l = cohortLife(st.content.era, st.seed, cohortOf(st));
+    const t = st.content.era.cohort;
+    for (const age of [22, 25, 42, 60, 63]) {
+      st.age = age;
+      const [job, home] = fillText('{งานเพื่อนรุ่น}|{บ้านเพื่อนรุ่น}', st).split('|');
+      const word = COHORT_JOB_WORDS[l.job];
+      const wantJob = age < t.workFrom[l.level] ? 'ยังเรียนอยู่' : age >= t.retireAt ? `เคย${word}` : word;
+      const kids = l.kids.filter((k) => k <= age).length;
+      const wed = l.wed !== null && age >= l.wed;
+      const split = wed && l.divorced !== null && age >= l.divorced;
+      const wantHome = !wed ? 'ยังโสด' : split ? `หย่าแล้ว${kids ? ` มีลูก ${kids} คน` : ''}` : `แต่งงานแล้ว ${kids ? `มีลูก ${kids} คน` : 'ไม่มีลูก'}`;
+      if (!word || job !== wantJob || home !== wantHome) slots.bad++;
+      slots.seen.add(age < t.workFrom[l.level] ? 'เรียน' : age >= t.retireAt ? 'เลิกงาน' : 'ทำงาน').add(home.replace(String(kids), 'N'));
+    }
+  }
+  check('tld06 ช่องงาน/บ้าน: ตรงเส้นชีวิตของเพื่อนทุกอายุ และเจอครบทุกแบบ', slots.bad === 0 && slots.seen.size === 8, `ผิด ${slots.bad} · แบบ ${[...slots.seen].join(' / ')}`);
+  check('tld06 ช่องงาน/บ้าน: ทุกอาชีพของตารางมีคำ · lint วัดความยาวไม่ต่ำกว่าคำจริง', content.era.cohort.jobs.every((j) => COHORT_JOB_WORDS[j] && cohortJobText({ job: j, working: false }).length <= LINT_SLOTS.งานเพื่อนรุ่น.length) && cohortHomeText({ status: 'married', children: 9 }).length <= LINT_SLOTS.บ้านเพื่อนรุ่น.length);
+  const passed = newLife(mixSeed(6, 3), content);
+  const slotAt = (age) => { passed.age = age; return fillText('{งานเพื่อนรุ่น}|{บ้านเพื่อนรุ่น}', passed); };
+  const then = slotAt(25), later = slotAt(70);
+  Object.assign(cohortOf(passed), { alive: false, diedAge: 25 });
+  check('tld06 ช่องงาน/บ้าน: เพื่อนตายแล้วหยุดที่ตอนตาย', then !== later && slotAt(70) === then);
   let met = 0, missed = 0, wrong = 0;
   for (let i = 0; i < 60; i++) {
     const seen = [];
