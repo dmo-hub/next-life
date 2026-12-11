@@ -1095,6 +1095,79 @@ const f2 = (v) => v.toFixed(2);
   }
   const back = E.restore(E.snapshot({ st: phra.st }, content), content).st;
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
+
+  // ใบ tld373 เลือกผู้รับของชิ้นสุดท้าย: ทายาท = ได้ของ · พี่น้อง = ทายาทไม่ได้ของ แต่เริ่มผูกพันกับเขาตามความผูกพันที่ผู้ตายมีให้
+  const gift = (pathId, sibBonds, pick) => {
+    const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
+    delete p.items;
+    p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    const heirKid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
+    for (const bond of sibBonds) addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = bond;
+    p.flags.has_kids = true;
+    p.flags['has_amulet:phra'] = true;
+    const af = E.startAfterlife(p);
+    const P = E.PATHS.findIndex((x) => x.id === pathId);
+    let card = E.nextAfterCard(af);
+    for (; !card.done; card = E.nextAfterCard(af)) {
+      if (card.kind === 'path') E.chooseAfter(af, P, heirKid.id);
+      else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+    const after = pick === null ? null : E.giveHeirloom(af, pick);
+    const heir = af.heir;
+    const st = nextLife(af);
+    return { card, after, heir, st, sib: st.kin.find((m) => m.role === 'sibling'), line: st.due.find((d) => d.kind === 'intro').inherit.find((s) => s.startsWith('ของตกทอด')) };
+  };
+  const keep = gift('blood', [90], 0);
+  const skip = gift('blood', [90], null);
+  check('ใบ tld373 การ์ดส่งต่อให้เลือกผู้รับ = ทายาท + พี่น้องที่ยังอยู่ · ให้ทายาทหรือไม่กดได้ชีวิตเดียวกัน', keep.card.gift?.to.length === 2 && keep.st.items?.wear.charm === 'heir_phra' && JSON.stringify(keep.heir) === JSON.stringify(skip.heir) && !keep.after.gift, JSON.stringify(keep.card.gift));
+  const [near, mid, far] = [90, 50, 10].map((bond) => gift('blood', [bond], 1));
+  const bonds = [near, mid, far].map((r) => r.heir.sibs[0].bond);
+  check('ใบ tld373 ให้พี่น้อง: ความผูกพันตั้งต้นต่างตามความผูกพันที่ผู้ตายมีให้ (84/60/36) และติดไปถึงชีวิตทายาท', bonds.join('/') === '84/60/36' && near.sib.bond > far.sib.bond, `${bonds.join('/')} · ในชีวิต ${near.sib.bond}/${far.sib.bond}`);
+  check('ใบ tld373 ให้พี่น้อง: ทายาทไม่ได้ของ · บรรทัดเปิดชีวิตบอกว่าของอยู่กับใคร', !near.heir.heirloom && !near.st.items && !!near.line?.includes(`อยู่กับ${near.card.gift.to[1].name}`) && !!near.after.given, near.line ?? JSON.stringify(near.st.items));
+  const only = gift('blood', [], null);
+  const baby = gift('child', [90], null);
+  check('ใบ tld373 ลูกคนเดียว และทางกลับมาเกิดเป็นลูกหลานตัวเอง = ไม่มีการ์ดเลือก ของถึงทายาทเหมือนเดิม', !only.card.gift && only.st.items?.wear.charm === 'heir_phra' && !baby.card.gift && baby.st.items?.wear.charm === 'heir_phra');
+  // ร่วมกับของที่พกข้ามชาติ (world-overlap 24): ชิ้นที่พกอยู่กับผู้เล่นเสมอ ตัวเลือกผู้รับมีแค่อีกชิ้น
+  const both373 = (items, flag) => {
+    const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
+    p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    const kid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
+    addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = 90;
+    p.flags.has_kids = true;
+    if (flag) p.flags[flag] = true;
+    p.items = items;
+    const af = E.startAfterlife(p);
+    let asked = 0;
+    for (let card = E.nextAfterCard(af); ; card = E.nextAfterCard(af)) {
+      if (card.done) return { af, card, asked };
+      if (card.ask) asked++;
+      if (card.kind === 'path') E.chooseAfter(af, E.PATHS.findIndex((x) => x.id === 'blood'), kid.id);
+      else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+  };
+  const worn2 = () => ({ wear: { charm: 'dg_takrut', weapon: 'dg_knife', outfit: null }, bag: [], cap: 6 });
+  const two = both373(worn2());
+  const mid2 = E.restore(E.snapshot({ st: two.af.st, af: two.af, card: two.card }, content), content);
+  const given = [two.af, mid2.af].map((x) => {
+    const card = E.giveHeirloom(x, 1);
+    const st = nextLife(x);
+    return { card, ids: E.itemIds(st.items).join(), bond: st.kin.find((m) => m.role === 'sibling')?.bond };
+  });
+  check('ใบ tld373 × wo24 พกชิ้นหนึ่ง ยกอีกชิ้นให้พี่น้อง: ชิ้นที่พกยังอยู่กับผู้เล่น · โหลดเซฟกลางคำถามแล้วยกได้เท่ากัน', two.asked === 1 && two.card.gift?.item === content.items.list.dg_knife.name && two.card.keep === content.items.list.dg_takrut.name && given.every((g) => g.ids === 'dg_takrut' && g.card.done && !g.card.gift) && given[0].bond === given[1].bond, `${given.map((g) => `${g.ids}/${g.bond}`).join(' · ')}`);
+  const lone = both373({ wear: { charm: 'dg_takrut', weapon: null, outfit: null }, bag: [], cap: 6 });
+  check('ใบ tld373 × wo24 มีของชิ้นเดียว = พกไปเอง ไม่มีของเหลือให้เลือกผู้รับ', !lone.asked && !lone.card.gift && E.itemIds(nextLife(lone.af).items).join() === 'dg_takrut');
+  // เซฟที่ค้างบนการ์ดส่งต่อตั้งแต่ก่อนมีตัวเลือกนี้: ไม่มีช่อง gift ทั้งบนการ์ดและ af · heir มีของตกทอดอยู่แล้ว
+  const pre = both373(worn2());
+  delete pre.af.gift;
+  delete pre.card.gift;
+  const old = E.restore(E.snapshot({ st: pre.af.st, af: pre.af, card: pre.card }, content), content);
+  let threw = false;
+  try { E.giveHeirloom(old.af, 1); } catch { threw = true; }
+  check('ใบ tld373 เซฟเก่าที่ค้างบนการ์ดส่งต่อ: ไปเกิดได้ ทายาทได้ของครบ ยกของย้อนหลังไม่ได้', threw && E.itemIds(nextLife(old.af).items).join() === 'dg_takrut,dg_knife');
+  const kept = E.restore(E.snapshot({ st: near.st }, content), content).st;
+  check('ใบ tld373 เซฟทายาทที่ยกของให้พี่น้องแล้วโหลด ความผูกพันคงเดิม', kept.kin.find((m) => m.role === 'sibling')?.bond === near.sib.bond && !kept.items);
 }
 
 // world-overlap 41 ขั้นนักล่า: เกตแรงตามขั้นนักล่าเท่านั้น · ตำแหน่งการเมืองไม่นับ · ขั้นแรกและคนไม่ใช่นักล่าน้ำหนักเท่าเดิม
