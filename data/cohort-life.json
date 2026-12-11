@@ -293,6 +293,7 @@
   "baseline": "ISCED1 รวมเพศ",
   "columns": "ISCED 0..6",
   "source": "https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_EDU_NB_A&ref_area=THA&format=.csv",
+  "note": "ปี 2007 กับ 2024 มาจากการสำรวจคนละชุด (ILOSTAT source BB:15893 กับ BA:741) เทียบระดับข้ามปีตรง ๆ ไม่ได้ ใช้แต่อัตราส่วนเทียบฐานของปีเดียวกัน",
   "2007": {
    "base_baht_month": 5533.165,
    "M": [
