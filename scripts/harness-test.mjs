@@ -6,7 +6,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { cohortLife, cohortAt, cohortKey } from '../src/engine/cohort.mjs';
-import { cohortOf, deadKinOf } from '../src/engine/family.mjs';
+import { cohortOf, deadKinOf, applyFamily as famOps, familyOk as famOk } from '../src/engine/family.mjs';
+import { COHORT_PLAN, cohortPlan, fill as fillText } from '../src/engine/life.mjs';
+import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/index.mjs';
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
@@ -4748,6 +4750,59 @@ try {
   const parent = playLife(mixSeed(6, 1), content, BOTS.สุ่ม).state;
   const heir = nextLife(playAfterlife(parent, BOTS.สุ่ม));
   check('tld06 ชีวิตถัดไป: ได้เพื่อนรุ่นใหม่ 1 คน ปีเกิดของตัวเอง', heir.kin.filter((m) => m.cohort).length === 1 && cohortOf(heir).born === heir.birthYear);
+
+  // นัดเจอ + ความสัมพันธ์ (ขั้น 3): การ์ดจำลอง 4 ใบ ไม่พึ่งเนื้อหาจริง
+  const ids = COHORT_PLAN.meets.map(([id]) => id);
+  const none = { ...content, events: content.events.filter((e) => !ids.includes(e.id)) };
+  const meet = (id) => ({ id, type: 'A', category: 'society', stage: 'ทำงาน', years: [2500, 2650], when: { family: [{ role: 'peer', alive: true }] }, text: 'เจอ{ชื่อเพื่อนรุ่น}', choices: ['ก', 'ข', 'ค', 'ง'].map((text) => ({ text, merit: [{ cat: 'neutral' }] })) });
+  const cards = { ...none, events: [...none.events, ...ids.map(meet)] };
+  const plan = (st) => st.scheduled.filter((x) => ids.includes(x.event));
+  const born = Array.from({ length: 200 }, (_, i) => newLife(mixSeed(6, i), cards));
+  check('tld06 นัด: ทุกชีวิตมี 4 นัดตามลำดับ ห่างอายุกลางไม่เกิน 3 ปี', born.every((st) => plan(st).length === 4 && plan(st).every((x, k) => x.event === ids[k] && Math.abs(x.age - COHORT_PLAN.meets[k][1]) <= 3)));
+  check('tld06 นัด: อายุนัดกระจายครบ 7 ปีของทุกช่วง', ids.every((_, k) => new Set(born.map((st) => plan(st)[k].age)).size === 7));
+  const strip = (st) => JSON.stringify([st.kin, st.scheduled.filter((x) => !ids.includes(x.event)), st.rng.next(), st.kinRng.next(), st.famRng.next()]);
+  check('tld06 นัด: ไม่มีการ์ดในเนื้อหา = ไม่มีนัด · มีการ์ดแล้วตัวสุ่มอื่นตอนเกิดไม่ขยับ', born.slice(0, 60).every((st, i) => { const b = newLife(mixSeed(6, i), none); return !plan(b).length && strip(b) === strip(st); }));
+  const late = Array.from({ length: 60 }, (_, i) => { const st = newLife(mixSeed(6, i), cards); const want = plan(st).filter((y) => y.age > 25); st.scheduled = []; st.age = 25; cohortPlan(st); return [want, plan(st)]; });
+  check('tld06 นัด: เริ่มเล่นกลางวัยข้ามนัดที่ผ่านแล้ว นัดที่เหลืออายุเท่าเดิม', late.every(([want, got]) => JSON.stringify(want) === JSON.stringify(got)) && new Set(late.map(([, got]) => got.length)).size === 2);
+  const old = newLife(mixSeed(6, 1), cards);
+  const named = fillText('{ชื่อเพื่อนรุ่น}', old) === cohortOf(old).name;
+  bare(old).scheduled = [];
+  cohortPlan(old);
+  famOps(old, { family: [{ tie: 'rival' }, { bond: 'peer', d: 5 }] });
+  check('tld06 เซฟเก่าไม่มีเพื่อน: ไม่มีนัด · ชื่อเป็นคำกลาง · ตัวเลือกไม่พัง', named && !plan(old).length && fillText('{ชื่อเพื่อนรุ่น}', old) === 'เพื่อนรุ่นเดียวกัน');
+  let met = 0, missed = 0, wrong = 0;
+  for (let i = 0; i < 60; i++) {
+    const seen = [];
+    const st = playLife(mixSeed(6, i), cards, BOTS.สุ่ม, (card, s) => {
+      if (card.kind !== 'event' || !ids.includes(card.id)) return;
+      seen.push(card.id);
+      if (!cohortOf(s).alive || !card.text.includes(cohortOf(s).name)) wrong++;
+    }).state;
+    met += seen.length;
+    const f = cohortOf(st);
+    if (!f.alive) missed += COHORT_PLAN.meets.filter(([id, mid]) => !seen.includes(id) && mid - 3 > f.diedAge && mid + 3 < st.age).length;
+  }
+  check('tld06 นัด: การ์ดออกเฉพาะตอนเพื่อนยังอยู่และเรียกชื่อเขา · เพื่อนตายแล้วนัดหาย', met > 0 && missed > 0 && wrong === 0, `ออก ${met} · หายเพราะตาย ${missed} · ผิด ${wrong}`);
+  const t = newLife(mixSeed(6, 2), content);
+  const peer = (tie) => famOk(t, { role: 'peer', alive: true, tie });
+  const before = [peer('rival'), Object.hasOwn(cohortOf(t), 'tie')];
+  famOps(t, { family: [{ tie: 'rival' }] });
+  const rival = [peer('rival'), peer(['respect', 'rival']), peer('apart')];
+  famOps(t, { family: [{ tie: 'apart' }] });
+  check('tld06 ความสัมพันธ์: ยังไม่เลือกไม่มีช่อง · ตัวเลือกตั้งและเปลี่ยนได้ · เงื่อนไขอ่านตรงแบบ', JSON.stringify([before, rival, peer('apart'), peer('rival')]) === '[[false,false],[true,true,false],true,false]');
+  const bond = cohortOf(t).bond;
+  t.kinCared = false;
+  famOps(t, { family: [{ bond: 'peer', d: 7 }] });
+  check('tld06 ความผูกพัน: ขึ้นที่เพื่อน ไม่นับเป็นการดูแลคนในบ้าน', cohortOf(t).bond === bond + 7 && t.kinCared === false);
+  famOps(t, { family: [{ bond: 'all', d: 1 }] });
+  check('tld06 ความผูกพัน: ดูแลคนในบ้านยังนับเหมือนเดิม', t.parents.some((p) => p.alive) && t.kinCared === true);
+  cohortOf(t).alive = false;
+  famOps(t, { family: [{ tie: 'respect' }] });
+  check('tld06 ความสัมพันธ์: เพื่อนตายแล้วไม่เปลี่ยน', cohortOf(t).tie === 'apart');
+  const lintCard = (id, when, family) => lintAll([{ file: 'x.yaml', doc: { events: [{ ...meet(id), when, choices: meet(id).choices.map((c, i) => (i || !family ? c : { ...c, family })) }] } }], lintCtx()).map((p) => p.rule);
+  const hit = (rule, when, family) => lintCard('cohort_lint', when, family).includes(rule);
+  const F = (o) => ({ family: [{ role: 'peer', alive: true, ...o }] });
+  check('tld06 lint: tie ผิดค่า/ผิดบทบาทตก · ถูกแบบผ่าน', hit('family-ops', F({}), [{ tie: 'friend' }]) && !hit('family-ops', F({}), [{ tie: 'rival' }]) && hit('when-shape', F({ tie: 'friend' })) && hit('when-shape', F({ tie: [] })) && hit('when-shape', F({ role: 'child', tie: 'rival' })) && !hit('when-shape', F({ tie: ['rival', 'apart'] })));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

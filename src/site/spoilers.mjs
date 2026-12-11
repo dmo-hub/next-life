@@ -90,6 +90,7 @@ function family(f, L) {
   if (f.add === 'stepchild') return `ได้${who}อายุ ${f.age} ปี`;
   if (f.add) return f.n ? `มี${who}เพิ่ม ${f.n} คน` : `ได้${who}: ${esc(f.kind ?? '')}${f.life ? ` (อายุขัย ${range(f.life, ' ปี')})` : ''}`;
   if (f.bond) return `ความผูกพันกับ${who} ${sgn(f.d)}`;
+  if (f.tie) return `กับเพื่อนรุ่น: ${COHORT_TIE_TH[f.tie]}`;
   if (f.die) return `${who}ตาย`;
   if (f.leave) return `${who}จากไป`;
   if (f.path) return `ลูกได้ทางเรียน: ${esc(L.kidPath[f.path][f.pick])}`;
@@ -165,12 +166,14 @@ function flagCond(f, L, who = '') {
 
 const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
+const COHORT_TIE_TH = { rival: 'แข่งกัน', respect: 'เคารพกัน', apart: 'ห่างกัน' };
 function famCond(f) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
+  const tie = f.tie === undefined ? '' : ` ที่${[].concat(f.tie).map((x) => COHORT_TIE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${bond}`;
+  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
