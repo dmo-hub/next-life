@@ -12,18 +12,19 @@ events:
     choices:
       - id: private_full
         text: "ตรวจเต็มชุด นั่งคุยกับหมอนาน ๆ"
-        effects: {health: 3, money: {unit: income_x, amount: -0.6}, chronic: {health: 1}}
+        effects: {health: 2, money: {unit: income_x, amount: -0.6}, chronic: {health: 1}}
         merit: [{cat: neutral}]
       - id: state_basic
         text: "ตรวจฟรีของรัฐตามขั้นพื้นฐาน"
-        effects: {health: 1, happiness: -1}
+        effects: {happiness: -1}
         merit: [{cat: neutral}]
       - id: pharmacy
         text: "วัดความดันที่ร้านยาแล้วกลับ"
-        effects: {health: 1, money: {unit: income_x, amount: -0.02}}
+        effects: {money: {unit: income_x, amount: -0.02}}
         merit: [{cat: neutral}]
       - id: skip_it
         text: "ยังแข็งแรงดี ไม่ต้องตรวจก็ได้"
+        effects: {health: -1}
         merit: [{cat: neutral}]
 
   - id: h196_checkup_old
@@ -37,18 +38,19 @@ events:
     choices:
       - id: specialist
         text: "ไปให้หมอเฉพาะทางที่โรงพยาบาลตรวจ"
-        effects: {health: 3, money: {unit: income_x, amount: -0.6}}
+        effects: {health: 2, money: {unit: income_x, amount: -0.6}}
         merit: [{cat: neutral}]
       - id: local_unit
         text: "ตรวจที่สถานีอนามัยกับเพื่อนบ้าน"
-        effects: {health: 1, relations: 1, happiness: -1}
+        effects: {relations: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: herb_massage
         text: "ไปนวดแผนโบราณให้สบายตัวแทน"
-        effects: {health: 1, money: {unit: income_x, amount: -0.05}}
+        effects: {money: {unit: income_x, amount: -0.05}}
         merit: [{cat: neutral}]
       - id: skip_it
         text: "ไม่ไป เจ็บตรงไหนค่อยบอก"
+        effects: {health: -1}
         merit: [{cat: neutral}]
 
   - id: h196_quit_smoke
@@ -63,22 +65,23 @@ events:
     choices:
       - id: clinic
         text: "ไปคลินิกเลิกบุหรี่ จ่ายค่าคอร์ส"
-        effects: {health: 2, money: {unit: income_x, amount: -0.3}}
+        effects: {health: 1, money: {unit: income_x, amount: -0.3}}
         clears_flags: [smoker]
         merit: [{cat: neutral}]
       - id: cold_turkey
         text: "หักดิบเอง อดทนหงุดหงิดเป็นเดือน"
-        effects: {health: 1, happiness: -2}
+        effects: {happiness: -2}
         clears_flags: [smoker]
         merit: [{cat: neutral}]
       - id: cut_down
         text: "ลดทีละมวน เคี้ยวหมากฝรั่งแทน"
         outcomes:
-          - {weight: 1, ok: true, text: "วันไหนทนได้ ปอดโล่งขึ้นจริง วันไหนทนไม่ได้ก็กลับไปที่เดิม", effects: {health: 1}, merit: [{cat: neutral}]}
-          - {weight: 2, text: "เช้านี้ยังไหว บ่ายก็แอบไปหลังตึก ใจเลยหงุดหงิดทั้งสองต่อ", effects: {happiness: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "วันไหนทนได้ ปอดโล่งขึ้นจริง วันไหนทนไม่ได้ก็กลับไปที่เดิม", merit: [{cat: neutral}]}
+          - {weight: 2, text: "เช้านี้ยังไหว บ่ายก็แอบไปหลังตึก ใจเลยหงุดหงิดทั้งสองต่อ", effects: {health: -1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: keep_going
         text: "ช่างมัน ใคร ๆ ก็สูบ"
+        effects: {health: -1}
         merit: [{cat: neutral}]
 
   - id: h196_quit_drink
@@ -93,22 +96,23 @@ events:
     choices:
       - id: rehab
         text: "เข้าคลินิกบำบัดสุรา ลางานพัก"
-        effects: {health: 2, happiness: -1, money: {unit: income_x, amount: -0.4}}
+        effects: {health: 1, happiness: -1, money: {unit: income_x, amount: -0.4}}
         clears_flags: [heavy_drinker]
         merit: [{cat: neutral}]
       - id: lent
         text: "เลิกเองตลอดพรรษา ไม่ให้ใครชวน"
-        effects: {health: 1, happiness: -2}
+        effects: {happiness: -2}
         clears_flags: [heavy_drinker]
         merit: [{cat: neutral}]
       - id: cut_down
         text: "ลดเหลือวันละแก้ว"
         outcomes:
-          - {weight: 1, ok: true, text: "หนึ่งแก้วก็คือหนึ่งแก้วจริง ๆ ตื่นมาหัวไม่หนักเหมือนเดิม", effects: {health: 1}, merit: [{cat: neutral}]}
-          - {weight: 2, text: "แก้วเดียวที่ตั้งใจ กลายเป็นขวดเดียวตอนสี่ทุ่ม", effects: {happiness: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "หนึ่งแก้วก็คือหนึ่งแก้วจริง ๆ ตื่นมาหัวไม่หนักเหมือนเดิม", merit: [{cat: neutral}]}
+          - {weight: 2, text: "แก้วเดียวที่ตั้งใจ กลายเป็นขวดเดียวตอนสี่ทุ่ม", effects: {health: -1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: keep_going
         text: "ไม่ได้ติดสักหน่อย แค่เครียด"
+        effects: {health: -1}
         merit: [{cat: neutral}]
 
   - id: h196_exercise_habit
@@ -123,21 +127,22 @@ events:
     choices:
       - id: gym
         text: "สมัครฟิตเนสรายปี จ่ายก้อนเดียว"
-        effects: {health: 2, money: {unit: income_x, amount: -0.4}}
+        effects: {health: 1, money: {unit: income_x, amount: -0.4}}
         sets_flags: [sporty]
         merit: [{cat: neutral}]
       - id: park
         text: "วิ่งสวนสาธารณะ เต้นแอโรบิกกับป้า"
-        effects: {health: 1, happiness: -1}
+        effects: {happiness: -1}
         sets_flags: [sporty]
         merit: [{cat: neutral}]
       - id: football
         text: "ไปเตะบอลกับเพื่อนวันหยุด"
-        effects: {health: 1, relations: 1, money: {unit: income_x, amount: -0.05}}
+        effects: {relations: 1, money: {unit: income_x, amount: -0.05}}
         sets_flags: [sporty]
         merit: [{cat: neutral}]
       - id: not_now
         text: "ไว้ก่อน ช่วงนี้งานเยอะ"
+        effects: {health: -1}
         merit: [{cat: neutral}]
 
   - id: h196_folk_doctor
@@ -153,19 +158,20 @@ events:
         text: "หาหมอพื้นบ้านชื่อดัง รอคิวนาน"
         effects: {money: {unit: income_x, amount: -0.3}}
         outcomes:
-          - {weight: 2, ok: true, text: "นวดแล้วนอนหลับสนิท ปวดหลังเบาลงจริงสามเดือน", effects: {health: 2}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ยาต้มรสขมจนท้องเสียสองวัน ปวดหลังก็ยังอยู่", effects: {health: -1}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "นวดแล้วนอนหลับสนิท ปวดหลังเบาลงจริงสามเดือน", effects: {health: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ยาต้มรสขมจนท้องเสียสองวัน ปวดหลังก็ยังอยู่", effects: {health: -2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: village_herb
         text: "ไปหาหมอสมุนไพรในหมู่บ้าน"
-        effects: {health: 1, money: {unit: income_x, amount: -0.05}}
+        effects: {money: {unit: income_x, amount: -0.05}}
         merit: [{cat: neutral}]
       - id: hospital
         text: "ไปโรงพยาบาลให้หมอตรวจให้รู้แน่"
-        effects: {health: 2, money: {unit: income_x, amount: -0.5}}
+        effects: {health: 1, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: neutral}]
       - id: let_it_be
         text: "ปล่อยไว้ เดี๋ยวก็ชิน"
+        effects: {health: -1}
         merit: [{cat: neutral}]
 
   - id: h196_rest_year
@@ -180,18 +186,18 @@ events:
     choices:
       - id: take_leave
         text: "ลางานยาว พักฟื้นที่บ้านหลายเดือน"
-        effects: {health: 3, happiness: 1, money: {unit: income_x, amount: -0.8}}
+        effects: {health: 2, happiness: 1, money: {unit: income_x, amount: -0.8}}
         merit: [{cat: neutral}]
       - id: relative_home
         text: "ไปพักบ้านญาติต่างจังหวัดสักเดือน"
-        effects: {health: 2, relations: 1, money: {unit: income_x, amount: -0.3}}
+        effects: {health: 1, relations: 1, money: {unit: income_x, amount: -0.3}}
         merit: [{cat: neutral}]
       - id: weekend_rest
         text: "พักแค่เสาร์อาทิตย์ ไม่รับเพิ่ม"
-        effects: {health: 1, money: {unit: income_x, amount: -0.1}}
+        effects: {money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
       - id: push_on
         text: "ฝืนทำต่อ งานเลื่อนไม่ได้"
-        effects: {health: -1, money: {unit: income_x, amount: 0.3}}
+        effects: {health: -2, money: {unit: income_x, amount: 0.3}}
         merit: [{cat: neutral}]
 
