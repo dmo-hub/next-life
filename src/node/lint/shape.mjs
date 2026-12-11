@@ -1001,7 +1001,7 @@ export const rules = [
   },
   {
     id: 'dark-gate',
-    desc: 'when.dark_gate = true — ข้อเสนอผิดกฎหมาย (B99a) ออกเฉพาะคนเงินตึงที่เลือกทางบาปเองถึงเกณฑ์ · การ์ดต้องมีทางบาปให้เลือก ไม่งั้นประตูไม่มีอะไรให้เปิด',
+    desc: 'when.dark_gate = true — ข้อเสนอผิดกฎหมาย (B99a) ออกเฉพาะคนที่เลือกทางบาปเองถึงเกณฑ์ · การ์ดต้องมีทางบาปให้เลือก ไม่งั้นประตูไม่มีอะไรให้เปิด',
     event(e, ctx, r) {
       const g = isObj(e.when) ? e.when.dark_gate : undefined;
       if (g === undefined) return;

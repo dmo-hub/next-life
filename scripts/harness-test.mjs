@@ -721,38 +721,36 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
 }
 
-// ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปที่จนต้องถูกชวน · ทุกครั้งที่ออกต้องเงินตึง + เลือกบาปเองถึงเกณฑ์
+// ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
 // ตัวควบคุม: ถอด dark_gate จากใบเดียวกัน ⇒ ต้องออกกับคนที่ประตูปิดด้วย ไม่งั้นข้อ "ทุกครั้งประตูเปิด" ผ่านเพราะใบไม่ออกเลย
 {
   const base = loadContent();
   const dark = loadEvents('content-fixtures/good/').filter((e) => e.when?.dark_gate);
-  // ไม่เปราะ (เจ้าของเคาะ 2026-11-06): เดิมสุ่มทุกชั้น ออกแค่ 0–3 ชีวิต เนื้อหาใหม่เลื่อนเลขสุ่มแล้วตกเป็น 0
-  // ⇒ ใช้ชีวิตที่เกิดมาจน (4 ชั้นล่าง · เงินตึงจริง) และหนุนน้ำหนักใบ fixture ×100 ให้จั่วถึงตอนประตูเปิด (วัดแล้ว 7–12/150 ทุก salt)
-  // ประตูยังเป็นตัวตัดสินเหมือนเดิม — ตัวควบคุมใช้น้ำหนักเดียวกัน
-  const POOR = CLASSES.slice(0, 4);
-  const seeds = [];
-  for (let i = 0; seeds.length < 150; i++) if (POOR.includes(newLife(mixSeed(0xb99a, i), base).cls)) seeds.push(mixSeed(0xb99a, i));
+  // หนุนน้ำหนักใบ fixture ×100 ให้จั่วถึงตอนประตูเปิด · ตัวควบคุมใช้น้ำหนักเดียวกัน
+  const seeds = Array.from({ length: 600 }, (_, i) => mixSeed(0xb99a, i));
   const run = (events, botName, n) => {
     const content = { ...base, events: [...base.events, ...events.map((e) => ({ ...e, weight: e.weight * 100 }))] };
     const ids = new Set(events.map((e) => e.id));
-    let lives = 0, shown = 0, closed = 0;
+    let lives = 0, shown = 0, closed = 0, loose = 0;
     for (let i = 0; i < n; i++) {
       let hit = false;
       playLife(seeds[i], content, BOTS[botName], (card, st) => {
         if (card.kind !== 'event' || !ids.has(card.id)) return;
         shown++;
         hit = true;
-        if (!(moneyTight(st) && sinPicks(st) >= DARK_GATE.picks)) closed++;
+        if (!(sinPicks(st) >= DARK_GATE.picks)) closed++;
+        else if (!moneyTight(st)) loose++;
       });
       if (hit) lives++;
     }
-    return { lives, shown, closed };
+    return { lives, shown, closed, loose };
   };
   // ใบนี้ออกราว 1% ของชีวิตสายบาป ตัวอย่างเล็กได้ 0 เพราะ seed เลื่อนเมื่อกองเปลี่ยน
   const sin = run(dark, 'สายบาป', 600);
   const merit = run(dark, 'สายบุญ', 150);
   const open = run(dark.map((e) => ({ ...e, when: { ...e.when, dark_gate: undefined } })), 'สายบุญ', 150);
-  check('ใบ B99a สายบาปจนถูกชวนทำผิด', sin.lives > 0, `${sin.lives}/150 ชีวิต`);
+  check('ใบ B99a สายบาปถูกชวนทำผิด', sin.lives > 0, `${sin.lives}/600 ชีวิต`);
+  check('ใบ B99a คนเงินไม่ตึงก็ถูกชวน', sin.loose > 0, `${sin.loose} ครั้ง`);
   check('ใบ B99a ทุกครั้งที่ใบออก ประตูเปิด', sin.closed + merit.closed === 0, `ออก ${sin.shown + merit.shown} · ประตูปิด ${sin.closed + merit.closed}`);
   check('ใบ B99a สายบุญถูกชวนน้อยกว่าสายบาปมาก', merit.lives * 5 <= sin.lives, `${merit.lives} vs ${sin.lives}`);
   check('ใบ B99a ตัวควบคุม: ถอดประตู ⇒ ออกกับคนที่ประตูปิด', open.closed > 0, `ประตูปิด ${open.closed}`);
