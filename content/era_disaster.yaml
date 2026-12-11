@@ -878,6 +878,13 @@ events:
         result: "ข้าวสารกับของแห้งในตู้พอถึงสิ้นเดือน คุณไม่ต้องออกไปต่อแถวที่ไหน"
         next: era_dis_covid_care_01
         merit: [{cat: neutral}]
+      - id: trader_delivery_app
+        text: "ย้ายร้านขึ้นแอปส่งของ"
+        hide_if: {not: {occupation: [service]}, flags: {not: [own_business]}}
+        outcomes:
+          - {next: era_dis_covid_care_01, weight: 2, ok: true, text: "แจ้งเตือนออเดอร์ดังตั้งแต่สาย คุณนั่งแพ็กของจนลืมกินข้าว", effects: {happiness: 1, money: {unit: income_x, amount: 0.5}}, merit: [{cat: neutral}]}
+          - {next: era_dis_covid_care_01, weight: 1, text: "หักค่าแอปแล้วแทบไม่เหลือ ของที่เตรียมไว้ต้องกินเอง", effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
 
   # ---------- เรื่องต่อ (ออกทาง next เท่านั้น) ----------
   - id: era_dis_tsunami_land_offer_01

@@ -138,6 +138,13 @@ events:
         clears_flags: ["braced:oil_crisis_2"]
         effects: {health: 1, money: {unit: income_x, amount: 0.2}}
         merit: [{cat: neutral}]
+      - id: trader_stock_up
+        text: "ตุนของล็อตใหญ่ก่อนขึ้นราคา"
+        hide_if: {not: {occupation: [service]}, flags: {not: [own_business]}}
+        outcomes:
+          - {weight: 2, ok: true, text: "อีกสองเดือนราคาส่งขึ้นจริง ของที่ซื้อไว้ขายได้กำไรทุกชิ้น", effects: {happiness: 1, money: {unit: income_x, amount: 0.4}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนไม่มีเงินซื้อ ของค้างจนหมดอายุไปครึ่งกอง", effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
 
   # ── ต้มยำกุ้ง ──
   - id: era_econ_tyk_kid_01
@@ -297,6 +304,13 @@ events:
         result: "สมุดบัญชียังเบิกได้ที่เคาน์เตอร์ คุณเก็บมันกลับเข้ากระเป๋าด้านใน"
         next: era_econ_tyk_care_01
         merit: [{cat: neutral}]
+      - id: trader_clearance
+        text: "ลดราคาล้างสต็อก"
+        hide_if: {not: {occupation: [service]}, flags: {not: [own_business]}}
+        outcomes:
+          - {next: era_econ_tyk_care_01, weight: 2, ok: true, text: "ป้ายลดครึ่งราคาติดได้สามวัน ของเกลี้ยงชั้น ได้เงินสดมาหมุนต่อ", effects: {happiness: 1, money: {unit: income_x, amount: 0.5}}, merit: [{cat: neutral}]}
+          - {next: era_econ_tyk_care_01, weight: 1, text: "ลดแล้วลดอีกก็ยังไม่มีคนซื้อ ต้องขนกล่องกลับเข้าหลังบ้าน", effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
 
   # ── วิกฤตการเงินโลก ──
   - id: era_econ_gfc_kid_01
@@ -433,6 +447,12 @@ events:
         clears_flags: ["braced:global_financial_crisis"]
         effects: {happiness: 1, income_mult: 1.1}
         merit: [{cat: neutral}]
+      - id: trader_small_bags
+        text: "แบ่งขายเป็นถุงเล็กราคาถูก"
+        hide_if: {not: {occupation: [service]}, flags: {not: [own_business]}}
+        effects: {health: -1, income_mult: 1.1}
+        result: "คุณนั่งแบ่งของใส่ถุงจนดึก ตอนเช้าถุงเล็กหมดก่อนถุงใหญ่"
+        merit: [{cat: neutral}]
 
   # ── ชรา 60+ (ทั้งสามเหตุการณ์) ──
   - id: era_econ_oil2_old_01
@@ -531,6 +551,12 @@ events:
         requires: {flags: {has: ["braced:global_financial_crisis"]}, reason: "ไม่ได้เตรียมไว้ตั้งแต่ปีก่อน"}
         clears_flags: ["braced:global_financial_crisis"]
         effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: trader_front_stall
+        text: "กลับไปตั้งแผงเล็กหน้าบ้าน"
+        hide_if: {not: {occupation: [service]}, flags: {not: [own_business]}}
+        effects: {happiness: 1, health: -1, money: {unit: income_x, amount: 0.3}}
+        result: "ตาชั่งตัวเก่ายังเที่ยง ขาคุณยืนได้ไม่นานเท่าเมื่อก่อน"
         merit: [{cat: neutral}]
 
   # ── เรื่องต่อ (ออกทาง next เท่านั้น · ไม่มี era/weight) ──
