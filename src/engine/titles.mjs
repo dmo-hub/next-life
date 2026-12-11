@@ -63,6 +63,7 @@ function pickBase(a, p) {
   const fx = c.effects ?? {};
   a.work += lv(fx.network) + 0.5 * lv(fx.knowledge) - lv(fx.relations);
   if (fx.income_mult) a.work += fx.income_mult > 1 ? 1.5 : -0.5;
+  if (fx.edu_up) a.work += 0.5;
   if (fx.job) a.work += 1;
   if (AWAY.test(p.text)) a.away += 1.5;
   if (HOME.test(p.text)) a.away -= 1.5;
@@ -119,6 +120,7 @@ function pickWeight(c) {
   for (const v of Object.values(fx.chronic ?? {})) s += Math.abs(v);
   if (fx.money) s += 2;
   if (fx.income_mult) s += 2;
+  if (fx.edu_up) s += 1;
   if (fx.invest || fx.debt || fx.settle) s += 2;
   if (fx.job) s += 1;
   s += 1.5 * flagsOf(c).length;
