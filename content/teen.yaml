@@ -249,6 +249,11 @@ events:
           - {ok: true, weight: 1, text: "ได้ทุนเรียนฟรีถึงปริญญาตรี", multipliers: {stats: {knowledge: 2}}, effects: {knowledge: 2, money: {unit: income_x, amount: 1}}, sets_flags: [good_student, scholarship], merit: [{cat: neutral}]}
           - {weight: 2, text: "ทุนตกไปที่คนอื่นแค่คะแนนเดียว", effects: {knowledge: 1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: help_at_home
+        text: "ช่วยงานที่บ้านเต็มแรงเหมือนเคย"
+        show_if: {flags: {has: [kid_helped_home]}}
+        effects: {relations: 2, money: {unit: income_x, amount: 0.2}, knowledge: -1}
+        merit: [{cat: care_parents, level: 1}]
 
   - id: teen_moto_crash_01
     away_block: [monk]

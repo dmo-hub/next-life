@@ -206,6 +206,11 @@ events:
         text: "ไม่เรียน ดูละครดีกว่า"
         effects: {happiness: 1, knowledge: -1, health: -2}
         merit: [{cat: neutral}]
+      - id: keep_studying
+        text: "ต่อวิชาที่เริ่มไว้ตอนสี่สิบแปด"
+        show_if: {flags: {has: [learner_at_48]}}
+        effects: {knowledge: 2, happiness: 1}
+        merit: [{cat: neutral}]
 
   - id: old_care_home_01
     type: A

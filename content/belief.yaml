@@ -418,6 +418,7 @@ events:
       - {id: donate, text: "ไหว้แล้วหยอดตู้บริจาค", cost: {unit: fixed_baht, amount: 20, ref_year: 2560}, merit: [{cat: dana, level: 1}]}
       - {id: wait, text: "รออยู่ข้างนอก ไม่เข้าไปไหว้", merit: [{cat: neutral}]}
       - {id: sit, text: "นั่งสมาธิหน้าศาล ใจนิ่งก่อนสอบ", show_if: {tree: [o2]}, effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: revise, text: "ไม่บน กลับไปทวนหนังสือ", show_if: {flags: {has: [kid_studied_hard]}}, effects: {happiness: 1}, merit: [{cat: neutral}]}
   - id: bel_vow_exam_due
     away_block: [abroad]
     type: B

@@ -206,6 +206,11 @@ events:
         effects: {happiness: 3, relations: 2, debt: {kind: car, amount: {unit: income_x, amount: 4}}, money: {unit: income_x, amount: -4.05}}
         sets_flags: [has_car]
         merit: [{cat: neutral}]
+      - id: remember_wage
+        text: "คิดถึงค่าแรงตอนวัยรุ่น ไม่เอา"
+        show_if: {flags: {has: [teen_earner]}}
+        effects: {knowledge: 1, money: {unit: income_x, amount: 0.5}, relations: -1}
+        merit: [{cat: neutral}]
 
   - id: young_shop_01
     away_block: [abroad, monk]
