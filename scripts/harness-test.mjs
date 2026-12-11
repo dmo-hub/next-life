@@ -4520,6 +4520,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 394 ตัวควบคุม: หลอดลดแต่ไม่ข้ามเกณฑ์ = ไม่มีการ์ดเตือน', high.reached && high.st.health > WARN.human && high.warns === 0, `ถึง ${high.reached} · หลอด ${high.st.health} · เตือน ${high.warns}`);
 }
 
+import { isWorking as isWorking364, RETIRE_AGE as RETIRE_AGE364 } from '../src/engine/life.mjs';
 // tld 364 นายพลถูกจับตา: ใบใบ้ตั้งธงได้เฉพาะยศสูงสายทหาร · ใบเรียกสอบออกทางนัดเท่านั้นและล้างธงทุกทาง · ไม่มีคำยึดอำนาจ
 {
   const content = loadContent();
@@ -4541,8 +4542,17 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld364 สายตำรวจยศสูงไม่ได้ใบใบ้', !whenOk({ ...st, ladder: { id: 'police', rank: 5 } }, hint.when));
   check('tld364 ทหารยังไม่ถึงยศสูงไม่ได้ใบใบ้', !whenOk({ ...st, occupation: 'officer' }, hint.when));
   check('tld364 อายุ 39 ไม่ได้ใบใบ้', !whenOk({ ...st, age: 39 }, hint.when));
+  check('tld364 ใบใบ้อายุ 54 ได้ · 55 และ 60 ไม่ได้ (decisions 634)', whenOk({ ...st, age: 54 }, hint.when) && !whenOk({ ...st, age: 55 }, hint.when) && !whenOk({ ...st, age: RETIRE_AGE364 }, hint.when));
   check('tld364 ใบเรียกสอบไม่มีธง = ไม่ออก · มีธง = ออก', !whenOk(st, summon.when) && whenOk({ ...st, flags: { ...st.flags, army_watched: true } }, summon.when));
   check('tld364 ใบเรียกสอบไม่อยู่กองสุ่ม (ไม่มี weight)', !summon.weight);
+  const watched = { ...st, flags: { ...st.flags, army_watched: true } };
+  check('tld364 ใบเรียกสอบ: มีธงแต่สายตำรวจ/ยังไม่ถึงยศสูง = ไม่ออก (decisions 634)', !whenOk({ ...watched, ladder: { id: 'police', rank: 5 } }, summon.when) && !whenOk({ ...watched, occupation: 'officer' }, summon.when));
+  const ri = summon.choices.findIndex((c) => c.id === 'ask_retire');
+  const rx = newLife(1, content);
+  Object.assign(rx, { age: 50, workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 3 }, flags: { army_watched: true }, pending: summon });
+  const workingBefore = isWorking364(rx, 51);
+  choose(rx, ri);
+  check('tld364 ขอเกษียณก่อนกำหนด = เกษียณจริงปีถัดไป (decisions 634)', ri >= 0 && workingBefore && rx.retiredAt === 51 && !isWorking364(rx, 51), `ri ${ri} ก่อน ${workingBefore} retiredAt ${rx.retiredAt}`);
   check('tld364 ใบเรียกสอบล้างธงทุกทาง', summon.choices.every((c) => c.clears_flags?.includes('army_watched')), summon.choices.filter((c) => !c.clears_flags?.includes('army_watched')).map((c) => c.id).join());
 
   // ทางที่ตั้งธงต้องนัดใบเรียกสอบ 2–5 ปี · ทางที่ไม่ตั้งธงไม่นัด
@@ -4556,6 +4566,16 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     if (flagged !== !!due) bad.push(`${c.id} ธง ${flagged} นัด ${!!due}`);
     if (due && (due.age < 47 || due.age > 50)) bad.push(`${c.id} นัดอายุ ${due.age}`);
   });
+  // อายุสูงสุดที่ใบใบ้ออก นัดไกลสุดต้องยังไม่ถึงวัยเกษียณ
+  const late = [];
+  hint.choices.forEach((c, idx) => {
+    const x = newLife(1, content);
+    Object.assign(x, { age: hint.when.age[1], workFrom: 22, occupation: 'senior_officer', ladder: { id: 'army', rank: 5 }, pending: hint });
+    choose(x, idx);
+    const due = x.scheduled.find((s) => s.event === summon.id);
+    if (due) late.push(due.age);
+  });
+  check('tld364 ใบใบ้อายุสูงสุด: นัดใบเรียกสอบไกลสุดก่อนอายุ 60 (decisions 634)', late.length > 0 && Math.max(...late) < RETIRE_AGE364, `นัด ${late.join(',')}`);
   const flaggedWays = hint.choices.filter((c) => c.sets_flags?.includes('army_watched')).length;
   check('tld364 ใบใบ้: ตั้งธง ⇔ นัดใบเรียกสอบใน 2–5 ปี', bad.length === 0 && flaggedWays > 0 && flaggedWays < hint.choices.length, bad.join(' · ') || `ตั้งธง ${flaggedWays}/${hint.choices.length} ทาง`);
 }

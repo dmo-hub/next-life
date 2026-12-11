@@ -82,7 +82,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 3
-    when: {ladder: [army], occupation: [senior_officer], age: [40, 59]}
+    when: {ladder: [army], occupation: [senior_officer], age: [40, 54]}
     multipliers: {rank: 1.3}
     title: "แฟ้มที่ถูกวางไว้ใต้สุด"
     text: "ในที่ประชุมสัปดาห์นี้ ท่านผู้บัญชาการไม่ได้ถามเรื่องงานของคุณเลย เขาถามเรื่องคนที่คุณพาไปกินข้าวด้วยเดือนก่อน แล้วยิ้มบาง ๆ"
@@ -163,7 +163,7 @@ events:
         text: "ยื่นขอเกษียณก่อนกำหนด"
         hint: "ถอยออกมาก่อนที่จะถูกถาม"
         clears_flags: [army_watched]
-        effects: {happiness: -1}
+        effects: {happiness: -1, retire: true}
         merit: [{cat: neutral}]
 
   - id: service_procure_01
