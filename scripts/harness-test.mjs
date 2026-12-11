@@ -8,7 +8,7 @@ import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { cohortLife, cohortAt, cohortKey, cohortJobText, cohortHomeText, COHORT_JOB_WORDS } from '../src/engine/cohort.mjs';
 import { PLACEHOLDERS as LINT_SLOTS } from '../src/node/lint/vocab.mjs';
 import { cohortOf, deadKinOf, applyFamily as famOps, familyOk as famOk } from '../src/engine/family.mjs';
-import { COHORT_PLAN, cohortPlan, fill as fillText } from '../src/engine/life.mjs';
+import { COHORT_PLAN, cohortPlan, cohortTable, fill as fillText } from '../src/engine/life.mjs';
 import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/index.mjs';
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
