@@ -5870,6 +5870,10 @@ try {
   const wed = at(48);
   applyFamily(wed, byId.get('meet_ask_late_01').choices.find((c) => c.id === 'meet_late_register'));
   check('ใบ 355 ตอบรับใบขอวัยดึก = ได้คู่สมรส และใบขอไม่ออกซ้ำ', wed.kin.some((m) => m.role === 'spouse' && m.alive) && !whenOk(wed, late));
+  const alone = newLife(355, content);
+  alone.age = 48;
+  applyFamily(alone, { family: [{ marry: 'partner' }] });
+  check('ใบ 174 op marry ตอนไม่มีแฟน: ไม่สร้างคู่ลอย ไม่ได้ธง married', !alone.kin.some((m) => m.role === 'spouse') && !alone.flags.married);
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
