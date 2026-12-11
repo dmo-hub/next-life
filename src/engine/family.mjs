@@ -360,12 +360,12 @@ export function focusCourter(st, conds) {
   const fit = livingOf(st, 'courter').filter((m) => stages.includes(m.stage));
   if (fit.length && !fit.some((m) => m.id === st.kinFocus.courter)) st.kinFocus.courter = fit[0].id;
 }
-// การ์ดที่ระบุอายุ/เพศลูก (when.family child) และเรียกชื่อลูก ต้องเรียกคนที่ตรงเงื่อนไข · คนที่สุ่มได้ตรงอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
+// การ์ดที่ระบุตัวลูก (when.family child) และเรียกชื่อลูก ต้องเรียกคนที่ตรงเงื่อนไข · คนที่สุ่มได้ตรงอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
+// ใช้ตัวกรองเดียวกับ familyOk: เงื่อนไขรายคนที่เพิ่มทีหลังจะได้ไม่หลุดจากการเลือกคนเป้า
 export function focusChildFit(st, conds) {
-  const need = conds.filter((f) => f.role === 'child' && (f.age !== undefined || f.sex !== undefined) && f.count?.[1] !== 0);
+  const need = conds.filter((f) => f.role === 'child' && Object.keys(f).some((k) => !['role', 'alive', 'count'].includes(k)) && f.count?.[1] !== 0);
   if (!need.length) return;
-  const year = kinYearOf(st);
-  const fit = livingOf(st, 'child').filter((m) => need.every((f) => (f.sex === undefined || m.sex === f.sex) && kinInRange(memberAge(st, m, year), f.age)));
+  const fit = famPool(st, { role: 'child' }).filter((m) => m.alive && need.every((f) => famFit(m, f)));
   if (fit.length && !fit.some((m) => m.id === st.kinFocus.child)) st.kinFocus.child = fit[0].id;
 }
 // คนเป้าของการ์ดใบปัจจุบัน (ยังคืนคนเดิมแม้ผลการ์ดใบนี้ทำให้เขาจากไป — การ์ดผลจะได้เรียกชื่อถูกคน) · นอกการ์ด = คนล่าสุดที่ยังอยู่

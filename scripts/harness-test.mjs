@@ -1949,6 +1949,35 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 369 การ์ดลูกอายุ 8–15: เรียกชื่อลูกคนที่อายุตรง ทุก seed (ถอด focusChildFit ตัวนี้ต้องตก)', seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
 }
 
+// ใบ 379: การ์ดทางเรียนต้องเรียกลูกคนที่ถึงวัย และทางเรียนต้องลงที่คนนั้น · สลับลำดับพี่น้องกันตัวเลือก "คนแรก" ผ่านเอง
+{
+  const content = loadContent();
+  for (const [id, pick, step, age] of [['kidpath_primary_01', 'near', 'p1', 11], ['kidpath_lower_01', 'general', 'p2', 15]]) {
+    const ev = content.events.find((e) => e.id === id);
+    const seen = [];
+    for (let seed = 1; seed <= 16; seed++) {
+      const st = newLife(seed, { ...content, events: [ev] });
+      st.age = 40;
+      applyFamily(st, { family: [{ add: 'child' }, { add: 'child' }] });
+      const kids = st.kin.filter((m) => m.role === 'child');
+      const target = kids[seed % 2];
+      const other = kids[1 - (seed % 2)];
+      target.born -= age;
+      other.born -= 5;
+      st.scheduled.push({ event: ev.id, age: 40 });
+      let card;
+      for (let g = 0; g < 30 && card?.id !== ev.id; g++) {
+        card = nextCard(st);
+        if (card.id !== ev.id && card.choices?.length) choose(st, openChoices(card)[0]);
+      }
+      const named = card?.id === ev.id && card.text.includes(target.name);
+      if (named) choose(st, openChoices(card).find((i) => ev.choices[i].id === pick));
+      seen.push(named && target.path?.[step] === pick && other.path === undefined);
+    }
+    check(`ใบ 379 ${id}: ลูกสองคนต่างวัย เรียกชื่อและลงทางเรียนที่คนถึงวัย ทุก seed`, seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
+  }
+}
+
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
 {
   const content = loadContent();
