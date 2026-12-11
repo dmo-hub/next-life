@@ -348,7 +348,7 @@ const f2 = (v) => v.toFixed(2);
       const ev = c.kind === 'event' && byId.get(c.id);
       if (ev && ev.choices.some((x) => x.gate)) {
         // ตัวเลือกครบตามเนื้อหา (ลำดับไม่เลื่อน) · ซ่อน = ล็อกด้วยเสมอ · ซ่อนตรงสถานะประตู · ปุ่มจากโหนดต้นไม้ (395/396) ซ่อนเมื่อยังไม่ปลดโหนด
-        const noNode = (x) => !!x.show_if?.tree && !x.show_if.tree.some((id) => s.tree?.done?.[id] !== undefined);
+        const noNode = (x) => !!x.show_if?.tree && !x.show_if.tree.every((id) => s.tree?.done?.[id] !== undefined);
         const shut = ev.choices.map((x) => (!!x.gate && ![x.gate].flat().some((id) => lifeGateOpen(s, id))) || noNode(x));
         if (c.choices.length !== ev.choices.length || shut.some((h, k) => h !== !!c.hidden?.[k] || (h && !c.locked?.[k]))) wrong++;
       }
