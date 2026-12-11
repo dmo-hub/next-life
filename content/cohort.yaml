@@ -14,25 +14,26 @@ events:
     choices:
       - id: cohort_child_rival
         text: "เล็งให้แม่น เอาให้ชนะ"
-        effects: {}
-        family: [{tie: rival}]
+        effects: {happiness: 1}
+        family: [{tie: rival}, {bond: peer, d: 20}]
         result: "ลูกแก้วสีฟ้าอยู่ในกระเป๋าคุณ เช้าวันต่อมา{ชื่อเพื่อนรุ่น}มายืนรอที่วงก่อนใคร"
         merit: [{cat: neutral}]
       - id: cohort_child_respect
         text: "ขอให้สอนวิธีดีด"
-        effects: {}
-        family: [{tie: respect}]
+        effects: {relations: 1}
+        family: [{tie: respect}, {bond: peer, d: 25}]
         result: "{ชื่อเพื่อนรุ่น}จับนิ้วคุณวางใหม่ ดีดกันอยู่จนมองไม่เห็นเส้นวง"
         merit: [{cat: neutral}]
       - id: cohort_child_apart
         text: "บอกว่าเบื่อแล้ว เดินกลับบ้าน"
         effects: {}
-        family: [{tie: apart}]
+        family: [{tie: apart}, {bond: peer, d: -10}]
         result: "วันต่อมาวงลูกแก้วมีเด็กคนอื่นนั่งแทนที่คุณ"
         merit: [{cat: neutral}]
       - id: cohort_child_keep
         text: "ชวนผลัดกันเก็บคนละวัน"
-        effects: {}
+        effects: {happiness: 1}
+        family: [{bond: peer, d: 20}]
         result: "ลูกแก้วย้ายกระเป๋าทุกเช้า จนวันหนึ่งไม่มีใครจำได้ว่าเป็นตาใคร"
         merit: [{cat: neutral}]
 
@@ -49,25 +50,26 @@ events:
     choices:
       - id: cohort_young_rival
         text: "เล่าให้ดูดีกว่าเพื่อนนิดหนึ่ง"
-        effects: {}
-        family: [{tie: rival}]
+        effects: {happiness: 1}
+        family: [{tie: rival}, {bond: peer, d: 20}]
         result: "ป้าพยักหน้าถูกใจ {ชื่อเพื่อนรุ่น}อมยิ้ม ไม่ได้ช่วยแก้ให้"
         merit: [{cat: neutral}]
       - id: cohort_young_respect
         text: "บอกป้าว่าเพื่อนเก่งกว่า"
-        effects: {}
-        family: [{tie: respect}]
+        effects: {relations: 1}
+        family: [{tie: respect}, {bond: peer, d: 25}]
         result: "{ชื่อเพื่อนรุ่น}รีบโบกมือว่าอย่าไปฟัง แล้วขยับที่ให้คุณนั่งข้าง ๆ"
         merit: [{cat: neutral}]
       - id: cohort_young_apart
         text: "ก้มหน้ากรอกแบบฟอร์มต่อ"
         effects: {}
-        family: [{tie: apart}]
+        family: [{tie: apart}, {bond: peer, d: -10}]
         result: "พอเงยหน้าขึ้นมา {ชื่อเพื่อนรุ่น}ได้บัตรแล้ว เดินลงบันไดไปก่อน"
         merit: [{cat: neutral}]
       - id: cohort_young_keep
         text: "ถามเรื่องหลานของป้าแทน"
-        effects: {}
+        effects: {happiness: 1}
+        family: [{bond: peer, d: 20}]
         result: "ป้าเล่าเรื่องหลานจนถึงคิว คุณกับ{ชื่อเพื่อนรุ่น}มองหน้ากันแล้วกลั้นหัวเราะ"
         merit: [{cat: neutral}]
 
@@ -84,25 +86,26 @@ events:
     choices:
       - id: cohort_mid_rival
         text: "พาเดินดูบ้านทุกห้อง"
-        effects: {}
-        family: [{tie: rival}]
+        effects: {happiness: 1}
+        family: [{tie: rival}, {bond: peer, d: 20}]
         result: "{ชื่อเพื่อนรุ่น}ชมทุกห้อง แล้วนัดให้ไปดูบ้านตัวเองบ้างวันอาทิตย์หน้า"
         merit: [{cat: neutral}]
       - id: cohort_mid_respect
         text: "ขอคำแนะนำเรื่องที่คิดไม่ตก"
-        effects: {}
-        family: [{tie: respect}]
+        effects: {relations: 1}
+        family: [{tie: respect}, {bond: peer, d: 25}]
         result: "{ชื่อเพื่อนรุ่น}ฟังจนจบ แล้วตอบมาประโยคเดียว คุณจดไว้หลังซองจดหมาย"
         merit: [{cat: neutral}]
       - id: cohort_mid_apart
         text: "รับร่มไว้ คุยกันแค่หน้าประตู"
         effects: {}
-        family: [{tie: apart}]
+        family: [{tie: apart}, {bond: peer, d: -10}]
         result: "{ชื่อเพื่อนรุ่น}บอกว่าแค่ผ่านมาทางนี้ ร่มคันนั้นพิงอยู่ข้างประตูต่อมาอีกนาน"
         merit: [{cat: neutral}]
       - id: cohort_mid_keep
         text: "ยื่นร่มคืน บอกให้ยืมต่อ"
-        effects: {}
+        effects: {happiness: 1}
+        family: [{bond: peer, d: 20}]
         result: "วันนั้นแดดออก {ชื่อเพื่อนรุ่น}กางร่มเดินกลับไปจนสุดทาง"
         merit: [{cat: neutral}]
 
@@ -119,24 +122,29 @@ events:
     choices:
       - id: cohort_old_rival
         text: "บอกว่าจะอยู่ให้นานกว่า"
-        effects: {}
-        family: [{tie: rival}]
+        arc_end: true
+        effects: {happiness: 1}
+        family: [{tie: rival}, {bond: peer, d: 20}]
         result: "{ชื่อเพื่อนรุ่น}เขียนคำท้าไว้ท้ายกระดาษ แล้วให้คุณเซ็นชื่อกำกับ"
         merit: [{cat: neutral}]
       - id: cohort_old_respect
         text: "รับไว้ คัดใหม่ให้อ่านง่าย"
-        effects: {}
-        family: [{tie: respect}]
+        arc_end: true
+        effects: {relations: 1}
+        family: [{tie: respect}, {bond: peer, d: 25}]
         result: "คุณคัดอยู่สองคืน ชื่อของ{ชื่อเพื่อนรุ่น}อยู่บรรทัดแรก"
         merit: [{cat: neutral}]
       - id: cohort_old_apart
         text: "ส่งคืน บอกว่าไม่อยากนับ"
+        arc_end: true
         effects: {}
-        family: [{tie: apart}]
+        family: [{tie: apart}, {bond: peer, d: -10}]
         result: "{ชื่อเพื่อนรุ่น}พับกระดาษใส่กระเป๋าเสื้อ แล้วคุยเรื่องฝนอยู่อีกพักหนึ่ง"
         merit: [{cat: neutral}]
       - id: cohort_old_keep
         text: "ไล่โทรหาคนที่ยังไม่ถูกขีด"
-        effects: {}
+        arc_end: true
+        effects: {happiness: 1}
+        family: [{bond: peer, d: 20}]
         result: "สายแรกไม่มีคนรับ สายที่สองถามว่าใคร บอกชื่อไปสองรอบกว่าจะหัวเราะกัน"
         merit: [{cat: neutral}]
