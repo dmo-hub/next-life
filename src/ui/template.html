@@ -274,10 +274,12 @@ body:has(.mnav) .foot { display:none; }
 .tv-sel .ft-fx { flex-basis:100%; }
 .tv-warn { flex-basis:100%; margin:6px 0 0; font-size:calc(13px * var(--ts, 1)); font-weight:600; color:#B3261E; }
 .tv-go { all:unset; box-sizing:border-box; flex-basis:100%; margin-top:8px; min-height:48px; padding:8px 12px; border:1px solid var(--fl); border-radius:var(--r); display:flex; align-items:center; justify-content:center; font-size:calc(14px * var(--ts, 1)); font-weight:600; cursor:pointer; }
-/* หมดไฟ (ใบ 398 · ข้อ 669): ป้ายบนแท็บแขนงและปุ่มโฟกัส · เปิดจอต้นไม้อยู่แล้วไม่ซ้ำที่ปุ่ม */
+/* หมดไฟ (ใบ 398 · ข้อ 669): ป้ายบนแท็บแขนงและปุ่มโฟกัส · มีแท็บแขนงให้เห็นแล้วไม่ซ้ำที่ปุ่ม (ดูต้นเต็มไม่มีแท็บ ป้ายที่ปุ่มจึงต้องอยู่) */
 .tv-burn { display:inline-block; margin-left:6px; padding:0 6px; border-radius:999px; background:#B3261E; color:#fff; font-size:calc(12px * var(--ts, 1)); font-weight:600; white-space:nowrap; }
 .mnav .tv-burn { position:absolute; top:-10px; left:50%; transform:translateX(-50%); margin:0; }
-body:has(.tv) .mnav .tv-burn { display:none; }
+body:has(.tv-tabs) .mnav .tv-burn { display:none; }
+/* ป้ายยื่นพ้นขอบบนของแถบเมนู แผ่นข้อมูลอยู่ชั้นเดียวกันและมาทีหลังจึงทับครึ่งป้ายบนจอแคบ */
+.mnav:has(.tv-burn) { z-index:9; }
 .tv-rest { border:1px solid var(--rule2); border-radius:var(--r); padding:10px 12px; margin:0 0 8px; }
 .tv-rest b { font-size:calc(15px * var(--ts, 1)); }
 .tv-rest p { margin:2px 0 0; font-size:calc(13px * var(--ts, 1)); }
