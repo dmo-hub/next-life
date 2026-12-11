@@ -89,7 +89,7 @@ events:
     years: [2500, 2650]
     title: "ลูกสอบติดมหาลัย"
     text: "{ชื่อลูก} สอบติดคณะในฝัน ค่าเทอมปีแรกเท่ากับเงินเก็บทั้งหมด {เงิน} บาท ลูกยืนรอคำตอบอยู่ที่ประตู"
-    when: {flags: {has: [has_kids]}}
+    when: {flags: {has: [has_kids]}, family: [{role: child, alive: true, age: [17, 22]}]}
     weight: 2
     multipliers: {flags: {married: 1.3}}
     choices:
