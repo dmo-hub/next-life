@@ -46,6 +46,8 @@ export function checkTree(doc, jobs = null, eventIds = null) {
   if (doc.budget_ref !== undefined && !(isObj(doc.budget_ref) && ['sum', 'one'].every((k) => typeof doc.budget_ref[k] === 'number' && doc.budget_ref[k] > 0))) out.push('budget_ref ต้องมี sum กับ one เป็นเลขบวก');
   // สนิม (ใบ 09): ไม่ใส่ = ไม่มีสนิม · ใส่ = years จำนวนเต็ม ≥ 1 · floor 0 < x < 1 (จางลง ไม่หายหมด ไม่เพิ่ม)
   if (doc.rust !== undefined && !(isObj(doc.rust) && Number.isInteger(doc.rust.years) && doc.rust.years >= 1 && typeof doc.rust.floor === 'number' && doc.rust.floor > 0 && doc.rust.floor < 1)) out.push('rust ต้องมี years จำนวนเต็ม ≥ 1 และ floor ระหว่าง 0 ถึง 1 (ไม่รวมปลาย)');
+  // หมดไฟ (ใบ 398): ไม่ใส่ = ไม่มีหมดไฟ
+  if (doc.burnout !== undefined && !(isObj(doc.burnout) && Number.isInteger(doc.burnout.years) && doc.burnout.years >= 1 && Number.isInteger(doc.burnout.from) && doc.burnout.from >= 0 && typeof doc.burnout.happy === 'number' && doc.burnout.happy > 0)) out.push('burnout ต้องมี years จำนวนเต็ม ≥ 1 · from จำนวนเต็ม ≥ 0 · happy เลขบวก (คะแนนที่ลดต่อปี)');
   const nodes = doc.nodes;
   // ประตูเข้าสาย (ใบ 10): โหนดต้องมีจริงและเป็นโหนดใหญ่/keystone (ประตูลึก ข้อ 37) · gates เป็นรายการรหัสโหนด
   if (doc.gates !== undefined) {
