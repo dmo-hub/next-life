@@ -445,7 +445,7 @@ nodes:
     stages: [ทำงาน, กลางคน, ชรา]
     pre: [k1]
     years: 3
-    cards: 2
+    cards: 1
     cat: [study]
     fx: { knowledge: 1 }
     light: { knowledge: 1 }
