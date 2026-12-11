@@ -4404,6 +4404,11 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     const got = alive(seeds.map((s) => walk(s, kind)));
     check(`ใบ 406 ${kind}: ไม่ออกตอนอยู่นอกบ้าน กลับแล้วออกปีนั้น`, got.length >= 12 && got.every((r) => r?.age === 30 && r.away === null), say(got));
   }
+  // walk ข้างบนตรึงอาชีพ สาย และธงกิจการ จึงจับตัวกั้นใน when ไม่ได้ ต้องยิงตรง
+  const open = (patch) => { const st = Object.assign(life(4064), { age: 27, ladder: null }, patch); return whenOk(st, asked.when); };
+  const shut = { owner: { flags: { own_business: true } }, gov: { ladder: { id: 'gov' } }, farmer: { occupation: 'farmer' } };
+  const leaked = Object.keys(shut).filter((k) => open(shut[k]));
+  check('ใบ 406 ลูกจ้างได้ใบ · มีกิจการเอง รับราชการ หรืออาชีพนอกรายการไม่ได้', open({}) && leaked.length === 0, leaked.join(' '));
   check('ใบ 406 ทุกทางเลือกของการ์ดตามมาไม่ล็อกและไม่ตั้งธง', asked.choices.length === 4 && asked.choices.every((c) => !c.requires && !c.sets_flags && !(c.outcomes ?? []).some((o) => o.sets_flags)));
 }
 if (fails.length) {
