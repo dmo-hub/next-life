@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { cohortLife, cohortAt, cohortKey } from '../src/engine/cohort.mjs';
+import { cohortOf, deadKinOf } from '../src/engine/family.mjs';
+import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
@@ -31,6 +33,8 @@ const check = (label, ok, detail = '') => {
 };
 const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 const f2 = (v) => v.toFixed(2);
+// ชีวิตที่ถอดเพื่อนรุ่นออก: บล็อกที่ตรวจคนในบ้านรายตัวต้องเริ่มจากบ้านว่าง
+const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((m) => !m.cohort); return st; };
 
 // blame: 40 คนเจอตอน 10 ตาย 20 (−10) · 40 คนเจอตอน 50 ตาย 70 (0) · 200 คนไม่เจอ ตาย 70 (0)
 // คนเจอตอน 10 เทียบคนไม่เจอที่ยังอยู่ที่ 10 = −10 · คนเจอตอน 50 = 0 ⇒ เฉลี่ย −5 × 80/280 = −1.4286
@@ -1297,7 +1301,7 @@ const f2 = (v) => v.toFixed(2);
   const { addMember, heirSibs, sibsAtBirth, kinAid, FUNERAL_WHO } = await import('../src/engine/family.mjs');
   const content = loadContent();
   // หน่วย: heirSibs เลือกลูกคนอื่นที่ยังอยู่ (รวมย้ายออก) · ไม่รวมคนตาย/คนที่เลือก · หลานเอาเฉพาะ of เดียวกัน
-  const u = newLife(7, content);
+  const u = aloneLife(7, content);
   u.age = 60;
   const yr = u.birthYear + 60;
   const k1 = addMember(u, 'child', { born: yr - 40 }), k2 = addMember(u, 'child', { born: yr - 35 }), k3 = addMember(u, 'child', { born: yr - 30 }), k4 = addMember(u, 'child', { born: yr - 25 });
@@ -1310,8 +1314,8 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ tld14 heirSibs ทายาทเป็นหลาน: หลานคนอื่นที่ of เดียวกันเท่านั้น (ไม่เอาหลานสายอื่น/ลูก/ลุงป้า)', sg.length === 1 && sg[0].name === g2.name, sg.map((s) => s.name).join());
   check('ใบ tld14 heirSibs ไม่ใช่ทางสายเลือด (blood=null) = ไม่มี', heirSibs(u, null).length === 0);
   // เข้าบ้านทายาท: ชื่อ/เพศ/ปีเกิดเดิม · rank ตามปีเกิดเทียบทายาท · แฝด · ไม่ดึง kinRng · ไม่เข้า household
-  const mk = (sibs) => { const st = newLife(11, content); sibsAtBirth(st, sibs ? { sibs } : null); return st; };
-  const by = newLife(11, content).birthYear;
+  const mk = (sibs) => { const st = aloneLife(11, content); sibsAtBirth(st, sibs ? { sibs } : null); return st; };
+  const by = aloneLife(11, content).birthYear;
   const withS = mk([{ sex: 'ชาย', name: 'สมชาย', born: by - 3 }, { sex: 'หญิง', name: 'สมหญิง', born: by + 2 }, { sex: 'หญิง', name: 'แฝดน้อง', born: by }, { sex: 'ชาย', name: 'ไกลบ้าน', born: by - 5, left: true }]);
   const rk = Object.fromEntries(familyOf(withS).filter((m) => m.role === 'sibling').map((m) => [m.name, m.rank]));
   check('ใบ tld14 พี่น้องเข้าบ้านทายาท: ชื่อเดิม · rank พี่/น้อง/แฝด · id นับแยก (SIB base) ไม่ชนคนจีบ/แฟน', rk['สมชาย'] === 'elder' && rk['สมหญิง'] === 'younger' && rk['แฝดน้อง'] === 'twin' && withS.kin.filter((m) => m.role === 'sibling').every((m) => m.id >= 20000), JSON.stringify(rk));
@@ -1814,7 +1818,7 @@ const f2 = (v) => v.toFixed(2);
   const content = loadContent();
   const wedding = content.events.find((e) => e.id === 'young_wedding_01');
   const fresh = () => {
-    const st = newLife(7, content);
+    const st = aloneLife(7, content);
     st.age = 30;
     applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
     return st;
@@ -1865,7 +1869,7 @@ const f2 = (v) => v.toFixed(2);
 {
   const content = loadContent();
   const fresh = () => {
-    const st = newLife(7, content);
+    const st = aloneLife(7, content);
     st.age = 22;
     applyFamily(st, { family: [{ add: 'partner' }] });
     return st;
@@ -1899,13 +1903,13 @@ const f2 = (v) => v.toFixed(2);
   applyFamily(f, { family: [{ breakup: 'partner' }] });
   applyFamily(f, { sets_flags: ['married'] });
   check('ใบ 90 เลิกแล้วแต่งใหม่: คู่เป็นคนใหม่ (id ไม่ใช่แฟนเก่า) · แฟนเก่ายังเป็นแฟนเก่า', f.kin.filter((m) => m.role === 'spouse').length === 1 && f.kin.find((m) => m.role === 'spouse').id !== f.kin[0].id && f.kin[0].status === 'ex');
-  const g = newLife(7, content);
+  const g = aloneLife(7, content);
   g.age = 30;
   applyFamily(g, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
   applyFamily(g, { family: [{ add: 'partner' }] });
   // แฟนเข้ากลางชีวิตไม่ขยับลำดับสุ่ม/ชื่อของคนที่มาทีหลัง (172 K3): กับ/ไม่มีแฟน คนถัดไปและทอยของ kinRng ต้องเท่ากัน · ตัวควบคุม: คู่ (ใช้สายเดียวกัน) ต้องขยับ
   const track = (role) => {
-    const st = newLife(7, content);
+    const st = aloneLife(7, content);
     st.age = 22;
     if (role) applyFamily(st, { family: [{ add: role }] });
     applyFamily(st, { family: [{ add: 'child' }, { add: 'child' }] });
@@ -1916,7 +1920,7 @@ const f2 = (v) => v.toFixed(2);
   const base = track(null), withP = track('partner'), withS = track('spouse');
   check('ใบ 90 แฟนไม่แตะ kinSeq/kinRng: ลูกที่ตามมา (id ชื่อ เพศ ปีเกิด) + ผลตายราย 12 ปี + เลขสุ่มถัดไป เท่าชีวิตที่ไม่มีแฟน', JSON.stringify(withP) === JSON.stringify(base), JSON.stringify([base, withP]));
   check('ใบ 90 ตัวควบคุม: เพิ่มคู่ (ใช้สายสุ่มเดิม) แล้วลูกที่ตามมา/เลขสุ่มต่าง · สคริปต์วัดจับความต่างได้', JSON.stringify(withS) !== JSON.stringify(base));
-  const h = newLife(7, content);
+  const h = aloneLife(7, content);
   h.age = 24;
   applyFamily(h, { family: [{ add: 'peer' }] });
   const peer = h.kin.find((m) => m.role === 'peer');
@@ -1983,7 +1987,7 @@ const f2 = (v) => v.toFixed(2);
 {
   const content = loadContent();
   const withCourters = (n) => {
-    const st = newLife(7, content);
+    const st = aloneLife(7, content);
     st.age = 19;
     applyFamily(st, { family: Array.from({ length: n }, () => ({ add: 'courter' })) });
     return st;
@@ -2020,7 +2024,7 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 172 เป้าการ์ดจีบ: เลือกได้ทั้งสองคนตามปี · ตัวควบคุม (ถ้าเลือกคนเดียวตลอดตัวนี้ต้องตก)', picked.size === 2);
   // K3: มี/ไม่มีคนจีบ ญาติที่ตามมา (id ชื่อ เพศ ปีเกิด) + ผลตายราย 12 ปี + เลขสุ่มถัดไปของ kinRng ต้องเท่ากัน · ตัวควบคุม: เพิ่มคู่แทน (ใช้สายเดิม) ต้องต่าง
   const track = (role, n = 1) => {
-    const st = newLife(7, content);
+    const st = aloneLife(7, content);
     st.age = 22;
     if (role) applyFamily(st, { family: Array.from({ length: n }, () => ({ add: role })) });
     pickFocus(st);
@@ -2033,7 +2037,7 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 172 คนจีบไม่แตะ kinSeq/kinRng/kinCauseRng: ลูกที่ตามมา + ผลตาย 12 ปี + เลขสุ่มถัดไป เท่าชีวิตที่ไม่มีคนจีบ (1 คน และ 2 คน)', JSON.stringify(one) === JSON.stringify(base) && JSON.stringify(twoT) === JSON.stringify(base));
   check('ใบ 172 ตัวควบคุม: เพิ่มคู่ (สายสุ่มเดิม) แทนคนจีบ ลูก/เลขสุ่มต่าง · สคริปต์วัดจับความต่างได้', JSON.stringify(spouseT) !== JSON.stringify(base));
   // ขั้น 2: เจอ → จีบ → แฟน เดินด้วยนัดล่วงหน้า (ชีวิตบังคับ: เจอคน A อายุ 19 → ปีถัดไปจีบ → ต่อมาเป็นแฟน เข้าแผงครอบครัว)
-  const sched = newLife(7, content);
+  const sched = aloneLife(7, content);
   sched.age = 19;
   applyFamily(sched, { family: [{ add: 'courter' }] });
   const sc = sched.kin[0];
@@ -2041,15 +2045,15 @@ const f2 = (v) => v.toFixed(2);
   for (let age = 20; age <= 26; age++) { sched.age = age; ageKin(sched, sched.birthYear + age + 1); trail.push(`${sc.role}/${sc.stage ?? '-'}`); }
   check('ใบ 172 ขั้น 2: เจอ(met) → จีบ(courting) → แฟน(partner) ตามนัดภายใน 7 ปี · เข้าแผงครอบครัวเมื่อเป็นแฟน · id/ชื่อเดิม', trail[0] === 'courter/met' && trail.includes('courter/courting') && sc.role === 'partner' && sc.stage === undefined && sc.due === undefined && familyOf(sched).some((m) => m.id === sc.id) && trail.indexOf('courter/courting') < trail.indexOf('partner/-'));
   check('ใบ 172 ขั้น 2: นัดครบกำหนดไม่เร็วกว่า 1 ปีต่อขั้น (ตัวควบคุมถอดนัด: เป็นแฟนทันทีปีเดียว ต้องตก)', trail.slice(0, 2).join() === 'courter/met,courter/met' || trail[1] !== 'partner/-');
-  const clone = (seed) => { const x = newLife(seed, content); x.age = 19; applyFamily(x, { family: [{ add: 'courter' }] }); return x.kin[0].due; };
-  check('ใบ 172 ขั้น 2: ปีนัดสุ่มจาก seed+id ซ้ำได้ (seed เดียวกันนัดเท่ากัน) ไม่ดึง kinRng', clone(7) === clone(7) && sched.kinRng.next() === (() => { const x = newLife(7, content); x.age = 19; applyFamily(x, { family: [{ add: 'courter' }] }); for (let age = 20; age <= 26; age++) { x.age = age; ageKin(x, x.birthYear + age + 1); } return x.kinRng.next(); })());
+  const clone = (seed) => { const x = aloneLife(seed, content); x.age = 19; applyFamily(x, { family: [{ add: 'courter' }] }); return x.kin[0].due; };
+  check('ใบ 172 ขั้น 2: ปีนัดสุ่มจาก seed+id ซ้ำได้ (seed เดียวกันนัดเท่ากัน) ไม่ดึง kinRng', clone(7) === clone(7) && sched.kinRng.next() === (() => { const x = aloneLife(7, content); x.age = 19; applyFamily(x, { family: [{ add: 'courter' }] }); for (let age = 20; age <= 26; age++) { x.age = age; ageKin(x, x.birthYear + age + 1); } return x.kinRng.next(); })());
   // ขั้น 3: เกณฑ์อายุ (แฟน ≥18 ทั้งสองฝ่าย) · จีบซ้อน ≤2 · เลือกคนเดียวเป็นแฟน อีกคนหลุด
-  const ageAtMeet = (age) => { const x = newLife(7, content); x.age = age; applyFamily(x, { family: [{ add: 'courter' }] }); return x; };
+  const ageAtMeet = (age) => { const x = aloneLife(7, content); x.age = age; applyFamily(x, { family: [{ add: 'courter' }] }); return x; };
   const youngLife = ageAtMeet(15);
   const yc = youngLife.kin[0];
   for (let age = 16; age <= 24; age++) { youngLife.age = age; ageKin(youngLife, youngLife.birthYear + age + 1); if (yc.role === 'partner') { check('ใบ 172 เกณฑ์: ผู้เล่นเป็นแฟนไม่ก่อน 18 และคนจีบอายุ ≥18 ตอนเป็นแฟน', age >= 18 && youngLife.birthYear + age - yc.born >= 18); break; } }
   check('ใบ 172 เกณฑ์: ผู้เล่น 15 เจอคนจีบ ไม่เป็นแฟนก่อน 18 · ถึง 24 เป็นแฟนแล้ว', yc.role === 'partner' && yc.since >= 18);
-  const gap = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((sd) => { const x = newLife(sd, content); x.age = 18; applyFamily(x, { family: [{ add: 'courter' }] }); return x.birthYear + 18 - x.kin[0].born; });
+  const gap = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((sd) => { const x = aloneLife(sd, content); x.age = 18; applyFamily(x, { family: [{ add: 'courter' }] }); return x.birthYear + 18 - x.kin[0].born; });
   check('ใบ 172 เกณฑ์: คนจีบทุก seed อายุ ≥18 ตอนเจอ (ผู้เล่น 18 · ช่วงห่าง ±5 ถูกดึงขึ้น)', gap.every((v) => v >= 18) , gap.join());
   const three = withCourters(3);
   check('ใบ 172 จีบซ้อน ≤2: คนที่ 3 ไม่เข้า', three.kin.length === 2);
@@ -2061,15 +2065,15 @@ const f2 = (v) => v.toFixed(2);
   const famOf = (id) => content.events.find((e) => e.id === id).when.family;
   const famPass = (st, id) => famOf(id).every((f) => familyOk(st, f));
   const COURT_IDS = ['food_night_market_01', 'love_last_train_01', 'love_old_photo_date_01'];
-  const sgl = newLife(7, content); sgl.age = 30;
-  const dtd = newLife(7, content); dtd.age = 30;
+  const sgl = aloneLife(7, content); sgl.age = 30;
+  const dtd = aloneLife(7, content); dtd.age = 30;
   applyFamily(dtd, { family: [{ add: 'courter' }] });
   becomePartner(dtd, dtd.kin[0]);
   check('ใบ 172 โสดในการ์ดหาคู่: ไม่มีคู่/แฟน = ผ่าน familyOk · มีแฟน = ไม่ผ่าน (3 ใบ) · ใบที่ไม่ใช่หาคู่ผ่านแม้มีแฟน', COURT_IDS.every((id) => famPass(sgl, id) && !famPass(dtd, id)) && famPass(dtd, 'love_bouquet_elder_01'));
   // K4 (เจ้าของเคาะ 11-23): คู่ต้องอายุ ≥20 ตอนแต่ง · ปีเกิดสุ่มเดิมแล้วย้าย ไม่ดึง kinRng เพิ่ม
-  const spAges = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((sd) => { const x = newLife(sd, content); x.age = 22; const r0 = JSON.stringify(x.kinRng); applyFamily(x, { family: [{ add: 'spouse' }] }); const m = x.kin.find((k) => k.role === 'spouse'); return { age: x.birthYear + 22 - m.born, rngMoved: JSON.stringify(x.kinRng) !== r0 }; });
+  const spAges = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((sd) => { const x = aloneLife(sd, content); x.age = 22; const r0 = JSON.stringify(x.kinRng); applyFamily(x, { family: [{ add: 'spouse' }] }); const m = x.kin.find((k) => k.role === 'spouse'); return { age: x.birthYear + 22 - m.born, rngMoved: JSON.stringify(x.kinRng) !== r0 }; });
   check('ใบ 172 K4: คู่ที่เข้าบ้านตอนผู้เล่น 22 อายุ ≥20 ทุก seed · ดึง kinRng เท่าเดิม (ครั้งเดียวต่อคู่)', spAges.every((v) => v.age >= 20) && new Set(spAges.map((v) => v.rngMoved)).size === 1, spAges.map((v) => v.age).join());
-  const yp = newLife(7, content); yp.age = 19;
+  const yp = aloneLife(7, content); yp.age = 19;
   applyFamily(yp, { family: [{ add: 'courter' }] });
   yp.kin[0].born = yp.birthYear + yp.age - 18; // 18 ปี
   becomePartner(yp, yp.kin[0]);
@@ -2078,7 +2082,7 @@ const f2 = (v) => v.toFixed(2);
   const pm = yp.kin.find((k) => k.role === 'spouse' || k.role === 'partner');
   check('ใบ 172 K4: แฟนอายุ 18 ตอนแต่งผู้เล่น 21 ปีเกิดถูกย้ายให้ ≥20', pm.role === 'spouse' && yp.birthYear + 21 - pm.born >= 20);
   // familyOk stage/years
-  const fk = newLife(7, content); fk.age = 19;
+  const fk = aloneLife(7, content); fk.age = 19;
   applyFamily(fk, { family: [{ add: 'courter' }] });
   const fkOk = (f) => familyOk(fk, { role: 'courter', ...f });
   const stageNow = fk.kin[0].stage;
@@ -2093,7 +2097,7 @@ const f2 = (v) => v.toFixed(2);
 {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
-  const life = () => { const st = newLife(7, content); st.age = 22; pickFocus(st); return st; };
+  const life = () => { const st = aloneLife(7, content); st.age = 22; pickFocus(st); return st; };
   const courters = (st) => st.kin.filter((m) => m.role === 'courter' && m.alive && !m.left);
   const a = life();
   applyFamily(a, { family: [{ add: 'courter' }] });
@@ -2124,7 +2128,7 @@ const f2 = (v) => v.toFixed(2);
     const own = { ...content, events: [card, ...content.events] };
     const hit = [];
     for (let seed = 1; seed <= 12; seed++) {
-      const st = newLife(seed, own);
+      const st = aloneLife(seed, own);
       st.age = 22;
       applyFamily(st, { family: [{ add: 'courter' }, { add: 'courter' }] });
       const [x, y] = courters(st);
@@ -2927,7 +2931,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const home = (age = 35) => {
-    const st = newLife(7, content);
+    const st = aloneLife(7, content);
     st.age = age;
     pickFocus(st);
     applyFamily(st, { sets_flags: ['married'] });
@@ -3489,13 +3493,13 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 {
   const { DISCIPLE, BOND_START, FUNERAL_WHO, LETTER_TO } = await import('../src/engine/family.mjs');
   const content = loadContent();
-  const mk = (n, role = 'disciple') => { const st = newLife(7, content); st.age = 45; if (n) applyFamily(st, { family: [{ add: role, n }] }); return st; };
+  const mk = (n, role = 'disciple') => { const st = aloneLife(7, content); st.age = 45; if (n) applyFamily(st, { family: [{ add: role, n }] }); return st; };
   const none = mk(0), three = mk(3);
   const ds = three.kin.filter((m) => m.role === 'disciple');
   const ageOf = (m) => three.birthYear + three.age - m.born;
   check('ใบ tld18 ศิษย์เข้าบ้าน: id นับแยก (30001+) · own · มีชื่อ/เพศ · bond เริ่มตาม BOND_START', ds.length === 3 && ds.map((m) => m.id).join() === '30001,30002,30003' && ds.every((m) => m.own && m.name && ['ชาย', 'หญิง'].includes(m.sex) && m.bond === BOND_START.disciple), JSON.stringify(ds.map((m) => [m.id, m.own, m.sex, m.bond])));
   const ages = [];
-  for (let s = 1; s <= 60; s++) { const st = newLife(s, content); st.age = 45; const m = addMember(st, 'disciple'); ages.push(st.birthYear + 45 - m.born); }
+  for (let s = 1; s <= 60; s++) { const st = aloneLife(s, content); st.age = 45; const m = addMember(st, 'disciple'); ages.push(st.birthYear + 45 - m.born); }
   const [lo, hi] = DISCIPLE.age;
   check('ใบ tld18 อายุตอนมาขออยู่ในช่วง DISCIPLE.age และสุ่มได้ครบสองขอบ', ages.every((a) => a >= lo - 1 && a <= hi + 1) && Math.max(...ages) - Math.min(...ages) === hi - lo, `${Math.min(...ages)}–${Math.max(...ages)} · อายุที่แถวแรก ${ds.map(ageOf).join()}`);
   check('ใบ tld18 ไม่ดึง kinRng/kinSeq/kinCauseRng/ownSeq', JSON.stringify([three.kinRng, three.kinSeq, three.kinCauseRng, three.ownSeq]) === JSON.stringify([none.kinRng, none.kinSeq, none.kinCauseRng, none.ownSeq]));
@@ -4703,6 +4707,40 @@ try {
   check('tld06 เพื่อนรุ่น: ปีเกิดนอกตารางใช้รุ่นขอบ', cohortKey(era.cohort, 2493) === '2500' && cohortKey(era.cohort, 2578) === '2540');
   const kid = cohortAt(era, 1, f, 10), old = cohortAt(era, 1, f, 70);
   check('tld06 เพื่อนรุ่น: เด็กยังไม่มีงาน · แก่เลิกทำงานแต่ยังจำงานได้', kid.job === null && kid.payRatio === null && !old.working && old.job !== null);
+}
+// tld 06 ขั้น 1: เพื่อนรุ่นเกิดพร้อมเราทุกชีวิต โดยคนอื่นในบ้านต้องเท่าชีวิตที่ไม่มีเขา
+{
+  const content = loadContent();
+  const bare = (st) => { st.kin = st.kin.filter((m) => !m.cohort); return st; };
+  const sts = Array.from({ length: 200 }, (_, i) => newLife(mixSeed(6, i), content));
+  check('tld06 เกิด: ทุกชีวิตมีเพื่อนรุ่น 1 คน ปีเกิดและเพศเดียวกับเรา มีชื่อ', sts.every((st) => st.kin.filter((m) => m.cohort).length === 1 && cohortOf(st).born === st.birthYear && cohortOf(st).sex === st.sex && !!cohortOf(st).name));
+  check('tld06 เกิด: ไม่เป็นคนเป้าของการ์ด · id ชุดของตัวเอง ไม่เลื่อน id คนในบ้าน', sts.every((st) => st.kinFocus?.peer === undefined && cohortOf(st)?.id === 40001));
+  // เพื่อนไม่ชนชื่อ = คนใหม่ได้ชื่อเดิมทุกชีวิต · ชน = ได้ชื่ออื่น
+  const clash = (make) => sts.slice(0, 60).every((_, i) => {
+    const life = (name) => { const st = newLife(mixSeed(6, i), content); if (name) cohortOf(st).name = name; return st; };
+    const want = make(bare(life()));
+    const hit = make(life(want));
+    return !!want && hit && hit !== want && make(life('ไม่ชนใคร')) === want && (cohortOf(life()).name === want || make(life()) === want);
+  });
+  check('tld06 ชื่อ: คนที่เข้าบ้านทีหลังได้ชื่อเดิม เว้นแต่ชนเพื่อน', clash((st) => { st.age = 25; return addMember(st, 'spouse').name; }));
+  check('tld06 ชื่อ: คนรู้จักที่มาช่วยได้ชื่อเดิม เว้นแต่ชนเพื่อน', clash((st) => {
+    st.age = 40;
+    Object.assign(st, { network: 100, workFrom: 20 });
+    for (let i = 0; i < 50; i++) {
+      const aid = netAid(st, { category: 'health' }, { effects: {} });
+      if (aid) return aid.name;
+    }
+    return null;
+  }));
+  const walk = (st) => { for (let a = 1; a <= 90; a++) { st.age = a; ageKin(st, st.birthYear + a); } return st; };
+  const pairs = sts.slice(0, 60).map((_, i) => [walk(newLife(mixSeed(6, i), content)), walk(bare(newLife(mixSeed(6, i), content)))]);
+  const rest = (st) => JSON.stringify([st.kin.filter((m) => !m.cohort), st.kinLoss, st.flags, st.kinRng.next(), st.kinCauseRng.next()]);
+  check('tld06 รายปี: ญาติ การสูญเสีย ธง และตัวสุ่มของบ้านเท่าชีวิตที่ไม่มีเพื่อน', pairs.every(([a, b]) => rest(a) === rest(b)));
+  const gone = pairs.map(([a]) => a).filter((st) => !cohortOf(st).alive);
+  check('tld06 ตาย: เพื่อนรุ่นที่จากไปไม่เข้ารายชื่อผีญาติของตระกูล', gone.length > 0 && gone.every((st) => !deadKinOf(st).some((e) => e.role === 'peer')), `ตาย ${gone.length}/60`);
+  const parent = playLife(mixSeed(6, 1), content, BOTS.สุ่ม).state;
+  const heir = nextLife(playAfterlife(parent, BOTS.สุ่ม));
+  check('tld06 ชีวิตถัดไป: ได้เพื่อนรุ่นใหม่ 1 คน ปีเกิดของตัวเอง', heir.kin.filter((m) => m.cohort).length === 1 && cohortOf(heir).born === heir.birthYear);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
