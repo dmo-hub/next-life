@@ -3,7 +3,7 @@
 // · หน้าจบ (arcSummary) มีทุกสายที่เปิด เลขตอนตรง · นัดของสายไม่หาย (ออก หรือยังรออยู่ตอนตาย) · กองไม่หยิบสายที่ปิดแล้ว
 // · ชีวิตไม่ยาวขึ้น: การ์ดต่อชีวิตเทียบเนื้อจริงอย่างเดียว ชุด seed เดียวกัน
 // เรื่องต่อสายเดียวกันปีเดียวกันเป็นตอนเดียวกัน (การ์ด 2 ใบ ตอนเดียว) — นับปีละตอน ไม่ใช่ปีละใบ
-import { playLife, newLife, mixSeed, arcSummary, ARC } from '../src/engine/index.mjs';
+import { playLife, newLife, mixSeed, arcSummary, cohortOf, ARC } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadArcs } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
 
@@ -14,6 +14,11 @@ const MAX_LONGER = 0.01;
 const real = loadContent();
 const fx = loadEvents('content-fixtures/harness/arcs/');
 const content = { ...real, events: [...real.events, ...fx], arcs: { ...real.arcs, ...loadArcs(fx, 'content-fixtures/harness/arcs/rules/arcs.yaml') } };
+// สายที่นัดตั้งแต่เกิด (เพื่อนรุ่น)
+const BORN_ARC = 'cohort';
+const hasBornArc = real.events.some((e) => e.arc === BORN_ARC);
+const bornGaps = [];
+const FX_ARCS = [...new Set(fx.map((e) => e.arc).filter(Boolean))];
 const POOL = new Set(fx.filter((e) => e.weight).map((e) => e.id));
 
 // filter() ของ Array subclass คืน subclass (Symbol.species) ⇒ แกนกรองนัดทิ้งแล้วยังจับ push ต่อได้ทั้งชีวิต · เก็บตัวนัดเอง แกนเลื่อนอายุที่ตัวนี้
@@ -21,7 +26,7 @@ const booked = [];
 class Rec extends Array { push(...xs) { for (const x of xs) if (byArc(x.event)) booked.push({ ref: x, event: x.event, age0: x.age }); return super.push(...xs); } }
 const fails = [];
 const bad = (k, msg) => { const o = fails.find((f) => f.k === k) ?? (fails.push({ k, n: 0, ex: msg }), fails.at(-1)); o.n++; };
-const S = { done: 0, lives: 0, eps: 0, cards: 0, both: 0, deferred: 0, booked: 0, fired: 0, waiting: 0, lost: 0, ended: 0, cardsReal: 0, cardsFx: 0 };
+const S = { done: 0, lives: 0, eps: 0, cards: 0, both: 0, deferred: 0, booked: 0, fired: 0, waiting: 0, friendGone: 0, lost: 0, ended: 0, cardsReal: 0, cardsFx: 0 };
 const perKey = {};
 for (const [name, bot] of Object.entries(BOTS)) {
   for (let i = 0; i < n; i++) {
@@ -29,7 +34,10 @@ for (const [name, bot] of Object.entries(BOTS)) {
     S.cardsReal += playLife(s, real, bot).cards;
     const st0 = newLife(s, content);
     booked.length = 0;
+    // newLife จองนัดของเพื่อนรุ่นไว้แล้ว — เปลี่ยนเป็นลิสต์ว่างเฉย ๆ = สายนั้นไม่ออกทั้งชีวิตโดยด่านยังผ่าน
+    const born = st0.scheduled;
     st0.scheduled = new Rec();
+    st0.scheduled.push(...born);
     const eps = [];
     const endAge = {};
     const seen = new Map();
@@ -68,14 +76,23 @@ for (const [name, bot] of Object.entries(BOTS)) {
       else if (b.ref.age >= st.age) S.waiting++;
       // ปลายทางไม่มี repeat ออกไปแล้วก่อนถึงนัด = แกนทิ้งนัดซ้ำตามเดิม (repeat.mjs นับ "ออกไปก่อนนัดแล้ว") ไม่ใช่ตัวคุมทำหาย
       else if (ages.some((a) => a < b.ref.age)) S.done++;
+      // เพื่อนตายก่อนถึงปีนัด การ์ดเรียกหาคนที่ยังอยู่จึงไม่ออก = ตั้งใจ
+      else if (byArc(b.event) === BORN_ARC && friendDiedBefore(st, b.ref.age)) S.friendGone++;
       else { S.lost++; bad('lost', `${name}#${i} ${b.event} นัด ${b.age0} → ${b.ref.age} ตาย ${st.age}`); }
     }
     S.lives++;
     S.eps += eps.length;
     S.cardsFx += life.cards;
-    if (keys.length === 2) S.both++;
+    if (FX_ARCS.every((k) => keys.includes(k))) S.both++;
+    const met = eps.filter((e) => e.key === BORN_ARC);
+    for (let j = 1; j < met.length; j++) bornGaps.push(met[j].age - met[j - 1].age);
     for (const k of keys) perKey[k] = (perKey[k] ?? 0) + 1;
   }
+}
+// เฉพาะตายก่อนปีนัด: ตายปีเดียวกับนัดแล้วการ์ดไม่ออก = นัดหายจริง
+function friendDiedBefore(st, age) {
+  const f = cohortOf(st);
+  return !!f && !f.alive && f.born + f.diedAge - st.birthYear < age;
 }
 function byArc(id) { return content.events.find((e) => e.id === id)?.arc; }
 
@@ -83,10 +100,16 @@ const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(1)}%` : '-');
 const longer = S.cardsFx / S.cardsReal - 1;
 console.log(`สายเรื่องรายคน · ${Object.keys(BOTS).length} บอท × ${n} ชีวิต · seed ${seed} · gap ${ARC.gap} · same ${ARC.same}`);
 console.log(`ตอน ${S.eps} (${(S.eps / S.lives).toFixed(2)}/ชีวิต) · การ์ดสาย ${S.cards} · ชีวิตที่เปิดครบ 2 สาย ${pct(S.both, S.lives)} · ${Object.entries(perKey).map(([k, v]) => `${k} ${pct(v, S.lives)}`).join(' · ')} · ปิดสาย ${S.ended}`);
-console.log(`นัดของสาย ${S.booked}: ออก ${S.fired} · เลื่อน ${S.deferred} · ตายก่อนนัด ${S.waiting} · ปลายทางออกไปก่อนนัด ${S.done} · หาย ${S.lost}`);
+console.log(`นัดของสาย ${S.booked}: ออก ${S.fired} · เลื่อน ${S.deferred} · ตายก่อนนัด ${S.waiting} · ปลายทางออกไปก่อนนัด ${S.done} · เพื่อนตายก่อนนัด ${S.friendGone} · หาย ${S.lost}`);
+if (hasBornArc) {
+  bornGaps.sort((a, b) => a - b);
+  const at = (q) => bornGaps[Math.min(bornGaps.length - 1, Math.floor(q * bornGaps.length))] ?? '-';
+  console.log(`ระยะตอนของ ${BORN_ARC} (ปี): ต่ำสุด ${at(0)} · กลาง ${at(0.5)} · สูงสุด ${at(1)} · อยู่ใน 10–20 ปี ${pct(bornGaps.filter((g) => g >= 10 && g <= 20).length, bornGaps.length)}`);
+}
 console.log(`การ์ดต่อชีวิต: เนื้อจริง ${(S.cardsReal / S.lives).toFixed(2)} · +สายตัวอย่าง ${(S.cardsFx / S.lives).toFixed(2)} (${(100 * longer).toFixed(2)}%)`);
 // ตัวควบคุม: ตัวคุมต้องได้กั้นจริง ไม่งั้นด่านข้างบนผ่านเพราะไม่มีอะไรให้วัด
 if (S.both < S.lives * 0.3) fails.push({ k: 'control-both', n: 1, ex: `เปิดครบ 2 สายแค่ ${pct(S.both, S.lives)}` });
+if (hasBornArc && !perKey[BORN_ARC]) fails.push({ k: 'control-born', n: 1, ex: `ไม่มีสาย ${BORN_ARC} ออกสักชีวิต — นัดที่จองตอนเกิดหายก่อนเล่น` });
 if (!S.deferred) fails.push({ k: 'control-defer', n: 1, ex: 'ไม่มีนัดถูกเลื่อน — ทางนัดชนปีเว้นไม่ได้วัด' });
 if (!S.ended) fails.push({ k: 'control-end', n: 1, ex: 'ไม่มีสายถูกปิด' });
 if (longer > MAX_LONGER) fails.push({ k: 'longer', n: 1, ex: `การ์ดต่อชีวิตเพิ่ม ${(100 * longer).toFixed(2)}% เกิน ${100 * MAX_LONGER}%` });
