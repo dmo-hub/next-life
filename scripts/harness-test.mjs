@@ -15,7 +15,7 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
-import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
+import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, PATHS, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
 // เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
 setAfterlifeHold(false);
 import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
@@ -1444,6 +1444,21 @@ const f2 = (v) => v.toFixed(2);
     return m.alive ? null : say(m.cause, m.diedAge);
   };
   check('ใบ 410 ญาติ: อายุ 0 ป้ายเดิม · อายุ 1 และ 12 ป้ายใหม่', kid(0) === baby && kid(1) === grown && kid(12) === grown, [kid(0), kid(1), kid(12)].join(' · '));
+  const letter = (cause) => {
+    const { state: p } = playLife(mixSeed(1, 2222), content, BOTS.สุ่ม);
+    const c = addMember(p, 'child', { born: p.birthYear + p.age - 20 });
+    p.cause = cause;
+    p.flags.wish_letter_study = true;
+    const af = startAfterlife(p);
+    const blood = PATHS.findIndex((x) => x.id === 'blood');
+    for (let card = nextAfterCard(af); !card.done; card = nextAfterCard(af)) {
+      if (card.kind === 'path') chooseAfter(af, blood, c.id);
+      else if (card.choices?.length) chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+    return { age: p.age, cause: (nextLife(af).letter?.cause ?? []).join('') };
+  };
+  const will = letter('newborn');
+  check('ใบ 410 จดหมายคำฝาก: ผู้ฝากตายพ้นวัยทารกได้ป้ายใหม่ · สาเหตุอื่นใช้ป้ายเดิม', will.age >= 1 && will.cause === grown && letter('heart').cause === say('heart', will.age), `อายุ ${will.age} · ${will.cause}`);
   check('ใบ 410 สาเหตุอื่นไม่ขยับตามอายุ', ['infection', 'heart', 'road'].every((k) => say(k, 0) === say(k, 40) && say(k, 0)));
   check('ใบ 410 สมุดเคยจากไป: คำรวมสองวัย · สาเหตุอื่นใช้ป้ายเดิม', causeBookWords('newborn').join('') === 'ด้วยภาวะแรกเกิดหรือโรคที่เป็นมาแต่กำเนิด' && causeBookWords('other').join('') === 'ด้วยวัยชรา' && causeBookWords('heart').join('') === say('heart', 60));
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
