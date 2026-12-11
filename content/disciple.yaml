@@ -15,7 +15,8 @@ events:
       - id: accept
         text: "รับไว้เป็นศิษย์"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}]
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}มาถึงก่อนคุณทุกเช้า ของที่เคยวางเกะกะถูกจัดเข้าที่"
         merit: [{cat: help_others, level: 1}]
       - id: send_school
@@ -47,7 +48,8 @@ events:
       - id: accept
         text: "รับไว้ สอนให้ตั้งแต่ต้น"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}]
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "ผ่านไปไม่กี่เดือน {ชื่อศิษย์}จำได้ว่าลูกค้าประจำคนไหนชอบของอะไร"
         merit: [{cat: help_others, level: 1}]
       - id: tell_basics
@@ -64,4 +66,75 @@ events:
         text: "บอกว่าร้านยังรับคนไม่ไหว"
         effects: {}
         result: "เด็กพยักหน้า ซื้อของชิ้นเล็กที่สุดในร้านแล้วกลับ"
+        merit: [{cat: neutral}]
+
+  # ศิษย์กลับมาหา (ใบ tld392): id ห้ามขึ้น disciple_ ไม่งั้นแกนหยิบไปทอยเป็นใบมาขอเรียน
+  # category ไม่ใช่ family — ความสัมพันธ์บวกในหมวดนั้นบวก bond ให้ทั้งบ้าน
+  - id: pupil_visit_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [60, 95], family: [{role: disciple, alive: true, age: [25, 99]}]}
+    title: "ศิษย์เก่าแวะมาหา"
+    text: "{ชื่อศิษย์}มายืนเรียกอยู่หน้าบ้าน หิ้วของฝากมาเต็มมือ ยังเรียกคุณว่าครูเหมือนเดิม แล้วถามว่าที่บ้านมีอะไรให้ช่วยยกช่วยซ่อมไหม"
+    choices:
+      - id: eat
+        text: "ชวนนั่งกินข้าวด้วยกัน"
+        effects: {happiness: 2, relations: 1}
+        family: [{bond: disciple, d: 8}]
+        result: "กับข้าวมีสองอย่าง {ชื่อศิษย์}เล่าเรื่องงานจนมืด แล้วล้างจานให้ก่อนกลับ"
+        merit: [{cat: neutral}]
+      - id: ask_work
+        text: "ถามเรื่องงานที่ทำอยู่"
+        effects: {happiness: 1, relations: 1}
+        family: [{bond: disciple, d: 5}]
+        result: "{ชื่อศิษย์}เล่าถึงลูกค้าเรื่องมากคนหนึ่ง แล้วถามว่าถ้าเป็นครูจะทำยังไง"
+        merit: [{cat: neutral}]
+      - id: at_gate
+        text: "รับของแล้วคุยสั้น ๆ"
+        effects: {relations: 1}
+        family: [{bond: disciple, d: 2}]
+        result: "คุยกันที่ประตูรั้วพักหนึ่ง {ชื่อศิษย์}บอกว่าไว้จะมาใหม่"
+        merit: [{cat: neutral}]
+      - id: not_today
+        text: "บอกว่าวันนี้ไม่สะดวก"
+        effects: {}
+        result: "{ชื่อศิษย์}วางของฝากไว้บนโต๊ะหน้าบ้าน ยกมือไหว้แล้วกลับไป"
+        merit: [{cat: neutral}]
+
+  - id: pupil_visit_02
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {family: [{role: disciple, alive: true}]}
+    title: "ศิษย์มาบอกข่าว"
+    text: "{ชื่อศิษย์}แวะมาตอนเย็น คุยอ้อมไปอ้อมมาอยู่นาน ก่อนบอกว่าตอนนี้ออกไปทำของตัวเองแล้ว อยากให้ครูไปดูสักครั้ง"
+    choices:
+      - id: go_see
+        text: "ไปดูถึงที่"
+        effects: {happiness: 2, relations: 1}
+        family: [{bond: disciple, d: 8}]
+        result: "ของวางเรียงแบบเดียวกับที่คุณเคยวาง {ชื่อศิษย์}ยกเก้าอี้ตัวที่ดีที่สุดมาให้นั่ง"
+        merit: [{cat: neutral}]
+      - id: old_tool
+        text: "ยกของใช้เก่าให้ชิ้นหนึ่ง"
+        effects: {happiness: 1, relations: 1}
+        family: [{bond: disciple, d: 8}]
+        result: "{ชื่อศิษย์}รับไปด้วยสองมือ ไม่ได้ถามว่ายังใช้ได้ไหม"
+        merit: [{cat: neutral}]
+      - id: bless
+        text: "อวยพรอยู่ที่บ้าน"
+        effects: {relations: 1}
+        family: [{bond: disciple, d: 3}]
+        result: "{ชื่อศิษย์}ยกมือรับพร แล้วบอกว่าว่างเมื่อไรค่อยไป"
+        merit: [{cat: neutral}]
+      - id: warn
+        text: "เตือนว่าอย่ารีบโต"
+        effects: {}
+        result: "{ชื่อศิษย์}รับคำเบา ๆ แล้วเปลี่ยนไปคุยเรื่องอื่น"
         merit: [{cat: neutral}]

@@ -3608,6 +3608,43 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const shown = JSON.stringify([still, ...grads, low].map((s) => [s.age, Math.round(s.knowledge), s.school, s.edu, job(s)]));
   check('ใบ tld18 ศิษย์อายุเกินวัยเรียน: ความรู้ถึง = จบอุดมศึกษา หางาน · ไม่ถึง = จบมัธยม · 20 ยังเรียน', still.school === 'uni' && grads.every((s) => s.school === null && s.edu === 'อุดมศึกษา' && job(s)) && low.knowledge < 55 && low.school === null && low.edu === 'มัธยม' && job(low), shown);
 }
+// ใบ tld392 ศิษย์มีเรื่องต่อ: รับแล้วผูกพันกับคนใหม่ + นัดมาหา · การ์ดมาเยี่ยมไม่ออกเมื่อศิษย์ตาย
+{
+  const E = await import('../src/engine/index.mjs');
+  const { BOND_START, addMember } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const byId = (id) => content.events.find((c) => c.id === id);
+  const pick = (ev, idx, setup, age = 51) => {
+    const st = newLife(7, content);
+    Object.assign(st, { age, queue: [{ kind: 'eraEvent', ev, age }], discAsk: age, occupation: 'craft', workFrom: 25 });
+    st.done[ev.id] = true;
+    setup?.(st);
+    const shown = E.nextCard(st).id === ev.id;
+    E.choose(st, idx);
+    return { st, shown, ds: st.kin.filter((m) => m.role === 'disciple') };
+  };
+  const oldPupil = (st) => addMember(st, 'disciple', { born: st.birthYear + st.age - 30 });
+  for (const id of ['disciple_trade_01', 'disciple_shop_01']) {
+    // ใบร้านต้องมีกิจการ ไม่งั้นแกนถอดการ์ดตอนโชว์
+    const r = pick(byId(id), 0, (st) => { if (id === 'disciple_shop_01') { st.occupation = 'service'; st.flags.own_business = true; } oldPupil(st); });
+    const nom = r.st.scheduled.filter((x) => x.event === 'pupil_visit_02');
+    const bonds = r.ds.map((m) => m.bond);
+    check(`ใบ tld392 ${id} รับศิษย์: คนใหม่ bond เริ่ม+8 คนเก่าเท่าเดิม · นัดมาบอกข่าว 12–18 ปี`, r.shown && bonds.join() === [BOND_START.disciple, BOND_START.disciple + 8].join() && nom.length === 1 && nom[0].age >= 63 && nom[0].age <= 69, JSON.stringify({ shown: r.shown, bonds, nom }));
+  }
+  for (const [id, want] of [['pupil_visit_01', [8, 5, 2, 0]], ['pupil_visit_02', [8, 8, 3, 0]]]) {
+    const ev = byId(id);
+    const got = want.map((_, i) => pick(ev, i, oldPupil, 65).ds[0].bond - BOND_START.disciple);
+    check(`ใบ tld392 ${id} ผูกพันรายตัวเลือกตามที่เคาะ`, got.join() === want.join(), got.join());
+    const st = newLife(7, content);
+    st.age = 65;
+    const m = oldPupil(st);
+    const alive = E.whenOk(st, ev.when);
+    m.alive = false;
+    check(`ใบ tld392 ${id} ออกได้เมื่อศิษย์ยังอยู่ ไม่ออกเมื่อตายแล้ว`, alive && !E.whenOk(st, ev.when));
+  }
+  const pool = byId('pupil_visit_01');
+  check('ใบ tld392 ใบกองสุ่ม weight 2 ออกครั้งเดียว', pool.weight === 2 && !pool.repeat, `${pool.weight} · ${JSON.stringify(pool.repeat)}`);
+}
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
   const E = await import('../src/engine/index.mjs');
