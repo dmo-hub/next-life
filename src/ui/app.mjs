@@ -1539,6 +1539,7 @@ function memoUnseen() {
 // ผู้เล่นเดิมจึงได้ภาพหลักย้อนหลัง · n = ภาพที่เพิ่งได้แต่ยังไม่เปิดดู (จุดแดงแบบสมุดฉายา)
 const PICS_KEY = 'next-life-pics-v1';
 // วิกฤตน้ำมันครั้งแรกเกิดก่อนปีเกิดแรกสุดของเกม ไม่มีชีวิตไหนทันเห็น — ไม่ตั้งช่องที่ปลดไม่ได้ตลอดกาล
+const DREAM_NAME = { kru: 'เป็นครู', cadet: 'เข้าเตรียมทหาร' };
 const ERA_KIND_LABEL = { economy: 'เศรษฐกิจ', disaster: 'ภัยพิบัติ', accident: 'อุบัติภัย', health: 'สุขภาพ', city: 'เมือง', sport: 'กีฬา' };
 const PIC_EVENTS = ERA_EVENTS.filter((e) => ERA_PICS[e.id]);
 const PIC_ALL = PIC_EVENTS.reduce((n, e) => n + 1 + ERA_PICS[e.id].length, 0);
@@ -3038,6 +3039,8 @@ function render(card) {
     const rest = el('div', 'body d-rest');
     after.push(rest);
     const sum = [];
+    // ความฝันวัยเด็ก (ใบ 399): บนสุดของแท็บ แยกจากบรรทัดปณิธานท้ายแท็บ
+    for (const d of card.dreams ?? []) sum.push(el('p', 'sub', `${d.ok ? '★' : '✕'} ฝันวัยเด็ก: ${DREAM_NAME[d.id]}`));
     // ช่วงชราไม่มีการ์ดเปลี่ยนช่วงมาปิด บรรทัดสภาพโลกจึงมาขึ้นที่นี่ · ช่วงอื่นไม่ขึ้นบนใบมรณะ · คนหายยังไม่จบช่วง
     if (!gone && card.recap.stage === 'ชรา' && card.recap.world) sum.push(el('p', 'sub', card.recap.world));
     // คนหายไม่รู้อายุตาย จึงเทียบรุ่นไม่ได้ (B142) · ตายในขวบแรกไม่มีใคร "จากไปก่อน" ให้นับ
