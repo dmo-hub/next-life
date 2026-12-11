@@ -61,7 +61,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     title: "หนังสือปลดประจำการ"
-    text: "กระดาษใบเดียวบอกว่าคุณพ้นหน้าที่แล้ว ผมที่เคยเกรียนเริ่มยาวพอให้หวีได้ เพื่อนร่วมหน่วยจดที่อยู่ลงสมุดเล่มเล็กแลกกัน ที่ทำงานเดิมมีคนอื่นนั่งแทนไปแล้ว"
+    text: "กระดาษใบเดียวบอกว่าคุณพ้นหน้าที่แล้ว ผมที่เคยเกรียนเริ่มยาวพอให้หวีได้ เพื่อนร่วมหน่วยจดที่อยู่ลงสมุดเล่มเล็กแลกกัน"
     choices:
       - id: go_home
         text: "ขึ้นรถกลับบ้านทันที"
@@ -69,17 +69,23 @@ events:
         merit: [{cat: neutral}]
       - id: old_job
         text: "แวะที่งานเดิม ถามว่ามีที่ว่างไหม"
+        show_if: {occupation: [farmer, labor, factory, craft, service, clerk, technician, professional, manager, officer, senior_officer]}
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "หัวหน้าจำชื่อได้ บอกให้มาเริ่มวันจันทร์ ค่าจ้างเริ่มนับใหม่แต่ได้กลับเข้าที่เดิม", effects: {happiness: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ที่ว่างเต็มแล้ว หัวหน้าขอเก็บเบอร์ไว้ คุณเดินกลับออกมาพร้อมซองเอกสารใบเดิม", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ที่ว่างเต็มแล้ว หัวหน้าขอจดที่อยู่ไว้ คุณเดินกลับออกมาพร้อมซองเอกสารใบเดิม", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: friends_meal
         text: "กินข้าวกับเพื่อนหน่วยก่อนแยก"
         effects: {network: 1, relations: 1, money: {unit: income_x, amount: -0.17}}
         merit: [{cat: neutral}]
       - id: save_first
-        text: "เก็บเงินไว้ก่อน ยังไม่ตัดสินใจ"
+        text: "พักอยู่บ้านก่อน ยังไม่ตัดสินใจ"
         effects: {knowledge: 1, money: {unit: income_x, amount: -0.12}}
+        merit: [{cat: neutral}]
+      - id: help_trainer
+        text: "ช่วยครูฝึกเก็บของก่อนออกจากค่าย"
+        hide_if: {occupation: [farmer, labor, factory, craft, service, clerk, technician, professional, manager, officer, senior_officer]}
+        effects: {network: 1, knowledge: 1, money: {unit: income_x, amount: -0.15}}
         merit: [{cat: neutral}]
 
   # เรียน รด. (ใบ 132 · ข้อ 209): ชายวัยเรียนมัธยมเลือกว่าจะเรียนวิชาทหารต่อจนครบ ครบแล้วไม่ต้องจับใบดำใบแดง · เลือกแล้วตั้งธง rotc_done
