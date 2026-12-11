@@ -347,8 +347,9 @@ const f2 = (v) => v.toFixed(2);
       st0 = s;
       const ev = c.kind === 'event' && byId.get(c.id);
       if (ev && ev.choices.some((x) => x.gate)) {
-        // ตัวเลือกครบตามเนื้อหา (ลำดับไม่เลื่อน) · ซ่อน = ล็อกด้วยเสมอ · ซ่อนตรงสถานะประตู
-        const shut = ev.choices.map((x) => !!x.gate && ![x.gate].flat().some((id) => lifeGateOpen(s, id)));
+        // ตัวเลือกครบตามเนื้อหา (ลำดับไม่เลื่อน) · ซ่อน = ล็อกด้วยเสมอ · ซ่อนตรงสถานะประตู · ปุ่มจากโหนดต้นไม้ (395/396) ซ่อนเมื่อยังไม่ปลดโหนด
+        const noNode = (x) => !!x.show_if?.tree && !x.show_if.tree.some((id) => s.tree?.done?.[id] !== undefined);
+        const shut = ev.choices.map((x) => (!!x.gate && ![x.gate].flat().some((id) => lifeGateOpen(s, id))) || noNode(x));
         if (c.choices.length !== ev.choices.length || shut.some((h, k) => h !== !!c.hidden?.[k] || (h && !c.locked?.[k]))) wrong++;
       }
       if (/^office_/.test(c.id ?? '') && !s.office) { invites++; if (!lifeGateOpen(s, OFFICE_GATE)) invitesClosed++; }
@@ -4370,7 +4371,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const byId = (id) => cards.find((e) => e.id === id);
   const money = (c) => c.effects?.money?.amount ?? 0;
   const gain = (c) => (c.effects?.health ?? 0);
-  const costly = (c) => money(c) < 0 || (c.effects?.happiness ?? 0) < 0 || (c.effects?.relations ?? 0) < 0 || gain(c) <= 0;
+  // ปุ่มจากโหนด m20 (396) เจ้าของยกเว้นเรื่องต้นทุน (decisions 679)
+  const FREE = ['tree_stretch_chant'];
+  const costly = (c) => FREE.includes(c.id) || money(c) < 0 || (c.effects?.happiness ?? 0) < 0 || (c.effects?.relations ?? 0) < 0 || gain(c) <= 0;
   const outcomeCost = (o) => (o.effects?.money?.amount ?? 0) < 0 || (o.effects?.happiness ?? 0) < 0 || (o.effects?.health ?? 0) < 0;
   const shape = (list) => {
     const bad = [];
