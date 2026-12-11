@@ -2789,6 +2789,7 @@ function render(card) {
     if (card.memo === 'full') sum.push(memoFull(card));
     // ปณิธานที่สำเร็จ (life-goal 02): ไม่มีสักอัน = ไม่มีบรรทัด
     if (card.goals?.length) sum.push(el('p', 'sub', `ปณิธานที่ทำสำเร็จ: ${card.goals.join(' · ')}`));
+    if (card.cohort) sum.push(cohortBox(card.cohort));
     sum.push(helpBox());
     // บัญชีบุญบาปเฉลยที่ปรโลกในระหว่างชาติ ไม่ใช่การ์ดตาย · กราฟทั้งชีวิตแทนสรุปช่วงวัยสุดท้าย (B38a) ชีวิตสั้นก็มีกราฟ
     const chart = card.life && lifeChart(card.life, card.age, card.cause);
@@ -3204,6 +3205,27 @@ function clanParts(chart = true) {
 // แท็บที่เปิดค้างจำต่อการ์ด: กลับจากชั้นสมุด/วาดซ้ำยังอยู่แท็บเดิม · ชีวิตถัดไปเริ่มที่สรุป
 const DEATH_TABS = ['สรุป', 'ชีวิตนี้', 'ครอบครัว', 'ตระกูล', 'ฉายา', 'อนุสรณ์'];
 const deathTabOf = new WeakMap();
+// ตารางเทียบกับเพื่อนรุ่น (tld 06 · เจ้าของเลือกแบบเรียบ decisions 505)
+function cohortBox({ name, rows }) {
+  const t = el('table', 'd-peer');
+  const cell = (tag, text, scope) => {
+    const c = el(tag, null, text);
+    if (scope) c.scope = scope;
+    return c;
+  };
+  const head = el('tr');
+  head.append(el('td'), cell('th', 'คุณ', 'col'), cell('th', name, 'col'));
+  const top = el('thead');
+  top.append(head);
+  const body = el('tbody');
+  for (const [k, you, them] of rows) {
+    const r = el('tr');
+    r.append(cell('th', k, 'row'), cell('td', you), cell('td', them));
+    body.append(r);
+  }
+  t.append(el('caption', null, 'คนเกิดปีเดียวกัน'), top, body);
+  return t;
+}
 function deathTabs(card, parts) {
   const wrap = el('div', 'd-tabs');
   const bar = el('div', 'd-tab-bar');

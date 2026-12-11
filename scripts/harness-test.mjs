@@ -8,7 +8,7 @@ import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { cohortLife, cohortAt, cohortKey, cohortJobText, cohortHomeText, COHORT_JOB_WORDS } from '../src/engine/cohort.mjs';
 import { PLACEHOLDERS as LINT_SLOTS } from '../src/node/lint/vocab.mjs';
 import { cohortOf, deadKinOf, applyFamily as famOps, familyOk as famOk } from '../src/engine/family.mjs';
-import { COHORT_PLAN, cohortPlan, fill as fillText } from '../src/engine/life.mjs';
+import { COHORT_PLAN, cohortPlan, cohortTable, fill as fillText } from '../src/engine/life.mjs';
 import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/index.mjs';
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
@@ -4798,6 +4798,32 @@ try {
   const then = slotAt(25), later = slotAt(70);
   Object.assign(cohortOf(passed), { alive: false, diedAge: 25 });
   check('tld06 ช่องงาน/บ้าน: เพื่อนตายแล้วหยุดที่ตอนตาย', then !== later && slotAt(70) === then);
+  // ตารางหน้าจบ: เทียบกับเส้นชีวิตดิบและ state ตรง ๆ ไม่ผ่าน cohortNow
+  const tab = { n: 0, bad: 0, short: 0, seen: new Set() };
+  for (let i = 0; i < 120; i++) {
+    let end = null;
+    const st = playLife(mixSeed(6, i), cards, BOTS.สุ่ม, (card) => { if (card.kind === 'death') end = card; }).state;
+    if (!end) continue;
+    if (end.short) { tab.short++; if (end.cohort) tab.bad++; continue; }
+    tab.n++;
+    const f = cohortOf(st), l = cohortLife(st.content.era, st.seed, f), at = f.alive ? st.age : f.diedAge;
+    const rows = Object.fromEntries((end.cohort?.rows ?? []).map(([key, ...v]) => [key, v]));
+    const num = (x) => Number(/\d+/.exec(x ?? '')?.[0] ?? 0);
+    const ok = end.cohort?.name === f.name && Object.keys(rows).join() === 'อายุ,งาน,ลูก,สาเหตุ'
+      && num(rows.อายุ[0]) === st.age && num(rows.อายุ[1]) === at && rows.อายุ[1].includes('ยังอยู่') === f.alive
+      && num(rows.ลูก[0]) === st.kin.filter((m) => m.role === 'child').length && num(rows.ลูก[1]) === l.kids.filter((x) => x <= at).length
+      && (at < st.content.era.cohort.workFrom[l.level] ? /^ยัง(ไม่ทำงาน|เรียนอยู่)$/.test(rows.งาน[1]) : rows.งาน[1].endsWith(COHORT_JOB_WORDS[l.job]))
+      && (rows.สาเหตุ[1] === '–') === f.alive && Object.values(rows).flat().every((v) => v && !/undefined|null|NaN/.test(v));
+    if (!ok) tab.bad++;
+    tab.seen.add(f.alive ? 'อยู่' : 'ตายก่อน');
+  }
+  check('tld06 ตารางจบ: ทุกแถวตรงเส้นชีวิตของเรากับเพื่อน · ใบเด็กไม่มีตาราง', tab.n > 0 && tab.short > 0 && tab.bad === 0 && tab.seen.size === 2, `ตาราง ${tab.n} · ใบเด็ก ${tab.short} · ผิด ${tab.bad} · ${[...tab.seen].join('/')}`);
+  const kidGone = newLife(mixSeed(6, 3), content);
+  kidGone.age = 40;
+  Object.assign(cohortOf(kidGone), { alive: false, diedAge: 3, cause: 'self_harm' });
+  const early = cohortTable(kidGone).rows;
+  kidGone.kin = kidGone.kin.filter((m) => !m.cohort);
+  check('tld06 ตารางจบ: เพื่อนตายตอนเด็กไม่ขึ้น "ยังเรียนอยู่" · เหตุที่ไม่มีคำไม่หลุดคีย์ · เซฟเก่าไม่มีตาราง', early[1][2] === 'ยังไม่ทำงาน' && early[3][2] === 'ไม่ได้บันทึกไว้' && cohortTable(kidGone) === null);
   let met = 0, missed = 0, wrong = 0;
   for (let i = 0; i < 60; i++) {
     const seen = [];

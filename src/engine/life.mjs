@@ -3065,7 +3065,31 @@ function deathCard(st) {
     card.buryFailed = 'ตั้งใจฝังทองไว้ใต้ดิน แต่หลังงานศพไม่เหลือทรัพย์พอจะฝัง';
   }
   if (st.flags.wish_letter && letterTo(st)) card.letter = `ฝากจดหมายไว้กับ${letterToText(letterTo(st))}`;
+  const peer = card.short ? null : cohortTable(st);
+  if (peer) card.cohort = peer;
   return card;
+}
+
+// ตารางหน้าจบ คุณ กับ เพื่อนรุ่น (tld 06): คืนคำพร้อมวาง จอไม่คิดเอง · เซฟเก่าไม่มีเพื่อน = null
+// เหตุที่เกมไม่มีคำให้ (causeWords คืน null) ไม่เดาแทน — รวมเหตุที่ตั้งใจไม่ขึ้นจอ
+export function cohortTable(st) {
+  const m = cohortOf(st);
+  if (!m) return null;
+  const now = cohortNow(st);
+  const gone = isGone(st);
+  const cause = (key, age) => causeWords(key ?? 'other', age)?.[1] ?? 'ไม่ได้บันทึกไว้';
+  const kids = (n) => (n ? `${n} คน` : 'ไม่มี');
+  const age = memberAge(st, m);
+  return {
+    name: m.name,
+    rows: [
+      ['อายุ', `${gone ? 'หายตัวไปตอน' : 'จากไปตอน'} ${st.age} ปี`, m.alive ? `${age} ปี ยังอยู่` : `จากไปตอน ${age} ปี`],
+      // ตายก่อนวัยทำงาน: "ยังเรียนอยู่" ใช้กับเด็กเล็กหรือคนที่จากไปแล้วไม่ได้
+      ['งาน', jobText(st), now.job === null && !m.alive ? 'ยังไม่ทำงาน' : cohortJobText(now)],
+      ['ลูก', kids(st.kin.filter((x) => x.role === 'child').length), kids(now.children)],
+      ['สาเหตุ', gone ? 'ไม่มีใครรู้' : cause(st.cause, st.age), m.alive ? '–' : cause(m.cause, age)],
+    ],
+  };
 }
 
 // งานศพ (B25): ตายหลังพ้นวัยเด็ก → การ์ดคำสั่งเสีย (วนจนกด "พอ") แล้วการ์ดแบบงานศพ ก่อนมรณบัตร

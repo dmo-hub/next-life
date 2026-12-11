@@ -570,6 +570,12 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .d-facts dt { color:var(--muted); font-weight:600; white-space:nowrap; }
 .d-facts dd { margin:0; overflow-wrap:anywhere; }
 .d-facts .neg { color:var(--dg); font-weight:600; }
+.d-peer { width:100%; max-width:440px; margin:8px auto; border-collapse:collapse; table-layout:fixed; font-size:calc(14px * var(--ts, 1)); text-align:left; }
+.d-peer caption { padding-bottom:4px; font-weight:600; text-align:left; }
+.d-peer th, .d-peer td { padding:6px 8px 6px 0; border-top:1px solid var(--line-strong); vertical-align:top; overflow-wrap:anywhere; }
+.d-peer thead th, .d-peer thead td { border-top:0; }
+.d-peer tbody th { color:var(--muted); font-weight:600; }
+.d-peer tr > :first-child { width:24%; }
 /* ใบมรณะย่อ (ui-redo ใบ 10): ปุ่มไปต่อเป็นปุ่มหลักปุ่มเดียวต่อจากข้อมูล · ปุ่มแชร์เป็นปุ่มรองเส้นประท้ายการ์ด
    สีเน้นเป็นดำ (ui-redo 57 · เจ้าของตั้ง accent #000000) — กด/โฟกัสยกเป็นเทาเข้มให้ยังเห็นว่ามีการตอบสนอง */
 .mem .choices { margin-top:0; }
