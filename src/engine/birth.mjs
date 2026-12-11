@@ -103,10 +103,12 @@ export function classOdds(birth, ratio) {
 export const nameEra = (names, birthYear) => names.eras.find((e) => birthYear >= e.from && birthYear <= e.to) ?? names.eras.at(-1);
 
 // taken = ชื่อรุ่นก่อนในตระกูล ให้ผังตระกูลแยกคนได้ · ยุคนั้นใช้ครบทุกชื่อแล้วค่อยยอมซ้ำ
-export function pickName(seed, sex, birthYear, names, taken = []) {
+// clash = ชื่อเพื่อนรุ่น: สุ่มใหม่เฉพาะเมื่อได้ชื่อชนกัน — ใส่ใน taken แล้วลิสต์สั้นลง ชื่อของทุกคนเลื่อนแม้ไม่ชน
+export function pickName(seed, sex, birthYear, names, taken = [], clash = null) {
   const pool = nameEra(names, birthYear)[sex];
   const free = pool.filter((n) => !taken.includes(n));
-  return makeRng(seed ^ 0x510e527f).pick(free.length ? free : pool);
+  const name = makeRng(seed ^ 0x510e527f).pick(free.length ? free : pool);
+  return clash && name === clash ? pickName(seed, sex, birthYear, names, [...taken, clash]) : name;
 }
 
 // ชื่อจริง (names-fun): ฉากจริงจังเรียกด้วยชื่อนี้ ชื่อเล่นขำจึงไม่ไปอยู่บนหนังสืองานศพ · stream แยกจากชื่อเล่น — ชื่อเล่นเดิมของทุก seed ไม่เปลี่ยนเพราะชื่อจริง
