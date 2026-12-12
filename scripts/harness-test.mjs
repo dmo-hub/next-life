@@ -4350,6 +4350,16 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
 }
+// ใบ tld402 ป้ายผลหาไอคอนจากชื่อบนจอ — เปลี่ยนชื่อค่าแล้วลืมคีย์ จอจะแสดงเป็นคำแทนไอคอนโดยไม่มี error
+{
+  const E = await import('../src/engine/index.mjs');
+  const { fxIconRow, ISEKAI_HP } = await import('../src/ui/labels.mjs');
+  const WORD_ONLY = ['บารมี'];
+  const names = [...Object.values(E.STAT_LABELS), ...Object.values(E.ISEKAI_FX), ISEKAI_HP, 'รายได้'];
+  const bare = [...new Set(names)].filter((n) => !WORD_ONLY.includes(n) && !fxIconRow([n]));
+  check('ใบ tld402 ชื่อค่าบนจอทั้งชาติไทยและต่างโลกมีไอคอนครบ', bare.length === 0, bare.join(' '));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
