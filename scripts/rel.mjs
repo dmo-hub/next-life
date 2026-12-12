@@ -27,6 +27,8 @@ const strs = (v) => Array.isArray(v) && v.length > 0 && v.every((s) => typeof s 
 if (typeof g.tag !== 'string' || !g.tag.trim() || g.tag.startsWith('TODO')) throw new Error('notes.json: tag ว่าง/TODO');
 if (!strs(g.shas)) throw new Error('notes.json: shas ต้องเป็นรายการ sha ไม่ว่าง');
 if (!strs(g.note)) throw new Error('notes.json: note ต้องเป็นรายการข้อความไม่ว่าง');
+// done ว่าง = ไม่ได้ปิดใบไหน เท่ากับไม่ส่งคีย์
+if (Array.isArray(g.done) && !g.done.length) delete g.done;
 if (g.done !== undefined && (!strs(g.done) || g.done.some((id) => !TICKET_ID.test(id)))) throw new Error(`notes.json: done ต้องเป็นรายการเลขใบ เช่น "96" "B114": ${JSON.stringify(g.done)}`);
 if (g.soon !== undefined && !strs(g.soon)) throw new Error('notes.json: soon ถ้าส่งต้องเป็นรายการไม่ว่าง (ไม่ส่ง = คงของเดิม)');
 
