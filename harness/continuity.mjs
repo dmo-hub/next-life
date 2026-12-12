@@ -100,6 +100,7 @@ const expect = new Map();
 const addExpect = (id, v) => expect.set(id, (expect.get(id) ?? 0) + v);
 const rows = [];
 let offDate = 0, offWhen = 0;
+const offDateById = new Map();
 for (const [name, bot] of Object.entries(BOTS)) {
   const r = { name, lives: 0, withNext: 0, nextCards: 0, long: 0, longEcho: 0, booked: 0, echoCards: 0 };
   for (let i = 0; i < n / Object.keys(BOTS).length; i++) {
@@ -153,7 +154,10 @@ for (const [name, bot] of Object.entries(BOTS)) {
       if (ECHO.has(card.id) && !fromPool) {
         echo++;
         catEcho.add(catOf.get(card.id));
-        if (byId[card.id].category !== 'belief' && !st.cadet?.retake?.includes(card.id) && !(byId[card.id].away_block && (st.flags.abroad_went || st.flags.pali_novice || st.flags.pali_left)) && !inBooked()) offDate++;
+        if (byId[card.id].category !== 'belief' && !st.cadet?.retake?.includes(card.id) && !(byId[card.id].away_block && (st.flags.abroad_went || st.flags.pali_novice || st.flags.pali_left)) && !inBooked()) {
+          offDate++;
+          offDateById.set(card.id, (offDateById.get(card.id) ?? 0) + 1);
+        }
         if (byId[card.id].category !== 'belief' && !whenOk(st, byId[card.id].when)) offWhen++;
       }
       if (NEXT.has(card.id) || (ECHO.has(card.id) && !fromPool)) seenTarget.set(card.id, (seenTarget.get(card.id) ?? 0) + 1);
@@ -202,7 +206,7 @@ if (rare.length) console.log(`  หายาก ไม่ออกรอบน�
 console.log(`เหตุและผล (หน้าจบ): ชีวิตที่มีคู่ ${pct(echoStat.lives, all.lives)} · คู่/ชีวิต ${(echoStat.pairs / all.lives).toFixed(2)} · ชีวิตที่คู่เกิน ${ECHO_SHOW} (หน้าจบคัดคู่ห่างสุด) ${echoStat.over}`);
 if (echoStat.bad) fail.push(`คู่เหตุและผลไม่ตรงการ์ดผลย้อน/ตัวเลือกที่กด ${echoStat.bad} ชีวิต (ตัวแรก ${echoStat.first})`);
 if (!echoStat.pairs) fail.push('ไม่มีชีวิตไหนได้คู่เหตุและผล');
-if (offDate) fail.push(`ผลย้อนออกไม่ตรงปีที่นัด ${offDate} ครั้ง`);
+if (offDate) fail.push(`ผลย้อนออกไม่ตรงปีที่นัด ${offDate} ครั้ง (${[...offDateById].sort((a, b) => b[1] - a[1]).map(([id, c]) => `${id} ${c}`).join(' · ')})`);
 if (offWhen) fail.push(`ผลย้อนออกทั้งที่ when ไม่ผ่าน ${offWhen} ครั้ง`);
 if (minNext !== null && (100 * all.withNext) / all.lives < minNext) fail.push(`ชีวิตที่เจอเรื่องต่อต่ำกว่าเป้า ${minNext}%`);
 if (minEcho !== null && (100 * all.longEcho) / Math.max(1, all.long) < minEcho) fail.push(`ชีวิตยาวที่เจอผลย้อนต่ำกว่าเป้า ${minEcho}%`);
