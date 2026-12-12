@@ -41,6 +41,17 @@ export default {
     n(rect(150, 46, 6, 16)),
     gl('M178 40l8-6M180 48h10M178 56l8 6', 1),
   ],
+  risky_cert_asked_01: [
+    GROUND,
+    ...person(30, 66),
+    ...desk(56, 134, 84),
+    s(rect(76, 76, 26, 8)),
+    a('M112 84l4-28h26l-4 28z'),
+    l('M120 64h14M119 71h14', 1),
+    ...person(166, 64, 108, 12, true),
+    gl('M140 40q-2-12 14-12h22q8 0 8 8v10q0 8-8 8h-12l-8 8v-8q-14 0-16-14z', 1),
+    f('M158 38h20M158 46h14', 1.4),
+  ],
   risky_cert_quiet_01: [
     GROUND,
     gl('M14 108V36h96V108M10 36l8-12h88l8 12', 1),
