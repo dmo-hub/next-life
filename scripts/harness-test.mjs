@@ -5469,6 +5469,16 @@ try {
   repairLife(gone, null);
   check('ใบ 405 เซฟชีวิตที่จบแล้ว: ตำแหน่งตอนตายคงเดิม', gone.office?.rank === 1 && lines(gone).length === 0);
 }
+// ใบ tld402 ป้ายผลหาไอคอนจากชื่อบนจอ — เปลี่ยนชื่อค่าแล้วลืมคีย์ จอจะแสดงเป็นคำแทนไอคอนโดยไม่มี error
+{
+  const E = await import('../src/engine/index.mjs');
+  const { fxIconRow, ISEKAI_HP } = await import('../src/ui/labels.mjs');
+  const WORD_ONLY = ['บารมี'];
+  const names = [...Object.values(E.STAT_LABELS), ...Object.values(E.ISEKAI_FX), ISEKAI_HP, 'รายได้'];
+  const bare = [...new Set(names)].filter((n) => !WORD_ONLY.includes(n) && !fxIconRow([n]));
+  check('ใบ tld402 ชื่อค่าบนจอทั้งชาติไทยและต่างโลกมีไอคอนครบ', bare.length === 0, bare.join(' '));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
