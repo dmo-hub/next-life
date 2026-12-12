@@ -2860,8 +2860,6 @@ const f2 = (v) => v.toFixed(2);
 }
 
 
-const w = Math.max(...rows.map((r) => r[0].length));
-for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ตัวเลือกฝืนใจ (dynasty-4): ขาดแค่ค่าสถานะไม่เกิน RELUCT.gap ทุกตัว = กดได้ + ป้าย · ขาดเกินเพดาน/ขาดธงด้วย/ไม่ติด reluctant = ล็อกเหมือนเดิม
 {
   const E = await import('../src/engine/index.mjs');
@@ -4360,6 +4358,8 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ tld402 ชื่อค่าบนจอทั้งชาติไทยและต่างโลกมีไอคอนครบ', bare.length === 0, bare.join(' '));
 }
 
+const w = Math.max(...rows.map((r) => r[0].length));
+for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
