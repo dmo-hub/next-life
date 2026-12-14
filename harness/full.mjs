@@ -41,11 +41,15 @@ for (const s of [seed, seed2]) for (const bot of Object.keys(BOTS)) jobs.push({ 
 // ---- harness ข้าง ๆ: อ่านคำสั่งจาก package.json ให้ตรงกับ npm run <ชื่อ> เสมอ ----
 const scripts = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts;
 const SIDE = has('solo') ? [] : ['merit', 'lineage', 'finance', 'titles', 'belief'].filter((k) => scripts[k]);
+// ช่อง worker เกินครึ่งของจำนวนงานไม่ลดจำนวนรอบ ⇒ ยกแกนส่วนนั้นให้ finance (ด่านข้าง ๆ ที่ช้าสุด) โดยไม่แย่งกัน
+const cores = availableParallelism();
+const slots = Math.max(1, Math.min(cores - SIDE.length, SIDE.includes('finance') ? Math.ceil(jobs.length / 2) : Infinity));
+const EXTRA = { finance: ['--workers', String(Math.max(1, cores - SIDE.length - slots + 1))] };
 const side = SIDE.map((name) => {
   const [, file, ...rest] = scripts[name].split(' ');
   return new Promise((done) => {
     const t0 = Date.now();
-    const p = spawn(process.execPath, [file, ...rest], { cwd: root });
+    const p = spawn(process.execPath, [file, ...rest, ...(EXTRA[name] ?? [])], { cwd: root });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));
@@ -53,7 +57,6 @@ const side = SIDE.map((name) => {
   });
 });
 
-const slots = Math.max(1, availableParallelism() - SIDE.length);
 const results = [];
 let next = 0;
 const runOne = () => {

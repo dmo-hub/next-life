@@ -1,9 +1,11 @@
 // harness การเงิน (B08): ทรัพย์สุทธิตอนตาย (บาทค่าเงินปีเกิด) ตามฐานะเกิด/ภาค ต้องไม่ผิดทิศกับความเหลื่อมล้ำจริง
 // ตัวควบคุม: ปิดผลจุดเกิด (อาชีพเท่ากันทุกฐานะ · รายได้ทุกภาค = ทั่วประเทศ · เงินติดตัวเท่ากัน) แล้วช่องว่างต้องหดลงชัด
 // — พิสูจน์ว่าตัววัดจับผลจุดเกิดได้จริง ไม่ใช่เรียงถูกเพราะบังเอิญ · รันซ้ำ seed เดิมต้องได้ผลเดิมทุกหลัก
-import { playLife, openChoices, mixSeed, makeRng, CLASSES, standingOf } from '../src/engine/index.mjs';
+// --workers N แตกลูปชีวิตเป็น worker (finance-lives.mjs) · ผลเท่าเธรดเดียวทุกหลัก · full ส่งค่านี้เองตามแกนที่เหลือ
+import { availableParallelism } from 'node:os';
+import { mixSeed, makeRng, CLASSES } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
-import { BOTS, withSpend } from './bots.mjs';
+import { financePool } from './finance-lives.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -12,34 +14,13 @@ const opt = (name, def) => {
 };
 const n = opt('n', 50000);
 const seed = opt('seed', 1);
-const randomBot = (card, rng) => {
-  const open = openChoices(card);
-  return open[rng.int(0, open.length - 1)];
-};
+// ค่าเริ่มไม่เกิน 4: เครื่องด่านรันหลายใบพร้อมกัน และ worker แต่ละตัวถือเนื้อหาของตัวเอง
+const workers = opt('workers', Math.max(1, Math.min(4, availableParallelism() - 1)));
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length ? s[Math.floor(s.length / 2)] : NaN;
 };
 const f = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '-');
-
-function run(content, count, bot = randomBot) {
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const { age, state } = playLife(mixSeed(seed, i), content, bot);
-    out.push({ age, d: CLASSES.indexOf(state.cls), ses: state.ses, decade: Math.floor(state.birthYear / 10) * 10, w: state.estate.moneyAtBirth, occ: state.occupation, bk: state.bankruptcies });
-  }
-  return out;
-}
-
-// ปิดผลจุดเกิด 3 ทางในสำเนาของข้อมูล ไม่แตะแกนเกม
-function flat(content) {
-  const era = structuredClone(content.era);
-  const mid = era.finance.occByClass[CLASSES[5]];
-  for (const c of CLASSES) era.finance.occByClass[c] = mid;
-  era.birth.income = era.birth.income.map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, k === 'y' ? v : row.all])));
-  era.birth.startMoney = era.birth.startMoney.map(() => 1);
-  return { ...content, era };
-}
 
 const BANDS = [
   ['ล่าง 40%', (d) => d <= 3],
@@ -50,7 +31,9 @@ const MIN_BAND = 100;
 let fails = 0;
 
 const content = loadContent();
-const real = run(content, n);
+const pool = financePool(content, seed, workers);
+const run = async (count, args) => (await pool.run('lives', count, args)).flat();
+const real = await run(n);
 
 console.log(`ชีวิต ${n} · seed ${seed} · ทรัพย์สุทธิตอนตาย เป็นบาทค่าเงินปีเกิด (ค่ามัธยฐาน)\n`);
 console.log('ฐานะ            ชีวิต      มัธยฐาน');
@@ -126,30 +109,25 @@ if (!inBand(bkP, BANKRUPT_BAND)) fails++;
 const share = (xs, ok) => (xs.filter((x) => ok(x.d) && x.w < 0).length / xs.filter((x) => ok(x.d)).length) * 100;
 console.log('ตายพร้อมหนี้ตามฐานะ: ' + BANDS.map(([b, ok]) => `${b} ${f(share(real, ok))}%`).join(' · '));
 
-const ctl = run(flat(content), n);
+const ctl = await run(n, { flatBirth: true });
 const cTB = topBottom(ctl), cBI = bkkIsan(ctl);
 const shrunk = cTB.diff < rTB.diff / 2 && Math.abs(cBI.diff) < Math.abs(rBI.diff) / 2;
 console.log(`\nตัวควบคุม ปิดผลจุดเกิด: บน−ล่าง ${f(cTB.diff, 0)} บาท · กทม.−อีสาน ${f(cBI.diff, 0)} บาท → ${shrunk ? 'ช่องว่างหดเกินครึ่ง ผ่าน' : 'ไม่หด ตก (ตัววัดไม่ได้จับผลจุดเกิด)'}`);
 if (!shrunk) fails++;
 
-const a = JSON.stringify(run(content, 300));
-const b = JSON.stringify(run(content, 300));
+const a = JSON.stringify(await run(300));
+const b = JSON.stringify(await run(300));
 console.log(`รันซ้ำ seed เดิม 300 ชีวิต: ${a === b ? 'ผลเดิมทุกหลัก ผ่าน' : 'ผลต่าง ตก'}`);
 if (a !== b) fails++;
 
 // การ์ดที่เช็กชนชั้น (B111): ต้องออกตามฐานะปีที่ออก ไม่ใช่ฐานะตอนเกิด — รั่ว = ออกตอนฐานะปีนั้นไม่อยู่ใน when.class
 // ตัวควบคุม: นับครั้งที่ฐานะตอนเกิดไม่อยู่ในเงื่อนไข ต้องมากกว่า 0 ไม่งั้นชุดนี้ไม่มีใครเลื่อนฐานะ ด่านรั่ว 0 ไม่ได้พิสูจน์อะไร
-const gated = new Map(content.events.filter((e) => e.when?.class).map((e) => [e.id, e.when.class]));
-let classFired = 0, classLeak = 0, classMoved = 0;
 const CLASS_LIVES = Math.min(n, 2000);
-for (let i = 0; i < CLASS_LIVES; i++) {
-  playLife(mixSeed(seed, i), content, randomBot, (card, st) => {
-    const allow = card.kind === 'event' && gated.get(card.id);
-    if (!allow) return;
-    classFired++;
-    if (!allow.includes(CLASSES[standingOf(st)])) classLeak++;
-    if (!allow.includes(st.cls)) classMoved++;
-  });
+let classFired = 0, classLeak = 0, classMoved = 0;
+for (const r of await pool.run('classCheck', CLASS_LIVES)) {
+  classFired += r.fired;
+  classLeak += r.leak;
+  classMoved += r.moved;
 }
 const classOk = classLeak === 0 && classMoved > 0;
 console.log(`การ์ดเช็กชนชั้น ${CLASS_LIVES} ชีวิต: ออก ${classFired} ครั้ง · ฐานะปีนั้นไม่ตรง ${classLeak} · ฐานะตอนเกิดไม่ตรง (ตัวควบคุม) ${classMoved} → ${classOk ? 'ผ่าน' : 'ตก'}`);
@@ -158,40 +136,17 @@ if (!classOk) fails++;
 // กู้มาจ่าย (B111): บอทเดิมไม่กู้ ผลข้างบนจึงเท่าก่อนมีระบบ · บอทกู้นับตัวเลือกที่ขาดเงินเป็นตัวเลือกด้วย แล้วกู้จากแหล่งที่สุ่มได้
 // ด่าน: กู้แล้วต้องกดได้ทุกครั้ง (choose ไม่ throw) · ธง informal_debt ตรงกับหนี้นอกระบบที่ค้างทุกการ์ด · ต้องมีการกู้จริงทั้ง 3 แหล่ง ไม่งั้นด่านไม่ได้วัดอะไร
 // ตายพร้อมหนี้/ล้มละลายของคนกู้พิมพ์เทียบบอทเดิม ไม่ใช่ด่าน — กรอบของเจ้าของวัดกับบอทเดิม
-const loanBot = (card, rng) => {
-  const open = openChoices(card);
-  const loanable = (card.loans ?? []).map((l, i) => (l ? i : -1)).filter((i) => i >= 0);
-  const pick = rng.int(0, open.length + loanable.length - 1);
-  if (pick < open.length) return open[pick];
-  const i = loanable[pick - open.length];
-  return { i, loan: card.loans[i][rng.int(0, card.loans[i].length - 1)].kind };
-};
 const LOAN_LIVES = Math.min(n, 5000);
 const bySource = {};
 let loanLives = 0, loanErr = 0, flagLeak = 0, loanNeg = 0, loanBk = 0;
-for (let i = 0; i < LOAN_LIVES; i++) {
-  let took = false;
-  const bot = (card, rng) => {
-    const p = loanBot(card, rng);
-    if (typeof p === 'object') {
-      took = true;
-      bySource[p.loan] = (bySource[p.loan] ?? 0) + 1;
-    }
-    return p;
-  };
-  try {
-    const { state } = playLife(mixSeed(seed ^ 0x10a7, i), content, bot, (card, st) => {
-      if (!!st.flags.informal_debt !== st.debts.some((d) => d.kind === 'informal')) flagLeak++;
-    });
-    if (took) {
-      loanLives++;
-      if (state.estate.moneyAtBirth < 0) loanNeg++;
-      if (state.bankruptcies > 0) loanBk++;
-    }
-  } catch (e) {
-    loanErr++;
-    if (loanErr === 1) console.log(`กู้มาจ่ายพัง: ${e.message}`);
-  }
+for (const r of await pool.run('loans', LOAN_LIVES)) {
+  for (const [k, v] of Object.entries(r.bySource)) bySource[k] = (bySource[k] ?? 0) + v;
+  if (r.errors && !loanErr) console.log(`กู้มาจ่ายพัง: ${r.firstError}`);
+  loanLives += r.lives;
+  loanErr += r.errors;
+  flagLeak += r.flagLeak;
+  loanNeg += r.neg;
+  loanBk += r.bk;
 }
 const SOURCES = ['bank_loan', 'coop', 'informal'];
 const loanOk = loanErr === 0 && flagLeak === 0 && SOURCES.every((k) => bySource[k] > 0);
@@ -201,7 +156,7 @@ if (!loanOk) fails++;
 
 // บอทสายสุขภาพ (decisions 335): บอทข้างบนไม่มีโฟกัส ⇒ มองไม่เห็นว่าคนมีเงินจ่ายค่าดูแลตัวอยู่นานขึ้นแค่ไหน · พิมพ์เทียบ seed ชุดเดียวกัน ไม่ตัดสิน
 const HEALTH_LIVES = Math.min(n, 10000);
-const care = run(content, HEALTH_LIVES, BOTS.สายสุขภาพ);
+const care = await run(HEALTH_LIVES, { bot: 'health' });
 const base = real.slice(0, HEALTH_LIVES);
 const meanAge = (xs, ok) => {
   const ys = xs.filter((x) => ok(x.d));
@@ -212,7 +167,8 @@ console.log(`\nบอทสายสุขภาพ ${HEALTH_LIVES} ชีวิ
 // ระดับใช้จ่าย (B29 · ใบ 52): บอทสุ่มตัวเดิมที่เลือกประหยัดทุกการ์ดทบทวนเงิน — แถวนี้ไม่ดึงเลขบอท ชีวิตจึงแยกจากบอทเดิมแค่ผลของเงินเก็บ
 // ด่าน: คนตั้งใจเก็บเงินต้องไม่ลงเอยแย่กว่าคนไม่เลือก (ตายพร้อมหนี้ · ล้มละลาย ไม่สูงกว่า) และทรัพย์มัธยฐานต้องสูงกว่า ไม่งั้นตัวคูณไม่มีผลจริง
 const FRUGAL_LIVES = Math.min(n, 10000);
-const frugal = run(content, FRUGAL_LIVES, withSpend(randomBot, 'frugal'));
+const frugal = await run(FRUGAL_LIVES, { bot: 'frugal' });
+await pool.close();
 const plain = real.slice(0, FRUGAL_LIVES);
 const rate = (xs, ok) => (xs.filter(ok).length / xs.length) * 100;
 const fr = { neg: rate(frugal, (x) => x.w < 0), bk: rate(frugal, (x) => x.bk > 0), med: median(frugal.map((x) => x.w)) };
