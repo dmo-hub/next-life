@@ -49,4 +49,49 @@ sets:
         outcomes:
           - {weight: 1, ok: true, text: "ได้กำไร", effects: {money: {unit: income_x, amount: 0.5}}}
           - {weight: 1, text: "ขาดทุน", effects: {money: {unit: income_x, amount: -0.5}}}
+  bad/health:
+    - choices:
+      - {text: "หยุดพักจนกว่าจะหายดี", effects: {health: 1, money: {unit: income_x, amount: -0.1}}}
+      - {text: "ฝืนทำต่อให้เสร็จ", effects: {money: {unit: income_x, amount: 0.1}, health: -1}}
+      - {text: "จำไว้ว่าพลาดเพราะอะไร", effects: {knowledge: 1, happiness: -1}}
+      - text: "ลองสูตรแก้ที่เขาบอกต่อกัน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ทุเลาจริง", effects: {health: 1}}
+          - {weight: 1, text: "อาการหนักกว่าเดิม", effects: {health: -1}}
+  bad/happiness:
+    - choices:
+      - {text: "หาของอร่อยกินปลอบใจ", effects: {happiness: 1, money: {unit: income_x, amount: -0.1}}}
+      - {text: "เล่าให้คนใกล้ตัวฟังทั้งหมด", effects: {relations: 1, happiness: -1}}
+      - {text: "หางานจุกจิกทำให้ลืม", effects: {money: {unit: income_x, amount: 0.1}, relations: -1}}
+      - text: "ลองแก้มืออีกสักรอบ"
+        outcomes:
+          - {weight: 1, ok: true, text: "รอบนี้ผ่านไปด้วยดี", effects: {happiness: 1}}
+          - {weight: 1, text: "พังซ้ำที่เดิม", effects: {happiness: -1}}
+  bad/knowledge:
+    - choices:
+      - {text: "นั่งทบทวนจนกว่าจะเข้าใจ", effects: {knowledge: 1, happiness: -1}}
+      - {text: "ซื้อขนมไปฝากคนที่สอนได้", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}}
+      - {text: "ทิ้งไว้ก่อน ไปเล่นให้หายเซ็ง", effects: {happiness: 1, knowledge: -1}}
+      - text: "เดาเอาแล้วไปต่อ"
+        outcomes:
+          - {weight: 1, ok: true, text: "เดาถูกทาง", effects: {knowledge: 1}}
+          - {weight: 1, text: "จำผิดติดหัวไปอีกนาน", effects: {knowledge: -1}}
+  bad/relations:
+    - choices:
+      - {text: "ซื้อของติดมือไปง้อ", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}}
+      - {text: "เก็บมาคิดว่าพลาดตรงไหน", effects: {knowledge: 1, happiness: -1}}
+      - {text: "ช่างเขา อยู่คนเดียวก็ได้", effects: {happiness: 1, relations: -1}}
+      - text: "อธิบายให้ฟังอีกรอบ"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขายอมฟังจนจบ", effects: {relations: 1}}
+          - {weight: 1, text: "ยิ่งพูดยิ่งบาดหมาง", effects: {relations: -1}}
+  bad/money:
+    - choices:
+      - {text: "รัดเข็มขัด กินอยู่ให้ประหยัด", effects: {money: {unit: income_x, amount: 0.2}, happiness: -1}}
+      - {text: "ออกปากขอให้คนใกล้ตัวช่วย", effects: {money: {unit: income_x, amount: 0.2}, relations: -1}}
+      - {text: "ช่างมัน เงินหาใหม่ได้", effects: {happiness: 1, money: {unit: income_x, amount: -0.4}}}
+      - text: "ทุ่มอีกรอบเอาทุนคืน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้คืนมาบ้าง", effects: {money: {unit: income_x, amount: 0.5}}}
+          - {weight: 1, text: "จมลงไปอีก", effects: {money: {unit: income_x, amount: -0.5}}}
 cards: {}
