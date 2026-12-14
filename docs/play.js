@@ -11900,6 +11900,7 @@ function eraStory(st, e) {
 
 
 
+
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
 const flagsOf = (c) => c?.sets_flags ?? [];
@@ -12198,6 +12199,17 @@ function titlesOf(st) {
   const family = [...FAMILY_TITLES, ...FAMILY_GOALS].filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
   return { titles, family };
 }
+
+// ชาเลนจ์ฉายา (ใบ 142): เลือกด้วย hash ของคีย์ ไม่ดึง rng ของเกม ชีวิตจึงเดินเหมือนไม่มีชาเลนจ์
+// seen = id ฉายาที่เครื่องนี้เคยได้ · ชาติประจำวันส่ง null ให้ทุกเครื่องได้ตัวเดียวกันตามคีย์วัน
+// ไม่สุ่มฉายาตระกูล เพราะต้องหลายรุ่น ไม่ใช่เป้าของชีวิตเดียว
+function challengePick(seen, key) {
+  const pool = TITLES.filter((t) => !seen?.includes(t.id));
+  const t = pool[pool.length ? hashStr(`challenge:${key}`) % pool.length : 0];
+  return t ? { id: t.id, name: t.name, tier: t.tier, hint: t.hint } : null;
+}
+// ตรวจก่อนตัดเพดาน TITLE_CAP — ทำเงื่อนไขได้แต่ถูกฉายาหายากกว่าเบียดออกจากการ์ดตาย ก็ยังนับว่าทำได้
+const challengeMet = (st, id) => !!TITLES.find((t) => t.id === id)?.test(lifeFacts(st));
 
 // เซฟแบบภาพถ่ายสถานะ (B128): เก็บสถานะชีวิตจริงแทน seed + ลำดับปุ่ม — อัปเดตเนื้อหาแล้วชีวิตที่ค้างยังเล่นต่อได้
 // เดินทั้งก้อนครั้งเดียว: เนื้อหาเกมไม่เก็บ (ผูกกลับตอนโหลด) · การ์ดเนื้อหาเก็บแค่ id · ตัวสุ่มเก็บสถานะภายใน
@@ -14827,6 +14839,9 @@ function lifeTitles(card) {
   if (!card.lifeTitles) {
     const t = titlesOf(st);
     card.lifeTitles = { ...t };
+    // ชาเลนจ์ (ใบ 142) ตัดสินพร้อมฉายา — st หลังการ์ดตายเดินต่อ ผลบนการ์ดจึงห้ามคิดใหม่ตอนวาดซ้ำ
+    const want = st.gen === 1 && TITLES.find((x) => x.id === save.ch);
+    if (want) card.lifeTitles.ch = { name: want.name, met: challengeMet(st, want.id) };
     titleBookAdd(t);
     card.lifeTitles.clue = titleClue(`${st.seed}:${st.gen}`, t);
     picsAdd();
@@ -14851,6 +14866,30 @@ function titleLine(card) {
   const p = el('p', 'd-tl');
   p.append(el('span', 'k', 'ฉายา'), ` ${titles.map((t) => t.name).join(' · ')}`);
   return p;
+}
+
+function challengeLine(card) {
+  const { ch } = lifeTitles(card);
+  if (!ch) return null;
+  const p = el('p', 'd-ch');
+  p.append(el('span', 'k', 'ชาเลนจ์'), ` ${ch.met ? '★' : '✕'} ${ch.name}`);
+  return p;
+}
+
+// ชาเลนจ์ฉายา (ใบ 142): รับได้เฉพาะชีวิตแรกของตระกูลก่อนเลือกอะไร · กดซ้ำ = ยกเลิก
+// ชาติประจำวันไม่กรองสมุด ทุกเครื่องจึงได้ตัวเดียวกันในวันเดียวกัน · แก้ปุ่มในที่ ไม่วาดการ์ดใหม่ จอจึงไม่กระโดด
+function challengeRows(box, card) {
+  if (st.gen !== 1 || af || save.log !== '') return;
+  const t = save.ch ? TITLES.find((x) => x.id === save.ch) : challengePick(save.from?.day ? null : bookRead().t, save.seed);
+  if (!t) return;
+  const label = () => (save.ch ? 'รับชาเลนจ์แล้ว' : 'รับชาเลนจ์');
+  const b = button(label(), null, () => {
+    if (save.ch) delete save.ch;
+    else save.ch = t.id;
+    b.firstChild.textContent = label();
+    saveWrite(card);
+  });
+  box.append(b, el('p', 'note clue ch-note', `??? · ${t.tier} — ${t.hint}`));
 }
 
 // บันทึกการตาย (ใบ 04): ฉายาของชีวิตนี้ (เพดาน TITLE_CAP จาก engine) · ฉายาตระกูลแยกหัวข้อ
@@ -16481,6 +16520,8 @@ function render(card) {
     if (gone) body.append(el('p', 'call', LOST.call));
     const tl = titleLine(card);
     if (tl) body.append(tl);
+    const ch = challengeLine(card);
+    if (ch) body.append(ch);
     const facts = el('dl', 'd-facts');
     const fact = (k, v, cls) => facts.append(el('dt', null, k), el('dd', cls, v));
     fact('เพศ', st.sex);
@@ -16605,6 +16646,7 @@ function render(card) {
       choices.classList.add('pin');
       choices.append(enter(button(BTN.next, null, next)));
       if (canReroll()) choices.append(button(BTN.reroll, 'ได้ครั้งเดียว', reroll));
+      challengeRows(choices, card);
     } else if (card.kind === 'stage') {
       body.append(el('span', 'stamp', card.text));
       const grow = el('p', 'grow');
