@@ -52,7 +52,7 @@ sets:
   bad/health:
     - choices:
       - {text: "หยุดพักจนกว่าจะหายดี", effects: {health: 1, money: {unit: income_x, amount: -0.1}}}
-      - {text: "ฝืนทำต่อให้เสร็จ", effects: {money: {unit: income_x, amount: 0.1}, health: -1}}
+      - {text: "ฝืนทำต่อให้เสร็จ", effects: {money: {unit: income_x, amount: 0.1}, happiness: -1}}
       - {text: "จำไว้ว่าพลาดเพราะอะไร", effects: {knowledge: 1, happiness: -1}}
       - text: "ลองสูตรแก้ที่เขาบอกต่อกัน"
         outcomes:
