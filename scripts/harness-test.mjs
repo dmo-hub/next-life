@@ -2654,6 +2654,21 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ tld334 ผลของ titlesOf ไม่มีช่องใหม่', t.titles.length > 0 && [...t.titles, ...t.family].every((x) => !('say' in x)), `${t.titles.length} ฉายา`);
 }
 
+// ชาเลนจ์ฉายา (ใบ 142): เลือกด้วย hash ไม่แตะ rng · ชาติประจำวันไม่กรองตามสมุด · ตรวจผลด้วยเงื่อนไขฉายาเดิมก่อนตัดเพดาน
+{
+  const { TITLES, titlesOf, challengePick, challengeMet } = await import('../src/engine/titles.mjs');
+  const ids = TITLES.map((t) => t.id);
+  const a = challengePick(['hard_worker', 'boss'], 'k1');
+  check('ใบ 142 ชาเลนจ์: คีย์เดียวกันได้ตัวเดิม และไม่ใช่ตัวที่มีในสมุดแล้ว', a.id === challengePick(['hard_worker', 'boss'], 'k1').id && !['hard_worker', 'boss'].includes(a.id), a.id);
+  check('ใบ 142 ชาเลนจ์: ชาติประจำวัน (seen=null) ทุกเครื่องได้ตัวเดียวกัน', challengePick(null, 'day:1').id === challengePick(null, 'day:1').id && ids.includes(challengePick(null, 'day:1').id));
+  check('ใบ 142 ชาเลนจ์: ได้ครบทุกฉายาแล้ว = ไม่มีชาเลนจ์', challengePick(ids, 'k1') === null);
+  const seenKeys = new Set(Array.from({ length: 200 }, (_, i) => challengePick([], `k${i}`).id));
+  check('ใบ 142 ชาเลนจ์: คีย์ต่างกันกระจายหลายฉายา', seenKeys.size >= 8, `${seenKeys.size} ตัว`);
+  const dead = playLife(334, loadContent(), BOTS['สายครอบครัว']).state;
+  const got = titlesOf(dead).titles;
+  check('ใบ 142 ชาเลนจ์: ฉายาที่ได้บนการ์ดตาย = ทำสำเร็จ · ฉายาที่ไม่ได้ = ไม่สำเร็จ', got.length > 0 && got.every((t) => challengeMet(dead, t.id)) && TITLES.filter((t) => !got.some((g) => g.id === t.id)).some((t) => !challengeMet(dead, t.id)), `${got.length} ฉายา`);
+}
+
 // ศาสนาตอนเกิด (ใบ 26 B93): ตารางศาสนาต่อจังหวัด · ทายาท/เซฟเก่าถือศาสนาเดิม · ไม่มีตาราง = พุทธ ไม่ขยับค่าอื่น
 // ตารางในเทสเป็นของสังเคราะห์ ไม่ใช่ตัวเลขจริงของ สสช.
 {

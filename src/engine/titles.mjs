@@ -9,6 +9,7 @@ import { expectedDeathAge } from './era.mjs';
 import { nationalIncome } from './birth.mjs';
 import { ladderOf } from './rank.mjs';
 import { treeEver } from './tree.mjs';
+import { hashStr } from './rng.mjs';
 
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
@@ -310,3 +311,14 @@ export function titlesOf(st) {
   const family = [...FAMILY_TITLES, ...FAMILY_GOALS].filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
   return { titles, family };
 }
+
+// ชาเลนจ์ฉายา (ใบ 142): เลือกด้วย hash ของคีย์ ไม่ดึง rng ของเกม ชีวิตจึงเดินเหมือนไม่มีชาเลนจ์
+// seen = id ฉายาที่เครื่องนี้เคยได้ · ชาติประจำวันส่ง null ให้ทุกเครื่องได้ตัวเดียวกันตามคีย์วัน
+// ไม่สุ่มฉายาตระกูล เพราะต้องหลายรุ่น ไม่ใช่เป้าของชีวิตเดียว
+export function challengePick(seen, key) {
+  const pool = TITLES.filter((t) => !seen?.includes(t.id));
+  const t = pool[pool.length ? hashStr(`challenge:${key}`) % pool.length : 0];
+  return t ? { id: t.id, name: t.name, tier: t.tier, hint: t.hint } : null;
+}
+// ตรวจก่อนตัดเพดาน TITLE_CAP — ทำเงื่อนไขได้แต่ถูกฉายาหายากกว่าเบียดออกจากการ์ดตาย ก็ยังนับว่าทำได้
+export const challengeMet = (st, id) => !!TITLES.find((t) => t.id === id)?.test(lifeFacts(st));
