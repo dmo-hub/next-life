@@ -2,7 +2,7 @@
 const APP_VERSION = "v0.6.219";
 const APP_BUILD = "2026-12-15";
 const RELEASE_NOTES = [{"v":"v0.6.219","items":["ลูกจบประถมหรือจบมัธยมต้น มีการ์ดให้เลือกว่าจะส่งเรียนที่ไหน หรือให้ออกมาช่วยงานบ้าน…","นายทหารยศสูงวัยกลางคนอาจรู้ตัวว่ามีคนจับตา ตอบไม่ดีอีกไม่กี่ปีอาจมีหนังสือเรียกสอบมาถึง","การ์ดที่เคยเจอในชีวิตก่อน ปุ่มที่ยังไม่เคยกดจะมีป้าย \"ยังไม่เคยลอง\"","ตัวเลือกใช้เงินสำรองที่กดไม่ได้ บอกเหตุผลตรงขึ้นว่า \"ไม่มีเงินก้อนที่ตั้งใจเก็บไว้\"","โหนดกลางบนต้นไม้โฟกัสแตะแล้วเปิดดูและกดทุ่มได้แล้ว รวมถึงนั่งสมาธิกับยาย"]},{"v":"v0.6.218","items":["ตอนเลือกคนสืบสกุล ใต้ชื่อแต่ละคนบอกว่าผูกพันกันแค่ไหน เป็นคนโตหรือคนเล็ก อยู่ไกลไหม…","เด็กที่ยังพูดไม่ได้ไม่มีตัวเลือกให้พูดแล้ว เปลี่ยนเป็นท่าทางอย่างร้องไห้ ซุกอกแม่…"]},{"v":"v0.6.217","items":["สามปีหลังมีลูกคนแรก มีการ์ดถามว่าอยากมีลูกอีกคนไหม","บัตรทอง ประกันสังคม และสิทธิข้าราชการเข้ามาในเรื่องตามช่วงที่ระบบนั้นมีอยู่จริง…","การ์ดเตือนสุขภาพมีปุ่มไปหาหมอ ค่าหมอเท่าค่าใช้จ่ายหนึ่งปี ชีวิตเพิ่ม 20…","ตอนอายุ 46 และ 64 มีการ์ดชวนตรวจสุขภาพ คนที่สูบบุหรี่ ดื่มหนัก หรือไม่ค่อยขยับตัว…","ออกกำลังกาย สูบบุหรี่ หรือดื่มหนัก จะมีการ์ดเล่าว่าร่างกายรู้สึกยังไง","วัย 62 ถึง 82 มีการ์ดประจำวัยเพิ่มอีกหกใบ","การ์ดผลบางใบมีบรรทัด \"เพราะ…\" บอกเหตุหลักที่ทำให้ผลออกมาแบบนั้น…","ข่าวใหญ่วัยทำงานบางเรื่อง ถ้าเลือกไม่สนใจ จะมีบรรทัดบอกว่าเหตุนั้นเฉียดตัวเราไป","คนใกล้ตัวที่ผูกพันมากและอยู่ด้วยกันมานาน อาจเปิดเรื่องหนี้เก่ามาขอให้ช่วย ผลจะตามมาทีหลัง","เกิดใหม่ในที่ที่ชาติก่อนผูกพันจะรู้สึกคุ้นอย่างบอกไม่ถูก…","ชาติก่อนเคยขึ้นสวรรค์ อาจฝันเห็นปู่มาเตือน ถ้าเชื่อฝันจะได้ข่าวเหตุร้ายที่เกือบเป็นเรา","พินัยกรรมสั่งฝังทองไว้ได้ ชาติหน้ามีโอกาสขุดเจอ ถ้างานศพกินมรดกจนหมดก็ไม่มีทองให้ฝัง…","บ้านที่รุ่นก่อนเป็นเจ้าของตกถึงลูกหลานที่สืบต่อ พี่น้องเกิดปีเดียวกันได้บ้านคนเดียว…","การ์ดศาสนาของมุสลิมและคริสต์ออกบ่อยขึ้น ราวหนึ่งใบต่อชีวิต · ครบรอบชีวิตไม่ชวนไปวัด…","เรื่องประจำวันวัยทำงานเรียกคู่และลูกด้วยชื่อ มีลูกหลายคน…","ศิษย์ที่นัดมาขอเรียน ถ้าเราเลิกงานหรือย้ายไปไกลก่อนถึงวัน จะไม่มาหา"]},{"v":"v0.6.216","items":["ตอนเด็ก สึนามิ น้ำท่วม 2554 ต้มยำกุ้ง และโควิด มีเรื่องต่ออีกขั้นหลังการ์ดแรก…","ตัวเลือกขอผ่อนผันเกณฑ์ทหารขึ้นเฉพาะคนที่ยังเรียนอยู่ · นักเรียนนายร้อยไม่ต้องไปจับใบดำใบแ…","บนมือถือ แตะปุ่มแถบเมนูแล้วสีไฮไลต์ไม่ค้างบนปุ่ม","บันทึกการเล่นและเซฟแบบเก่า (v1) จากรุ่นก่อนหน้า เปิดเล่นซ้ำไม่ได้แล้ว"]},{"v":"v0.6.215","items":["รับลูกศิษย์ได้: คนที่ทำงานช่างหรือมีกิจการของตัวเองมีการ์ดรับศิษย์ รับได้ไม่เกินสามคน…","ผู้นำท้องถิ่น นายก อบต. และ ส.ส. ได้งบสร้างถนน โรงทาน ฝาย หรืออาคารเรียน…","อาชีพพลเรือนเก้าอย่างมีเรื่องของตัวเองสามตอน เปลี่ยนงานกลางทางเรื่องเดิมยังตามมา…","ตอนเป็นผู้ใหญ่ สึนามิ น้ำท่วม 2554 ต้มยำกุ้ง และโควิด เป็นเรื่องต่อกันหลายขั้น…","ชีวิตที่เป็นหมอ พยาบาล หรือนักเรียนแพทย์ พาความรู้แพทย์ไปอีกฟากของเกตด้วย…","อีกฟากของเกตเรียกหลอดชีวิตว่า HP ทั้งแถบสถานะ ป้าย และข้อความทอย","หญิงข้ามเพศในผังตระกูล จดหมายเหตุและเงาบรรพบุรุษเล่าถึงเธอเป็นหญิงชรา…","ฉากระหว่างชาติบางฉากพักไว้ก่อน หลังตายเหลือคำตัดสินบุญบาป เลือกทางเกิด ยกของข้ามชาติ…","เข้าเกมครั้งแรกเจอการ์ดเปิดชีวิตทันที ไม่มีแผงอัปเดตทับ…","ปีที่ข่าวเศรษฐกิจถูกข้ามไม่ให้เห็น พอร์ตไม่ขาดทุนปีนั้น (กำไรยังได้ตามปกติ)","โรงเรียนเตรียมทหาร: ออกกลางทางแล้วยังหางานได้ · เงินในฉากโรงเรียนนับจริง…"]},{"v":"v0.6.214","items":["แผง ตัวฉัน บอกศาสนาของชีวิตนี้ไว้บรรทัดบนสุด ทายาทเห็นศาสนาของบ้านเดียวกัน"]},{"v":"v0.6.213","items":["การ์ดผลเหลือปุ่มต่อไปปุ่มเดียว ไม่ต้องเลือกปฏิกิริยาที่ไม่มีผลกับชีวิตอีก"]},{"v":"v0.6.212","items":["การ์ดสำคัญหน้าตาต่างจากการ์ดทั่วไป: ลางมีตราประทับ ข่าววิกฤตบ้านเมืองมีแถบแดงบนหัวการ์ด…"]},{"v":"v0.6.211","items":["เลือกแล้วค่าบนแถบสถานะขยับให้เห็น แถบเลื่อน ตัวเลขวิ่ง ส่วนที่เพิ่มหรือลดค้างสีไว้ครู่เดี…"]},{"v":"v0.6.210","items":["บนมือถือ แตะเลือกแล้วปุ่มของการ์ดถัดไปไม่ขึ้นสีค้างเหมือนถูกเลือกไว้แล้ว"]},{"v":"v0.6.209","items":["ชะตาของลูกบนการ์ดตาย ตอนคุณจากไป ลูกที่ยังอยู่ทุกคนมีบรรทัดของตัวเอง…"]},{"v":"v0.6.208","items":["ภาพการ์ดเพิ่ม 52 ใบ: โลกหลังความตายและผีบ้านผีเรือน ช่วงเฉียดตาย…"]},{"v":"v0.6.207","items":["ภาพการ์ดเพิ่ม 42 ใบ: ช่วงกลางคนและสุขภาพวัยกลางคน การแต่งงานใหม่ ความรักหลังหย่า…","ภาพการ์ดเพิ่ม 36 ใบ: ชีวิตวัยชรา สุขภาพผู้สูงอายุ คำสั่งเสียกับงานศพ และวันเกษียณ"]},{"v":"v0.6.206","items":["การ์ดขายตรงและเรื่องชวนหลงเชื่อ การทุจริตในงานและกองทุนหมู่บ้าน…","การ์ดเพื่อนบ้าน ความรักและงานญาติ ฝูงสัตว์ และทางเลือกที่ต้องแลก มีภาพประกอบแล้ว 36 ใบ"]},{"v":"v0.6.205","items":["การ์ดเรื่องครอบครัว เงินสีเทา และแต่งงานตอนอายุมาก มีภาพประกอบแล้ว 43 ใบ"]},{"v":"v0.6.204","items":["การ์ดเรื่องสลากกินแบ่ง การงานวัยทำงาน ข้าราชการ และเปิดกิจการ มีภาพประกอบแล้ว","การ์ดที่เรื่องเก่าย้อนกลับมา (ตำรวจ ราชการ เพื่อนเก่า หนี้ ครอบครัว สุขภาพ…"]},{"v":"v0.6.203","items":["แถบค่าสถานะบนการ์ดแบ่งแต่ละค่าเป็นสองบรรทัด ชื่อกับเลขอยู่บน หลอดเต็มช่องอยู่ล่าง เลข…"]},{"v":"v0.6.202","items":["การ์ดยาวที่ปุ่มตัวเลือกหลุดใต้จอ ปุ่มจะติดอยู่เหนือเมนูล่างให้กดได้เลย ไม่ต้องเลื่อนลงหา"]},{"v":"v0.6.201","items":["ผู้เล่นหญิงข้ามเพศได้ยินคำฝั่งหญิงครบ ทั้งยายหรือย่าที่ทายาทเรียก…"]},{"v":"v0.6.200","items":["แผงครอบครัวแยกหัว กำลังจีบ ออกจากคนในบ้าน แฟนที่คบอยู่บอกว่าคบกันกี่ปี…"]}];
-const ART_SRC = {"เด็ก":"play-art-young.js?h=90ed0a4c37","วัยรุ่น":"play-art-young.js?h=90ed0a4c37","หนุ่มสาว":"play-art-adult.js?h=bf6a225b62","ทำงาน":"play-art-adult.js?h=bf6a225b62","กลางคน":"play-art-late.js?h=f83f8466c6","ชรา":"play-art-late.js?h=f83f8466c6","ระหว่างชาติ":"play-art-late.js?h=f83f8466c6"};
+const ART_SRC = {"เด็ก":"play-art-young.js?h=90ed0a4c37","วัยรุ่น":"play-art-young.js?h=90ed0a4c37","หนุ่มสาว":"play-art-adult.js?h=fb10c57821","ทำงาน":"play-art-adult.js?h=fb10c57821","กลางคน":"play-art-late.js?h=f83f8466c6","ชรา":"play-art-late.js?h=f83f8466c6","ระหว่างชาติ":"play-art-late.js?h=f83f8466c6"};
 const CONTENT = self.NL_CONTENT;
 // mulberry32: เล็ก เร็ว และให้ลำดับเดิมทุกครั้งเมื่อ seed เท่ากัน (แทน Math.random ที่ตั้ง seed ไม่ได้)
 function makeRng(seed) {
@@ -4331,7 +4331,31 @@ const treeOffers = (h, defs, stage) => Object.keys(defs).filter((id) => treeOpen
 function treeInvest(h, defs, id, stage) {
   if (!treeOpen(h, defs[id], id, stage)) throw new Error(`ทุ่มโหนดนี้ตอนนี้ไม่ได้: ${id}`);
   (h.tree ??= { cur: null, done: {}, yrs: {}, cards: {}, hist: [] }).cur = id;
+  delete h.tree.rest;
 }
+
+// พักไม่ทุ่ม (ใบ 398): อยู่จนกว่าจะเลือกทุ่มเอง · t.rest กันการ์ดด่านที่ค้างอยู่ปลดแล้วเลื่อนกลับไปทุ่มต่อเอง
+function treeRest(h) {
+  if (!h.tree?.cur) return;
+  h.tree.cur = null;
+  h.tree.rest = true;
+}
+
+// หมดไฟ (ใบ 398): ทุ่มแขนงเดียวครบ cfg.years ปี นับเฉพาะปีตั้งแต่อายุ cfg.from · คืน true = ปีนี้หมดไฟอยู่
+// เรียกก่อน treeYearEnd เพราะหลังปิดปีโหนดอาจปลดแล้วเลื่อน อ่านไม่ออกว่าปีนี้หลอดเดินหรือรอ
+// หลอดเดิน = +1 · หลอดปีเต็มแล้ว (รอการ์ดหมวด/รอการ์ดด่าน) หรือปีล้างโหนด = ค้างค่าเดิม ไม่ตัดตอน · ไม่ได้ทุ่มแขนงนั้น 1 ปี = หายและเริ่มนับใหม่
+// t.burn = { b: แขนง, n: ปีที่นับได้ } มีเฉพาะตอนกำลังนับ
+function treeBurnYear(h, defs, stage, age, cfg) {
+  const t = h.tree;
+  if (!t || !cfg || age < cfg.from) return false;
+  const def = t.cur && treeOpen(h, defs[t.cur], t.cur, stage) ? defs[t.cur] : null;
+  if (!def || (t.burn && t.burn.b !== def.branch)) delete t.burn;
+  if (!def) return false;
+  const still = t.respec === age || (t.yrs[t.cur] ?? 0) >= def.years;
+  if (!still) (t.burn ??= { b: def.branch, n: 0 }).n++;
+  return treeBurnt(h, cfg);
+}
+const treeBurnt = (h, cfg) => !!cfg && (h?.tree?.burn?.n ?? 0) >= cfg.years;
 
 // นับการ์ดที่ตอบ: เฉพาะโหนดที่กำลังทุ่ม และหมวดการ์ดตรงหมวดของโหนด
 // "ใช้" โหนดที่ปลดแล้ว (ใบ 09 ข้อ 63) = ตอบการ์ดหมวดตรง ไม่ต้องทุ่ม · จดอายุล่าสุดไว้กันสนิม · ไม่ส่ง age = ไม่จด
@@ -4468,7 +4492,7 @@ function treeGateDone(h, defs, stage, id, idx, age) {
   t.done[id] = age;
   (t.gate ??= {})[id] = idx;
   t.pend = null;
-  t.cur = treeNext(h, defs, stage, id);
+  t.cur = t.rest ? null : treeNext(h, defs, stage, id);
 }
 
 // ── จุดเกิด (ใบ 06 · ข้อ 15 39 17 · ข้อ 97) ── ทุกชีวิตเริ่ม 1 แขนง: ถ่วงน้ำหนักตาม ฐานะ > อาชีพ > แขนงพ่อแม่ (ตัวเลขใน tree.yaml start)
@@ -5305,6 +5329,7 @@ function outcomeScore(o) {
   const m = fx.money;
   if (m) s += m.unit === 'income_x' ? Math.sign(m.amount) * Math.min(3, Math.max(1, Math.round(Math.abs(m.amount)))) : Math.sign(m.amount ?? m) * 2;
   if (fx.income_mult) s += fx.income_mult > 1 ? 2 : -2;
+  if (fx.edu_up) s += 1;
   return s;
 }
 // เกณฑ์แบ่งความกว้างของผล (แต้มสูงสุด − ต่ำสุด) เป็น 3 ระดับที่ผู้เล่นเห็น
@@ -5367,6 +5392,7 @@ function fixedFx(ev, c) {
   if (fx.settle) out.push(`ปิด${debtName(fx.settle)}`);
   if (fx.complain) out.push('ร้องเรียนดอกโหด');
   if (fx.income_mult) out.push(`รายได้\u00a0${fx.income_mult > 1 ? '↑' : '↓'}`);
+  if (fx.edu_up) out.push('วุฒิ\u00a0↑');
   if (fx.severance) out.push('ได้เงินชดเชย');
   if (fx.retire) out.push('เกษียณ');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]}\u00a0${v > 0 ? '↑' : '↓'}\u00a0ระยะยาว`);
@@ -5742,6 +5768,8 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.debt) borrow(st, fx.debt, s);
   if (fx.settle) settle(st, fx.settle);
   if (fx.complain) for (const d of st.debts) complainDebt(st.content.era, d);
+  // ยกทีละขั้นตาม EDU · ไม่ลดวุฒิและไม่เกินขั้นสูงสุด · ไม่แตะอาชีพ (วุฒิแค่เปิดอาชีพที่ล็อกไว้ตอนเลือกงานครั้งถัดไป)
+  if (fx.edu_up) st.edu = EDU[Math.min(EDU.length - 1, eduRank(st.edu))];
   if (fx.income_mult) {
     const m = nat?.job && fx.income_mult > 1 ? ((hit = true), 1 + (fx.income_mult - 1) * nat.mul) : fx.income_mult;
     st.incomeMult = Math.max(INCOME_MULT[0], Math.min(INCOME_MULT[1], st.incomeMult * m ** s));
@@ -5820,7 +5848,7 @@ function addCond(st, c) {
     else delete st.chronic[k];
     st.chronicAge[k] = st.age;
   }
-  (st.conds ??= []).push({ id: c.id, until: st.age + c.years, fx: applied });
+  (st.conds ??= []).push({ id: c.id, until: st.age + c.years, fx: applied, ...(c.money && { money: c.money }) });
 }
 function withdrawCond(st, c) {
   for (const [k, v] of Object.entries(c.fx)) {
@@ -5837,6 +5865,11 @@ function endCond(st, id) {
   st.conds.splice(i, 1);
   if (!st.conds.length) delete st.conds;
 }
+// เงินรายปีของสภาวะ (59b): money = เท่าของรายได้ครัวเรือนต่อปี (รายได้ประชาชาติต่อคน × 12 ตามยุค — ไม่ผูกกับว่าทำงานอยู่ไหม ตกงานก็ยังหักได้) · ติดลบได้ตามกติกาหนี้เดิม ไม่มีเพดานพิเศษ
+function condMoney(st, era, year) {
+  for (const c of st.conds ?? []) if (c.money) st.money -= c.money * nationalIncome(era, st.seed, year) * 12;
+}
+// หมดอายุหลังคิดผลของปีที่ถึง until (เรื้อรัง+เงิน) — years: N มีผลครบ N รอบตรงป้าย "อีก N ปี"
 const expireConds = (st) => {
   for (const c of (st.conds ?? []).filter((x) => st.age >= x.until)) endCond(st, c.id);
 };
@@ -5846,6 +5879,10 @@ const condYearsLeft = (st, id) => {
   const c = st.conds?.find((x) => x.id === id);
   return c ? Math.max(1, c.until - st.age) : 0;
 };
+const condLabels = (st) => (st.conds ?? []).flatMap((c) => {
+  const name = st.content.conds?.[c.id]?.name;
+  return name ? [`${name} · อีก ${condYearsLeft(st, c.id)} ปี`] : [];
+});
 
 // ไอเทมติดตัว (B78): state สร้างตอนได้ชิ้นแรก — ชีวิตที่ไม่เคยได้ของและเซฟก่อนมีระบบจึงไม่มีช่องนี้ ผู้อ่านใช้ itemsOf ได้ช่องว่าง
 const emptyItems = (reg) => ({ wear: Object.fromEntries(Object.keys(reg.slots).map((k) => [k, null])), bag: [], cap: reg.cap });
@@ -5885,7 +5922,6 @@ function gainLoot(st, ids) {
 // เรื้อรังไหลทุกปี แล้วจางลงระดับละ 1 ทุก CHRONIC_FADE ปีนับจากครั้งล่าสุดที่ระดับเปลี่ยน
 // ไม่แตะเส้นสุขภาพธรรมชาติ — ป่วยเรื้อรังจึงเพิ่มโอกาสตายจริง
 function flowChronic(st) {
-  expireConds(st);
   for (const [k, lv] of Object.entries(st.chronic)) {
     st[k] = clamp(st[k] + lv * CHRONIC_STEP[k]);
     if (st.age - st.chronicAge[k] < CHRONIC_FADE) continue;
@@ -6227,6 +6263,8 @@ function stepYear(st) {
   // เกษียณยังเลือกได้ (เจ้าของเคาะ): ระดับใช้จ่ายมีผลกับรายจ่ายเกษียณ — ประหยัดใช้เงินเก็บช้าลง หรูหราใช้เร็วขึ้น
   // (ทิศเดียวกับตัวคูณเงินเก็บ: save_mult สูง = ออมมาก = รายจ่ายน้อย) · ค่าเริ่ม normal = ÷1 = ค่าเดิม
   else if (st.retireBase !== null) st.money -= retireSpend(st, year) / spendMult(st) - st.pension * st.price;
+  condMoney(st, era, year);
+  expireConds(st);
   let paid = 0;
   for (const d of st.debts) {
     const p = payDebt(era, st.seed, d, year);
@@ -7250,6 +7288,9 @@ function lifeTreeMigrate(st) {
 const treeOffersNow = (st) => treeOffers(st, lifeTreeDefs(st), stageOf(st.age));
 // สนิม + ล้างโหนด (ใบ 09): ล้างจ่ายด้วยเวลา = ปีนั้นหลอดไม่ขยับ · ผู้เรียกเช็กมีชีวิตอยู่
 const lifeTreeRespec = (st, id) => treeRespec(st, lifeTreeDefs(st), id, st.age);
+const lifeTreeRest = (st) => treeRest(st);
+// หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
+const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
 const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
@@ -7257,6 +7298,7 @@ function lifeTreeYear(st) {
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
+  if (treeBurnYear(st, c.nodes, stageOf(st.age), st.age, c.burnout)) st.happiness = clamp(st.happiness - c.burnout.happy);
   const r = treeYearEnd(st, c.nodes, stageOf(st.age), st.age, c.pace);
   if (r) applyEffects(st, c.nodes[r.id].fx, c.year_scale);
   if (r?.unlocked) treeNature(st, r.id);
@@ -7455,6 +7497,8 @@ function whenOk(st, when) {
   // ยกเว้นทั้งก้อน (ใบ 381): ไม่ออกเมื่อเงื่อนไขย่อยผ่านครบทุกข้อ · กันกลุ่มที่ต้องหลายคีย์ร่วมกัน เช่น ลูกจ้างประกันสังคม = อาชีพ + ladder + ไม่ใช่กิจการตัวเอง
   if (when.not && whenOk(st, when.not)) return false;
   if (when.school && !when.school.includes(schoolOf(st))) return false;
+  // วุฒิยังไม่ตั้ง (null) นับเป็นขั้นต่ำสุด ไม่ให้หลุดจากกองที่ใบเรียนต่อเปิดให้คนวุฒิต่ำ
+  if (when.edu && !when.edu.includes(st.edu ?? EDU[0])) return false;
   if (when.ladder && !when.ladder.includes(st.ladder?.id ?? 'none')) return false;
   if (MONEY_KEYS.some((k) => when[k])) {
     const r = moneyRatios(st);
@@ -7469,7 +7513,7 @@ function whenOk(st, when) {
   return !when.flags || flagsOk(st, when.flags);
 }
 
-// ประตูทางมืด (B99a): ข้อเสนอผิดกฎหมายถึงคนที่ทั้งเงินตึงและเคยเลือกทางบาปเองชาตินี้ถึงเกณฑ์ — คนจนที่มือสะอาดไม่ถูกชวน
+// ประตูทางมืด (B99a): ข้อเสนอผิดกฎหมายถึงคนที่เคยเลือกทางบาปเองชาตินี้ถึงเกณฑ์ ไม่ดูฐานะเงิน — คนมือสะอาดไม่ถูกชวน
 // นับจากตัวเลือกที่กดจริงใน st.log ไม่อ่านบัญชีบุญบาปซ่อน · log เริ่มใหม่ทุกชาติ บาปชาติก่อนจึงไม่นับ
 const DARK_GATE = { picks: 2 };
 function sinPicks(st) {
@@ -7482,7 +7526,7 @@ function sinPicks(st) {
   }
   return n;
 }
-const darkGateOk = (st) => moneyTight(st) && sinPicks(st) >= DARK_GATE.picks;
+const darkGateOk = (st) => sinPicks(st) >= DARK_GATE.picks;
 
 // ธงจากเนื้อหา (ตัวเลือก · ผลลัพธ์ · การ์ดที่แกนสร้าง · เสี่ยงของโฟกัส) ติดผ่านจุดนี้จุดเดียว — ผลที่ต้องเกิดตอนธงติดจึงดักได้ที่เดียว
 // ธงจากบัญชีบุญบาป (recordMerit) ไม่ผ่านที่นี่: ไม่จดอายุที่ได้มาตั้งแต่เดิม
@@ -11900,6 +11944,7 @@ function eraStory(st, e) {
 
 
 
+
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
 const flagsOf = (c) => c?.sets_flags ?? [];
@@ -11953,6 +11998,7 @@ function pickBase(a, p) {
   const fx = c.effects ?? {};
   a.work += lv(fx.network) + 0.5 * lv(fx.knowledge) - lv(fx.relations);
   if (fx.income_mult) a.work += fx.income_mult > 1 ? 1.5 : -0.5;
+  if (fx.edu_up) a.work += 0.5;
   if (fx.job) a.work += 1;
   if (AWAY.test(p.text)) a.away += 1.5;
   if (HOME.test(p.text)) a.away -= 1.5;
@@ -12009,6 +12055,7 @@ function pickWeight(c) {
   for (const v of Object.values(fx.chronic ?? {})) s += Math.abs(v);
   if (fx.money) s += 2;
   if (fx.income_mult) s += 2;
+  if (fx.edu_up) s += 1;
   if (fx.invest || fx.debt || fx.settle) s += 2;
   if (fx.job) s += 1;
   s += 1.5 * flagsOf(c).length;
@@ -12198,6 +12245,17 @@ function titlesOf(st) {
   const family = [...FAMILY_TITLES, ...FAMILY_GOALS].filter((t) => t.test(chain, thai)).map(({ id, name, hint }) => ({ id, name, tier: 'ตระกูล', hint }));
   return { titles, family };
 }
+
+// ชาเลนจ์ฉายา (ใบ 142): เลือกด้วย hash ของคีย์ ไม่ดึง rng ของเกม ชีวิตจึงเดินเหมือนไม่มีชาเลนจ์
+// seen = id ฉายาที่เครื่องนี้เคยได้ · ชาติประจำวันส่ง null ให้ทุกเครื่องได้ตัวเดียวกันตามคีย์วัน
+// ไม่สุ่มฉายาตระกูล เพราะต้องหลายรุ่น ไม่ใช่เป้าของชีวิตเดียว
+function challengePick(seen, key) {
+  const pool = TITLES.filter((t) => !seen?.includes(t.id));
+  const t = pool[pool.length ? hashStr(`challenge:${key}`) % pool.length : 0];
+  return t ? { id: t.id, name: t.name, tier: t.tier, hint: t.hint } : null;
+}
+// ตรวจก่อนตัดเพดาน TITLE_CAP — ทำเงื่อนไขได้แต่ถูกฉายาหายากกว่าเบียดออกจากการ์ดตาย ก็ยังนับว่าทำได้
+const challengeMet = (st, id) => !!TITLES.find((t) => t.id === id)?.test(lifeFacts(st));
 
 // เซฟแบบภาพถ่ายสถานะ (B128): เก็บสถานะชีวิตจริงแทน seed + ลำดับปุ่ม — อัปเดตเนื้อหาแล้วชีวิตที่ค้างยังเล่นต่อได้
 // เดินทั้งก้อนครั้งเดียว: เนื้อหาเกมไม่เก็บ (ผูกกลับตอนโหลด) · การ์ดเนื้อหาเก็บแค่ id · ตัวสุ่มเก็บสถานะภายใน
@@ -13877,7 +13935,17 @@ function statusBar(card, s) {
   }
   // delta null = ตายแล้วหรือการ์ดแรกของชีวิต · ช่องที่ไม่อยู่ใน delta = ค่าที่ซ่อนปีนี้
   statMotion(ul, 'life', st.name, SHOWN_STATS, (k) => !!delta && k in delta);
-  bar.append(r1, ul);
+  const conds = st.dead ? [] : condLabels(st);
+  if (conds.length) {
+    const row = el('div', 'sb-conds');
+    row.setAttribute('role', 'list');
+    for (const t of conds) {
+      const chip = el('span', 'sb-chip', t);
+      chip.setAttribute('role', 'listitem');
+      row.append(chip);
+    }
+    bar.append(r1, row, ul);
+  } else bar.append(r1, ul);
   return bar;
 }
 // คอลัมน์ขวาของแถวบน (ui-redo 109 · ข้อ 233): อายุ แล้วฐานะ + เงินสด (ต่างโลก "ทอง") ใต้อายุ — แถบเหลือสองส่วน ไม่มีแถวเงินแยก
@@ -14042,6 +14110,27 @@ function tvRespec(box, card, id, d, redraw) {
   };
   box.append(b);
 }
+// หมดไฟ (ใบ 398 · ข้อ 661 669): burn = ยังทุ่มแขนงที่หมดไฟ · heal = เลิกทุ่มแขนงนั้นแล้ว รอปิดปี · rest = พักอยู่เฉย ๆ
+// แกนล้างหมดไฟตอนสิ้นปี จึงแยก heal ไว้บอกทันที ไม่งั้นกดพักแล้วเหมือนปุ่มไม่ทำงาน
+function tvRestState() {
+  const b = lifeTreeBurnt(st), cur = st.tree?.cur;
+  if (b) return cur && lifeTreeDefs(st)[cur]?.branch === b ? 'burn' : 'heal';
+  return st.tree?.rest ? 'rest' : null;
+}
+const tvBurnTag = () => el('span', 'tv-burn', 'หมดไฟ');
+const tvBurnMenu = (b) => {
+  b?.querySelector('.tv-burn')?.remove();
+  if (b && tvRestState() === 'burn') b.append(tvBurnTag());
+};
+const tvBurnSync = () => tvBurnMenu(root.querySelector('.mnav [data-menu="focus"]'));
+function tvRestNote() {
+  const s = tvRestState();
+  if (s !== 'heal' && s !== 'rest') return null;
+  const box = el('div', 'tv-rest');
+  const name = TREE_VIEW_BRANCH[lifeTreeBurnt(st)]?.name;
+  box.append(el('b', null, s === 'heal' ? `กำลังพักจากแขนง${name}` : 'กำลังพัก'), el('p', null, s === 'heal' ? 'พ้นปีนี้ไปแล้วจะหายหมดไฟ' : 'แตะโหนดเพื่อเริ่มทุ่มใหม่'));
+  return box;
+}
 // แผงของโหนดที่แตะ: ชื่อ · สถานะ · ผลเป็นทิศ (ไม่มีเลข) · keystone บอกข้อเสียก่อนทุ่ม (ข้อ 60) · ปุ่มทุ่ม
 function tvPanel(card, id, redraw) {
   const d = lifeTreeDefs(st)[id], i = tvNodeInfo(id);
@@ -14062,12 +14151,25 @@ function tvPanel(card, id, redraw) {
     row('เสียถาวรทุกปี: ', focusWords({ fx: d.cost }, STAT_LABELS));
   }
   if (i.st === 'done') tvRespec(box, card, id, d, redraw);
+  if (st.tree?.cur === id) {
+    if (tvRestState() === 'burn') box.append(el('p', 'ft-note', 'พักหรือสลับแขนงสักปีแล้วจะหาย'));
+    const b = el('button', 'tv-go', 'พักไม่ทุ่ม');
+    b.type = 'button';
+    b.onclick = () => {
+      lifeTreeRest(st);
+      saveWrite(card);
+      tvBurnSync();
+      redraw(id);
+    };
+    box.append(b);
+  }
   if (i.st === 'open') {
     const b = el('button', 'tv-go', d.keystone ? 'รับรู้ข้อเสียแล้ว · ทุ่มโหนดนี้' : 'ทุ่มโหนดนี้');
     b.type = 'button';
     b.onclick = () => {
       treeInvestNode(st, id, !!d.keystone);
       saveWrite(card);
+      tvBurnSync();
       redraw(id);
     };
     box.append(b);
@@ -14103,10 +14205,14 @@ function treeScreen(card) {
     };
     bar.append(zb('−', 'ซูมออก', -TV_ZOOM[2]), zb('+', 'ซูมเข้า', TV_ZOOM[2]));
   }
+  const note = tvRestNote();
+  if (note) wrap.append(note);
   wrap.append(bar);
   if (!full && brs.length > 1) {
     const tabs = el('div', 'tv-tabs');
     for (const b of brs) tabs.append(btn(TREE_VIEW_BRANCH[b]?.name ?? b, b === tvUi.br, () => { tvUi.br = b; redraw(); }));
+    const burnt = lifeTreeBurnt(st);
+    if (burnt) tabs.children[brs.indexOf(burnt)]?.append(tvBurnTag());
     wrap.append(tabs);
   }
   const { svg, w } = treeViewSvg(defs, { info: tvNodeInfo, only: full ? null : tvUi.br, sel: tvUi.sel });
@@ -14206,6 +14312,7 @@ function lifeMenu(card, box, after = false) {
     b.dataset.menu = id;
     b.insertAdjacentHTML('beforeend', menuIcon(id));
     b.append(el('span', null, label));
+    if (id === 'focus' && !after && !isk && card.kind !== 'death') tvBurnMenu(b);
     if (sheets[id]) {
       b.setAttribute('aria-expanded', 'false');
       b.onclick = () => {
@@ -14401,7 +14508,7 @@ function standParts(card) {
   if (card.kind === 'death') return [`ฐานะ${classNow(st)}`, card.job, st.edu && `วุฒิ${st.edu}`].filter(Boolean);
   const goal = nextGoal(st);
   const school = goal && schoolOf(st) !== 'none';
-  return [`ฐานะ${classNow(st)}`, school ? goal : jobText(st, card.age), goal && !school && goal].filter(Boolean);
+  return [`ฐานะ${classNow(st)}`, school ? goal : jobText(st, card.age), st.edu && `วุฒิ${st.edu}`, goal && !school && goal].filter(Boolean);
 }
 // จอแคบให้ตัดบรรทัดได้แค่ที่ตัวคั่น — เบราว์เซอร์ตัดคำไทยกลาง "ราย|ได้" ได้แม้เว้นวรรคแบบไม่ตัด จึงต้องห่อ span
 const metaLine = (row, parts) => parts.forEach((t, i) => row.append(...(i ? [' · '] : []), el('span', null, t)));
@@ -14827,6 +14934,9 @@ function lifeTitles(card) {
   if (!card.lifeTitles) {
     const t = titlesOf(st);
     card.lifeTitles = { ...t };
+    // ชาเลนจ์ (ใบ 142) ตัดสินพร้อมฉายา — st หลังการ์ดตายเดินต่อ ผลบนการ์ดจึงห้ามคิดใหม่ตอนวาดซ้ำ
+    const want = st.gen === 1 && TITLES.find((x) => x.id === save.ch);
+    if (want) card.lifeTitles.ch = { name: want.name, met: challengeMet(st, want.id) };
     titleBookAdd(t);
     card.lifeTitles.clue = titleClue(`${st.seed}:${st.gen}`, t);
     picsAdd();
@@ -14851,6 +14961,30 @@ function titleLine(card) {
   const p = el('p', 'd-tl');
   p.append(el('span', 'k', 'ฉายา'), ` ${titles.map((t) => t.name).join(' · ')}`);
   return p;
+}
+
+function challengeLine(card) {
+  const { ch } = lifeTitles(card);
+  if (!ch) return null;
+  const p = el('p', 'd-ch');
+  p.append(el('span', 'k', 'ชาเลนจ์'), ` ${ch.met ? '★' : '✕'} ${ch.name}`);
+  return p;
+}
+
+// ชาเลนจ์ฉายา (ใบ 142): รับได้เฉพาะชีวิตแรกของตระกูลก่อนเลือกอะไร · กดซ้ำ = ยกเลิก
+// ชาติประจำวันไม่กรองสมุด ทุกเครื่องจึงได้ตัวเดียวกันในวันเดียวกัน · แก้ปุ่มในที่ ไม่วาดการ์ดใหม่ จอจึงไม่กระโดด
+function challengeRows(box, card) {
+  if (st.gen !== 1 || af || save.log !== '') return;
+  const t = save.ch ? TITLES.find((x) => x.id === save.ch) : challengePick(save.from?.day ? null : bookRead().t, save.seed);
+  if (!t) return;
+  const label = () => (save.ch ? 'รับชาเลนจ์แล้ว' : 'รับชาเลนจ์');
+  const b = button(label(), null, () => {
+    if (save.ch) delete save.ch;
+    else save.ch = t.id;
+    b.firstChild.textContent = label();
+    saveWrite(card);
+  });
+  box.append(b, el('p', 'note clue ch-note', `??? · ${t.tier} — ${t.hint}`));
 }
 
 // บันทึกการตาย (ใบ 04): ฉายาของชีวิตนี้ (เพดาน TITLE_CAP จาก engine) · ฉายาตระกูลแยกหัวข้อ
@@ -16481,6 +16615,8 @@ function render(card) {
     if (gone) body.append(el('p', 'call', LOST.call));
     const tl = titleLine(card);
     if (tl) body.append(tl);
+    const ch = challengeLine(card);
+    if (ch) body.append(ch);
     const facts = el('dl', 'd-facts');
     const fact = (k, v, cls) => facts.append(el('dt', null, k), el('dd', cls, v));
     fact('เพศ', st.sex);
@@ -16605,6 +16741,7 @@ function render(card) {
       choices.classList.add('pin');
       choices.append(enter(button(BTN.next, null, next)));
       if (canReroll()) choices.append(button(BTN.reroll, 'ได้ครั้งเดียว', reroll));
+      challengeRows(choices, card);
     } else if (card.kind === 'stage') {
       body.append(el('span', 'stamp', card.text));
       const grow = el('p', 'grow');
