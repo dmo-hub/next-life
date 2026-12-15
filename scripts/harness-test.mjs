@@ -349,7 +349,9 @@ const f2 = (v) => v.toFixed(2);
       if (ev && ev.choices.some((x) => x.gate)) {
         // ตัวเลือกครบตามเนื้อหา (ลำดับไม่เลื่อน) · ซ่อน = ล็อกด้วยเสมอ · ซ่อนตรงสถานะประตู · ปุ่มจากโหนดต้นไม้ (395/396) ซ่อนเมื่อยังไม่ปลดโหนด
         const noNode = (x) => !!x.show_if?.tree && !x.show_if.tree.every((id) => s.tree?.done?.[id] !== undefined);
-        const shut = ev.choices.map((x) => (!!x.gate && ![x.gate].flat().some((id) => lifeGateOpen(s, id))) || noNode(x));
+        // hide_if ที่ไม่ใช่ประตู/โหนด (ตัวเลือกพ่อค้าแม่ค้าใบ 65 บนการ์ดเดียวกับประตู) ถามเครื่องยนต์ · โหนดยังเช็กแยกเอง
+        const ownRule = (x) => !x.show_if?.tree && choiceHidden(s, x);
+        const shut = ev.choices.map((x) => (!!x.gate && ![x.gate].flat().some((id) => lifeGateOpen(s, id))) || noNode(x) || ownRule(x));
         if (c.choices.length !== ev.choices.length || shut.some((h, k) => h !== !!c.hidden?.[k] || (h && !c.locked?.[k]))) wrong++;
       }
       if (/^office_/.test(c.id ?? '') && !s.office) { invites++; if (!lifeGateOpen(s, OFFICE_GATE)) invitesClosed++; }
@@ -4967,7 +4969,7 @@ try {
     check(`ใบ 397 ${flag}: หมุดตั้งธง · มีธงเห็น ${cid} · ไม่มีธงไม่เห็น`, got === flag && bare && !E.choiceHidden(st, c), `${got} bare=${bare}`);
   }
   const quiet = rows.map((r) => r[1]);
-  const others = ['school_start', 'milestone_teen_crossroad', 'milestone_fourth_cycle'].flatMap((id) => ev(id).choices.map((c, i) => [ev(id), c, i])).filter(([, c]) => !quiet.includes(c.text));
+  const others = ['school_start', 'milestone_teen_crossroad', 'milestone_fourth_cycle'].flatMap((id) => ev(id).choices.map((c, i) => [ev(id), c, i])).filter(([, c]) => !quiet.includes(c.text) && !c.show_if?.tree); // ตัวเลือกโหนดต้นไม้ (395/396) ล็อกเมื่อยังไม่ปลด กดไม่ได้
   check('ใบ 397 ตัวควบคุม: ตัวเลือกหมุดข้ออื่นไม่ตั้งธง', others.length > 0 && others.every(([pin, , i]) => after(pin, i) === ''), String(others.length));
 }
 // ใบ 380 ยกวุฒิหลังทำงาน: effects.edu_up ยกทีละขั้น · ไม่เกินอุดมศึกษา · ไม่ลดวุฒิ · ตัวเลือกที่ไม่ผูกไม่ขยับ
