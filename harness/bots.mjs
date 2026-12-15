@@ -104,7 +104,14 @@ export const passive = (card, rng, h) => (h.pending?.alloc || !card.fx ? random(
 
 
 // ทางดูแลสุขภาพนอกต้นไม้ (ของในตลาด · ปุ่มหาหมอ) อ่าน bot.health ('avoid' | 'seek') ตัดสินแทนบอทชุดเดียวกัน
-const withHealth = (bot, health) => Object.assign((card, ...a) => (health === 'avoid' && card.id?.startsWith('h196_') ? card.choices.length - 1 : bot(card, ...a)), bot, health && { health });
+// ตัวเลือกข้ามคือตัวท้ายก่อนตัวเลือกต้นไม้ (show_if.tree) ที่ต่อท้ายการ์ด — ตัวเลือกต้นไม้ซ่อนได้ กดตัวท้ายสุดตรง ๆ จึงล็อก
+const skipIdx = (card, h) => {
+  const cs = h?.pending?.id === card.id ? h.pending.choices : null;
+  let i = card.choices.length - 1;
+  while (cs && i > 0 && cs[i]?.show_if?.tree) i--;
+  return i;
+};
+const withHealth = (bot, health) => Object.assign((card, ...a) => (health === 'avoid' && card.id?.startsWith('h196_') ? skipIdx(card, a[1]) : bot(card, ...a)), bot, health && { health });
 
 const RAW_BOTS = {
   สุ่ม: random,
