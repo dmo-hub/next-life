@@ -12,6 +12,7 @@ import { EXAMS, TRACKS } from '../../engine/career.mjs';
 import { COURT_STAGES, PET_KINDS, HERD_KINDS, PET_CAUSES, FILIAL_WAYS, IDENTITY, IDENTITIES, KID_PATH } from '../../engine/family.mjs';
 import { CHRONIC, ILL_YEARS, HEREDITARY, CARE_CAUSES } from '../../engine/death.mjs';
 import { SIN_CATS } from '../../engine/merit.mjs';
+import { TIERS as RARITY_TIERS } from '../../engine/titles.mjs';
 import { RELIGIONS } from '../../engine/birth.mjs';
 import { REALMS } from '../../engine/afterlife.mjs';
 import { PAST_GONE, PAST_PROVINCE } from '../../engine/past.mjs';
@@ -26,7 +27,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
@@ -649,6 +650,16 @@ export const rules = [
       for (const v of e.heavy) if (!HEAVY_TAGS.includes(v)) r('.heavy', `ป้าย "${v}" ไม่มี — มีแค่ ${HEAVY_TAGS.join(' ')}`);
       if (new Set(e.heavy).size !== e.heavy.length) r('.heavy', 'ป้ายซ้ำในรายการเดียวกัน');
       if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.heavy', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire) ไม่ใส่ป้ายในไฟล์เนื้อหา');
+    },
+  },
+  {
+    id: 'rarity-shape',
+    desc: 'rarity = ชั้นความหายากของการ์ดในกอง (ตำนาน/หายาก/ทั่วไป คำชุดเดียวกับฉายา) · ใส่ได้เฉพาะการ์ดกองสุ่ม — ห้ามบนใบลาง (herald_of) บรรยากาศ (ambient) และการ์ดที่แกนสร้าง (ข้อ 240)',
+    event(e, ctx, r) {
+      if (e.rarity === undefined) return;
+      if (!RARITY_TIERS.includes(e.rarity)) r('.rarity', `ต้องเป็น ${RARITY_TIERS.join(' | ')} ได้ ${JSON.stringify(e.rarity)}`);
+      if (e.herald_of !== undefined || e.ambient !== undefined) r('.rarity', 'ใบลาง/การ์ดบรรยากาศไม่ติดป้ายความหายาก');
+      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.rarity', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire) ไม่ใส่ป้ายความหายากในไฟล์เนื้อหา');
     },
   },
   {

@@ -32,6 +32,14 @@ if (cut) {
   t.test = () => false;
 }
 
+// ตัวควบคุมป้ายผิด (ใบ 138): TITLES_TIER_SWAP=<id ฉายา> ย้ายป้ายไปชั้นที่ไกลที่สุดจากเดิม ด่านป้ายต้องตก
+const swap = process.env.TITLES_TIER_SWAP;
+if (swap) {
+  const t = TITLES.find((x) => x.id === swap);
+  if (!t) throw new Error(`TITLES_TIER_SWAP ${swap} ไม่มีฉายานี้`);
+  t.tier = t.tier === 'ทั่วไป' ? 'ตำนาน' : 'ทั่วไป';
+}
+
 const count = new Map();
 const bySeed = Array.from({ length: SEEDS }, () => new Map());
 const livesBySeed = Array(SEEDS).fill(0);
@@ -81,7 +89,32 @@ for (const t of TITLES) line(t.name, `t:${t.id}`, t.tier);
 console.log('\nฉายาตระกูล');
 for (const t of FAMILY_TITLES) line(t.name, `f:${t.id}`);
 
+// ด่าน (3) ใบ 138 ข้อ 693–694: ป้ายชั้นต้องตรงอัตราที่วัด · ติด <TIER_MIN_HITS ครั้ง = "ตัวอย่างน้อย" ไม่ตัดสิน ·
+// ตกเมื่อช่วงเชื่อมั่น 95% (Wilson) อยู่นอกชั้นที่ติดป้ายทั้งช่วง · คร่อมขอบ = เตือนไม่ตก (กันตกสลับ seed)
+const TIER_MIN_HITS = 30;
+const TIER_RANGE = { ทั่วไป: [10, 100], หายาก: [1.5, 10], ตำนาน: [0, 1.5] };
+const wilson = (c, total) => {
+  const z = 1.96, p = c / total, d = 1 + z * z / total;
+  const mid = (p + z * z / (2 * total)) / d, h = (z * Math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))) / d;
+  return [(mid - h) * 100, (mid + h) * 100];
+};
+let tierFail = 0, tierWarn = 0, tierThin = 0;
+console.log('\nป้ายชั้นเทียบอัตรา (ด่าน 3)');
+for (const t of TITLES) {
+  const c = count.get(`t:${t.id}`) ?? 0;
+  const [lo, hi] = wilson(c, lives);
+  const [a, b] = TIER_RANGE[t.tier];
+  const rate = (c / lives) * 100;
+  let verdict;
+  if (c < TIER_MIN_HITS) { tierThin++; verdict = 'ตัวอย่างน้อย'; }
+  else if (hi < a || lo > b) { tierFail++; verdict = '✗ ผิดชั้น'; }
+  else if (lo < a || hi > b) { tierWarn++; verdict = 'เตือน คร่อมขอบ'; }
+  else verdict = 'ok';
+  if (verdict !== 'ok') console.log(`  ${t.name.padEnd(26)} ${t.tier.padEnd(7)} ${rate.toFixed(2).padStart(6)}% CI95 [${lo.toFixed(2)}, ${hi.toFixed(2)}]  ${verdict}`);
+}
+console.log(tierFail ? `ด่าน (3) ตก ${tierFail} ตัวป้ายผิดชั้น` : `ด่าน (3) ผ่าน: ป้ายตรงอัตราทุกตัว · เตือน ${tierWarn} · ตัวอย่างน้อย ${tierThin}`);
+
 console.log(`\nผลของ titlesOf ไม่มีช่องบัญชีบุญบาป: ${leak ? `รั่ว ${leak} → ตก` : 'ผ่าน'}`);
 console.log(fail ? `ด่าน (1) ตก ${fail} ตัวต่ำกว่า ${MIN_RATE * 100}%` : `ด่าน (1) ผ่าน: ฉายา ${TITLES.length} + ตระกูล ${FAMILY_TITLES.length} ตัว ≥ ${MIN_RATE * 100}% ทุกตัว`);
 console.log(`ด่าน (2) ไม่มีชีวิตได้ฉายาเกิน 3 (ตระกูลไม่นับ): ${overCap ? `ตก ${overCap} ชีวิต → ตก` : 'ผ่าน'}`);
-if (fail || leak || overCap) process.exitCode = 1;
+if (fail || leak || overCap || tierFail) process.exitCode = 1;

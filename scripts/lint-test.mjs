@@ -830,6 +830,18 @@ try {
     if ((ps.length > 0) !== (want > 0)) fails.push(`silly "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['heavy-tag/silly ตัวควบคุม', `${heavyCases.length + 3} เคส`]);
+  // ใบ 138 ป้ายความหายากของการ์ด: ชั้นในชุดเดียวกับฉายา · ห้ามบนใบลาง/บรรยากาศ/การ์ดที่แกนสร้าง
+  const rarityCases = [
+    ['ตำนาน', { rarity: 'ตำนาน' }, 0], ['หายาก', { rarity: 'หายาก' }, 0], ['ทั่วไป', { rarity: 'ทั่วไป' }, 0],
+    ['ชั้นไม่มี', { rarity: 'epic' }, 1], ['ไม่ใช่ข้อความ', { rarity: 2 }, 1], ['ว่าง', { rarity: '' }, 1],
+    ['ใบลาง', { rarity: 'หายาก', herald_of: 'x' }, 1], ['บรรยากาศ', { rarity: 'ทั่วไป', ambient: true }, 1],
+    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', rarity: 'หายาก' }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', rarity: 'หายาก' }, 1],
+  ];
+  for (const [name, extra, want] of rarityCases) {
+    const ps = lintDocs([{ file: `rarity-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'rarity-shape');
+    if ((ps.length > 0) !== (want > 0)) fails.push(`rarity-shape "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
+  }
+  rows.push(['rarity-shape ตัวควบคุม', `${rarityCases.length} เคส`]);
   // ตัวนับ: sad ข้าม · silly ผ่าน · ที่เหลือนับ · การ์ดไม่มีตัวเลือก (เล่าเรื่อง) ไม่นับ
   const g = sillyGaps([{ file: 'gap-case', doc: { events: [card({ id: 'a' }), card({ id: 'b' }, true), card({ id: 'c', heavy: ['sad'] }), card({ id: 'd', heavy: ['turning'] }), card({ id: 'e', choices: [] })] } }]);
   if (g.total !== 4 || g.missing.map((m) => m.id).join() !== 'a,d') fails.push(`silly-gaps: ต้องนับ 4 ขาด a,d ได้ total ${g.total} ขาด [${g.missing.map((m) => m.id)}]`);
