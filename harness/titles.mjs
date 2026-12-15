@@ -2,7 +2,7 @@
 // ด่าน (1) ใบ 07: ฉายาทุกตัว (รวมฉายาตระกูล) ≥ MIN_RATE ของชีวิตทั้งหมดรวมทุกบุคลิก
 // · ผลของ titlesOf ไม่มีค่าบัญชีบุญบาป (ขึ้นบนการ์ดตายก่อนปรโลกเฉลย)
 // ตัดสินจากหลาย seed: seed เดียวทำให้ของที่อัตราใกล้เกณฑ์ตกสลับ seed ⇒ รัน SEEDS seed (--seed ถึง +SEEDS−1) ตัดสินที่อัตรารวม
-// = จำนวนครั้งรวมทุก seed ÷ ชีวิตรวมทุก seed (ไม่ใช่ค่าเฉลี่ยของอัตรา · ไม่ใช่ seed ใดผ่านก็พอ) · log พิมพ์จำนวนต่อ seed · ไม่มีรายชื่อยกเว้น
+// = จำนวนครั้งรวมทุก seed ÷ ชีวิตรวมทุก seed (ไม่ใช่ค่าเฉลี่ยของอัตรา · ไม่ใช่ seed ใดผ่านก็พอ) · log พิมพ์จำนวนต่อ seed · ยกเว้นเฉพาะ STAGE1_EXEMPT (ด้านล่าง)
 // --n = ตระกูลต่อ seed · TITLES_CUT=<id ฉายา> ตัวควบคุม: ฉายานั้นได้ไม่ได้จริง ด่านต้องตก
 import { playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
 import { titlesOf, lifeFacts, TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
@@ -24,6 +24,8 @@ const gens = opt('gens', 3);
 const seed = opt('seed', 1);
 const SEEDS = 3;
 const MIN_RATE = 0.001;
+// ยกเว้นด่าน (1) ตาม id (ใบ 138 · เจ้าของเคาะ 702): ทั้งสองเป็นป้ายทั่วไปที่เพดาน 3 ป้ายตัดทิ้งก่อน ไม่ใช่เพราะป้ายผิดชั้น (raw ผ่านด่าน 3) · ห้ามเพิ่มตัวอื่นโดยไม่ผ่านเจ้าของ
+const STAGE1_EXEMPT = new Set(['centenarian', 'tree_mind']);
 const content = loadContent();
 const cut = process.env.TITLES_CUT;
 if (cut) {
@@ -84,7 +86,8 @@ const pct = (c) => `${((c / lives) * 100).toFixed(2)}%`;
 let fail = 0;
 const line = (label, id, tier = '') => {
   const c = count.get(id) ?? 0;
-  const ok = c / lives >= MIN_RATE;
+  const exempt = STAGE1_EXEMPT.has(id);
+  const ok = exempt || c / lives >= MIN_RATE;
   if (!ok) fail++;
   const per = bySeed.map((m) => String(m.get(id) ?? 0).padStart(5)).join(' ');
   console.log(`${ok ? ' ' : '✗'} ${label.padEnd(28)} ${tier.padEnd(7)} ${String(c).padStart(6)} ${pct(c).padStart(7)}  ต่อ seed ${per}`);
