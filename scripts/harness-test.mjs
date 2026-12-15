@@ -4873,7 +4873,8 @@ try {
   const el = (tag, cls, text) => ({ tag, cls, textContent: text ?? '', kids: [], append(...k) { this.kids.push(...k); } });
   const st = newLife(1, loadContent());
   const names = [...new Set(code.match(/[A-Za-z_$][\w$]*/g))].filter((n) => n in E || n in V);
-  const env = { ...Object.fromEntries(names.map((n) => [n, E[n] ?? V[n]])), el, st, saveWrite: () => {} };
+  // root = #app ระดับโมดูล · กดทุ่มเรียก tvBurnSync หาเมนู focus (ใบ 398) ไม่มี DOM ให้หาไม่เจอ
+  const env = { ...Object.fromEntries(names.map((n) => [n, E[n] ?? V[n]])), el, st, saveWrite: () => {}, root: { querySelector: () => null } };
   const ui = new Function(...Object.keys(env), `${code}\nreturn { tvPanel, tvNodeInfo };`)(...Object.values(env));
   const defs = E.lifeTreeDefs(st);
   const ids = Object.keys(defs);
