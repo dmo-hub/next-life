@@ -1,5 +1,5 @@
 {
- "version": "v0.6.218",
+ "version": "v0.6.219",
  "snapV": 1,
  "titles": [
   "hard_worker",
@@ -129,6 +129,7 @@
   "arc_service_03",
   "arc_technician_02",
   "arc_technician_03",
+  "army_summon_01",
   "bel_ancestor_dream_spared_01",
   "bel_built_hall_later",
   "bel_built_pond_later",
@@ -841,6 +842,8 @@
   "school_hair_news_01",
   "school_wai_flower_01",
   "school_elder_roll_01",
+  "kidpath_primary_01",
+  "kidpath_lower_01",
   "sport_takraw_ring_01",
   "sport_estate_pitch_01",
   "sport_takraw_net_01",
@@ -1961,6 +1964,8 @@
   "work_cream_stock_01",
   "army_border_01",
   "army_batman_01",
+  "army_hint_01",
+  "army_summon_01",
   "service_procure_01",
   "police_envelope_01",
   "police_swap_driver_01",
