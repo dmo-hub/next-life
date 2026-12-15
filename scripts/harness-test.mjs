@@ -2572,9 +2572,15 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 142 ชาเลนจ์: ได้ครบทุกฉายาแล้ว = ไม่มีชาเลนจ์', challengePick(ids, 'k1') === null);
   const seenKeys = new Set(Array.from({ length: 200 }, (_, i) => challengePick([], `k${i}`).id));
   check('ใบ 142 ชาเลนจ์: คีย์ต่างกันกระจายหลายฉายา', seenKeys.size >= 8, `${seenKeys.size} ตัว`);
-  const dead = playLife(334, loadContent(), BOTS['สายครอบครัว']).state;
+  const content = loadContent();
+  const dead = playLife(334, content, BOTS['สายครอบครัว']).state;
   const got = titlesOf(dead).titles;
   check('ใบ 142 ชาเลนจ์: ฉายาที่ได้บนการ์ดตาย = ทำสำเร็จ · ฉายาที่ไม่ได้ = ไม่สำเร็จ', got.length > 0 && got.every((t) => challengeMet(dead, t.id)) && TITLES.filter((t) => !got.some((g) => g.id === t.id)).some((t) => !challengeMet(dead, t.id)), `${got.length} ฉายา`);
+  const E = await import('../src/engine/index.mjs');
+  const load = (save) => E.restore(E.snapshot({ st: dead, ui: { save } }, content), content);
+  const old = load({ seed: 334, log: '' });
+  check('ใบ 142 เซฟเก่า (ไม่มีช่อง ch) โหลดได้ ไม่งอกชาเลนจ์ · ตรวจฉายาบนชีวิตที่โหลดได้ผลเดิม', !('ch' in old.ui.save) && TITLES.every((t) => challengeMet(old.st, t.id) === challengeMet(dead, t.id)));
+  check('ใบ 142 เซฟที่รับชาเลนจ์ โหลดแล้วช่อง ch ยังอยู่', load({ seed: 334, log: '', ch: got[0].id }).ui.save.ch === got[0].id);
 }
 
 // ศาสนาตอนเกิด (ใบ 26 B93): ตารางศาสนาต่อจังหวัด · ทายาท/เซฟเก่าถือศาสนาเดิม · ไม่มีตาราง = พุทธ ไม่ขยับค่าอื่น
