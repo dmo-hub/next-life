@@ -5,7 +5,7 @@
 // = จำนวนครั้งรวมทุก seed ÷ ชีวิตรวมทุก seed (ไม่ใช่ค่าเฉลี่ยของอัตรา · ไม่ใช่ seed ใดผ่านก็พอ) · log พิมพ์จำนวนต่อ seed · ไม่มีรายชื่อยกเว้น
 // --n = ตระกูลต่อ seed · TITLES_CUT=<id ฉายา> ตัวควบคุม: ฉายานั้นได้ไม่ได้จริง ด่านต้องตก
 import { playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
-import { titlesOf, TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
+import { titlesOf, lifeFacts, TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS as BASE_BOTS, random, withTree, withGate } from './bots.mjs';
 
@@ -40,7 +40,10 @@ if (swap) {
   t.tier = t.tier === 'ทั่วไป' ? 'ตำนาน' : 'ทั่วไป';
 }
 
+// ตัวควบคุมวัด raw (ใบ 138 ข้อ 700): TITLES_CAP_EMU=<n> ตัดผล titlesOf เหลือ n ตัวก่อนนับ "ได้จริง" · ด่าน (3) นับ raw ก่อนเพดาน จึงต้องได้อัตราเท่าเดิมทุกตัว
+const capEmu = Number(process.env.TITLES_CAP_EMU) || 0;
 const count = new Map();
+const rawCount = new Map();
 const bySeed = Array.from({ length: SEEDS }, () => new Map());
 const livesBySeed = Array(SEEDS).fill(0);
 let d = 0;
@@ -67,7 +70,10 @@ for (d = 0; d < SEEDS; d++) for (const [name, bot] of Object.entries(BOTS)) {
       // ด่าน (2) กติกา "1 ชาติได้ฉายาไม่เกิน 3" (decisions thai-life-deep 348) — ฉายาตระกูลไม่นับ
       // ยืนยันกับเลข 3 ของกติกาตรง ๆ ไม่ใช่ TITLE_CAP — ตัวควบคุม: ตั้ง TITLE_CAP = Infinity แล้วด่านนี้ต้องตก
       if (t.titles.length > 3) overCap++;
-      for (const x of t.titles) hit(`t:${x.id}`);
+      for (const x of capEmu ? t.titles.slice(0, capEmu) : t.titles) hit(`t:${x.id}`);
+      // ด่าน (3) ใบ 138 ข้อ 700: อัตรา raw = ทำเงื่อนไขได้ ก่อนเรียงชั้นและตัดเพดาน — ไม่งั้นป้ายชั้นหายากได้ slot ก่อนแล้วอัตราขึ้นเอง วนกับป้าย
+      const facts = lifeFacts(state);
+      for (const x of TITLES) if (x.test(facts)) rawCount.set(x.id, (rawCount.get(x.id) ?? 0) + 1);
       for (const x of t.family) hit(`f:${x.id}`);
       if (g < gens - 1) st = nextLife(playAfterlife(state, bot));
     }
@@ -89,7 +95,7 @@ for (const t of TITLES) line(t.name, `t:${t.id}`, t.tier);
 console.log('\nฉายาตระกูล');
 for (const t of FAMILY_TITLES) line(t.name, `f:${t.id}`);
 
-// ด่าน (3) ใบ 138 ข้อ 693–694: ป้ายชั้นต้องตรงอัตราที่วัด · ติด <TIER_MIN_HITS ครั้ง = "ตัวอย่างน้อย" ไม่ตัดสิน ·
+// ด่าน (3) ใบ 138 ข้อ 693–694 (วัด raw ข้อ 700): ป้ายชั้นต้องตรงอัตราที่วัด · ติด <TIER_MIN_HITS ครั้ง = "ตัวอย่างน้อย" ไม่ตัดสิน ·
 // ตกเมื่อช่วงเชื่อมั่น 95% (Wilson) อยู่นอกชั้นที่ติดป้ายทั้งช่วง · คร่อมขอบ = เตือนไม่ตก (กันตกสลับ seed)
 const TIER_MIN_HITS = 30;
 const TIER_RANGE = { ทั่วไป: [10, 100], หายาก: [1.5, 10], ตำนาน: [0, 1.5] };
@@ -99,9 +105,10 @@ const wilson = (c, total) => {
   return [(mid - h) * 100, (mid + h) * 100];
 };
 let tierFail = 0, tierWarn = 0, tierThin = 0;
-console.log('\nป้ายชั้นเทียบอัตรา (ด่าน 3)');
+console.log('\nป้ายชั้นเทียบอัตรา raw ก่อนเพดาน (ด่าน 3)');
 for (const t of TITLES) {
-  const c = count.get(`t:${t.id}`) ?? 0;
+  const c = rawCount.get(t.id) ?? 0;
+  if (c < (count.get(`t:${t.id}`) ?? 0)) { tierFail++; console.log(`  ${t.name}: raw ${c} < ได้จริง — นับ raw ผิด`); }
   const [lo, hi] = wilson(c, lives);
   const [a, b] = TIER_RANGE[t.tier];
   const rate = (c / lives) * 100;
