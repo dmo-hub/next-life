@@ -5117,6 +5117,82 @@ try {
   check('ใบ 132 หลบหนี: ทุกคนที่เจอการ์ดจับติดธง ไม่มีการ์ดปลด', evadeRun.lot > 0 && evadeRun.flag === evadeRun.lot && evadeRun.disch === 0, JSON.stringify(evadeRun));
   check('ใบ 132 รด. ครบ: ไม่เจอการ์ดจับเลย', rotcRun.rotc > 0 && rotcRun.lot < evadeRun.lot, JSON.stringify(rotcRun));
 }
+// ---------- ใบ 405: ถูกจับทุจริตแล้วพ้นตำแหน่งทันที ----------
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const holder = (rank = 1) => {
+    const st = newLife(mixSeed(405, 1), content);
+    st.age = 40;
+    if (rank >= 0) E.setOffice(st, rank);
+    st.age = 42;
+    return st;
+  };
+  const cheat = (x = {}) => ({ id: 't405', category: 'society', type: 'A', text: 'x', choices: [{ text: 'โกง', effects: {}, sets_flags: ['caught_fraud'], ...x }] });
+  const lines = (st) => st.queue.filter((c) => c.kind === 'result' && c.text.includes('ต้องพ้นตำแหน่ง'));
+  const officeCards = (st) => [...st.due, ...st.queue].filter((c) => E.isOfficeCard(c.ev)).length;
+  const waiting = (st, ...evs) => evs.map((ev) => ({ kind: 'eraEvent', ev, age: st.age }));
+  const other = { kind: 'eraEvent', ev: { id: 'recruit_gov' }, age: 42 };
+  const answer = (st, ev) => { st.pending = ev; E.choose(st, 0); return st; };
+
+  const a = holder();
+  const name = E.officeName(a);
+  answer(a, cheat({ result: 'ผลของการ์ด' }));
+  check('ใบ 405 มีตำแหน่งแล้วติดธง = พ้น + บอก 1 บรรทัด ต่อหลังการ์ดผล', a.office === null && lines(a).length === 1 && lines(a)[0].text.includes(`พ้นตำแหน่ง${name}ทันที`) && lines(a)[0].tag === 'retire' && a.queue[0].text === 'ผลของการ์ด' && a.queue[1] === lines(a)[0], a.queue.map((c) => c.text).join(' | '));
+  const plain = answer(holder(), cheat());
+  const rolled = answer(holder(), cheat({ sets_flags: undefined, outcomes: [{ weight: 1, text: 'โดนจับ', effects: {}, sets_flags: ['caught_fraud'] }] }));
+  check('ใบ 405 ตัวเลือกไม่มีข้อความผล และธงจากผลสุ่ม ก็พ้น + 1 บรรทัด', [plain, rolled].every((st) => st.office === null && lines(st).length === 1));
+  const onResult = holder();
+  onResult.pending = { res: { key: 'good' }, choices: cheat().choices };
+  E.choose(onResult, 0);
+  check('ใบ 405 ตัวเลือกบนการ์ดผล ติดธง = พ้น + 1 บรรทัด', onResult.office === null && lines(onResult).length === 1);
+  const none = answer(holder(-1), cheat());
+  check('ใบ 405 ไม่มีตำแหน่งติดธง = ไม่มีบรรทัดพ้นตำแหน่ง', none.flags.caught_fraud === true && !none.office && lines(none).length === 0);
+
+  for (const rank of [1, -1]) {
+    const st = holder(rank);
+    const evs = [E.officeCard(st), ...(rank >= 0 ? [E.budgetCard(st)] : [])];
+    st.due = [...waiting(st, ...evs), other];
+    st.queue = [...waiting(st, ...evs), other];
+    answer(st, cheat());
+    check(`ใบ 405 การ์ดเลือกตั้ง/งบที่รออยู่ถูกทิ้ง ใบอื่นอยู่ครบ (${rank < 0 ? 'ไม่มี' : 'มี'}ตำแหน่ง)`, officeCards(st) === 0 && st.due.includes(other) && st.queue.includes(other) && st.office === null, String(officeCards(st)));
+  }
+
+  // ใบแดง/งบโดนจับถอดตำแหน่งเองในผลเดียวกับธง
+  // ขั้นที่การ์ดมีผลถูกจับต่างกัน: ซื้อเสียงมีขั้นถัดไป · โกงงบแบบสุ่มเหลือแค่ขั้นบนสุด
+  for (const [label, make, rank] of [['ใบแดง', E.officeCard, 1], ['งบโดนจับ', E.budgetCard, 4]]) {
+    const st = holder(rank);
+    const c = make(st).choices[1];
+    const bad = c.outcomes.find((o) => o.sets_flags?.includes('caught_fraud'));
+    answer(st, { id: 't405', category: 'society', type: 'A', text: 'x', choices: [{ ...c, requires: undefined, outcomes: [bad] }] });
+    check(`ใบ 405 ${label} พ้นตำแหน่งแล้วไม่ขึ้นบรรทัดซ้ำ`, st.flags.caught_fraud === true && st.office === null && lines(st).length === 0);
+  }
+
+  const old = (rank, ev) => {
+    const st = holder(rank);
+    st.flags.caught_fraud = true;
+    st.pending = ev(st);
+    return { st, card: { choices: st.pending.choices } };
+  };
+  const o = old(1, E.officeCard);
+  o.st.due = waiting(o.st, E.budgetCard(o.st));
+  const stale = repairLife(o.st, o.card);
+  check('ใบ 405 เซฟเก่ามีธงกับตำแหน่ง: โหลดแล้วพ้น + 1 บรรทัด การ์ดเลือกตั้งบนจอ/ที่รอใช้ไม่ได้', stale === true && o.st.office === null && o.st.pending === null && lines(o.st).length === 1 && o.st.queue[0] === lines(o.st)[0] && officeCards(o.st) === 0);
+  repairLife(o.st, null);
+  check('ใบ 405 โหลดซ้ำไม่ขึ้นบรรทัดอีก', lines(o.st).length === 1);
+  const free = old(-1, () => E.officeCard(holder(-1)));
+  check('ใบ 405 เซฟเก่าไม่มีตำแหน่ง: การ์ดชวนบนจอถูกทิ้ง ไม่มีบรรทัด', repairLife(free.st, free.card) === true && free.st.pending === null && lines(free.st).length === 0);
+  const keepCard = old(1, () => cheat());
+  check('ใบ 405 เซฟเก่าค้างการ์ดอื่น: การ์ดอยู่ต่อ พ้นตำแหน่ง', repairLife(keepCard.st, keepCard.card) === false && keepCard.st.pending?.id === 't405' && keepCard.st.office === null);
+  const clean = holder();
+  clean.pending = E.officeCard(clean);
+  check('ใบ 405 ตัวควบคุม: เซฟไม่มีธง ตำแหน่งและการ์ดเลือกตั้งอยู่ครบ', repairLife(clean, { choices: clean.pending.choices }) === false && clean.office?.rank === 1 && !!clean.pending && lines(clean).length === 0);
+  const gone = holder();
+  gone.flags.caught_fraud = true;
+  gone.dead = true;
+  repairLife(gone, null);
+  check('ใบ 405 เซฟชีวิตที่จบแล้ว: ตำแหน่งตอนตายคงเดิม', gone.office?.rank === 1 && lines(gone).length === 0);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
