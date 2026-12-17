@@ -26,6 +26,10 @@ const SEEDS = 3;
 const MIN_RATE = 0.001;
 // ยกเว้นด่าน (1) ตาม id (ใบ 138 · เจ้าของเคาะ 702): ทั้งสองเป็นป้ายทั่วไปที่เพดาน 3 ป้ายตัดทิ้งก่อน ไม่ใช่เพราะป้ายผิดชั้น (raw ผ่านด่าน 3) · ห้ามเพิ่มตัวอื่นโดยไม่ผ่านเจ้าของ
 const STAGE1_EXEMPT = new Set(['t:centenarian', 't:tree_mind']);
+// id ที่พิมพ์ผิด (เช่นลืม prefix t: หรือ f:) ทำให้การยกเว้นไม่ทำงานเงียบ ๆ — ตกก่อนจำลอง
+const rowIds = new Set([...TITLES.map((t) => `t:${t.id}`), ...FAMILY_TITLES.map((t) => `f:${t.id}`)]);
+const unknownExempt = [...STAGE1_EXEMPT].filter((id) => !rowIds.has(id));
+if (unknownExempt.length) throw new Error(`STAGE1_EXEMPT ไม่ตรงแถวฉายา: ${unknownExempt.join(', ')}`);
 const content = loadContent();
 const cut = process.env.TITLES_CUT;
 if (cut) {
