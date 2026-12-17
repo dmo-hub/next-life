@@ -2,6 +2,7 @@
 # ผลรายปี (ความสุข · ค่าเลี้ยง · พาเดิน) แกนคิดเองใน family.mjs · การ์ดนี้มีแค่จังหวะที่ต้องเลือก
 events:
   - id: pet_stray_kid_01
+    rarity: ทั่วไป
     away_block: [monk]
     type: A
     category: family
@@ -344,6 +345,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: pet_farewell_old_01
+    rarity: หายาก
     type: A
     category: family
     stage: ชรา
@@ -502,6 +504,7 @@ events:
         merit: [{cat: dana, level: 1}]
 
   - id: pet_farewell_young_01
+    rarity: หายาก
     type: A
     category: family
     stage: หนุ่มสาว

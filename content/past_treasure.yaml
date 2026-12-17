@@ -2,6 +2,7 @@
 # ข้อความเล่าแบบนัยเท่านั้น ห้ามบอกว่าเป็นของชาติก่อน · ทุกตัวเลือกมี dig = ส่วนที่เก็บเอง (0–1) และก้อนนี้หมดไปทุกกรณี ออกได้ครั้งเดียวต่อก้อน
 events:
   - id: treasure_garden_01
+    rarity: ตำนาน
     away_block: [monk, abroad]
     type: A
     category: society
@@ -32,6 +33,7 @@ events:
         merit: [{cat: dana, level: 3}]
 
   - id: treasure_field_01
+    rarity: ตำนาน
     away_block: [monk, abroad]
     type: A
     category: society

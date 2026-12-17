@@ -167,6 +167,7 @@ events:
 
   # ที่มา https://thaipublica.org/2014/09/ice-bucket-challenge-lessons/ · ใช้เฉพาะพฤติกรรมท้ากันต่อ ไม่พาดพิงผู้ป่วยต้นเรื่อง
   - id: social_icebucket_01
+    rarity: หายาก
     type: A
     category: health
     stage: ทำงาน
@@ -333,6 +334,7 @@ events:
 
   # ที่มา https://www.marketingoops.com/?p=53187
   - id: social_idcard_01
+    rarity: หายาก
     type: A
     category: society
     stage: ทำงาน

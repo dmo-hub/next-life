@@ -270,6 +270,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: young_party_01
+    rarity: ทั่วไป
     away_block: [abroad, monk]
     type: A
     category: society

@@ -1,6 +1,7 @@
 # กองสุ่มวัยรุ่น (13–18) — ตัวละครเลือกเอง · ตั้งธง smoker likes_clips good_student sporty bullied
 events:
   - id: teen_entrance_exam_01
+    rarity: หายาก
     away_block: [monk]
     type: A
     category: study
@@ -141,6 +142,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: teen_gang_01
+    rarity: ทั่วไป
     away_block: [monk]
     type: A
     heavy: [turning]
@@ -256,6 +258,7 @@ events:
         merit: [{cat: care_parents, level: 1}]
 
   - id: teen_moto_crash_01
+    rarity: ทั่วไป
     away_block: [monk]
     type: A
     category: health

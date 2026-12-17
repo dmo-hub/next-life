@@ -176,6 +176,7 @@ events:
         merit: [{cat: care_parents, level: 2}]
 
   - id: mid_crisis_01
+    rarity: ทั่วไป
     type: A
     category: family
     stage: กลางคน

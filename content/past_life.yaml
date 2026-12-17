@@ -31,6 +31,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: dejavu_smell_01
+    rarity: หายาก
     away_block: [monk, abroad]
     type: A
     category: society

@@ -98,6 +98,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: love_office_funeral_01
+    rarity: ตำนาน
     type: A
     category: society
     stage: ทำงาน
