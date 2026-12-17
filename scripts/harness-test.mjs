@@ -5008,7 +5008,8 @@ try {
   check('ใบ 380 ใบเรียนต่อ: ภาคค่ำ/สอบเทียบยกจากทุกวุฒิ 1 ขั้น · ข้ามไม่ขยับ', ['night_school', 'equiv_exam'].every((cid) => LADDER.slice(0, 4).every((e, k) => after('career_study_01', cid, e) === LADDER[k + 1])) && LADDER.every((e) => after('career_study_01', 'skip', e) === e));
   check('ใบ 380 ใบเรียนต่อ: when.edu ตัดคนจบอุดมศึกษาออก (decisions 597)', JSON.stringify(cs.when.edu) === JSON.stringify(['ประถม', 'มัธยม', 'อาชีวะ']), JSON.stringify(cs.when.edu));
   let seen = 0, shown = 0, degreeInWindow = 0;
-  const NL = 120;
+  // พื้น 8% ที่ 300 ชีวิต: อัตราจริงหลังชุดตัวเลือกผล 345/346 อยู่ราว 10–14% · 120 ชีวิตแกว่งพอให้หลุดเส้น 10% ทั้งที่ใบยังออกปกติ
+  const NL = 300;
   for (let k = 0; k < NL; k++) {
     let hit = false, sawDegree = false;
     playLife(mixSeed(380, k), content, random, (card, s) => {
@@ -5020,7 +5021,7 @@ try {
     if (sawDegree) degreeInWindow++;
   }
   check('ใบ 380 ใบเรียนต่อ: ไม่ออกให้คนวุฒิอุดมศึกษา (และเคสนี้เกิดจริงในตัวอย่าง)', shown === 0 && degreeInWindow > 0, `ออกให้จบอุดม ${shown} · ชีวิตเข้าเคส ${degreeInWindow}/${NL}`);
-  check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 10%', seen / NL >= 0.1, `${seen}/${NL}`);
+  check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 8%', seen / NL >= 0.08, `${seen}/${NL}`);
 }
 // หมดไฟ (ใบ 398): เดินปีผ่าน lifeTreeYear ของจริง · ต้นไม้ย่อ: long/other ยาวไม่มีการ์ด · short ปีเต็มแล้วรอการ์ด
 {
