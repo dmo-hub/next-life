@@ -2099,10 +2099,11 @@ function chooseResult(st, res, c, idx, loan) {
   const ss = pool ? poolStatScale(stageOf(st.age)) : 1;
   const after = [];
   const tell = (line, tag) => after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: line, tag, ...(res.evId && { evId: res.evId }) });
+  const ousted = [];
   const apply = (x) => {
     applyEffects(st, x.effects, s, ss);
     const got = x.effects?.loot && gainLoot(st, x.effects.loot);
-    applyChoice(st, ev, x, text);
+    ousted.push(...applyChoice(st, ev, x, text));
     return got;
   };
   const gotC = apply(c);
@@ -2114,6 +2115,7 @@ function chooseResult(st, res, c, idx, loan) {
     const got = apply(o);
     if (o.text) tell(fill(o.text, st) + (got ? ` · ${got}` : ''), fxTag(o.effects, c.hidden ?? []));
   } else if (c.result) tell(fill(c.result, st), fxTag(c.effects, c.hidden ?? []));
+  after.push(...ousted);
   const doom = o?.effects?.die;
   if (!st.dead && !st.court && (doom || st.health <= 0)) return dieInCard(st, doom ?? healthCause(st), after);
   if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(humanWarnCard(st.age, stageOf(st.age)));
@@ -2729,11 +2731,30 @@ export const darkGateOk = (st) => sinPicks(st) >= DARK_GATE.picks;
 
 // ธงจากเนื้อหา (ตัวเลือก · ผลลัพธ์ · การ์ดที่แกนสร้าง · เสี่ยงของโฟกัส) ติดผ่านจุดนี้จุดเดียว — ผลที่ต้องเกิดตอนธงติดจึงดักได้ที่เดียว
 // ธงจากบัญชีบุญบาป (recordMerit) ไม่ผ่านที่นี่: ไม่จดอายุที่ได้มาตั้งแต่เดิม
+// คืนการ์ดที่ต้องบอกผู้เล่นตอนธงติด — ผู้เรียกวางต่อท้ายการ์ดผล
 function raiseFlag(st, f) {
-  // ถูกจับครั้งแรกเท่านั้นที่ยึด — ต้องเช็กก่อนตั้งธง · ผลลัพธ์ใส่เงินก่อนติดธง เงินก้อนที่ได้พร้อมถูกจับจึงถูกยึดด้วย
-  if (f === 'caught_fraud' && !st.flags[f]) greySeize(st, GREY.seize);
+  // ถูกจับครั้งแรกเท่านั้นที่ยึดและปลด — ต้องเช็กก่อนตั้งธง · ผลลัพธ์ใส่เงินก่อนติดธง เงินก้อนที่ได้พร้อมถูกจับจึงถูกยึดด้วย
+  const caught = f === 'caught_fraud' && !st.flags[f];
+  if (caught) greySeize(st, GREY.seize);
   st.flags[f] = true;
   st.flagAge[f] ??= st.age;
+  return caught ? oustFraud(st) : [];
+}
+
+// การ์ดเลือกตั้ง/งบที่แกนสร้าง (officeCard · budgetCard)
+export const isOfficeCard = (ev) => /^office_(budget_)?\d+$/.test(ev?.id ?? '');
+
+// คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
+// การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ
+export function oustFraud(st) {
+  const keep = (c) => !isOfficeCard(c.ev);
+  st.due = st.due.filter(keep);
+  st.queue = st.queue.filter(keep);
+  // ชีวิตที่จบแล้วคงตำแหน่งไว้ตามที่ตายไป — ชาติหน้าอ่านต่อ
+  if (!st.office || st.dead) return [];
+  const text = `เรื่องโกงเปิดออกมา ต้องพ้นตำแหน่ง${officeName(st)}ทันที งานนี้ไม่มีใครจัดเลี้ยงส่ง`;
+  setOffice(st, -1);
+  return [{ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text, tag: 'retire' }];
 }
 
 // ข้อห้ามตระกูล (dynasty-3): ระยะ 1–2 รุ่นบ้านยังรู้ต้นเหตุ · ถึง forget หายจากบ้าน
@@ -2751,7 +2772,7 @@ function applyChoice(st, ev, c, text) {
   noteDeed(st, text, () => {
     for (const f of recordMerit(st.ledger, c.merit, vow)) st.flags[f] = true;
   });
-  for (const f of c.sets_flags ?? []) raiseFlag(st, f);
+  const told = (c.sets_flags ?? []).flatMap((f) => raiseFlag(st, f));
   for (const f of c.clears_flags ?? []) delete st.flags[f];
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   for (const s of c.schedules ?? []) {
@@ -2766,6 +2787,7 @@ function applyChoice(st, ev, c, text) {
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้
   if (c.arc_end && ev.arc) st.arcs[ev.arc].end = true;
+  return told;
 }
 
 // แรงที่เราดูแลพ่อแม่ (B167): บุญดูแลพ่อแม่บวก บาปทำร้ายผู้ใหญ่ลบ ตามระดับของป้าย — ป้ายหมวดอื่นบนตัวเลือกเดียวกันไม่นับ
@@ -2914,7 +2936,7 @@ export function choose(st, idx, loan) {
   const flagsBefore = { ...st.flags };
   let because = applyEffects(st, c.effects, s, ss, 1, nat);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
-  applyChoice(st, ev, c, text);
+  const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
   if (ev.treeGate) {
     treeGateDone(st, st.content.tree.nodes, stageOf(st.age), ev.treeGate, idx, st.age);
@@ -2944,16 +2966,19 @@ export function choose(st, idx, loan) {
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
     because = applyEffects(st, o.effects, s, ss, helper ? KIN_AID.scale : 1, nat) || because;
     const gotO = o.effects?.loot && gainLoot(st, o.effects.loot);
-    applyChoice(st, ev, o, text);
+    ousted.push(...applyChoice(st, ev, o, text));
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
 
     if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
+    after.push(...ousted.splice(0));
     followNext(st, ev, o.next, after);
   } else if (c.result) {
     // ผลทางเดียว (Q1 เจ้าของเคาะ ก 2026-11-09): ตัวเลือกไม่มีผลสุ่มแต่มีข้อความผล → การ์ดผลใบเดียว ป้ายหมวดจากผลของตัวเลือก
     after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(c.result, st), ...choiceResult(st, c.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id) });
+    after.push(...ousted.splice(0));
     followNext(st, ev, c.next, after);
   }
+  after.push(...ousted.splice(0));
   if (because) st.because = nat.text;
   if (c.dig !== undefined) after.push(digTreasure(st, c.dig));
   // จดหมายคำฝาก: เลือกคำฝากใบย่อยก่อน แล้วคำสั่งเสียกลับมาตามปกติ

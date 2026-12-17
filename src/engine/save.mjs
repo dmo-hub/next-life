@@ -5,7 +5,7 @@ import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
 import { REALMS } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
-import { lifeTreeMigrate, lifeGatesMigrate, choose } from './life.mjs';
+import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard } from './life.mjs';
 import { OFFICE_V1 } from './rank.mjs';
 
 export const SNAP_V = 1;
@@ -95,10 +95,20 @@ export function repairLife(st, card) {
   const ev = st.pending && !st.pending.alloc ? st.pending : null;
   // การ์ดทริปต่างโลก (B68m) ไม่ผ่าน st.pending — สถานะทั้งชาติอยู่ใน st.trip ที่ภาพถ่ายเก็บไว้แล้ว จั่วใหม่ = นับใบซ้ำ + ดึงเลขสุ่มเกิน
   // ทริปศาล (B153) เหมือนกัน: ใบที่รอเลือกอยู่ใน st.court · เส้นเตรียมทหารอยู่ใน st.cadet.cur
-  const stale = !st.trip && !st.court && !st.cadet?.cur && !!card?.choices?.length && (!st.pending || (ev && ev.choices.length !== card.choices.length));
+  let stale = !st.trip && !st.court && !st.cadet?.cur && !!card?.choices?.length && (!st.pending || (ev && ev.choices.length !== card.choices.length));
   if (stale) st.pending = null;
   const q = st.queue ?? [];
   st.queue = q.filter((c) => !('ev' in c) || c.ev);
+  // เซฟก่อนมีกติกาถูกจับแล้วพ้นตำแหน่ง: ธงติดแล้วจึงไม่ผ่านจุดติดธงอีก ปลดตอนโหลด · การ์ดเลือกตั้ง/งบที่ค้างบนจอใช้ไม่ได้
+  if (st.flags?.caught_fraud) {
+    if (isOfficeCard(st.pending)) {
+      st.pending = null;
+      stale = true;
+    }
+    // แยกบรรทัด: oustFraud สร้าง st.queue ใหม่ เรียกใน unshift ตรง ๆ จะเติมลงคิวเก่า
+    const told = oustFraud(st);
+    st.queue.unshift(...told);
+  }
   // เซฟก่อนมีชื่อจริง (names-fun) — สุ่มจาก seed เดิม โหลดกี่ครั้งก็ได้ชื่อเดียวกัน
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น
