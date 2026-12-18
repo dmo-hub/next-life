@@ -5646,6 +5646,48 @@ try {
   check('tld33 สัดส่วนคนสายบำนาญขั้น 1+ ที่เจอข้อเสนอ (n เล็ก) มีและอยู่ 10–45%', met33 > 0 && pool33 >= 5 && met33 / pool33 >= 0.1 && met33 / pool33 <= 0.45, `${met33}/${pool33} (ทุกชีวิต ${N33})`);
 }
 
+import { PROMO as PROMO30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
+// tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
+{
+  const content = loadContent();
+  const REGIONS30 = ['กรุงเทพฯ และปริมณฑล', 'กลาง', 'ตะวันออก', 'ตะวันตก', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ใต้'];
+  const mk = (occupation, rank, extra = {}) => Object.assign(newLife(1, content), { age: 40, workFrom: 20, occupation, occupationName: occupation, ladder: { id: 'trade', rank, since: 30, prog: 0, from: 20 }, ...extra });
+  // (1) แรงงาน/โรงงาน/ช่างเท่า main: 3 ขั้น · ไม่มีช่วงเลื่อนที่ขั้นบนสุด · ช่วง 1-2 เท่าตาราง PROMO
+  for (const occ of ['labor', 'factory', 'craft']) {
+    const top = mk(occ, 2);
+    check(`tld30 ${occ} คง 3 ขั้น ไม่มีช่วงเลื่อนต่อ`, stepsOf30(top).length === 3 && promoOf30(top) === undefined && !promoDue30({ ...top, ladder: { ...top.ladder, prog: 99 } }));
+    check(`tld30 ${occ} ช่วง 1-2 ตรงตาราง PROMO`, [0, 1].every((r) => promoOf30(mk(occ, r)) === PROMO30.trade[r]) && [0, 1, 2].every((r) => !/^$/.test(stepName30(mk(occ, r), r))));
+    check(`tld30 ${occ} ไม่มีการ์ดเงินก้อนตอนเลื่อนขั้นสุดท้าย`, !JSON.stringify(promoCard30(mk(occ, 1))).includes('rank_cash'));
+  }
+  // (2) ชาวนา/ค้าขาย 7 ภาค × 2 เพศ: ชื่อครบ 4 ขั้น ไม่ตกเป็นชื่ออาชีพ+suffix
+  for (const occ of ['farmer', 'service']) {
+    const bad = [];
+    for (const region of REGIONS30) for (const sex of ['ชาย', 'หญิง']) {
+      const st = mk(occ, 0, { region, sex, occupationName: '#อาชีพ#' });
+      for (let r = 0; r < 4; r++) { const n = stepName30(st, r); if (!n || n.includes('#อาชีพ#')) bad.push(`${region}/${sex}/${r}`); }
+    }
+    check(`tld30 ${occ} ชื่อ 4 ขั้น × 7 ภาค × 2 เพศ ครบ`, bad.length === 0 && stepsOf30(mk(occ, 0)).length === 4, bad.slice(0, 4).join(' '));
+  }
+  // (3) เซฟเก่าขั้น 3 (rank 2) เล่นต่อ → ช่วง 3 → promote → ขั้น 4 · ปีนับเมื่อมีช่วง
+  for (const occ of ['farmer', 'service']) {
+    const st = mk(occ, 2, { region: 'กลาง', sex: 'ชาย' });
+    check(`tld30 ${occ} เซฟเก่าขั้น 3 มีช่วงเลื่อนต่อ`, promoOf30(st) === PROMO30.trade[2]);
+    ageRank30(st, 1);
+    check(`tld30 ${occ} ปีนับในช่วง 3`, st.ladder.prog === 1 && !promoDue30(st));
+    st.ladder.prog = PROMO30.trade[2].years;
+    check(`tld30 ${occ} ถึงปีแล้วขึ้นการ์ดเลื่อนขั้น`, promoDue30(st) && promoCard30(st).id === 'promo_trade_2');
+    const win = promoCard30(st).choices[0].outcomes.find((o) => o.ok);
+    check(`tld30 ${occ} ชนะ = promote 1 และนัดการ์ดเงินก้อนครั้งเดียว`, win.effects.promote === 1 && win.effects.schedules?.length === 1 && win.effects.schedules[0].event === `rank_cash_${occ}`);
+    st.ladder.rank = 3;
+    check(`tld30 ${occ} ขั้น 4 ไม่มีช่วงต่อ`, promoOf30(st) === undefined);
+  }
+  // (4) การ์ดเงินก้อน: มีใน content · ผูกอาชีพ+สาย · ขั้น 2 ไม่นัด (นัดเฉพาะเลื่อนเข้าขั้นบนสุด)
+  const cashIds = content.events.filter((e) => e.id.startsWith('rank_cash_')).map((e) => e.id).sort();
+  check('tld30 มีการ์ดเงินก้อน 2 ใบ', cashIds.join() === 'rank_cash_farmer,rank_cash_service', cashIds.join());
+  check('tld30 ขั้น 2→3 ไม่นัดการ์ดเงินก้อน', !JSON.stringify(promoCard30(mk('farmer', 1))).includes('rank_cash'));
+  const cashMax = content.events.filter((e) => e.id.startsWith('rank_cash_')).map((e) => Math.max(...e.choices.map((c) => c.effects?.money?.amount ?? 0)));
+  check('tld30 เงินก้อนไม่เกิน +2.0 เท่ารายได้ (decisions 714)', cashMax.every((m) => m <= 2), cashMax.join());
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

@@ -57,7 +57,9 @@ function ladderOccs(ladder) {
   if (ladder.occs) return ladder.occs;
   return [...new Set(ladder.steps.map((s) => s.occ).filter(Boolean))];
 }
-const stepNames = (ladder, occ) => (ladder.occs ? [] : ladder.steps.filter((s) => s.occ === occ).map((s) => s.name));
+// ขั้นเฉพาะอาชีพ (byOcc) ชื่อเป็นตารางภาค/เพศ — แสดงเป็นรายการชื่อไม่ซ้ำของแต่ละขั้น คั่นด้วย "/"
+const byOccName = (n) => [...new Set(Object.values(n).flatMap((v) => (typeof v === 'object' ? Object.values(v) : [v])))].join('/');
+const stepNames = (ladder, occ) => (ladder.byOcc?.[occ] ? ladder.byOcc[occ].map((s) => (typeof s.name === 'object' ? byOccName(s.name) : s.name)) : ladder.occs ? [] : ladder.steps.filter((s) => s.occ === occ).map((s) => s.name));
 
 const ENGINE_LABEL = {
   first_job: 'การ์ดหางานแรก',

@@ -1,0 +1,64 @@
+# การ์ดเงินก้อนขั้นบนสุดของสายอาชีพ (ใบ 30 · บันไดภาค) · ถูกเรียกจาก promoCard ผ่าน schedules rank_cash_<อาชีพ> ครั้งเดียวต่อชีวิต
+# เพดานเงิน +2.0 income_x (decisions 714) · ข้อความร่างจาก build/lane-c-30-cards.md
+events:
+  - id: rank_cash_farmer
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ค่าทดแทนที่ดินริมทาง"
+    text: "เจ้าหน้าที่ถือแฟ้มมาหยุดที่คันนา แปลงริมทางของคุณอยู่ในแนวที่รัฐจะตัดถนน เขาวางเอกสารไว้ให้เซ็น ค่าทดแทนก้อนเดียวหนากว่าที่แปลงนั้นเคยให้หลายปีรวมกัน"
+    when: {occupation: [farmer], ladder: [trade]}
+    choices:
+      - id: buy_land
+        text: "ซื้อที่แปลงใหม่ต่อจากของเดิม"
+        merit: [{cat: neutral}]
+        effects: {money: {unit: income_x, amount: 2}, happiness: 1}
+        result: "คุณเดินวัดแนวคันนาใหม่กับเจ้าของที่ข้างเคียง ตกลงราคากันที่ศาลาริมนา โฉนดใบใหม่ถูกพับใส่ซองเดียวกับใบเก่า"
+      - id: improve_land
+        text: "ลงทุนปรับที่เดิมให้ได้ผลมากขึ้น"
+        merit: [{cat: neutral}]
+        effects: {money: {unit: income_x, amount: 1}, knowledge: 1}
+        result: "รถขุดมาเปิดร่องน้ำใหม่ในแปลงที่เหลือ ปีถัดมาน้ำไหลถึงมุมที่เคยแห้งตลอดหน้าแล้ง"
+      - id: share_neighbor
+        text: "แบ่งให้เพื่อนบ้านที่ได้น้อยกว่า"
+        merit: [{cat: help_others, level: 1}]
+        effects: {money: {unit: income_x, amount: 1}, relations: 2}
+        result: "คุณแบ่งเงินส่วนหนึ่งให้เพื่อนบ้านที่แปลงเล็กกว่า เขาไม่พูดอะไรมาก ข้าวที่เกี่ยวได้เป็นรอบแรกของปี มีถุงมาวางไว้หน้าบ้านคุณ"
+      - id: keep_reserve
+        text: "เก็บไว้เป็นทุนสำรองปีแล้ง"
+        merit: [{cat: neutral}]
+        effects: {money: {unit: income_x, amount: 1.5}}
+        result: "คุณฝากเงินไว้ไม่แตะ ปีที่ฝนมาช้า คุณซื้อเมล็ดพันธุ์เองได้ ไม่ต้องไปขอยืมใคร"
+
+  - id: rank_cash_service
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "คนมาขอเซ้งทำเล"
+    text: "ชายในเสื้อสูทมายืนดูหน้าร้านคุณทุกเช้ามาอาทิตย์หนึ่ง วันนี้เขาเดินเข้ามาขอเซ้งทำเลร้าน ราคาที่เสนอสูงกว่ากำไรของร้านหลายปีรวมกัน"
+    when: {occupation: [service], ladder: [trade]}
+    choices:
+      - id: sell_lease
+        text: "เซ้งทำเล ย้ายไปเปิดที่ใหม่"
+        merit: [{cat: neutral}]
+        effects: {money: {unit: income_x, amount: 2}, happiness: -1}
+        result: "คุณเซ้งทำเลให้เขา ป้ายร้านเก่าถูกถอดภายในสัปดาห์เดียว ร้านใหม่อยู่ห่างไปสองซอย ลูกค้าประจำบางคนเดินผ่านไปโดยไม่เห็น"
+      - id: negotiate_rent
+        text: "ไม่เซ้ง เอาราคาไปต่อรองค่าเช่า"
+        merit: [{cat: neutral}]
+        effects: {money: {unit: income_x, amount: 0.5}, network: 1}
+        result: "คุณปฏิเสธ แล้วเอาตัวเลขที่เขาเสนอไปคุยกับเจ้าของตึก ได้สัญญาเช่าฉบับใหม่ ค่าเช่าปีหน้าไม่ขึ้น ร้านยังอยู่ที่เดิม"
+      - id: sell_share
+        text: "ขายส่วนแบ่งร้านให้เพื่อนในตลาด"
+        merit: [{cat: neutral}]
+        effects: {money: {unit: income_x, amount: 1}, relations: 1}
+        result: "เพื่อนแผงข้างกันลงเงินซื้อส่วนแบ่งของร้าน คุณยังเป็นคนเปิดร้านทุกเช้า ส่วนเขามานั่งดูบัญชีเดือนละครั้ง"
+      - id: sell_and_share
+        text: "เซ้งทำเล แล้วแบ่งก้อนให้ลูกจ้าง"
+        merit: [{cat: help_others, level: 1}]
+        effects: {money: {unit: income_x, amount: 1}, relations: 2}
+        result: "คุณเซ้งทำเลแล้วแบ่งเงินก้อนหนึ่งให้คนที่ยืนหลังเคาน์เตอร์มากับคุณ วันที่ปิดร้านทุกคนได้ซองหนาเท่ากัน"

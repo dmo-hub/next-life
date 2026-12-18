@@ -416,7 +416,9 @@ export function loadCareers(fin) {
   };
   const ladders = Object.fromEntries(Object.entries(c.ladders).map(([id, l]) => {
     for (const o of l.occs ?? []) if (!occIds.has(o)) throw new Error(`สาย ${id} อ้างอาชีพที่ไม่มี: ${o}`);
-    return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step) }];
+    for (const o of Object.keys(l.byOcc ?? {})) if (!l.occs?.includes(o)) throw new Error(`สาย ${id} มีขั้นเฉพาะอาชีพ ${o} ที่ไม่อยู่ใน occs`);
+    const byOcc = l.byOcc && Object.fromEntries(Object.entries(l.byOcc).map(([o, steps]) => [o, steps.map(step)]));
+    return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step), ...(byOcc && { byOcc }) }];
   }));
   return { ladders, office: { steps: c.office.steps.map(step) }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
 }
