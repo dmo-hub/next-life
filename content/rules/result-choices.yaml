@@ -94,4 +94,201 @@ sets:
         outcomes:
           - {weight: 1, ok: true, text: "ได้คืนมาบ้าง", effects: {money: {unit: income_x, amount: 0.5}}}
           - {weight: 1, text: "จมลงไปอีก", effects: {money: {unit: income_x, amount: -0.5}}}
+  mid:
+    - ages: [0, 12]
+      choices:
+      - {text: "ตื่นเช้ามาวิ่งรอบบ้าน", result: "ตื่นก่อนใครเพื่อน วิ่งรอบบ้านจนตัวร้อน พอสายก็ง่วงจนตาจะปิด", effects: {health: 1, happiness: -1}}
+      - {text: "เล่นของโปรดคนเดียวทั้งบ่าย", result: "ของเล่นชิ้นโปรดไม่ต้องแบ่งใคร เล่นจนอิ่มใจ เสียงเรียกจากข้างนอกไม่ได้ตอบ", effects: {happiness: 1, relations: -1}}
+      - {text: "ชวนเด็กข้างบ้านมาเล่นด้วย", result: "ลานหน้าบ้านเสียงดังทั้งบ่าย พอเย็นคอแห้งเสียงแหบ", effects: {relations: 1, health: -1}}
+      - text: "ลองเล่นแบบที่ไม่เคยเล่น"
+        outcomes:
+          - {weight: 1, ok: true, text: "สนุกกว่าที่คิดไว้", effects: {happiness: 1}}
+          - {weight: 1, text: "ไม่เข้าท่า เลิกเล่นกลางคัน", effects: {happiness: -1}}
+    - ages: [13, 120]
+      choices:
+      - {text: "ออกกำลังแต่เช้าแทนนอนต่อ", result: "ตื่นเช้ากว่าเคยชั่วโมงหนึ่ง ตัวเบาขึ้น แต่ใจยังค้างอยู่บนหมอน", effects: {health: 1, happiness: -1}}
+      - {text: "ซื้อของที่อยากได้มานาน", result: "ของชิ้นนั้นวางอยู่บนโต๊ะ มองทีไรก็อดยิ้มไม่ได้ ส่วนในกระเป๋าเบาลง", effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}}
+      - {text: "รับจ้างเล็ก ๆ น้อย ๆ ช่วงนี้", result: "ได้งานจ้างเล็ก ๆ มาต่อท้ายวัน หลังปวดไปสองสามวัน แต่ค่าจ้างเข้ามือตรงเวลา", effects: {money: {unit: income_x, amount: 0.3}, health: -1}}
+      - text: "ลองทำสิ่งที่ไม่เคยทำ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้เรื่องสนุกกลับมาเล่าต่อ", effects: {happiness: 1}}
+          - {weight: 1, text: "ลงมือแล้วได้แค่เสียเวลา", effects: {happiness: -1}}
+  mid/health:
+    - ages: [0, 12]
+      choices:
+      - {text: "ยอมกินผักที่ไม่ชอบ", result: "กลืนผักลงไปทั้งจาน หน้าบูดตลอดมื้อ ผู้ใหญ่ที่โต๊ะยิ้มให้", effects: {health: 1, happiness: -1}}
+      - {text: "ขอพักไม่ฝึกต่อ", result: "ได้ออกไปเล่นต่อจนค่ำ ส่วนของที่ผู้ใหญ่ให้ฝึกยังวางอยู่ที่เดิม", effects: {happiness: 1, knowledge: -1}}
+      - {text: "แอบอ่านหนังสือใต้ผ้าห่ม", result: "อ่านใต้ผ้าห่มด้วยไฟดวงเล็กจนดึก ได้รู้เรื่องใหม่ ตื่นมาตาแดง", effects: {knowledge: 1, health: -1}}
+      - text: "ลองกินของที่เพื่อนแบ่งมา"
+        outcomes:
+          - {weight: 1, ok: true, text: "อร่อยและอิ่มท้อง", effects: {health: 1}}
+          - {weight: 1, text: "กินแล้วท้องไม่ค่อยดี", effects: {health: -1}}
+    - ages: [13, 120]
+      choices:
+      - {text: "งดของที่ชอบไปสักพัก", result: "ขนมในตู้ถูกมองผ่านไปทุกวัน ตัวเบาลง ส่วนใจก็เหงา ๆ", effects: {health: 1, happiness: -1}}
+      - {text: "นั่งหาข้อมูลดึกเป็นคืน ๆ", result: "อ่านจนตาแดงถึงตีสอง ได้ความรู้ติดหัวมาเพียบ ตัวก็นอนไม่พอ", effects: {knowledge: 1, health: -1}}
+      - {text: "เลิกอ่านแล้วไปเที่ยวให้หายเครียด", result: "เก็บหนังสือไว้ก่อน วันนั้นหัวเราะมากกว่าที่คิด ส่วนที่อ่านค้างก็ค้างอยู่อย่างนั้น", effects: {happiness: 1, knowledge: -1}}
+      - text: "ลองวิธีที่เพื่อนแนะนำ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้ผลดีกว่าที่คิด", effects: {health: 1}}
+          - {weight: 1, text: "ไม่เข้ากับตัวเรา เพลียกว่าเดิม", effects: {health: -1}}
+  mid/happiness:
+    - ages: [0, 12]
+      choices:
+      - {text: "ขอนั่งเงียบ ๆ ในมุมของตัวเอง", result: "นั่งอยู่มุมห้องคนเดียวจนใจเบา เสียงเรียกให้ไปเล่นด้วยกันถูกปล่อยไว้ก่อน", effects: {happiness: 1, relations: -1}}
+      - {text: "ชวนเพื่อนเล่นเกมที่คิดเอง", result: "เพื่อนเล่นตามกติกาที่เราคิด หัวเราะกันทั้งวง ส่วนเรื่องที่ควรจำวันนี้หลุดไปหมด", effects: {relations: 1, knowledge: -1}}
+      - {text: "นั่งดูมดเดินเรียงกัน", result: "นั่งดูมดแบกของเข้ารังจนขาชา ได้รู้ว่ามันไปทางไหน ส่วนเกมที่ตั้งใจไว้ยังไม่ได้เล่น", effects: {knowledge: 1, happiness: -1}}
+      - text: "ปล่อยใจตามที่อยากทำ"
+        outcomes:
+          - {weight: 1, ok: true, text: "สนุกไปทั้งวัน", effects: {happiness: 1}}
+          - {weight: 1, text: "ทำพลาดจนโดนว่า", effects: {happiness: -1}}
+    - ages: [13, 120]
+      choices:
+      - {text: "ขอเวลาอยู่คนเดียวสักพัก", result: "ปิดประตูห้อง เสียงในบ้านเบาลงเอง ข้อความที่ยังไม่ได้ตอบกองอยู่", effects: {happiness: 1, relations: -1}}
+      - {text: "พาคนใกล้ตัวไปกินข้าว", result: "โต๊ะอาหารเสียงดังขึ้นนิดหน่อย บิลใบนั้นยาวกว่าที่คาดไว้", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "รับจ้างจิปาถะแทนไปเที่ยว", result: "ปฏิทินวันหยุดถูกเว้นว่างไว้ ยอดในบัญชีขยับขึ้นช้า ๆ", effects: {money: {unit: income_x, amount: 0.3}, happiness: -1}}
+      - text: "ปล่อยให้อารมณ์พาไป"
+        outcomes:
+          - {weight: 1, ok: true, text: "อารมณ์ดีไปทั้งวัน", effects: {happiness: 1}}
+          - {weight: 1, text: "พลาดเรื่องสำคัญเพราะใจลอย", effects: {happiness: -1}}
+  mid/knowledge:
+    - ages: [0, 12]
+      choices:
+      - {text: "นั่งหัดอ่านจนถึงเย็น", result: "นั่งอยู่หน้าหนังสือจนแสงจากหน้าต่างเปลี่ยนสี ได้คำใหม่ติดหัว ส่วนหลังเริ่มปวด", effects: {knowledge: 1, health: -1}}
+      - {text: "วิ่งเล่นกลางแดดให้หายเบื่อ", result: "วิ่งคนเดียวรอบสนามจนเหงื่อซก เสียงเรียกให้มาเล่นด้วยกันดังอยู่ไกล ๆ", effects: {health: 1, relations: -1}}
+      - {text: "ชวนเด็กข้างบ้านคุยแทนอ่าน", result: "คุยกันเรื่องที่เล่าไม่รู้จบ หนังสือเล่มนั้นยังเปิดค้างอยู่หน้าเดิม", effects: {relations: 1, knowledge: -1}}
+      - text: "ลองเล่าที่เรียนให้คนฟัง"
+        outcomes:
+          - {weight: 1, ok: true, text: "เล่าไปก็จำได้แม่นขึ้น", effects: {knowledge: 1}}
+          - {weight: 1, text: "เล่าผิด แล้วจำผิดตามไป", effects: {knowledge: -1}}
+    - ages: [13, 120]
+      choices:
+      - {text: "อ่านหนังสือจนดึก", result: "ไฟโต๊ะเปิดค้างจนเกือบเช้า ได้เรื่องใหม่ติดหัว ตาก็ล้า", effects: {knowledge: 1, health: -1}}
+      - {text: "ปิดเครื่อง ออกไปเดินคนเดียว", result: "เดินไกลกว่าที่ตั้งใจ ตัวเบาขึ้น ข้อความที่เข้ามาถูกทิ้งไว้ก่อน", effects: {health: 1, relations: -1}}
+      - {text: "ชวนเพื่อนคุยเรื่องอื่นแทน", result: "คุยกันยาวจนลืมเวลา เรื่องที่ตั้งใจจะเรียนยังอยู่ที่หน้าเดิม", effects: {relations: 1, knowledge: -1}}
+      - text: "ลองสอนเรื่องนี้ให้คนอื่นฟัง"
+        outcomes:
+          - {weight: 1, ok: true, text: "สอนไปก็ได้ทวนไปด้วย", effects: {knowledge: 1}}
+          - {weight: 1, text: "สอนผิด แล้วจำผิดตามไปด้วย", effects: {knowledge: -1}}
+  mid/relations:
+    - ages: [0, 12]
+      choices:
+      - {text: "แบ่งขนมให้เด็กข้างบ้าน", result: "ขนมถูกหักครึ่งยื่นให้เขา เหลือในมือน้อยกว่าที่อยากกิน แต่เขายิ้มจนตาหยี", effects: {relations: 1, happiness: -1}}
+      - {text: "นั่งเล่นของโปรดจนลืมกินข้าว", result: "เล่นเพลินจนเสียงเรียกกินข้าวต้องดังซ้ำสามรอบ ใจพองฟู ท้องก็ร้อง", effects: {happiness: 1, health: -1}}
+      - {text: "ออกไปวิ่งแข่งกับเพื่อนในซอย", result: "วิ่งกันจนเหนื่อย ชนะบ้างแพ้บ้าง คนที่แพ้งอแงไม่ยอมคุยด้วย", effects: {health: 1, relations: -1}}
+      - text: "ชวนเด็กที่ไม่ค่อยคุยกันมาเล่น"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขามาเล่นด้วยจนเย็น", effects: {relations: 1}}
+          - {weight: 1, text: "เขาส่ายหน้าแล้วเดินหนีไป", effects: {relations: -1}}
+    - ages: [13, 120]
+      choices:
+      - {text: "ฝากของไปให้คนที่ห่วง", result: "ห่อของถึงมือเขาก่อนค่ำ ปลายสายโทรกลับมาขอบคุณสั้น ๆ", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "ช่วยเขาทำของแลกค่าจ้างนิดหน่อย", result: "แบกของให้เขาทั้งบ่าย ค่าจ้างไม่มาก แต่หลังเริ่มบ่น", effects: {money: {unit: income_x, amount: 0.3}, health: -1}}
+      - {text: "ขอถอยมาพักจากทุกคน", result: "งดรับสายไปสองวัน นอนได้เต็มอิ่ม มีคนถามว่าหายไปไหน", effects: {health: 1, relations: -1}}
+      - text: "ชวนคนที่ห่างกันมานั่งคุย"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขารับคำชวนและนั่งอยู่จนค่ำ", effects: {relations: 1}}
+          - {weight: 1, text: "เขาตอบว่าติดธุระ แล้วเงียบไป", effects: {relations: -1}}
+  mid/money:
+    - ages: [0, 12]
+      choices:
+      - {text: "ยืนดูของในร้านนาน ๆ", result: "ยืนดูของหลังกระจกจนจำได้ว่าชิ้นไหนวางตรงไหน ส่วนของที่อยากได้ก็ยังอยู่ตรงนั้น", effects: {knowledge: 1, happiness: -1}}
+      - {text: "เล่นของที่มีอยู่จนเพลิน", result: "ของเก่าที่มีอยู่กลับสนุกกว่าเดิม เล่นจนลืมกินข้าว", effects: {happiness: 1, health: -1}}
+      - {text: "ช่วยผู้ใหญ่ขนของไปเก็บ", result: "เดินขนของไปเก็บหลายเที่ยว ตัวเริ่มมีแรง ส่วนบทเรียนวันนี้ผ่านหูไปทั้งหมด", effects: {health: 1, knowledge: -1}}
+      - text: "ลองแลกของเล่นกับเพื่อน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้ของที่ถูกใจกว่าเดิม", effects: {happiness: 1}}
+          - {weight: 1, text: "แลกแล้วเสียดายของเก่า", effects: {happiness: -1}}
+    - ages: [13, 120]
+      choices:
+      - {text: "งดของที่อยากได้ไปก่อน", result: "รายการของที่อยากได้ถูกพับเก็บ ยอดในสมุดขยับขึ้นทีละนิด", effects: {money: {unit: income_x, amount: 0.3}, happiness: -1}}
+      - {text: "ตามใจปาก กินของที่อยากกิน", result: "ชามนั้นหมดเกลี้ยง ใจเบา แต่ตอนกลางคืนท้องร้องประท้วง", effects: {happiness: 1, health: -1}}
+      - {text: "ซื้อของบำรุงตัวไว้กิน", result: "กล่องของบำรุงวางอยู่ข้างอ่างน้ำ กินครบทุกเช้า ราคาไม่ถูกเลย", effects: {health: 1, money: {unit: income_x, amount: -0.3}}}
+      - text: "ซื้อของมือสองไปขายต่อ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ขายออกได้กำไรเล็กน้อย", effects: {money: {unit: income_x, amount: 0.3}}}
+          - {weight: 1, text: "ขายไม่ออก ของค้างอยู่ในบ้าน", effects: {money: {unit: income_x, amount: -0.3}}}
+  sick:
+    - choices:
+      - {text: "ทำตามที่หมอสั่งทุกข้อ", result: "กินยาตรงเวลา งดของที่เคยชอบทุกอย่าง ตัวค่อยดีขึ้นทีละนิด ส่วนใจยังหน่วงอยู่", effects: {health: 1, happiness: -1}}
+      - {text: "ออกไปทำสิ่งที่อยากทำให้ครบ", result: "ทำเรื่องที่เคยรอไว้ทีละอย่าง ยิ้มได้มากกว่าที่คิด มีคนบ่นว่าช่วงนี้ไม่ค่อยอยู่บ้าน", effects: {happiness: 1, relations: -1}}
+      - {text: "บอกคนใกล้ตัวตามจริง", result: "เล่าให้ฟังทั้งหมด คุยกันยาว เขาเงียบไปนานแล้วจับมือไว้ คืนนั้นไม่มีใครนอนหลับ", effects: {relations: 1, health: -1}}
+      - text: "ถามหมออีกคนหนึ่ง"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้คำตอบที่ชัดกว่าเดิม", effects: {happiness: 1}}
+          - {weight: 1, text: "ได้คำตอบเดิมทุกคำ", effects: {happiness: -1}}
+  inherit:
+    - ages: [18, 120]
+      choices:
+      - {text: "ตกลงเรื่องส่วนแบ่งให้เรียบร้อย", result: "คุยกันบนโต๊ะนานกว่าที่คิด ไม่มีใครเสียงดัง ทุกคนเดินกลับพร้อมกัน", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: help_others, level: 1}]}
+      - {text: "เก็บไว้ก่อน ยังไม่แตะ", result: "ทุกอย่างถูกพับเก็บเข้าลิ้นชักล่าง ในใจยังไม่ได้ผ่านเรื่องนี้ไปไหน", effects: {money: {unit: income_x, amount: 0.3}, happiness: -1}}
+      - {text: "เอาไปทำสิ่งที่ฝันไว้ตอนเด็ก", result: "ซื้อของชิ้นที่เคยฝันถึง ญาติบางคนมองด้วยสายตาแปลก ๆ", effects: {happiness: 1, relations: -1}}
+      - text: "ลงทุนเล็ก ๆ ตามที่ญาติชวน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้คืนมาพอสมควร", effects: {money: {unit: income_x, amount: 0.3}}}
+          - {weight: 1, text: "เสียเปล่าไปบางส่วน", effects: {money: {unit: income_x, amount: -0.3}}}
+  loot:
+    - choices:
+      - {text: "เก็บไว้ดูคนเดียวก่อน", result: "ของชิ้นนั้นถูกเก็บไว้ในที่ที่ไม่มีใครเห็น หยิบมาดูทีไรก็อดยิ้มไม่ได้ ใครถามก็ตอบไม่ตรงคำถาม", effects: {happiness: 1, relations: -1}}
+      - {text: "เอาไปอวดคนแถวบ้าน", result: "ของชิ้นนั้นถูกส่งต่อมือกันรอบวง คุยเรื่องมันได้ทั้งบ่าย ส่วนเรื่องอื่นที่ค้างอยู่ก็ค้างต่อ", effects: {relations: 1, knowledge: -1}}
+      - {text: "นั่งดูว่ามันใช้ยังไง", result: "นั่งพลิกดูอยู่นานจนรู้ว่าใช้ยังไง รู้แล้วก็ยังไม่ถูกใจเท่าตอนแรกที่ไม่รู้", effects: {knowledge: 1, happiness: -1}}
+      - text: "ลองใช้แบบที่ไม่มีใครเคยใช้"
+        outcomes:
+          - {weight: 1, ok: true, text: "ใช้ได้ดีกว่าที่ใครคิด", effects: {happiness: 1}}
+          - {weight: 1, text: "ใช้แล้วเสียของไปเปล่า ๆ", effects: {happiness: -1}}
+  retire:
+    - ages: [18, 120]
+      choices:
+      - {text: "นอนพักให้เต็มที่ก่อน", result: "ตื่นสายทุกวันจนเริ่มชิน ตัวเบาขึ้นเยอะ แต่ค่าใช้จ่ายรายวันยังเดินอยู่ทุกวัน", effects: {health: 1, money: {unit: income_x, amount: -0.3}}}
+      - {text: "รับงานเบา ๆ ทำต่อ", result: "ได้งานเบา ๆ ที่ไม่ต้องรีบไปไหน เงินเข้ามือตรงเวลา ส่วนที่นั่งตรงระเบียงบ้านยังว่างอยู่", effects: {money: {unit: income_x, amount: 0.3}, happiness: -1}}
+      - {text: "ไปนั่งคุยกับเพื่อนเก่า", result: "นั่งคุยกันจนค่ำ หัวเราะเสียงดังเหมือนสมัยก่อน กลับถึงบ้านหลังเหนื่อยกว่าที่คิด", effects: {happiness: 1, health: -1}}
+      - text: "ชวนคนเก่าที่ห่างกันมาเจอ"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขามาตามนัดและอยู่จนค่ำ", effects: {relations: 1}}
+          - {weight: 1, text: "เขาตอบว่าไม่สะดวก แล้วเงียบไป", effects: {relations: -1}}
+  bankrupt:
+    - choices:
+      - {text: "บอกคนใกล้ตัวตามจริง", result: "เล่าให้ฟังทีละเรื่อง ไม่มีใครขัด ฟังจบแล้วมีคนวางถ้วยชาลง ในใจยังหนักกว่าก่อนเล่า", effects: {relations: 1, happiness: -1}}
+      - {text: "นอนยาว ไม่รับสาย", result: "ปิดโทรศัพท์แล้วนอนต่อทั้งวัน ตัวได้พักเต็มที่ ข้อความที่ยังไม่ได้ตอบกองอยู่ในเครื่อง", effects: {health: 1, relations: -1}}
+      - {text: "ออกไปเดินจนค่ำ", result: "เดินไปเรื่อย ๆ จนไฟริมทางเปิดทีละดวง หัวโล่งขึ้น ขาก็ล้า", effects: {happiness: 1, health: -1}}
+      - text: "รีบหาทางเริ่มใหม่ทันที"
+        outcomes:
+          - {weight: 1, ok: true, text: "เจอทางที่ลงมือได้เลย", effects: {happiness: 1}}
+          - {weight: 1, text: "ไปทางไหนก็ยังไม่พร้อมรับ", effects: {happiness: -1}}
+  nature:
+    - choices:
+      - {text: "ออกไปเล่นนอกบ้านทั้งวัน", result: "วิ่งเล่นจนตัวมอมแมมถึงเย็น ตัวแข็งแรงขึ้น หนังสือที่ยืมมายังวางอยู่ที่เดิม", effects: {health: 1, knowledge: -1}}
+      - {text: "ยืมหนังสือมาอ่านเงียบ ๆ", result: "อ่านอยู่มุมห้องจนจบเล่ม ได้เรื่องใหม่ติดหัว เสียงเรียกจากหน้าบ้านถูกปล่อยผ่าน", effects: {knowledge: 1, relations: -1}}
+      - {text: "ชวนคนแถวบ้านมาเล่นด้วย", result: "คนแถวบ้านมากันเต็มลานหน้าบ้าน เล่นกันจนค่ำ ตอนอาบน้ำเริ่มรู้สึกว่าไม่ค่อยสบาย", effects: {relations: 1, health: -1}}
+      - text: "ลองเล่นแบบที่ไม่เคยเล่น"
+        outcomes:
+          - {weight: 1, ok: true, text: "สนุกกว่าที่คิดไว้", effects: {happiness: 1}}
+          - {weight: 1, text: "ไม่เข้าท่า เลิกเล่นกลางคัน", effects: {happiness: -1}}
+  survive:
+    - choices:
+      - {text: "นั่งนิ่ง ๆ รอให้ใจกลับมา", result: "นั่งอยู่ตรงนั้นจนมือหายสั่น หายใจเต็มปอดอีกครั้ง เสียงหัวเราะเบา ๆ ยังก้องอยู่ในหัว ใจยังไม่หายตกใจ", effects: {health: 1, happiness: -1}}
+      - {text: "รีบกลับไปหาคนที่รออยู่", result: "เดินกลับเร็วกว่าที่ขาไหว ไปให้เขาเห็นหน้าก่อนอย่างอื่น ขาสั่นตลอดทาง", effects: {relations: 1, health: -1}}
+      - {text: "ไปทำเรื่องที่ค้างใจทันที", result: "ทิ้งทุกอย่างไว้แล้วไปทำเรื่องที่ค้างใจมานาน คนที่รออยู่งงว่าหายไปไหน", effects: {happiness: 1, relations: -1}}
+      - text: "ลองนึกถึงเสียงหัวเราะนั้น"
+        outcomes:
+          - {weight: 1, ok: true, text: "ใจสบายขึ้นเหมือนมีใครเฝ้าอยู่", effects: {happiness: 1}}
+          - {weight: 1, text: "ยิ่งนึกยิ่งขนลุก", effects: {happiness: -1}}
+  trip:
+    - choices:
+      - {text: "เล่าให้คนที่บ้านฟังทุกเรื่อง", result: "เล่าจนคอแห้ง คนที่บ้านฟังจนจบแล้วถามว่าหิวไหม เรื่องที่ตั้งใจจะจดไว้ยังไม่ได้จด", effects: {relations: 1, knowledge: -1}}
+      - {text: "นั่งจดสิ่งที่ได้เห็นไว้", result: "จดไปเรื่อย ๆ จนสมุดเต็มหน้า ปลายปากกายังเปื้อนนิ้วอยู่ ใจยังไม่กลับมาที่นี่ทั้งหมด", effects: {knowledge: 1, happiness: -1}}
+      - {text: "เก็บเรื่องไว้คนเดียวก่อน", result: "ไม่บอกใคร ถือเรื่องนั้นไว้ในใจเงียบ ๆ ยิ้มได้เองตอนอยู่คนเดียว คนที่บ้านรู้สึกว่าเราเปลี่ยนไป", effects: {happiness: 1, relations: -1}}
+      - text: "ลองหาทางกลับไปที่เดิม"
+        outcomes:
+          - {weight: 1, ok: true, text: "เจอรอยเดิมที่เคยผ่านมา", effects: {happiness: 1}}
+          - {weight: 1, text: "เจอแต่ทางว่าง ๆ ไม่มีอะไรเหลือ", effects: {happiness: -1}}
+  belief:
+    - choices:
+      - {text: "เล่าผลให้คนใกล้ตัวฟัง", result: "เล่าให้ฟังจนจบ เขาตอบสั้น ๆ แล้วเปลี่ยนเรื่อง ส่วนเราเล่าแล้วยังคิดวนอยู่", effects: {relations: 1, happiness: -1}}
+      - {text: "ออกไปทำเรื่องอื่นให้ลืม", result: "ออกไปทำเรื่องอื่นจนดึก หัวโล่งขึ้นจนไม่นึกถึงผลอีก ตอนนอนตาแทบไม่เปิด", effects: {happiness: 1, health: -1}}
+      - {text: "เข้านอนเร็วคืนนี้", result: "หลับเร็วกว่าปกติ ตื่นมาหัวโปร่ง ข้อความที่เข้ามาถูกทิ้งไว้ตั้งแต่เมื่อคืน", effects: {health: 1, relations: -1}}
+      - text: "คิดเสียว่าเป็นเรื่องเล่า"
+        outcomes:
+          - {weight: 1, ok: true, text: "เรื่องนี้เล่าทีไรก็ขำ", effects: {happiness: 1}}
+          - {weight: 1, text: "ยิ่งคิดยิ่งค้างใจ", effects: {happiness: -1}}
 cards: {}

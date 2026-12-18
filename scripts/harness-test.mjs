@@ -4821,6 +4821,71 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 394 ตัวควบคุม: หลอดลดแต่ไม่ข้ามเกณฑ์ = ไม่มีการ์ดเตือน', high.reached && high.st.health > WARN.human && high.warns === 0, `ถึง ${high.reached} · หลอด ${high.st.health} · เตือน ${high.warns}`);
 }
 
+// ใบ 347: ชุดตัวเลือกการ์ดผลหมวดระบบ + แบบเด็ก/ผู้ใหญ่ตัดที่ 13
+{
+  const E = await import('../src/engine/index.mjs');
+  const { resultVariant } = await import('../src/engine/results.mjs');
+  const content = loadContent();
+  const rc = content.resultChoices;
+  const moneyOf = (c) => [c, ...(c.outcomes ?? [])].some((x) => x.effects?.money);
+  // trip บนการ์ดจริง: เดินทริปจนกลับ แล้วกดทุกปุ่มของการ์ดผล trip — ต้องอยู่ชาติไทย ไม่วนกลับต่างโลก
+  const entry = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].trip);
+  const tripCard = (seed) => {
+    const st = newLife(mixSeed(seed, 3470), content);
+    st.age = 25;
+    st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+    E.choose(st, E.ENTRY.accept);
+    if (!st.trip) return null;
+    for (let g = 0; g < 4000 && !st.dead; g++) {
+      const c = nextCard(st);
+      if (c.kind === 'result' && c.tag === 'trip') return { st, card: c };
+      if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0);
+    }
+    return null;
+  };
+  let tripOk = 0, tripTried = 0, tripWhy = '';
+  for (let s = 1; s <= 30 && tripOk < 3; s++) {
+    const a = tripCard(s);
+    if (!a || a.card.choices.length !== 4) continue;
+    tripTried++;
+    let good = true;
+    for (let i = 0; i < 4; i++) {
+      const b = tripCard(s);
+      choose(b.st, i);
+      const nx = nextCard(b.st);
+      if (b.st.trip || nx.kind === 'isekai' || nx.trip) { good = false; tripWhy = `seed ${s} ปุ่ม ${i} ไปต่างโลก`; }
+    }
+    if (good) tripOk++;
+  }
+  check('ใบ 347 trip: การ์ดผลจริงมี 4 ปุ่ม กดทุกปุ่มแล้วผลลงชาติไทย ไม่ไปต่างโลกซ้ำ (3 seed)', tripOk === 3 && tripOk === tripTried, `${tripOk}/${tripTried} ${tripWhy}`);
+
+  // อายุ 12 ได้แบบเด็ก · 13 ได้แบบผู้ใหญ่ ทุกชุด mid/*
+  const mids = ['mid', 'mid/health', 'mid/happiness', 'mid/knowledge', 'mid/relations', 'mid/money'];
+  const kidBad = [], adultBad = [];
+  for (const k of mids) {
+    const vs = rc.sets[k] ?? [];
+    const kid = vs.filter((v) => v.ages && v.ages[0] === 0 && v.ages[1] === 12), adult = vs.filter((v) => v.ages && v.ages[0] === 13 && v.ages[1] === 120);
+    if (vs.length !== 2 || kid.length !== 1 || adult.length !== 1) { kidBad.push(`${k} แบบไม่ครบ`); continue; }
+    for (let seed = 1; seed <= 20; seed++) {
+      if (resultVariant(rc, k, undefined, 12, seed) !== kid[0]) kidBad.push(`${k} 12 ได้ผิดแบบ`);
+      if (resultVariant(rc, k, undefined, 13, seed) !== adult[0]) adultBad.push(`${k} 13 ได้ผิดแบบ`);
+    }
+    if (kid[0].choices.some(moneyOf)) kidBad.push(`${k} เด็กมีผลเงิน`);
+  }
+  check('ใบ 347 อายุ 12 ได้แบบเด็ก (ไม่มีผลเงินสักปุ่ม) · 13 ได้แบบผู้ใหญ่ ทั้ง 6 ชุด mid/*', !kidBad.length && !adultBad.length, [...kidBad, ...adultBad].slice(0, 4).join(' · '));
+
+  // ปุ่มหาเงินแบบผู้ใหญ่ 3 ปุ่ม: ไม่อ้างงานประจำ ข้อความไม่ซ้ำกัน
+  const adultMoney = mids.flatMap((k) => rc.sets[k].find((v) => v.ages?.[0] === 13).choices).filter((c) => /^รับจ้าง|^ช่วยเขาทำของ/.test(c.text));
+  const texts = adultMoney.map((c) => c.text);
+  check('ใบ 347 ผู้ใหญ่: 3 ปุ่มรับจ้างเล็ก ๆ ข้อความไม่ซ้ำกัน และผลหลังกดไม่อ้างเลิกงานประจำ', adultMoney.length === 3 && new Set(texts).size === 3 && adultMoney.every((c) => !/เลิกงาน|งานประจำ|ลาออก/.test(c.result ?? '')), texts.join(' | '));
+
+  // 9 หมวดระบบมีชุด · ที่ระบุ ages 18+ ไม่ออกก่อนอายุนั้น
+  const sys = ['sick', 'inherit', 'loot', 'retire', 'bankrupt', 'nature', 'survive', 'trip', 'belief'];
+  const miss = sys.filter((k) => !rc.sets[k]?.length);
+  const adultOnly = ['inherit', 'retire'].filter((k) => !rc.sets[k].every((v) => v.ages?.[0] === 18 && v.ages[1] === 120) || resultVariant(rc, k, undefined, 17, 1) !== null);
+  check('ใบ 347 ระบบ 9 หมวดมีชุดครบ · inherit/retire ออกเฉพาะ 18+', !miss.length && !adultOnly.length, `ขาด ${miss.join()} · ผิดอายุ ${adultOnly.join()}`);
+}
+
 import { isWorking as isWorking364, RETIRE_AGE as RETIRE_AGE364 } from '../src/engine/life.mjs';
 import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
 // tld 364 นายพลถูกจับตา: ใบใบ้ตั้งธงได้เฉพาะยศสูงสายทหาร · ใบเรียกสอบออกทางนัดเท่านั้นและล้างธงทุกทาง · ไม่มีคำยึดอำนาจ
