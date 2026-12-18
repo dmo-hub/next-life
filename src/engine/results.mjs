@@ -44,3 +44,15 @@ export function resultVariant(data, key, evId, age, seed) {
 
 // ช่องบนการ์ดผลตอนสร้าง: มีชุดเท่านั้นถึงมีช่อง ⇒ เนื้อหาไม่มีชุด = state เท่าเดิม
 export const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
+
+// คะแนนชีวิต (ใบ 84 · B24): น้ำหนักถ่วง percentile ของแต่ละด้านในแถวปีเกิดเดียวกัน ไม่ใช่ถ่วงค่าดิบ (หน่วยคนละแบบ)
+// version ขยับทุกครั้งที่แก้ค่าดิบหรือน้ำหนัก — ตารางใน data/ ที่สร้างจากรุ่นเก่าใช้เทียบต่อไม่ได้
+export const LIFE_SCORE = { version: 1, weights: { happiness: 0.25, health: 0.2, estate: 0.15, merit: 0.15, relations: 0.25 } };
+
+// ค่าดิบ 5 ด้านของชีวิตที่จบแล้ว · units = legacyUnits(st, 1) ผู้เรียกส่งมา (import afterlife ที่นี่ = วนกลับมา life)
+// verdict = คำตัดสินของชาติไทย (af.thaiVerdict) · ยังไม่ผ่านศาล = null เพราะบัญชีบุญบาปห้ามรั่วก่อนเฉลย
+export function lifeScore(st, verdict, units) {
+  if (!verdict) return null;
+  const avg = (k) => st.statTrail.reduce((s, p) => s + p[k], 0) / st.statTrail.length;
+  return { happiness: avg('happiness'), health: avg('health'), estate: Math.log1p(Math.max(0, units)), merit: verdict.net, relations: avg('relations') };
+}
