@@ -1918,6 +1918,13 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
     choices: ev.choices.map((c) => fill(c.text, st)),
     ...choiceHints(ev, st),
     fx: ev.choices.map((c) => choiceFx(st, ev, c)),
+    ...choiceLocks(st, ev),
+  });
+}
+
+// ช่องที่บอกว่าปุ่มไหนกดได้ — การ์ดตอนออกกับการ์ดที่คิดล็อกใหม่ (relockCard) ต้องมาจากที่เดียวกัน
+function choiceLocks(st, ev) {
+  return {
     // เหตุผลที่ตัวเลือกกดไม่ได้ (null = กดได้) — หน้าจอแสดงเทาพร้อมเหตุผล
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
@@ -1925,7 +1932,17 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
     ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
-  });
+  };
+}
+
+// ล้างโหนดตอนการ์ดเปิดอยู่ (tld423): choose คิดล็อกจาก state ตอนกด การ์ดที่วาดไว้ก่อนล้างจึงโชว์ปุ่มที่กดแล้ว throw
+// แก้ในตัวการ์ดเดิม — หน้าจอ/เซฟ/บอทถือใบเดียวกัน · การ์ดเตรียมทหารกับการ์ดชวนข้ามโลกคิดล็อกเอง ไม่แตะ
+function relockCard(st, card) {
+  const ev = st.pending;
+  if (!ev?.choices || !card || card.cadet || card.entry || card.court) return;
+  if (card.kind === 'event' ? card.id !== ev.id : !(card.kind === 'result' && ev.res)) return;
+  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  Object.assign(card, choiceLocks(st, ev));
 }
 
 // ทายาทชั้นลูก (B167): การ์ดดูแลพ่อแม่ที่พ่อ/แม่เป็นผู้เล่นรุ่นก่อนบอกว่าเป็นเราเอง — การ์ดที่ระบุเพศพ่อแม่คนละเพศกับรุ่นก่อนไม่บอก (พูดถึงอีกคน)
@@ -2528,7 +2545,11 @@ export function lifeTreeMigrate(st) {
 }
 export const treeOffersNow = (st) => treeOffers(st, lifeTreeDefs(st), stageOf(st.age));
 // สนิม + ล้างโหนด (ใบ 09): ล้างจ่ายด้วยเวลา = ปีนั้นหลอดไม่ขยับ · ผู้เรียกเช็กมีชีวิตอยู่
-export const lifeTreeRespec = (st, id) => treeRespec(st, lifeTreeDefs(st), id, st.age);
+// card = การ์ดที่เปิดอยู่ตอนล้าง (ถ้ามี)
+export const lifeTreeRespec = (st, id, card = null) => {
+  treeRespec(st, lifeTreeDefs(st), id, st.age);
+  relockCard(st, card);
+};
 export const lifeTreeRest = (st) => treeRest(st);
 // หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
 export const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
@@ -3358,7 +3379,7 @@ export function playLife(seed, content, pickChoice, onCard, st = newLife(seed, c
     const card = nextCard(st);
     onCard?.(card, st);
     if (card.kind === 'death') return { age: card.age, cards: st.cards + 1, state: st };
-    if (pickChoice.tree && !st.dead && !st.trip && !st.court) pickChoice.tree(st);
+    if (pickChoice.tree && !st.dead && !st.trip && !st.court) pickChoice.tree(st, card);
     // บอทที่ประกาศนโยบายใช้จ่ายเลือกระดับบนการ์ดทบทวนเงิน · บอทที่ไม่ประกาศไม่แตะ ⇒ ชีวิตเท่าเดิม
     if (pickChoice.spend && card.spend) chooseSpend(st, pickChoice.spend(card, st));
     // บอทที่ไม่ได้ประกาศ isekai ปฏิเสธการ์ดชวนโดยไม่ดึงเลขสุ่ม ⇒ ชีวิตเดินเท่าเดิม

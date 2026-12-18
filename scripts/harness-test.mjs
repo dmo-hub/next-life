@@ -5707,6 +5707,49 @@ try {
   check('ใบ 406 ลูกจ้างได้ใบ · มีกิจการเอง รับราชการ หรืออาชีพนอกรายการไม่ได้', open({}) && leaked.length === 0, leaked.join(' '));
   check('ใบ 406 ทุกทางเลือกของการ์ดตามมาไม่ล็อกและไม่ตั้งธง', asked.choices.length === 4 && asked.choices.every((c) => !c.requires && !c.sets_flags && !(c.outcomes ?? []).some((o) => o.sets_flags)));
 }
+// ใบ 423: ล้างโหนดตอนการ์ดเปิดอยู่ — ปุ่มที่โหนดนั้นปลดไว้ต้องหายจากการ์ดใบเดิม ไม่ใช่ยังโชว์แล้ว choose throw
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const N = [{ cat: 'neutral' }];
+  const ev = { id: 'relock423', type: 'A', category: 'society', stage: 'ทำงาน', years: [2000, 2800], title: 'ทดสอบ', text: 'ข้อความ', choices: [
+    { text: 'เปิดเสมอ', merit: N }, { text: 'แพง', merit: N, requires: { money: { unit: 'income_x', amount: 999 } } },
+    { text: 'ใช้โหนด', merit: N, show_if: { tree: ['o2'] } }, { text: 'อีกโหนด', merit: N, show_if: { tree: ['o3'] } }] };
+  const content = { ...base, events: [...base.events, ev] };
+  const open = () => {
+    const st = newLife(mixSeed(1, 42300), content);
+    st.age = 35;
+    st.due = [];
+    st.advance = false;
+    st.money = 0;
+    for (const e of base.events) if (e.id.startsWith('milestone_')) st.done[e.id] = true;
+    st.tree = { cur: null, done: { o1: 5, o2: 12, o3: 20 }, yrs: {}, cards: {}, hist: [] };
+    st.scheduled = [{ event: ev.id, age: 35 }];
+    return { st, card: E.nextCard(st) };
+  };
+  const press = (st, i) => { try { E.choose(st, i); return 'ผ่าน'; } catch (e) { return e.message; } };
+  const a = open();
+  const gap = JSON.stringify(a.card.moneyGap);
+  check('ใบ 423 ก่อนล้าง: ปุ่มของโหนดทั้งสองกดได้ ปุ่มแพงล็อก', a.card.id === ev.id && a.card.hidden?.join() === 'false,false,false,false' && !a.card.locked[2] && !!a.card.locked[1] && gap !== undefined, JSON.stringify([a.card.id, a.card.locked, a.card.hidden, gap]));
+  E.lifeTreeRespec(a.st, 'o2', a.card);
+  check('ใบ 423 ล้าง o2: ปุ่ม o2 ซ่อนและล็อก ปุ่มอื่นคงเดิม', a.card.hidden?.join() === 'false,false,true,false' && !!a.card.locked[2] && !!a.card.locked[1] && !a.card.locked[0] && !a.card.locked[3] && JSON.stringify(a.card.moneyGap) === gap, JSON.stringify([a.card.locked, a.card.hidden]));
+  check('ใบ 423 ปุ่มที่การ์ดบอกว่ากดได้ กดได้จริงทุกปุ่ม', openChoices(a.card).join() === '0,3' && openChoices(a.card).every((i) => { const x = open(); E.lifeTreeRespec(x.st, 'o2', x.card); return press(x.st, i) === 'ผ่าน'; }), openChoices(a.card).join());
+  const c = open();
+  E.lifeTreeRespec(c.st, 'o2');
+  check('ใบ 423 ตัวควบคุม: ล้างโดยไม่ส่งการ์ด = อาการเดิม', openChoices(c.card).includes(2) && press(c.st, 2) === 'ตัวเลือกนี้ล็อกอยู่');
+  // การ์ดที่ไม่ใช่ใบที่ค้างอยู่ กับการ์ดที่คิดล็อกเอง ต้องไม่ถูกเขียนทับ
+  const kept = [{ id: 'other' }, { cadet: true }, { kind: 'warn' }].map((x) => {
+    const d = open();
+    const card = { ...d.card, ...x, locked: ['x'] };
+    E.lifeTreeRespec(d.st, 'o2', card);
+    return card.locked.join();
+  });
+  check('ใบ 423 การ์ดใบอื่น/เตรียมทหาร/เตือนสุขภาพไม่ถูกแตะ', kept.join() === 'x,x,x', kept.join());
+  // playLife ต้องส่งการ์ดให้ hook: ล้างแล้วบอทเลือกจากล็อกชุดใหม่
+  let got = 0, miss = 0;
+  const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
+  check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
