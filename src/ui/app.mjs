@@ -323,7 +323,8 @@ function tvRespec(box, card, id, d, redraw) {
       b.textContent = 'ยืนยัน: ล้างโหนดนี้ · ปีนี้ต้นไม้ไม่ขยับ ต้องทุ่มใหม่ถ้าอยากได้คืน';
       return;
     }
-    lifeTreeRespec(st, id);
+    lifeTreeRespec(st, id, card);
+    choicesRedraw?.();
     saveWrite(card);
     redraw(id);
   };
@@ -2792,7 +2793,10 @@ function turnOpen(d, points, link) {
   else list();
 }
 
+// วาดแถวปุ่มของการ์ดที่เปิดอยู่ใหม่โดยไม่ปิดแผง — ล้างโหนดจากจอต้นไม้แล้วปุ่มใต้แผงต้องตรงกับสิทธิ์ที่เหลือ (tld423)
+let choicesRedraw = null;
 function render(card) {
+  choicesRedraw = null;
   // ไปกลับกลางชีวิต (B68m): ทริปยังเป็นชีวิตนี้ ปุ่มจึงเดินผ่านปุ่มชีวิต — จอเต็มของทริปเป็นงานเลน C
   if (card.kind === 'isekai') return renderIsekai(card);
   const prevBase = lastBase;
@@ -2995,24 +2999,34 @@ function render(card) {
       }
       if (card.disclaimer) body.append(el('p', 'note', card.disclaimer));
       const spendAt = card.spend ? spendRowEl(card.spend, body) : null;
-      let n = 0;
       const untried = untriedFor(card);
-      card.choices.forEach((c, i) => {
-        // ตัวเลือกประตูเข้าสายที่ยังไม่เปิด (โฟกัสใบ 04) ไม่บอกว่ามีอยู่ — ต่างจากตัวที่ล็อกด้วยเงิน/ค่าสถานะ
-        if (card.hidden?.[i]) return;
-        const why = lockText(card, i);
-        // ตัวเลือกที่ล็อกยังแสดงให้เห็นทางที่พลาด · ป้ายผลแทนด้วยเหตุผลที่กดไม่ได้
-        const fx = why ?? card.fx?.[i];
-        const b = numbered(button(c, fx, () => {
-          veil(card, i);
-          untriedPick(card, i);
-          play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
-          if (card.kind === 'upgrade') upgradeFx(card, i);
-        }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
-        if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
-        if (why) b.disabled = true;
-        choices.append(b, ...loanButtons(card, i));
-      });
+      const rows = () => {
+        let n = 0;
+        return card.choices.flatMap((c, i) => {
+          // ตัวเลือกประตูเข้าสายที่ยังไม่เปิด (โฟกัสใบ 04) ไม่บอกว่ามีอยู่ — ต่างจากตัวที่ล็อกด้วยเงิน/ค่าสถานะ
+          if (card.hidden?.[i]) return [];
+          const why = lockText(card, i);
+          // ตัวเลือกที่ล็อกยังแสดงให้เห็นทางที่พลาด · ป้ายผลแทนด้วยเหตุผลที่กดไม่ได้
+          const fx = why ?? card.fx?.[i];
+          const b = numbered(button(c, fx, () => {
+            veil(card, i);
+            untriedPick(card, i);
+            play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
+            if (card.kind === 'upgrade') upgradeFx(card, i);
+          }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
+          if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
+          if (why) b.disabled = true;
+          return [b, ...loanButtons(card, i)];
+        });
+      };
+      let drawn = rows();
+      choices.append(...drawn);
+      choicesRedraw = () => {
+        const next = rows();
+        drawn[0]?.before(...next);
+        drawn.forEach((x) => x.remove());
+        drawn = next;
+      };
       // การ์ดเล่าเรื่อง (choices: []) ไม่มีปุ่มให้เลือก — ต้องมีทางไปใบถัดไป
       if (!card.choices.length) choices.append(enter(button(BTN.next, null, next)));
       const tip = whisperFor(card);

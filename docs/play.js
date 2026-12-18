@@ -6681,6 +6681,13 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
     choices: ev.choices.map((c) => fill(c.text, st)),
     ...choiceHints(ev, st),
     fx: ev.choices.map((c) => choiceFx(st, ev, c)),
+    ...choiceLocks(st, ev),
+  });
+}
+
+// ช่องที่บอกว่าปุ่มไหนกดได้ — การ์ดตอนออกกับการ์ดที่คิดล็อกใหม่ (relockCard) ต้องมาจากที่เดียวกัน
+function choiceLocks(st, ev) {
+  return {
     // เหตุผลที่ตัวเลือกกดไม่ได้ (null = กดได้) — หน้าจอแสดงเทาพร้อมเหตุผล
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
@@ -6688,7 +6695,17 @@ function eventCard(st, ev, news = null, echoFrom = undefined) {
     ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
-  });
+  };
+}
+
+// ล้างโหนดตอนการ์ดเปิดอยู่ (tld423): choose คิดล็อกจาก state ตอนกด การ์ดที่วาดไว้ก่อนล้างจึงโชว์ปุ่มที่กดแล้ว throw
+// แก้ในตัวการ์ดเดิม — หน้าจอ/เซฟ/บอทถือใบเดียวกัน · การ์ดเตรียมทหารกับการ์ดชวนข้ามโลกคิดล็อกเอง ไม่แตะ
+function relockCard(st, card) {
+  const ev = st.pending;
+  if (!ev?.choices || !card || card.cadet || card.entry || card.court) return;
+  if (card.kind === 'event' ? card.id !== ev.id : !(card.kind === 'result' && ev.res)) return;
+  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  Object.assign(card, choiceLocks(st, ev));
 }
 
 // ทายาทชั้นลูก (B167): การ์ดดูแลพ่อแม่ที่พ่อ/แม่เป็นผู้เล่นรุ่นก่อนบอกว่าเป็นเราเอง — การ์ดที่ระบุเพศพ่อแม่คนละเพศกับรุ่นก่อนไม่บอก (พูดถึงอีกคน)
@@ -7289,7 +7306,11 @@ function lifeTreeMigrate(st) {
 }
 const treeOffersNow = (st) => treeOffers(st, lifeTreeDefs(st), stageOf(st.age));
 // สนิม + ล้างโหนด (ใบ 09): ล้างจ่ายด้วยเวลา = ปีนั้นหลอดไม่ขยับ · ผู้เรียกเช็กมีชีวิตอยู่
-const lifeTreeRespec = (st, id) => treeRespec(st, lifeTreeDefs(st), id, st.age);
+// card = การ์ดที่เปิดอยู่ตอนล้าง (ถ้ามี)
+const lifeTreeRespec = (st, id, card = null) => {
+  treeRespec(st, lifeTreeDefs(st), id, st.age);
+  relockCard(st, card);
+};
 const lifeTreeRest = (st) => treeRest(st);
 // หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
 const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
@@ -8119,7 +8140,7 @@ function playLife(seed, content, pickChoice, onCard, st = newLife(seed, content)
     const card = nextCard(st);
     onCard?.(card, st);
     if (card.kind === 'death') return { age: card.age, cards: st.cards + 1, state: st };
-    if (pickChoice.tree && !st.dead && !st.trip && !st.court) pickChoice.tree(st);
+    if (pickChoice.tree && !st.dead && !st.trip && !st.court) pickChoice.tree(st, card);
     // บอทที่ประกาศนโยบายใช้จ่ายเลือกระดับบนการ์ดทบทวนเงิน · บอทที่ไม่ประกาศไม่แตะ ⇒ ชีวิตเท่าเดิม
     if (pickChoice.spend && card.spend) chooseSpend(st, pickChoice.spend(card, st));
     // บอทที่ไม่ได้ประกาศ isekai ปฏิเสธการ์ดชวนโดยไม่ดึงเลขสุ่ม ⇒ ชีวิตเดินเท่าเดิม
@@ -14139,7 +14160,8 @@ function tvRespec(box, card, id, d, redraw) {
       b.textContent = 'ยืนยัน: ล้างโหนดนี้ · ปีนี้ต้นไม้ไม่ขยับ ต้องทุ่มใหม่ถ้าอยากได้คืน';
       return;
     }
-    lifeTreeRespec(st, id);
+    lifeTreeRespec(st, id, card);
+    choicesRedraw?.();
     saveWrite(card);
     redraw(id);
   };
@@ -16608,7 +16630,10 @@ function turnOpen(d, points, link) {
   else list();
 }
 
+// วาดแถวปุ่มของการ์ดที่เปิดอยู่ใหม่โดยไม่ปิดแผง — ล้างโหนดจากจอต้นไม้แล้วปุ่มใต้แผงต้องตรงกับสิทธิ์ที่เหลือ (tld423)
+let choicesRedraw = null;
 function render(card) {
+  choicesRedraw = null;
   // ไปกลับกลางชีวิต (B68m): ทริปยังเป็นชีวิตนี้ ปุ่มจึงเดินผ่านปุ่มชีวิต — จอเต็มของทริปเป็นงานเลน C
   if (card.kind === 'isekai') return renderIsekai(card);
   const prevBase = lastBase;
@@ -16811,24 +16836,34 @@ function render(card) {
       }
       if (card.disclaimer) body.append(el('p', 'note', card.disclaimer));
       const spendAt = card.spend ? spendRowEl(card.spend, body) : null;
-      let n = 0;
       const untried = untriedFor(card);
-      card.choices.forEach((c, i) => {
-        // ตัวเลือกประตูเข้าสายที่ยังไม่เปิด (โฟกัสใบ 04) ไม่บอกว่ามีอยู่ — ต่างจากตัวที่ล็อกด้วยเงิน/ค่าสถานะ
-        if (card.hidden?.[i]) return;
-        const why = lockText(card, i);
-        // ตัวเลือกที่ล็อกยังแสดงให้เห็นทางที่พลาด · ป้ายผลแทนด้วยเหตุผลที่กดไม่ได้
-        const fx = why ?? card.fx?.[i];
-        const b = numbered(button(c, fx, () => {
-          veil(card, i);
-          untriedPick(card, i);
-          play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
-          if (card.kind === 'upgrade') upgradeFx(card, i);
-        }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
-        if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
-        if (why) b.disabled = true;
-        choices.append(b, ...loanButtons(card, i));
-      });
+      const rows = () => {
+        let n = 0;
+        return card.choices.flatMap((c, i) => {
+          // ตัวเลือกประตูเข้าสายที่ยังไม่เปิด (โฟกัสใบ 04) ไม่บอกว่ามีอยู่ — ต่างจากตัวที่ล็อกด้วยเงิน/ค่าสถานะ
+          if (card.hidden?.[i]) return [];
+          const why = lockText(card, i);
+          // ตัวเลือกที่ล็อกยังแสดงให้เห็นทางที่พลาด · ป้ายผลแทนด้วยเหตุผลที่กดไม่ได้
+          const fx = why ?? card.fx?.[i];
+          const b = numbered(button(c, fx, () => {
+            veil(card, i);
+            untriedPick(card, i);
+            play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
+            if (card.kind === 'upgrade') upgradeFx(card, i);
+          }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
+          if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
+          if (why) b.disabled = true;
+          return [b, ...loanButtons(card, i)];
+        });
+      };
+      let drawn = rows();
+      choices.append(...drawn);
+      choicesRedraw = () => {
+        const next = rows();
+        drawn[0]?.before(...next);
+        drawn.forEach((x) => x.remove());
+        drawn = next;
+      };
       // การ์ดเล่าเรื่อง (choices: []) ไม่มีปุ่มให้เลือก — ต้องมีทางไปใบถัดไป
       if (!card.choices.length) choices.append(enter(button(BTN.next, null, next)));
       const tip = whisperFor(card);
