@@ -4750,6 +4750,21 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     [0, 1, 2, 3, 4, 5].every((i) => rv('mid', `office_${i}`) === 'ออกรถขอบคุณคนที่เลือก' && rv('bad/happiness', `office_${i}`) === 'ไปขอบคุณคนที่ยังเลือกคุณ') && rv('mid', 'office_budget_1') !== 'ออกรถขอบคุณคนที่เลือก');
 }
 
+// ใบ 348 ชุดสอง: รหัสการ์ดจริงของ fam_try_baby_*/late_wed_* ได้ชุดถูกหมวด · คีย์รวมไม่กินรหัสตรง (ตรวจจากเนื้อหาจริง ทุก seed/อายุ)
+{
+  const content = loadContent();
+  const cards = content.resultChoices.cards;
+  const firsts = (key, cat) => new Set(cards[key].filter((v) => v.on === undefined || [].concat(v.on).some((o) => cat.startsWith(o))).map((v) => v.choices[0].text));
+  const pick = (cat, evId, seed, age = 38) => resultVariant(content.resultChoices, cat, evId, age, seed)?.choices[0].text;
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+  const ids = { baby: ['fam_try_baby_30_01', 'fam_try_baby_35_01', 'fam_try_baby_40_01'] };
+  check('ใบ 348 fam_try_baby_* ทุกรหัสจริง: good/bad ได้ปุ่มแรกจากชุดของหมวดนั้นเท่านั้น',
+    ids.baby.every((id) => ['good/happiness', 'bad/health'].every((cat) => seeds.every((sd) => firsts('fam_try_baby_*', cat).has(pick(cat, id, sd))))) && [...firsts('fam_try_baby_*', 'good')].every((t) => !firsts('fam_try_baby_*', 'bad/health').has(t)));
+  const own = firsts('late_wed_mid_01', 'good/money'), wild = new Set(cards['late_wed_work_*'].map((v) => v.choices[0].text));
+  check('ใบ 348 late_wed_mid_01 ไม่ถูกคีย์ late_wed_work_* กิน · late_wed_work_35_01 ไม่ได้ชุดของ mid_01',
+    seeds.every((sd) => ['good/money', 'bad/health'].every((cat) => !wild.has(pick(cat, 'late_wed_mid_01', sd)) || firsts('late_wed_mid_01', cat).has(pick(cat, 'late_wed_mid_01', sd))) && own.has(pick('good/money', 'late_wed_mid_01', sd)) && !cards['late_wed_mid_01'].some((v) => v.choices[0].text === pick('good/money', 'late_wed_work_35_01', sd))));
+}
+
 // ใบ 394: ตัวเลือกบนการ์ดผล (chooseResult) พาชีวิตข้ามเกณฑ์สุขภาพ = การ์ดเตือนเข้าคิว · ชุดตัวเลือกฉีดเอง ไม่พึ่งเนื้อหา/สุ่ม
 {
   const hurt = { text: 'ฝืนต่อ', effects: { health: -1 }, merit: [{ cat: 'neutral' }] };
