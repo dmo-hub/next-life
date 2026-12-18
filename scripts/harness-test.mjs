@@ -5764,6 +5764,32 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ---------- ใบ 84: ค่าดิบคะแนนชีวิต (B24) ----------
+{
+  const { lifeScore, LIFE_SCORE } = await import('../src/engine/results.mjs');
+  const { legacyUnits } = await import('../src/engine/index.mjs');
+  const st0 = { statTrail: [{ age: 0, happiness: 10, health: 90, relations: 40 }, { age: 1, happiness: 30, health: 80, relations: 41 }] };
+  const got = lifeScore(st0, { net: -2.5 }, Math.E - 1);
+  check('ใบ 84 ค่าดิบตัวอย่างมือ', near(got.happiness, 20) && near(got.health, 85) && near(got.relations, 40.5) && near(got.estate, 1) && got.merit === -2.5, JSON.stringify(got));
+  check('ใบ 84 ยังไม่ผ่านศาล = null', lifeScore(st0, null, 1) === null);
+  check('ใบ 84 ทรัพย์ติดลบหรือศูนย์ = 0', lifeScore(st0, { net: 0 }, -3).estate === 0 && lifeScore(st0, { net: 0 }, 0).estate === 0);
+  const w = LIFE_SCORE.weights;
+  check('ใบ 84 น้ำหนักรวม 1 และครบทุกด้าน', near(Object.values(w).reduce((a, b) => a + b, 0), 1) && Object.keys(w).sort().join() === Object.keys(got).sort().join());
+  const content = loadContent();
+  let lives = 0, finite = 0, clean = 0, netOk = 0, rich = 0;
+  for (let i = 0; i < 12; i++) {
+    const { state } = playLife(mixSeed(84, i), content, random);
+    const af = playAfterlife(state, random);
+    const before = JSON.stringify({ ...state, content: null });
+    const s = lifeScore(state, af.thaiVerdict, legacyUnits(state, 1));
+    lives++;
+    if (Object.values(s).every(Number.isFinite)) finite++;
+    if (JSON.stringify({ ...state, content: null }) === before) clean++;
+    if (s.merit === af.thaiVerdict.net) netOk++;
+    if (s.estate > 0) rich++;
+  }
+  check('ใบ 84 ชีวิตจริงได้ตัวเลขครบทุกด้าน ไม่แตะ state', finite === lives && clean === lives && netOk === lives && rich > 0, `${lives} ชีวิต · มีทรัพย์ ${rich}`);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
