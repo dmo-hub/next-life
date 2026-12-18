@@ -15,7 +15,7 @@ const EFFECTS = [...STAT_KEYS, 'money'];
 const VISIBLE = RESULT_STATS;
 const CHOICE_KEYS = ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'result', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden'];
 const OUTCOME_KEYS = ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules'];
-const VARIANT_KEYS = ['ages', 'choices'];
+const VARIANT_KEYS = ['ages', 'choices', 'on'];
 const DEFAULT_MERIT = [{ cat: 'neutral' }];
 
 export function isResultKey(key) {
@@ -24,6 +24,18 @@ export function isResultKey(key) {
   if (stat === undefined) return SPLIT[tag] !== true;
   return Boolean(SPLIT[tag]) && RESULT_STATS.includes(stat);
 }
+
+// on = หมวด (good · mid · …) หรือ หมวด/ค่า ที่ชุดนี้ใช้ · ใช้ได้เฉพาะชุดรายการ์ด เพราะชุดตามหมวดแยกด้วยคีย์อยู่แล้ว
+export function isOnKey(on) {
+  const [tag] = String(on).split('/');
+  return typeof on === 'string' && RESULT_TAGS.includes(tag) && tag !== 'afterlife' && (on === tag || isResultKey(on));
+}
+
+// คีย์รวมของการ์ด = prefix* ตัวเดียวท้ายคีย์ · prefix ต้องตรงรหัสจริงหรือตระกูลที่เอนจินสร้างเอง
+export const isCardWildcard = (key, ids) => {
+  const prefix = key.slice(0, -1);
+  return key.endsWith('*') && prefix !== '' && !prefix.includes('*') && (ENGINE_CARD.test(prefix) || [...ids].some((id) => typeof id === 'string' && id.startsWith(prefix)));
+};
 
 export const withDefaultMerit = (c) => (isObj(c) && c.merit === undefined ? { ...c, merit: DEFAULT_MERIT } : c);
 
@@ -67,11 +79,16 @@ export function checkResultChoices(doc, ids, file = RESULT_FILE) {
     for (const [key, variants] of Object.entries(table)) {
       const bad = add(key);
       if (group === 'sets' && !isResultKey(key)) bad('', 'result-category', 'หมวดไม่มีในแกน (หมวด หรือ หมวด/ค่า · ดีกับร้ายต้องมีค่า)');
-      if (group === 'cards' && !ids.has(key) && !ENGINE_CARD.test(key)) bad('', 'result-card', 'ไม่มีการ์ดรหัสนี้');
+      if (group === 'cards' && !(key.includes('*') ? isCardWildcard(key, ids) : ids.has(key) || ENGINE_CARD.test(key))) bad('', 'result-card', 'ไม่มีการ์ดรหัสนี้ (คีย์รวมใช้ prefix* ตัวเดียวท้ายคีย์)');
       if (!Array.isArray(variants) || !variants.length) { bad('', 'result-shape', 'ต้องเป็นรายการแบบ [{ages?, choices}] อย่างน้อย 1 แบบ'); continue; }
       data[group][key] = variants.map((v, i) => {
         const at = `[${i}]`;
         for (const k of Object.keys(v ?? {})) if (!VARIANT_KEYS.includes(k)) bad(`${at}.${k}`, 'result-key', `แบบของชุดมีได้แค่ ${VARIANT_KEYS.join(' ')}`);
+        if (v?.on !== undefined) {
+          const ons = group === 'cards' && Array.isArray(v.on) ? v.on : [v.on];
+          if (group !== 'cards') bad(`${at}.on`, 'result-on', 'on ใช้ได้เฉพาะชุดรายการ์ด (cards)');
+          else if (!ons.length || !ons.every(isOnKey)) bad(`${at}.on`, 'result-on', 'on ต้องเป็นหมวดที่มีจริง (good · mid · … หรือ หมวด/ค่า) หรือรายการของหมวด');
+        }
         if (v?.ages !== undefined && !isRange(v.ages, 0, 120)) bad(`${at}.ages`, 'result-shape', 'ages ต้องเป็น [ต่ำ, สูง]');
         const raw = list(v?.choices);
         if (raw.length !== SET_SIZE) bad(`${at}.choices`, 'result-count', `ชุดต้องมี ${SET_SIZE} ตัวเลือก ได้ ${raw.length}`);

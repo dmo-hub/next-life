@@ -25,10 +25,19 @@ export function resultKey(tag, levels = {}) {
 }
 
 // ชุดรายการ์ดทับชุดตามหมวด (326) · แบบที่ช่วงวัยไม่ตรงไม่นับ · เลือกจาก seed+อายุ+ชื่อชุด ไม่ดึง st.rng
+// แบบที่ใส่ on = ใช้เฉพาะผลที่หมวดตรง (ชื่อหมวด หรือ หมวด/ค่า) · ผลชนะของการ์ดบางใบตกหมวด mid ไม่ใช่ good จึงให้ชุดระบุเอง
+// ลำดับ: รหัสตรง+หมวด → รหัสตรง → คีย์รวม (ลงท้าย *) +หมวด → คีย์รวม → ชุดตามหมวด
+const onList = (on) => (on === undefined ? null : [].concat(on));
+const onFits = (v, key) => onList(v.on)?.some((o) => o === key || o === key?.split('/')[0]);
 export function resultVariant(data, key, evId, age, seed) {
-  for (const [name, variants] of [[evId, data?.cards?.[evId]], [key, data?.sets?.[key]]]) {
-    const fit = variants?.filter((v) => !v.ages || (age >= v.ages[0] && age <= v.ages[1]));
-    if (fit?.length) return fit[makeRng(mixSeed(mixSeed(seed ^ RESULT_SALT, age), hashStr(name))).int(0, fit.length - 1)];
+  const cards = data?.cards;
+  const wild = typeof evId === 'string' && cards ? Object.keys(cards).filter((k) => k.endsWith('*') && evId.startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length) : [];
+  const sources = [[evId, cards?.[evId]], ...wild.map((k) => [k, cards[k]]), [key, data?.sets?.[key]]];
+  for (const [name, variants] of sources) {
+    const inAge = variants?.filter((v) => !v.ages || (age >= v.ages[0] && age <= v.ages[1]));
+    for (const fit of [inAge?.filter((v) => onFits(v, key)), inAge?.filter((v) => v.on === undefined)]) {
+      if (fit?.length) return fit[makeRng(mixSeed(mixSeed(seed ^ RESULT_SALT, age), hashStr(name))).int(0, fit.length - 1)];
+    }
   }
   return null;
 }
