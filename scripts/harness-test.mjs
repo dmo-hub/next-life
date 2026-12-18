@@ -22,6 +22,7 @@ import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
 import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
+import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
 
 const fails = [];
 const rows = [];
@@ -4830,6 +4831,44 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 348 ไม่มีแบบ on = เลือกเท่าสูตรเดิมทุกไบต์ (40 seed × 3 วัย × 3 คู่)', same);
   const st = { content: { resultChoices: data }, age: 30, seed: 7 };
   check('ใบ 348 ช่อง rc ใส่เมื่อมีชุดที่ตรงผลเท่านั้น ไม่มีชุด = ไม่มีช่อง', resultSlot(st, 'good/happiness', 'promo_gov_1').rc === 'good/happiness' && !('rc' in resultSlot(st, 'bad/health', 'zzz')) && !('rc' in resultSlot({ ...st, content: { resultChoices: { cards: { a: [v('x', 'good')] } } } }, 'mid', 'a')));
+}
+
+// ใบ 348 ชุดแรก: promo_*/office_* ได้ชุดตามผลจากการ์ดที่ engine สร้างจริง · เซฟที่ค้างการ์ดผลโหลดเล่นต่อได้ตรงปุ่มเดิม
+{
+  const content = loadContent();
+  const FIRST = { good: 'เลี้ยงทีมที่ช่วยกันมา', mid: 'ใช้เย็นไปอ่านเพิ่ม', bad: 'เล่าเรื่องนี้ให้คนไว้ใจฟัง' };
+  const catOf = (rc) => (rc.startsWith('good') ? 'good' : rc.startsWith('bad') ? 'bad' : rc);
+  const found = {};
+  for (let s = 1; s <= 80 && Object.keys(found).length < 3; s++) {
+    const st = newLife(s, content);
+    const rng = makeRng(s ^ 0x5bd1e995);
+    for (let g = 0; g < 2500; g++) {
+      const card = nextCard(st);
+      if (card.kind === 'death') break;
+      if (card.kind === 'result' && /^promo_/.test(card.evId ?? '') && card.rc && card.choices?.length === 4 && !found[catOf(card.rc)]) found[catOf(card.rc)] = { card, text: snapshot348({ st, card }, content) };
+      if (card.choices?.length) choose(st, random(card, rng, st));
+    }
+  }
+  check('ใบ 348 บอทเจอการ์ดผล promo_* ครบ 3 ผล (ได้เลื่อน/ยังไม่ถึงคิว/โดนจับซอง)', ['good', 'mid', 'bad'].every((k) => found[k]), Object.keys(found).join());
+  for (const k of ['good', 'mid', 'bad']) {
+    const f = found[k];
+    if (!f) continue;
+    check(`ใบ 348 promo_* ผล ${k}: ปุ่มแรกเป็นชุดของผลนั้น (${f.card.rc})`, f.card.choices[0] === FIRST[k], f.card.choices[0]);
+    const back = restore348(f.text, content);
+    const stale = repairLife348(back.st, back.card);
+    const same = JSON.stringify(back.card.choices) === JSON.stringify(f.card.choices);
+    check(`ใบ 348 เซฟค้างการ์ดผล promo_* ${k}: โหลดแล้วปุ่มเดิม ชุดยังค้าง ไม่ถูกทิ้ง`, !stale && same && back.st.pending?.res?.key === f.card.rc && back.st.pending.choices.length === 4);
+    const idx = openChoices(back.card).at(-1);
+    let thrown = '';
+    try { choose(back.st, idx); } catch (e) { thrown = e.message; }
+    const last = back.st.log.at(-1);
+    check(`ใบ 348 เซฟค้างการ์ดผล promo_* ${k}: กดต่อได้และบันทึกปุ่มที่กด`, !thrown && last?.id === 'result' && last.text === f.card.choices[idx], thrown || last?.text);
+  }
+  const rv = (key, evId) => resultVariant(content.resultChoices, key, evId, 30, 7)?.choices[0].text ?? null;
+  check('ใบ 348 promo_* ทุกรหัสได้ชุดตามผล · on: good/bad ครอบทั้งหมวดทุกค่า',
+    rv('good/happiness', 'promo_gov_1') === FIRST.good && rv('mid', 'promo_gov_1') === FIRST.mid && rv('bad/happiness', 'promo_gov_1') === FIRST.bad && rv('bad/money', 'promo_gov_1') === FIRST.bad && rv('good/money', 'promo_gov_1') === FIRST.good);
+  check('ใบ 348 office_0..5 ชนะ=mid แพ้=bad คนละชุด · นอกรอบ office_budget_* ไม่โดนทับ',
+    [0, 1, 2, 3, 4, 5].every((i) => rv('mid', `office_${i}`) === 'ออกรถขอบคุณคนที่เลือก' && rv('bad/happiness', `office_${i}`) === 'ไปขอบคุณคนที่ยังเลือกคุณ') && rv('mid', 'office_budget_1') !== 'ออกรถขอบคุณคนที่เลือก');
 }
 
 // ใบ 394: ตัวเลือกบนการ์ดผล (chooseResult) พาชีวิตข้ามเกณฑ์สุขภาพ = การ์ดเตือนเข้าคิว · ชุดตัวเลือกฉีดเอง ไม่พึ่งเนื้อหา/สุ่ม
