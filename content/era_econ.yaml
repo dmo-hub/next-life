@@ -145,6 +145,12 @@ events:
           - {weight: 2, ok: true, text: "อีกสองเดือนราคาส่งขึ้นจริง ของที่ซื้อไว้ขายได้กำไรทุกชิ้น", effects: {happiness: 1, money: {unit: income_x, amount: 0.4}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "คนไม่มีเงินซื้อ ของค้างจนหมดอายุไปครึ่งกอง", effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: join_fuel_pool
+        text: "ลงเงินซื้อน้ำมันเหมากับคนในซอย"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.15}}
+        result: "ซอยเดียวกันรวมได้หกบ้าน ใครมีถังเปล่าก็เอามากองหน้าบ้านป้าที่ขับรถกระบะ"
+        next: era_econ_oil2_pool_01
+        merit: [{cat: neutral}]
 
   # ── ต้มยำกุ้ง ──
   - id: era_econ_tyk_kid_01
@@ -453,6 +459,12 @@ events:
         effects: {health: -1, income_mult: 1.1}
         result: "คุณนั่งแบ่งของใส่ถุงจนดึก ตอนเช้าถุงเล็กหมดก่อนถุงใหญ่"
         merit: [{cat: neutral}]
+      - id: join_laid_off_fund
+        text: "ลงชื่อช่วยเพื่อนที่ถูกเลิกจ้าง"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.1}}
+        result: "คุณเซ็นชื่อต่อจากเก้าชื่อบนกระดาษแผ่นเดียว หัวกระดาษเขียนด้วยปากกาเมจิกว่า กองกลางเดือนละร้อย"
+        next: era_econ_gfc_laid_01
+        merit: [{cat: dana, level: 1}]
 
   # ── ชรา 60+ (ทั้งสามเหตุการณ์) ──
   - id: era_econ_oil2_old_01
@@ -532,6 +544,7 @@ events:
       - text: "ไม่ดูข่าว ไปช่วยงานวัดทุกวันพระ"
         effects: {happiness: 1, relations: 1, health: 1}
         result: "ที่ศาลาวัด คนนั่งข้างกันเล่าว่าเงินก้อนสุดท้ายหายไปกับบริษัทที่ล้ม คุณได้แต่พยักหน้า แล้วรินน้ำให้เขาหนึ่งแก้ว"
+        next: era_econ_gfc_temple_01
         merit: [{cat: help_others, level: 1}]
       - text: "รับเลี้ยงหลานให้ญาติไปหางาน"
         effects: {relations: 2, health: -1, money: {unit: income_x, amount: -0.3}}
@@ -678,4 +691,94 @@ events:
       - id: toss_drawer
         text: "ทิ้งทั้งลิ้นชัก"
         effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: era_econ_gfc_laid_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "กองกลางสิ้นเดือน"
+    text: "สิ้นเดือนแรก กองกลางเก็บได้ไม่ถึงที่ตั้งใจ เพื่อนสองคนที่ถูกเลิกจ้างยังไม่ได้งานใหม่ คนเก็บเงินเดินเข้ามาถามว่าจะลงเพิ่มหรือเปล่า"
+    choices:
+      - id: double_share
+        text: "ลงเพิ่มเป็นสองเท่า"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.1}}
+        result: "คนเก็บจดชื่อคุณใส่สมุดเล่มเล็ก ขีดเส้นใต้สองรอบ"
+        merit: [{cat: dana, level: 1}]
+      - id: write_applications
+        text: "ช่วยเพื่อนเขียนใบสมัครงานเย็นนี้"
+        effects: {knowledge: 1, relations: 1}
+        result: "สองทุ่มคุณยังนั่งแก้ใบสมัครให้เพื่อน ตัดเหตุผลที่ออกจากงานให้เหลือบรรทัดเดียว"
+        merit: [{cat: help_others, level: 1}]
+      - id: pass_names
+        text: "ฝากชื่อเพื่อนให้คนรู้จัก"
+        effects: {relations: 1}
+        result: "คุณพิมพ์ข้อความฝากชื่อไปสามคน ได้คำตอบกลับมาคนเดียวว่า เดี๋ยวดูให้"
+        merit: [{cat: help_others, level: 1}]
+      - id: stay_at_one
+        text: "เท่าเดิม บ้านเรายังต้องจ่าย"
+        effects: {happiness: -1}
+        result: "คนเก็บพยักหน้า ไม่ได้ถามอีก"
+        merit: [{cat: neutral}]
+
+  - id: era_econ_oil2_pool_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ถังสุดท้ายไม่เต็ม"
+    text: "รถกระบะกลับจากปั๊มพร้อมน้ำมันเท่าที่เงินกองกลางพอจ่าย ป้าเจ้าของรถยืนเทใส่ถังทีละใบ ถังสุดท้ายได้ไม่เต็ม ทุกคนในซอยมองถังเดียวกัน"
+    choices:
+      - id: split_even
+        text: "เสนอให้แบ่งเท่า ๆ กันทุกบ้าน"
+        effects: {relations: 2}
+        result: "ป้านับถังซ้ำสองรอบ แล้วเทน้ำมันถังสุดท้ายแบ่งลงกระป๋องนมข้นทีละกระป๋อง"
+        merit: [{cat: neutral}]
+      - id: take_less
+        text: "ขอรับน้อยลง บ้านเรายังพอใช้"
+        effects: {relations: 1, money: {unit: income_x, amount: 0.05}}
+        result: "คุณยกถังของตัวเองกลับ เบากว่าที่ควรเป็นครึ่งถัง"
+        merit: [{cat: dana, level: 1}]
+      - id: hold_the_cash
+        text: "รับเป็นคนถือเงินกองกลางรอบหน้า"
+        effects: {knowledge: 1, relations: 1}
+        result: "ป้ายื่นสมุดจดค่าน้ำมันให้ ลายมือหกบ้านแตกต่างกันหมด คุณเริ่มจดหน้าใหม่"
+        merit: [{cat: neutral}]
+      - id: ask_for_extra
+        text: "ขอถังเต็มก่อน ต้องขับรถไปไกล"
+        effects: {happiness: -1, relations: -1, money: {unit: income_x, amount: 0.05}}
+        result: "ไม่มีใครเถียง แต่รอบหน้าไม่มีใครเรียกคุณไปช่วยยกถัง"
+        merit: [{cat: neutral}]
+
+  - id: era_econ_gfc_temple_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    title: "โรงทานวันพระ"
+    text: "แม่ครัวประจำวัดบอกว่าเงินร่วมทำบุญลดลงไปมากตั้งแต่ข่าวร้ายเริ่มมา ข้าวสารกระสอบสุดท้ายในโรงทานเหลือไม่ถึงสองวัน"
+    choices:
+      - id: cook_on
+        text: "เข้าครัวช่วยหุงข้าวต่อทุกวันพระ"
+        effects: {health: -1, relations: 1}
+        result: "หม้ออลูมิเนียมใบใหญ่หนักกว่าที่จำได้ คุณเปลี่ยนมาถือสองมือ"
+        merit: [{cat: help_others, level: 1}]
+      - id: ask_shops
+        text: "เดินไปขอข้าวสารจากร้านชำแถวนั้น"
+        effects: {relations: 2, knowledge: 1}
+        result: "เจ้าของร้านเปิดลิ้นชักหยิบสมุดเงินเชื่อ ฉีกใบของวัดทิ้ง ยกกระสอบเล็กให้สองกระสอบ"
+        merit: [{cat: help_others, level: 1}]
+      - id: give_same
+        text: "ใส่บุญเท่าเดิม ไม่ลดลงตามข่าว"
+        effects: {money: {unit: income_x, amount: -0.1}}
+        result: "ซองของคุณหนากว่าซองอื่นในตะกร้า แม่ครัวไม่ได้พูดอะไร ยกมือไหว้"
+        merit: [{cat: dana, level: 1}]
+      - id: sit_this_out
+        text: "ขอตัวกลับ ขาไม่ไหวแล้ว"
+        effects: {happiness: -1}
+        result: "คุณนั่งพักที่ม้าหินหน้าศาลา มองคนเดินขนข้าวสารเข้าครัว"
         merit: [{cat: neutral}]
