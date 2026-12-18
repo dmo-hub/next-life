@@ -4655,13 +4655,15 @@ function memoryCard(st, stageOf) {
 
 // บรรทัดคนในการ์ด "เข้าสู่ช่วง…" (ใบ 83 · ข้อความตาม decisions 709) — อ่าน state ล้วน ไม่ดึงเลขสุ่ม
 // ลำดับตัดเสมอเมื่อผูกพันเท่ากัน: คู่ชีวิต → แม่ → พ่อ → ลูก → แฟน → พี่น้อง → หลาน
-const TIE = ['spouse', 'mother', 'father', 'child', 'partner', 'sibling', 'grandchild'];
+const TIE = ['spouse', 'mother', 'father', 'child', 'stepchild', 'partner', 'sibling', 'grandchild'];
 const [HIGH, NEAR] = [BOND_LEVELS[0][0], BOND_LEVELS[1][0]];
 const WARM = 70, PLAIN = 50;
 
 const bondOf = (m) => m.bond ?? BOND_START[m.role ?? 'parent'];
 // หย่า/แยกกันอยู่/เลิกกับแฟน = ไม่ได้อยู่ข้างกันแล้ว · คนที่ย้ายออก (left) ก็ไม่นับ
-const here = (m) => m.alive && !m.left && ((m.role !== 'spouse' && m.role !== 'partner') || spouseStatus(m) === 'together');
+// ลูก/ลูกติดที่อยู่ไกลหรือไปอยู่กับอีกฝ่าย (custody other) ไม่นับเป็นคนในบ้าน · custody self ยังนับ
+const apart = (m) => (m.role === 'child' || m.role === 'stepchild') && (m.far || m.custody === 'other');
+const here = (m) => m.alive && !m.left && !apart(m) && ((m.role !== 'spouse' && m.role !== 'partner') || spouseStatus(m) === 'together');
 
 function people(st) {
   const out = [];
@@ -4670,7 +4672,7 @@ function people(st) {
   }
   for (const m of st.kin ?? []) {
     if (!here(m)) continue;
-    const word = { spouse: 'คู่ชีวิต', partner: 'แฟน', child: 'ลูก', grandchild: 'หลาน' }[m.role] ?? (m.role === 'sibling' ? (m.born < st.birthYear ? 'พี่' : 'น้อง') : null);
+    const word = { spouse: 'คู่ชีวิต', partner: 'แฟน', child: 'ลูก', stepchild: 'ลูกติด', grandchild: 'หลาน' }[m.role] ?? (m.role === 'sibling' ? (m.born < st.birthYear ? 'พี่' : 'น้อง') : null);
     if (word) out.push({ slot: m.role, word, name: m.name, bond: bondOf(m) });
   }
   return out;
