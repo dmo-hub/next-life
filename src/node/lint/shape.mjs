@@ -198,6 +198,22 @@ const HEIR_PH = /\{ทายาท:|\{ผู้ใหญ่ทายาท\}|\{�
 const SIN_PRICE = { 1: 'บาปเบา', 2: 'บาปหนัก', 3: 'บาปหนักมาก' };
 const SIN_PRICE_RE = /ราคา: (บาปหนักมาก|บาปหนัก|บาปเบา)/;
 
+// A ครอบ B = ทุกคนที่ผ่าน B ผ่าน A ด้วย · พิสูจน์ไม่ได้ = false (ไม่ตกเพราะเดา)
+const sameJson = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+function whenCovers(a, b) {
+  if (!(a.age[0] <= b.age?.[0] && a.age[1] >= b.age?.[1])) return false;
+  for (const k of Object.keys(a)) {
+    if (k === 'age') continue;
+    if (!(k in b)) return false;
+    if (['region', 'province', 'occupation', 'school', 'ladder'].includes(k)) {
+      if (!Array.isArray(a[k]) || !Array.isArray(b[k]) || !b[k].every((v) => a[k].includes(v))) return false;
+    } else if (k === 'family') {
+      if (!Array.isArray(a[k]) || !Array.isArray(b[k]) || !a[k].every((f) => b[k].some((g) => sameJson(f, g)))) return false;
+    } else if (!sameJson(a[k], b[k])) return false;
+  }
+  return true;
+}
+
 export const rules = [
   {
     id: 'unknown-key',
@@ -583,6 +599,23 @@ export const rules = [
       if (e.era === undefined) return;
       if (typeof e.era !== 'string' || !ctx.eras.has(e.era)) r('.era', `ไม่มีเหตุการณ์บ้านเมือง "${e.era}" (${[...ctx.eras].join(' ')})`);
       if (e.at_age !== undefined || e.weight !== undefined) r('.era', 'การ์ดบ้านเมืองห้ามมี at_age หรือ weight');
+    },
+  },
+  {
+    id: 'era-shadow',
+    desc: 'การ์ด era เดียวกัน เงื่อนไข when ของใบที่มาก่อนครอบใบหลังหมด = ใบหลังไม่มีวันออก (แกนหยิบใบแรกที่ผ่าน) · ใบทั่วไปต้องอยู่หลังใบเฉพาะกลุ่ม',
+    all(events, ctx, r) {
+      const by = new Map();
+      for (const x of events) {
+        if (typeof x.e.era !== 'string' || !isObj(x.e.when) || !Array.isArray(x.e.when.age)) continue;
+        by.set(x.e.era, [...(by.get(x.e.era) ?? []), x]);
+      }
+      for (const list of by.values()) {
+        for (let j = 1; j < list.length; j++) {
+          const hit = list.slice(0, j).find((a) => whenCovers(a.e.when, list[j].e.when));
+          if (hit) r(list[j], '.when', `ใบ ${hit.e.id} อยู่ก่อนและเงื่อนไขครอบใบนี้หมด — ใบนี้ไม่มีวันออก (ย้ายใบเฉพาะกลุ่มขึ้นก่อน)`);
+        }
+      }
     },
   },
   {
