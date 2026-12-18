@@ -211,7 +211,7 @@ export function promoCard(st) {
   // ถึงขั้นบนสุดของสายที่มีขั้นเฉพาะอาชีพ = ได้การ์ดเงินก้อนของอาชีพนั้นอีกครั้งเดียว (เลื่อนขั้นบนสุดได้ครั้งเดียวต่อชีวิต)
   const top = ladderOf(st).byOcc?.[st.occupation] && st.ladder.rank + 2 === stepsOf(st).length;
   const cash = top ? { schedules: [{ event: `rank_cash_${st.occupation}`, after_years: [0, 1] }] } : {};
-  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1, ...cash } });
+  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1 }, ...cash });
   const miss = (text, fx = {}) => ({ weight: 1, text, effects: { promote: 0, ...fx } });
   const k = 0.5 + st.ladder.rank * 0.5;
   return {

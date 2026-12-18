@@ -5646,6 +5646,7 @@ try {
   check('tld33 สัดส่วนคนสายบำนาญขั้น 1+ ที่เจอข้อเสนอ (n เล็ก) มีและอยู่ 10–45%', met33 > 0 && pool33 >= 5 && met33 / pool33 >= 0.1 && met33 / pool33 <= 0.45, `${met33}/${pool33} (ทุกชีวิต ${N33})`);
 }
 
+import { choose as choose30, nextCard as nextCard30 } from '../src/engine/life.mjs';
 import { PROMO as PROMO30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
 // tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
 {
@@ -5676,8 +5677,25 @@ import { PROMO as PROMO30, promoOf as promoOf30, stepsOf as stepsOf30, stepName 
     check(`tld30 ${occ} ปีนับในช่วง 3`, st.ladder.prog === 1 && !promoDue30(st));
     st.ladder.prog = PROMO30.trade[2].years;
     check(`tld30 ${occ} ถึงปีแล้วขึ้นการ์ดเลื่อนขั้น`, promoDue30(st) && promoCard30(st).id === 'promo_trade_2');
-    const win = promoCard30(st).choices[0].outcomes.find((o) => o.ok);
-    check(`tld30 ${occ} ชนะ = promote 1 และนัดการ์ดเงินก้อนครั้งเดียว`, win.effects.promote === 1 && win.effects.schedules?.length === 1 && win.effects.schedules[0].event === `rank_cash_${occ}`);
+    // กดผ่าน choose() จริง: นัดอยู่ที่ตัวผลไม่ใช่ใน effects ไม่งั้น applyChoice ไม่อ่าน
+    const pressed = (mutate) => {
+      const wins = [];
+      for (let i = 0; i < 40 && wins.length < 3; i++) {
+        const s = Object.assign(newLife(mixSeed(30, i), content), { age: 40, workFrom: 20, occupation: occ, occupationName: occ, ladder: { id: 'trade', rank: 2, since: 30, prog: 8, from: 20 } });
+        s.pending = mutate(promoCard30(s));
+        choose30(s, 0);
+        if (s.ladder.rank === 3) wins.push(s);
+      }
+      return wins;
+    };
+    // ผลของการ์ดเลื่อนขั้นกับฉากเปิดปีออกก่อน: กดผ่านจนเจอการ์ดที่ตามหา (ไม่เกิน 6 ใบ)
+    const drain30 = (s, id) => { for (let k = 0; k < 6; k++) { const c = nextCard30(s); if (c?.id === id) return true; if (s.pending) choose30(s, 0); } return false; };
+    const wins = pressed((c) => c);
+    check(`tld30 ${occ} กดชนะจริง = ขั้น 4 และนัดการ์ดเงินก้อนครั้งเดียว`, wins.length > 0 && wins.every((s) => s.scheduled.filter((x) => x.event === `rank_cash_${occ}`).length === 1), `${wins.length} ชีวิต`);
+    const due = wins[0]?.scheduled.find((x) => x.event === `rank_cash_${occ}`);
+    check(`tld30 ${occ} การ์ดเงินก้อนออกตามนัด`, !!due && Object.assign(wins[0], { age: due.age }) && drain30(wins[0], `rank_cash_${occ}`), due ? `age ${due.age}` : 'ไม่มีนัด');
+    const mutant = pressed((c) => ({ ...c, choices: c.choices.map((ch) => ({ ...ch, outcomes: ch.outcomes.map(({ schedules, ...o }) => (schedules ? { ...o, effects: { ...o.effects, schedules } } : o)) })) }));
+    check(`tld30 ${occ} ตัวควบคุม: ใส่ schedules กลับใน effects = ไม่นัด`, mutant.length > 0 && mutant.every((s) => !s.scheduled.some((x) => x.event === `rank_cash_${occ}`)));
     st.ladder.rank = 3;
     check(`tld30 ${occ} ขั้น 4 ไม่มีช่วงต่อ`, promoOf30(st) === undefined);
   }
