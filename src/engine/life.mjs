@@ -7,7 +7,7 @@ import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOd
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
 import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
-import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
+import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
 import { beliefOk, beliefFired, beliefChoice } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
@@ -1015,7 +1015,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     }
   }
   if (fx.promote !== undefined) promote(st, fx.promote);
-  if (fx.ladder_prog) st.ladder.prog += fx.ladder_prog;
+  if (fx.ladder_prog && st.ladder) st.ladder.prog += fx.ladder_prog;
   // ย้ายเข้าสายเอกชนที่ขั้นที่ให้ (ข้อเสนองานที่อื่น) — enterByJob เริ่มได้แค่ขั้นผู้จัดการ จึงตั้งสายเองแล้ววัดพรสวรรค์ใหม่แบบเปลี่ยนงาน
   if (fx.offer !== undefined) {
     st.jobSince = st.age;
@@ -2183,6 +2183,8 @@ function drawCard(st) {
         delete st.discAsk;
         return nextCard(st);
       }
+      // ข้อเสนองานที่อื่นเข้าคิวต้นปี — การ์ดก่อนหน้าในปีเดียวกันอาจพาออกจากสายบำนาญไปแล้ว (ใบนี้ใช้สิทธิ์ครั้งเดียวต่อชีวิตไปแล้ว ไม่ทอยคืน)
+      if (card.ev.id === 'job_offer' && !offerStillOpen(st)) return nextCard(st);
       if (card.grief) st.grief = card.grief;
       return eventCard(st, card.ev);
     }

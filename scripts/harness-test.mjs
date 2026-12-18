@@ -5510,12 +5510,29 @@ try {
   // ปฏิเสธ: ปีถึงคิวเลื่อนขั้นสั้นลง OFFER.loyal ปี เทียบตัวควบคุม
   const yrs33 = (reject) => {
     const x = lifeAt33('gov', 1);
-    if (reject) L33.applyEffects(x, R33.offerCard(x).choices[1].effects);
+    if (reject) L33.applyEffects(x, R33.offerCard(x).choices[1].outcomes[0].effects);
     let n = 0;
     while (!R33.promoDue(x) && n < 40) { R33.ageRank(x, 1); n++; }
     return n;
   };
   check('tld33 ปฏิเสธแล้วถึงคิวเลื่อนขั้นเร็วขึ้นตาม OFFER.loyal เทียบตัวควบคุม', yrs33(false) - yrs33(true) === R33.OFFER.loyal, `ควบคุม ${yrs33(false)} ปฏิเสธ ${yrs33(true)}`);
+
+  // การ์ดที่เข้าคิวไว้แต่ผู้เล่นออกจากสายก่อนถึงตา: ข้ามไม่ขึ้นจอ · ผลปุ่มไม่พังเมื่อไม่มีสาย
+  {
+    const q = lifeAt33('gov', 2);
+    q.queue = [{ kind: 'eraEvent', ev: R33.offerCard(q), age: q.age }];
+    q.ladder = null;
+    q.occupation = 'labor';
+    q.occupationName = content.era.finance.occupations.find((o) => o.id === 'labor').name;
+    const shown = nextCard(q);
+    const n = lifeAt33('gov', 2);
+    n.ladder = null;
+    let threw = null;
+    try { for (const o of R33.offerCard(lifeAt33('gov', 2)).choices[0].outcomes) L33.applyEffects(n, { ladder_prog: 1 }); } catch (e) { threw = e.message; }
+    const still = lifeAt33('gov', 2);
+    still.queue = [{ kind: 'eraEvent', ev: R33.offerCard(still), age: still.age }];
+    check('tld33 ใบค้างคิวของคนที่ออกจากสายแล้วถูกข้าม · ใบของคนยังอยู่ในสายขึ้นจอ · ladder_prog ไม่พังเมื่อไม่มีสาย', shown.id !== 'job_offer' && nextCard(still).id === 'job_offer' && !threw, `ข้าม→${shown.id ?? shown.kind} ${threw ?? ''}`);
+  }
 
   // ออกได้ไม่เกิน 1 ครั้งต่อชีวิต · ขั้น 0 ไม่ทอย ไม่เกิดช่อง offerRng/offered
   let hits33 = 0, multi33 = 0, leaked33 = 0;
@@ -5540,14 +5557,20 @@ try {
   check('tld33 เซฟค้างการ์ดข้อเสนอโหลดแล้วเลือกต่อได้', back33.ladder?.id === 'private' && back33.offered === true && !back33.pending, JSON.stringify(back33.ladder));
 
   // สัดส่วนชีวิตที่เจอใบนี้ (n เล็ก · ประมาณ ~26% ของสายยศ จึงเทียบกับทุกชีวิตเพดาน 20%)
-  let met33 = 0;
+  // ตัวหาร = ชีวิตที่เคยอยู่สายบำนาญขั้น 1 ขึ้นไป (เป้า ~1 ใน 4)
+  let met33 = 0, pool33 = 0;
   const N33 = 120;
   for (let seed = 1; seed <= N33; seed++) {
-    let met = false;
-    playLife(seed, content, random, (card) => { if (card.id === 'job_offer') met = true; });
+    let met = false, pool = false;
+    const st = newLife(seed, content);
+    playLife(seed, content, random, (card) => {
+      if (card.id === 'job_offer') met = true;
+      if (R33.ladderOf(st)?.pension && st.ladder.rank >= 1) pool = true;
+    }, st);
+    if (pool) pool33++;
     if (met) met33++;
   }
-  check('tld33 สัดส่วนชีวิตที่เจอข้อเสนอ (n เล็ก) มีและไม่ล้นเกิน 20%', met33 > 0 && met33 / N33 <= 0.2, `${met33}/${N33}`);
+  check('tld33 สัดส่วนคนสายบำนาญขั้น 1+ ที่เจอข้อเสนอ (n เล็ก) มีและอยู่ 10–45%', met33 > 0 && pool33 >= 5 && met33 / pool33 >= 0.1 && met33 / pool33 <= 0.45, `${met33}/${pool33} (ทุกชีวิต ${N33})`);
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));

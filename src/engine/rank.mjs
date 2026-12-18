@@ -417,6 +417,8 @@ export function offerDue(st) {
   st.offered = true;
   return true;
 }
+// ใบที่เข้าคิวไว้ยังใช้ได้ตอนจะขึ้นจอไหม: ยังทำงานในสายบำนาญและยังไม่ถึงขั้นบนสุด
+export const offerStillOpen = (st) => !!st.ladder && !!ladderOf(st)?.pension && st.ladder.rank >= 1 && st.ladder.rank < ladderOf(st).steps.length - 1 && !officeFull(st) && !!offerRanks(st);
 // ย้ายเข้าสายเอกชนที่ขั้นที่กำหนด (effects.offer): อาชีพตามขั้น — ขั้น 1 = ผู้ชำนาญการ · ขั้นสูงกว่า = ผู้จัดการ · ไม่มี from = ไม่นับอายุราชการ ไม่มีบำนาญ
 export function enterPrivate(st, rank) {
   st.ladder = { id: 'private', rank, since: st.age, prog: 0 };
@@ -442,7 +444,10 @@ export function offerCard(st) {
           { weight: 3, text: `ตำแหน่งเป็นไปตามที่ตกลงไว้ ไม่มีอะไรเพิ่ม เริ่มงานเป็น${at(lo)}`, effects: { offer: lo } },
         ],
       },
-      { text: 'ปฏิเสธ ขออยู่ต่อ', effects: { ladder_prog: OFFER.loyal, happiness: 1 } },
+      {
+        text: 'ปฏิเสธ ขออยู่ต่อ',
+        outcomes: [{ weight: 1, text: 'หัวหน้ารู้ว่าเราไม่ไปไหน เรื่องเลื่อนขั้นรอบหน้าเลยมีคนช่วยพูดให้', effects: { ladder_prog: OFFER.loyal, happiness: 1 } }],
+      },
     ],
   };
 }
