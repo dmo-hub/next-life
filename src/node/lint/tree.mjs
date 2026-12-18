@@ -1,6 +1,7 @@
 // ต้นไม้โฟกัส (ใบ 03): ทะเบียน content/rules/tree.yaml ต้องถูกรูปก่อนแกนอ่าน — ขอบชี้โหนดที่ไม่มี · วนเป็นวง · หมวด/ช่วงวัย/ผลผิด = หยุด build
 import { CATEGORIES, EFFECT_KEYS, STAGE_AGES } from './vocab.mjs';
 import { isObj, isInt } from './util.mjs';
+import { OMEN } from '../../engine/merit.mjs';
 // ชื่อโหนดห้ามมีตัวเลข · คำ "บุญ" ใช้ได้ (ร่างที่เจ้าของเคาะมี "ทำบุญเป็นนิจ") ต่างจากปุ่มโฟกัสที่ห้ามคำบัญชีบุญบาป
 const NAME_BANNED = /[0-9๐-๙]/;
 
@@ -48,6 +49,7 @@ export function checkTree(doc, jobs = null, eventIds = null) {
   if (doc.rust !== undefined && !(isObj(doc.rust) && Number.isInteger(doc.rust.years) && doc.rust.years >= 1 && typeof doc.rust.floor === 'number' && doc.rust.floor > 0 && doc.rust.floor < 1)) out.push('rust ต้องมี years จำนวนเต็ม ≥ 1 และ floor ระหว่าง 0 ถึง 1 (ไม่รวมปลาย)');
   // หมดไฟ (ใบ 398): ไม่ใส่ = ไม่มีหมดไฟ
   if (doc.burnout !== undefined && !(isObj(doc.burnout) && Number.isInteger(doc.burnout.years) && doc.burnout.years >= 1 && Number.isInteger(doc.burnout.from) && doc.burnout.from >= 0 && typeof doc.burnout.happy === 'number' && doc.burnout.happy > 0)) out.push('burnout ต้องมี years จำนวนเต็ม ≥ 1 · from จำนวนเต็ม ≥ 0 · happy เลขบวก (คะแนนที่ลดต่อปี)');
+  if (doc.omen !== undefined && !(isObj(doc.omen) && Array.isArray(doc.omen.nodes) && doc.omen.nodes.length && doc.omen.nodes.every((id) => Object.hasOwn(doc.nodes ?? {}, id)) && Number.isInteger(doc.omen.gap) && doc.omen.gap >= 1 && doc.omen.gap < OMEN.gap)) out.push(`omen ต้องมี nodes เป็นรายการรหัสโหนดที่มีจริง · gap จำนวนเต็ม 1 ถึง ${OMEN.gap - 1}`);
   const nodes = doc.nodes;
   // ประตูเข้าสาย (ใบ 10): โหนดต้องมีจริงและเป็นโหนดใหญ่/keystone (ประตูลึก ข้อ 37) · gates เป็นรายการรหัสโหนด
   if (doc.gates !== undefined) {
