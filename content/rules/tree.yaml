@@ -165,7 +165,7 @@ nodes:
     name: หัดจับงานข้างบ้าน
     branch: money
     size: s
-    stages: [เด็ก]
+    stages: [เด็ก, วัยรุ่น]
     pre: []
     years: 2
     cards: 1
@@ -409,7 +409,7 @@ nodes:
     name: เปิดตำราเปิดโลก
     branch: know
     size: s
-    stages: [เด็ก]
+    stages: [เด็ก, วัยรุ่น]
     pre: []
     years: 2
     cards: 1
