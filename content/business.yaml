@@ -35,6 +35,55 @@ events:
       - id: pass_grocery
         text: "ทำงานประจำต่อดีกว่า"
         merit: [{cat: neutral}]
+      - id: prep_grocery_pay
+        text: "จ้างคนช่วยดู ขอเตรียมอีกปี"
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+        sets_flags: [prep_grocery]
+        schedules: [{event: biz_grocery_wait_01, after_years: [1, 1]}]
+      - id: prep_grocery_self
+        text: "ศึกษาเอง ขอเตรียมอีกปี"
+        gate: mo5
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+        sets_flags: [prep_grocery]
+        schedules: [{event: biz_grocery_wait_01, after_years: [1, 1]}]
+
+  - id: biz_grocery_wait_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {occupation: [farmer, labor, factory, craft, service], flags: {has: [prep_grocery], not: [own_business]}}
+    title: "กลับมาที่ห้องแถวหัวมุม"
+    text: "ปีที่แล้วเตรียมตัวมาทั้งปี จดราคาของส่ง นับคนเดินผ่านหน้าห้องแถวจนจำหน้าได้หมด ป้าเจ้าของยังไม่ได้ปล่อยเช่าให้ใคร {ชื่อ} มีเงินเก็บ {เงิน} บาท"
+    choices:
+      - id: open_grocery_wait
+        text: "เซ้งเลย คราวนี้พร้อมแล้ว"
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -1}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "คนทั้งซอยแวะซื้อของทุกเช้า ของที่จดไว้ขายออกหมดทุกอย่าง ร้านติดตลาดเร็วกว่าที่คิด", effects: {happiness: 1, job: service}, sets_flags: [own_business], next: biz_grocery_rival_01, merit: [{cat: neutral}], multipliers: {stats: {relations: 1.4, network: 1.3}, flags: {prep_grocery: 1.5}}}
+          - {weight: 2, text: "ของหมดอายุค้างชั้นเป็นแถบ ทุนจมไปกับขนมที่ไม่มีใครซื้อ", effects: {happiness: -2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: credit_book_wait
+        text: "เปิดร้าน ให้คนในซอยเชื่อได้"
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -1}, relations: 1}
+        merit: [{cat: help_others, level: 1}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ลูกค้าเชื่อแล้วจ่ายตรง ทั้งซอยรักร้านนี้ ยอดขายโตทุกเดือน", effects: {job: service, relations: 1}, sets_flags: [own_business], merit: [{cat: neutral}], multipliers: {stats: {relations: 1.5}, flags: {prep_grocery: 1.5}}}
+          - {weight: 2, text: "สมุดเชื่อหนาขึ้นทุกวัน แต่เงินสดหายไปหมด สุดท้ายต้องปิดร้าน", effects: {happiness: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}], next: biz_credit_book_01}
+      - id: rent_to_friend_wait
+        text: "บอกเพื่อนมาเช่าแทน"
+        effects: {relations: 1, network: 1}
+        merit: [{cat: neutral}]
+      - id: pass_grocery_wait
+        text: "ขอทำงานประจำต่อดีกว่า"
+        merit: [{cat: neutral}]
 
   - id: biz_grocery_rival_01
     away_block: [abroad, monk]
@@ -154,6 +203,56 @@ events:
         outcomes:
           - {weight: 2, ok: true, text: "คนขับรถทัวร์จอดกินแล้วบอกต่อ วันหยุดคิวยาวถึงปั๊มน้ำมัน", effects: {happiness: 2, job: service}, sets_flags: [own_business], merit: [{cat: neutral}], multipliers: {stats: {network: 1.4}, flags: {street_vendor: 1.5}}}
           - {weight: 1, text: "หกเดือนแรกขายได้ดี แล้วมีโครงการขยายถนน ปิดหน้าร้านยาวสองปี", effects: {happiness: -2, health: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: prep_restaurant_pay
+        text: "จ้างคนช่วยดู ขอเตรียมอีกปี"
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+        sets_flags: [prep_restaurant]
+        schedules: [{event: biz_restaurant_wait_01, after_years: [1, 1]}]
+      - id: prep_restaurant_self
+        text: "วางแผนเอง ขอเตรียมอีกปี"
+        gate: mo5
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+        sets_flags: [prep_restaurant]
+        schedules: [{event: biz_restaurant_wait_01, after_years: [1, 1]}]
+
+  - id: biz_restaurant_wait_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    when: {occupation: [farmer, labor, factory, craft, service], flags: {has: [prep_restaurant], not: [own_business]}}
+    title: "กลับมาที่ร้านในฝัน"
+    text: "ปีหนึ่งผ่านไปกับสูตรที่ลองทำซ้ำทุกคืนและตัวเลขต้นทุนที่จดไว้เต็มสมุด ตึกแถวริมถนนใหญ่ยังว่างอยู่ เจ้าของบอกว่าถ้าตกลงวันนี้ราคาเท่าเดิม"
+    choices:
+      - id: open_restaurant_wait
+        text: "ทุ่มเปิดร้าน คราวนี้พร้อมแล้ว"
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "คนขับรถทัวร์จอดกินแล้วบอกต่อ สูตรที่ลองมาทั้งปีทำให้วันหยุดคิวยาวถึงปั๊มน้ำมัน", effects: {happiness: 2, job: service}, sets_flags: [own_business], merit: [{cat: neutral}], multipliers: {stats: {network: 1.4}, flags: {prep_restaurant: 1.5, street_vendor: 1.33}}}
+          - {weight: 1, text: "หกเดือนแรกขายได้ดี แล้วมีโครงการขยายถนน ปิดหน้าร้านยาวสองปี", effects: {happiness: -2, health: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: hire_chef_wait
+        text: "จ้างพ่อครัวฝีมือดีมาคุม"
+        gate: mo5
+        effects: {money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}, flags: {prep_restaurant: 1.5}}, text: "พ่อครัวทำร้านดังทั้งจังหวัด {ชื่อ} ได้นั่งนับเงินอย่างเดียว", effects: {happiness: 1, job: service, money: {unit: income_x, amount: 1}}, sets_flags: [own_business], merit: [{cat: neutral}]}
+          - {weight: 1, text: "พ่อครัวดังได้สามเดือนก็พาสูตรกับลูกน้องไปเปิดร้านตรงข้าม", effects: {happiness: -2, relations: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: cook_for_temple_wait
+        text: "ทำกับข้าวเลี้ยงงานวัดแทน"
+        effects: {happiness: 1, relations: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: dana, level: 1}]
+      - id: let_dream_go_wait
+        text: "เก็บความฝันไว้ในลิ้นชัก"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
 
   - id: biz_farm_expand_01
     away_block: [abroad, monk]
