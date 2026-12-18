@@ -9,8 +9,10 @@ const WARM = 70, PLAIN = 50;
 const bondOf = (m) => m.bond ?? BOND_START[m.role ?? 'parent'];
 // หย่า/แยกกันอยู่/เลิกกับแฟน = ไม่ได้อยู่ข้างกันแล้ว · คนที่ย้ายออก (left) ก็ไม่นับ
 // ลูก/ลูกติดที่อยู่ไกลหรือไปอยู่กับอีกฝ่าย (custody other) ไม่นับเป็นคนในบ้าน · custody self ยังนับ
-const apart = (m) => (m.role === 'child' || m.role === 'stepchild') && (m.far || m.custody === 'other');
-const here = (m) => m.alive && !m.left && !apart(m) && ((m.role !== 'spouse' && m.role !== 'partner') || spouseStatus(m) === 'together');
+// หลานตามพ่อแม่ของหลาน (m.of): พ่อแม่ far หรือ custody other = หลานไม่ได้อยู่ใกล้ตัว (decisions 727)
+const elsewhere = (m) => m.far || m.custody === 'other';
+const apart = (st, m) => (m.role === 'child' || m.role === 'stepchild' ? elsewhere(m) : m.role === 'grandchild' ? elsewhere(st.kin.find((k) => k.id === m.of) ?? {}) : false);
+const here = (st, m) => m.alive && !m.left && !apart(st, m) && ((m.role !== 'spouse' && m.role !== 'partner') || spouseStatus(m) === 'together');
 
 function people(st) {
   const out = [];
@@ -18,7 +20,7 @@ function people(st) {
     if (p.alive) out.push({ slot: p.sex === 'หญิง' ? 'mother' : 'father', word: p.sex === 'หญิง' ? 'แม่' : 'พ่อ', name: p.name, bond: bondOf(p) });
   }
   for (const m of st.kin ?? []) {
-    if (!here(m)) continue;
+    if (!here(st, m)) continue;
     const word = { spouse: 'คู่ชีวิต', partner: 'แฟน', child: 'ลูก', stepchild: 'ลูกติด', grandchild: 'หลาน' }[m.role] ?? (m.role === 'sibling' ? (m.born < st.birthYear ? 'พี่' : 'น้อง') : null);
     if (word) out.push({ slot: m.role, word, name: m.name, bond: bondOf(m) });
   }

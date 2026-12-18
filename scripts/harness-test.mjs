@@ -3971,6 +3971,14 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 83 ลูก far ไม่นับ · far=false นับใหม่', L(mk([], [{ ...kid, far: true }]))[0] === SIL && L(mk([], [{ ...kid, far: false }]))[0] === 'ลูก ฟ้า ยังอยู่ใกล้ ๆ คุยกันได้');
   check('ใบ 83 ลูก custody other ไม่นับ · custody self ยังนับ', L(mk([], [{ ...kid, custody: 'other' }]))[0] === SIL && L(mk([], [{ ...kid, custody: 'self' }]))[0].startsWith('ลูก ฟ้า'));
   check('ใบ 83 ลูก far ไม่ปนบรรทัด 2 (เหลือแม่คนเดียว = 1 บรรทัด)', L(mk([mom(85)], [{ ...kid, far: true, bond: 85 }])).length === 1);
+  // decisions 727: หลานตามพ่อแม่ของหลาน (of) — far/custody other = ไม่นับ · ไม่มีพ่อแม่ใน kin = นับตามเดิม
+  const gk = { role: 'grandchild', alive: true, name: 'ใบเตย', of: 'k1', bond: 70 }, par = (o) => ({ id: 'k1', role: 'child', alive: true, name: 'ฟ้า', bond: 10, ...o });
+  check('ใบ 83 หลานที่พ่อแม่ far / custody other ไม่นับ (บรรทัด 1 + 2)',
+    L(mk([], [par({ far: true }), gk]))[0] === SIL && L(mk([], [par({ custody: 'other' }), gk]))[0] === SIL
+    && L(mk([mom(85)], [par({ far: true }), gk])).length === 1);
+  check('ใบ 83 หลานที่พ่อแม่ near / custody self ยังนับ · หลานที่ไม่มีพ่อแม่ใน kin นับตามเดิม',
+    L(mk([], [par({ far: false }), gk]))[0] === 'หลาน ใบเตย ยังอยู่ใกล้ ๆ คุยกันได้' && L(mk([], [par({ custody: 'self' }), gk]))[0].startsWith('หลาน ใบเตย')
+    && L(mk([], [gk]))[0].startsWith('หลาน ใบเตย'));
   const stp = { role: 'stepchild', alive: true, name: 'ต้น', bond: 70 };
   check('ใบ 83 ลูกติดนับ ใช้คำ "ลูกติด" · เท่ากันลูกแท้ก่อน', L(mk([], [stp]))[0] === 'ลูกติด ต้น ยังอยู่ใกล้ ๆ คุยกันได้' && L(mk([], [stp, { ...kid, bond: 70 }]))[0].startsWith('ลูก ฟ้า'));
   check('ใบ 83 ลูกติด left ไม่นับ', L(mk([], [{ ...stp, left: true }]))[0] === SIL);
