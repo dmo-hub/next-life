@@ -25,7 +25,7 @@ const CAREER = careerCardIds(content);
 const JOB_FX = ['job', 'ladder', 'office', 'retire'];
 const movesJob = (c) => [c, ...(c?.outcomes ?? [])].some((x) => JOB_FX.some((k) => x?.effects?.[k] !== undefined));
 // การ์ดที่แกนสร้างเปลี่ยนงานเองในตัวเลือก (เลื่อนขั้น · ชวนลงสมัคร · ชวนรับราชการ · เกษียณก่อนกำหนด)
-const ENGINE_MOVE = /^(promo_|office_|recruit_gov$|early_retire$|first_job$|school_gate_)/;
+const ENGINE_MOVE = /^(promo_|office_|recruit_gov$|early_retire$|job_offer$|first_job$|school_gate_)/;
 
 function units(st) {
   const u = [];

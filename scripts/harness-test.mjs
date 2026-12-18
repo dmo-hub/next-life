@@ -5478,6 +5478,78 @@ try {
   check('ใบ tld402 ชื่อค่าบนจอทั้งชาติไทยและต่างโลกมีไอคอนครบ', bare.length === 0, bare.join(' '));
 }
 
+// tld 33 ข้อเสนองานที่อื่น (decisions 712): สายบำนาญขั้น 1..ก่อนบนสุด · รับแล้วรายได้ไม่ตก · ปฏิเสธเลื่อนเร็วขึ้น · ครั้งเดียว/ชีวิต · เซฟค้างการ์ดโหลดได้
+{
+  const content = loadContent();
+  const R33 = await import('../src/engine/rank.mjs');
+  const L33 = await import('../src/engine/life.mjs');
+  const lifeAt33 = (id, rank, seed = 1, age = 40) => {
+    const x = Object.assign(newLife(seed, content), { age, workFrom: 22, occupation: content.era.careers.ladders[id].steps[rank].occ, ladder: { id, rank, since: age - 3, prog: 0, from: 22 } });
+    x.occupationName = content.era.finance.occupations.find((o) => o.id === x.occupation).name;
+    return x;
+  };
+  const dips33 = [], seen33 = [];
+  for (const id of ['gov', 'army', 'police']) {
+    const top = content.era.careers.ladders[id].steps.length - 1;
+    for (let r = 1; r < top; r++) for (const seed of [1, 2, 3, 4, 5]) {
+      const base = lifeAt33(id, r, seed), before = monthlyIncome(base), card = R33.offerCard(base);
+      for (const [i, o] of card.choices[0].outcomes.entries()) {
+        const x = lifeAt33(id, r, seed);
+        L33.applyEffects(x, o.effects);
+        const after = monthlyIncome(x);
+        if (seed === 1) seen33.push(`${id}${r}/${i}->${x.ladder.rank}:${Math.round(after / before * 100) / 100}`);
+        if (after < before || x.ladder.id !== 'private' || x.ladder.from !== undefined) dips33.push(`${id}${r}/${i} seed${seed} ${Math.round(before)}->${Math.round(after)}`);
+      }
+    }
+  }
+  check('tld33 รับข้อเสนอทุกขั้น x สองผล: รายได้จริงหลังย้ายไม่ต่ำกว่าก่อน · เข้าสายเอกชนไม่มีอายุราชการ', dips33.length === 0 && seen33.length > 0, dips33.join(' | ') || seen33.join(' '));
+  const pen33 = lifeAt33('gov', 2);
+  L33.applyEffects(pen33, R33.offerCard(pen33).choices[0].outcomes[1].effects);
+  check('tld33 รับแล้วบำนาญหายหมด', !R33.ladderOf(pen33).pension, JSON.stringify(pen33.ladder));
+
+  // ปฏิเสธ: ปีถึงคิวเลื่อนขั้นสั้นลง OFFER.loyal ปี เทียบตัวควบคุม
+  const yrs33 = (reject) => {
+    const x = lifeAt33('gov', 1);
+    if (reject) L33.applyEffects(x, R33.offerCard(x).choices[1].effects);
+    let n = 0;
+    while (!R33.promoDue(x) && n < 40) { R33.ageRank(x, 1); n++; }
+    return n;
+  };
+  check('tld33 ปฏิเสธแล้วถึงคิวเลื่อนขั้นเร็วขึ้นตาม OFFER.loyal เทียบตัวควบคุม', yrs33(false) - yrs33(true) === R33.OFFER.loyal, `ควบคุม ${yrs33(false)} ปฏิเสธ ${yrs33(true)}`);
+
+  // ออกได้ไม่เกิน 1 ครั้งต่อชีวิต · ขั้น 0 ไม่ทอย ไม่เกิดช่อง offerRng/offered
+  let hits33 = 0, multi33 = 0, leaked33 = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const x = lifeAt33('gov', 2, seed, 28);
+    let h = 0;
+    for (; x.age <= 54; x.age++) if (R33.offerDue(x)) h++;
+    if (h > 1) multi33++;
+    hits33 += h;
+    const y = lifeAt33('gov', 0, seed, 40);
+    R33.offerDue(y);
+    if (y.offerRng !== undefined || y.offered !== undefined) leaked33++;
+  }
+  check('tld33 ออกไม่เกิน 1 ครั้งต่อชีวิต · ขั้น 0 ไม่ทอย ไม่สร้างช่อง', multi33 === 0 && leaked33 === 0 && hits33 > 0, `ซ้ำ ${multi33} ช่องรั่ว ${leaked33} ออก ${hits33}/200`);
+
+  // เซฟที่ค้างการ์ดนี้โหลดเล่นต่อได้
+  const sv33 = lifeAt33('police', 2);
+  sv33.offered = true;
+  sv33.pending = R33.offerCard(sv33);
+  const back33 = restore(snapshot({ st: sv33 }, content), content).st;
+  choose(back33, 0);
+  check('tld33 เซฟค้างการ์ดข้อเสนอโหลดแล้วเลือกต่อได้', back33.ladder?.id === 'private' && back33.offered === true && !back33.pending, JSON.stringify(back33.ladder));
+
+  // สัดส่วนชีวิตที่เจอใบนี้ (n เล็ก · ประมาณ ~26% ของสายยศ จึงเทียบกับทุกชีวิตเพดาน 20%)
+  let met33 = 0;
+  const N33 = 120;
+  for (let seed = 1; seed <= N33; seed++) {
+    let met = false;
+    playLife(seed, content, random, (card) => { if (card.id === 'job_offer') met = true; });
+    if (met) met33++;
+  }
+  check('tld33 สัดส่วนชีวิตที่เจอข้อเสนอ (n เล็ก) มีและไม่ล้นเกิน 20%', met33 > 0 && met33 / N33 <= 0.2, `${met33}/${N33}`);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

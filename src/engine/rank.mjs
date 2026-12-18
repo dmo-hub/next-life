@@ -397,6 +397,56 @@ export function earlyCard(st) {
   };
 }
 
+// ข้อเสนองานที่อื่น (tld 33 · เจ้าของเคาะ decisions 712): คนสายบำนาญ (ราชการ/ทหาร/ตำรวจ) ขั้น 1 ถึงก่อนขั้นบนสุด · ทอยจาก offerRng ปีละครั้ง ออกได้ครั้งเดียวต่อชีวิต
+// รับ = ย้ายไปสายเอกชน บำนาญหายหมด · ปฏิเสธ = ปีในขั้น +loyal · ช่อง offerRng/offered เกิดเมื่อเข้าเงื่อนไขและทอยเท่านั้น (ชีวิตอื่น state เท่าเดิม)
+export const OFFER = { ageFrom: 28, ageTo: 54, chance: 0.02, loyal: 1 };
+const privateSteps = (st) => st.content.era.careers.ladders.private.steps;
+// ขั้นเอกชนที่ได้เมื่อรับ: ขั้นต่ำสุดที่มีเงินตั้งสูงกว่าเงินตั้งของขั้นเดิม (พลาด) · +1 ขั้นเมื่อได้ (ไม่เกินขั้นบนสุดของสายเอกชน) · ไม่มีขั้นที่เงินสูงกว่า = null
+export function offerRanks(st) {
+  const cur = stepOf(st).pay;
+  const steps = privateSteps(st);
+  const lo = steps.findIndex((s, i) => i > 0 && s.pay > cur);
+  return lo < 0 ? null : { lo, hi: Math.min(lo + 1, steps.length - 1) };
+}
+export function offerDue(st) {
+  if (st.offered || st.age < OFFER.ageFrom || st.age > OFFER.ageTo || !ladderOf(st)?.pension || officeFull(st)) return false;
+  const r = st.ladder.rank;
+  if (r < 1 || r >= ladderOf(st).steps.length - 1 || !offerRanks(st)) return false;
+  st.offerRng ??= makeRng((st.seed ^ 0x3c6ef372 ^ 0xa54ff53a) >>> 0);
+  if (st.offerRng.next() >= OFFER.chance) return false;
+  st.offered = true;
+  return true;
+}
+// ย้ายเข้าสายเอกชนที่ขั้นที่กำหนด (effects.offer): อาชีพตามขั้น — ขั้น 1 = ผู้ชำนาญการ · ขั้นสูงกว่า = ผู้จัดการ · ไม่มี from = ไม่นับอายุราชการ ไม่มีบำนาญ
+export function enterPrivate(st, rank) {
+  st.ladder = { id: 'private', rank, since: st.age, prog: 0 };
+  const o = st.content.era.finance.occupations.find((x) => x.id === (rank >= 2 ? 'manager' : 'professional'));
+  st.occupation = o.id;
+  st.occupationName = o.name;
+}
+export function offerCard(st) {
+  const { lo, hi } = offerRanks(st);
+  const steps = privateSteps(st);
+  const at = (r) => steps[r].name;
+  return {
+    id: 'job_offer',
+    category: 'work_money',
+    type: 'A',
+    text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี มีบริษัทเอกชนติดต่อมาชวนไปทำงานด้วย ให้เงินเดือนมากกว่าที่นี่ แต่ถ้าไปจะนับอายุราชการไม่ได้ ไม่มีบำนาญตอนเกษียณ`,
+    choices: [
+      {
+        text: 'รับข้อเสนอ ย้ายไปเอกชน (ไม่มีบำนาญ)',
+        hint: 'เงินเดือนสูงกว่าเดิม · อายุราชการที่สะสมมาไม่นับ บำนาญหายทั้งหมด',
+        outcomes: [
+          { weight: 2, ok: true, multipliers: { stats: { network: 1.5 } }, text: `บริษัทให้ตำแหน่งสูงกว่าที่ตกลงไว้ตอนแรก เริ่มงานเป็น${at(hi)}`, effects: { offer: hi } },
+          { weight: 3, text: `ตำแหน่งเป็นไปตามที่ตกลงไว้ ไม่มีอะไรเพิ่ม เริ่มงานเป็น${at(lo)}`, effects: { offer: lo } },
+        ],
+      },
+      { text: 'ปฏิเสธ ขออยู่ต่อ', effects: { ladder_prog: OFFER.loyal, happiness: 1 } },
+    ],
+  };
+}
+
 // ค่าจ้างขั้นแรกของสายที่ตัวเลือกพาเข้า (ช่วงรายได้บนตัวเลือกสอบเข้า)
 export const ladderStartPay = (st, id, year) => scaled(st, st.content.era.careers.ladders[id].steps[0].pay, year);
 

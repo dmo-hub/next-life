@@ -843,7 +843,7 @@ try {
   const heavyCases = [
     ['turning', { heavy: ['turning'] }, 0], ['sad', { heavy: ['sad'] }, 0], ['ทั้งคู่', { heavy: ['turning', 'sad'] }, 0],
     ['ค่านอกรายการ', { heavy: ['funny'] }, 1], ['ซ้ำ', { heavy: ['sad', 'sad'] }, 1], ['ไม่ใช่รายการ', { heavy: 'sad' }, 1], ['รายการว่าง', { heavy: [] }, 1],
-    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', heavy: ['sad'] }, 1],
+    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง job_offer', { id: 'job_offer', heavy: ['sad'] }, 1],
   ];
   for (const [name, extra, want] of heavyCases) {
     const ps = lintDocs([{ file: `heavy-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'heavy-tag');
@@ -859,7 +859,7 @@ try {
     ['ตำนาน', { rarity: 'ตำนาน' }, 0], ['หายาก', { rarity: 'หายาก' }, 0], ['ทั่วไป', { rarity: 'ทั่วไป' }, 0],
     ['ชั้นไม่มี', { rarity: 'epic' }, 1], ['ไม่ใช่ข้อความ', { rarity: 2 }, 1], ['ว่าง', { rarity: '' }, 1],
     ['ใบลาง', { rarity: 'หายาก', herald_of: 'x' }, 1], ['บรรยากาศ', { rarity: 'ทั่วไป', ambient: true }, 1],
-    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', rarity: 'หายาก' }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', rarity: 'หายาก' }, 1],
+    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', rarity: 'หายาก' }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', rarity: 'หายาก' }, 1], ['การ์ดแกนสร้าง job_offer', { id: 'job_offer', rarity: 'หายาก' }, 1],
   ];
   for (const [name, extra, want] of rarityCases) {
     const ps = lintDocs([{ file: `rarity-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'rarity-shape');

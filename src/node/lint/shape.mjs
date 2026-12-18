@@ -682,7 +682,7 @@ export const rules = [
       if (!Array.isArray(e.heavy) || !e.heavy.length) { r('.heavy', 'heavy ต้องเป็นรายการไม่ว่าง เช่น [sad]'); return; }
       for (const v of e.heavy) if (!HEAVY_TAGS.includes(v)) r('.heavy', `ป้าย "${v}" ไม่มี — มีแค่ ${HEAVY_TAGS.join(' ')}`);
       if (new Set(e.heavy).size !== e.heavy.length) r('.heavy', 'ป้ายซ้ำในรายการเดียวกัน');
-      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.heavy', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire) ไม่ใส่ป้ายในไฟล์เนื้อหา');
+      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.heavy', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire job_offer) ไม่ใส่ป้ายในไฟล์เนื้อหา');
     },
   },
   {
@@ -692,7 +692,7 @@ export const rules = [
       if (e.rarity === undefined) return;
       if (!RARITY_TIERS.includes(e.rarity)) r('.rarity', `ต้องเป็น ${RARITY_TIERS.join(' | ')} ได้ ${JSON.stringify(e.rarity)}`);
       if (e.herald_of !== undefined || e.ambient !== undefined) r('.rarity', 'ใบลาง/การ์ดบรรยากาศไม่ติดป้ายความหายาก');
-      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.rarity', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire) ไม่ใส่ป้ายความหายากในไฟล์เนื้อหา');
+      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.rarity', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire job_offer) ไม่ใส่ป้ายความหายากในไฟล์เนื้อหา');
     },
   },
   {
