@@ -4890,6 +4890,40 @@ function lifeScore(st, verdict, units) {
   return { happiness: avg('happiness'), health: avg('health'), estate: Math.log1p(Math.max(0, units)), merit: verdict.net, relations: avg('relations') };
 }
 
+// ตำแหน่ง 0–100 ของค่าในจุดตัด p0–p100 · ค่าที่ซ้ำหลายจุดตัด (เช่นไม่มีทรัพย์) = กลางช่วงที่ซ้ำ ไม่ใช่ขอบ
+function lifeRank(cuts, v) {
+  const top = cuts.length - 1;
+  if (v < cuts[0]) return 0;
+  if (v > cuts[top]) return 100;
+  // จำนวนจุดตัดที่น้อยกว่า v (strict) หรือไม่เกิน v
+  const count = (strict) => {
+    let lo = 0;
+    let hi = cuts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (strict ? cuts[mid] < v : cuts[mid] <= v) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const first = count(true);
+  const last = count(false) - 1;
+  const at = first <= last ? (first + last) / 2 : last + (v - cuts[last]) / (cuts[first] - cuts[last]);
+  return (at / top) * 100;
+}
+
+// คะแนนรวม = ผลถ่วงน้ำหนักของตำแหน่งแต่ละด้าน
+const lifeTotal = (cuts, raw) => Object.entries(LIFE_SCORE.weights).reduce((s, [k, w]) => s + w * lifeRank(cuts[k], raw[k]), 0);
+
+// แถวของปีเกิดในตาราง data/life-pct.json · เลยปีสุดท้าย = แถวท้าย (ยุคอนาคต)
+const lifeRow = (table, birthYear) => table.rows.find((r) => birthYear <= r.to) ?? table.rows.at(-1);
+
+// ชีวิตนี้อยู่เหนือกี่ % ของคนเกิดช่วงเดียวกันในตาราง
+function lifePercent(table, birthYear, raw) {
+  const { cuts } = lifeRow(table, birthYear);
+  return lifeRank(cuts.total, lifeTotal(cuts, raw));
+}
+
 
 
 

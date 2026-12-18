@@ -5790,6 +5790,21 @@ try {
   }
   check('ใบ 84 ชีวิตจริงได้ตัวเลขครบทุกด้าน ไม่แตะ state', finite === lives && clean === lives && netOk === lives && rich > 0, `${lives} ชีวิต · มีทรัพย์ ${rich}`);
 }
+{
+  const { LIFE_SCORE, lifeRank, lifeTotal, lifeRow, lifePercent } = await import('../src/engine/results.mjs');
+  const line = Array.from({ length: 101 }, (_, i) => i * 2);
+  check('ใบ 84 ตำแหน่งในจุดตัด: ตรงจุด · ระหว่างจุด · นอกขอบ', near(lifeRank(line, 60), 30) && near(lifeRank(line, 61), 30.5) && lifeRank(line, -1) === 0 && lifeRank(line, 999) === 100 && lifeRank(line, 0) === 0 && lifeRank(line, 200) === 100);
+  const flat = line.map((v, i) => (i <= 40 ? 0 : v));
+  check('ใบ 84 ค่าซ้ำหลายจุดตัดได้กลางช่วง', near(lifeRank(flat, 0), 20) && near(lifeRank(line.map(() => 5), 5), 50), `${lifeRank(flat, 0)}`);
+  const dims = Object.keys(LIFE_SCORE.weights);
+  const cuts = Object.fromEntries([...dims, 'total'].map((k) => [k, Array.from({ length: 101 }, (_, i) => i)]));
+  const raw = { happiness: 10, health: 20, estate: 30, merit: 40, relations: 50 };
+  check('ใบ 84 คะแนนรวมถ่วงตามน้ำหนัก', near(lifeTotal(cuts, raw), 29.5), `${lifeTotal(cuts, raw)}`);
+  const low = { ...cuts, total: cuts.total.map((v) => v / 2) };
+  const table = { rows: [{ from: 2500, to: 2568, cuts }, { from: 2569, to: 2569, cuts: low }] };
+  check('ใบ 84 แถวตามปีเกิด · เลยปีสุดท้ายใช้แถวยุคอนาคต', lifeRow(table, 2568) === table.rows[0] && lifeRow(table, 2569) === table.rows[1] && lifeRow(table, 2590) === table.rows[1]);
+  check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, raw), 29.5) && near(lifePercent(table, 2590, raw), 59), `${lifePercent(table, 2590, raw)}`);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
