@@ -96,7 +96,7 @@ export function checkResultChoices(doc, ids, file = RESULT_FILE) {
         const choices = raw.map(withDefaultMerit);
         const id = `rc_${group}_${key.replace(/[^a-z0-9]+/gi, '_')}_${i}`.toLowerCase();
         events.push({ id, type: 'A', stage: 'กลางคน', category: 'society', years: [2500, 2650], title: 'ผล', text: 'ผล', choices });
-        return { ...(v?.ages && { ages: v.ages }), choices };
+        return { ...(v?.ages && { ages: v.ages }), ...(v?.on !== undefined && { on: v.on }), choices };
       });
     }
   }
