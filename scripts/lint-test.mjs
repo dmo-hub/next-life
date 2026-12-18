@@ -807,6 +807,14 @@ try {
     const got = run(JSON.parse(JSON.stringify(doc)));
     if (want ? !got.includes(want) : got.length) fails.push(`result-choices "${name}": ต้อง${want ? `ตกด้วย ${want}` : 'ผ่าน'} ได้ [${got.join(', ') || 'ผ่าน'}]`);
   }
+  // ใบ 348: ด่านต้องส่ง on ต่อให้ engine (เคยทิ้งเงียบ ⇒ ทุกแบบถูกมองว่าไม่มี on แล้วสุ่มกัน) · ผ่าน loadContent จริง ไม่ใช่ข้อมูลสังเคราะห์
+  {
+    const kept = checkResultChoices({ cards: { real_01: [{ on: 'good', choices: four() }, { on: ['mid', 'bad/health'], choices: four() }, { choices: four() }] } }, new Set(['real_01'])).data.cards.real_01.map((v) => v.on);
+    if (JSON.stringify(kept) !== JSON.stringify(['good', ['mid', 'bad/health'], undefined])) fails.push(`result-choices: checkResultChoices ทิ้ง on ของแบบ ได้ ${JSON.stringify(kept)}`);
+    const raw = parse(readFileSync(new URL(RESULT_FILE, root), 'utf8')).cards ?? {};
+    const real = loadContent().resultChoices.cards;
+    for (const [key, variants] of Object.entries(raw)) if (JSON.stringify(variants.map((v) => v.on)) !== JSON.stringify((real[key] ?? []).map((v) => v.on))) fails.push(`result-choices: loadContent ทิ้ง on ของคีย์ ${key}`);
+  }
   if (!isResultKey('mid') || !isResultKey('mid/money')) fails.push('result-choices: หมวดทั่วไปต้องใช้ได้ทั้งเปล่าและซอยค่า');
   if (!loadContent().resultChoices?.sets) fails.push('result-choices: loadContent ไม่คืน resultChoices');
   rows.push(['ชุดตัวเลือกการ์ดผล', `${cases.length + 2} เคส`]);
