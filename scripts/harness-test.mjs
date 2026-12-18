@@ -8490,6 +8490,38 @@ try {
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
 }
 
+// ---------- ใบ 32: เหตุยุคมีตัวเลือกเข้าร่วม + การ์ดต่อ ----------
+{
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const SRC = [
+    ['era_dis_typhoon_adult_01', 'go_help', 'era_dis_typhoon_help_01', 30],
+    ['era_dis_sars_adult_01', 'airport_screening', 'era_dis_sars_screen_01', 25],
+    ['era_econ_oil2_adult_01', 'join_fuel_pool', 'era_econ_oil2_pool_01', 35],
+    ['era_econ_gfc_adult_01', 'join_laid_off_fund', 'era_econ_gfc_laid_01', 35],
+    ['era_econ_gfc_old_01', null, 'era_econ_gfc_temple_01', 65],
+  ];
+  const click = (src, idx, age, follow, strip) => {
+    const st = newLife(mixSeed(32, 1), content);
+    const e = structuredClone(ev(src));
+    if (strip) delete e.choices[idx].next;
+    st.age = age;
+    st.birthYear = ev(follow).years[0] + 1 - age;
+    st.pending = e;
+    choose(st, idx);
+    return st;
+  };
+  for (const [src, cid, follow, age] of SRC) {
+    const e = ev(src);
+    const idx = cid ? e.choices.findIndex((c) => c.id === cid) : e.choices.findIndex((c) => c.next === follow);
+    const queued = (st) => st.queue.some((x) => x.ev?.id === follow);
+    check(`ใบ 32 ${src}: ตัวเลือกต้นทางชี้การ์ดต่อ ${follow}`, idx >= 0 && e.choices[idx].next === follow && !!ev(follow));
+    check(`ใบ 32 ${src}: กดแล้วการ์ดต่อเข้าคิว`, idx >= 0 && queued(click(src, idx, age, follow, false)));
+    check(`ใบ 32 ${src} ตัวควบคุม: ถอด next แล้วการ์ดต่อไม่ออก`, idx >= 0 && !queued(click(src, idx, age, follow, true)));
+  }
+  const old = ev('era_econ_gfc_old_01').choices.find((c) => c.next === 'era_econ_gfc_temple_01');
+  check('ใบ 32 gfc_old: ผลเดิมไม่ถูกทับ ใส่แค่ next', old.text === 'ไม่ดูข่าว ไปช่วยงานวัดทุกวันพระ' && old.result.startsWith('ที่ศาลาวัด คนนั่งข้างกันเล่าว่าเงินก้อนสุดท้ายหายไป'));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
