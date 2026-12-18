@@ -5117,6 +5117,48 @@ try {
   check('ใบ 132 หลบหนี: ทุกคนที่เจอการ์ดจับติดธง ไม่มีการ์ดปลด', evadeRun.lot > 0 && evadeRun.flag === evadeRun.lot && evadeRun.disch === 0, JSON.stringify(evadeRun));
   check('ใบ 132 รด. ครบ: ไม่เจอการ์ดจับเลย', rotcRun.rotc > 0 && rotcRun.lot < evadeRun.lot, JSON.stringify(rotcRun));
 }
+// ใบ 378: ตกสนามสอบเข้า (ฝนตามดวง) แล้วการ์ดประกาศผลส่งผลถึงด่านเรียนต่อจริง · พักปีสอบใหม่ 1 ครั้ง · จบ = เข้า + 4 ปี
+{
+  const content = loadContent();
+  // ลำดับตัวเลือกตามไฟล์: teen_entrance_exam_01 ฝนตามดวง = 1 · teen_exam_after_01 อ่านรอบสอง = 0 พักปี = 1 · ด่านเรียนต่อ สอบรัฐ = 0
+  const run = (seed, afterIdx, guess = 1) => {
+    const log = [];
+    const { state } = playLife(seed, content, (card, st) => {
+      const open = openChoices(card, st);
+      if (card.id === 'teen_entrance_exam_01' && open.includes(guess)) return guess;
+      if (card.id === 'teen_exam_after_01') return afterIdx;
+      if (/^school_gate_/.test(String(card.id)) && open.includes(0)) return 0;
+      return open[0] ?? 0;
+    }, (card, st) => {
+      if (/^(teen_entrance_exam_01|teen_exam_after_01|school_gate_upper|first_job)$/.test(String(card.id))) log.push({ id: card.id, age: st.age, school: st.school, retried: !!st.examRetried, gap: st.examGap?.until ?? null });
+    });
+    return { log, state };
+  };
+  const at = (r, id) => r.log.filter((x) => x.id === id);
+  // ค้นชีวิตที่ฝนตามดวงแล้วตกเอง ไม่ล็อก seed: เนื้อหาใหม่เลื่อนกองสุ่มแล้วการ์ดสนามสอบย้ายไปชีวิตอื่น
+  const missed = [];
+  for (let seed = 1; seed <= 300 && missed.length < 5; seed++) {
+    const gap = run(seed, 1);
+    if (at(gap, 'teen_exam_after_01').length) missed.push({ seed, gap, second: run(seed, 0) });
+  }
+  check('ใบ 378 มีชีวิตที่ตกสนามสอบแล้วเจอการ์ดประกาศผลให้ตรวจครบ 5 ชีวิต', missed.length === 5, `เจอ ${missed.length}`);
+  for (const { seed, gap, second } of missed) {
+    check(`ใบ 378 seed ${seed} ตกสนามสอบแล้วเจอการ์ดประกาศผลครั้งเดียว + ตั้งธง exam_missed`, at(gap, 'teen_exam_after_01').length === 1 && gap.state.flags.exam_missed === true, JSON.stringify(gap.log));
+    check(`ใบ 378 seed ${seed} พักปี: ด่านเรียนต่อไม่ออกตอน 18 ออกตอน 19 ครั้งเดียว`, at(gap, 'school_gate_upper').length === 1 && at(gap, 'school_gate_upper')[0].age === 19, JSON.stringify(at(gap, 'school_gate_upper')));
+    check(`ใบ 378 seed ${seed} พักปีใช้สิทธิ์แล้วไม่เหลือช่องรอ (ไม่พักซ้ำ)`, gap.state.examRetried === true && gap.state.examGap === undefined);
+    // เคสลบ: อ่านรอบสองไม่พักปี ด่านออกที่ 18 ตามเดิม ไม่ติดช่องใหม่
+    check(`ใบ 378 seed ${seed} อ่านรอบสอง: ถึงการ์ดประกาศผลจริง · ด่านที่ 18 · ไม่มีช่อง examGap/examRetried/uniFrom`, at(second, 'teen_exam_after_01').length === 1 && at(second, 'school_gate_upper')[0]?.age === 18 && second.state.examGap === undefined && second.state.examRetried === undefined && second.state.uniFrom === undefined, JSON.stringify(second.log));
+  }
+  // วันจบวัดได้เฉพาะคนที่สอบติดทั้งสองทาง: พักปี = เข้า 19 จบ 23 · ไม่พัก = จบ 22
+  const passed = missed.filter(({ gap, second }) => gap.state.uniFrom !== undefined && at(second, 'first_job')[0]?.age === 22);
+  check('ใบ 378 พักปีแล้วติด: จำอายุเข้า 19 · จบเข้า+4 = 23 (ออกการ์ดหางานปีนั้น) · คนไม่พักจบ 22', passed.length >= 2 && passed.every(({ gap }) => gap.state.uniFrom === 19 && at(gap, 'first_job')[0]?.age === 23), JSON.stringify(passed.map(({ seed, gap }) => [seed, gap.state.uniFrom, at(gap, 'first_job')[0]?.age])));
+  // ชีวิตที่ไม่ตกสนามสอบ: ไม่เจอการ์ดประกาศผล · ไม่ติดธง · ไม่มีช่องใหม่
+  const clean = run(1, 1, 0);
+  check('ใบ 378 ชีวิตที่ไม่ตกสนามสอบ ไม่เจอการ์ดประกาศผล ไม่ติดธง exam_missed และไม่มีช่อง examGap/examRetried/uniFrom', at(clean, 'teen_exam_after_01').length === 0 && clean.state.flags.exam_missed === undefined && clean.state.examGap === undefined && clean.state.examRetried === undefined && clean.state.uniFrom === undefined, JSON.stringify(clean.log));
+  // การ์ดนำศาลเจ้าก่อนสอบออกครั้งเดียวต่อชีวิต: คนพักปียังไม่เคยผ่านด่าน 18 จึงเจอที่ด่านสอบใหม่ได้ ไม่ซ้ำ
+  const shrine = (r) => Object.keys(r.state.done).filter((id) => content.events.find((e) => e.id === id)?.prelude?.before === 'uni_exam').length;
+  for (const { seed, gap } of missed) check(`ใบ 378 seed ${seed} การ์ดศาลเจ้าก่อนสอบออกไม่เกินครั้งเดียวต่อชีวิตแม้พักปีสอบใหม่`, shrine(gap) <= 1);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
