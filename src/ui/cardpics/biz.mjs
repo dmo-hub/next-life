@@ -21,6 +21,15 @@ export default {
     l('M148 62h24M148 69h16', 1),
     s(body(160, 76, 108, 7)),
   ],
+  biz_grocery_wait_01: [
+    GROUND,
+    ...shop(34, 100),
+    f('M142 108V54', 2),
+    a(rect(142, 54, 36, 22)),
+    l('M148 62h24M148 69h16', 1),
+    s(body(160, 76, 108, 7)),
+    l('M40 36h88M40 30h60', 1),
+  ],
   biz_grocery_rival_01: [
     GROUND,
     ...shop(14, 60, 66),
@@ -49,6 +58,15 @@ export default {
     f('M112 36v-6M150 36v-6', 1.4),
     n(body(40, 62, 108, 9)),
     gl('M20 20q-6-10 6-14t14 8q8 0 6 8t-12 4', 1.2),
+    n('M118 74h30v12h-30zM126 74q0-12 8-12t8 12'),
+  ],
+  biz_restaurant_wait_01: [
+    GROUND,
+    ...shop(76, 110, 40),
+    a(rect(100, 24, 62, 12)),
+    f('M112 36v-6M150 36v-6', 1.4),
+    n(body(40, 62, 108, 9)),
+    l('M20 30h40M20 24h28', 1),
     n('M118 74h30v12h-30zM126 74q0-12 8-12t8 12'),
   ],
   biz_farm_expand_01: [
