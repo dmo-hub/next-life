@@ -5764,6 +5764,43 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ลางถี่ขึ้นตอนทุ่มทางวัด (bitlife-5 ใบ 78 · ข้อ 716): เดินปีผ่าน stepYear ของจริง · โทนบัญชีพลิกจากดีเป็นร้าย ห่างลางก่อน gap ปี
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const defs = content.tree.nodes;
+  check('ใบ 78 ตัวเลขตามที่เคาะ: o3 o4 m7 เว้น 3 ปี', content.tree.omen?.nodes.join() === 'o3,o4,m7' && content.tree.omen.gap === 3, JSON.stringify(content.tree.omen));
+  const AGE = 50;
+  const step = (cur, gap, { over = {}, merit = 0, sin = 50, c = content } = {}) => {
+    const st = newLife(78, c);
+    st.age = AGE;
+    st.due = [];
+    st.ledger = { ...st.ledger, merit, sin };
+    st.omenTone = 'good';
+    st.omenAge = AGE + 1 - gap;
+    const done = Object.fromEntries((cur ? ['o1', ...(defs[cur].pre ?? [])] : []).filter((id) => id !== cur).map((id) => [id, 20]));
+    st.tree = cur ? { cur, done, yrs: {}, cards: {}, hist: [], ...over } : undefined;
+    E.stepYear(st);
+    return { st, out: st.age === AGE + 1 && st.due.some((d) => d.kind === 'omen' && d.tone === 'bad') };
+  };
+  for (const id of ['o3', 'o4', 'm7']) {
+    const r = [2, 3].map((g) => step(id, g));
+    check(`ใบ 78 ทุ่ม ${id}: ห่าง 2 ปีไม่ออก 3 ปีออก`, !r[0].out && r[1].out && r[1].st.tree.hist.at(-1)?.[1] === id, r.map((x) => x.out).join());
+  }
+  const none = [4, 5].map((g) => step(null, g).out);
+  check('ใบ 78 ไม่ทุ่มอะไร: ห่าง 4 ปีไม่ออก 5 ปีออก', none.join() === 'false,true', none.join());
+  const other = [4, 5].map((g) => step('r4', g).out);
+  check('ใบ 78 ทุ่มทางอื่น: ห่าง 4 ปีไม่ออก 5 ปีออก', other.join() === 'false,true', other.join());
+  const full = (id) => ({ yrs: { [id]: defs[id].years }, cards: { [id]: defs[id].cards } });
+  const last = step('o4', 3, { over: full('o4') });
+  check('ใบ 78 ปีที่ทุ่มครบแล้วเลื่อนไปโหนดอื่น ยังนับเป็นปีที่ทุ่ม', last.out && last.st.tree.done.o4 === AGE && !content.tree.omen.nodes.includes(last.st.tree.cur), `${last.out} · cur ${last.st.tree.cur}`);
+  const quit = step('o3', 4, { over: { cur: null, done: { o1: 20, o3: 40, o4: 45 } } });
+  check('ใบ 78 เลิกทุ่มแล้ว แม้ปลดโหนดไว้: กลับไปเว้น 5 ปี', !quit.out);
+  const same = step('o3', 10, { merit: 50, sin: 0 });
+  check('ใบ 78 โทนเดิมไม่พลิก = ไม่มีลาง แม้ทุ่มอยู่', !same.st.due.some((d) => d.kind === 'omen') && same.st.omenTone === 'good');
+  const bare = { ...content, tree: { ...content.tree, omen: undefined } };
+  check('ใบ 78 ตัวควบคุม: ไม่มีบล็อก omen = ทุ่มก็เว้น 5 ปี', !step('o3', 4, { c: bare }).out && step('o3', 5, { c: bare }).out);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

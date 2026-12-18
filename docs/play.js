@@ -6316,10 +6316,17 @@ function inheritHouse(st) {
   raiseFlag(st, 'home_inherited');
 }
 
+const omenGapOf = (st) => {
+  const c = st.content.tree?.omen;
+  return c?.nodes.includes(st.tree?.cur) ? c.gap : OMEN.gap;
+};
+
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 function stepYear(st, catchUp = false) {
   const prevStage = stageOf(st.age);
+  // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
+  const omenGap = omenGapOf(st);
   lifeTreeYear(st);
   natureLock(st);
   // ปีสุดท้ายที่ทำงานต้องวัดก่อนขึ้นอายุ — ขึ้นแล้ว isWorking เป็นเท็จ
@@ -6398,7 +6405,7 @@ function stepYear(st, catchUp = false) {
   informalFlag(st);
   const tone = omenTone(st.ledger);
   if (!tone) st.omenTone = null;
-  else if (tone !== st.omenTone && (st.omenAge === null || st.age - st.omenAge >= OMEN.gap)) {
+  else if (tone !== st.omenTone && (st.omenAge === null || st.age - st.omenAge >= omenGap)) {
     st.omenTone = tone;
     st.omenAge = st.age;
     st.due.push({ kind: 'omen', tone, age: st.age, stage, text: omenText(tone, st.seed, st.age) });
