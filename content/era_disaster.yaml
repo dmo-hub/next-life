@@ -117,8 +117,8 @@ events:
       - id: go_help
         text: "ลงพื้นที่ไปช่วยรื้อซาก"
         effects: {health: -1, relations: 2, knowledge: 1}
-        result: "คุณลากสังกะสีบิดออกจากกองไม้ทั้งวัน มือแตกหลายแผล เจ้าของบ้านต้มน้ำมาให้กิน"
-        next: era_dis_typhoon_care_01
+        result: "สามวันที่ชายฝั่ง ฝ่ามือคุณพองเป็นถุงน้ำสองข้าง"
+        next: era_dis_typhoon_help_01
         merit: [{cat: help_others, level: 2}]
       - id: donate_tv
         text: "โอนเงินช่วยผ่านทีวี"
@@ -299,8 +299,8 @@ events:
       - id: airport_screening
         text: "อาสาช่วยคัดกรองที่สนามบิน"
         effects: {health: -1, relations: 2, knowledge: 1}
-        result: "คุณยืนถือเครื่องวัดไข้ทั้งกะ รอยสายหน้ากากติดแก้มจนถึงบ้าน"
-        next: era_dis_sars_care_01
+        result: "คุณยืนที่จุดวัดไข้ใต้ไฟขาว มือเปื้อนแอลกอฮอล์จนแสบ"
+        next: era_dis_sars_screen_01
         merit: [{cat: help_others, level: 2}]
       - id: use_braced
         text: "แจกหน้ากากที่ตุนไว้ให้เพื่อนบ้าน"
@@ -1279,4 +1279,64 @@ events:
         text: "บอกว่าไว้คราวหน้า แล้วเดินไป"
         effects: {health: 1, happiness: -1}
         result: "เขาพยักหน้า ดึงประตูรถปิดช้า ๆ"
+        merit: [{cat: neutral}]
+
+  - id: era_dis_typhoon_help_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ซองจากเจ้าของบ้าน"
+    text: "รื้อซากอยู่สามวัน กระเบื้องหลังคาที่ยังไม่แตกถูกยกมาวางเรียงตามแนวรั้ว เจ้าของบ้านหลังที่คุณช่วยเอาซองมายัดใส่มือ บอกว่าเป็นค่าแรง ทั้งที่คุณไม่เคยพูดเรื่องเงินสักคำ"
+    choices:
+      - id: share_with_crew
+        text: "รับไว้ แล้วแบ่งให้คนที่มารื้อ"
+        effects: {relations: 1}
+        result: "ซองถูกฉีกเป็นปึกแบงก์ยี่สิบ คนละใบ ไม่มีใครเถียงว่าใครรื้อมากกว่า"
+        merit: [{cat: dana, level: 1}]
+      - id: refuse_envelope
+        text: "ยัดคืน บอกให้เก็บไว้ซื้อสังกะสี"
+        effects: {happiness: 1, relations: 1}
+        result: "เจ้าของบ้านไม่พูดอะไร ยืนถือซองจนคุณเดินพ้นรั้ว"
+        merit: [{cat: dana, level: 1}]
+      - id: keep_envelope
+        text: "รับไว้เองเงียบ ๆ"
+        effects: {money: {unit: income_x, amount: 0.1}}
+        result: "ซองบางกว่าที่คิด คุณพับใส่กระเป๋าหลังโดยไม่เปิดนับตรงนั้น"
+        merit: [{cat: neutral}]
+      - id: stay_second_day
+        text: "ฝากซองไว้ก่อน ไปช่วยบ้านถัดไป"
+        effects: {health: -1, relations: 2, knowledge: 1}
+        result: "บ้านถัดไปน้ำเข้าถึงเตียง คุณช่วยยกฟูกไปตากบนหลังคารถกระบะ"
+        merit: [{cat: help_others, level: 1}]
+
+  - id: era_dis_sars_screen_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    title: "เพื่อนร่วมกะไอตอนตีสอง"
+    text: "กะคัดกรองดึกสุดท้ายของสัปดาห์ คนที่ยืนวัดไข้ข้างคุณมาตลอดสามวันเริ่มไอแห้ง ๆ แล้วรีบเอามือปิดปาก ทำเป็นว่าแค่คอระคาย"
+    choices:
+      - id: go_check_together
+        text: "พาไปตรวจที่โรงพยาบาลด้วยกัน"
+        effects: {health: -1, relations: 2}
+        result: "เจ้าหน้าที่ให้ใส่หน้ากากสองชั้นนั่งรอหน้าห้องตรวจ เพื่อนนั่งเงียบ ไม่ยอมมองคุณ"
+        merit: [{cat: help_others, level: 1}]
+      - id: cover_shift
+        text: "ให้กลับไปพัก แล้วรับกะแทน"
+        effects: {health: -1, relations: 1, money: {unit: income_x, amount: 0.1}}
+        result: "ตีสี่คุณยังยืนที่เดิม ไฟขาวเหนือหัวทำให้ตามองเห็นเป็นฝ้า"
+        merit: [{cat: help_others, level: 1}]
+      - id: report_by_rule
+        text: "แจ้งหัวหน้า แยกกันตามระเบียบ"
+        effects: {knowledge: 1, relations: -1}
+        result: "หัวหน้าจดชื่อลงสมุด เพื่อนมองคุณแวบหนึ่งแล้วหยิบกระเป๋าเดินออกไป"
+        merit: [{cat: neutral}]
+      - id: quit_early
+        text: "ขอถอนตัวจากงานอาสา ก่อนครบกำหนด"
+        effects: {happiness: -1, relations: -1}
+        result: "ใบรายชื่ออาสายังติดบอร์ด ชื่อคุณถูกขีดฆ่าด้วยปากกาแดง"
         merit: [{cat: neutral}]
