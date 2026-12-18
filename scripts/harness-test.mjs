@@ -152,6 +152,7 @@ const f2 = (v) => v.toFixed(2);
   check('B138 ล็อกตัวเลือกด้วยแม่ = ผ่าน', kinGaps([card({}, { requires: { family: [M] } })]).length === 0);
   check('B138 กั้นทั้งใบด้วยแม่ = ผ่าน', kinGaps([card({ when: { family: [M] } })]).length === 0);
   check('B138 แม่ค้า · ลูกค้า · แม่เพื่อน ไม่นับ', kinGaps([card({ stage: 'ทำงาน', text: 'แม่ค้าเรียกลูกค้า แม่เพื่อนโทรมา' }, { text: 'ซื้อของ' })]).length === 0);
+  check('402 ข้อ 3 ลูกชายแก/ลูกแกของ NPC ไม่ตก · ลูกแก่ ลูกแกะ ลูกแกง ลูกแก้ว ยังถูกตรวจ', kinGaps([card({ stage: 'ทำงาน', text: 'ลูกชายแกไปทำงานแล้ว ลูกแกก็เหมือนกัน' }, { text: 'ซื้อของ' })]).length === 0 && ['ลูกแก่แล้ว', 'ลูกแกะร้อง', 'ลูกแกงหก', 'ลูกแก้วแตก'].every((t) => kinGaps([card({ stage: 'ทำงาน', text: t }, { text: 'ซื้อของ' })]).length === 1));
   check('B138 ลูกในการ์ดวัยทำงานไม่มีเงื่อนไข = ตก', kinGaps([card({ stage: 'ทำงาน', text: 'ลูกไม่สบายตอนดึก' }, { text: 'ซื้อของ' })]).length === 1);
   const two = card({}, { requires: { family: [M] } });
   two.choices[2] = { text: 'กอดแม่', requires: { family: [M] } };
