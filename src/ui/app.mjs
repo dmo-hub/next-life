@@ -2971,6 +2971,7 @@ function render(card) {
       const grow = el('p', 'grow');
       grow.append(avatar(card.age), el('span', null, growLabel(card.stage)));
       body.append(grow, recap(card.recap));
+      if (card.people) body.append(...card.people.map((t) => el('p', 'sub', t)));
       choices.append(enter(button(BTN.next, null, next)));
     } else if (digestRest(card).length) {
       const rest = digestRest(card);
