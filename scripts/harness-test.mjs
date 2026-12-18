@@ -21,6 +21,7 @@ setAfterlifeHold(false);
 import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
 import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
+import { resultVariant, resultSlot } from '../src/engine/results.mjs';
 
 const fails = [];
 const rows = [];
@@ -4673,6 +4674,41 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   }
   // ตัวควบคุม: ถอดช่อง/ตารางออก = กลับเป็นเดิม
   check('ใบ 379 ตัวควบคุม: ไม่มีตาราง kidPath ในเนื้อหา → ค่าเริ่มไม่ขยับ', Object.keys(E.kidPathBonus({}, { p1: 'far' })).length === 0 && Object.keys(E.kidPathBonus(kp, null)).length === 0);
+}
+
+// ใบ 348: ชุดการ์ดผลแยกตามผล · ลำดับ รหัสตรง+หมวด → รหัสตรง → คีย์รวม+หมวด → คีย์รวม → ชุดตามหมวด · ไม่ใส่ on = เลือกเท่าเดิมทุกไบต์
+{
+  const v = (name, on) => ({ name, ...(on && { on }), choices: [] });
+  const pick = (data, key, evId, age = 30, seed = 7) => resultVariant(data, key, evId, age, seed)?.name ?? null;
+  const data = {
+    cards: {
+      promo_gov_1: [v('ตรง+ดี', 'good'), v('ตรง')],
+      'promo_*': [v('รวม+ดี', 'good'), v('รวม+กลาง', 'mid'), v('รวม')],
+      'office_*': [v('office-ดี', 'good')],
+    },
+    sets: { 'good/happiness': [v('หมวด')], mid: [v('หมวดกลาง')] },
+  };
+  check('ใบ 348 รหัสตรง+หมวด ชนะรหัสตรง', pick(data, 'good/happiness', 'promo_gov_1') === 'ตรง+ดี');
+  check('ใบ 348 รหัสตรง: หมวดไม่ตรง on ตกไปแบบที่ไม่ใส่ on', pick(data, 'mid', 'promo_gov_1') === 'ตรง');
+  check('ใบ 348 คีย์รวม+หมวด: รหัสอื่นของตระกูลได้ชุดตามผล', pick(data, 'good/happiness', 'promo_army_2') === 'รวม+ดี' && pick(data, 'mid', 'promo_army_2') === 'รวม+กลาง');
+  check('ใบ 348 คีย์รวม: หมวดที่ไม่มีแบบ on ตกไปแบบรวมที่ไม่ใส่ on', pick(data, 'bad/happiness', 'promo_army_2') === 'รวม');
+  check('ใบ 348 ตัวควบคุม: รหัสนอกตระกูล/ไม่มีรหัส ตกไปชุดตามหมวด', pick(data, 'good/happiness', 'other_01') === 'หมวด' && pick(data, 'mid', undefined) === 'หมวดกลาง');
+  check('ใบ 348 ทุกแบบมี on ไม่ตรง = ตกไปชุดตามหมวด ไม่ใช่แบบผิดผล', pick(data, 'mid', 'office_x_1') === 'หมวดกลาง' && pick(data, 'good/happiness', 'office_x_1') === 'office-ดี');
+  check('ใบ 348 on ใส่ชื่อเต็มหมวด/ค่า และเป็นรายการได้', pick({ cards: { a: [v('เต็ม', 'good/money')] } }, 'good/money', 'a') === 'เต็ม' && pick({ cards: { a: [v('เต็ม', 'good/money')] } }, 'good/health', 'a') === null && pick({ cards: { a: [v('สอง', ['mid', 'bad'])] } }, 'bad/health', 'a') === 'สอง');
+  // ไม่ใส่ on เลย = ตรงกับสูตรเดิมทุก seed/อายุ (เซฟและ lifehash ไม่ขยับ)
+  const old = (d, key, evId, age, seed) => {
+    for (const [name, vs] of [[evId, d.cards?.[evId]], [key, d.sets?.[key]]]) {
+      const fit = vs?.filter((x) => !x.ages || (age >= x.ages[0] && age <= x.ages[1]));
+      if (fit?.length) return fit[makeRng(mixSeed(mixSeed(seed ^ 0x2c9277b5, age), hashStr(name))).int(0, fit.length - 1)];
+    }
+    return null;
+  };
+  const plain = { cards: { e1: [v('a'), v('b'), { ...v('c'), ages: [0, 20] }] }, sets: { mid: [v('x'), v('y'), v('z')] } };
+  let same = true;
+  for (let seed = 1; seed <= 40; seed++) for (const age of [5, 18, 40]) for (const [key, ev] of [['mid', 'e1'], ['mid', 'e2'], ['bad/money', 'e1']]) same &&= old(plain, key, ev, age, seed) === resultVariant(plain, key, ev, age, seed);
+  check('ใบ 348 ไม่มีแบบ on = เลือกเท่าสูตรเดิมทุกไบต์ (40 seed × 3 วัย × 3 คู่)', same);
+  const st = { content: { resultChoices: data }, age: 30, seed: 7 };
+  check('ใบ 348 ช่อง rc ใส่เมื่อมีชุดที่ตรงผลเท่านั้น ไม่มีชุด = ไม่มีช่อง', resultSlot(st, 'good/happiness', 'promo_gov_1').rc === 'good/happiness' && !('rc' in resultSlot(st, 'bad/health', 'zzz')) && !('rc' in resultSlot({ ...st, content: { resultChoices: { cards: { a: [v('x', 'good')] } } } }, 'mid', 'a')));
 }
 
 // ใบ 394: ตัวเลือกบนการ์ดผล (chooseResult) พาชีวิตข้ามเกณฑ์สุขภาพ = การ์ดเตือนเข้าคิว · ชุดตัวเลือกฉีดเอง ไม่พึ่งเนื้อหา/สุ่ม
