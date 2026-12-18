@@ -4396,6 +4396,58 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 166 ฟังฝัน (heed) ตั้งธง dream_spared และเจอใบข่าวปีถัดไป', hits > 0 && heedFlag && heedNews);
   check('ใบ 166 ตัวควบคุม: โทรเตือน (call_home) ไม่ตั้งธง ไม่เจอใบข่าว', hits > 0 && !callFlag && !callNews);
 }
+// ใบ 80 คำทำนายมีกำหนด: ทักเฉพาะคนที่ยังไม่มีธง · ครบปีออกใบเดียว ตรงปี ตรงธงวันนั้น · ไม่ฟัง = ไม่มีใบครบปี
+// ดันน้ำหนักใบทักในสำเนา content เพราะใบลูกเจอแค่ 10 ใน 1,500 ชีวิตจริง · ใบครบปีไม่มีน้ำหนัก ออกจากนัดเท่านั้น
+{
+  const real = loadContent();
+  const TOPIC = { exam: ['exam_pass:uni', [12, 15]], wed: ['married', [5, 10]], kid: ['has_kids', [3, 5]] };
+  const askId = (t) => `bel_prophecy_${t}`;
+  const asks = Object.keys(TOPIC).map(askId);
+  const content = { ...real, events: real.events.map((e) => (asks.includes(e.id) ? { ...e, weight: 400 } : e)) };
+  const ev = (id) => real.events.find((e) => e.id === id);
+  const run = (listen, n) => {
+    const R = Object.fromEntries(Object.keys(TOPIC).map((t) => [t, { heard: 0, hit: 0, miss: 0, none: 0, twice: 0, badYear: 0, badFlag: 0, badAsk: 0 }]));
+    for (const [b, bot] of Object.values(BOTS).entries()) for (let i = 0; i < n; i++) {
+      const asked = {}, got = {};
+      const pick = Object.assign((card, rng, x) => (asks.includes(card.id) ? (listen ? 0 : 1) : bot(card, rng, x)), bot);
+      const { state } = playLife(mixSeed(80, b * 1000 + i), content, pick, (card, s) => {
+        const [, t, end] = /^bel_prophecy_(exam|wed|kid)(?:_(hit|miss))?$/.exec(card.id ?? '') ?? [];
+        if (!t) return;
+        const has = !!s.flags[TOPIC[t][0]];
+        if (!end) {
+          asked[t] = s.age;
+          if (has || (t === 'kid' && !s.flags.married)) R[t].badAsk++;
+          return;
+        }
+        (got[t] ??= []).push(s.age);
+        R[t][end]++;
+        if (has !== (end === 'hit')) R[t].badFlag++;
+      });
+      for (const [t, at] of Object.entries(asked)) {
+        const r = R[t], ages = got[t] ?? [];
+        r.heard++;
+        if (ages.length > 1) r.twice++;
+        if (ages.some((a) => !TOPIC[t][1].includes(a - at))) r.badYear++;
+        if (!ages.length && state.age > at + TOPIC[t][1][1]) r.none++;
+      }
+    }
+    return R;
+  };
+  const yes = run(true, 60), no = run(false, 15);
+  for (const t of Object.keys(TOPIC)) {
+    const r = yes[t], d = JSON.stringify(r);
+    check(`ใบ 80 ${t}: ได้ฟัง แล้วเจอทั้งใบตรงและไม่ตรง`, r.heard > 0 && r.hit > 0 && r.miss > 0, d);
+    check(`ใบ 80 ${t}: ทักเฉพาะคนที่ยังไม่มีธง`, r.heard > 0 && r.badAsk === 0, d);
+    check(`ใบ 80 ${t}: อยู่ถึงปีครบ = ออกใบเดียว ตรงปีที่ทัก ตรงธงวันนั้น`, r.hit + r.miss > 0 && r.none + r.twice + r.badYear + r.badFlag === 0, d);
+    check(`ใบ 80 ${t}: ตัวควบคุม ไม่ฟัง = ไม่มีใบครบปี`, no[t].heard > 0 && no[t].hit + no[t].miss === 0, JSON.stringify(no[t]));
+    const ends = ['hit', 'miss'].map((k) => ev(`${askId(t)}_${k}`));
+    // ใบตรงถูกนัดก่อนและล้างธง ใบไม่ตรงที่ลืมเงื่อนไขจึงไม่โผล่ในการเล่น ต้องดูเงื่อนไขตรง ๆ
+    check(`ใบ 80 ${t}: ใบตรงต้องมีธง ใบไม่ตรงต้องไม่มีธง`, ends[0].when.flags.has.includes(TOPIC[t][0]) && !!ends[1].when.flags.not?.includes(TOPIC[t][0]));
+    check(`ใบ 80 ${t}: ทุกตัวเลือกในใบครบปีล้างธงคำทำนาย`, ends.every((e) => e.choices.every((c) => c.clears_flags?.includes(`prophecy_${t}`))));
+    const all = [ev(askId(t)), ...ends].flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]));
+    check(`ใบ 80 ${t}: ไม่บวกหรือลบค่าใดนอกจากเงินที่จ่าย`, all.every((c) => Object.entries(c.effects ?? {}).every(([k, v]) => k === 'money' && v.amount < 0) && !c.family && c.merit.every((m) => m.cat === 'neutral')));
+  }
+}
 // ใบ 376 health-3: การ์ดสิทธิรักษา 3 ใบ ออกเฉพาะหลังปีเริ่มระบบ · อาชีพ/สายงานไม่ตรงไม่ออก
 {
   const content = loadContent();

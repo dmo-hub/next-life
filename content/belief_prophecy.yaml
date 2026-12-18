@@ -1,0 +1,166 @@
+# คำทำนายมีกำหนด (ใบ 80 · ข้อ 717) — สอบติด · แต่งงาน · มีลูก
+# ปีครบกำหนดสุ่มตอนฟัง ไม่อ่านอนาคต · นัดใบตรงกับไม่ตรงไว้ปีเดียวกัน ธงของปีนั้นเลือกว่าใบไหนออก
+# ทุกตัวเลือกในใบครบปีล้างธง prophecy_* ไม่งั้นแต่งหรือสอบติดในปีเดียวกัน ใบที่สองจะออกตาม
+events:
+  - id: bel_prophecy_exam
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [7, 12], flags: {not: ["exam_pass:uni"]}}
+    title: "โต๊ะหมอดูข้างชิงช้าสวรรค์"
+    text: "งานประจำปีมีโต๊ะหมอดูตั้งอยู่ข้างชิงช้าสวรรค์ ป้ายเขียนว่าเด็กดูฟรี หมอดูกวักมือเรียก {ชื่อ} ทั้งที่ปากยังเคี้ยวหมากอยู่"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พราหมณ์}
+    choices:
+      - id: show_hand
+        text: "แบมือให้ดู"
+        sets_flags: [prophecy_exam]
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หมอดูไล่นิ้วตามเส้นกลางมือ บอกว่าภายใน 12 ปีจะมีชื่ออยู่ในประกาศผลสอบเข้ามหาวิทยาลัยของรัฐ แล้วให้ลูกอมมาเม็ดหนึ่ง", merit: [{cat: neutral}], schedules: [{event: bel_prophecy_exam_hit, after_years: [12, 12]}, {event: bel_prophecy_exam_miss, after_years: [12, 12]}]}
+          - {weight: 1, text: "หมอดูเพ่งอยู่นาน บอกว่าภายใน 15 ปีจะมีชื่ออยู่ในประกาศผลสอบเข้ามหาวิทยาลัยของรัฐ แล้วให้ลูกอมมาเม็ดหนึ่ง", merit: [{cat: neutral}], schedules: [{event: bel_prophecy_exam_hit, after_years: [15, 15]}, {event: bel_prophecy_exam_miss, after_years: [15, 15]}]}
+      - {id: ride, text: "ขอไปขึ้นชิงช้าสวรรค์ก่อน", merit: [{cat: neutral}]}
+      - {id: peek, text: "ยืนดูเขาทำนายคนอื่น", merit: [{cat: neutral}]}
+      - {id: hide_hand, text: "ซ่อนมือไว้ข้างหลัง", merit: [{cat: neutral}]}
+  - id: bel_prophecy_exam_hit
+    type: B
+    category: belief
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {flags: {has: [prophecy_exam, "exam_pass:uni"]}}
+    title: "ครบปีที่หมอดูงานประจำปีบอก"
+    text: "ปีนี้ครบกำหนดที่หมอดูข้างชิงช้าสวรรค์เคยพูดไว้ ชื่อ {ชื่อ} เคยอยู่ในประกาศผลสอบจริงอย่างที่แกว่า รสลูกอมวันนั้นยังพอนึกออก"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พราหมณ์}
+    choices:
+      - {id: tell, text: "เล่าให้เพื่อนฟัง", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+      - {id: own_work, text: "นึกถึงคืนที่อ่านหนังสือจนดึก", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+      - {id: look_for, text: "แวะไปดูว่าโต๊ะนั้นยังอยู่ไหม", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+      - {id: pass_by, text: "นึกได้แล้วก็ปล่อยผ่าน", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+  - id: bel_prophecy_exam_miss
+    type: B
+    category: belief
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {flags: {has: [prophecy_exam], not: ["exam_pass:uni"]}}
+    title: "ครบปีที่หมอดูงานประจำปีบอก"
+    text: "ปีนี้ครบกำหนดที่หมอดูข้างชิงช้าสวรรค์เคยพูดไว้ ประกาศผลสอบที่แกว่าไม่เคยมีชื่อ {ชื่อ} แต่ป้ายเด็กดูฟรีแผ่นนั้นยังจำได้อยู่"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พราหมณ์}
+    choices:
+      - {id: tell, text: "เล่าให้เพื่อนฟัง", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+      - {id: free, text: "ก็ดูฟรีนี่นา", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+      - {id: look_for, text: "แวะไปดูว่าโต๊ะนั้นยังอยู่ไหม", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+      - {id: pass_by, text: "นึกได้แล้วก็ปล่อยผ่าน", clears_flags: [prophecy_exam], merit: [{cat: neutral}]}
+
+  - id: bel_prophecy_wed
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 2
+    when: {flags: {not: [married]}}
+    title: "หมอดูหน้าร้านข้าวต้ม"
+    text: "ฝนตกหนัก คุณติดอยู่ใต้ผ้าใบร้านข้าวต้มโต้รุ่งกับหมอดูที่ยังไม่มีลูกค้าสักคน แกเลื่อนเก้าอี้พลาสติกมาให้ บอกว่านั่งรอฝนด้วยกันก็ได้"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พราหมณ์}
+    choices:
+      - id: ask_love
+        text: "ถามเรื่องเนื้อคู่"
+        cost: {unit: fixed_baht, amount: 100, ref_year: 2560}
+        sets_flags: [prophecy_wed]
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "แกถามวันเกิด นับนิ้วอยู่สองรอบ แล้วบอกว่าภายใน 5 ปีได้แต่ง ฝนซาพอดี แกเลยไม่ได้บอกว่าแต่งกับใคร", merit: [{cat: neutral}], schedules: [{event: bel_prophecy_wed_hit, after_years: [5, 5]}, {event: bel_prophecy_wed_miss, after_years: [5, 5]}]}
+          - {weight: 1, text: "แกถามวันเกิด นับนิ้วอยู่สองรอบ แล้วบอกว่าภายใน 10 ปีได้แต่ง ฝนซาพอดี แกเลยไม่ได้บอกว่าแต่งกับใคร", merit: [{cat: neutral}], schedules: [{event: bel_prophecy_wed_hit, after_years: [10, 10]}, {event: bel_prophecy_wed_miss, after_years: [10, 10]}]}
+      - {id: sit, text: "นั่งรอฝนเฉย ๆ", merit: [{cat: neutral}]}
+      - {id: order, text: "สั่งข้าวต้มมาสองชาม", cost: {unit: fixed_baht, amount: 100, ref_year: 2560}, merit: [{cat: neutral}]}
+      - {id: run, text: "วิ่งฝ่าฝนกลับ", merit: [{cat: neutral}]}
+  - id: bel_prophecy_wed_hit
+    type: B
+    category: belief
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [prophecy_wed, married]}}
+    title: "ครบปีที่หมอดูร้านข้าวต้มบอก"
+    text: "ฝนตกตอนเย็น คุณนึกถึงหมอดูใต้ผ้าใบร้านข้าวต้ม ปีนี้ครบกำหนดที่แกพูดไว้ และคุณก็แต่งงานแล้วจริง ๆ"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พราหมณ์}
+    choices:
+      - {id: tell, text: "เล่าเรื่องคืนนั้นให้เพื่อนฟัง", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+      - {id: who, text: "นึกขำที่แกไม่บอกว่าใคร", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+      - {id: go_back, text: "กลับไปกินข้าวต้มร้านเดิม", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+      - {id: rain, text: "ยืนดูฝนจนหยุด", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+  - id: bel_prophecy_wed_miss
+    type: B
+    category: belief
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [prophecy_wed], not: [married]}}
+    title: "ครบปีที่หมอดูร้านข้าวต้มบอก"
+    text: "ฝนตกตอนเย็น คุณนึกถึงหมอดูใต้ผ้าใบร้านข้าวต้ม ปีนี้ครบกำหนดที่แกพูดไว้ ใต้ร่มที่กางอยู่มีคุณคนเดียว"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พราหมณ์}
+    choices:
+      - {id: tell, text: "เล่าเรื่องคืนนั้นให้เพื่อนฟัง", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+      - {id: fine, text: "ร่มคันนี้กางคนเดียวกำลังดี", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+      - {id: go_back, text: "กลับไปกินข้าวต้มร้านเดิม", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+      - {id: rain, text: "ยืนดูฝนจนหยุด", clears_flags: [prophecy_wed], merit: [{cat: neutral}]}
+
+  - id: bel_prophecy_kid
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 40], flags: {has: [married], not: [has_kids]}}
+    title: "แม่ค้าผลไม้ทักกลางตลาด"
+    text: "แม่ค้าผลไม้ที่คนในตลาดลือว่าทักแม่น หยุดมือที่กำลังชั่งส้ม มองหน้าคุณแล้วบอกว่าเห็นเด็กเดินตามมา"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices:
+      - id: ask_when
+        text: "ถามว่าเมื่อไร"
+        sets_flags: [prophecy_kid]
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "แม่ค้าหยิบส้มใส่ถุงเพิ่มให้ บอกว่าภายใน 3 ปีบ้านจะมีเสียงเด็กร้อง แล้วหันไปคิดเงินคนถัดไป", merit: [{cat: neutral}], schedules: [{event: bel_prophecy_kid_hit, after_years: [3, 3]}, {event: bel_prophecy_kid_miss, after_years: [3, 3]}]}
+          - {weight: 1, text: "แม่ค้าหยิบส้มใส่ถุงเพิ่มให้ บอกว่าภายใน 5 ปีบ้านจะมีเสียงเด็กร้อง แล้วหันไปคิดเงินคนถัดไป", merit: [{cat: neutral}], schedules: [{event: bel_prophecy_kid_hit, after_years: [5, 5]}, {event: bel_prophecy_kid_miss, after_years: [5, 5]}]}
+      - {id: pay, text: "จ่ายค่าส้มแล้วเดินต่อ", merit: [{cat: neutral}]}
+      - {id: look_back, text: "หันไปมองข้างหลัง", merit: [{cat: neutral}]}
+      - {id: change, text: "ถามว่าส้มหวานไหม", merit: [{cat: neutral}]}
+  - id: bel_prophecy_kid_hit
+    type: B
+    category: belief
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [prophecy_kid, has_kids]}}
+    title: "ครบปีที่แม่ค้าส้มทัก"
+    text: "เดินผ่านแผงส้ม ปีนี้ครบกำหนดที่แม่ค้าเคยทักไว้ แม่ค้าจำหน้าคุณได้ ถามถึงลูกก่อนถามว่าจะเอากี่กิโล"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices:
+      - {id: photo, text: "เปิดรูปลูกให้ดู", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+      - {id: buy, text: "ซื้อส้มกลับไปฝากลูก", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+      - {id: ask_more, text: "ถามว่าทักใครไว้อีกบ้าง", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+      - {id: smile, text: "ยิ้มแล้วเดินต่อ", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+  - id: bel_prophecy_kid_miss
+    type: B
+    category: belief
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {flags: {has: [prophecy_kid], not: [has_kids]}}
+    title: "ครบปีที่แม่ค้าส้มทัก"
+    text: "เดินผ่านแผงส้ม ปีนี้ครบกำหนดที่แม่ค้าเคยทักไว้ แม่ค้ามองไปข้างหลังคุณ แล้วก้มลงเลือกส้มผลสวยใส่ถุงให้"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices:
+      - {id: take, text: "รับถุงส้มมา", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+      - {id: talk, text: "คุยเรื่องราคาส้มปีนี้", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+      - {id: other, text: "เดินไปซื้อแผงอื่น", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
+      - {id: nod, text: "พยักหน้าให้แล้วเดินต่อ", clears_flags: [prophecy_kid], merit: [{cat: neutral}]}
