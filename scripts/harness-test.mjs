@@ -5803,6 +5803,22 @@ try {
   const low = { ...cuts, total: cuts.total.map((v) => v / 2) };
   const table = { rows: [{ from: 2500, to: 2568, cuts }, { from: 2569, to: 2569, cuts: low }] };
   check('ใบ 84 แถวตามปีเกิด · เลยปีสุดท้ายใช้แถวยุคอนาคต', lifeRow(table, 2568) === table.rows[0] && lifeRow(table, 2569) === table.rows[1] && lifeRow(table, 2590) === table.rows[1]);
+  const { loadLifePct } = await import('../src/node/load.mjs');
+  const full = { scoreVersion: LIFE_SCORE.version, sha: 'x', rows: table.rows.map((r) => ({ ...r, n: 9 })) };
+  const got = loadLifePct(full);
+  check('ใบ 84 ตัวโหลดฝังเฉพาะช่วงปีกับจุดตัด และอ่าน % ได้เท่าตารางเต็ม', Object.keys(got).join() === 'rows' && got.rows.every((r) => Object.keys(r).join() === 'from,to,cuts') && near(lifePercent(got, 2590, raw), lifePercent(full, 2590, raw)));
+  check('ใบ 84 ไม่มีไฟล์ หรือสูตรคนละรุ่น = null', loadLifePct(null) === null && loadLifePct({ ...full, scoreVersion: LIFE_SCORE.version + 1 }) === null);
+  const broken = [
+    { rows: [] },
+    { rows: [full.rows[0], { ...full.rows[1], from: 2570, to: 2570 }] },
+    { rows: [{ ...full.rows[0], from: 2569 }] },
+    { rows: [{ ...full.rows[0], cuts: { ...cuts, merit: undefined } }] },
+    { rows: [{ ...full.rows[0], cuts: { ...cuts, total: cuts.total.slice(1) } }] },
+    { rows: [{ ...full.rows[0], cuts: { ...cuts, total: [...cuts.total].reverse() } }] },
+    { rows: [{ ...full.rows[0], cuts: { ...cuts, estate: cuts.estate.map((v, i) => (i === 0 ? null : v)) } }] },
+  ];
+  const stopped = broken.filter((b) => { try { loadLifePct({ ...full, ...b }); return false; } catch (e) { return e.message.includes('life-pct.json'); } }).length;
+  check('ใบ 84 ตารางผิดรูปหยุดตอนโหลด', stopped === broken.length, `${stopped}/${broken.length}`);
   check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, raw), 29.5) && near(lifePercent(table, 2590, raw), 59), `${lifePercent(table, 2590, raw)}`);
 }
 const w = Math.max(...rows.map((r) => r[0].length));
