@@ -1,0 +1,13 @@
+# ผิดกติกาเดียว: ตัวเลือกมี memo ทั้งที่ใบไม่ใช่ meet (memo ใช้ได้เฉพาะใบ meet)
+events:
+  - id: bad_case_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: แบ่งน้ำที่เหลือให้, memo: แบ่งน้ำให้, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
