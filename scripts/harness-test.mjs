@@ -5646,6 +5646,95 @@ try {
   check('tld33 สัดส่วนคนสายบำนาญขั้น 1+ ที่เจอข้อเสนอ (n เล็ก) มีและอยู่ 10–45%', met33 > 0 && pool33 >= 5 && met33 / pool33 >= 0.1 && met33 / pool33 <= 0.45, `${met33}/${pool33} (ทุกชีวิต ${N33})`);
 }
 
+// ใบ 204 รายชื่อคนรู้จักในวงนรก: เจอคนในการ์ด meet → ปีถัดไปใบ again เรียกชื่อเดิม + เรื่องที่เลือกไว้ · คนละไม่เกิน 2 ครั้งต่อวง
+// · ไม่เลือกทางที่มี memo = ไม่มีใบต่อ · หายเมื่อจบวง · เซฟเก่ากลางวง (ไม่มีช่อง known) โหลดแล้วเล่นจนจบวงได้ · ภูมิอื่นไม่เห็นใบ meet/again
+{
+  const E = await import('../src/engine/index.mjs');
+  const { snapshot, restore } = await import('../src/engine/save.mjs');
+  const content = loadContent();
+  const MEET = 'after_loop_hell_meet_01';
+  const AGAIN = 'after_loop_hell_again_01';
+  const meetEv = content.events.find((e) => e.id === MEET);
+  const againEv = content.events.find((e) => e.id === AGAIN);
+  const P = (id) => E.PATHS.findIndex((p) => p.id === id);
+  const life = (k, sin) => {
+    const { state } = playLife(mixSeed(1, 2040 + k), content, BOTS.สุ่ม);
+    if (sin) state.ledger.sin += 200;
+    return state;
+  };
+  const firstOpen = (card) => Math.max(0, (card.locked ?? []).findIndex((x) => !x));
+  // pick(card) → เลขตัวเลือก · null = ตัวแรกที่ไม่ล็อก
+  const play = (af, { pick, stop, card: shown } = {}) => {
+    const cards = [];
+    let card = shown ?? E.nextAfterCard(af);
+    for (;;) {
+      if (card.loop) cards.push(card);
+      if (stop?.(card, af)) return { af, card, cards };
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P('reborn') : (pick?.(card) ?? firstOpen(card)));
+      if (card.done) return { af, card, cards };
+      card = E.nextAfterCard(af);
+    }
+  };
+  const withMemo = (card) => (card.id === MEET ? meetEv.choices.findIndex((c) => c.memo) : null);
+  const without = (card) => (card.id === MEET ? meetEv.choices.findIndex((c) => !c.memo) : null);
+  const raw = (c) => /[{}]/.test(`${c.title ?? ''}${c.text}${(c.choices ?? []).join('')}`);
+
+  let paired = 0, twice = 0, nameOk = 0, memoOk = 0, rawLeft = 0, orderBad = 0, leftAcq = 0, other = 0, noTail = 0, noTailMeet = 0, ctrlMeet = 0, ctrlAgain = 0;
+  for (let k = 0; k < 40; k++) {
+    const r = play(E.startAfterlife(life(k, true)), { pick: withMemo });
+    const who = r.af.loop.known ?? [];
+    const ids = r.cards.filter((c) => c.kind === 'scene').map((c) => c.id);
+    const mi = ids.indexOf(MEET);
+    const ai = ids.indexOf(AGAIN);
+    if (r.cards.some(raw)) rawLeft++;
+    if (r.af.st.acq !== undefined) leftAcq++;
+    if (ai >= 0 && (mi < 0 || mi > ai)) orderBad++;
+    if (ids.filter((i) => i === MEET).length > 1 || ids.filter((i) => i === AGAIN).length > 1) twice++;
+    if (mi >= 0 && ai >= 0) {
+      paired++;
+      const person = who.find((x) => x.id === MEET);
+      const again = r.cards.find((c) => c.id === AGAIN);
+      if (person && again.text.includes(person.name) && r.cards.find((c) => c.id === MEET).text.includes(person.name)) nameOk++;
+      if (person?.memo && again.text.includes(person.memo)) memoOk++;
+      if (person?.n > 2) twice++;
+    }
+    // ไม่เลือกทางที่มี memo → ไม่มีใบต่อ
+    const n = play(E.startAfterlife(life(k, true)), { pick: without });
+    const nIds = n.cards.map((c) => c.id);
+    if (nIds.includes(MEET)) { noTailMeet++; if (nIds.includes(AGAIN)) noTail++; }
+    // ภูมิอื่น (ไม่ลงนรก) ไม่เห็นใบ meet/again
+    const o = play(E.startAfterlife(life(k, false)));
+    if (o.af.verdict.realm.id !== 'hell' && o.cards.some((c) => c.id === MEET || c.id === AGAIN)) other++;
+    ctrlMeet += ids.includes(MEET);
+    ctrlAgain += ids.includes(AGAIN);
+  }
+  check('ใบ 204 รายชื่อคนรู้จัก: ในวงนรกเจอคนแล้วปีต่อมาคนเดิมกลับมา (ชื่อตรง · อ้างเรื่องที่เลือกไว้)', paired > 0 && nameOk === paired && memoOk === paired, `คู่ ${paired} · ชื่อตรง ${nameOk} · memo ตรง ${memoOk}`);
+  check('ใบ 204 ตัวควบคุม: ใบ meet ออกในวงนรกจริงหลายชีวิต (ไม่ใช่ผ่านเพราะไม่เคยออก)', ctrlMeet >= 5 && ctrlAgain >= 3, `meet ${ctrlMeet} · again ${ctrlAgain} จาก 40`);
+  check('ใบ 204 คนรู้จักคนหนึ่งโผล่ ≤ 2 ครั้งต่อวง · ใบ again ไม่ออกก่อนใบ meet', twice === 0 && orderBad === 0, `เกิน ${twice} · ผิดลำดับ ${orderBad}`);
+  check('ใบ 204 ไม่เลือกทางที่มี memo = ไม่มีใบต่อ', noTailMeet >= 5 && noTail === 0, `meet ${noTailMeet} · มีใบต่อ ${noTail}`);
+  check('ใบ 204 ข้อความไม่มีช่อง {} ดิบหลุด · ไม่มี st.acq ค้างหลังเติม', rawLeft === 0 && leftAcq === 0, `ดิบ ${rawLeft} · ค้าง ${leftAcq}`);
+  check('ใบ 204 ภูมิอื่นไม่เห็นใบ meet/again', other === 0, `${other}`);
+  check('ใบ 204 ใบ again เรียกทั้งชื่อและเรื่องเก่า (ตัวควบคุมของข้อความ)', againEv.text.includes('{คนรู้จัก}') && againEv.text.includes('{เรื่องเก่า}'));
+
+  // หายเมื่อจบวง วงใหม่ของชีวิตถัดไปเริ่มด้วยรายชื่อว่าง
+  const first = play(E.startAfterlife(life(0, true)), { pick: withMemo });
+  const next = play(E.startAfterlife(life(1, true)), { stop: (c) => c.kind === 'scene' && !!c.loop });
+  check('ใบ 204 จบวง → รายชื่อว่าง · วงของชีวิตถัดไปไม่มีของค้าง', (next.af.loop.known ?? []).length === (next.card.id === MEET ? 1 : 0) && first.af.loop.end !== null);
+
+  // เซฟกลางวงที่ไม่มีช่อง known: โหลดแล้วเล่นจนจบวงได้ · รายชื่อว่างจนกว่าจะเจอคนใหม่
+  const back = (x) => restore(snapshot({ st: x.af.st, af: x.af, card: x.card, ui: {} }, content), content);
+  const mid = play(E.startAfterlife(life(2, true)), { stop: (c) => c.loop?.year === 2 && c.kind === 'scene' && c.id !== MEET && c.id !== AGAIN });
+  const snap = back(mid);
+  delete snap.af.loop.known;
+  let threw = null;
+  let end;
+  try { end = play(snap.af, { card: snap.card, pick: withMemo }); } catch (e) { threw = e.message; }
+  check('ใบ 204 เซฟกลางวงไม่มีช่องรายชื่อ: โหลดแล้วไม่ throw · เล่นจนจบวงได้', !threw && end?.af.loop.end !== null, threw ?? '');
+  const withRoster = play(E.startAfterlife(life(3, true)), { pick: withMemo, stop: (c, af) => (af.loop?.known ?? []).length > 0 && c.kind === 'scene' && c.id !== MEET });
+  const saved = back(withRoster);
+  check('ใบ 204 เซฟกลางวงที่มีรายชื่อ: โหลดแล้วรายชื่อเท่าเดิม', JSON.stringify(saved.af.loop.known) === JSON.stringify(withRoster.af.loop.known) && saved.af.loop.known.length > 0);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

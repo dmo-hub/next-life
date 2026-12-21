@@ -57,6 +57,37 @@ export const rules = [
     },
   },
   {
+    id: 'acquaintance-shape',
+    desc: 'รายชื่อคนรู้จักในวงปรโลก (ใบ 204): meet = ใบที่ให้เจอคนใหม่ (รายชื่ออย่างน้อย 3 ชื่อ ไม่ซ้ำ ≤ 20 ตัวอักษร) · again = ใบต่อเรื่อง ชี้ id ของ meet ที่มีจริง · ใช้ได้เฉพาะ scene loop ภูมินรก (realm: [hell]) · memo อยู่เฉพาะตัวเลือกของใบ meet และมีอย่างน้อย 1 ทางให้ใบ again หยิบ',
+    all(events, ctx, r) {
+      const meets = new Map(events.filter((x) => x.e.meet !== undefined).map((x) => [x.e.id, x]));
+      for (const x of events) {
+        const e = x.e;
+        const bad = (path, msg) => r(x, path, msg);
+        const memos = choicesOf(e).filter(({ c }) => c.memo !== undefined);
+        if (e.meet === undefined && e.again === undefined) {
+          for (const { path } of memos) bad(`${path}.memo`, 'memo ใช้ได้เฉพาะตัวเลือกของใบ meet');
+          continue;
+        }
+        if (e.meet !== undefined && e.again !== undefined) bad('', 'meet กับ again อยู่ในใบเดียวกันไม่ได้');
+        if (e.stage !== AFTERLIFE_STAGE || e.scene !== 'loop') bad('', 'meet/again ใช้ได้เฉพาะ scene loop ในช่วงระหว่างชาติ');
+        if (!(Array.isArray(e.realm) && e.realm.length === 1 && e.realm[0] === 'hell')) bad('.realm', 'meet/again เปิดแค่ภูมินรกก่อน (379) — realm ต้องเป็น [hell]');
+        if (e.when !== undefined) bad('.when', 'meet/again ไม่มี when — แกนคุมการออกเองจากรายชื่อ');
+        if (e.meet !== undefined) {
+          const names = Array.isArray(e.meet) ? e.meet : null;
+          if (!names || names.length < 3 || names.some((n) => typeof n !== 'string' || !n.trim() || n.length > 20) || new Set(names).size !== names.length) bad('.meet', 'meet ต้องเป็นรายชื่ออย่างน้อย 3 ชื่อ ไม่ซ้ำ ยาวไม่เกิน 20 ตัวอักษร');
+          if (!memos.length) bad('.choices', 'ใบ meet ต้องมีตัวเลือกที่มี memo อย่างน้อย 1 ทาง — ไม่มีก็ไม่มีเรื่องให้ต่อ');
+          for (const { c, path } of memos) if (typeof c.memo !== 'string' || !c.memo.trim() || c.memo.length > 40) bad(`${path}.memo`, 'memo ต้องเป็นข้อความ ไม่เกิน 40 ตัวอักษร');
+          if (!`${e.text}`.includes('{คนรู้จัก}')) bad('.text', 'ใบ meet ต้องเรียก {คนรู้จัก} ในเนื้อ');
+        } else {
+          if (typeof e.again !== 'string' || !meets.has(e.again)) bad('.again', `again ต้องชี้ id ของใบ meet ที่มีจริง (${[...meets.keys()].join(' ') || 'ยังไม่มี'})`);
+          for (const { path } of memos) bad(`${path}.memo`, 'memo ใช้ได้เฉพาะตัวเลือกของใบ meet');
+          if (!`${e.text}`.includes('{คนรู้จัก}') || !`${e.text}`.includes('{เรื่องเก่า}')) bad('.text', 'ใบ again ต้องเรียกทั้ง {คนรู้จัก} และ {เรื่องเก่า}');
+        }
+      }
+    },
+  },
+  {
     id: 'court-shape',
     desc: `ทริปศาลขณะยังมีชีวิต (scene ${COURT_SCENES.join('|')}): ไม่มี when/weight/realm · ตัวเลือกไม่มี effects (ค่าสถานะเข้าสูตรชีวิต อายุตายจะเลื่อน) · near/visit ป้ายบุญบาปเป็น neutral ล้วน · near: ${NEAR_DEATH.causes.join('|')} มีเฉพาะ scene near`,
     event(e, ctx, r) {

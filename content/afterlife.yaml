@@ -942,3 +942,59 @@ events:
       - text: "ทักทายแล้วนั่งนิ่ง ๆ ไม่ถามอะไร"
         effects: {happiness: 1}
         merit: [{cat: bhavana, level: 1}]
+
+  # ---- รายชื่อคนรู้จักในวงนรก (ใบ 204) ----
+  # meet: เจอคนใหม่ในวง · ตัวเลือกที่มี memo คือเรื่องที่เกมจำไว้ · again: ปีถัดมาคนเดิมกลับมา อ้างสิ่งที่เลือกไว้ (คนละไม่เกิน 2 ครั้งต่อวง · หายเมื่อจบวง)
+  # การ์ดตัวอย่างคู่เดียว — ชุดจริงอยู่ใบ 205 · ออกเฉพาะภูมินรก (379)
+  - id: after_loop_hell_meet_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 2
+    meet: [ลุงบุญมี, ป้าทองคำ, ตาเหม็ง, ยายแปลก, เฮียกิม]
+    title: "คนที่นั่งข้างโซ่"
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง ชื่อ {คนรู้จัก} เขาหิวน้ำมานานจนปากแตก พอเห็นคุณก็ทำหน้าเหมือนอยากพูดอะไรสักอย่าง แต่ไม่มีแรง"
+    choices:
+      - text: "แบ่งน้ำที่เหลือให้"
+        memo: "แบ่งน้ำให้"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งลงฟังเรื่องที่เขาเล่า"
+        memo: "นั่งฟังเรื่องที่เล่า"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินผ่านไปเงียบ ๆ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่ามาอยู่ที่นี่เพราะอะไร"
+        memo: "ถามเรื่องที่เขาติดอยู่ที่นี่"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_again_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 6
+    again: after_loop_hell_meet_01
+    title: "คนที่จำคุณได้"
+    text: "ปีนี้ {คนรู้จัก} เดินสวนมาที่ทางแยกเดิม เขายังจำได้ว่าคุณ {เรื่องเก่า} ครั้งก่อน เขาไม่ได้ขออะไร แค่ยืนมองคุณอยู่นาน"
+    choices:
+      - text: "พยักหน้าทักทาย"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินไปด้วยกันสักช่วง"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ยกมือไหว้แล้วแยกไปคนละทาง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "แกล้งไม่เห็น เดินต่อ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]

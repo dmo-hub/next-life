@@ -138,7 +138,7 @@ export const DISCIPLE_HEIR = { age: [16, 35], legacy: 0.2 };
 // ฉากของช่วงที่ 7: เนื้อหาที่ตรงเงื่อนไขของผู้ตาย สุ่มตามน้ำหนัก · ด่าน afterlife-coverage รับประกันว่ามีใบไม่มีเงื่อนไขเสมอ
 function pickScene(af, scene, rng = af.rng) {
   const realm = af.verdict?.realm.id;
-  const pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when));
+  const pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
 }
@@ -340,6 +340,38 @@ function sendToIsekai(af) {
   });
 }
 
+// รายชื่อคนรู้จักในวงปรโลก (ใบ 204) — เกิดตอนเจอในการ์ด meet · อยู่ใน af.loop จึงหายพร้อมวง ไม่ข้ามชาติ ไม่เข้าสายตระกูล
+// เซฟกลางวงที่ไม่มีช่อง = รายชื่อว่าง (known ??= []) · คนหนึ่งผ่านหน้าได้ ACQ_MAX ครั้งต่อวง (ครั้งแรกที่เจอ + ต่อเรื่อง)
+export const ACQ_MAX = 2;
+export const acquaintances = (l) => (l ? (l.known ??= []) : []);
+const acqOf = (l, id) => acquaintances(l).find((k) => k.id === id);
+// ใบ meet ออกได้ครั้งเดียวต่อวง · ใบ again ออกเมื่อเคยเจอและเลือกทางที่จำไว้ (memo) และยังไม่ถึงเพดาน
+const acqOk = (l, e) => (!e.meet || !acqOf(l, e.id)) && (!e.again || (acqOf(l, e.again)?.memo && acqOf(l, e.again).n < ACQ_MAX));
+// การ์ดที่พูดถึงคนรู้จัก: ช่อง {คนรู้จัก} {เรื่องเก่า} เติมจาก st.acq ชั่วคราวเฉพาะตอนเติมข้อความ แล้วเอาออก
+function withAcq(af, who, fn) {
+  if (!who) return fn();
+  af.st.acq = who;
+  try { return fn(); } finally { delete af.st.acq; }
+}
+function acqMeet(af, ev) {
+  const l = af.loop;
+  if (ev.meet) {
+    const taken = new Set(acquaintances(l).map((k) => k.name));
+    const free = ev.meet.filter((n) => !taken.has(n));
+    const names = free.length ? free : ev.meet;
+    const who = { id: ev.id, name: names[Math.floor(l.rng.next() * names.length)], memo: null, n: 1 };
+    acquaintances(l).push(who);
+    return who;
+  }
+  if (ev.again) {
+    const who = acqOf(l, ev.again);
+    who.n++;
+    return who;
+  }
+  return null;
+}
+const acqWho = (l, ev) => (ev.meet ? acqOf(l, ev.id) : ev.again ? acqOf(l, ev.again) : null);
+
 const clamp100 = (v) => Math.max(0, Math.min(100, v));
 
 function startLoop(af) {
@@ -368,7 +400,7 @@ function loopFx(c) {
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
-  return loopEmit(af, {
+  return withAcq(af, acqMeet(af, ev), () => loopEmit(af, {
     kind: 'scene',
     id: ev.id,
     type: 'B',
@@ -378,7 +410,7 @@ function loopCard(af) {
     choices: ev.choices.map((c) => fill(c.text, af.st)),
     ...choiceHints(ev, af.st),
     fx: ev.choices.map(loopFx),
-  });
+  }));
 }
 
 function loopEndCard(af) {
@@ -407,7 +439,10 @@ function chooseLoop(af, ev, idx) {
   if (o) addLoop(l, o.effects);
   l.health = clamp100(l.health - LOOP.drain);
   l.year++;
-  if (o?.text) af.queue.push({ kind: 'result', type: 'B', text: fill(o.text, af.st), choices: [], loop: true, tag: 'afterlife', evId: ev.id });
+  // เจอคนในใบ meet: ทางที่เลือกมี memo = เรื่องที่เกมจำไว้ให้ใบ again หยิบกลับมา
+  const who = acqWho(l, ev);
+  if (who && ev.meet) who.memo = c.memo ?? null;
+  if (o?.text) af.queue.push({ kind: 'result', type: 'B', text: withAcq(af, who, () => fill(o.text, af.st)), choices: [], loop: true, tag: 'afterlife', evId: ev.id });
 }
 
 const AFTER_STORY = ['transfer', 'devaduta', 'scene', 'loop'];
