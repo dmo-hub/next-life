@@ -35,7 +35,7 @@ export const PROMO = {
     { years: 5, need: { knowledge: 35 }, odds: 2 },
     { years: 7, need: { relations: 50 }, odds: 1 },
     // ช่วงที่ 3 ใช้เฉพาะอาชีพที่มี byOcc (ชาวนา/ค้าขาย) — promoOf ตัดช่วงนี้ให้แรงงาน/โรงงาน/ช่าง · ค้าขายไม่พึ่งความรู้ จึงวัดเส้นสายตัวเดียว (ใบ 30)
-    { years: 8, need: { network: 60 }, odds: 0.8 },
+    { years: 12, need: { network: 70 }, odds: 0.4 },
   ],
   // นักล่า (โลกซ้อนทับขั้น 3): ขั้นล่างวัดร่างกาย ขั้นบนวัดเส้นสาย
   hunter: [
