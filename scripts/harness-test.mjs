@@ -3663,6 +3663,7 @@ const f2 = (v) => v.toFixed(2);
     const first = E.nextCard(st);
     E.choose(st, 0);
     const result = E.nextCard(st);
+    if (result.choices?.length) E.choose(st, 0);
     const after = E.nextCard(st);
     return { first: first.id, result: result.text, after: after?.id, fired: st.fired[follow.id]?.n ?? 0, age: st.age };
   };
