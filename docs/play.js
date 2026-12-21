@@ -2027,6 +2027,8 @@ const PROMO = {
   trade: [
     { years: 5, need: { knowledge: 35 }, odds: 2 },
     { years: 7, need: { relations: 50 }, odds: 1 },
+    // ช่วงที่ 3 ใช้เฉพาะอาชีพที่มี byOcc (ชาวนา/ค้าขาย) — promoOf ตัดช่วงนี้ให้แรงงาน/โรงงาน/ช่าง · ค้าขายไม่พึ่งความรู้ จึงวัดเส้นสายตัวเดียว (ใบ 30)
+    { years: 12, need: { network: 70 }, odds: 0.4 },
   ],
   // นักล่า (โลกซ้อนทับขั้น 3): ขั้นล่างวัดร่างกาย ขั้นบนวัดเส้นสาย
   hunter: [
@@ -2057,7 +2059,11 @@ const OFFICE = { net: -0.25, campaign: 1.5, term: 4, entry: 0.2, minNet: 45, age
 const OFFICE_V1 = [0, 0, 1, 2, 4];
 
 const ladderOf = (st) => st.ladder && st.content.era.careers.ladders[st.ladder.id];
-const stepOf = (st) => ladderOf(st).steps[st.ladder.rank];
+// ขั้นของสายตามอาชีพ: สายที่มี byOcc (สายอาชีพ: ชาวนา/ค้าขายไต่ 4 ขั้น) ใช้ขั้นเฉพาะอาชีพ · อาชีพอื่นในสายเดิมคง 3 ขั้น
+const stepsOf = (st) => { const l = ladderOf(st); return l.byOcc?.[st.occupation] ?? l.steps; };
+const stepOf = (st) => stepsOf(st)[st.ladder.rank];
+// ช่วงเลื่อนขั้นถัดไป: ไม่มีขั้นถัดไปในขั้นของอาชีพนี้ = ไม่มีช่วง (สายอาชีพขั้น 3 ของแรงงาน/โรงงาน/ช่างจบที่ขั้นบนสุดเดิม)
+const promoOf = (st) => (st.ladder && st.ladder.rank + 1 < stepsOf(st).length ? PROMO[st.ladder.id]?.[st.ladder.rank] : undefined);
 const officeStep = (st) => st.office && st.content.era.careers.office.steps[st.office.rank];
 const officeFull = (st) => !!officeStep(st)?.full;
 // ขั้นผู้นำท้องถิ่นชนะแล้วเป็นผู้ใหญ่บ้านหรือกำนัน: ทอยจาก seed + อายุ ไม่ดึง stream ใด ๆ — ชีวิตที่ไม่ชนะเลขสุ่มไม่ขยับ · การ์ดกับผลได้ชื่อเดียวกัน
@@ -2084,9 +2090,11 @@ function jobWage(st, year) {
 const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? 1 : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
+// name เป็นตารางได้: คีย์ภาคที่เกิด แล้วซ้อนคีย์เพศ (ชาย/หญิง) ถ้าคำต่างตามเพศ
 const stepName = (st, rank) => {
-  const s = ladderOf(st).steps[rank];
-  return s.name ?? `${st.occupationName}${s.suffix ?? ''}`;
+  const s = stepsOf(st)[rank];
+  const n = s.name && typeof s.name === 'object' ? s.name[st.region] : s.name;
+  return (n && typeof n === 'object' ? n[st.sex] : n) ?? `${st.occupationName}${s.suffix ?? ''}`;
 };
 
 // ชื่อบนจอ: ขั้นในสาย · ตำแหน่งการเมืองต่อท้าย
@@ -2167,18 +2175,18 @@ function officeCapEnd(st) {
 
 // สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
 function ageRank(st, mood) {
-  if (st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank]) st.ladder.prog += mood;
+  if (promoOf(st)) st.ladder.prog += mood;
 }
 
 // ปีนี้ถึงคิวการ์ดเลื่อนขั้นไหม (ไม่ดึงเลขสุ่ม)
 const promoDue = (st) => {
-  const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = promoOf(st);
   return !!p && st.ladder.prog >= p.years;
 };
 
 // "อีกราว N ปีจะเลื่อนขั้น" — บอกทิศ ไม่บอกสูตร · ค่าไม่ถึง = บอกว่าต้องเก่งขึ้นก่อน
 function promoText(st, mood) {
-  const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = promoOf(st);
   if (!p) return null;
   const short = Object.entries(p.need).some(([k, v]) => st[k] < v);
   const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / mood));
@@ -2190,10 +2198,13 @@ const needText = (need) => `${Object.keys(need).map((k) => STAT_TH[k]).join('/')
 
 // การ์ดเลื่อนขั้น: รอตามคิว (ไม่ล็อก การ์ดจึงไม่ค้าง) · ทำผลงาน (ค่าถึงเกณฑ์) · วิ่งเต้น (บาป) · ขอพร
 function promoCard(st) {
-  const p = PROMO[st.ladder.id][st.ladder.rank];
+  const p = promoOf(st);
   const next = stepName(st, st.ladder.rank + 1);
   const lift = { stats: Object.fromEntries(Object.keys(p.need).map((k) => [k, 1.5])) };
-  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1 } });
+  // ถึงขั้นบนสุดของสายที่มีขั้นเฉพาะอาชีพ = ได้การ์ดเงินก้อนของอาชีพนั้นอีกครั้งเดียว (เลื่อนขั้นบนสุดได้ครั้งเดียวต่อชีวิต)
+  const top = ladderOf(st).byOcc?.[st.occupation] && st.ladder.rank + 2 === stepsOf(st).length;
+  const cash = top ? { schedules: [{ event: `rank_cash_${st.occupation}`, after_years: [0, 1] }] } : {};
+  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1 }, ...cash });
   const miss = (text, fx = {}) => ({ weight: 1, text, effects: { promote: 0, ...fx } });
   const k = 0.5 + st.ladder.rank * 0.5;
   return {
@@ -8301,10 +8312,10 @@ function officeGoal(st) {
 // ขั้นถัดไปในสายยศ: ค่าไม่ถึงบอกชื่อค่า · ถึงแล้วบอกปีที่เหลือ (ความสุขต่ำนับปีช้าลง จึงหารตัวคูณเดียวกับแกน)
 // ขั้นที่ตั้งชื่อจากอาชีพ บอกแค่ส่วนต่อท้าย — ชื่ออาชีพอยู่บนแถบเดียวกันแล้ว ซ้ำแล้วแถบตกบรรทัด
 function ladderGoal(st) {
-  const p = PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = promoOf(st);
   if (!p) return null;
-  const step = ladderOf(st).steps[st.ladder.rank + 1];
-  const next = `ขึ้น${step.name ?? step.suffix ?? stepName(st, st.ladder.rank + 1)}`;
+  const step = stepsOf(st)[st.ladder.rank + 1];
+  const next = `ขึ้น${step.name ? stepName(st, st.ladder.rank + 1) : step.suffix ?? stepName(st, st.ladder.rank + 1)}`;
   const short = shortText(st, p.need);
   if (short) return `${next} · ${short}`;
   return `${next} · อีกราว ${Math.max(1, Math.ceil((p.years - st.ladder.prog) / moodMul(st)))} ปี`;
