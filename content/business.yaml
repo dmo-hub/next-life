@@ -612,3 +612,35 @@ events:
       - id: stay_trade
         text: "ยิ้มรับ แต่ขอค้าขายอย่างเดียวพอ"
         merit: [{cat: neutral}]
+
+  - id: biz_connection_deal_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    when: {flags: {has: [own_business], not: [caught_fraud]}, stats: {network: {min: 70}}}
+    title: "ดีลจากคนรู้จัก"
+    text: "คนรู้จักที่เคยช่วยกันมานานโทรมาหา บอกว่ามีเจ้าใหญ่กำลังหาที่ส่งของประจำ เขาพูดชื่อร้านเราให้แล้ว ขอแค่ตกลงเร็ว ๆ และวางมัดจำของล็อตแรกเอง"
+    choices:
+      - id: take_deal
+        text: "รับเลย คนกันเองทั้งนั้น"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "ใบสั่งแรกเข้ามาตามนัด เจ้าใหญ่เซ็นรับของทุกเดือน กิจการเดินคล่องขึ้นเห็นได้ชัด", effects: {happiness: 2, income_mult: 1.2, money: {unit: income_x, amount: 1}}, merit: [{cat: neutral}]}
+          - {weight: 1, multipliers: {flags: {scam_aware: 0.5}}, text: "มัดจำไปแล้ว เจ้าใหญ่ที่ว่าไม่มีตัวตน เบอร์คนรู้จักก็ไม่มีใครรับสาย เหลือแต่ของที่ต้องรับมาเองทั้งล็อต", effects: {happiness: -2, money: {unit: income_x, amount: -1.5}}, sets_flags: [scam_aware], merit: [{cat: neutral}]}
+      - id: check_deal
+        text: "ให้คนในวงการช่วยเช็กเจ้าใหญ่ก่อน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 4, ok: true, text: "คนในวงการยืนยันว่าเจ้าใหญ่ตัวจริง ดีลเดินต่อด้วยสัญญาที่รัดกุมกว่าเดิม", effects: {happiness: 1, income_mult: 1.2, money: {unit: income_x, amount: 1}}, merit: [{cat: neutral}]}
+          - {weight: 1, multipliers: {flags: {scam_aware: 0.5}}, text: "คนที่ช่วยเช็กก็โดนต้มมาด้วยเรื่องเดียวกัน กว่าจะรู้เงินมัดจำไปแล้ว", effects: {happiness: -2, money: {unit: income_x, amount: -1.5}}, sets_flags: [scam_aware], merit: [{cat: neutral}]}
+      - id: decline_deal
+        text: "ขอบคุณแต่ไม่รับ ขอไม่เสี่ยง"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: pass_to_friend
+        text: "ยกดีลต่อให้เพื่อนร้านใกล้กัน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
