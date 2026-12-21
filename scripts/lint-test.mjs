@@ -17,6 +17,7 @@ import { checkMeritTable, MERIT_WEIGHTS, OMEN_TEXT, MERIT_LEVELS, KARMA, omenTex
 import { ISEKAI_EVENTS, ISEKAI_MERIT, ISEKAI_SKILLS, checkSkillThai } from '../src/engine/isekai.mjs';
 import { lintIsekai, formatIsekaiProblem, ISEKAI_RULES } from '../src/node/lint/isekai.mjs';
 import { checkTree } from '../src/node/lint/tree.mjs';
+import { treeOpen, treeOffers, treeStartNode } from '../src/engine/tree.mjs';
 import { sillyGaps } from '../src/node/lint/heavy.mjs';
 import { officeGaps, hasWord } from '../src/node/lint/office.mjs';
 import { checkNature } from '../src/node/lint/nature.mjs';
@@ -665,6 +666,12 @@ try {
     ['bad: meet ไม่มี meet_mul', doc({ a: node({ meet: ['x_01'] }) }), 1],
     ['bad: meet ว่าง', doc({ a: node({ meet: [] }) }, { meet_mul: 1.5 }), 1],
     ['bad: meet_mul ต่ำกว่า 1', doc({ a: node() }, { meet_mul: 0.5 }), 1],
+    // ใบ 67: from_year (ปี พ.ศ. ที่โหนดเริ่มโผล่)
+    ['good: from_year บนโหนดที่มีต้นทาง', doc({ a: node(), b: node({ pre: ['a'], from_year: 2559 }) }), 0],
+    ['bad: from_year บนโหนดไม่มีต้นทาง', doc({ a: node({ from_year: 2559 }) }), 1],
+    ['bad: from_year ไม่ใช่จำนวนเต็ม', doc({ a: node(), b: node({ pre: ['a'], from_year: '2559' }) }), 1],
+    ['bad: from_year เป็นปี ค.ศ.', doc({ a: node(), b: node({ pre: ['a'], from_year: 2016 }) }), 1],
+    ['bad: from_year เกินช่วง', doc({ a: node(), b: node({ pre: ['a'], from_year: 2800 }) }), 1],
     ['bad: keystone สองตัวในแขนงเดียว', doc({ a: node({ size: 'k', keystone: true, warn: 'ข้อเสีย', cost: { health: -1 } }), b: node({ size: 'k', keystone: true, warn: 'ข้อเสีย', cost: { health: -1 } }) }), 1],
   ];
   for (const [name, d, want] of treeCases) {
@@ -676,6 +683,20 @@ try {
   const meetDoc = doc({ a: node({ meet: ['x_01'] }) }, { meet_mul: 1.5 });
   if (checkTree(meetDoc, null, new Set(['x_01'])).length) fails.push('tree meet: การ์ดที่มีจริงต้องผ่าน');
   if (!checkTree(meetDoc, null, new Set(['y_01'])).length) fails.push('tree meet: ชี้การ์ดที่ไม่มีต้องตก');
+  // ใบ 67: โหนด from_year ก่อนปีไม่โผล่ · ปีนั้นโผล่ · เซฟไม่มี birthYear เปิดเหมือนเดิม · ไม่เป็นต้นแขนง
+  {
+    const d = { a: node({ stages: ALL_STAGES }), b: node({ pre: ['a'], from_year: 2559, stages: ALL_STAGES }) };
+    const h = (birthYear, age) => ({ birthYear, age, tree: { done: { a: 20 } } });
+    const yr = [[2558, false], [2559, true], [2560, true]];
+    for (const [y, want] of yr) {
+      const got = treeOpen(h(y - 30, 30), d.b, 'b', 'ทำงาน');
+      if (got !== want) fails.push(`tree from_year: ปี ${y} ต้อง${want ? 'เปิด' : 'ปิด'} ได้ ${got}`);
+    }
+    if (!treeOpen({ age: 30, tree: { done: { a: 20 } } }, d.b, 'b', 'ทำงาน')) fails.push('tree from_year: เซฟไม่มี birthYear ต้องเปิด');
+    if (treeOffers(h(2528, 30), d, 'ทำงาน').includes('b')) fails.push('tree from_year: treeOffers ปี 2558 ต้องไม่เสนอ');
+    if (treeStartNode({ b: { ...d.b, pre: [], branch: 'x' } }, 'x') !== null) fails.push('tree from_year: โหนด from_year ต้องไม่เป็นต้นแขนง');
+    rows.push(['ต้นไม้ from_year ปีโผล่', '5 เคส']);
+  }
   rows.push(['ต้นไม้โฟกัส ทะเบียนตก/ผ่าน', `${treeCases.length} เคส + ของจริง`]);
   // โหนดนิสัยวัยเด็ก (ใบ ft07): natures.<id>.nodes ต้องชี้โหนดจริง · โหนดเดียวผูกนิสัยเดียว · node_pts จำนวนเต็ม ≥ 1
   const focusDoc = () => parse(readFileSync(new URL('content/rules/nature.yaml', root), 'utf8'));
