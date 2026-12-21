@@ -68,6 +68,8 @@ export function checkTree(doc, jobs = null, eventIds = null) {
     if (typeof n.branch !== 'string' || !n.branch) out.push(`${at} ต้องมี branch`);
     if (!TREE_SIZES.includes(n.size)) out.push(`${at}.size ต้องเป็น ${TREE_SIZES.join(' | ')}`);
     if (!isInt(n.years) || n.years < 1) out.push(`${at}.years ต้องเป็นจำนวนเต็ม ≥ 1`);
+    if (n.from_year !== undefined && (!isInt(n.from_year) || n.from_year < 2400 || n.from_year > 2700)) out.push(`${at}.from_year ต้องเป็นปี พ.ศ. จำนวนเต็ม 2400-2700`);
+    if (n.from_year !== undefined && Array.isArray(n.pre) && !n.pre.length) out.push(`${at}.from_year ใช้กับโหนดที่มีต้นทางเท่านั้น (โหนดเริ่มต้องเปิดตั้งแต่เกิด)`);
     if (!isInt(n.cards) || n.cards < 0) out.push(`${at}.cards ต้องเป็นจำนวนเต็ม ≥ 0`);
     if (!Array.isArray(n.cat) || !n.cat.length || n.cat.some((c) => !CATEGORIES.includes(c))) out.push(`${at}.cat ต้องเป็นรายการหมวดการ์ด (${CATEGORIES.join(' ')})`);
     if (!Array.isArray(n.stages) || !n.stages.length || n.stages.some((s) => !STAGE_SET.has(s))) out.push(`${at}.stages ต้องเป็นรายการช่วงวัยที่แกนรู้จัก`);

@@ -263,6 +263,20 @@ nodes:
           fx: { happiness: 1, knowledge: 1 }
         - text: เอาเงินก้อนไปต่อยอดระยะยาว
           fx: { happiness: 1 }
+  mo8:
+    name: ขายของออนไลน์
+    branch: money
+    size: s
+    stages: [หนุ่มสาว, ทำงาน, กลางคน]
+    pre: [mo4]
+    from_year: 2559
+    years: 3
+    cards: 2
+    cat: [work_money]
+    fx: { network: 1 }
+    nolight: true
+    roll: 0
+    meet: [work_online_shop_01, mid_online_boom_01, era_dis_covid_adult_01]
   mo7:
     name: ทางลัดหากิน
     branch: money
