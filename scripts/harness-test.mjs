@@ -4888,8 +4888,11 @@ try {
   };
   const bad = [];
   let lights = 0;
+  const birth0 = st.birthYear;
   for (const id of ids) {
     st.age = ageIn(defs[id].stages[0]);
+    // โหนดมี from_year: ตั้งปีเกิดให้ปีปัจจุบันถึง from_year พอดี · โหนดอื่นใช้ปีเกิดเดิมทุกรอบ
+    st.birthYear = defs[id].from_year === undefined ? birth0 : defs[id].from_year - st.age;
     for (const [state, set] of Object.entries(want)) {
       try {
         set(id);
@@ -4910,6 +4913,17 @@ try {
       }
     }
   }
+  // ตัวควบคุม: โหนด from_year ในปีก่อน from_year ต้องล็อกด้วยคำของยุค ไม่ใช่เปิดหรือคำอื่น
+  const dated = ids.filter((id) => defs[id].from_year !== undefined);
+  const early = dated.filter((id) => {
+    st.age = ageIn(defs[id].stages[0]);
+    st.birthYear = defs[id].from_year - 1 - st.age;
+    want.open(id);
+    const i = ui.tvNodeInfo(id);
+    return i.st !== 'lock' || i.word !== 'ยังไม่ถึงยุคที่ทุ่มได้';
+  });
+  st.birthYear = birth0;
+  check('ใบ 411 โหนด from_year ก่อนถึงปีต้องล็อกด้วยคำของยุค', dated.length > 0 && early.length === 0, `from_year ${dated.length} โหนด · ไม่ตรง ${early.join(' ')}`);
   const dark = ids.filter((id) => defs[id].nolight);
   check('ใบ 411 มีโหนด nolight ให้วัด และโหนดอื่นยังบอกผลติดตัว', dark.length > 0 && lights > 0, `nolight ${dark.length} · มีบรรทัด ${lights} · ทั้งหมด ${ids.length}`);
   check('ใบ 411 แผงเปิดครบทุกโหนดทั้งทุ่มได้/กำลังทุ่ม/ปลดแล้ว และกดทุ่มติด', bad.length === 0, bad.slice(0, 4).join(' | '));
