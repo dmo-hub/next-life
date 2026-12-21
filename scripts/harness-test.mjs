@@ -1190,14 +1190,18 @@ const f2 = (v) => v.toFixed(2);
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const n = {};
-  let bad = 0, total = 0, noEv = 0, snap = null;
+  let bad = 0, total = 0, noEv = 0, orphan = 0, fromOrphan = false, snap = null;
   const see = (c, st) => {
+    // ผลของปุ่มบนการ์ดผลที่ไม่มีเหตุการณ์แม่ (นิสัย · ป่วย · ล้มละลาย) ไม่มีต้นทางให้พก
+    const child = fromOrphan;
+    if (c.choices?.length) fromOrphan = c.kind === 'result' && !!c.rc && !c.evId;
+    else if (c.kind !== 'result') fromOrphan = false;
     if (c.kind !== 'result') return;
     total++;
     if (!E.RESULT_TAGS.includes(c.tag)) bad++;
     else n[c.tag] = (n[c.tag] ?? 0) + 1;
     // เสี่ยงของโฟกัสได้ทิศจากผลค่าด้วย แต่ไม่ได้มาจากการ์ดเลือก จึงไม่มีต้นทาง
-    if (['good', 'bad', E.TAG_MID, 'loot'].includes(c.tag) && !c.focusRisk && !c.evId) noEv++;
+    if (['good', 'bad', E.TAG_MID, 'loot'].includes(c.tag) && !c.focusRisk && !c.evId) child ? orphan++ : noEv++;
     // เซฟแบบก่อนใบนี้: ลบป้ายจากภาพถ่ายทั้งก้อน — ถ่ายตอนยังมีการ์ดผลรอในคิว และไม่มีการ์ดค้างรอเลือก (การ์ดผลมีปุ่มแล้วตั้งแต่ใบ 347/348 · playLife เริ่มจากการ์ดค้างไม่ได้)
     if (!snap && !st?.pending && st?.queue?.some((x) => x.kind === 'result')) snap = JSON.stringify(JSON.parse(E.snapshot({ st }, content)), (k, v) => (k === 'tag' || k === 'evId' ? undefined : v));
   };
@@ -1209,7 +1213,7 @@ const f2 = (v) => v.toFixed(2);
   const top = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ');
   check('ป้ายหมวดการ์ดผล: ทุกใบมีป้ายในรายการ', total > 0 && bad === 0, `${total} ใบ · ไม่มีป้าย ${bad}`);
   check('ป้ายหมวดการ์ดผล: หมวดกลาง ≤ ครึ่ง', mid * 2 <= total, `กลาง ${mid}/${total} · ${top}`);
-  check('ป้ายหมวดการ์ดผล: ผลตัวเลือกพก evId', noEv === 0, `ขาด ${noEv}`);
+  check('ป้ายหมวดการ์ดผล: ผลตัวเลือกพก evId', noEv === 0, `ขาด ${noEv} · จากการ์ดผลไม่มีแม่ ${orphan}`);
   check('ป้ายหมวดการ์ดผล: ทิศนับเฉพาะค่าที่ไม่ซ่อน', E.fxTag({ health: -2, network: 3 }) === 'bad' && E.fxTag({ health: -2 }, ['health']) === E.TAG_MID && E.fxTag({ happiness: 1, money: -3 }) === 'good');
   let oldOk = false, oldDetail = 'ไม่มีชีวิตที่มีการ์ดผลค้างคิว';
   if (snap) {
@@ -3517,6 +3521,8 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 358 seed เดียวกันจบเหมือนเดิม', again.age === loop.age && again.money === loop.money);
   const free = learnedLife(seed, content, { ...opt, adv: {} });
   check('ใบ 358 ชีวิตที่ไม่วนไม่ติดธงเพดาน', !free.capped && free.press.length <= LEARNED_CAP, `capped=${free.capped}`);
+  // กดอ่านซ้ำแล้วได้ปุ่มที่ให้ค่า = เก็บเงินกับค่าได้ไม่จำกัดในปีเดียว
+  check('ใบ 347 อ่านเกณฑ์ซ้ำแล้วการ์ดผลไม่มีปุ่ม', loop.press.filter((k) => k.startsWith('result#')).length < 50, `กดปุ่มการ์ดผล ${loop.press.filter((k) => k.startsWith('result#')).length} ครั้ง`);
   // ตัวควบคุม: ปิดเพดานชั้นแรก ⇒ วนจริง และเพดานแข็งต้องหยุดพร้อมบอก seed
   let err = '';
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
