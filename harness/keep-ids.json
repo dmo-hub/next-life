@@ -1,5 +1,5 @@
 {
- "version": "v0.6.222",
+ "version": "v0.6.223",
  "snapV": 1,
  "titles": [
   "hard_worker",
@@ -433,6 +433,7 @@
   "pali_fork_01",
   "pali_high_01",
   "pali_think_01",
+  "pupil_visit_02",
   "remarry_wedding_mid_01",
   "remarry_wedding_old_01",
   "remarry_wedding_work_01",
@@ -916,6 +917,8 @@
   "dilemma_father_care_01",
   "disciple_trade_01",
   "disciple_shop_01",
+  "pupil_visit_01",
+  "pupil_visit_02",
   "drift_bridge_sink_01",
   "overlap_dungeon_01",
   "overlap_dungeon_02",
