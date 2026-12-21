@@ -1198,8 +1198,8 @@ const f2 = (v) => v.toFixed(2);
     else n[c.tag] = (n[c.tag] ?? 0) + 1;
     // เสี่ยงของโฟกัสได้ทิศจากผลค่าด้วย แต่ไม่ได้มาจากการ์ดเลือก จึงไม่มีต้นทาง
     if (['good', 'bad', E.TAG_MID, 'loot'].includes(c.tag) && !c.focusRisk && !c.evId) noEv++;
-    // เซฟแบบก่อนใบนี้: ลบป้ายจากภาพถ่ายทั้งก้อน — ถ่ายตอนยังมีการ์ดผลรอในคิว
-    if (!snap && st?.queue?.some((x) => x.kind === 'result')) snap = JSON.stringify(JSON.parse(E.snapshot({ st }, content)), (k, v) => (k === 'tag' || k === 'evId' ? undefined : v));
+    // เซฟแบบก่อนใบนี้: ลบป้ายจากภาพถ่ายทั้งก้อน — ถ่ายตอนยังมีการ์ดผลรอในคิว และไม่มีการ์ดค้างรอเลือก (การ์ดผลมีปุ่มแล้วตั้งแต่ใบ 347/348 · playLife เริ่มจากการ์ดค้างไม่ได้)
+    if (!snap && !st?.pending && st?.queue?.some((x) => x.kind === 'result')) snap = JSON.stringify(JSON.parse(E.snapshot({ st }, content)), (k, v) => (k === 'tag' || k === 'evId' ? undefined : v));
   };
   for (let i = 0; i < 60; i++) {
     const { state } = playLife(mixSeed(60, i), content, BOTS.สุ่ม, see);
