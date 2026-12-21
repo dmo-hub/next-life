@@ -617,9 +617,9 @@ events:
     away_block: [abroad, monk]
     type: A
     category: work_money
-    stage: ทำงาน
+    stage: กลางคน
     years: [2500, 2650]
-    weight: 1
+    weight: 3
     when: {flags: {has: [own_business], not: [caught_fraud]}, stats: {network: {min: 70}}}
     title: "ดีลจากคนรู้จัก"
     text: "คนรู้จักที่เคยช่วยกันมานานโทรมาหา บอกว่ามีเจ้าใหญ่กำลังหาที่ส่งของประจำ เขาพูดชื่อร้านคุณให้เจ้านั้นฟังแล้ว ขอแค่ตอบเร็ว ๆ กับวางมัดจำของล็อตแรกก่อน"
