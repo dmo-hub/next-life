@@ -3163,7 +3163,8 @@ const CADET = (() => {
     if (o._report === 'go') P.steps = [['arrive', P.chosen]];
     if (o._report === 'wait') P.steps = [['extraDays'], ['reportAsk', 1]];
     if (o._report === 'no') P.steps = [['noReport'], ['letDown', 'report'], ['failed']];
-    if (result) K.steps.unshift(resStep(st, result, fxSum, evId));
+    // ปุ่มอ่านซ้ำกดได้ไม่จำกัดในปีเดียว — การ์ดผลต้องไม่มีชุดตัวเลือก ไม่งั้นเก็บเงินกับค่าได้ไม่จบ
+    if (result) K.steps.unshift(o._reread ? ['res', result, TAG_MID, evId, ''] : resStep(st, result, fxSum, evId));
   }
 
   // ปีสอบซ้ำ "ติวอีกรอบ": ใบเลือกวิธีติวของเนื้อหาเดิมกลับมา + ใบความตั้งใจ/ฝึกพละ แล้วคืนก่อนสอบแบบปีที่สอง
