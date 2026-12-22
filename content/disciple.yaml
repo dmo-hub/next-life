@@ -138,3 +138,85 @@ events:
         effects: {}
         result: "{ชื่อศิษย์}รับคำเบา ๆ แล้วเปลี่ยนไปคุยเรื่องอื่น"
         merit: [{cat: neutral}]
+
+  # ศิษย์แซงครู (ใบ tld21): สายเรื่องรายคน disciple_line ผ่านตัวคุมใบ 05 · id ห้ามขึ้น disciple_ (แกนหยิบไปทอยเป็นใบมาขอเรียน)
+  # ตอน 1 อยู่กองสุ่ม · ตอน 2 มาจากนัดหรือกองสุ่ม · ทั้งคู่ผูกศิษย์ที่ยังมีชีวิต ข้อความไม่อ้างอาชีพของศิษย์หรือครู
+  - id: pupil_pass_01
+    arc: disciple_line
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {age: [50, 59], family: [{role: disciple, alive: true, age: [28, 99]}]}
+    title: "คนถามหาศิษย์ก่อนครู"
+    text: "คนแปลกหน้าสองคนแวะมาถามหา{ชื่อศิษย์}ก่อน พอรู้ว่าคุณคือครูถึงค่อยหันมายกมือไหว้ {ชื่อศิษย์}มายืนอยู่ข้างหลังพวกเขา ท่าทางเกรงใจจนไม่กล้าสบตา"
+    choices:
+      - id: admit
+        text: "บอกตรง ๆ ว่าศิษย์เก่งกว่า"
+        effects: {happiness: 1, network: 1}
+        family: [{bond: disciple, d: 8}]
+        result: "{ชื่อศิษย์}ก้มหน้านิ่งไปครู่หนึ่ง ก่อนพูดเบา ๆ ว่าทั้งหมดนี้ครูเป็นคนสอน"
+        schedules: [{event: pupil_pass_02, after_years: [10, 14]}]
+        merit: [{cat: help_others, level: 1}]
+      - id: pass_work
+        text: "ยกงานของตัวเองให้ศิษย์ทำ"
+        effects: {money: {unit: income_x, amount: -0.2}, network: 1}
+        family: [{bond: disciple, d: 5}]
+        result: "{ชื่อศิษย์}รับงานไปทั้งที่มือสั่นเล็กน้อย คืนนั้นมีของฝากมาวางหน้าบ้านโดยไม่ทิ้งข้อความ"
+        schedules: [{event: pupil_pass_02, after_years: [10, 14]}]
+        merit: [{cat: help_others, level: 1}]
+      - id: still_teacher
+        text: "บอกว่ายังเป็นครูอยู่นะ"
+        effects: {happiness: -1}
+        family: [{bond: disciple, d: -4}]
+        result: "{ชื่อศิษย์}ตอบรับว่าครับ ครับ แล้วแวะมาน้อยลงนับจากวันนั้น"
+        schedules: [{event: pupil_pass_02, after_years: [10, 14]}]
+        merit: [{cat: neutral}]
+      - id: say_nothing
+        text: "ยิ้มรับแล้วไม่พูดอะไร"
+        effects: {}
+        result: "คุณเสิร์ฟน้ำให้แขกทั้งสองคน แล้วเดินเข้าไปนั่งในห้องจนเย็น"
+        schedules: [{event: pupil_pass_02, after_years: [10, 14]}]
+        merit: [{cat: neutral}]
+
+  - id: pupil_pass_02
+    arc: disciple_line
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [60, 85], family: [{role: disciple, alive: true, age: [28, 99]}]}
+    title: "คนหนุ่มมาท้าชิง"
+    text: "คนหนุ่มจากอีกย่านมาเคาะประตูบ้าน บอกว่าได้ยินคนเล่าว่าที่นี่มีครูกับศิษย์ที่ฝีมือดี ขอลองดีกับคนที่เก่งที่สุด {ชื่อศิษย์}ยืนมองคุณ รอว่าจะให้ใครรับหน้า"
+    choices:
+      - id: send_pupil
+        text: "ให้ศิษย์รับหน้าแทน"
+        effects: {happiness: 1, network: -1}
+        family: [{bond: disciple, d: 8}]
+        result: "{ชื่อศิษย์}ยกมือไหว้คุณก่อนเดินออกไป เสียงคนรอบข้างเงียบลงตอนเริ่มลงมือ"
+        merit: [{cat: help_others, level: 1}]
+        arc_end: true
+      - id: take_it
+        text: "ลุกขึ้นรับเอง"
+        effects: {health: -1, network: 1}
+        family: [{bond: disciple, d: -3}]
+        result: "คุณลุกขึ้นช้ากว่าเมื่อก่อนมาก แต่ฝีมือยังพอสู้ได้ {ชื่อศิษย์}ยืนดูอยู่ข้างหลังโดยไม่พูดสักคำ"
+        merit: [{cat: neutral}]
+        arc_end: true
+      - id: both_sit
+        text: "ชวนนั่งดูฝีมือของทั้งสองคน"
+        effects: {relations: 1, network: 1}
+        family: [{bond: disciple, d: 5}]
+        result: "คุณนั่งดูอยู่ข้าง ๆ คนหนุ่มกับ{ชื่อศิษย์}ผลัดกันลงมือจนค่ำ ก่อนจบด้วยการจับมือกัน"
+        merit: [{cat: help_others, level: 1}]
+        arc_end: true
+      - id: decline
+        text: "บอกว่าคนแก่เลิกแข่งแล้ว"
+        effects: {}
+        result: "คนหนุ่มยกมือไหว้อย่างเสียมารยาทเล็กน้อย แล้วเดินกลับไปทางเดิม"
+        merit: [{cat: neutral}]
+        arc_end: true
