@@ -5647,7 +5647,7 @@ try {
 }
 
 import { choose as choose30, nextCard as nextCard30 } from '../src/engine/life.mjs';
-import { PROMO as PROMO30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
+import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
 // tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
 {
   const content = loadContent();
@@ -5672,10 +5672,12 @@ import { PROMO as PROMO30, promoOf as promoOf30, stepsOf as stepsOf30, stepName 
   // (3) เซฟเก่าขั้น 3 (rank 2) เล่นต่อ → ช่วง 3 → promote → ขั้น 4 · ปีนับเมื่อมีช่วง
   for (const occ of ['farmer', 'service']) {
     const st = mk(occ, 2, { region: 'กลาง', sex: 'ชาย' });
-    check(`tld30 ${occ} เซฟเก่าขั้น 3 มีช่วงเลื่อนต่อ`, promoOf30(st) === PROMO30.trade[2]);
+    const want3 = occ === 'farmer' ? PROMO_OCC30.trade.farmer[2] : PROMO30.trade[2];
+    check(`tld30 ${occ} เซฟเก่าขั้น 3 มีช่วงเลื่อนต่อ`, promoOf30(st) === want3);
+    check(`tld30 ${occ} ช่วง 3 โอกาส ${occ === 'farmer' ? 'ชาวนาต่ำกว่าค้าขาย' : 'ค้าขายคงเดิม 0.4'}`, occ === 'farmer' ? want3.odds < PROMO30.trade[2].odds : want3.odds === 0.4);
     ageRank30(st, 1);
     check(`tld30 ${occ} ปีนับในช่วง 3`, st.ladder.prog === 1 && !promoDue30(st));
-    st.ladder.prog = PROMO30.trade[2].years;
+    st.ladder.prog = want3.years;
     check(`tld30 ${occ} ถึงปีแล้วขึ้นการ์ดเลื่อนขั้น`, promoDue30(st) && promoCard30(st).id === 'promo_trade_2');
     // กดผ่าน choose() จริง: นัดอยู่ที่ตัวผลไม่ใช่ใน effects ไม่งั้น applyChoice ไม่อ่าน
     const pressed = (mutate) => {

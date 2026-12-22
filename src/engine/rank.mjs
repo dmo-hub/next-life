@@ -44,6 +44,10 @@ export const PROMO = {
     { years: 5, need: { network: 60 }, odds: 1 },
   ],
 };
+// ช่วงเลื่อนเฉพาะอาชีพ (ทับ PROMO ตามเลขขั้น) · ชาวนากับค้าขายใช้สายเดียวกันแต่เป้าถึงขั้น 4 ต่างกัน (ค้าขาย 10–15% ชาวนา 5–8%) จึงจูนแยก
+export const PROMO_OCC = {
+  trade: { farmer: { 2: { years: 12, need: { network: 70 }, odds: 0.25 } } },
+};
 // ตำรวจไต่ช้ากว่าทหาร — คนเข้าสายตำรวจมากกว่า (เปิดรับกลางทาง) ยอดสองสายจึงหายากใกล้กัน
 PROMO.police = [
   { years: 5, need: { health: 50 }, odds: 3 },
@@ -70,7 +74,7 @@ export const ladderOf = (st) => st.ladder && st.content.era.careers.ladders[st.l
 export const stepsOf = (st) => { const l = ladderOf(st); return l.byOcc?.[st.occupation] ?? l.steps; };
 const stepOf = (st) => stepsOf(st)[st.ladder.rank];
 // ช่วงเลื่อนขั้นถัดไป: ไม่มีขั้นถัดไปในขั้นของอาชีพนี้ = ไม่มีช่วง (สายอาชีพขั้น 3 ของแรงงาน/โรงงาน/ช่างจบที่ขั้นบนสุดเดิม)
-export const promoOf = (st) => (st.ladder && st.ladder.rank + 1 < stepsOf(st).length ? PROMO[st.ladder.id]?.[st.ladder.rank] : undefined);
+export const promoOf = (st) => (st.ladder && st.ladder.rank + 1 < stepsOf(st).length ? PROMO_OCC[st.ladder.id]?.[st.occupation]?.[st.ladder.rank] ?? PROMO[st.ladder.id]?.[st.ladder.rank] : undefined);
 export const officeStep = (st) => st.office && st.content.era.careers.office.steps[st.office.rank];
 export const officeFull = (st) => !!officeStep(st)?.full;
 // ขั้นผู้นำท้องถิ่นชนะแล้วเป็นผู้ใหญ่บ้านหรือกำนัน: ทอยจาก seed + อายุ ไม่ดึง stream ใด ๆ — ชีวิตที่ไม่ชนะเลขสุ่มไม่ขยับ · การ์ดกับผลได้ชื่อเดียวกัน
