@@ -345,7 +345,6 @@ events:
         merit: [{cat: neutral}]
 
   - id: pet_farewell_old_01
-    rarity: หายาก
     type: A
     category: family
     stage: ชรา
