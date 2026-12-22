@@ -8349,6 +8349,7 @@ function nextGoal(st) {
 
 
 
+
 // เงินตึง = ทรัพย์สุทธิต่ำกว่ารายได้กี่เดือน · ยังไม่เคยมีรายได้ของตัวเอง (เรียนอยู่) ไม่นับว่าตึง เพราะไม่มีฐานวัด
 const TIGHT = { months: 3 };
 // ความสุขตอนประกาศผลหวยสายลี้ลับ (ระดับตาม LEVELS) · ไม่ถูก = 0 ไม่ซ้ำเติม
@@ -8358,7 +8359,26 @@ const HOPE_UNMET = -1;
 const HOPE = 'hope_set:';
 
 // draws = รางวัลที่จับได้รายใบ (null = ไม่ถูก) ให้ harness ตรวจอัตรา · ไม่เก็บตัวคูณ ค่าที่อ่านจากบัญชีจึงไม่ค้างใน state
-const stateOf = (st) => (st.belief ??= { lottery: 0, tickets: 0, draws: [], acts: 0, hope: {} });
+const stateOf = (st) => {
+  const b = (st.belief ??= { lottery: 0, tickets: 0, draws: [], acts: 0, hope: {} });
+  b.faith ??= faithStart(st);
+  return b;
+};
+
+// ค่าความเชื่อซ่อน (ใบ 153 · B85 ข้อ 3) 0–100 กลาง 50 · ผู้เล่นไม่เห็น · เป็นแค่ค่าที่การ์ดลี้ลับอ่านเพื่อเลือกน้ำเสียง/ระยะ ไม่ผูกโอกาสสำเร็จ (decisions 246)
+// ตั้งต้นจากศาสนา + ธงบ้านที่สุ่มจาก stream แยก (seed ^ FAITH_SALT) — ไม่กินเลขสุ่มของโลก · โหลดกี่ครั้ง/เซฟเก่าก็ได้ค่าเดียว
+const FAITH = { min: 0, max: 100, mid: 50, house: 15 };
+const FAITH_SALT = 0x510e527f;
+// พุทธ/ศาสนาอื่น ๆ ที่บ้านทำบุญ ตั้งต้นสูงกว่ากลางเล็กน้อย · ศาสนาอื่นอยู่กลาง
+const FAITH_BASE = { 'พุทธ': 55 };
+const clampFaith = (v) => Math.max(FAITH.min, Math.min(FAITH.max, Math.round(v)));
+function faithStart(st) {
+  const house = (makeRng(st.seed ^ FAITH_SALT).next() * 2 - 1) * FAITH.house;
+  return clampFaith((FAITH_BASE[st.religion] ?? FAITH.mid) + house);
+}
+// ตัวเลือก belief_shift: เชื่อ = +10 · สงสัย = −10 · ลบหลู่ = −20
+const FAITH_SHIFT = { believe: 10, doubt: -10, defile: -20 };
+const beliefFaith = (st) => stateOf(st).faith;
 const kind = (e) => e.belief?.kind;
 // การ์ดตามทวงของทำบุญหวังผล = เหตุการณ์ที่รอธง hope_set:<id>
 const hopeFlag = (e) => (e.when?.flags?.has ?? []).find((f) => f.startsWith(HOPE));
@@ -8460,6 +8480,7 @@ function beliefChoice(st, ev, c) {
   const b = stateOf(st);
   for (const f of c.sets_flags ?? []) if (f.startsWith(HOPE)) b.hope[f] = realWorth(st);
   if (isAct(c)) b.acts++;
+  if (c.belief_shift) b.faith = clampFaith(b.faith + FAITH_SHIFT[c.belief_shift]);
   return c.ticket && kind(ev) === 'lottery_numen' ? [buyTicket(st, ev)] : [];
 }
 
@@ -12431,6 +12452,7 @@ const challengeMet = (st, id) => !!TITLES.find((t) => t.id === id)?.test(lifeFac
 
 
 
+
 const SNAP_V = 1;
 // o = รุ่นเลขขั้นการเมืองในภาพถ่าย · ภาพถ่ายไม่มี o = เลขขั้นก่อนรวบผู้ใหญ่บ้าน/กำนัน (05a) — แปลงตอนโหลด ไม่ขึ้น SNAP_V เพราะโครงภาพถ่ายเหมือนเดิม
 const OFFICE_SCHEME = 2;
@@ -12536,6 +12558,8 @@ function repairLife(st, card) {
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น
   st.religion ??= st.province ? pickReligion(makeRng(st.seed ^ 0x3b9aca07), st.content.era.birth, st.province) : DEFAULT_RELIGION;
+  // เซฟก่อนมีค่าความเชื่อซ่อน (ใบ 153) — เติมจากศาสนา + ธงบ้านของ seed เดิม · เซฟที่ไม่เคยแตะสายลี้ลับไม่ต้องสร้างก้อน belief
+  if (st.belief) beliefFaith(st);
   const occ = st.content.era.finance.occupations;
   if (st.occupation && !occ.some((o) => o.id === st.occupation)) st.occupation = occ[0].id;
   const ladders = st.content.era.careers?.ladders;
