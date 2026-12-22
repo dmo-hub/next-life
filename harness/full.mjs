@@ -269,6 +269,14 @@ for (const b of Object.keys(BOTS)) {
   console.log(`  ${b.padEnd(10)} เฉลี่ย ${f(mean)} ใบ · ในเป้า ${f((inBand / n) * 100, 1)}% ของชีวิต · หวยสายลี้ลับ ${f(numen)} ใบ${warn}${half}${parts}`);
 }
 
+// ลี้ลับต่อชีวิต (ใบ 153): การ์ดที่มีคีย์ belief: ออกจริง แยกโควตาเอง เป้า 2–3 (B85 ความถี่) · ไม่ปนกับบรรทัดแฟนตาซีข้างบน
+const OCCULT = [2, 3];
+console.log(`\nลี้ลับต่อชีวิต (การ์ดที่มี belief: · โควตาแยกจากแฟนตาซี · เป้า ${OCCULT[0]}–${OCCULT[1]}):`);
+for (const b of Object.keys(BOTS)) {
+  const o = of(b, seed).occult / n;
+  console.log(`  ${b.padEnd(10)} เฉลี่ย ${f(o)} ใบ${o < OCCULT[0] || o > OCCULT[1] ? ' ⚠ นอกเป้า' : ''}`);
+}
+
 // ---- จังหวะบังคับ: เทียบรอบก่อน (seed ตายตัวเท่านั้น — seed สุ่มเปลี่ยนทุกรอบ) ----
 const fixedDead = deadOf(main.filter((r) => r.seed === seed));
 const now = {

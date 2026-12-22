@@ -56,6 +56,8 @@ const ENGINE_FLAGS = { [EXAM_PASS]: `สอบติด${TRACKS.uni.name}` };
 // ค่า redeem ตาม REDEEM ของด่าน lint · light = แก้ตามกำลัง (ด่านบังคับให้ทุกการ์ดแก้บนมี)
 const REDEEM_TH = { full: 'แก้ครบตามที่บน', light: 'แก้ตามกำลัง', defer: 'ผัดไว้ก่อน', none: 'ไม่แก้' };
 
+const BELIEF_SHIFT_TH = { believe: 'ขยับไปทางเชื่อ', doubt: 'ขยับไปทางสงสัย', defile: 'ขยับแรงไปทางลบหลู่' };
+
 function labels(content, flags, systems) {
   const occ = Object.fromEntries(content.era.finance.occupations.map((o) => [o.id, o.name]));
   const era = Object.fromEntries(content.era.events.map((e) => [e.id, e.name]));
@@ -277,6 +279,7 @@ function extras(node, L, byId) {
   for (const s of node.schedules ?? []) out.push(`นัดการ์ด ${cardRef(s.event, byId)} อีก ${range(s.after_years, ' ปี')}${s.chance < 1 ? ` (โอกาส ${Math.round(s.chance * 100)}%)` : ''}`);
   if (node.next) out.push(`ต่อด้วยการ์ด ${cardRef(node.next, byId)}`);
   if (node.redeem) out.push(`แก้บน: ${REDEEM_TH[node.redeem] ?? esc(node.redeem)}`);
+  if (node.belief_shift) out.push(`ค่าความเชื่อซ่อน: ${BELIEF_SHIFT_TH[node.belief_shift] ?? esc(node.belief_shift)}`);
   if (node.intent) out.push(`เจตนา: ${node.intent === 'sincere' ? 'ทำด้วยใจ' : 'หวังผลตอบแทน'}`);
   return out;
 }
