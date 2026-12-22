@@ -31,7 +31,8 @@ const MIN_BAND = 100;
 let fails = 0;
 
 const content = loadContent();
-const pool = financePool(content, seed, workers);
+const failAt = args.indexOf('--fail');
+const pool = financePool(content, seed, workers, failAt >= 0 ? args[failAt + 1] : undefined);
 const run = async (count, args) => (await pool.run('lives', count, args)).flat();
 const real = await run(n);
 

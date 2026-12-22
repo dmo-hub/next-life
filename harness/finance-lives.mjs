@@ -91,19 +91,19 @@ const TASKS = {
   },
 };
 
-// ตัวควบคุม: NL_FINANCE_FAIL=<ชื่องาน> ทำให้ช่วงแรกของงานนั้นล้ม — ด่านต้อง exit ไม่เป็น 0
-function runTask(ctx, task, job) {
-  if (process.env.NL_FINANCE_FAIL === task && job.from === 0) throw new Error(`ตัวควบคุม: งาน ${task} ล้ม`);
+// ตัวควบคุม: --fail <ชื่องาน> (finance.mjs) ทำให้ช่วงแรกของงานนั้นล้ม — ด่านต้อง exit ไม่เป็น 0
+function runTask(ctx, task, job, fail) {
+  if (fail === task && job.from === 0) throw new Error(`ตัวควบคุม: งาน ${task} ล้ม`);
   return TASKS[task](ctx, job);
 }
 
 // คืน run(task, count, args) → ผลรายช่วงเรียงตาม index
-export function financePool(content, seed, workers) {
+export function financePool(content, seed, workers, fail) {
   if (workers <= 1) {
     const ctx = context(content);
-    return { run: async (task, count, args) => [runTask(ctx, task, { ...args, seed, from: 0, to: count })], close: async () => {} };
+    return { run: async (task, count, args) => [runTask(ctx, task, { ...args, seed, from: 0, to: count }, fail)], close: async () => {} };
   }
-  const list = Array.from({ length: workers }, () => new Worker(new URL(import.meta.url), { workerData: { financeLives: true, seed } }));
+  const list = Array.from({ length: workers }, () => new Worker(new URL(import.meta.url), { workerData: { financeLives: true, seed, fail } }));
   const run = (task, count, args) => {
     // ช่วงเล็กกว่าจำนวน worker หลายเท่า: ชีวิตยาวไม่เท่ากัน แบ่งก้อนเดียวต่อ worker แล้วตัวช้าสุดลากทั้งงาน
     const size = Math.max(1, Math.ceil(count / (workers * 8)));
@@ -137,5 +137,5 @@ export function financePool(content, seed, workers) {
 
 if (!isMainThread && workerData?.financeLives) {
   const ctx = context(loadContent());
-  parentPort.on('message', ({ k, task, job }) => parentPort.postMessage({ k, result: runTask(ctx, task, { ...job, seed: workerData.seed }) }));
+  parentPort.on('message', ({ k, task, job }) => parentPort.postMessage({ k, result: runTask(ctx, task, { ...job, seed: workerData.seed }, workerData.fail) }));
 }
