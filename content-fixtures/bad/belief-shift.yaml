@@ -1,0 +1,15 @@
+# ผิดกติกาเดียว: belief_shift ผิดค่า / อยู่บนเหตุการณ์ที่ไม่มี belief
+events:
+  - id: bad_case_01
+    type: B
+    stage: ทำงาน
+    years: [2560, 2650]
+    text: "ข้อความการ์ด"
+    category: belief
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: พุทธ}
+    choices:
+      - {text: "ตกลง", belief_shift: worship, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
