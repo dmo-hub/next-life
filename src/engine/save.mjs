@@ -3,6 +3,7 @@
 // object ที่ถูกอ้างหลายที่ (af.st = st · kinLoss ชี้คนใน kin · thaiVerdict) เก็บครั้งเดียวแล้วอ้างด้วยเลข — ต่อกลับเป็นตัวเดียวกัน
 import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
+import { beliefFaith } from './belief.mjs';
 import { REALMS } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
 import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard } from './life.mjs';
@@ -113,6 +114,8 @@ export function repairLife(st, card) {
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น
   st.religion ??= st.province ? pickReligion(makeRng(st.seed ^ 0x3b9aca07), st.content.era.birth, st.province) : DEFAULT_RELIGION;
+  // เซฟก่อนมีค่าความเชื่อซ่อน (ใบ 153) — เติมจากศาสนา + ธงบ้านของ seed เดิม · เซฟที่ไม่เคยแตะสายลี้ลับไม่ต้องสร้างก้อน belief
+  if (st.belief) beliefFaith(st);
   const occ = st.content.era.finance.occupations;
   if (st.occupation && !occ.some((o) => o.id === st.occupation)) st.occupation = occ[0].id;
   const ladders = st.content.era.careers?.ladders;
