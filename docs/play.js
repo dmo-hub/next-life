@@ -13782,7 +13782,7 @@ const TV_R = 14;
 // ความกว้างป้ายประมาณจากจำนวนตัวอักษร (ไม่นับสระ/วรรณยุกต์ลอย) เพราะผังคำนวณก่อนมีฟอนต์
 // ต้นเต็มมีเส้นข้ามแขนงหนาแน่น 4 ทิศไม่พอ: ต่อด้วยป้ายเยื้องมุมและระยะไกลขึ้น (ลองตามลำดับ เอาที่ไม่ชนที่แรก)
 const TV_POS = ['below', 'above', 'right', 'left', 'belowR', 'belowL', 'aboveR', 'aboveL', 'below2', 'above2', 'right2', 'left2',
-  ...[30, 44, 60, 78, 100, 124].flatMap((r) => Array.from({ length: 16 }, (_, i) => `p:${i * 22.5}:${r}`))];
+  ...[30, 44, 60, 78, 100, 124, 140].flatMap((r) => Array.from({ length: 16 }, (_, i) => `p:${i * 22.5}:${r}`))];
 const TV_COMB = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g;
 const tvLabelW = (name) => 7 * String(name).replace(TV_COMB, '').length;
 const tvLabelAt = (pos, x, y, w) => {
