@@ -225,6 +225,15 @@ export const spendMult = (st) => st.content.spending?.levels?.[st.spendLevel]?.s
 // แถวเลือกระดับใช้จ่ายบนการ์ดทบทวนเงิน — ป้ายบอกแค่ทิศ ไม่บอกตัวเลข (ห้ามอ่านเป็นคำแนะนำการเงิน)
 // อยู่นอก choices จึงไม่ขยับเลขตัวเลือกของการ์ดทบทวนเงิน · บอท/ผู้เล่นที่ไม่แตะแถวนี้ = ชีวิตเดิมทุกบิต
 const dir = (v, up, down) => (v > 0 ? up : v < 0 ? down : null);
+// ลำดับขั้นอ่านจากลำดับคีย์ใน spending.yaml · ขยับได้ทีละขั้นจากระดับปัจจุบัน (นิสัยจากวัยเด็กเริ่มที่ไม่ใช่ปกติได้)
+const spendIdx = (st, id) => Object.keys(st.content.spending.levels).indexOf(id);
+const spendLocked = (st, id) => Math.abs(spendIdx(st, id) - spendIdx(st, st.spendLevel ?? 'normal')) > 1;
+// บอทที่ตั้งเป้าไกลเกินขั้นเดียว ก้าวไปทางเป้าทีละขั้นต่อการ์ด
+export function spendToward(st, id) {
+  const ids = Object.keys(st.content.spending.levels);
+  const i = ids.indexOf(st.spendLevel ?? 'normal');
+  return ids[i + Math.sign(ids.indexOf(id) - i)];
+}
 function spendRow(st) {
   const levels = st.content.spending?.levels;
   if (!levels) return null;
@@ -233,6 +242,7 @@ function spendRow(st) {
     levels: Object.entries(levels).map(([id, l]) => ({
       id,
       name: l.name,
+      ...(spendLocked(st, id) && { locked: true }),
       fx: [dir(l.save_mult - 1, 'เงิน ↑', 'เงิน ↓'), dir(l.happy, 'ความสุข ↑', 'ความสุข ↓')].filter(Boolean).join(' · ') || 'เท่าเดิม',
     })),
   };
@@ -242,6 +252,7 @@ function spendRow(st) {
 export function chooseSpend(st, id) {
   if (!st.pending?.alloc) throw new Error('ยังไม่ถึงการ์ดทบทวนเงิน');
   if (!st.content.spending?.levels?.[id]) throw new Error('ระดับการใช้จ่ายไม่ถูกต้อง');
+  if (spendLocked(st, id)) throw new Error('ขยับระดับการใช้จ่ายได้ทีละขั้น');
   st.pending.spend = id;
 }
 
@@ -2573,6 +2584,16 @@ function naturePoint(st, id, n) {
   delete pts[id];
   pts[id] = v;
 }
+// นิสัยใช้เงินจากวัยเด็ก (ใบ 57): ฐานะบ้าน + ทิศของนิสัยเด่น ไม่ดึงเลขสุ่ม · คืน null = ปกติ
+function spendHabit(st, natureId) {
+  const h = st.content.spending?.habit;
+  if (!h) return null;
+  const cls = CLASSES.indexOf(st.cls);
+  const score = (cls >= h.rich_from ? 1 : cls <= h.poor_to ? -1 : 0) + (h.nature[natureId] ?? 0);
+  const ids = Object.keys(st.content.spending.levels);
+  const level = score >= h.step_at ? ids.at(-1) : score <= -h.step_at ? ids[0] : null;
+  return level && { level, text: h.text[level] };
+}
 // ปิดปีอายุ nature_age: การ์ดบอกนิสัยออกก่อนการ์ดเข้าช่วงวัยถัดไป · ไม่มีแต้ม (ตามน้ำ ไม่กดป้าย) = ไม่มีนิสัยเด่น
 function natureLock(st) {
   const c = st.content.nature;
@@ -2586,7 +2607,10 @@ function natureLock(st) {
   const also = (st.natureNodes ?? []).filter((k) => k !== id);
   delete st.natureNodes;
   if (also.length) st.natureAlso = also;
-  st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: id ? `คุณโตมาเป็นคน${c.natures[id].name}` : NATURE_NONE, nature: id, tag: 'nature', ...resultSlot(st, 'nature') });
+  const habit = spendHabit(st, id);
+  // ปกติไม่ตั้งค่า: ชีวิตที่ไม่เข้าเงื่อนไขจึงเท่าเดิมทุกบิต
+  if (habit) st.spendLevel = habit.level;
+  st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: id ? `คุณโตมาเป็นคน${c.natures[id].name}${habit ? ` ${habit.text}` : ''}` : NATURE_NONE, nature: id, tag: 'nature', ...resultSlot(st, 'nature') });
 }
 // ตัวคูณนิสัยของการ์ดใบนี้: ค่าตรงนิสัย (เงินนับเฉพาะการ์ดหมวดใน cards) + การ์ดขึ้นเงินเดือนเมื่ออาชีพตรงสาย · ไม่มีนิสัย = null คูณ 1 ทุกค่า
 function natureBoost(st, ev) {
@@ -3360,7 +3384,7 @@ export function playLife(seed, content, pickChoice, onCard, st = newLife(seed, c
     if (card.kind === 'death') return { age: card.age, cards: st.cards + 1, state: st };
     if (pickChoice.tree && !st.dead && !st.trip && !st.court) pickChoice.tree(st);
     // บอทที่ประกาศนโยบายใช้จ่ายเลือกระดับบนการ์ดทบทวนเงิน · บอทที่ไม่ประกาศไม่แตะ ⇒ ชีวิตเท่าเดิม
-    if (pickChoice.spend && card.spend) chooseSpend(st, pickChoice.spend(card, st));
+    if (pickChoice.spend && card.spend) chooseSpend(st, spendToward(st, pickChoice.spend(card, st)));
     // บอทที่ไม่ได้ประกาศ isekai ปฏิเสธการ์ดชวนโดยไม่ดึงเลขสุ่ม ⇒ ชีวิตเดินเท่าเดิม
     // การ์ดในทริป (B68m) ไม่มีป้ายบุญบาปแบบชีวิตไทย — บอทที่ประกาศ trip เลือกเอง ที่เหลือสุ่มตัวที่ไม่ล็อก
     if (card.court) {

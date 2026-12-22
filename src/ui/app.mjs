@@ -2169,6 +2169,8 @@ function spendRowEl(spend, body) {
       btns.forEach((x, m) => x.setAttribute('aria-pressed', String(m === k)));
     });
     b.setAttribute('aria-pressed', String(j === k));
+    // ขยับได้ทีละขั้นจากระดับปัจจุบัน (ใบ 57)
+    if (l.locked) b.disabled = true;
     return b;
   });
   row.append(...btns);

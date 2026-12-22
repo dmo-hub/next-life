@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
-import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
@@ -1953,7 +1953,10 @@ const f2 = (v) => v.toFixed(2);
   const rich = levels(withSpend(BOTS.สายเงิน, SPEND_WAY.สายเงิน));
   const care = levels(withSpend(BOTS.สายสุขภาพ, SPEND_WAY.สายสุขภาพ));
   check('ใบ 52 บอทสายเงินกับสายสุขภาพเลือกระดับต่างกัน', rich.includes('frugal') && care.includes('luxury') && !rich.includes('luxury') && !care.includes('frugal'), `เงิน ${rich.filter(Boolean).length}/40 · สุขภาพ ${care.filter(Boolean).length}/40`);
-  check('ใบ 52 ตัวควบคุม: บอทที่ไม่ประกาศนโยบายไม่แตะระดับใช้จ่าย', levels(BOTS.สายเงิน).every((l) => l === undefined));
+  // ใบ 57: ชีวิตที่นิสัยวัยเด็กไม่ผลักถึงเกณฑ์ไม่ถูกตั้งระดับ · ที่ถูกตั้งต้องเป็นนิสัยที่ตารางผลัก
+  const lived = Array.from({ length: 40 }, (_, i) => playLife(mixSeed(52, i), content, BOTS.สายเงิน).state);
+  const pushed = Object.keys(content.spending.habit.nature);
+  check('ใบ 52 ตัวควบคุม: บอทที่ไม่ประกาศนโยบายไม่แตะแถว ระดับมาจากนิสัยวัยเด็กเท่านั้น', lived.every((st) => st.spendLevel === undefined || (st.spendLevel !== 'normal' && pushed.includes(st.nature))));
   let threw = false;
   try {
     chooseSpend(newLife(mixSeed(52, 2), content), 'frugal');
@@ -1961,6 +1964,33 @@ const f2 = (v) => v.toFixed(2);
     threw = true;
   }
   check('ใบ 52 เลือกระดับนอกการ์ดทบทวนเงินไม่ได้', threw);
+}
+// นิสัยใช้เงินจากวัยเด็ก (ใบ 57): ฐานะบ้าน + ทิศของนิสัยเด่น ไม่ดึงเลขสุ่ม · ล็อกที่นิสัยวัยเด็ก · ขยับได้ทีละขั้น
+{
+  const content = loadContent();
+  const habit = (cls, pts, seed = 57) => {
+    const st = newLife(mixSeed(seed, 1), content);
+    st.cls = cls;
+    st.age = content.nature.nature_age;
+    if (pts) st.naturePts = pts;
+    stepYear(st);
+    return st;
+  };
+  check('ใบ 57 บ้านมั่งคั่ง + ทุ่มเทเล่น (ใจกล้า) → มือเติบ', habit('มั่งคั่ง', { bold: 3 }).spendLevel === 'luxury');
+  check('ใบ 57 บ้านยากจน + ทุ่มเทงานบ้าน (ขยัน) → ประหยัด', habit('ยากจน', { duty: 3 }).spendLevel === 'frugal');
+  check('ใบ 57 ตัวควบคุม: ฐานะอย่างเดียว/นิสัยอย่างเดียวไม่ถึงเกณฑ์ = ไม่ตั้งระดับ', [habit('มั่งคั่ง', { learn: 3 }), habit('ชนชั้นกลาง', { bold: 3 }), habit('มั่งคั่ง', null)].every((st) => !('spendLevel' in st)));
+  check('ใบ 57 บ้านรวย + นิสัยขยัน หักล้างกัน = ปกติ (ไม่ตั้งระดับ)', !('spendLevel' in habit('มั่งคั่ง', { duty: 3 })));
+  const card = (st) => st.due.find((d) => d.tag === 'nature')?.text ?? '';
+  check('ใบ 57 การ์ดผลนิสัยบอกนิสัยใช้เงินเป็นคำ ไม่มีเลข', card(habit('มั่งคั่ง', { bold: 3 })).includes(content.spending.habit.text.luxury) && !/\d/.test(card(habit('มั่งคั่ง', { bold: 3 }))));
+  const at = (level) => {
+    const st = newLife(mixSeed(57, 2), content);
+    if (level) st.spendLevel = level;
+    st.pending = { alloc: [] };
+    return st;
+  };
+  const stepOk = (st, id) => { try { chooseSpend(st, id); return true; } catch { return false; } };
+  check('ใบ 57 จากมือเติบข้ามไปประหยัดไม่ได้ ต้องผ่านปกติ', !stepOk(at('luxury'), 'frugal') && stepOk(at('luxury'), 'normal') && stepOk(at('luxury'), 'luxury'));
+  check('ใบ 57 จากปกติเลือกได้ทั้งสามระดับ (เซฟเก่า/ไม่มีนิสัย = ปกติ)', ['frugal', 'normal', 'luxury'].every((id) => stepOk(at(null), id)));
 }
 // สถานะบนตัวคู่ (ใบ 89 B114 ข้อ 145 164): แยกทาง = ยังมีคู่ · หย่า = ไม่นับในงานศพ/จดหมาย/สูญเสีย · คู่ปัจจุบันตามสถานะ · เซฟเก่าไม่มีช่อง = อยู่ด้วยกัน
 {
