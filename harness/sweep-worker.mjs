@@ -29,6 +29,8 @@ const r = {
   // การ์ดเหตุการณ์ในชีวิต (ไม่นับระหว่างชาติ) ต่อ ช่วงวัย|หมวด · แฟนตาซีต่อชีวิต (แนว B + ลางบัญชี + ลางภัยยุค) และหวยสายลี้ลับ
   // fantasyParts = ผลรวมใบแยกชนิด — ส่วน b ต้องเท่าตัวนับแบบเดิม (B อย่างเดียว) ที่ sha เดียวกัน
   cells: new Map(), fantasy: new Map(), fantasyParts: { b: 0, omen: 0, herald: 0 }, numen: 0,
+  // เหตุการณ์ลี้ลับ (ใบ 153 · B85 ข้อ 4) = การ์ดที่มีคีย์ belief: ออกจริงในชีวิต · นับแยกโควตา ไม่รวมกับแฟนตาซี 5–8 (decisions 261) · เป้า 2–3 ต่อชีวิต
+  occult: 0,
 };
 const t0 = Date.now();
 const pick = BOTS[bot];
@@ -69,6 +71,7 @@ for (let i = 0; i < n; i++) {
       if (card.type !== 'B') fantasy++;
     }
     if (ev.belief?.kind === 'lottery_numen') r.numen++;
+    if (ev.belief) r.occult++;
   };
   const { age, cards, state } = playLife(mixSeed(seed, i), content, choose, onCard);
   r.ageSum += age;

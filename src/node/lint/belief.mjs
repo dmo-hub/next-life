@@ -1,5 +1,5 @@
 // กติกาส่วนต่อ belief ของใบ 12 ด่าน build ข้อ (ก)–(ช)
-import { BELIEF_KINDS, TRADITIONS, OUTSIDE_CANON, INTENTS, REDEEM, BELIEF_EFFECTS, LOTTERY, VOW_LIGHT_MAX, YEAR_MIN, YEAR_MAX, meritCat } from './vocab.mjs';
+import { BELIEF_KINDS, TRADITIONS, OUTSIDE_CANON, INTENTS, REDEEM, BELIEF_SHIFT, BELIEF_EFFECTS, LOTTERY, VOW_LIGHT_MAX, YEAR_MIN, YEAR_MAX, meritCat } from './vocab.mjs';
 import { isObj, isInt, isRange, list, choicesOf, effectSites, textsOf, placeholdersIn, isLedgerPlaceholder, same, strings } from './util.mjs';
 import { REF_TABLE } from '../../engine/merit.mjs';
 
@@ -28,6 +28,19 @@ export const rules = [
       if (!b) return r('.belief', 'belief ต้องเป็น object');
       if (!BELIEF_KINDS.includes(b.kind)) r('.belief.kind', `kind ต้องเป็นหนึ่งใน ${BELIEF_KINDS.join(' ')}`);
       if (!TRADITIONS.includes(b.tradition)) r('.belief.tradition', `tradition ต้องเป็นหนึ่งใน ${TRADITIONS.join(' ')}`);
+    },
+  },
+  {
+    id: 'belief-shift',
+    desc: `belief_shift บนตัวเลือก (${BELIEF_SHIFT.join(' ')}) ใช้ได้เฉพาะเหตุการณ์ที่มี belief · ห้ามอยู่ในผลสุ่มย่อย`,
+    event(e, ctx, r) {
+      for (const { c, path } of choicesOf(e)) {
+        if (c.belief_shift !== undefined) {
+          if (!BELIEF_SHIFT.includes(c.belief_shift)) r(`${path}.belief_shift`, `belief_shift ต้องเป็น ${BELIEF_SHIFT.join(' ')}`);
+          else if (!beliefOf(e)) r(`${path}.belief_shift`, 'belief_shift ใช้ได้เฉพาะเหตุการณ์ที่มี belief');
+        }
+        for (const [i, o] of list(c.outcomes).entries()) if (isObj(o) && o.belief_shift !== undefined) r(`${path}.outcomes[${i}].belief_shift`, 'belief_shift อยู่บนตัวเลือกเท่านั้น ไม่อยู่ในผลสุ่มย่อย');
+      }
     },
   },
   {

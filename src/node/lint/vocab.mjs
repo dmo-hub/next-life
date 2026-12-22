@@ -134,6 +134,8 @@ export const ENGINE_CARD = /^(promo_|office_|recruit_gov$|early_retire$|job_offe
 export const HEAVY_TAGS = ['turning', 'sad'];
 export const INTENTS = ['sincere', 'wish_for_gain'];
 export const REDEEM = ['full', 'light', 'defer', 'none'];
+// คีย์ belief_shift บนตัวเลือก (ใบ 153): ขยับค่าความเชื่อซ่อน · ใช้ได้เฉพาะเหตุการณ์ที่มี belief
+export const BELIEF_SHIFT = ['believe', 'doubt', 'defile'];
 // ผลที่กิจกรรมสายลี้ลับให้ได้ (ใบ 12 ข้อ ข) — เงินต้องเป็นจ่ายออกเท่านั้น
 export const BELIEF_EFFECTS = ['happiness', 'relations', 'money'];
 export const LOTTERY = { maxMult: 4, cap: 5, prizeTable: 'finance.lottery', prizeTextBefore: 2560 };

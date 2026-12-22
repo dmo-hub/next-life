@@ -2,6 +2,7 @@
 // กิจกรรมอื่น (ดูดวง ฤกษ์ บนบาน เครื่องราง) เป็นเนื้อหาล้วน ผลอยู่ในตัวเลือก ด่าน build กั้นให้แตะได้แค่ความสุข/ความสัมพันธ์/เงินจ่ายออก/ธง/ป้ายบุญ
 // ไฟล์นี้อ่านบัญชีบุญบาปได้ที่เดียวคือโอกาสรางวัลเล็กของหวยสายลี้ลับ — ค่าบัญชี/ตัวคูณห้ามออกไปกับการ์ด
 import { PRIZE_TABLES } from './finance.mjs';
+import { makeRng } from './rng.mjs';
 import { netLedger, REF_TABLE } from './merit.mjs';
 import { resultSlot } from './results.mjs';
 import { LEVELS, netWorth, monthlyIncome, isWorking, moneyValue, stageOf } from './life.mjs';
@@ -15,7 +16,26 @@ const HOPE_UNMET = -1;
 const HOPE = 'hope_set:';
 
 // draws = รางวัลที่จับได้รายใบ (null = ไม่ถูก) ให้ harness ตรวจอัตรา · ไม่เก็บตัวคูณ ค่าที่อ่านจากบัญชีจึงไม่ค้างใน state
-const stateOf = (st) => (st.belief ??= { lottery: 0, tickets: 0, draws: [], acts: 0, hope: {} });
+const stateOf = (st) => {
+  const b = (st.belief ??= { lottery: 0, tickets: 0, draws: [], acts: 0, hope: {} });
+  b.faith ??= faithStart(st);
+  return b;
+};
+
+// ค่าความเชื่อซ่อน (ใบ 153 · B85 ข้อ 3) 0–100 กลาง 50 · ผู้เล่นไม่เห็น · เป็นแค่ค่าที่การ์ดลี้ลับอ่านเพื่อเลือกน้ำเสียง/ระยะ ไม่ผูกโอกาสสำเร็จ (decisions 246)
+// ตั้งต้นจากศาสนา + ธงบ้านที่สุ่มจาก stream แยก (seed ^ FAITH_SALT) — ไม่กินเลขสุ่มของโลก · โหลดกี่ครั้ง/เซฟเก่าก็ได้ค่าเดียว
+export const FAITH = { min: 0, max: 100, mid: 50, house: 15 };
+const FAITH_SALT = 0x510e527f;
+// พุทธ/ศาสนาอื่น ๆ ที่บ้านทำบุญ ตั้งต้นสูงกว่ากลางเล็กน้อย · ศาสนาอื่นอยู่กลาง
+const FAITH_BASE = { 'พุทธ': 55 };
+const clampFaith = (v) => Math.max(FAITH.min, Math.min(FAITH.max, Math.round(v)));
+export function faithStart(st) {
+  const house = (makeRng(st.seed ^ FAITH_SALT).next() * 2 - 1) * FAITH.house;
+  return clampFaith((FAITH_BASE[st.religion] ?? FAITH.mid) + house);
+}
+// ตัวเลือก belief_shift: เชื่อ = +10 · สงสัย = −10 · ลบหลู่ = −20
+export const FAITH_SHIFT = { believe: 10, doubt: -10, defile: -20 };
+export const beliefFaith = (st) => stateOf(st).faith;
 const kind = (e) => e.belief?.kind;
 // การ์ดตามทวงของทำบุญหวังผล = เหตุการณ์ที่รอธง hope_set:<id>
 const hopeFlag = (e) => (e.when?.flags?.has ?? []).find((f) => f.startsWith(HOPE));
@@ -117,6 +137,7 @@ export function beliefChoice(st, ev, c) {
   const b = stateOf(st);
   for (const f of c.sets_flags ?? []) if (f.startsWith(HOPE)) b.hope[f] = realWorth(st);
   if (isAct(c)) b.acts++;
+  if (c.belief_shift) b.faith = clampFaith(b.faith + FAITH_SHIFT[c.belief_shift]);
   return c.ticket && kind(ev) === 'lottery_numen' ? [buyTicket(st, ev)] : [];
 }
 
