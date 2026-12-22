@@ -7770,6 +7770,48 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('tld31 การ์ดภาคไม่ตั้งให้ออกซ้ำ', cards.every((e) => !e.repeat));
 }
 
+// ใบ 153 · ค่าความเชื่อซ่อน: ตั้งต้นตามศาสนา+ธงบ้านจาก stream แยก ขยับตาม belief_shift ติดเพดาน 0–100 · เซฟเก่าได้ค่าเดิม · ไม่กินเลขสุ่มโลก
+{
+  const E = await import('../src/engine/index.mjs');
+  const c153 = loadContent();
+  const mk = (seed = 153) => newLife(seed, c153);
+  const ev = { belief: { kind: 'fortune' } };
+  const shift = (st, k) => E.beliefChoice(st, ev, { belief_shift: k });
+  const a = mk();
+  const f0 = E.beliefFaith(a);
+  const rngBefore = mk().rng.next();
+  const b = mk();
+  E.beliefFaith(b);
+  check('ใบ 153 ค่าความเชื่อตั้งต้น 0–100 ซ้ำได้ตาม seed เดียวกัน ไม่กินเลขสุ่มโลก', Number.isInteger(f0) && f0 >= 0 && f0 <= 100 && E.beliefFaith(mk()) === f0 && b.rng.next() === rngBefore, String(f0));
+  const spread = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => E.beliefFaith(mk(s))));
+  check('ใบ 153 ธงบ้านทำให้ค่าตั้งต้นต่างกันตาม seed', spread.size > 3, [...spread].join());
+  shift(a, 'believe');
+  const up = E.beliefFaith(a);
+  shift(a, 'doubt');
+  shift(a, 'doubt');
+  const down = E.beliefFaith(a);
+  shift(a, 'defile');
+  check('ใบ 153 เชื่อ +10 สงสัย −10 ลบหลู่ −20', up === Math.min(100, f0 + 10) && down === Math.max(0, up - 20) && E.beliefFaith(a) === Math.max(0, down - 20), JSON.stringify([f0, up, down, E.beliefFaith(a)]));
+  const z = mk();
+  for (let i = 0; i < 20; i++) shift(z, 'defile');
+  const t = mk();
+  for (let i = 0; i < 20; i++) shift(t, 'believe');
+  check('ใบ 153 ค่าความเชื่อติดเพดาน 0 และ 100', E.beliefFaith(z) === 0 && E.beliefFaith(t) === 100, `${E.beliefFaith(z)}/${E.beliefFaith(t)}`);
+  const none = mk();
+  E.beliefChoice(none, { id: 'x' }, { belief_shift: 'defile' });
+  check('ใบ 153 การ์ดที่ไม่มี belief ไม่ขยับค่าความเชื่อและไม่สร้างก้อน belief', !none.belief, JSON.stringify(none.belief));
+  const old = mk();
+  shift(old, 'believe');
+  const want = E.beliefFaith(old);
+  const snap = JSON.parse(JSON.stringify(old.belief));
+  delete snap.faith;
+  const o2 = mk();
+  o2.belief = snap;
+  o2.religion = old.religion;
+  repairLife(o2, null);
+  check('ใบ 153 เซฟเก่าที่มี belief แต่ไม่มี faith เติมค่าตั้งต้นเดิมตอนโหลด', o2.belief.faith === f0, `${o2.belief.faith} vs ${f0} (want ${want})`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
