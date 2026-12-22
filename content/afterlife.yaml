@@ -893,6 +893,699 @@ events:
         effects: {relations: 1}
         merit: [{cat: neutral}]
 
+  # ---- กองการ์ดวงตามภูมิ (ใบ 115) · เปรต ดิรัจฉาน(บ้านลูกหลาน/สัตว์จร) มนุษย์ กองกลางเพิ่ม ----
+  # ผลลงค่าวง ป้ายบุญบาปเป็น neutral · ดิรัจฉาน 2 ชุดแยกด้วย family child alive (ใบเดียวกันไม่ออกคู่กัน)
+  - id: after_loop_peta_door_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "ประตูที่เปิดไม่ได้"
+    text: "ปีนี้เดินมาถึงหน้าบ้านหลังเก่า มือจับกลอนประตูได้แต่ดึงไม่ออก ข้างในมีเสียงทีวีเปิดคลอไว้เฉย ๆ เหมือนมีคนรอยู่ แต่ไม่มีใครมาเปิด"
+    choices:
+      - text: "นั่งรอหน้าประตูจนค่ำ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินอ้อมไปดูหลังบ้าน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ประตูครัวแง้มอยู่นิดหนึ่ง กลิ่นข้าวสวยร้อนลอยออกมา ได้ยืนสูดจนอิ่มใจ", effects: {health: 1}}
+          - {weight: 1, text: "หลังบ้านรกด้วยใบไม้ ไม่มีรอยเท้าใครมานานแล้ว", effects: {happiness: -1}}
+      - text: "ตะโกนเรียกชื่อคนในบ้าน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินจากไปก่อนใจจะหนัก"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_peta_smell_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "กลิ่นข้าวต้มตอนเช้า"
+    text: "ท้องร้องมาทั้งปี พอเช้านี้มีกลิ่นข้าวต้มลอยมาจากตรอกไหนสักแห่ง กลิ่นหอมขิงกับหมูสับ ไม่รู้ของใคร ไม่รู้ร้านไหน"
+    choices:
+      - text: "เดินตามกลิ่นไปให้สุดตรอก"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "สุดตรอกเป็นร้านเล็ก ๆ ควันขึ้นสูง ยืนดูคนซดจนหมดชาม ความหิวคลายไปบ้าง", effects: {happiness: 1}}
+          - {weight: 2, text: "ถึงร้านก็เก็บหม้อไปแล้ว เหลือแต่กลิ่นติดเสาไฟ", effects: {health: -1}}
+      - text: "หลับตาสูดให้เต็มปอด"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามเปรตข้าง ๆ ว่าเคยกินไหม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ปิดจมูก เดินสวนทางไป"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_peta_cross_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "สี่แพร่งตอนเย็น"
+    text: "คนเฒ่าว่าที่สี่แพร่งเป็นที่ที่เปรตมักไปยืนรอ คุณยืนอยู่ตรงนั้นพอดี มีคนขี่มอเตอร์ไซค์ผ่านไปผ่านมา มีหญิงคนหนึ่งวางแก้วน้ำใต้เสาไฟแล้วเดินไปเงียบ ๆ"
+    choices:
+      - text: "ยกมืออนุโมทนาให้เธอ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ยืนเฝ้าแก้วน้ำไม่ให้ใครเตะ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ตามหญิงคนนั้นไป"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เธอเลี้ยวเข้าบ้านหลังหนึ่ง ไฟเปิดสว่าง เด็กวิ่งออกมาโผกอด ยืนมองอยู่นานแล้วค่อยหันกลับ", effects: {happiness: 1}}
+          - {weight: 1, text: "เธอเดินเร็วจนตามไม่ทัน ตรงแยกไฟแดงก็หายไปในคนเยอะ ๆ", effects: {health: -1}}
+      - text: "นั่งมองรถวิ่งจนมืด"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_peta_thin_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เงาที่บางลงอีกนิด"
+    text: "ผ่านหน้าร้านขายของเก่า เห็นเงาตัวเองในบานกระจกบางกว่าปีก่อน ซี่โครงนับได้ ลำคอยาวเรียว คนเดินผ่านไปมาไม่มีใครหันมามอง"
+    choices:
+      - text: "จ้องเงานั้นจนมันจาง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองยิ้มให้เงาดู"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เงายิ้มตอบแบบเก้ ๆ กัง ๆ เหมือนเด็กคนหนึ่งที่เพิ่งถูกชม", effects: {happiness: 1}}
+          - {weight: 1, text: "ยิ้มแล้วเห็นฟันตัวเอง รีบหุบปากแล้วเดินหนี", effects: {happiness: -1}}
+      - text: "เข้าไปนั่งพักในร้านเงียบ ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินหาเปรตตนอื่นมาอยู่เป็นเพื่อน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_peta_name_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "ชื่อที่ถูกเรียกเพี้ยน"
+    text: "มีเสียงใครเรียกชื่อคุณลอยมาตอนใกล้ค่ำ แต่เรียกเพี้ยนไปสองพยางค์ เหมือนอ่านจากกระดาษที่ลายมือไม่ชัด แล้วเสียงก็เงียบลงกลางประโยค"
+    choices:
+      - text: "ขานรับให้ดัง ๆ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เสียงนั้นสะดุด แล้วเรียกซ้ำอีกรอบ คราวนี้ถูกแล้ว", effects: {relations: 1, happiness: 1}}
+          - {weight: 2, text: "ไม่มีใครได้ยิน เสียงของคุณทะลุผ่านคนไปเหมือนผ้าบาง ๆ", effects: {happiness: -1}}
+      - text: "ท่องชื่อจริงของตัวเองเบา ๆ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ตามเสียงไปจนเสียงหาย"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ปล่อยให้เพี้ยนไป ไม่แก้"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_peta_share_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เปรตข้างทางขอแบ่ง"
+    text: "เปรตตนหนึ่งนั่งหลังเสาไฟ ปากเล็กเท่ารูเข็ม ตัวสั่นเพราะหิวมาก มองมาที่มือคุณซึ่งเพิ่งรับส่วนบุญบาง ๆ มาจากไหนสักแห่ง แล้วไม่กล้าขอสักคำ"
+    choices:
+      - text: "แบ่งให้ครึ่งหนึ่ง"
+        effects: {health: -1, relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ชวนมานั่งข้าง ๆ ไม่ต้องขอ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "กำไว้แน่น ถอยห่างออกมา"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "สอนให้เขาอนุโมทนาเอง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขายกมือพนมช้า ๆ แล้วร่างค่อยมีสีขึ้นมานิดหนึ่ง", effects: {knowledge: 1, happiness: 1}}
+          - {weight: 1, text: "เขาไม่เข้าใจ ทำตามแล้วก็ยังนั่งตัวสั่นเหมือนเดิม", effects: {knowledge: 1}}
+
+  - id: after_loop_beast_stray_alley_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {not: {family: [{role: child, alive: true}]}}
+    title: "ซอยหลังตลาด"
+    text: "ปีนี้นอนอยู่ใต้แผงผักหลังตลาด ขนเปียกชื้น ท้องว่าง แม่ค้าคนหนึ่งปัดเศษหนังไก่ลงพื้นแล้วเดินผ่านไปโดยไม่มองมา"
+    choices:
+      - text: "รีบกินก่อนใครมาเห็น"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "เฝ้าดูก่อนว่าจะมีอีกไหม"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "แบ่งให้ลูกแมวข้างแผง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ไม่แตะ นอนหลับตาต่อ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_stray_rain_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {not: {family: [{role: child, alive: true}]}}
+    title: "ฝนแรกของหน้า"
+    text: "ฝนตกหนักตั้งแต่เย็น ท่อระบายน้ำล้นออกมาถึงข้อเท้า ใต้ถุนบ้านหลังหนึ่งยังแห้ง แต่มีหมาตัวใหญ่สีดำนอนขวางอยู่ก่อนแล้ว"
+    choices:
+      - text: "ค่อย ๆ คลานเข้าไปขอที่"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หมาตัวดำขยับให้ครึ่งหนึ่ง แล้วหลับต่อ ไออุ่นจากตัวมันทำให้คุณหลับสนิทครั้งแรกในรอบเดือน", effects: {health: 1, happiness: 1}}
+          - {weight: 1, text: "มันขู่ฟ่อ คุณถอยออกมายืนใต้ชายคาแคบ ๆ จนฝนซา", effects: {health: -1}}
+      - text: "หาชายคาอื่นยืนแทน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "วิ่งฝ่าฝนไปให้ไกลที่สุด"
+        effects: {health: -1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งตากฝนอยู่ตรงนั้นเลย"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_stray_pack_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {not: {family: [{role: child, alive: true}]}}
+    title: "ฝูงหน้าสะพาน"
+    text: "ฝูงหมาหน้าสะพานลอยมีสี่ห้าตัว หัวหน้าเป็นตัวผู้หูขาด มันเดินมาดมคุณทีละส่วนแล้วถอยไปยืนรอ ดูเหมือนรอให้คุณทำอะไรสักอย่าง"
+    choices:
+      - text: "นอนหงายให้มันดม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ยืนนิ่ง สบตาไม่หลบ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หัวหน้าเบือนหน้าก่อน ฝูงหลีกทางให้คุณกินน้ำขังข้างถนน", effects: {health: 1}}
+          - {weight: 1, text: "มันคำรามต่ำ ๆ จนต้องก้มหัวถอยออกมา", effects: {happiness: -1}}
+      - text: "ตามฝูงไปเงียบ ๆ"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินแยกไปทางอื่นคนเดียว"
+        effects: {happiness: -1, health: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_stray_kind_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {not: {family: [{role: child, alive: true}]}}
+    title: "ป้าหน้าปากซอย"
+    text: "ป้าคนหนึ่งวางชามพลาสติกแตกที่ขอบทางทุกเช้า ใส่ข้าวคลุกกะปิกับปลาทูชิ้นเล็ก ไม่เรียกไม่ลูบ ไม่ถามอะไร วางแล้วก็เดินกลับเข้าบ้าน"
+    choices:
+      - text: "กินแล้วนอนเฝ้าหน้าบ้านป้า"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - text: "รอให้ป้าลับตาก่อนค่อยกิน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "คาบชามไปให้หมาแก่ใต้ต้นไม้"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ไม่ไว้ใจ หลบไปกินที่อื่น"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_stray_cart_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {not: {family: [{role: child, alive: true}]}}
+    title: "รถเข็นหมูปิ้ง"
+    text: "ได้ยินล้อรถเข็นกระทบหลุมถนนทุกเช้าตรู่ แล้วกลิ่นควันหมูปิ้งตามมาทีหลังเสมอ คุณตามมันมาสามซอยแล้ว หางกระดิกเองโดยไม่ได้สั่ง"
+    choices:
+      - text: "นั่งดี ๆ ข้างรถ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ลุงคนขายโยนไม้เปล่าที่ติดเนื้อให้ แล้วบ่นว่ากินวันละไม้พอ", effects: {health: 1}}
+          - {weight: 1, text: "ลุงไล่ด้วยผ้าขี้ริ้ว ตะโกนว่าอย่ามาแถวนี้ทุกวัน", effects: {happiness: -1}}
+      - text: "ตามไปจนถึงหน้าโรงเรียน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "แอบเลียน้ำมันที่หยดข้างเตา"
+        effects: {health: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนห่าง ๆ แค่ดมก็พอ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_stray_catch_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {not: {family: [{role: child, alive: true}]}}
+    title: "รถเทศบาลมาถึงซอย"
+    text: "รถกระบะมีกรงท้ายมาจอดปากซอยตอนสาย คนในเสื้อสีเขียวถือเบ็ดเชือกเดินลงมา หมาข้างบ้านวิ่งหนีกันกระจาย บางตัวเคยกินข้าวชามเดียวกับคุณ"
+    choices:
+      - text: "วิ่งเข้าซอยตัน ซ่อนหลังถังขยะ"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - text: "ยอมให้จับ ดูว่าพาไปไหน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "ถูกพาไปฉีดยา สักหมายเลขที่หู แล้วปล่อยกลับมาที่เดิม ท้องอิ่มมาสามวัน", effects: {health: 1}}
+          - {weight: 1, text: "ต้องนอนในกรงสามคืน เสียงหมาตัวอื่นร้องไม่หยุดจนไม่ได้หลับ", effects: {happiness: -1}}
+      - text: "เห่าเตือนหมาตัวอื่นก่อน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "หลบขึ้นไปนอนบนหลังคารถจอด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_home_gate_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {family: [{role: child, alive: true}]}
+    title: "รั้วที่คุ้นกลิ่น"
+    text: "ปีนี้ขาพามาหยุดหน้าบ้านที่จำได้ ลูกของคุณเปิดประตูออกมาเทขยะ แล้วหยุดมองคุณที่นั่งอยู่ ไม่รู้ว่าเป็นใคร แต่ไม่ได้ไล่"
+    choices:
+      - text: "นั่งอยู่ตรงนั้นไม่ขยับ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "เข้าไปดมมือลูก"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ลูกนั่งยอง ๆ ลงลูบหัว แล้วพึมพำว่าหน้าคล้ายใครสักคนที่เคยรู้จัก", effects: {relations: 2}}
+          - {weight: 1, text: "ลูกสะดุ้งเล็กน้อย แล้วยื่นมือมาให้ดมเอง", effects: {relations: 1, happiness: 1}}
+      - text: "ถอยไปนั่งใต้ต้นไม้ข้างรั้ว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินวนรอบรั้วจนค่ำ"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_home_bowl_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {family: [{role: child, alive: true}]}
+    title: "ชื่อที่ตั้งให้ใหม่"
+    text: "คนในบ้านที่คุณจำกลิ่นได้ตั้งชื่อให้คุณใหม่ ชื่อไม่เหมือนชื่อเดิมสักพยางค์ เขาเรียกทีไรหางกระดิกเอง ลูกของคุณหัวเราะว่ามันรู้ชื่อไวกว่าคนในบ้านอีก"
+    choices:
+      - text: "วิ่งไปหาทุกครั้งที่เรียก"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "แกล้งไม่ได้ยินสักครั้ง"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งมองชามข้าวที่เขียนชื่อไว้"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นอนหน้าห้องลูกทั้งคืน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_home_night_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {family: [{role: child, alive: true}]}
+    title: "คุยกันตอนดึก"
+    text: "ลูกนั่งบนพื้นห้องตอนตีหนึ่ง ถือโทรศัพท์ที่จอดับ แล้วเริ่มเล่าเรื่องงานให้คุณฟัง เล่าเรื่องคนที่ทำให้ท้อ เล่าไปก็ลูบหลังคุณไป เสียงค่อย ๆ แหบ"
+    choices:
+      - text: "ซบหัวลงบนตักลูก"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งฟังจนลูกหลับ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เลียมือลูกเบา ๆ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ลูกหัวเราะทั้งน้ำตา บอกว่าวันนี้ไม่ได้คุยกับใครเลยนอกจากเรา", effects: {relations: 1}}
+          - {weight: 1, text: "ลูกเงียบไปครู่หนึ่ง แล้วเล่าต่ออีกยาว คราวนี้เรื่องที่ไม่เคยเล่าให้ใคร", effects: {relations: 2, health: -1}}
+      - text: "ลุกไปเฝ้าหน้าประตูบ้านแทน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_home_photo_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {family: [{role: child, alive: true}]}
+    title: "รูปบนตู้ข้างทีวี"
+    text: "บนตู้ข้างทีวีมีรูปถ่ายใบหนึ่งใส่กรอบ มีแจกันดอกไม้สดวางข้างหน้า คุณกระโดดขึ้นไปนั่งดูใกล้ ๆ ในรูปคือใครสักคนที่คุ้นหน้ามาก"
+    choices:
+      - text: "นั่งมองรูปจนลูกมาอุ้มลง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "เอาหัวถูกรอบรูปเบา ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ทำแจกันตกแตก"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ลูกวิ่งมาดุ แล้วนั่งเก็บเศษแก้วไปพลางบ่นว่าถ้าท่านเห็นคงหัวเราะ", effects: {happiness: 1, relations: 1}}
+          - {weight: 1, text: "ลูกตกใจจนยืนนิ่ง ไม่ดุเลยสักคำ แล้วจัดดอกไม้ใหม่ให้เหมือนเดิม", effects: {relations: 1, knowledge: 1}}
+      - text: "ลงมานอนใต้ตู้ เหม่อ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_home_sick_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {family: [{role: child, alive: true}]}
+    title: "คืนที่ตัวร้อน"
+    text: "คืนนี้ตัวร้อนจนไม่อยากลุกไปกินน้ำ ลูกของคุณคลำหัวคุณแล้วรีบเปิดไฟ หาผ้าห่อตัวคุณแล้วอุ้มลงรถทั้งที่ยังใส่รองเท้าแตะคนละข้าง"
+    choices:
+      - text: "ซุกหน้ากับอกลูก"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ทนไม่ร้อง ไม่อยากให้ห่วง"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ดิ้นออกมาแล้วไปนอนมุมห้อง"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - text: "ปล่อยให้อุ้มไปทุกที่"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_beast_home_move_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    when: {family: [{role: child, alive: true}]}
+    title: "วันขนของย้ายบ้าน"
+    text: "ลังกระดาษเต็มห้องนั่งเล่น ลูกของคุณกำลังเทปปิดกล่องสุดท้าย รถกระบะจอดหน้าบ้านติดเครื่องรออยู่ ไม่รู้เหมือนกันว่าบ้านใหม่จะมีคนเอาชามข้าวไปวางให้ไหม"
+    choices:
+      - text: "ขึ้นรถไปกับลูกทันที"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ซ่อนในลังเปล่า ให้ลูกหาเจอ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "นอนหน้าประตูบ้านเก่า ไม่ขยับ"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินสำรวจบ้านเปล่าครั้งสุดท้าย"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_human_window_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [human]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ห้องที่มีหน้าต่างหลายบาน"
+    text: "ห้องรอเกิดมีหน้าต่างเรียงยาว แต่ละบานเห็นบ้านหลังหนึ่ง บางบานมีเสียงเด็กร้อง บางบานมีแต่เสียงวิทยุ มีคนหนึ่งยืนแนบกระจกอยู่ก่อนแล้ว บอกว่าเขาเลือกยังไม่ได้"
+    choices:
+      - text: "เดินดูให้ครบทุกบาน"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนนิ่งหน้าบานที่เสียงวิทยุเบา ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ชวนเขาคุยว่าอยากไปบ้านแบบไหน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไม่ดูเลย เดี๋ยวก็ไปที่ที่ต้องไป"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_human_drawer_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [human]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ลิ้นชักของชาติก่อน"
+    text: "ปีนี้มีลิ้นชักไม้เก่า ๆ วางอยู่กลางห้อง ข้างในมีของชิ้นเล็ก ๆ ปากกาที่หมึกหมด ใบเสร็จที่เลือนจนอ่านไม่ออก ยางรัดผมสีแดง ใครเก็บไว้ไม่รู้ แต่หยิบได้แค่ชิ้นเดียว"
+    choices:
+      - text: "หยิบปากกาที่หมึกหมด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "หยิบยางรัดผมสีแดง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "หยิบใบเสร็จ ทั้งที่อ่านไม่ออก"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เอาไปส่องแสง เห็นตัวเลขจาง ๆ จำได้ว่าวันนั้นกินข้าวร้านไหน", effects: {happiness: 1}}
+          - {weight: 1, text: "ตัวหนังสือหายไปหมดตอนจับ เหลือแต่กระดาษเปล่าแผ่นหนึ่ง", effects: {knowledge: 1, happiness: -1}}
+      - text: "ปิดลิ้นชัก ไม่หยิบอะไร"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_human_radio_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [human]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เพลงจากวิทยุเก่า"
+    text: "มีเพลงลอยมาจากวิทยุเครื่องหนึ่งที่ตั้งไว้มุมห้อง เพลงเก่าที่เคยฟังตอนล้างจานหลังกินข้าวเย็น คุณฮัมตามได้ถึงท่อนที่สอง แล้วก็นึกเนื้อท่อนต่อไปไม่ออก"
+    choices:
+      - text: "ฮัมต่อไปเรื่อย ๆ จนจบเพลง"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าจำท่อนต่อไปได้ไหม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "จำทำนองไว้ เผื่อชาติหน้าได้ยิน"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ปิดวิทยุ ไม่อยากคิดถึงอะไร"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_human_letter_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [human]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "จดหมายที่ไม่ได้ส่ง"
+    text: "มีโต๊ะเล็ก ๆ กับกระดาษหนึ่งแผ่นวางรออยู่ ปีนี้ใจนึกถึงใครคนหนึ่งขึ้นมาแล้วไม่อยากให้เลยผ่านไป แต่เขียนไปแล้วก็ไม่มีไปรษณีย์ไหนส่งได้"
+    choices:
+      - text: "เขียนขอโทษเรื่องที่ค้าง"
+        effects: {relations: 1, happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เขียนขอบคุณเรื่องที่เคยลืมบอก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "เขียนแล้วขยำทิ้งทีละแผ่น"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ขยำไปสามแผ่น แผ่นที่สี่เขียนได้ครบประโยค ยืดมือแล้วรู้สึกเบาขึ้น", effects: {happiness: 1}}
+          - {weight: 1, text: "ขยำจนกระดาษหมด กองสุมเต็มโต๊ะ เหลือแค่ชื่อบนหัวกระดาษ", effects: {happiness: -1, knowledge: 1}}
+      - text: "นั่งมองกระดาษเปล่าไปเงียบ ๆ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_human_hands_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [human]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "มือที่ยังจำท่าเดิม"
+    text: "นั่งรอเฉย ๆ แล้วเห็นมือตัวเองขยับเอง นิ้วหนีบสองนิ้ว ข้อมือบิดเล็กน้อย เป็นท่าที่ทำซ้ำมาทั้งชีวิตจนไม่ต้องคิด ทั้งที่ตอนนี้ไม่มีอะไรอยู่ในมือเลย"
+    choices:
+      - text: "ปล่อยให้ทำไปจนหยุดเอง"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "จับมือตัวเองไว้ให้นิ่ง"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองสอนท่านี้ให้คนข้าง ๆ"
+        effects: {relations: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ย้อนนึกว่าเรียนท่านี้มาจากใคร"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_human_small_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [human]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เรื่องเล็กที่ยังค้าง"
+    text: "ปีนี้นึกถึงเรื่องเล็ก ๆ ที่ไม่ได้ทำให้เสร็จ จานที่ยังไม่ได้ล้างบนอ่างเมื่อวันสุดท้าย เงินสองร้อยที่ยืมเพื่อนแล้วไม่ได้คืน ต้นไม้ที่ไม่มีใครรดน้ำต่อ"
+    choices:
+      - text: "ยอมรับว่าปล่อยไปได้แล้ว"
+        effects: {happiness: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ขอให้ใครสักคนรดต้นไม้แทน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "วนคิดถึงเรื่องเงินสองร้อยอยู่นาน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินสำรวจห้องรอหาอะไรทำ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_common_dhamma_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เทศน์ในเสียงฝน"
+    text: "ปีนี้ฝนตกพร้อมเสียงเทศน์จากเครื่องขยายเสียงแว่วมาไกล ๆ จับคำได้เป็นช่วง ๆ ได้ยินคำว่าไม่เที่ยงสองครั้ง แล้วเสียงฝนก็กลบหมด"
+    choices:
+      - text: "ตั้งใจฟังทุกคำที่หลุดมา"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งฟังเสียงฝนอย่างเดียว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินตามเสียงไปหาที่ตั้งลำโพง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ถึงศาลาใต้หลังคาสังกะสี มีป้าสามคนกางร่มนั่งฟังอยู่ แบ่งที่ให้คุณนั่งโดยไม่มองมา", effects: {relations: 1, health: -1}}
+          - {weight: 1, text: "ถึงตอนที่เสียงเงียบพอดี เหลือแต่ลำโพงเปียก ๆ ตั้งอยู่เดียวดาย", effects: {health: -1}}
+      - text: "หาที่หลบฝนแล้วงีบ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_common_merit_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    when: {family: [{role: child, alive: true}]}
+    title: "ลูกหลานทำบุญให้"
+    text: "ปีนี้คุณมองเห็นลูกหลานยกสำรับไปวัดแต่เช้า คนเล็กถือถุงข้าวสารเอียงไปข้างหนึ่ง คนโตเตือนว่าอย่าทำหก แล้วทั้งบ้านก็ยืนกรวดน้ำเรียงกันเป็นแถว"
+    choices:
+      - text: "ยืนอยู่กลางแถวกับพวกเขา"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "อนุโมทนาสุดใจ แล้วถอยออกมา"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยประคองถุงของคนเล็ก"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ถุงไม่หก เด็กหันมามองข้างตัวนิดหนึ่ง แล้วยิ้มโดยไม่รู้ว่ายิ้มให้ใคร", effects: {relations: 1}}
+          - {weight: 1, text: "ถุงเอียงแล้วหกอยู่ดี ข้าวสารกระจายเต็มพื้นวัด ทุกคนหัวเราะ", effects: {happiness: 1}}
+      - text: "นั่งมองจนพิธีเลิก"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_common_elder_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "ผู้ใหญ่ริมทาง"
+    text: "ริมทางมีผู้ใหญ่คนหนึ่งนั่งอยู่บนก้อนหิน หน้าตาละม้ายคนในรูปถ่ายเก่าที่เคยเห็นบ้านไหนสักบ้าน เขาโบกมือเรียกเหมือนรู้จักกันมานาน ทั้งที่คุณจำเขาไม่ได้เลย"
+    choices:
+      - text: "เข้าไปนั่งข้าง ๆ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าเขาคือใคร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขาหัวเราะแล้วบอกชื่อญาติห่าง ๆ ที่คุณไม่เคยได้ยิน ท่าทางดีใจที่ใครสักคนถามถึง", effects: {knowledge: 1, relations: 1}}
+          - {weight: 1, text: "เขาส่ายหน้า บอกว่าไม่สำคัญ ให้นั่งพักก่อน", effects: {happiness: 1}}
+      - text: "ยกมือไหว้แล้วเดินต่อ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "เมินไป ไม่อยากเสียเวลา"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_common_hall_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "ศาลาพักทาง"
+    text: "ริมทางมีศาลาพักหลังเล็กมีโอ่งน้ำกับกระป๋องตักน้ำผูกเชือกไว้ มีดวงวิญญาณนั่งพักกันอยู่ห้าหกดวง ไม่มีใครคุยกัน ต่างคนต่างมองทางที่ตัวเองเดินมา"
+    choices:
+      - text: "ตักน้ำให้คนที่นั่งข้างโอ่ง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ล้างหน้าให้ตัวเองก่อน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่ามาจากไหน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาตอบชื่อจังหวัดที่คุณไม่เคยไป แล้วเล่าเรื่องบ้านจนพระอาทิตย์ตก", effects: {knowledge: 1, relations: 1}}
+          - {weight: 1, text: "เขาไม่ตอบ แต่ขยับที่ให้คุณนั่งชิดโอ่งหน่อย", effects: {happiness: 1}}
+      - text: "นั่งเงียบ มองทางเหมือนคนอื่น"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
   # ผีญาติ (ใบ 26): ฉากบรรพบุรุษเฝ้าบ้านที่เจอผีญาติของตระกูล — สีหน้าตามสาเหตุตายกับ bond (family.mjs pickKinGhost)
   # แทนที่ตัวเลือกในกองฉาก ancestor ไม่เพิ่มขั้น ⇒ ปรโลกไม่ยาวขึ้น · ไม่มีรายชื่อญาติตายหรือตระกูลขั้น 0 ใบนี้ไม่เข้ากอง
   - id: after_ancestor_kin_haunt_01
