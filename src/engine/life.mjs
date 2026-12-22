@@ -1,6 +1,6 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, spouseStatus, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple } from './family.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
@@ -221,6 +221,30 @@ export function yearlySaving(st, year = st.birthYear + st.age) {
 // ตัวคูณระดับการใช้จ่าย (B29 · ใบ 52): คูณเฉพาะเงินเก็บที่เข้ากระเป๋าแต่ละปี — ไม่แตะ yearlySaving
 // (ราคาการ์ด income_x/เงินติดตัวใช้ yearlySaving ตรง ๆ จึงเท่าเดิมทุกเกม) · normal = ×1 = ค่าเดิม
 export const spendMult = (st) => st.content.spending?.levels?.[st.spendLevel]?.save_mult ?? 1;
+
+// ค่าครองชีพตามขนาดบ้าน (ใบ 58): หักจากเงินเก็บรายปีเฉพาะหัวที่เกินบ้านขนาดฐาน · คู่ที่อยู่ด้วยกันช่วยหารได้ไม่เกินต้นทุน
+// คืน 0 เมื่อบ้านไม่เกินฐาน/ไม่มีข้อมูลครอบครัว (เซฟเก่า · ชีวิตไม่มีลูก) = เงินเก็บเท่า main ทุกบิต · ไม่ดึงเลขสุ่ม
+export function householdCost(st, year = st.birthYear + st.age) {
+  const hh = st.content.spending?.household;
+  if (!hh || !st.kin) return 0;
+  const sp = st.kin.find((m) => m.role === 'spouse' && m.alive && spouseStatus(m) === 'together');
+  const kids = st.kin.filter((m) => m.role === 'child' && m.alive && year - m.born < hh.child_until).length;
+  const extra = 1 + (sp ? 1 : 0) + Math.min(hh.child_cap, kids) - hh.base_heads;
+  if (extra <= 0) return 0;
+  const income = yearlySaving(st, year) / st.content.era.birth.saveRate;
+  const age = sp ? year - sp.born : -1;
+  const help = sp && age >= hh.spouse_work[0] && age <= hh.spouse_work[1] ? hh.spouse_share : 0;
+  return Math.max(0, extra * hh.per_head - help) * income;
+}
+
+// จ่ายไม่ไหว (ต้นทุนเกินเงินเก็บของปีนั้น) → ความสุข/สุขภาพ · นับปีติดกันเก็บใน st.hhShort (เซฟเก่าไม่มี = 0)
+function householdStrain(st, cost, saved) {
+  const hh = st.content.spending?.household;
+  if (!hh || cost <= saved) { if (st.hhShort) st.hhShort = 0; return; }
+  st.hhShort = (st.hhShort ?? 0) + 1;
+  st.happiness = clamp(st.happiness - hh.short_happy);
+  if (st.hhShort % hh.short_health_every === 0) st.health = clamp(st.health - hh.short_health);
+}
 
 // แถวเลือกระดับใช้จ่ายบนการ์ดทบทวนเงิน — ป้ายบอกแค่ทิศ ไม่บอกตัวเลข (ห้ามอ่านเป็นคำแนะนำการเงิน)
 // อยู่นอก choices จึงไม่ขยับเลขตัวเลือกของการ์ดทบทวนเงิน · บอท/ผู้เล่นที่ไม่แตะแถวนี้ = ชีวิตเดิมทุกบิต
@@ -1504,7 +1528,12 @@ export function stepYear(st, catchUp = false) {
     // ข่าวเศรษฐกิจที่ถูกข้าม ผู้เล่นไม่เห็นเหตุ พอร์ตจึงไม่ขาดทุนปีนั้น (กำไรยังได้)
     st.money *= 1 + (skipped.some((e) => e.kind === 'economy') ? Math.max(0, r) : r);
   } else if (st.money < 0) st.money *= 1 + lendingRate(era, st.seed, year);
-  if (isWorking(st)) st.money += yearlySaving(st, year) * spendMult(st);
+  if (isWorking(st)) {
+    const saved = yearlySaving(st, year) * spendMult(st);
+    const cost = householdCost(st, year);
+    st.money += saved - cost;
+    householdStrain(st, cost, saved);
+  }
   // เกษียณยังเลือกได้ (เจ้าของเคาะ): ระดับใช้จ่ายมีผลกับรายจ่ายเกษียณ — ประหยัดใช้เงินเก็บช้าลง หรูหราใช้เร็วขึ้น
   // (ทิศเดียวกับตัวคูณเงินเก็บ: save_mult สูง = ออมมาก = รายจ่ายน้อย) · ค่าเริ่ม normal = ÷1 = ค่าเดิม
   else if (st.retireBase !== null) st.money -= retireSpend(st, year) / spendMult(st) - st.pension * st.price;

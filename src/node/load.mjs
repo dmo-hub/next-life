@@ -627,8 +627,16 @@ export function loadSpending(p = 'content/rules/spending.yaml') {
     for (const id of ['frugal', 'luxury']) if (typeof h.text?.[id] !== 'string' || !h.text[id].trim()) bad.push(`habit.text.${id} ต้องเป็นข้อความไม่ว่าง`);
     for (const [k, v] of Object.entries(h.nature ?? {})) if (!Number.isInteger(v)) bad.push(`habit.nature.${k} ต้องเป็นจำนวนเต็ม`);
   }
+  const hh = doc?.household;
+  if (!hh) bad.push('household หาย');
+  else {
+    for (const k of ['base_heads', 'child_cap', 'child_until', 'short_health_every']) if (!Number.isInteger(hh[k]) || hh[k] < 1) bad.push(`household.${k} ต้องเป็นจำนวนเต็ม ≥ 1`);
+    for (const k of ['per_head', 'spouse_share']) if (typeof hh[k] !== 'number' || hh[k] < 0 || hh[k] > 1) bad.push(`household.${k} ต้องเป็นเลข 0–1`);
+    for (const k of ['short_happy', 'short_health']) if (typeof hh[k] !== 'number' || hh[k] < 0) bad.push(`household.${k} ต้องเป็นเลข ≥ 0`);
+    if (!Array.isArray(hh.spouse_work) || hh.spouse_work.length !== 2 || hh.spouse_work[0] > hh.spouse_work[1]) bad.push('household.spouse_work ต้องเป็น [จาก, ถึง]');
+  }
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
-  return { levels: doc.levels, luxury_decay: doc.luxury_decay, habit: h };
+  return { levels: doc.levels, luxury_decay: doc.luxury_decay, habit: h, household: hh };
 }
 
 // ทะเบียนสายเรื่องรายคน (krung-1): ทุกคีย์ arc บนการ์ดต้องมีชื่อ — หน้าจบใช้บอกสถานะสาย · harness ส่งทะเบียนของ fixture เองได้
