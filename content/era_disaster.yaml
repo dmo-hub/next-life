@@ -1246,7 +1246,7 @@ events:
         merit: [{cat: neutral}]
       - id: walk_past
         text: "ส่ายหน้า แล้วเดินเข้าตลาด"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         result: "ลุงหันไปถามคนถัดไปด้วยประโยคเดิม"
         merit: [{cat: neutral}]
 
@@ -1277,6 +1277,6 @@ events:
         merit: [{cat: neutral}]
       - id: walk_past
         text: "บอกว่าไว้คราวหน้า แล้วเดินไป"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         result: "เขาพยักหน้า ดึงประตูรถปิดช้า ๆ"
         merit: [{cat: neutral}]
