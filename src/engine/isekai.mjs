@@ -1928,7 +1928,7 @@ function isekaiYear(isk) {
   isk.inner.joy = isekaiClamp(isk.inner.joy + (50 - isk.inner.joy) * Math.min(1, 0.1 * units), 0, 100);
   isk.age += units * p;
   // ใกล้เพดานอายุ ร่างทรุดเร่งขึ้นทีละตาแทนดับวูบ (194) — หักหลังทุ่มเท/อาชีพ เพราะเสื่อมข้างบน clamp ที่ 0 ไปแล้ว HP บวกจะชุบกลับจนไม่จบ
-  // หักตาละ capRamp·(k+1) ⇒ ไม่เกิน 5 ตาก็หักเกิน 100 ชีวิตจึงจบเสมอ
+  // หักตาละ capRamp·(k+1) ⇒ ไม่เกิน 3 ตาก็หักเกิน 100 ชีวิตจึงจบเสมอ
   const turn = T.oldStep * p, rampAt = oldAt + T.cap * p - T.capLead * turn;
   if (isk.age >= rampAt) isk.st.hp = isekaiClamp(isk.st.hp - T.capRamp * (Math.floor((isk.age - rampAt) / turn + 1e-9) + 1), 0, 100);
   // ตาวัยชราเดินทีละหลายปี เสื่อม+โฟกัสรวมก้อนเดียวพาหลอดที่ยังเหลือมากหมดวูบได้ (382) — ค้างไว้อีกตาให้เห็นหลอดลดก่อนจบ
