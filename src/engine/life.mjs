@@ -1767,6 +1767,8 @@ function checkBankrupt(st, year, stage) {
   st.money = 0;
   st.alloc = { deposit: 1 };
   st.flags.bankrupt = true;
+  // การ์ดนัดตามปีที่ล้ม (ใบ 143): after_bankrupt = อีกกี่ปีถึงออก (0 = ปีเดียวกัน) · การ์ดพวกนี้ไม่มี weight จึงออกทางนัดเท่านั้น
+  for (const e of st.content.events) if (e.after_bankrupt !== undefined && !st.done[e.id]) st.scheduled.push({ event: e.id, age: st.age + e.after_bankrupt });
   st.happiness = clamp(st.happiness - LEVELS[2]);
   st.relations = clamp(st.relations - LEVELS[1]);
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: 'ศาลสั่งล้มละลาย ทรัพย์ที่มีถูกนำไปชำระเจ้าหนี้ หนี้ที่เหลือถูกล้าง เริ่มนับหนึ่งใหม่', tag: 'bankrupt', ...resultSlot(st, 'bankrupt') });

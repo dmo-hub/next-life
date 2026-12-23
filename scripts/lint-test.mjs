@@ -158,6 +158,19 @@ const skControls = {
   'k ติดลบ': [CATEGORIES, ISEKAI_SKILLS, -0.1],
 };
 for (const [name, args] of Object.entries(skControls)) if (!checkSkillThai(...args).length) fails.push(`skill-thai ตัวควบคุม "${name}" ไม่ตก`);
+// การ์ดนัดหลังล้มละลาย (ใบ 143): ผ่านต้องไม่มีปัญหา · ตกต้องตกที่กฎ after-bankrupt
+{
+  const card = (extra) => ({ id: 'bankrupt_case_01', type: 'A', category: 'work_money', stage: 'ทำงาน', years: [2500, 2650], text: 'ข้อความการ์ด', ...extra, choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, merit: [{ cat: 'neutral' }] })) });
+  const cases = [[{ after_bankrupt: 0 }, true], [{ after_bankrupt: 10 }, true], [{ after_bankrupt: -1 }, false], [{ after_bankrupt: 11 }, false], [{ after_bankrupt: 1.5 }, false], [{ after_bankrupt: '1' }, false], [{ after_bankrupt: 1, weight: 3 }, false], [{ after_bankrupt: 1, at_age: 40 }, false]];
+  let ok = 0;
+  for (const [extra, pass] of cases) {
+    const got = lintDocs([{ file: 'bankrupt.yaml', doc: { events: [card(extra)] } }], ctx).map((p) => p.rule);
+    if (pass ? !got.includes('after-bankrupt') && !got.includes('unknown-field') : got.includes('after-bankrupt')) ok++;
+    else fails.push(`after-bankrupt ${JSON.stringify(extra)}: ได้ [${got.join(', ')}]`);
+  }
+  rows.push(['after-bankrupt', `${ok}/${cases.length} กรณี`]);
+}
+
 // ขั้นค่าซ้อนทับ (โลกซ้อนทับ ใบ 09): ทุกเคสเป็นการ์ดเดียวกัน ต่างแค่ช่องนี้ — ตกต้องตกที่ช่อง overlap_stage เท่านั้น ผ่านต้องไม่มีปัญหาเลย
 const overlapCard = (extra) => ({ id: 'overlap_case_01', type: 'A', stage: 'ทำงาน', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...extra, choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, merit: [{ cat: 'neutral' }] })) });
 const overlapCases = [

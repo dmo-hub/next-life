@@ -27,7 +27,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'after_bankrupt'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
@@ -1003,6 +1003,15 @@ export const rules = [
       if (w === undefined) return;
       if (!isObj(w) || Object.keys(w).some((k) => !['after', 'within'].includes(k))) return r('.when.divorced', 'divorced ต้องเป็น {after, within}');
       if (!isRange([w.after, w.within], 0, 60)) r('.when.divorced', 'after และ within ต้องเป็นจำนวนปี 0–60 และ after ≤ within');
+    },
+  },
+  {
+    id: 'after-bankrupt',
+    desc: 'after_bankrupt = จำนวนเต็ม 0–10 ปีหลังศาลสั่งล้มละลาย (ใบ 143) · engine นัดให้เอง จึงห้ามมี weight · era · at_age ซึ่งทำให้การ์ดออกผิดปี',
+    event(e, ctx, r) {
+      if (e.after_bankrupt === undefined) return;
+      if (!(Number.isInteger(e.after_bankrupt) && e.after_bankrupt >= 0 && e.after_bankrupt <= 10)) r('.after_bankrupt', 'after_bankrupt ต้องเป็นจำนวนปีเต็ม 0–10');
+      for (const k of ['weight', 'era', 'at_age']) if (e[k] !== undefined) r(`.${k}`, `การ์ดนัด after_bankrupt ห้ามมี ${k}`);
     },
   },
   {
