@@ -457,6 +457,7 @@ events:
         text: "โกนผม นุ่งขาวอยู่วัดทั้งปี"
         effects: {happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: bhavana, level: 3}, {cat: sila, level: 2}]
+        result: "กลับมาผมเพิ่งขึ้นเป็นตอ มื้อเย็นที่บ้านไม่มีใครตั้งจานเผื่อคุณแล้ว"
       - id: precepts_lent
         text: "ถือศีลแปดที่วัดตลอดพรรษา"
         effects: {relations: -1, money: {unit: income_x, amount: -0.1}}
