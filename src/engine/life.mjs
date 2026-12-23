@@ -471,6 +471,8 @@ export function newLife(seed, content, heir = null) {
   if (st.legacy && st.legacy.age <= st.age) receiveLegacy(st, birthYear + st.age, stageOf(st.age));
   if (st.age > 0 && st.letter && !st.letter.read && !st.legacy && st.age >= st.letter.age) receiveLetter(st);
   receiveSibFeud(st);
+  // นิทานที่เคยฟัง (ใบ 24) · คำเรียกตามฝั่งมากับ legacy.from · การ์ดไม่มีผล ไม่ดึงเลขสุ่ม
+  if (heir?.tale) st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: retoldTale(heir.legacy.from, heir.tale), tag: 'tale' });
   if (heir?.start) startSchool(st, birthYear + st.age, heir.kidPath);
   st.trail.push({ year: birthYear + st.age, money: Math.round(st.money) });
   st.statTrail.push(statPoint(st));
@@ -1284,6 +1286,7 @@ export const TALE_AGE = 58;
 export const TALE_LISTENER = 6;
 export const bestTale = (deeds = []) => deeds.filter((d) => !d.bad).reduce((a, d) => (a && a.weight >= d.weight ? a : d), null);
 const taleText = (d) => `หลานมาขอฟังเรื่องสมัยก่อน คุณเล่าตอนอายุ ${d.age} ที่ “${d.text}” ซ้ำจนหลานจำได้ทุกคำ`;
+const retoldTale = (from, t) => `${from}เคยเล่าเรื่องตอนอายุ ${t.age} ที่ “${t.text}” ให้คุณฟังซ้ำจนจำได้ทุกคำ`;
 function tellTale(st, stage) {
   if (st.tale || st.age < TALE_AGE || !st.kin?.some((m) => m.role === 'grandchild' && m.alive && !m.left && st.birthYear + st.age - m.born >= TALE_LISTENER)) return;
   const d = bestTale(st.deeds);

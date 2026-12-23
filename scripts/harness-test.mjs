@@ -3146,6 +3146,35 @@ const f2 = (v) => v.toFixed(2);
   }
   const lt = told && lineageOf(told), lq = quiet && lineageOf(quiet);
   check('ใบ 23 ผังตระกูล: ชีวิตที่เล่านิทานมีช่อง tale ตรงเรื่อง · ชีวิตที่ไม่ได้เล่าไม่มี key', Boolean(told) && lt?.tale?.text === told.tale.text && lt.tale.age === told.tale.age && lq && !('tale' in lq), JSON.stringify(lt?.tale ?? null));
+
+  // ใบ 24 หลานที่เล่นต่อ: ยัดหลานอายุ 17 ให้รุ่นก่อนแล้วกดปุ่มสายเลือด · ตัวควบคุม = ลูกสายเลือด (มีนิทานเหมือนกัน) กับหลานของคนที่ไม่ได้เล่า
+  const bloodHeir = ({ role = 'grandchild', sex = 'ชาย', side = 'ชาย', tale = true } = {}) => {
+    for (let i = 1; i < 60; i++) {
+      const { state: p } = playLife(mixSeed(24, i), content, BOTS.สุ่ม);
+      Object.assign(p, { sex, identity: undefined, kin: [] });
+      if (tale) p.tale = { age: 20, text: 'เรื่องแรก', told: 58 };
+      else delete p.tale;
+      const born = p.birthYear + p.age - E.HEIR_AGE[0] - 1;
+      const kid = addKin(p, 'child', { born: born - 25, sex: side });
+      const heir = role === 'child' ? addKin(p, 'child', { born }) : addKin(p, 'grandchild', { born, of: kid.id });
+      if (!E.heirCandidates(p).some((c) => c.id === heir.id)) continue;
+      const af = E.startAfterlife(p);
+      const P = E.PATHS.findIndex((x) => x.id === 'blood');
+      for (let card = E.nextAfterCard(af); !card.done; card = E.nextAfterCard(af)) {
+        if (card.kind === 'path') E.chooseAfter(af, P, heir.id);
+        else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+      }
+      if (af.path !== 'blood') continue;
+      return E.nextLife(af);
+    }
+    return null;
+  };
+  const retold = (st) => st?.due.filter((c) => c.tag === 'tale') ?? [];
+  const SIDES = [['ชาย', 'ชาย', 'ปู่'], ['หญิง', 'ชาย', 'ย่า'], ['ชาย', 'หญิง', 'ตา'], ['หญิง', 'หญิง', 'ยาย']];
+  const heard = SIDES.map(([sex, side, word]) => [word, retold(bloodHeir({ sex, side }))]);
+  check('ใบ 24 หลานที่เล่นต่อ: การ์ดนิทาน 1 ใบ เรื่องเดียวกับที่เล่า · คำเรียกตรงฝั่ง ปู่/ย่า/ตา/ยาย', heard.every(([word, cards]) => cards.length === 1 && cards[0].text.startsWith(`${word}เคยเล่า`) && cards[0].text.includes('“เรื่องแรก”') && cards[0].text.includes('อายุ 20')), heard.map(([w, c]) => `${w}: ${c[0]?.text ?? '-'}`).join(' · '));
+  const child = bloodHeir({ role: 'child' }), silent = bloodHeir({ tale: false });
+  check('ใบ 24 ตัวควบคุม: ลูกสายเลือด / หลานของคนที่ไม่ได้เล่า ไม่มีการ์ดนิทาน', Boolean(child && silent) && !retold(child).length && !retold(silent).length);
 }
 
 // ตัวเลือกฝืนใจ (dynasty-4): ขาดแค่ค่าสถานะไม่เกิน RELUCT.gap ทุกตัว = กดได้ + ป้าย · ขาดเกินเพดาน/ขาดธงด้วย/ไม่ติด reluctant = ล็อกเหมือนเดิม

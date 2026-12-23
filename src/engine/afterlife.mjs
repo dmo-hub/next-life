@@ -755,6 +755,8 @@ function makeHeir(af, r) {
     ...(chosen && { start: { age: st.birthYear + st.age - chosen.born, kinId: chosen.id } }),
     // ทางเรียนที่พ่อแม่เลือกให้ลูกคนนี้ (ใบ 379) · ลูกที่ไม่เคยเจอจุดตัดสินใจไม่มีช่อง
     ...(blood?.path && { kidPath: blood.path }),
+    // นิทานที่หลานได้ฟังจากรุ่นก่อน (ใบ 24) · เฉพาะหลานสายเลือดที่เล่นต่อ รุ่นก่อนไม่ได้เล่า = ไม่มีช่อง
+    ...(blood?.role === 'grandchild' && st.tale && { tale: { age: st.tale.age, text: st.tale.text } }),
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
     fame: pupil ? 0 : fame,
