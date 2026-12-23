@@ -16,7 +16,7 @@ import { BTN_HELP } from '../src/site/guide.mjs';
 import { demoHtml, DEMO_START, DEMO_END } from '../src/site/demo.mjs';
 import { treeViewLayout, treeViewNeed, treeViewNeedText } from '../src/ui/treeview.mjs';
 import { focusWords, STAT_LABELS, ISEKAI_FOCUS, ISEKAI_KNOW } from '../src/engine/index.mjs';
-import { catalogHtml, spoilerBacks, flagNames, systemNames } from '../src/site/spoilers.mjs';
+import { catalogHtml, spoilerBacks, flagNames, systemNames, SECRET_NOTE } from '../src/site/spoilers.mjs';
 import { cadetHtml, readCadet, schoolYears } from '../src/site/cadet-cards.mjs';
 import { matchItem, recentVersions } from '../src/site/catalog-filter.mjs';
 import { FILTER_CATS } from '../src/site/catalog-ui.mjs';
@@ -101,7 +101,29 @@ const [moreJobs, moreIsk] = pageBase.slice(moreAt).split('<h2 id="isk-more">');
 const cardsTh = visible(pageTh);
 const cardsIsk = visible(pageIsk);
 const shown = (cardsTh.match(/<article class="c /g) ?? []).length;
-check('หน้ารวมการ์ดมีครบทุกใบ', shown !== content.events.length, ` ${shown}/${content.events.length}`);
+const openCards = content.events.filter((e) => !e.secret_card);
+check('หน้ารวมการ์ดมีครบทุกใบ (ไม่นับการ์ดลับ)', shown !== openCards.length, ` ${shown}/${openCards.length}`);
+// การ์ดลับ (ใบ 149): ฉีดการ์ดทดสอบที่มีการ์ดอื่นนัด/ต่อไปหา + ผูกอาชีพ + มีในผลจำลอง ต้องไม่หลุดชื่อ/ข้อความ/รหัส · ตัวควบคุม = ถอดป้ายแล้วต้องโผล่
+const secretProbe = (flag) => {
+  const job = content.events.find((e) => e.when?.occupation && e.choices.length);
+  const card = { ...job, id: 'zz_secret_probe', title: undefined, text: 'ความลับทดสอบห้ามขึ้นเว็บ', secret_card: flag };
+  const host = content.events.find((e) => e.choices.length);
+  const [first, ...rest] = host.choices;
+  const linked = { ...host, choices: [{ ...first, next: card.id, schedules: [{ event: card.id, after_years: [1, 2], closed: card.id, heir: card.id }] }, ...rest] };
+  const events = [...content.events.map((e) => (e === host ? linked : e)), card];
+  const sim = structuredClone(careerSim());
+  for (const u of Object.values(sim?.units ?? {})) if (u.lives) {
+    u.cards.push({ id: card.id, n: u.lives });
+    u.entries.push({ id: card.id, text: 'ตัวเลือกลับทดสอบ', n: u.lives });
+  }
+  return catalogHtml({ ...content, events }, '', flagNames(), systemNames(), sim);
+};
+const secretOn = secretProbe(true);
+const secretLeak = ['zz_secret_probe', 'ความลับทดสอบ', 'ตัวเลือกลับทดสอบ'].filter((t) => secretOn.includes(t));
+const secretCtl = secretProbe(undefined);
+check('การ์ดลับไม่ขึ้นหน้าเฉลย/รายการการ์ด และมีบรรทัดบอกว่ามีความลับ (ตัวควบคุม: ถอดป้ายแล้วโผล่)',
+  secretLeak.length || !secretOn.includes(SECRET_NOTE) || !secretCtl.includes('ความลับทดสอบ') || page.includes(SECRET_NOTE) !== openCards.length < content.events.length,
+  secretLeak.length ? ` · หลุด ${secretLeak.join(' ')}` : '');
 const cats = Object.keys(MERIT_WEIGHTS).flatMap((id) => [id, meritName(id)]).filter((s) => s && s !== 'neutral' && s.length > 1);
 // แถวสุดท้าย = คลาสที่มีแค่ในเนื้อเฉลย — ผลจริงเขียน "ชีวิต +1" regex ตัวเลขข้างบนจับไม่ได้ ถ้า template หลุดต้องตกที่นี่
 const leak = [/"weight"|multipliers|"merit"|outcomes/, /บัญชีบุญบาป\s*[-+]?\d/, /[+-]\d+\s*(?:สุขภาพ|ความสุข|ความรู้|ความสัมพันธ์|คอนเน็คชั่น)/, /<b class="pct">|<span class="m (?:good|sin)">|<p class="when">|<ol class="chs">|<b class="sim"/];
@@ -156,7 +178,7 @@ const eolLf = (s) => s.replace(/\r\n/g, '\n');
 const pageLf = eolLf(page);
 const shipped = pageLf.includes(eolLf(matchItem.toString())) && pageLf.includes(eolLf(recentVersions.toString()));
 const hiddenCard = /<article[^>]*\shidden/.test(page);
-check('ตัวกรองการ์ด: กรองแล้วเหลือแต่ใบที่ตรง · หน้าฝังตัวกรองชุดเดียวกับที่ตรวจ · ไม่มี JS เห็นครบ', bad.length || !shipped || hiddenCard || stageItems.length < content.events.length, ` ใบ ${stageItems.length} · ${bad.join(' · ')}${shipped ? '' : ' · ซอร์สตัวกรองไม่ตรง'}${hiddenCard ? ' · มีการ์ดซ่อนมาตั้งแต่ต้น' : ''}`);
+check('ตัวกรองการ์ด: กรองแล้วเหลือแต่ใบที่ตรง · หน้าฝังตัวกรองชุดเดียวกับที่ตรวจ · ไม่มี JS เห็นครบ', bad.length || !shipped || hiddenCard || stageItems.length < content.events.filter((e) => !e.secret_card).length, ` ใบ ${stageItems.length} · ${bad.join(' · ')}${shipped ? '' : ' · ซอร์สตัวกรองไม่ตรง'}${hiddenCard ? ' · มีการ์ดซ่อนมาตั้งแต่ต้น' : ''}`);
 
 // 5) หน้าเฉลย: นับชิ้นบนหน้าเทียบ content ตรง ๆ — ตัวสร้างทำตกหล่นสักทาง (ตัวเลือกซ่อน · ผลสุ่ม · ป้ายบุญบาป) เลขจะไม่เท่า
 const spoilTh = spoilOnly(pageTh);

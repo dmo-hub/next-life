@@ -55,7 +55,9 @@ function outcomeOf(content, card, i, seen) {
   const o = c?.result ? (same(c.result) ? { next: c.next } : null) : (c?.outcomes ?? []).find((x) => x.text && same(x.text));
   if (!o) return { text: null, follow: null };
   const nx = seen[1];
-  return { text: out.text, follow: o.next && nx?.kind === 'event' && nx.id === o.next && nx.choices?.length ? nx : null };
+  // การ์ดลับ (ใบ 149) ไม่ขึ้นเดโม — สายจบที่การ์ดผล
+  const secret = content.events.find((e) => e.id === o.next)?.secret_card;
+  return { text: out.text, follow: o.next && !secret && nx?.kind === 'event' && nx.id === o.next && nx.choices?.length ? nx : null };
 }
 
 // ขั้นหนึ่งของสาย: การ์ด + ผลของแต่ละทาง (ทางที่ล็อกไม่มีผล) + ขั้นต่อไปของทางที่มีเรื่องต่อ
@@ -80,7 +82,7 @@ function findCard(content) {
         // การ์ดชวนไปต่างโลก (B68d) playLife ปฏิเสธเองโดยไม่เรียกบอท — ไม่นับ ไม่งั้นลำดับไม่ตรงกับตอนเล่นซ้ำ
         if (!card.choices?.length || card.entry) return;
         const nth = k++;
-        if (fits(card) && (!want || card.id === want)) {
+        if (fits(card) && (!want || card.id === want) && !content.events.find((e) => e.id === card.id)?.secret_card) {
           cands.push({ nth, card });
           if (want) throw STOP;
         }
