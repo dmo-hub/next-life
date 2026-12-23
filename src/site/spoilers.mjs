@@ -10,6 +10,9 @@ import { cadetHtml, cadetNav, readCadet } from './cadet-cards.mjs';
 import { filterUi } from './catalog-ui.mjs';
 
 const YEAR_ALL = [2400, 2700];
+// เว็บไม่เฉลยการ์ดลับ (ข้อ 266) บอกแค่ว่ามี — ข้อความเจ้าของเคาะ
+export const SECRET_REF = 'การ์ดลับ';
+export const SECRET_NOTE = 'ยังมีการ์ดลับซ่อนอยู่ในเกม ไม่อยู่ในรายการนี้';
 const sgn = (n) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 const num = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const list = (xs) => xs.join(', ');
@@ -265,6 +268,8 @@ function locks(q, L) {
 // การ์ดที่ถูกนัด/ต่อเรื่องบางใบไม่มีชื่อ — ใช้ต้นข้อความแทน และลิงก์ไปการ์ดนั้นบนหน้าเดียวกัน
 function cardRef(id, byId) {
   const e = byId.get(id);
+  // การ์ดลับ (ใบ 149): การ์ดอื่นนัด/ต่อไปหามันได้ แต่ชื่อกับต้นข้อความห้ามหลุด
+  if (e?.secret_card) return SECRET_REF;
   const name = e?.title ?? (e ? `${[...e.text].slice(0, 24).join('')}…` : id);
   return e ? `<a href="#${esc(id)}">${text(name)}</a>` : esc(name);
 }
@@ -338,7 +343,9 @@ export function spoilerBacks(content, ids, flags = flagNames(), systems = system
 export function catalogHtml(content, demo = '', flags = flagNames(), systems = systemNames(), sim = careerSim(), cadet = readCadet()) {
   const L = labels(content, flags, systems);
   const byId = new Map(content.events.map((e) => [e.id, e]));
-  const groups = [...STAGES.map((s) => s.name), AFTER].map((stage) => ({ stage, events: content.events.filter((e) => e.stage === stage) })).filter((g) => g.events.length);
+  const open = content.events.filter((e) => !e.secret_card);
+  const note = open.length < content.events.length ? `<p class="secret-note">${SECRET_NOTE}</p>\n` : '';
+  const groups = [...STAGES.map((s) => s.name), AFTER].map((stage) => ({ stage, events: open.filter((e) => e.stage === stage) })).filter((g) => g.events.length);
   const nav = groups.map((g, i) => `<a href="#s${i}">${esc(g.stage)} <small>${g.events.length}</small></a>`).join('');
   const body = groups
     .map((g, i) => `<details id="s${i}" data-st="${esc(g.stage === AFTER ? 'ปรโลก' : g.stage)}"${i === 0 ? ' open' : ''}><summary>${esc(g.stage === AFTER ? 'ปรโลก (ระหว่างชาติ)' : `ช่วง${g.stage}`)} <small>${g.events.length} ใบ</small></summary><div class="grid">${g.events.map((e) => catalogCard(e, back(e, L, byId))).join('')}</div></details>`)
@@ -346,5 +353,5 @@ export function catalogHtml(content, demo = '', flags = flagNames(), systems = s
   // เฉลยที่ไม่ผูกการ์ดใบใด (ข้อ 187 207) ท้ายหน้า เปิดทีละกล่อง — ไม่มี <article> ด่านนับการ์ดจึงนับเท่าเดิม
   const career = careerHtml(content, L, sim);
   const more = `<section class="more" id="more">${career}<h2 id="isk-more">ต่างโลก</h2><div class="jobs">${isekaiBoxes(merit)}</div></section>`;
-  return `<nav class="toc">${nav}${isekaiNav(groups.length)}${cadetNav(cadet)}${career ? '<a href="#career">เส้นทางงาน</a>' : ''}<a href="#isk-more">เฉลยต่างโลก</a></nav>\n${filterUi()}\n${demo ? `${demo}\n` : ''}${body}\n${isekaiCatalogHtml(groups.length, merit)}\n${cadetHtml(cadet)}\n${more}`;
+  return `<nav class="toc">${nav}${isekaiNav(groups.length)}${cadetNav(cadet)}${career ? '<a href="#career">เส้นทางงาน</a>' : ''}<a href="#isk-more">เฉลยต่างโลก</a></nav>\n${filterUi()}\n${note}${demo ? `${demo}\n` : ''}${body}\n${isekaiCatalogHtml(groups.length, merit)}\n${cadetHtml(cadet)}\n${more}`;
 }

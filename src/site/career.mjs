@@ -86,10 +86,12 @@ function engineCard(id, careers) {
 function cardName(id, ctx) {
   const e = ctx.byId.get(id);
   if (!e) return esc(engineCard(id, ctx.careers));
+  // การ์ดลับ (ใบ 149): ทางเข้า/ทางออกที่ผ่านมันบอกแค่ว่าเป็นการ์ดลับ
+  if (e.secret_card) return 'การ์ดลับ';
   const name = e.title ?? `${[...e.text].slice(0, 24).join('')}…`;
   return `<a href="#${esc(id)}">${text(name)}</a>`;
 }
-const viaHtml = (v, ctx) => (v.engine ? esc(ENGINE_REASON[v.engine] ?? v.engine) : `${cardName(v.id, ctx)}${v.text ? ` — ${text(v.text)}` : ''}`);
+const viaHtml = (v, ctx) => (v.engine ? esc(ENGINE_REASON[v.engine] ?? v.engine) : `${cardName(v.id, ctx)}${v.text && !ctx.byId.get(v.id)?.secret_card ? ` — ${text(v.text)}` : ''}`);
 const pct = (k, lives) => (lives ? (k / lives) * 100 : 0);
 const simPct = (p) => `<b class="sim" title="ชีวิตที่เจอ ÷ ชีวิตที่เคยทำงานนี้">${p.toFixed(1)}%</b>`;
 
@@ -115,7 +117,10 @@ function pctList(rows, lives, draw) {
 }
 
 // ใบที่ข้อมูลบอกว่าผูกกับงานนี้แต่ไม่มีในไฟล์ผล — ขึ้นชื่อโดยไม่มีเลข
-const noSim = (ids, ctx) => (ids.length ? `<p class="rare">ยังไม่มีผลจำลอง: ${ids.map((id) => cardName(id, ctx)).join(' · ')}</p>` : '');
+const noSim = (all, ctx) => {
+  const ids = all.filter((id) => !ctx.byId.get(id)?.secret_card);
+  return ids.length ? `<p class="rare">ยังไม่มีผลจำลอง: ${ids.map((id) => cardName(id, ctx)).join(' · ')}</p>` : '';
+};
 
 function unitHtml(key, title, sub, staticIn, staticCards, sim, ctx, L) {
   const u = sim?.units?.[key];
@@ -133,7 +138,7 @@ function unitHtml(key, title, sub, staticIn, staticCards, sim, ctx, L) {
     pctList(u.entries, u.lives, (r) => viaHtml(r, ctx)),
     noSim(staticIn.filter((id) => !seenIn.has(id) && !simCards.has(id)), ctx),
     `<p class="sub">การ์ดที่เจอระหว่างทำงานนี้</p>`,
-    pctList(u.cards, u.lives, (r) => cardName(r.id, ctx)) || '<p class="rare">ไม่มีการ์ดเฉพาะงานนี้</p>',
+    pctList(u.cards.filter((r) => !ctx.byId.get(r.id)?.secret_card), u.lives, (r) => cardName(r.id, ctx)) || '<p class="rare">ไม่มีการ์ดเฉพาะงานนี้</p>',
     noSim(staticCards.filter((id) => !seenCards.has(id) && !simCards.has(id)), ctx),
     `<p class="sub">ทางออก</p>`,
     pctList(u.exits, u.lives, (r) => exitHtml(r, ctx, L)) || '<p class="rare">ไม่มีชีวิตจำลองที่ออกจากงานนี้</p>',
