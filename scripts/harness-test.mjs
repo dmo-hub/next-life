@@ -795,7 +795,7 @@ const f2 = (v) => v.toFixed(2);
   const base = loadContent();
   const card = (id, when) => ({ id, type: 'A', stage: 'ทำงาน', text: id, ...(when && { when }), choices: [0, 1, 2, 3].map((i) => ({ id: `c${i}`, text: `ทาง ${i}`, merit: [{ cat: 'neutral' }] })) });
   const content = { ...base, events: [...base.events, card('t145_due', { flags: { has: ['t145_ready'] } }), card('t145_closed'), card('t145_heir')] };
-  const run = (entry, { years = 6, readyAt = null, dieAt = null } = {}) => {
+  const run = (entry, { years = 6, readyAt = null, dieAt = null, skipped = 0 } = {}) => {
     const st = newLife(mixSeed(1, 14500), content);
     st.age = 30;
     st.advance = true;
@@ -803,7 +803,7 @@ const f2 = (v) => v.toFixed(2);
     st.queue = [];
     st.health = 100;
     const who = entry.who === 'spouse' ? addMember(st, 'spouse', { born: st.birthYear, sex: 'ชาย' }) : null;
-    st.scheduled = [{ from: 30, pick: 'ทดสอบ', ...entry, age: 31, ...(who && { who: who.id }) }];
+    st.scheduled = [{ from: 30, pick: 'ทดสอบ', ...entry, age: 31 - skipped, ...(who && { who: who.id }) }];
     const seen = [];
     while (st.age < 30 + years) {
       if (readyAt !== null && st.age >= readyAt - 1) st.flags.t145_ready = true;
@@ -821,6 +821,9 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 145 นัดรอได้: เงื่อนไขครบตอนอายุ 34 การ์ดออกที่ 34 · ตัวควบคุมไม่ติด wait หายเงียบ', waited.seen.join() === 't145_due@34' && lost.seen.length === 0 && !lost.st.scheduled.some((x) => x.event === 't145_due'), `รอ ${waited.seen} · ควบคุม ${lost.seen}`);
   const pending = run({ event: 't145_due', wait: true });
   check('ใบ 145 เงื่อนไขไม่ครบตลอด: นัดยังค้างคิว (นัดหายเงียบ = 0)', pending.seen.length === 0 && pending.st.scheduled.filter((x) => x.event === 't145_due' && x.wait && x.age >= pending.st.age).length === 1, JSON.stringify(pending.st.scheduled));
+  // ปีที่ข้ามโดยไม่จั่วการ์ด (ทริปต่างโลกเดิน stepYear รวดเดียว) = นัดค้างอยู่หลังอายุปัจจุบัน ต้องดึงกลับมา
+  const jumped = run({ event: 't145_due', wait: true }, { skipped: 4, readyAt: 30 }), jumpedCtl = run({ event: 't145_due' }, { skipped: 4, readyAt: 30 });
+  check('ใบ 145 ปีครบกำหนดถูกข้ามไป: นัดรอได้ยังออก · ตัวควบคุมไม่ติด wait หาย', jumped.seen.length === 1 && jumpedCtl.seen.length === 0, `รอ ${jumped.seen} · ควบคุม ${jumpedCtl.seen}`);
   const closed = run({ event: 't145_due', wait: true, who: 'spouse', closed: 't145_closed' }, { dieAt: 33 });
   check('ใบ 145 คนในนัดตายระหว่างรอ: ออกการ์ดปิดสายแทน ครั้งเดียว · การ์ดนัดเดิมไม่ออก', closed.seen.length === 1 && closed.seen[0].startsWith('t145_closed@'), closed.seen.join());
   const heirOf = (pathId, entry) => {

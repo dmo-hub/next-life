@@ -2411,7 +2411,9 @@ function waitDefer(st, year) {
   if (!st.scheduled.length) return;
   const ix = lifeEventIndex(st.content.events);
   for (const x of st.scheduled) {
-    if (!x.wait || x.age !== st.age) continue;
+    if (!x.wait || x.age > st.age) continue;
+    // ปีที่ข้ามโดยไม่จั่ว (ทริปต่างโลก · รอดตายจากผลการ์ด) ทิ้งนัดไว้ข้างหลัง — ดึงกลับมาปีนี้ ไม่งั้นตัวกรองนัดเก่าลบทิ้ง
+    x.age = st.age;
     if (x.who !== undefined && !st.kin?.some((m) => m.id === x.who && m.alive)) {
       x.event = x.closed;
       delete x.who;
@@ -2419,7 +2421,7 @@ function waitDefer(st, year) {
       delete x.heir;
     }
     const e = ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
-    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e))) x.age = st.age + 1;
+    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
   }
 }
 
