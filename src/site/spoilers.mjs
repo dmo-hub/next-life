@@ -72,7 +72,8 @@ function labels(content, flags, systems) {
   const ladder = (id) => (id === 'none' ? 'ไม่อยู่สายเลื่อนขั้น' : ((n) => (n.startsWith('สาย') ? n : `สาย${n}`))(ladders[id]?.name ?? id));
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, kidPath: content.kidPath.names };
+  const node = (id) => content.tree?.nodes?.[id]?.name ?? id;
+  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -201,6 +202,7 @@ function conditions(e, L) {
   if (w.cond) out.push(`กำลังมีสภาวะชั่วคราว ${w.cond.map(esc).join(' + ')}`);
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
+  if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
   if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);

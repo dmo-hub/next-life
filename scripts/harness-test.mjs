@@ -5764,6 +5764,23 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ใบ 117 ธุดงค์: ผลตายของการ์ดนอกดันเจียนต้องจบชีวิตจริง · lint ยอม die เฉพาะการ์ดของคนถือโหนด o5 (accident) หรือตัวเลือกของนักล่า
+{
+  const E = await import('../src/engine/index.mjs');
+  const { RULES } = await import('../src/node/lint/index.mjs');
+  const content = loadContent();
+  const card = content.events.find((e) => e.id === 'sex_tudong_01');
+  const [year] = card.choices;
+  const fatal = { ...card, choices: [{ ...year, outcomes: year.outcomes.filter((o) => o.effects?.die) }] };
+  const st = newLife(mixSeed(1, 117), content);
+  st.age = 35;
+  st.pending = fatal;
+  E.choose(st, 0);
+  check('ใบ 117 ธุดงค์ผลตาย = ตายจริงด้วยอุบัติเหตุ', st.dead === true && st.cause === 'accident', ` ${st.cause}`);
+  const rule = RULES.find((r) => r.id === 'dungeon-die');
+  const hits = (when, die) => { let n = 0; rule.event({ when, choices: [{ id: 'a', outcomes: [{ weight: 1, effects: { die } }] }] }, {}, () => n++); return n; };
+  check('ใบ 117 lint: o5 + accident ผ่าน · ไม่มี o5/hunter หรือสาเหตุอื่นตก', hits({ tree: ['o5'] }, 'accident') === 0 && hits({}, 'accident') === 1 && hits({ tree: ['o2'] }, 'accident') === 1 && hits({ tree: ['o5'] }, 'assault') === 1);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

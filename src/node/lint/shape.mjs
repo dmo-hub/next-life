@@ -853,13 +853,15 @@ export const rules = [
   {
     // คนถูกดึงเข้าดันเจียนครั้งแรกรอดเสมอ ⇒ ทางตายต้องอยู่หลังตัวเลือกที่ล็อกให้นักล่าเท่านั้น
     id: 'dungeon-die',
-    desc: `effects.die = ${DUNGEON_CAUSES.join('|')} (ตายในดันเจียน · กลุ่มสาเหตุเดิมใน data/death-causes.json) — ใช้ได้เฉพาะผลสุ่มของตัวเลือกที่ requires.flags.has มี hunter`,
+    desc: `effects.die = ${DUNGEON_CAUSES.join('|')} (ตายในดันเจียน · กลุ่มสาเหตุเดิมใน data/death-causes.json) — ใช้ได้เฉพาะผลสุ่มของตัวเลือกที่ requires.flags.has มี hunter · ยกเว้น accident บนการ์ดที่ when.tree มี o5 (ธุดงค์)`,
     event(e, ctx, r) {
       for (const { node, path, choice } of effectSites(e)) {
         const d = isObj(node.effects) ? node.effects.die : undefined;
         if (d === undefined) continue;
         if (!DUNGEON_CAUSES.includes(d)) r(`${path}.effects.die`, `ต้องเป็น ${DUNGEON_CAUSES.join('|')} ได้ ${JSON.stringify(d)}`);
         else if (node === choice) r(`${path}.effects.die`, 'ใช้ได้แค่ในผลสุ่ม (outcomes) — การ์ดผลต้องเล่าเหตุก่อนมรณบัตร');
+        // ธุดงค์ (ใบ 117 · tld 746): การ์ดของคนถือโหนด o5 ตายได้เฉพาะอุบัติเหตุ
+        else if (d === 'accident' && list(e.when?.tree).includes('o5')) continue;
         else if (!list(choice.requires?.flags?.has).includes('hunter')) r(`${path}.effects.die`, 'ตัวเลือกต้อง requires.flags.has มี hunter — คนถูกดึงเข้าดันเจียนรอดเสมอ');
       }
     },

@@ -411,3 +411,59 @@ events:
         text: "ทำให้จบเร็ว ๆ แล้วกลับบ้าน"
         effects: {}
         merit: [{cat: neutral}]
+
+  - id: sex_tudong_01
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2660]
+    weight: 3
+    when: {tree: [o5], religion: [พุทธ, อื่น ๆ], age: [31, 45], sex: [ชาย]}
+    title: "ออกธุดงค์"
+    text: "หลวงพี่ที่คุ้นกันแวะมาบอกว่าออกพรรษาแล้วจะเดินขึ้นเหนือ ไปปักกลดในป่า ถามว่าจะไปด้วยกันไหม ที่บ้านยังไม่รู้เรื่อง"
+    choices:
+      - id: tudong_year
+        text: "บวชแล้วออกธุดงค์ทั้งปี"
+        effects: {happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
+        merit: [{cat: bhavana, level: 3}, {cat: sila, level: 2}]
+        outcomes:
+          - {weight: 84, ok: true, text: "กลับมาผอมลงจนกางเกงเก่าหลวม ที่บ้านเลิกถามแล้วว่าจะกลับเมื่อไร"}
+          - {weight: 15, text: "ไข้ป่าจับกลางทาง ชาวบ้านหามลงมาส่งอนามัย หายแล้วแต่หน้าฝนทีไรก็ครั่นเนื้อครั่นตัว", effects: {health: -2, chronic: {health: -1}}}
+          - {weight: 1, text: "เดินข้ามห้วยตอนน้ำป่ามา คนที่บ้านได้คืนแค่บาตรกับย่าม", effects: {die: accident}}
+      - id: forest_15days
+        text: "ไปอยู่วัดป่าสิบห้าวัน"
+        effects: {relations: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: bhavana, level: 2}]
+      - id: offer_klot
+        text: "ถวายกลดกับย่ามให้ท่าน"
+        merit: [{cat: dana, level: 1}]
+      - id: family_first
+        text: "บอกว่าปีนี้ที่บ้านยังต้องพึ่ง"
+        merit: [{cat: neutral}]
+
+  - id: sex_maechi_01
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2660]
+    weight: 3
+    when: {tree: [o5], religion: [พุทธ, อื่น ๆ], age: [31, 45], sex: [หญิง]}
+    title: "ผ้าขาว"
+    text: "แม่ชีที่วัดถามว่าถือศีลวันพระมาก็หลายปีแล้ว ไม่ลองอยู่ยาวดูบ้างหรือ กุฏิหลังเล็กท้ายวัดว่างอยู่ คืนนั้นคุณนั่งมองผ้าในตะกร้าที่ยังไม่ได้พับ"
+    choices:
+      - id: nun_year
+        text: "โกนผม นุ่งขาวอยู่วัดทั้งปี"
+        effects: {happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
+        merit: [{cat: bhavana, level: 3}, {cat: sila, level: 2}]
+      - id: precepts_lent
+        text: "ถือศีลแปดที่วัดตลอดพรรษา"
+        effects: {relations: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: bhavana, level: 2}]
+      - id: offer_cloth
+        text: "ตัดผ้าขาวถวายแม่ชีที่วัด"
+        merit: [{cat: dana, level: 1}]
+      - id: home_first
+        text: "บอกว่าบ้านยังต้องมีคนดูแล"
+        merit: [{cat: neutral}]
