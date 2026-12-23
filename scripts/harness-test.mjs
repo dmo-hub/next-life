@@ -5764,6 +5764,52 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ใบ 143: ล้มละลายอายุ b ⇒ engine นัดใบ after_bankrupt ตามปี · bk_morning ออกที่ b (ปีเดียวกัน หลัง stepYear) · bk_restart ออกที่ b+1
+// บังคับล้มด้วยหนี้มหาศาลตอนอายุ at แล้วเล่นต่อด้วยบอทสุ่ม · ตัวควบคุม = เนื้อหาเดียวกันที่ถอด after_bankrupt ออก ต้องไม่เจอใบนัดเลย
+// mutant: ถอดบรรทัดนัดใน checkBankrupt (life.mjs) บล็อกนี้ต้องตก
+{
+  const content = loadContent();
+  const timed = content.events.filter((e) => e.after_bankrupt !== undefined);
+  const plain = { ...content, events: content.events.map((e) => { if (e.after_bankrupt === undefined) return e; const c = { ...e }; delete c.after_bankrupt; return c; }) };
+  const { debt } = content.era.finance;
+  const run = (c, seed, at) => {
+    let forced = false, b = null, last = 0, away = false;
+    const seen = [];
+    playLife(mixSeed(0x143, seed), c, random, (card, st) => {
+      if (!forced && !st.bankruptcies && st.age === at) {
+        forced = true;
+        st.money = -1e12;
+        st.debtYears = debt.bankrupt.n - 1;
+      }
+      if (b === null && st.bankruptcies) b = st.age;
+      if (b !== null && st.age <= b + 1) {
+        if (st.outside || st.trip || st.court || st.cadet?.school) away = true;
+        if (!st.dead) last = st.age;
+      }
+      if (card.id?.startsWith('bk_')) seen.push([card.id, st.age - b]);
+    });
+    // นับเฉพาะชีวิตที่ล้มจากการบังคับ อยู่ถึงปีถัดมา และไม่ออกนอกบ้าน (นัดเลื่อนตามกติกานอกบ้าน)
+    return b === at + 1 && last === b + 1 && !away ? seen : null;
+  };
+  check('ใบ 143 มีใบนัดทั้งปีเดียวกันและปีถัดมา', timed.some((e) => e.after_bankrupt === 0) && timed.some((e) => e.after_bankrupt === 1), timed.map((e) => `${e.id}+${e.after_bankrupt}`).join(' '));
+  for (const at of [30, 50, 68]) {
+    let n = 0, control = 0;
+    const bad = [];
+    for (let seed = 1; seed <= 80 && n < 5; seed++) {
+      const seen = run(content, seed, at);
+      if (!seen) continue;
+      n++;
+      for (const e of timed) {
+        const got = seen.filter(([id]) => id === e.id).map(([, g]) => g);
+        if (got.length !== 1 || got[0] !== e.after_bankrupt) bad.push(`seed${seed} ${e.id}:[${got}]`);
+      }
+      control += (run(plain, seed, at) ?? []).filter(([id]) => timed.some((e) => e.id === id)).length;
+    }
+    check(`ใบ 143 ล้มละลายอายุ ${at + 1}: ใบนัดทุกใบออกครั้งเดียวตรงปี (bk_morning ปีเดียวกัน · bk_restart ปีถัดมา)`, n === 5 && !bad.length, bad.slice(0, 4).join(' ') || `${n} ชีวิต`);
+    check(`ใบ 143 อายุ ${at + 1} ตัวควบคุมไม่มี after_bankrupt = ไม่เจอใบนัด`, n > 0 && control === 0, `เจอ ${control}`);
+  }
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
