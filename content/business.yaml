@@ -56,7 +56,6 @@ events:
     category: work_money
     stage: ทำงาน
     years: [2500, 2650]
-    weight: 2
     when: {occupation: [farmer, labor, factory, craft, service], flags: {has: [prep_grocery], not: [own_business]}}
     title: "กลับมาที่ห้องแถวหัวมุม"
     text: "ปีที่แล้วเตรียมตัวมาทั้งปี จดราคาของส่ง นับคนเดินผ่านหน้าห้องแถวจนจำหน้าได้หมด ป้าเจ้าของยังไม่ได้ปล่อยเช่าให้ใคร {ชื่อ} มีเงินเก็บ {เงิน} บาท"
@@ -224,7 +223,6 @@ events:
     category: work_money
     stage: กลางคน
     years: [2500, 2650]
-    weight: 1
     when: {occupation: [farmer, labor, factory, craft, service], flags: {has: [prep_restaurant], not: [own_business]}}
     title: "กลับมาที่ร้านในฝัน"
     text: "ปีหนึ่งผ่านไปกับสูตรที่ลองทำซ้ำทุกคืนและตัวเลขต้นทุนที่จดไว้เต็มสมุด ตึกแถวริมถนนใหญ่ยังว่างอยู่ เจ้าของบอกว่าถ้าตกลงวันนี้ราคาเท่าเดิม"
