@@ -8,7 +8,7 @@ events:
     type: A
     category: work_money
     stage: ทำงาน
-    years: [2500, 2650]
+    years: [2500, 2700]
     after_bankrupt: 0
     when: {flags: {has: [bankrupt]}}
     title: "เช้าวันที่โทรศัพท์เงียบ"
@@ -38,7 +38,7 @@ events:
     type: A
     category: work_money
     stage: กลางคน
-    years: [2500, 2650]
+    years: [2500, 2700]
     after_bankrupt: 0
     when: {flags: {has: [bankrupt]}}
     title: "ของที่เหลือในบ้าน"
@@ -68,7 +68,7 @@ events:
     type: A
     category: society
     stage: ชรา
-    years: [2500, 2650]
+    years: [2500, 2700]
     weight: 4
     when: {flags: {has: [bankrupt]}}
     title: "ร้านชำหน้าปากซอย"
@@ -100,7 +100,7 @@ events:
     type: A
     category: family
     stage: ชรา
-    years: [2500, 2650]
+    years: [2500, 2700]
     weight: 4
     when: {flags: {has: [bankrupt]}}
     title: "วงข้าวงานบวชหลานเขย"
@@ -130,7 +130,7 @@ events:
     type: A
     category: work_money
     stage: ทำงาน
-    years: [2500, 2650]
+    years: [2500, 2700]
     weight: 3
     when: {flags: {has: [bankrupt]}}
     title: "ใบสมัครที่ถูกตีกลับ"
@@ -160,7 +160,7 @@ events:
     type: A
     category: work_money
     stage: กลางคน
-    years: [2500, 2650]
+    years: [2500, 2700]
     after_bankrupt: 1
     when: {flags: {has: [bankrupt]}}
     title: "ตั้งตัวใหม่ทีละบาท"
@@ -184,7 +184,7 @@ events:
           - {weight: 1, ok: true, text: "เขาไม่ถามอะไรเลย บอกให้มาพรุ่งนี้ แล้วลากเก้าอี้มาตั้งเพิ่มอีกตัว", effects: {income_mult: 1.1, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "เขายิ้มรับ แต่บอกว่าคนเต็มแล้ว เดี๋ยวจะโทรไป คุณรู้ว่าจะไม่มีสายนั้น", effects: {happiness: -1}, merit: [{cat: neutral}]}
       - id: stay_put
-        text: "ยังไม่พร้อม รออีกสักปี"
+        text: "ยังไม่พร้อม ขออยู่เฉย ๆ ไปก่อน"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
 
@@ -193,7 +193,7 @@ events:
     type: A
     category: society
     stage: ชรา
-    years: [2500, 2650]
+    years: [2500, 2700]
     weight: 2
     when: {flags: {has: [bankrupt]}}
     title: "คนที่เคยเป็นเจ้าหนี้"
@@ -223,7 +223,7 @@ events:
     type: A
     category: society
     stage: ชรา
-    years: [2500, 2650]
+    years: [2500, 2700]
     weight: 1.5
     when: {flags: {has: [bankrupt]}}
     title: "คนที่มาขอคำแนะนำ"
