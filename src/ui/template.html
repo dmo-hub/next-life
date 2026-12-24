@@ -246,6 +246,11 @@ body:has(.mnav) .foot { display:none; }
 .tv-bar button[aria-pressed="true"], .tv-tabs button[aria-pressed="true"] { border-color:var(--fl); box-shadow:inset 0 -3px 0 var(--fl); font-weight:600; }
 .tv-bar button:disabled { opacity:0.4; cursor:default; }
 .tv-bar button:focus-visible, .tv-tabs button:focus-visible, .tv-go:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+/* ฝึกทักษะใต้ต้นไม้ (tld 68): ปุ่มเลือกได้ครั้งละหนึ่งด้าน หน้าตาแบบแท็บแขนง */
+.cr-row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
+.cr-row button { all:unset; box-sizing:border-box; min-height:44px; padding:0 12px; border:1px solid var(--rule2); border-radius:var(--r); display:inline-flex; align-items:center; font-size:calc(14px * var(--ts, 1)); overflow-wrap:anywhere; cursor:pointer; }
+.cr-row button[aria-pressed="true"] { border-color:var(--fl); box-shadow:inset 0 -3px 0 var(--fl); font-weight:600; }
+.cr-row button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .tv-zs { max-width:100%; border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; }
 .tv-zs.full { overflow:auto; max-height:60svh; cursor:grab; overscroll-behavior:contain; }
 .tv-svg { display:block; width:100%; height:auto; max-width:none; }
