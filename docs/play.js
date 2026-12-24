@@ -6618,7 +6618,7 @@ function moneyRatios(st, year = st.birthYear + st.age) {
 // ยังไม่มีฐานรายได้ (เรียน/ไม่เคยทำงาน) = ล้างเมื่อไม่มีหนี้เหลือ ไม่งั้นคงตามเดิม
 const DEBT_LOAD = { pay: 0.4, net: 2, payOff: 0.3, netOff: 1.5 };
 // ธงที่ engine ตั้งเอง (debtLoad · informalFlag) — lint flag-unset นับเป็นธงที่มีคนตั้ง การ์ดไม่ต้องตั้งเองก็อ่านได้
-const DEBT_FLAGS = ['in_debt', 'informal_debt'];
+const DEBT_FLAGS = ['in_debt', 'informal_debt', 'bankrupt'];
 function debtLoad(st, year, paid) {
   // หนี้สุทธิแบบเดียวกับ debt_x และด่านล้มละลาย: เงินติดลบ (ทบดอกเงินกู้ทุกปี) นับเป็นหนี้ด้วย
   const owe = -netWorth(st);
@@ -6646,6 +6646,8 @@ function checkBankrupt(st, year, stage) {
   st.money = 0;
   st.alloc = { deposit: 1 };
   st.flags.bankrupt = true;
+  // การ์ดนัดตามปีที่ล้ม (ใบ 143): after_bankrupt = อีกกี่ปีถึงออก (0 = ปีเดียวกัน) · การ์ดพวกนี้ไม่มี weight จึงออกทางนัดเท่านั้น
+  for (const e of st.content.events) if (e.after_bankrupt !== undefined && !st.done[e.id]) st.scheduled.push({ event: e.id, age: st.age + e.after_bankrupt });
   st.happiness = clamp(st.happiness - LEVELS[2]);
   st.relations = clamp(st.relations - LEVELS[1]);
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: 'ศาลสั่งล้มละลาย ทรัพย์ที่มีถูกนำไปชำระเจ้าหนี้ หนี้ที่เหลือถูกล้าง เริ่มนับหนึ่งใหม่', tag: 'bankrupt', ...resultSlot(st, 'bankrupt') });
