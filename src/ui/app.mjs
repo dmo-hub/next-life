@@ -3160,19 +3160,19 @@ const genLabel = () => (st.gen > 1 ? `รุ่นที่ ${st.gen} · ` : '')
 const realName = () => st.realName ?? st.name;
 const fullName = () => (st.realName && st.realName !== st.name ? `${st.realName} (${st.name})` : st.name);
 
-// การ์ดชวนไปต่างโลก (B68d): กรอบสีต่างโลกโผล่กลางการ์ดชีวิต · กดรับแล้วย้อนไม่ได้ จึงถามซ้ำก่อนส่งให้เอนจิน
-// การถามซ้ำอยู่ที่จอล้วน ไม่ลงเซฟ — เซฟเก็บเฉพาะปุ่มที่ไปถึงเอนจิน · ปฏิเสธกดทีเดียวพอ
-// จอไม่บอกว่ารับแล้วตาย หายตัว หรือได้กลับ — คำถามยืนยันจึงใช้ประโยคเดียวทุกใบ ผู้เล่นรู้จากเรื่องหลังกดรับ
+// การ์ดชวนไปต่างโลก (B68d): กรอบสีต่างโลกโผล่กลางการ์ดชีวิต · ปุ่มที่อาจพาไป (ตัวแน่ + ตัวเสี่ยง) ย้อนไม่ได้ จึงถามซ้ำก่อนส่งให้เอนจิน
+// การถามซ้ำอยู่ที่จอล้วน ไม่ลงเซฟ — เซฟเก็บเฉพาะปุ่มที่ไปถึงเอนจิน · ปุ่มที่ไม่พาไปกดทีเดียวพอ
+// จอไม่บอกว่ารับแล้วตาย หายตัว หรือได้กลับ และไม่บอกว่าปุ่มไหนแน่ปุ่มไหนเสี่ยง — คำถามยืนยันจึงใช้ประโยคเดียวทุกใบ
 function entryOffer(card, body, choices) {
   const gate = el('div', 'ix');
   // ข้อความในกรอบเป็น div ไม่ใช่ h3/p — กฎสีของแนวการ์ดไทยจับ .body h3/.body p แล้วจะทับสีต่างโลก
   gate.append(el('span', 'ix-k', 'เสียงเรียกจากต่างโลก'), el('div', 'ix-t', card.text));
   body.append(gate);
-  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept ? ask() : play(lifePick(i)))), i + 1)));
-  const ask = () => {
+  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || i === ENTRY.risk ? ask(i) : play(lifePick(i)))), i + 1)));
+  const ask = (i) => {
     choices.replaceChildren(
       el('p', 'ix-ask', 'แน่ใจนะ ก้าวไปแล้วย้อนกลับมาเลือกใหม่ไม่ได้'),
-      button('ยืนยัน ไปต่างโลก', null, () => play(lifePick(ENTRY.accept))),
+      button(`ยืนยัน: ${card.choices[i]}`, null, () => play(lifePick(i))),
       button('ยังก่อน', null, () => {
         offer();
         choices.querySelector('button').focus();
