@@ -1,6 +1,7 @@
 // ด่านเงินรุ่น 2 ขึ้นไป (world-drift ใบ 219): finance.mjs เล่นชีวิตเดียว ⇒ มองไม่เห็นว่ามรดก/ปรโลกดันเงินรุ่นหลังไปทางไหน
 // เล่นตระกูลละ GENS รุ่นต่อกันผ่านฟังก์ชันชุดเดียวกับหน้าเว็บ แล้วนับกรอบเดิมของเจ้าของ (B08b) แยกรุ่น 1 กับรุ่น 2+
-// ด่าน (ตก = exit 1): ตายพร้อมหนี้ 15–30% · ล้มละลายอย่างน้อยครั้งหนึ่ง 3–8% ทั้งรุ่น 1 และรุ่น 2+ (รวมรุ่นที่ 2..GENS)
+// ด่าน (ตก = exit 1): ตายพร้อมหนี้ 15–30% · ล้มละลายอย่างน้อยครั้งหนึ่ง 3–8% ของรุ่น 2+ (รวมรุ่นที่ 2..GENS)
+// รุ่น 1 พิมพ์ไว้ดูเฉย ๆ ไม่นับตก: ด่าน finance คุมชีวิตรุ่นแรกอยู่แล้ว
 // ตัวควบคุม: ทำมรดกพองด้วยค่าเดียว (CTL_UNITS = ทายาทรุ่น 2+ ทุกคนได้มรดกเท่านี้) แล้วรุ่น 2+ ต้องหลุดกรอบ
 //   — ไม่หลุด = ตัววัดมองไม่เห็นมรดก · รุ่น 1 ต้องไม่ขยับ
 // ปรับค่าใน LEGACY/FATE ไม่พอ: บอทสุ่มมีลูกน้อย ทายาทได้มรดกจริงราว 3% จึงต้องใส่มรดกให้ทายาทตรง ๆ
@@ -51,10 +52,11 @@ const later = (byGen) => byGen.slice(1).reduce((a, r) => ({ lives: a.lives + r.l
 const pct = (r, k) => (r.lives ? (r[k] / r.lives) * 100 : NaN);
 
 const fails = [];
-const report = (label, r) => {
+const report = (label, r, judged = true) => {
   const neg = pct(r, 'neg'), bk = pct(r, 'bk');
   const okN = inBand(neg, DEBT_BAND), okB = inBand(bk, BANKRUPT_BAND);
-  console.log(`${label.padEnd(10)} ชีวิต ${String(r.lives).padStart(6)} · ตายพร้อมหนี้ ${f(neg)}% (กรอบ ${DEBT_BAND.join('–')}%) ${okN ? 'ผ่าน' : 'ตก'} · ล้มละลาย ${f(bk)}% (กรอบ ${BANKRUPT_BAND.join('–')}%) ${okB ? 'ผ่าน' : 'ตก'}`);
+  const mark = (ok) => (judged ? (ok ? 'ผ่าน' : 'ตก') : ok ? 'ในกรอบ (ไม่นับ)' : 'นอกกรอบ (ไม่นับ)');
+  console.log(`${label.padEnd(10)} ชีวิต ${String(r.lives).padStart(6)} · ตายพร้อมหนี้ ${f(neg)}% (กรอบ ${DEBT_BAND.join('–')}%) ${mark(okN)} · ล้มละลาย ${f(bk)}% (กรอบ ${BANKRUPT_BAND.join('–')}%) ${mark(okB)}`);
   return okN && okB;
 };
 
@@ -62,10 +64,9 @@ console.log(`ด่านเงินรุ่นหลัง n=${n} ตระ�
 const real = run(n);
 real.forEach((r, g) => console.log(`  รุ่น ${g + 1}: ตายพร้อมหนี้ ${f(pct(r, 'neg'))}% · ล้มละลาย ${f(pct(r, 'bk'))}% (ชีวิต ${r.lives})`));
 console.log();
-const g1ok = report('รุ่น 1', real[0]);
+report('รุ่น 1', real[0], false);
 const laterReal = later(real);
 const g2ok = report(`รุ่น 2–${gens}`, laterReal);
-if (!g1ok) fails.push('รุ่น 1 หลุดกรอบเดิม');
 if (!g2ok) fails.push(`รุ่น 2–${gens} หลุดกรอบเดิม`);
 console.log(`ฐานก่อนเหตุแต่งยืมปีวิกฤต (ใบ 220): รุ่น 1 ${f(pct(real[0], 'neg'))}%/${f(pct(real[0], 'bk'))}% · รุ่น 2+ ${f(pct(laterReal, 'neg'))}%/${f(pct(laterReal, 'bk'))}% (ตายพร้อมหนี้/ล้มละลาย)`);
 
