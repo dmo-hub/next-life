@@ -3,7 +3,7 @@
 // · ฐานะชาติหน้าขยับตามกรรมทั้งสองทาง (ใบ 05 แรงทุกทาง) · หนี้ไม่ตกถึงลูก · ทุกฉากในเนื้อหาออกได้จริง · ค่าแถบไม่หลุด
 import { newLife, playLife, playAfterlife, nextLife, openChoices, TABOO, mixSeed, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, CLASSES, CARRY, carryLedger, AFTERLIFE_STAGE, REALMS, KIN_TIERS, kinTier, COURT_SCENES, makeRng, lifeTreeMain, treeStartNode } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
-import { stuckCard, unfilledIn, heirChain } from './gates.mjs';
+import { stuckCard, unfilledIn, heirChain, secretUnreached } from './gates.mjs';
 import { setAfterlifeHold } from '../src/engine/dlc.mjs';
 // ด่านนี้วัดฉากระหว่างชาติ · วัดชุดเต็ม (ปิด hold ds05)
 setAfterlifeHold(false);
@@ -55,6 +55,9 @@ const STAT_KEYS = ['health', 'happiness', 'knowledge', 'relations', 'network'];
 // ใบศาลเฉียดตาย (B153) ใช้ stage ระหว่างชาติแต่ออกกลางชีวิต ไม่ใช่ฉากปรโลก — ด่าน near นับใบพวกนี้แทน
 const sceneIds = content.events.filter((e) => e.stage === AFTERLIFE_STAGE && !COURT_SCENES.includes(e.scene)).map((e) => e.id);
 const fired = new Map(sceneIds.map((id) => [id, 0]));
+// การ์ดลับ (ใบ 149) · ตัวควบคุม: LINEAGE_SECRET_CTL=1 เติมการ์ดลับที่ถึงไม่ได้ ด่านต้องตก
+const secretEvents = process.env.LINEAGE_SECRET_CTL ? [...content.events, { id: 'zz_secret_ctl', secret_card: true }] : content.events;
+const seen = new Set();
 const fails = [];
 const f = (v, d = 2) => v.toFixed(d);
 const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -94,6 +97,7 @@ for (const [name, pick] of Object.entries(BOTS)) {
       const lifeSeed = st ? st.seed : mixSeed(seed, i);
       let deathCard = null;
       const life = playLife(lifeSeed, content, pick, (card, s) => {
+        seen.add(card.id);
         for (const k of STAT_KEYS) if (!(s[k] >= 0 && s[k] <= 100)) statBad++;
         if (card.kind === 'death') {
           deathCard = card;
@@ -116,6 +120,7 @@ for (const [name, pick] of Object.entries(BOTS)) {
       let verdicts = 0;
       const prevFlags = { ...st.flags };
       const af = playAfterlife(st, pick, (card, a) => {
+        seen.add(card.id);
         for (const u of unfilledIn(card)) unfilled.set(`${card.id ?? card.kind} ${u}`, (unfilled.get(`${card.id ?? card.kind} ${u}`) ?? 0) + 1);
         const why = stuckCard(card, eventById);
         if (why) stuck.set(`${card.id ?? card.kind} (${why})`, (stuck.get(`${card.id ?? card.kind} (${why})`) ?? 0) + 1);
@@ -260,6 +265,8 @@ check('หนี้ไม่ตกถึงลูก · มรดกไม่ต
 check('ค่าแถบ 0–100 ทุกการ์ดทุกรุ่น', statBad);
 const dead = [...fired].filter(([, c]) => !c).map(([id]) => id);
 check(`ฉากระหว่างชาติออกได้จริงทุกใบ (${sceneIds.length} ใบ)`, dead.length, dead.length ? ` ไม่เคยออก: ${dead.join(' ')}` : '');
+const secretDead = secretUnreached(secretEvents, seen);
+check(`การ์ดลับบอทถึงได้จริงทุกใบ (${secretEvents.filter((e) => e.secret_card).length} ใบ)`, secretDead.length, secretDead.length ? ` ไม่เคยถึง: ${secretDead.join(' ')}` : '');
 check(`ตายตอนเด็ก (${childDeaths} ชีวิต) ได้การ์ดบันทึกสั้น + สถิติยุค`, childBad + (childDeaths ? 0 : 1));
 check(`รุ่นถัดไปดึงเลขสุ่มของโลกตำแหน่งเดียวกับชีวิตแรก (${streamChecks} คู่)`, streamBad);
 const childPaths = Object.values(out).reduce((s, r) => s + r.paths.child, 0);
