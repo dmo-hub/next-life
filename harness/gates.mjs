@@ -35,6 +35,9 @@ export function splitDeadChoices(events, fired, explored, picks, min = MIN_EXPEC
   return { dead, thin };
 }
 
+// การ์ดลับ (ใบ 149): เว็บไม่เฉลย จึงไม่มีใครเห็นว่ามันถึงไม่ได้ — บอทต้องเจอทุกใบอย่างน้อยครั้งเดียว · คืน id ที่ไม่เคยถึง
+export const secretUnreached = (events, fired) => events.filter((e) => e.secret_card && !fired.has(e.id)).map((e) => e.id);
+
 // รากของของที่ชีวิตรุ่นเดียวของบอทหลัก (full) ถึงไม่ได้โดยโครงสร้าง — ด่านว่าถึงได้จริงอยู่ที่ harness ที่เล่นหลายรุ่น
 // heir: parentFlags ว่างเสมอในรุ่นเดียว (ตัดสินที่ lineage) · overlap: ค่าซ้อนทับขึ้นแค่ตอนกลับเข้าต่างโลกที่เคยออก (ตัดสินที่ overlap)
 export const CHAIN_ROOTS = {
