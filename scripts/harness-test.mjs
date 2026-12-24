@@ -5808,6 +5808,13 @@ try {
   E.lifeCraftTrain(up, 'cook');
   years(up, 1);
   check('ใบ 68 ฝึกอีกปีเดียว กลับขั้นเต็ม', E.craftLevel(up, cfg, 'cook', up.age - 1) === 3);
+  const tryAt = (age) => {
+    const kid = open();
+    kid.age = age;
+    try { E.lifeCraftTrain(kid, 'music'); } catch { return false; }
+    return kid.craft.sel === 'music';
+  };
+  check('ใบ 68 เริ่มฝึกได้ตั้งแต่ 6 ขวบ (tld 759)', cfg.min_age === 6 && !tryAt(5) && tryAt(6), JSON.stringify([cfg.min_age, tryAt(5), tryAt(6)]));
   const none = open();
   years(none, 5);
   check('ใบ 68 ชีวิตไม่เคยฝึก ไม่มี st.craft', none.craft === undefined && E.craftLevel(none, cfg, 'music', none.age) === 0);

@@ -500,7 +500,7 @@ function focusPanel(card) {
     return wrap;
   }
   wrap.append(el('h3', null, 'ต้นไม้โฟกัส'), treeScreen(card));
-  if (st.content.craft) wrap.append(craftBox(card, wrap));
+  if (st.content.craft && st.age >= st.content.craft.min_age) wrap.append(craftBox(card, wrap));
   return wrap;
 }
 // ฝึกทักษะ (tld 68) อยู่ใต้ต้นไม้เพราะใช้ช่องเดียวกัน · กดแล้ววาดทั้งแผงใหม่ ต้นไม้ต้องขึ้นสถานะตาม
@@ -516,7 +516,7 @@ function craftBox(card, panel) {
   box.append(el('h3', null, 'ฝึกทักษะ'), el('p', 'ft-note', 'ปีไหนฝึก ต้นไม้โฟกัสปีนั้นหยุดรอ'));
   const row = el('div', 'cr-row');
   for (const [id, s] of Object.entries(cfg.skills)) {
-    if (!craftOpen(cfg, id, stageOf(st.age))) continue;
+    if (!craftOpen(cfg, id, stageOf(st.age), st.age)) continue;
     const on = st.craft?.sel === id;
     const word = craftWord(cfg, craftLevel(st, cfg, id, st.age));
     const b = el('button', null, word ? `${s.name} · ${word}` : s.name);

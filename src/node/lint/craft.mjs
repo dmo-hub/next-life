@@ -9,6 +9,7 @@ export function checkCraft(doc) {
   if (!isObj(doc)) return ['ทะเบียนทักษะต้องเป็น object'];
   const out = [];
   if (!list(doc.stages).length || list(doc.stages).some((s) => !STAGE_AGES[s])) out.push('stages ต้องเป็นช่วงวัยอย่างน้อย 1 ช่วง');
+  if (!(isInt(doc.min_age) && doc.min_age >= 0)) out.push('min_age ต้องเป็นจำนวนเต็ม ≥ 0');
   const levels = list(doc.levels);
   if (!levels.length) out.push('levels ต้องมีอย่างน้อย 1 ขั้น');
   levels.forEach((l, i) => {

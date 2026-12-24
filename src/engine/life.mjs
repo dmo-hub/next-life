@@ -2503,7 +2503,7 @@ export const treeInvestNode = (st, id, ack = false) => {
 };
 // ฝึกทักษะ (tld 68 · tld 754) ใช้ช่องเดียวกับทุ่มต้นไม้: เลือกฝึก = โหนดพัก (ไม่เลื่อนเองจนกว่าจะเลือกทุ่ม)
 export const lifeCraftTrain = (st, id) => {
-  craftTrain(st, st.content.craft, id, stageOf(st.age));
+  craftTrain(st, st.content.craft, id, stageOf(st.age), st.age);
   if (st.tree) {
     st.tree.cur = null;
     st.tree.rest = true;
