@@ -736,6 +736,35 @@ const f2 = (v) => v.toFixed(2);
   check('ปุ่มการ์ดโค้ด: ปุ่มที่เติมไม่พาข้ามโลก', !st.dead && !st.trip && !st.flags.isekai_call);
 }
 
+// ใบ 200 ใบชวน: ตัวเสี่ยงไม่โดน = state เท่ากดปฏิเสธ · โดน = state เท่ากดรับ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const run = (s, id, age, idx) => {
+    const st = newLife(s, content);
+    st.age = age;
+    st.pending = { entry: id, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
+    E.choose(st, idx);
+    // log ของใบที่พาไปจดปุ่มที่กด จึงต่างกันแค่ตรงนั้น
+    return JSON.stringify({ ...st, content: null, log: st.log.map(({ choice, text, ...e }) => e) });
+  };
+  const bad = [];
+  let hit = 0, miss = 0;
+  for (const id of Object.keys(E.ENTRY_EVENTS)) {
+    for (let k = 0; k < 40; k++) {
+      const s = mixSeed(1, 4400 + k), age = 25;
+      const goes = E.entryGoes(s, age, E.ENTRY.risk);
+      goes ? hit++ : miss++;
+      const no = run(s, id, age, E.ENTRY.decline);
+      const yes = run(s, id, age, E.ENTRY.accept);
+      if (run(s, id, age, E.ENTRY.risk) !== (goes ? yes : no) || run(s, id, age, 3) !== no || yes === no) bad.push(`${id}:${k}`);
+    }
+  }
+  const share = hit / (hit + miss);
+  check('ใบ 200 ตัวเสี่ยง: ไม่โดนเท่าปฏิเสธ · โดนเท่ากดรับ', !bad.length, bad.slice(0, 5).join(' '));
+  check('ใบ 200 ตัวเสี่ยง: โดนราวครึ่ง · ปฏิเสธไม่เคยไป', share > 0.4 && share < 0.6 && !E.entryGoes(1, 25, E.ENTRY.decline) && !E.entryGoes(1, 25, 3), `${hit}/${hit + miss}`);
+}
+
 // ใบ 187 ลางก่อนใบชวน: 2–3 ใบ คนละปี ใน 1–3 ปีก่อนนัด ไม่ก่อน 13 · มีเฉพาะชีวิตที่มีใบชวน · ไม่แตะค่า
 {
   const E = await import('../src/engine/index.mjs');
