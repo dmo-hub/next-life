@@ -736,6 +736,49 @@ const f2 = (v) => v.toFixed(2);
   check('ปุ่มการ์ดโค้ด: ปุ่มที่เติมไม่พาข้ามโลก', !st.dead && !st.trip && !st.flags.isekai_call);
 }
 
+// ใบ 187 ลางก่อนใบชวน: 2–3 ใบ คนละปี ใน 1–3 ปีก่อนนัด ไม่ก่อน 13 · มีเฉพาะชีวิตที่มีใบชวน · ไม่แตะค่า
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const bad = [];
+  const sizes = new Set();
+  for (let s = 1; s <= 200; s++) {
+    for (const o of E.entryOffers(s)) {
+      const list = E.entryOmens(s, o);
+      const ages = list.map((x) => x.age);
+      sizes.add(list.length);
+      const ok = list.length >= 2 && list.length <= 3 && new Set(ages).size === list.length && new Set(list.map((x) => x.id)).size === list.length
+        && ages.every((a) => a >= Math.max(13, o.age - 3) && a < o.age) && (o.age !== 15 || ages.join() === '13,14');
+      if (!ok) bad.push(`${s}:${o.age}→${ages}`);
+    }
+  }
+  check('ใบ 187 ตารางลาง: 2–3 ใบ คนละปีคนละเรื่อง ใน 3 ปีก่อนนัด ไม่ก่อน 13 · นัดอายุ 15 ได้ 13,14', !bad.length && sizes.has(2) && sizes.has(3), bad.slice(0, 5).join(' '));
+  check('ใบ 187 ช่วงชวนวัยรุ่นเริ่ม 15', E.ENTRY.bands[0].from === 15 && E.ENTRY.bands[0].to === 18);
+
+  const st = newLife(mixSeed(1, 1870), content);
+  st.isekaiEntry = [{ age: 16, id: 'circle' }];
+  const [first] = E.entryOmens(st.seed, st.isekaiEntry[0]);
+  st.age = first.age;
+  const snap = () => JSON.stringify(st, (k, v) => (k === 'content' || k === 'isekaiEntry' ? undefined : v));
+  const before = snap();
+  const card = E.entryCard(st, 'วัยรุ่น');
+  check('ใบ 187 ลาง: ไม่มีตัวเลือก ไม่ค้างรอเลือก ไม่แตะค่า · อายุเดียวกันออกครั้งเดียว', card?.id === `isekai_omen_${first.id}` && !card.choices.length && !st.pending && snap() === before && E.entryCard(st, 'วัยรุ่น') === null, card?.id);
+
+  // เล่นจริง: ลางที่ออกตรงกับตารางของชีวิตนั้น และจบก่อนใบชวน
+  let lives = 0, shown = 0;
+  const wrong = [];
+  for (let i = 0; i < 40; i++) {
+    const seen = [];
+    const { state } = playLife(mixSeed(1, 18700 + i), content, BOTS.สุ่ม, (c) => { if (c.id?.startsWith('isekai_')) seen.push({ age: c.age, id: c.id }); });
+    const plan = (state.isekaiEntry ?? []).flatMap((o) => E.entryOmens(state.seed, o).map((x) => `${x.age}:isekai_omen_${x.id}`));
+    const got = seen.filter((c) => c.id.startsWith('isekai_omen_')).map((c) => `${c.age}:${c.id}`);
+    lives += got.length ? 1 : 0;
+    shown += got.length;
+    if (got.some((g) => !plan.includes(g)) || new Set(got).size !== got.length) wrong.push(`${i}:${got}`);
+  }
+  check('ใบ 187 เล่นจริง: ลางออกตามตารางของชีวิตนั้น ไม่ซ้ำ', lives > 0 && !wrong.length, `${lives} ชีวิต ${shown} ใบ ${wrong.slice(0, 3).join(' ')}`);
+}
+
 // ไอเทมติดตัว (B78): ห้องบอสให้ชิ้นแรกที่ยังไม่มี · ช่องชนิดตรงว่างก่อน แล้วเป้ · เป้เต็มขาย · ครบแล้วไม่ได้เพิ่ม · ชีวิต/เซฟที่ไม่เคยได้ของไม่มีช่อง
 {
   const E = await import('../src/engine/index.mjs');
