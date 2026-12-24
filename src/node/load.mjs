@@ -14,6 +14,7 @@ import { PLACEHOLDERS, MAX_LEN, ID_RE } from './lint/vocab.mjs';
 import { isObj, isMoney } from './lint/util.mjs';
 import { NEAR_HINT_LEVELS } from '../engine/court.mjs';
 import { checkNature } from './lint/nature.mjs';
+import { checkCraft } from './lint/craft.mjs';
 import { checkTree, checkTreePace } from './lint/tree.mjs';
 import { lintIsekai, formatIsekaiProblem } from './lint/isekai.mjs';
 import { useIsekaiCards, ISEKAI_SKILLS } from '../engine/isekai.mjs';
@@ -530,6 +531,14 @@ function loadNature() {
   return { nature_age: doc.nature_age, heir_nature: doc.heir_nature, nature_mul: doc.nature_mul, node_pts: doc.node_pts, natures: doc.natures, why: doc.why };
 }
 
+// แกนทักษะไทย (tld 68): ทะเบียนผิดรูป = หยุด build
+function loadCraft() {
+  const doc = parse(read('content/rules/craft.yaml'));
+  const bad = checkCraft(doc);
+  if (bad.length) throw new Error(`content/rules/craft.yaml ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return doc;
+}
+
 // ต้นไม้โฟกัส (ใบ 03): ทะเบียนผิดรูป = หยุด build
 function loadTree(events) {
   const doc = parse(read('content/rules/tree.yaml'));
@@ -676,5 +685,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events), conds: loadConds() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events), conds: loadConds() };
 }

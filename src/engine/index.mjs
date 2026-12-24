@@ -23,4 +23,5 @@ export * from './death.mjs';
 export * from './court.mjs';
 export * from './focus.mjs';
 export * from './tree.mjs';
+export * from './craft.mjs';
 export * from './continent.mjs';

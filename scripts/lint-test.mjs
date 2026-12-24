@@ -21,6 +21,7 @@ import { treeOpen, treeOffers, treeStartNode } from '../src/engine/tree.mjs';
 import { sillyGaps } from '../src/node/lint/heavy.mjs';
 import { officeGaps, hasWord } from '../src/node/lint/office.mjs';
 import { checkNature } from '../src/node/lint/nature.mjs';
+import { checkCraft } from '../src/node/lint/craft.mjs';
 import { RELIGION_MOCK, mockHits } from '../src/node/lint/religion.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -69,6 +70,24 @@ rows.push(['คำล้อเลียนศาสนา', `${RELIGION_MOCK.len
 const table = checkMeritTable(MERIT_CATS);
 rows.push(['merit-table', table.length ? `ตก ${table.length} ข้อ` : 'ผ่าน']);
 for (const t of table) fails.push(`merit-table: ${t}`);
+// ---- rules/craft.yaml (tld 68): ทะเบียนจริงผ่าน · ผิดรูปต้องตก ----
+{
+  const good = parse(readFileSync(new URL('content/rules/craft.yaml', root), 'utf8'));
+  const bad = {
+    'ช่วงวัยว่าง': { stages: [] },
+    'ช่วงวัยที่ไม่มี': { stages: ['no_such'] },
+    'ปีขั้นไม่เพิ่ม': { levels: [{ word: 'ก', years: 3 }, { word: 'ข', years: 3 }] },
+    'คำขั้นมีตัวเลข': { levels: [{ word: 'ขั้น 1', years: 1 }] },
+    'rust_years เป็นศูนย์': { rust_years: 0 },
+    'ไม่มี work': { work: '' },
+    'ไม่มีด้าน': { skills: {} },
+    'ด้านไม่มีชื่อ': { skills: { x: {} } },
+  };
+  const okReal = checkCraft(good);
+  if (okReal.length) fails.push(`content/rules/craft.yaml ไม่ผ่าน: ${okReal.join(' | ')}`);
+  for (const [name, patch] of Object.entries(bad)) if (!checkCraft({ ...good, ...patch }).length) fails.push(`craft: ตัวควบคุม "${name}" ไม่ตก`);
+  rows.push(['rules/craft.yaml', `ของจริงผ่าน · ตัวควบคุม ${Object.keys(bad).length} กรณี`]);
+}
 // ---- heir-unguarded ฝั่ง rules/cadet.yaml (ก่อน B4): ไม่กั้น = ล้ม · กั้นที่ชั้นการ์ด/บรรทัด = ผ่าน ----
 {
   const { checkCadetHeirText } = await import('../src/node/load.mjs');

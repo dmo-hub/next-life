@@ -5764,6 +5764,54 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// แกนทักษะไทย (tld 68 · tld 754): ฝึกใช้ช่องเดียวกับต้นไม้ · ตัวนับปีของต้นไม้ไม่ขยับ
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const cfg = base.craft;
+  check('ใบ 68 ตัวเลขตามที่เคาะ: ขั้นที่ 1/3/8 ปี สนิมทุก 5 ปี', cfg.levels.map((l) => l.years).join() === '1,3,8' && cfg.rust_years === 5, JSON.stringify([cfg.levels, cfg.rust_years]));
+  const STG = ['เด็ก', 'วัยรุ่น', 'หนุ่มสาว', 'ทำงาน', 'กลางคน', 'ชรา'];
+  const node = { name: 'n', branch: 'occ', size: 's', stages: STG, pre: [], years: 60, cards: 0, cat: ['belief'], fx: {}, light: {}, roll: 0 };
+  const content = { ...base, tree: { ...base.tree, nodes: { long: node }, pace: null, start: undefined, burnout: undefined } };
+  const open = () => {
+    const st = newLife(68, content);
+    st.tree = undefined;
+    st.age = 20;
+    return st;
+  };
+  const years = (st, n) => {
+    for (let i = 0; i < n; i++) { E.lifeTreeYear(st); st.age += 1; }
+  };
+  const st = open();
+  E.treeInvestNode(st, 'long');
+  years(st, 2);
+  const before = JSON.stringify(st.tree.yrs);
+  E.lifeCraftTrain(st, 'music');
+  years(st, 3);
+  check('ใบ 68 ปีที่ฝึก ตัวนับปีของต้นไม้ไม่ขยับ โหนดพัก', JSON.stringify(st.tree.yrs) === before && st.tree.cur === null && st.tree.rest === true && st.craft.yrs.music === 3, JSON.stringify([before, st.tree.yrs, st.craft]));
+  E.treeInvestNode(st, 'long');
+  years(st, 1);
+  check('ใบ 68 เลือกโหนด = หยุดฝึก ต้นไม้เดินต่อ', st.craft.sel === null && st.craft.yrs.music === 3 && JSON.stringify(st.tree.yrs) !== before, JSON.stringify([st.tree.yrs, st.craft]));
+  E.lifeCraftTrain(st, 'music');
+  E.lifeTreeRest(st);
+  years(st, 1);
+  check('ใบ 68 พัก = หยุดฝึก', st.craft.sel === null && st.craft.yrs.music === 3, JSON.stringify(st.craft));
+  const up = open();
+  E.lifeCraftTrain(up, 'cook');
+  const got = [];
+  for (let i = 0; i < 8; i++) { years(up, 1); got.push(E.craftLevel(up, cfg, 'cook', up.age - 1)); }
+  check('ใบ 68 ขั้นขึ้นที่ปีสะสม 1/3/8', got.join() === '1,1,2,2,2,2,2,3', got.join());
+  const last = up.craft.last.cook;
+  const rust = [4, 5, 10, 50].map((d) => E.craftLevel(up, cfg, 'cook', last + d));
+  check('ใบ 68 สนิม: ครบ 5 ปีลด 1 ขั้น ต่ำสุดขั้นแรก', rust.join() === '3,2,1,1', rust.join());
+  up.age = last + 10;
+  E.lifeCraftTrain(up, 'cook');
+  years(up, 1);
+  check('ใบ 68 ฝึกอีกปีเดียว กลับขั้นเต็ม', E.craftLevel(up, cfg, 'cook', up.age - 1) === 3);
+  const none = open();
+  years(none, 5);
+  check('ใบ 68 ชีวิตไม่เคยฝึก ไม่มี st.craft', none.craft === undefined && E.craftLevel(none, cfg, 'music', none.age) === 0);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

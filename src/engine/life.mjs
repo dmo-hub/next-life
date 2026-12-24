@@ -14,6 +14,7 @@ import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.m
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
+import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
@@ -2498,6 +2499,15 @@ export const lifeTreeDefs = (st) => st.content.tree?.nodes ?? {};
 export const treeInvestNode = (st, id, ack = false) => {
   if (lifeTreeDefs(st)[id]?.keystone && !ack) throw new Error(`โหนด ${id} เป็น keystone ต้องรับรู้ข้อเสียก่อนทุ่ม`);
   treeInvest(st, lifeTreeDefs(st), id, stageOf(st.age));
+  craftStop(st);
+};
+// ฝึกทักษะ (tld 68 · tld 754) ใช้ช่องเดียวกับทุ่มต้นไม้: เลือกฝึก = โหนดพัก (ไม่เลื่อนเองจนกว่าจะเลือกทุ่ม)
+export const lifeCraftTrain = (st, id) => {
+  craftTrain(st, st.content.craft, id, stageOf(st.age));
+  if (st.tree) {
+    st.tree.cur = null;
+    st.tree.rest = true;
+  }
 };
 // จุดเกิดของชีวิต (ใบ 06): แขนงที่ถ่วงตามฐานะ > อาชีพ > แขนงพ่อแม่ + ต้นแขนง · ไม่เขียนสถานะ ผู้เล่น/บอทใช้เป็นค่าตั้งต้นของการทุ่ม
 export function lifeTreeStart(st) {
@@ -2550,13 +2560,17 @@ export const lifeTreeRespec = (st, id, card = null) => {
   treeRespec(st, lifeTreeDefs(st), id, st.age);
   relockCard(st, card);
 };
-export const lifeTreeRest = (st) => treeRest(st);
+export const lifeTreeRest = (st) => {
+  craftStop(st);
+  treeRest(st);
+};
 // หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
 export const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
 export const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 export const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 export function lifeTreeYear(st) {
+  craftYearEnd(st, st.age);
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);

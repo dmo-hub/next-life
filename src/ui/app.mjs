@@ -1,4 +1,4 @@
-import { newLife, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, challengePick, challengeMet, treeYearOk } from '../engine/index.mjs';
+import { newLife, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -336,7 +336,7 @@ function tvRespec(box, card, id, d, redraw) {
 function tvRestState() {
   const b = lifeTreeBurnt(st), cur = st.tree?.cur;
   if (b) return cur && lifeTreeDefs(st)[cur]?.branch === b ? 'burn' : 'heal';
-  return st.tree?.rest ? 'rest' : null;
+  return st.tree?.rest && !st.craft?.sel ? 'rest' : null;
 }
 const tvBurnTag = () => el('span', 'tv-burn', 'หมดไฟ');
 const tvBurnMenu = (b) => {
@@ -500,7 +500,58 @@ function focusPanel(card) {
     return wrap;
   }
   wrap.append(el('h3', null, 'ต้นไม้โฟกัส'), treeScreen(card));
+  if (st.content.craft) wrap.append(craftBox(card, wrap));
   return wrap;
+}
+// ฝึกทักษะ (tld 68) อยู่ใต้ต้นไม้เพราะใช้ช่องเดียวกัน · กดแล้ววาดทั้งแผงใหม่ ต้นไม้ต้องขึ้นสถานะตาม
+function craftBox(card, panel) {
+  const cfg = st.content.craft, box = el('div', 'cr');
+  const redraw = (id) => {
+    saveWrite(card);
+    tvBurnSync();
+    const next = focusPanel(card);
+    panel.replaceWith(next);
+    next.querySelector(`[data-cr="${id}"]`)?.focus();
+  };
+  box.append(el('h3', null, 'ฝึกทักษะ'), el('p', 'ft-note', 'ปีไหนฝึก ต้นไม้โฟกัสปีนั้นหยุดรอ'));
+  const row = el('div', 'cr-row');
+  for (const [id, s] of Object.entries(cfg.skills)) {
+    if (!craftOpen(cfg, id, stageOf(st.age))) continue;
+    const on = st.craft?.sel === id;
+    const word = craftWord(cfg, craftLevel(st, cfg, id, st.age));
+    const b = el('button', null, word ? `${s.name} · ${word}` : s.name);
+    b.type = 'button';
+    b.dataset.cr = id;
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => {
+      if (on) craftStop(st);
+      else lifeCraftTrain(st, id);
+      redraw(id);
+    };
+    row.append(b);
+  }
+  box.append(row);
+  const sel = cfg.skills[st.craft?.sel];
+  if (sel) box.append(el('p', 'ft-note', `กำลังฝึก${sel.name} · แตะอีกครั้งเพื่อหยุด`));
+  return box;
+}
+// แผ่นตัวละคร: ทักษะที่เคยฝึกจนได้ขั้น + ฝีมืองานของอาชีพที่ทำอยู่ · บอกเป็นคำ ไม่มีตัวเลข
+function craftList() {
+  const cfg = st.content.craft;
+  if (!cfg) return null;
+  const ul = el('ul', 'wh wh-me');
+  const add = (name, word) => {
+    if (!word) return;
+    const li = el('li');
+    li.append(el('span', null, name), el('b', null, word));
+    ul.append(li);
+  };
+  for (const [id, s] of Object.entries(cfg.skills)) add(s.name, craftWord(cfg, craftLevel(st, cfg, id, st.age)));
+  if (!st.dead && isWorking(st)) {
+    const job = st.content.era.finance.occupations.find((o) => o.id === st.occupation)?.name;
+    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, st.workYears?.[st.occupation] ?? 0)));
+  }
+  return ul.children.length ? ul : null;
 }
 // แถบเมนูล่าง (ui-redo ใบ 04): ทางเข้าระบบที่เดียว ค้างทุกฉากของชาติไทยและต่างโลก · กดแล้วแผงขึ้นทับการ์ด ไม่วาดการ์ดใหม่ ปิดแล้วการ์ดเดิมรออยู่
 // ไม่ใช่ตัวเลือกของเกม — ไม่มีเลขปุ่มลัด ไม่ลงเซฟ
@@ -663,6 +714,8 @@ function mePanel(card) {
   wrap.append(el('h3', null, 'ฐานะและงาน'), meta);
   const wh = workHistory();
   if (wh) wrap.append(el('h3', null, 'งานที่เคยทำ'), wh);
+  const cr = craftList();
+  if (cr) wrap.append(el('h3', null, 'ทักษะ'), cr);
   if (itemsVisible(st)) wrap.append(el('h3', null, 'ของติดตัว'), kitList());
   setOpen(meHelpOpen());
   return wrap;
