@@ -51,6 +51,8 @@ export const LOOP = {
 };
 export const LOOP_LABELS = { health: 'ชีวิตทิพย์', happiness: 'สุข/ทุกข์', knowledge: 'ปัญญาธรรม', relations: 'ความผูกพัน' };
 export const LOOP_KEYS = Object.keys(LOOP_LABELS);
+// ปุ่มปล่อยวาง (tld 110 · decisions 765) — บอทกดในสัดส่วน rate ปีสุ่มของวง · stream ของตัวเอง ชีวิตที่ไม่กดจึงเท่าเดิม
+export const LETGO = { rate: 0.25, seed: 0x1f83d9ab };
 export const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math.abs(net) / LOOP.div));
 
 // ส่งต่อข้ามชาติ (ใบ 09): ฝั่งที่ชี้ปลายทางถูกหักไปส่วนหนึ่งก่อน แล้วสุ่มส่งต่อ min–max ของที่เหลือ
@@ -348,7 +350,7 @@ function startLoop(af) {
   const half = (k) => Math.round(clamp100(st[k] ?? 50) * LOOP.inherit);
   return { rng: makeRng(st.seed ^ 0x3c6ef372), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
 }
-const loopOver = (l) => l.year >= l.years || l.health <= 0;
+const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <= 0;
 
 // การ์ดในวงไม่นับใน af.cards (เหมือนการ์ดต่างโลก) — ความยาววงขึ้นกับปีทิพย์ แยกจากด่านความยาวฉากระหว่างชาติ
 // ทุกใบพกค่าวงตอนนั้นไปให้จอวาดแถบ · year = ปีของใบนั้น (การ์ดปีใหม่ = ปีที่กำลังเล่น · การ์ดผล/จบวง = ปีที่เพิ่งผ่าน)
@@ -378,6 +380,8 @@ function loopCard(af) {
     choices: ev.choices.map((c) => fill(c.text, af.st)),
     ...choiceHints(ev, af.st),
     fx: ev.choices.map(loopFx),
+    // ไม่อยู่ใน choices — บอทเลือกตัวเลือกไม่เห็น · เลขต่อท้าย เซฟเดิมไม่เลื่อน
+    letGo: ev.choices.length,
   });
 }
 
@@ -385,8 +389,10 @@ function loopEndCard(af) {
   const l = af.loop;
   // จบวงภูมิ 1 รอบในชีวิตที่เริ่มด้วยปรโลกปลดแล้ว = ต่างโลกปลด
   dlcEarn(af.st, 'isekai');
-  l.end = l.health <= 0 ? 'spent' : 'served';
-  const text = l.end === 'spent'
+  l.end ??= l.health <= 0 ? 'spent' : 'served';
+  const text = l.end === 'released'
+    ? `ดวงวิญญาณปล่อยวางจากภูมิ${af.verdict.realm.name}ก่อนครบ ${l.years} ปีทิพย์ แล้วไปรอเกิด`
+    : l.end === 'spent'
     ? `ชีวิตทิพย์หมดลงในปีที่ ${l.year} ก่อนครบกำหนด ${l.years} ปี ดวงวิญญาณจึงถูกพาไปรอเกิดเร็วกว่าที่ชี้ไว้`
     : `ครบกำหนด ${l.years} ปีทิพย์ในภูมิ${af.verdict.realm.name} ดวงวิญญาณถูกพาไปรอเกิด`;
   return loopEmit(af, { kind: 'loopEnd', type: 'B', text, choices: [] });
@@ -398,6 +404,11 @@ function addLoop(l, fx = {}) {
 
 // ผลในวงลงค่าวงอย่างเดียว · ป้ายบุญบาปบนการ์ดวงเป็น neutral (ด่าน lint) จึงไม่ลงบัญชี · ปีเดินหลังผลการ์ด
 function chooseLoop(af, ev, idx) {
+  if (idx === ev.choices.length) {
+    af.pending = null;
+    af.loop.end = 'released';
+    return;
+  }
   const c = ev.choices[idx];
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
@@ -487,10 +498,12 @@ export function chooseAfter(af, idx, heirId = null) {
 // คำบนที่ผิด (broken) ไม่ส่งต่อ — ผูกกับชีวิตที่บน
 // หมวดใน FULL_CARRY ไม่คูณ r — บาปสัญญากับมาร (B156) ต้องตามทุกชาติจนชดใช้ จางได้ทางส่วน spend เท่านั้น
 export const FULL_CARRY = ['mara_pact'];
-export function carryLedger(ledger, net, r) {
+// u = สัดส่วนปีทิพย์ที่เหลือตอนปล่อยวาง (0 = อยู่ครบ): ฝั่งบาปถูกหักน้อยลง · บุญที่เหลือหายตามสัดส่วน
+export function carryLedger(ledger, net, r, u = 0) {
   const keep = { merit: ledger.merit, sin: ledger.sin };
   const side = net >= 0 ? 'merit' : 'sin';
-  keep[side] = Math.max(0, keep[side] - Math.abs(net) * CARRY.spend);
+  keep[side] = Math.max(0, keep[side] - Math.abs(net) * CARRY.spend * (side === 'sin' ? 1 - u : 1));
+  keep.merit *= 1 - u;
   const out = newLedger();
   out.merit = keep.merit * r;
   out.sin = keep.sin * r;
@@ -583,6 +596,8 @@ function heirTaboos(st, tier) {
   for (const [k, t] of Object.entries(st.content.taboo ?? {})) if (tier < TABOO.forget && t.cause.flags.some((f) => everFlag(st, f))) out[k] = Math.min(out[k] ?? tier, tier);
   return out;
 }
+
+export const unservedShare = (l) => (l?.end === 'released' ? (l.years - l.year) / l.years : 0);
 
 function makeHeir(af, r) {
   const st = af.st;
@@ -705,7 +720,7 @@ function makeHeir(af, r) {
   const thai = af.thaiVerdict ?? af.verdict;
   const lineage = [...(st.lineage ?? []), { gen, name: st.name, sex: speechSex(st), province: st.province, cls: st.cls, age: st.age, ...(isGone(st) ? { gone: true } : { cause: st.cause ?? 'other' }), realm: thai.realm.name, path: af.isekaiLives.length ? 'isekai' : pupil ? 'disciple' : af.path, ...(tier && { tier: tier.tier }), broke: (st.estate?.money ?? 0) < 0, standing: [...(st.standing ?? []), { age: st.age, cls: death }], fame, ...(goals.length && { goals }), ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }), ...(st.trips?.length && { trips: st.trips }), ...(st.tale && { tale: { age: st.tale.age, text: st.tale.text } }) }, ...af.isekaiLives];
   const carried = r * (tier?.carry ?? 1);
-  const ledger = carryLedger(af.st.ledger, net, carried);
+  const ledger = carryLedger(af.st.ledger, net, carried, unservedShare(af.loop));
   // ทายาทเกิดในโลกปกติเสมอ — รอบนี้มีชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ชาติต่างโลกติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
   // ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0)
   const overlap = overlapOf(st) + (af.isekaiLives.length && dlcOpen(st, 'overlap') ? 1 : 0);
@@ -801,10 +816,13 @@ export function spareKeys(base, spare, seed, filter = true) {
 // harness/หน้าเว็บเดินช่วงที่ 7 ด้วยฟังก์ชันชุดเดียวกัน · บอทได้ af (มี pending.choices ให้อ่านป้ายบุญบาปแบบเดียวกับการ์ดชีวิต)
 export function playAfterlife(st, pickChoice, onCard) {
   const af = startAfterlife(st);
+  const letGo = makeRng(st.seed ^ LETGO.seed);
+  const lets = letGo.next() < LETGO.rate, at = letGo.next();
   for (;;) {
     const card = nextAfterCard(af);
     onCard?.(card, af);
-    if (card.choices?.length) chooseAfter(af, warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, af.botRng, af));
+    if (lets && card.letGo !== undefined && card.loop.year - 1 === Math.floor(at * card.loop.years)) chooseAfter(af, card.letGo);
+    else if (card.choices?.length) chooseAfter(af, warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, af.botRng, af));
     // ชาติต่างโลกไม่มีใบทุ่มเทเข้าช่วงวัยแล้ว (ui-redo 83) — บอทตั้งโฟกัสตาแรกของช่วงจากใบเลือกรูปเดิม
     else if (card.entered && af.isekai) isekaiFocusPick(af.isekai, pickChoice({ stage: card.stage, ...isekaiFocusCard(af.isekai) }, af.botRng, af));
     if (card.done) return af;

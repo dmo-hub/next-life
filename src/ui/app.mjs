@@ -3659,7 +3659,7 @@ function renderAfter(card) {
   const box = el('article', 'card a b af');
   const top = el('div', 'top');
   // หัวแถบเป็นชื่อเกมเหมือนหน้าเปิด (ui-redo 66 · เจ้าของ) · ฉากที่อยู่บอกด้วยป้ายบนการ์ดแทน
-  top.append(el('b', null, GAME_NAME), el('small', null, card.loop ? `${genLabel()}${st.name} · ภูมิ${af.verdict.realm.name} · ปีที่ ${card.loop.year}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(isGone(st))} ${st.age}`));
+  top.append(el('b', null, GAME_NAME), el('small', null, card.loop ? `${genLabel()}${st.name} · ภูมิ${af.verdict.realm.name} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(isGone(st))} ${st.age}`));
   const body = el('div', 'body');
   const choices = el('div', 'choices');
   const next = () => play(T.afterNext);
@@ -3668,7 +3668,7 @@ function renderAfter(card) {
   const realm = (card.loop || card.scene === 'realm') && af.verdict?.realm?.id;
   const pic = court ? 'after_court' : AFTER_REALM_ART[realm];
   if (pic) body.append(sceneSvg(pic, false));
-  body.append(el('span', 'kicker', card.kind === 'scene' ? AFTER_KICKER[card.scene] : AFTER_TOP[card.kind]));
+  body.append(el('span', 'kicker', card.kind === 'scene' ? AFTER_KICKER[card.scene] : card.loop?.end === 'released' && card.kind === 'loopEnd' ? 'ปล่อยวาง' : AFTER_TOP[card.kind]));
   if (card.title) body.append(el('h3', null, card.title));
   if (card.scene === 'devaduta') {
     const wait = petsWaiting(af.st);
@@ -3698,7 +3698,7 @@ function renderAfter(card) {
       const b = button(c, why ?? card.fx?.[i], () => (card.manual?.[i] ? heirPick(card, i, choices, offer) : play(afterPick(i))), card.hints?.[i]);
       if (why) b.disabled = true;
       return [b];
-    }));
+    }), ...(card.letGo === undefined ? [] : [button(LETGO_BTN, LETGO_SUB, () => letGoConfirm(card, choices, offer))]));
     offer();
   } else choices.append(enter(button(BTN.next, null, next)));
   if (card.kind === 'verdict') choices.append(copyButton(() => summaryText(st.age, card.realm)));
@@ -3707,6 +3707,23 @@ function renderAfter(card) {
   box.append(body, choices);
   root.append(panels(box, false), lifeMenu(card, box, true));
   fxCard(box, card);
+}
+
+// ปุ่มปล่อยวาง (tld 110): ยืนยันอีกครั้งก่อนลงเซฟ ถอยกลับไม่ลงเซฟ
+const LETGO_BTN = 'ปล่อยวาง ไปเกิดเลย';
+const LETGO_SUB = 'บาปที่ค้างตามไป · บุญที่เหลือหาย';
+function letGoConfirm(card, choices, back) {
+  const again = button('กลับไปเลือกทาง', null, () => {
+    back();
+    choices.querySelector('button.choice:not(:disabled)')?.focus();
+  });
+  again.dataset.prev = '';
+  choices.replaceChildren(
+    el('p', 'ix-ask', `ยืนยันปล่อยวาง? ${LETGO_SUB}`),
+    button('ยืนยัน ปล่อยวาง', null, () => play(afterPick(card.letGo))),
+    again,
+  );
+  choices.querySelector('button').focus();
 }
 
 // หน้าเลือกผู้สืบสายเลือด (B76): แทนแถวปุ่มบนการ์ดทางใบเดิม · เลือกคนแล้วจึงลงเซฟ ถอยกลับไม่ลงเซฟ
