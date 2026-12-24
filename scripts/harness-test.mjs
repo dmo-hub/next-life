@@ -5810,6 +5810,42 @@ try {
   }
 }
 
+// ใบ 426: ตัวคูณรายได้ไม่มีผลกับคนที่เลิกทำงานแล้ว ทั้งเงินที่ได้และเงินที่จ่ายตามรายได้
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const full = content.era.careers.office.steps.findIndex((s) => s.full);
+  const money = (patch, mult) => {
+    const st = Object.assign(newLife(mixSeed(426, 1), content), patch, { incomeMult: mult });
+    return [E.yearlySaving(st), E.moneyValue(st, { unit: 'income_x', amount: 1 }), E.moneyValue(st, { unit: 'income_x', amount: -1 })];
+  };
+  for (const [label, patch, counts] of [
+    ['เกษียณ 65', { age: 65, workFrom: 22 }, false],
+    ['เกษียณก่อนกำหนด 50', { age: 50, workFrom: 22, retiredAt: 45 }, false],
+    ['ทำงาน 35', { age: 35, workFrom: 22 }, true],
+    ['ไม่เคยทำงาน 30', { age: 30, workFrom: null }, true],
+    ['ไม่เคยทำงาน 65', { age: 65, workFrom: null }, false],
+    ['ตำแหน่งเต็มเวลา 65', { age: 65, workFrom: 22, office: { rank: full, since: 60, next: 68 } }, true],
+  ]) {
+    const base = money(patch, 1);
+    for (const mult of [0.5, 2]) {
+      const got = money(patch, mult);
+      // ตำแหน่งเต็มเวลาได้ค่าที่มากกว่าระหว่างงานกับตำแหน่ง ตัวคูณจึงไม่เป็นสัดส่วนตรง — เทียบกับ monthlyIncome ของชีวิตเดียวกัน
+      const st = Object.assign(newLife(mixSeed(426, 1), content), patch, { incomeMult: mult });
+      const want = counts ? E.monthlyIncome(st) * 12 * content.era.birth.saveRate : base[0];
+      check(`ใบ 426 ${label} ตัวคูณ ${mult}: เงินรับ ${counts ? 'ตามตัวคูณ' : 'ไม่ขยับ'}`, near(got[0], want) && near(got[1], want), `${f2(got[0])} · คาด ${f2(want)}`);
+      if (!counts) check(`ใบ 426 ${label} ตัวคูณ ${mult}: เงินจ่ายไม่ขยับ`, near(got[2], base[2]), `${f2(got[2])} · คาด ${f2(base[2])}`);
+    }
+  }
+  // ตัวควบคุม: ถ้าตัวคูณไม่ถึง yearlySaving เลย ข้อ "ไม่ขยับ" ข้างบนจะผ่านเปล่า
+  const [on, off] = [2, 1].map((m) => money({ age: 35, workFrom: 22 }, m));
+  check('ใบ 426 ตัวควบคุม: คนทำงานอยู่ ตัวคูณ 2 ได้เงินเก็บสองเท่า', off[0] > 0 && near(on[0], 2 * off[0]), `${f2(on[0])} / ${f2(off[0])}`);
+  check('ใบ 426 ตัวควบคุม: คนทำงานอยู่ ตัวคูณขยับเงินจ่าย', money({ age: 35, workFrom: 22 }, 0.5)[2] !== off[2]);
+  // ค่าตอบแทนตำแหน่งชนะค่างานที่ตัวคูณปกติ จึงต้องดันตัวคูณให้ค่างานชนะ ถึงจะเห็นว่าตัวคูณยังถูกใช้
+  const officer = { age: 65, workFrom: 22, office: { rank: full, since: 60, next: 68 } };
+  check('ใบ 426 ตำแหน่งเต็มเวลา 65: ตัวคูณสูงยังดันเงินเก็บขึ้น', money(officer, 100)[0] > money(officer, 1)[0]);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
