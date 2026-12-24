@@ -274,6 +274,7 @@ events:
         outcomes:
           - {weight: 1, text: "ไพ่ขึ้นทุกตา ได้ครบทุกก้อนแถมเหลือกลับบ้าน", effects: {money: {unit: income_x, amount: 1}, happiness: 2}, merit: [{cat: neutral}]}
           - {weight: 3, text: "หมดตัวก่อนเที่ยงคืน สุดท้ายต้องโทรหาเบอร์บนเสาไฟอยู่ดี แถมยอดมากกว่าเดิม", effects: {debt: {kind: informal, amount: {unit: income_x, amount: 1.2}}, money: {unit: income_x, amount: -1.2}, happiness: -2}, sets_flags: [loan_shark], merit: [{cat: neutral}], next: debt_shark_found_01}
+      - {id: tree_savings, text: "ถอนเงินที่เก็บทีละนิดมาจ่าย", show_if: {tree: [mo4]}, result: "จ่ายครบทุกก้อนในเช้าวันเดียว ใบปลิวบนเสาไฟซีดไปก่อนที่คุณจะได้จดเบอร์", effects: {money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
 
   - id: debt_shark_collect_01
     away_block: [abroad, monk]
@@ -453,7 +454,7 @@ events:
       - id: sell_clear
         text: "ขายบ้าน ปิดหนี้ให้หมด"
         effects: {invest: {asset: deposit, share: 0.9}, settle: mortgage}
-        clears_flags: [home_owner, in_debt, loan_shark]
+        clears_flags: [home_owner, home_inherited, in_debt, loan_shark]
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, text: "ปิดหนี้ได้หมด เหลือเงินก้อนไปเช่าห้องใกล้ที่ทำงาน ไม่ต้องตื่นตีห้าอีกต่อไป", effects: {settle: informal, happiness: 2, health: 1}, merit: [{cat: neutral}]}
@@ -462,7 +463,7 @@ events:
         text: "ขายแล้วเอาเงินไปเปิดร้าน"
         gate: mo5
         effects: {invest: {asset: deposit, share: 0.9}, settle: mortgage}
-        clears_flags: [home_owner]
+        clears_flags: [home_owner, home_inherited]
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ร้านติดตลาดตั้งแต่เดือนแรก ลูกค้าประจำเรียกชื่อคุณได้ทั้งซอย", effects: {money: {unit: income_x, amount: 2}, happiness: 2}, sets_flags: [own_business], merit: [{cat: neutral}]}

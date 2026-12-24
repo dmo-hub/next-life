@@ -141,6 +141,10 @@ export const isAcute = (key) => key !== 'other' && !CHRONIC.includes(key);
 // (เลิกงานเสี่ยง ฯลฯ) other/acute พุ่งแล้วค้างทั้งชีวิต ⇒ หลอดต่ำเกินเส้นตั้งแต่วัยกลางคน
 // สัดส่วนรายปีปฏิทินแกว่งแรง (ปีเดียวกระโดด 3–5 เท่า) — ค่าไม่ลดจึงต้องเฉลี่ยหน้าต่างย้อนหลังก่อน ไม่งั้นเก็บยอดแหลมไว้
 export const FRAIL_WINDOW = 5;
+// เพดานส่วนแก่ของหลอด (ใบ 384 · decisions 591) — ไม่มีเพดาน หลอดคนแก่ไหลลงพร้อมกันทั้งรุ่น หญิงตายกองช่วง 80–89
+// ส่วนเกินเพดานไม่ทิ้ง yearHazards เปลี่ยนเป็นโอกาสตาย other ตรง — ตัดทิ้งเฉย ๆ คนแก่ตายช้ากว่าตาราง
+export const FRAIL_CAP = 0.75;
+// คืนค่าเต็มไม่ตัดเพดาน — barYear ใช้ส่วนใต้ FRAIL_CAP · yearHazards ใช้ส่วนเกิน
 export function frailOf(st, year, age) {
   const era = st.content.era;
   const keys = era.causes.keys;
@@ -152,7 +156,7 @@ export function frailOf(st, year, age) {
     acute += s.reduce((sum, x, j) => sum + (isAcute(keys[j]) ? x : 0), 0);
     other += s[oj] ?? 0;
   }
-  return acute > 0 ? Math.min(1, ((HIT.hi - 1) * other) / acute) : 0;
+  return acute > 0 ? ((HIT.hi - 1) * other) / acute : 0;
 }
 
 // สุ่มสาเหตุตามน้ำหนัก · เฉพาะดัชนีที่ allow ยอม (ไม่ใส่ = ทุกตัว)

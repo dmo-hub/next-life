@@ -18,6 +18,7 @@ node_modules/
 !.claude/skills/grilling/
 !.claude/skills/handoff-status/
 !.claude/skills/humanizer/
+!.claude/skills/storyteller/
 !.claude/skills/implement/
 !.claude/skills/playwright-mcp/
 !.claude/skills/retro/

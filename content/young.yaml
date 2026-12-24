@@ -17,8 +17,8 @@ events:
       - id: take_scholarship
         text: "รับทุน ไปเรียนต่อ"
         outcomes:
-          - {weight: 3, ok: true, text: "เรียนจบกลับมา ได้ตำแหน่งที่คนอื่นต้องรอสิบปี", multipliers: {stats: {knowledge: 2}}, effects: {knowledge: 3, income_mult: 1.4}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "เรียนหนักจนร่างพัง จบช้ากว่าเพื่อนหนึ่งปี", effects: {knowledge: 2, health: -2, happiness: -1}, merit: [{cat: neutral}]}
+          - {weight: 3, ok: true, text: "เรียนจบกลับมา ได้ตำแหน่งที่คนอื่นต้องรอสิบปี", multipliers: {stats: {knowledge: 2}}, effects: {knowledge: 3, income_mult: 1.4, edu_up: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เรียนหนักจนร่างพัง จบช้ากว่าเพื่อนหนึ่งปี", effects: {knowledge: 2, health: -2, happiness: -1, edu_up: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: take_job
         text: "ไม่รับทุน ไปเอางานเงินดี"
@@ -30,13 +30,13 @@ events:
         merit: [{cat: help_others, level: 2}]
       - id: study_and_work
         text: "เรียนภาคค่ำ กลางวันทำงาน"
-        effects: {knowledge: 2, money: {unit: income_x, amount: 0.5}, happiness: -1}
+        effects: {knowledge: 2, money: {unit: income_x, amount: 0.5}, happiness: -1, edu_up: 1}
         merit: [{cat: neutral}]
       # จดหมายคำฝากของรุ่นก่อน (afterfall-3): ผลเท่าทางสำเร็จของ "รับทุน" ไม่มีทางพลาด
       - id: heed_letter
         text: "รับทุน ทำตามที่รับปากในจดหมาย"
         requires: {flags: {has: [heed_study]}, reason: "ไม่ได้รับปากใครไว้"}
-        effects: {knowledge: 3, income_mult: 1.4}
+        effects: {knowledge: 3, income_mult: 1.4, edu_up: 1}
         merit: [{cat: neutral}]
 
   - id: young_first_boss_01
@@ -77,11 +77,12 @@ events:
   - id: young_wedding_01
     away_block: [abroad, monk]
     type: A
+    heavy: [turning]
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 2
-    when: {age: [22, 30], flags: {not: [married]}}
+    when: {love_free: true, age: [22, 30], flags: {not: [married]}}
     title: "ขอแต่งงานกลางร้านหมูกระทะ"
     text: "คนรักคุกเข่ายื่นแหวนกลางร้านหมูกระทะ 'แต่งกับเรานะ {ชื่อ}' ทั้งร้านวางตะเกียบปรบมือรอคำตอบ ส่วนญาติฝั่งโน้นกระซิบเรื่องสินสอดก้อนโตไว้ตั้งแต่เมื่อวาน"
     choices:
@@ -136,30 +137,33 @@ events:
         text: "ลาออกมาเลี้ยงลูกเอง"
         effects: {relations: 2, happiness: 1, health: 1, income_mult: 0.8}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: grandparents
         text: "ฝากปู่ย่าตายายเลี้ยง"
         effects: {money: {unit: income_x, amount: 1}, relations: -1}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: ultrasound
         text: "ลุ้นผลอัลตราซาวด์"
         outcomes:
-          - {weight: 1, text: "หมอยิ้มแปลก ๆ แล้วชี้จอ มีสองคน! แฝดมาแล้ว", effects: {happiness: 2, health: -1, money: {unit: income_x, amount: -2}}, sets_flags: [has_kids], family: [{add: child, n: 2}], merit: [{cat: neutral}]}
-          - {weight: 3, text: "ลูกคนเดียว แข็งแรงดีทุกอย่าง", effects: {happiness: 2}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 1, text: "หมอยิ้มแปลก ๆ แล้วชี้จอ มีสองคน! แฝดมาแล้ว", effects: {happiness: 2, health: -1, money: {unit: income_x, amount: -2}}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], family: [{add: child, n: 2}], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ลูกคนเดียว แข็งแรงดีทุกอย่าง", effects: {happiness: 2}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: two_shifts
         text: "ทำงานสองกะเก็บค่านม"
         effects: {money: {unit: income_x, amount: 1.5}, health: -1, relations: -1}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: ultrasound_rite
         text: "ทำบุญรับขวัญแล้วไปฟังผล"
         cost: {unit: fixed_baht, amount: 500, ref_year: 2566}
         effects: {happiness: 1, relations: 1}
         outcomes:
-          - {weight: 1, text: "หมอยิ้มแปลก ๆ แล้วชี้จอ มีสองคน! แฝดมาแล้ว", effects: {happiness: 2, health: -1, money: {unit: income_x, amount: -2}}, sets_flags: [has_kids], family: [{add: child, n: 2}], merit: [{cat: neutral}]}
-          - {weight: 3, text: "ลูกคนเดียว แข็งแรงดีทุกอย่าง", effects: {happiness: 2}, sets_flags: [has_kids], merit: [{cat: neutral}]}
+          - {weight: 1, text: "หมอยิ้มแปลก ๆ แล้วชี้จอ มีสองคน! แฝดมาแล้ว", effects: {happiness: 2, health: -1, money: {unit: income_x, amount: -2}}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], family: [{add: child, n: 2}], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ลูกคนเดียว แข็งแรงดีทุกอย่าง", effects: {happiness: 2}, sets_flags: [has_kids], schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: young_loan_01
@@ -201,6 +205,11 @@ events:
         text: "ออกรถใหม่ ให้พระเจิมก่อนขับ"
         effects: {happiness: 3, relations: 2, debt: {kind: car, amount: {unit: income_x, amount: 4}}, money: {unit: income_x, amount: -4.05}}
         sets_flags: [has_car]
+        merit: [{cat: neutral}]
+      - id: remember_wage
+        text: "คิดถึงค่าแรงตอนวัยรุ่น ไม่เอา"
+        show_if: {flags: {has: [teen_earner]}}
+        effects: {knowledge: 1, money: {unit: income_x, amount: 0.5}, relations: -1}
         merit: [{cat: neutral}]
 
   - id: young_shop_01
@@ -261,6 +270,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: young_party_01
+    rarity: ทั่วไป
     away_block: [abroad, monk]
     type: A
     category: society

@@ -2,7 +2,7 @@
 // ล็อก = ไม่มีชีวิตไหนเจอการ์ดชวนต่างโลก ทางเกิดที่ 3 ทริป ค่าซ้อนทับ การ์ดนัดซ้อนทับ/เพี้ยน · เลขลำดับปุ่มทางเกิดไม่เลื่อน · ทายาทรับสถานะล็อกต่อ
 // ปลดหมด = ตัวควบคุม: ต้องเจอของพวกนั้นจริง ไม่งั้นตัวนับในฝั่งล็อกที่ได้ 0 พิสูจน์อะไรไม่ได้
 // ผลเท่าเดิมของฝั่งปลดหมดเทียบ sha ฐานอยู่ที่ npm run lifehash (ไม่ซ้ำที่นี่)
-import { playLife, playAfterlife, nextLife, setDlcDefault, setDlcFrozen, dlcOpen, DLC_KEYS, DLC_LOCKED, DLC_OPEN, overlapOf, snapshot, restore, mixSeed, makeRng, PATHS } from '../src/engine/index.mjs';
+import { playLife, playAfterlife, nextLife, setDlcDefault, setDlcFrozen, dlcOpen, DLC_KEYS, DLC_LOCKED, DLC_OPEN, setAfterlifeHold, AFTERLIFE_STAGE, dlcEarn, dlcNext, overlapOf, snapshot, restore, mixSeed, makeRng, PATHS } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
 
@@ -15,6 +15,8 @@ const n = opt('n', 40);
 const seed = opt('seed', 1);
 const GENS = 3;
 const content = loadContent();
+// ชุดสวิตช์กับชุดปลดตามเงื่อนไขวัดกติกาเต็ม (ปิด hold ฉากระหว่างชาติ) · ชุด hold อยู่ท้ายไฟล์
+setAfterlifeHold(false);
 const ISEKAI_ID = PATHS.findIndex((p) => p.id === 'isekai');
 const SCHEDULED = /^(overlap_|drift_|cp_overlap_|isekai_)/;
 const OVERLAP_CARD = /^(overlap_|drift_)/;
@@ -154,6 +156,53 @@ void makeRng;
   check('ปลดตามเงื่อนไข: ปลดระหว่างปรโลกมีผลชาติหน้า (ชีวิตที่เล่นอยู่ไม่เปลี่ยน)', bad.midLife === 0, `ผิด ${bad.midLife}`);
   check('ปลดตามเงื่อนไข: ค่าซ้อนทับเริ่ม 0 ตอนปลด', bad.overlapStart === 0, `ผิด ${bad.overlapStart}`);
   check('ปลดตามเงื่อนไข: ต่างโลกปลดได้จริงในบางตระกูล (ตัวควบคุมว่าเงื่อนไขไม่ตาย)', openAt[1].some((x) => x > 0), openAt[1].join('/'));
+}
+
+// hold ฉากระหว่างชาติ (ds05): ปลดหมดแล้วก็ไม่มีฉาก · ต่างโลกปลดได้โดยไม่รอปรโลก · ปิด hold = ตัวควบคุมว่าตัวนับเห็นฉากจริง
+{
+  setDlcFrozen(false);
+  const STORY = ['transfer', 'devaduta', 'realm', 'ancestor', 'loop', 'near', 'summons', 'visit'];
+  const count = (hold, dlc) => {
+    setAfterlifeHold(hold);
+    setDlcDefault(dlc);
+    const c = { story: 0, court: 0, verdict: 0, path: 0, carry: 0, afOpen: 0, afEarned: 0, isekaiEarned: 0, first: 0 };
+    for (const bot of Object.values(BOTS)) {
+      for (let i = 0; i < n; i++) {
+        let st = null;
+        for (let g = 0; g < GENS; g++) {
+          const run = playLife(mixSeed(seed, 9000 + i * 7 + g), content, bot, (card) => {
+            if (card.stage === AFTERLIFE_STAGE) c.court++;
+          }, st ?? undefined);
+          const af = playAfterlife(run.state, bot, (card, a) => {
+            if (!a.isekai && STORY.includes(card.scene)) c.story++;
+            if (card.kind in c) c[card.kind]++;
+          });
+          if (dlcOpen(run.state, 'afterlife')) c.afOpen++;
+          if (run.state.dlcEarned?.includes('afterlife')) c.afEarned++;
+          if (g === 0) {
+            c.first++;
+            if (run.state.dlcEarned?.includes('isekai')) c.isekaiEarned++;
+          }
+          if (!af.heir) break;
+          st = nextLife(af);
+        }
+      }
+    }
+    return c;
+  };
+  const held = count(true, { ...DLC_OPEN });
+  const heldNew = count(true, { ...DLC_LOCKED });
+  const ctl = count(false, { ...DLC_OPEN });
+  check('ตัวควบคุม ปิด hold: เจอฉากระหว่างชาติและศาลเรียกตัว', ctl.story > 0 && ctl.court > 0, `ฉาก ${ctl.story} · ศาล ${ctl.court}`);
+  check('hold ปลดหมด: ไม่มีฉากระหว่างชาติ/ศาลเรียกตัว · ปรโลกอ่านเป็นล็อก', held.story + held.court + heldNew.story + heldNew.court === 0 && held.afOpen === 0,
+    `ฉาก ${held.story}/${heldNew.story} · ศาล ${held.court}/${heldNew.court} · ปรโลกเปิด ${held.afOpen}`);
+  check('hold: คำตัดสิน · ทางเกิด · ยกของ ยังครบ', [held, heldNew].every((c) => c.verdict > 0 && c.path > 0 && c.carry > 0), `ตัดสิน ${held.verdict} · ทาง ${held.path} · ยกของ ${held.carry}`);
+  check('hold เกมใหม่: ไม่ปลดปรโลก · ต่างโลกปลดตั้งแต่ตายครั้งแรกทุกตระกูล', heldNew.afEarned === 0 && heldNew.isekaiEarned === heldNew.first, `ปรโลก ${heldNew.afEarned} · ต่างโลก ${heldNew.isekaiEarned}/${heldNew.first}`);
+  setAfterlifeHold(true);
+  setDlcDefault(DLC_OPEN);
+  const st = { dlc: { ...DLC_LOCKED } };
+  check('hold: dlcEarn ต่างโลกได้ · ปรโลกไม่ได้ · ซ้อนทับยังรอต่างโลก · ชาติหน้าปรโลกล็อก',
+    !dlcEarn(st, 'overlap') && !dlcEarn(st, 'afterlife') && dlcEarn(st, 'isekai') && dlcNext(st).isekai === true && dlcNext(st).afterlife === false);
 }
 
 console.log(fails.length ? `\nตก ${fails.length} ด่าน` : '\nผ่านทุกด่าน');

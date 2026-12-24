@@ -63,6 +63,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_glimmer_01
+    rarity: ตำนาน
     type: A
     category: health
     stage: เด็ก
@@ -128,6 +129,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_webboard_01
+    rarity: ตำนาน
     type: A
     category: study
     stage: วัยรุ่น
@@ -159,6 +161,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_paralysis_01
+    rarity: ตำนาน
     type: A
     category: health
     stage: วัยรุ่น
@@ -192,6 +195,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_howl_01
+    rarity: หายาก
     type: A
     category: society
     stage: ทำงาน
@@ -224,6 +228,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_ward_01
+    rarity: หายาก
     type: A
     category: society
     stage: หนุ่มสาว
@@ -296,7 +301,7 @@ events:
     weight: 0.25
     when: {age: [31, 40], family: [{role: child, alive: true, age: [0, 2]}]}
     title: "เด็กร้องสามคืน"
-    text: "ลูกคนเล็กร้องกลางดึกมาสามคืน ตัวรุม ๆ ป้าข้างบ้านบอกว่าเป็นแม่ซื้อมาเล่นด้วย ให้ตามหมอทำขวัญมา คลินิกหมอเด็กปากซอยเปิดถึงสองทุ่ม คุณเพิ่งนอนรวมกันได้เจ็ดชั่วโมงในสามวัน"
+    text: "{ชื่อลูก}ร้องกลางดึกมาสามคืน ตัวรุม ๆ ป้าข้างบ้านบอกว่าเป็นแม่ซื้อมาเล่นด้วย ให้ตามหมอทำขวัญมา คลินิกหมอเด็กปากซอยเปิดถึงสองทุ่ม คุณเพิ่งนอนรวมกันได้เจ็ดชั่วโมงในสามวัน"
     choices:
       - id: see_doctor
         text: "พาไปหาหมอเด็ก"
@@ -358,6 +363,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_bridge_01
+    rarity: หายาก
     type: A
     category: society
     stage: กลางคน
@@ -391,6 +397,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_tiger_01
+    rarity: หายาก
     type: A
     category: society
     stage: กลางคน
@@ -425,6 +432,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_fireball_01
+    rarity: หายาก
     type: A
     category: society
     stage: ชรา
@@ -458,6 +466,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: legend_mask_01
+    rarity: หายาก
     type: A
     category: society
     stage: ชรา

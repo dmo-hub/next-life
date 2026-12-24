@@ -207,6 +207,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ศูนย์พระเครื่อง"
     text: "เพื่อนร่วมงานชวนไปเดินศูนย์พระเครื่องช่วงพักเที่ยง แผงเรียงยาวสุดตา คนส่องพระกันเงียบ ๆ เหมือนอยู่ในห้องสมุด"
     lore_ref: lore-finance-belief.md#B
@@ -282,6 +283,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ทอดผ้าป่า"
     text: "วัดใกล้บ้านจัดงานทอดผ้าป่า เพื่อนบ้านเดินถือซองมาชวนแต่เช้า บอกว่าใครอยากอธิษฐานอะไรก็เขียนใส่ซองไว้ได้"
     lore_ref: lore-finance-belief.md#B
@@ -316,6 +318,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ทำบุญวันเกิด"
     text: "เช้าวันเกิดปีนี้ตื่นเร็วกว่าปกติ ตั้งใจจะแวะวัดถวายสังฆทานก่อนเข้างาน ระหว่างเลือกของในร้านก็คิดว่าจะอธิษฐานอะไรดี"
     lore_ref: lore-finance-belief.md#B
@@ -395,6 +398,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     prelude: {before: uni_exam, chance: 0.5}
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ศาลเจ้าก่อนสอบ"
     text: "พรุ่งนี้สอบเข้ามหาวิทยาลัย ผู้ใหญ่ในบ้านพาไปไหว้ศาลเจ้าประจำเมือง คนข้างหน้าจุดประทัดแก้บนดังสนั่นจนสะดุ้ง"
     lore_ref: lore-finance-belief.md#B
@@ -414,6 +418,7 @@ events:
       - {id: donate, text: "ไหว้แล้วหยอดตู้บริจาค", cost: {unit: fixed_baht, amount: 20, ref_year: 2560}, merit: [{cat: dana, level: 1}]}
       - {id: wait, text: "รออยู่ข้างนอก ไม่เข้าไปไหว้", merit: [{cat: neutral}]}
       - {id: sit, text: "นั่งสมาธิหน้าศาล ใจนิ่งก่อนสอบ", show_if: {tree: [o2]}, effects: {happiness: 1}, merit: [{cat: bhavana, level: 1}]}
+      - {id: revise, text: "ไม่บน กลับไปทวนหนังสือ", show_if: {flags: {has: [kid_studied_hard]}}, effects: {happiness: 1}, merit: [{cat: neutral}]}
   - id: bel_vow_exam_due
     away_block: [abroad]
     type: B
@@ -457,7 +462,7 @@ events:
     title: "บนให้คนที่บ้าน"
     text: "คนที่เลี้ยงเรามาเข้าโรงพยาบาลกลางดึก หมอยังบอกอะไรไม่ได้ ระหว่างนั่งรอหน้าห้อง เห็นศาลพระภูมิของโรงพยาบาลจุดธูปไว้ไม่ขาด"
     lore_ref: lore-finance-belief.md#B
-    when: {family: [{role: parent, alive: true}]}
+    when: {religion: [พุทธ, อื่น ๆ], family: [{role: parent, alive: true}]}
     belief:
       kind: vow
       tradition: ผสม
@@ -594,6 +599,7 @@ events:
     stage: เด็ก
     years: [2500, 2650]
     weight: 2
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ไปวัดกับยาย"
     text: "เช้าวันพระ ยายถือถุงข้าวสารกับดอกไม้ธูปเทียนยืนรออยู่หน้าบ้าน ถามว่าอยากไปวัดด้วยกันไหม"
     lore_ref: lore-finance-belief.md#B
@@ -601,7 +607,7 @@ events:
     choices:
       - {id: go_temple, text: "ไปวัดกับยาย ช่วยถือถุงของ", cost: {unit: fixed_baht, amount: 20, ref_year: 2560}, effects: {happiness: 1, relations: 1}, merit: [{cat: dana, level: 1}]}
       - {id: sit_listen, text: "นั่งฟังพระเทศน์ข้างยาย", effects: {happiness: 1}, merit: [{cat: neutral}]}
-      - {id: ask_story, text: "ถามยายว่าทำไมต้องไปวัด", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: ask_story, text: "เกาะผ้าถุงยาย มองธูปเทียนตาแป๋ว", effects: {relations: 1}, merit: [{cat: neutral}]}
       - {id: play_home, text: "อยู่บ้านเล่นกับเพื่อนบ้านแทน", merit: [{cat: neutral}]}
 
   # ช่วงวัยรุ่น (ใบ 16 · ข้อ 91) — เพิ่มการ์ดหมวด belief วัย 13–18 ให้โหนด o2 ปลดได้ · เล่าแบบเคารพ ไม่บอกว่าพิธีได้ผล
@@ -611,6 +617,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 3
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ชวนไปค่ายธรรมะปิดเทอม"
     text: "โรงเรียนแปะประกาศค่ายธรรมะปิดเทอม เพื่อนสนิทสองคนจะไป ครูประจำชั้นถามว่าสนใจไหม"
     lore_ref: lore-finance-belief.md#B
@@ -643,6 +650,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 3
+    when: {religion: [พุทธ, อื่น ๆ]}
     title: "ใส่บาตรตอนเช้า"
     text: "ยายปลุกตั้งแต่ตีห้า บอกให้ช่วยถือถุงอาหารไปใส่บาตรหน้าปากซอย"
     lore_ref: lore-finance-belief.md#B
@@ -652,6 +660,7 @@ events:
       - {id: stand_wait, text: "ไปแต่ยืนรอ", merit: [{cat: neutral}]}
       - {id: sleep_on, text: "ขอนอนต่อ", merit: [{cat: neutral}]}
       - {id: buy_own, text: "ไปแต่ขอซื้อของใส่บาตรเอง", cost: {unit: fixed_baht, amount: 20, ref_year: 2560}, merit: [{cat: dana, level: 1}]}
+      - {id: tree_pack_food, text: "ตื่นก่อนยาย จัดของถวายไว้ให้", show_if: {tree: [o1]}, result: "ยายลุกมาเจอถุงแกงมัดหนังยางเรียงไว้ครบ เลยได้นั่งรอพระเฉย ๆ เป็นครั้งแรก", effects: {relations: 1}, merit: [{cat: dana, level: 1}]}
 
   # โกงความตาย (ใบ 206 · B153) — พิธียืมชื่อคนอื่นมาต่อชะตาตัวเอง ตั้งธง cheat_death ⇒ ถึงคราวตายถูกเรียกตัวไปศาล (court_summons_*) แล้วตายปีเดิมสาเหตุเดิม
   # บาปฝืนธรรมชาติลงที่ตัวเลือกนี้ที่เดียว — ใบศาล summons ไม่ลงบาปซ้ำ · สืบชะตาที่วัดเป็นพิธีปกติ ไม่ตั้งธง
@@ -685,3 +694,49 @@ events:
       - id: decline
         text: "ขอบคุณแล้วขอตัวกลับ"
         merit: [{cat: neutral}]
+
+  # ฝันเห็นปู่ (ใบ 166) — ออกเฉพาะชีวิตที่ชาติก่อนเคยไปเทวดา · ไม่บอกว่าเพราะบุญ ไม่บอกว่าฝันแม่น · ผลแค่ธง+ความสุข+ความสัมพันธ์
+  - id: bel_ancestor_dream_01
+    away_block: [abroad, monk]
+    type: B
+    category: belief
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [30, 60], past_life: {realm: [deva]}}
+    title: "ฝันเห็นปู่"
+    text: "คืนนี้คุณฝันเห็นปู่นั่งอยู่ที่ชานบ้านเก่า ไม่พูดอะไรนอกจากชี้มือไปทางถนนใหญ่แล้วส่ายหัวช้า ๆ ตื่นมายังจำสีเสื้อปู่ได้ชัด ทั้งที่คุณไม่เคยเห็นปู่ใส่เสื้อตัวนั้นเลย"
+    lore_ref: lore-finance-belief.md#B
+    belief: {kind: fortune, tradition: ผสม}
+    choices:
+      - id: heed
+        text: "เลื่อนธุระที่ต้องเดินทางไปก่อน"
+        cost: {unit: fixed_baht, amount: 300, ref_year: 2560}
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [dream_spared]
+        schedules: [{event: bel_ancestor_dream_spared_01, after_years: [1, 1]}]
+      - id: call_home
+        text: "โทรหาคนที่บ้านแล้วบอกให้ระวังตัว"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ask_elder
+        text: "ถามญาติว่าปู่เคยใส่เสื้อนั้นไหม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: dismiss
+        text: "ล้างหน้าแล้วออกไปทำงานตามปกติ"
+        merit: [{cat: neutral}]
+  - id: bel_ancestor_dream_spared_01
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2660]
+    title: "ข่าวเมื่อวานนี้"
+    text: "ข่าวเช้านี้พูดถึงอุบัติเหตุบนถนนสายที่คุณเคยวางแผนจะผ่านในวันนั้น คนที่ไปแทนคุณยังนอนโรงพยาบาลอยู่ คุณนึกถึงภาพปู่ชี้มือไปทางถนนใหญ่ แล้วไม่ได้พูดอะไรกับใคร"
+    when: {flags: {has: [dream_spared]}}
+    choices:
+      - {id: visit, text: "ไปเยี่ยมคนที่ประสบเหตุ", cost: {unit: fixed_baht, amount: 200, ref_year: 2560}, effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: quiet, text: "นั่งเงียบ ๆ อยู่ครู่หนึ่ง", effects: {happiness: 1}, merit: [{cat: neutral}]}
+      - {id: tell_family, text: "เล่าให้คนที่บ้านฟังตอนกินข้าว", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: move_on, text: "ปิดข่าวแล้วไปทำงานต่อ", merit: [{cat: neutral}]}

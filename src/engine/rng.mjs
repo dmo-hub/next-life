@@ -22,3 +22,10 @@ export function makeRng(seed) {
 export function mixSeed(seed, i) {
   return (Math.imul(seed >>> 0, 1000003) + Math.imul(i + 1, 2654435761)) >>> 0;
 }
+
+// FNV-1a 32 บิต: id การ์ดเป็นเลขคีย์ของสายที่สร้างจากคีย์ (บอทใน playLife)
+export function hashStr(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}

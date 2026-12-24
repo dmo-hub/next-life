@@ -21,14 +21,40 @@ export const treeReach = (h, def) => {
 };
 
 // ทุ่มได้ตอนนี้: ยังไม่ปลด + ช่วงวัยตรง + ต้นทางผ่านแล้ว (โหนดซ่อนโผล่ตอนต้นทางผ่าน = เกณฑ์เดียวกัน)
-export const treeOpen = (h, def, id, stage) => !!def && h?.tree?.done?.[id] === undefined && (!def.stages || def.stages.includes(stage)) && treeReach(h, def);
+// from_year (ใบ 67): ก่อนปีนี้ (พ.ศ.) โหนดยังไม่โผล่ ทุ่มไม่ได้ · เซฟ/ชีวิตที่ไม่มี birthYear ถือว่าเปิด
+export const treeYearOk = (h, def) => def?.from_year === undefined || h?.birthYear === undefined || h.birthYear + (h.age ?? 0) >= def.from_year;
+export const treeOpen = (h, def, id, stage) => !!def && h?.tree?.done?.[id] === undefined && (!def.stages || def.stages.includes(stage)) && treeYearOk(h, def) && treeReach(h, def);
 export const treeOffers = (h, defs, stage) => Object.keys(defs).filter((id) => treeOpen(h, defs[id], id, stage));
 
 // เลือกทุ่มโหนด · ซ้ำตัวเดิมไม่ใช่การเปลี่ยน · เปลี่ยนไม่เสียปี (ปีที่เปลี่ยนยังนับให้โหนดใหม่ตอนสิ้นปี)
 export function treeInvest(h, defs, id, stage) {
   if (!treeOpen(h, defs[id], id, stage)) throw new Error(`ทุ่มโหนดนี้ตอนนี้ไม่ได้: ${id}`);
   (h.tree ??= { cur: null, done: {}, yrs: {}, cards: {}, hist: [] }).cur = id;
+  delete h.tree.rest;
 }
+
+// พักไม่ทุ่ม (ใบ 398): อยู่จนกว่าจะเลือกทุ่มเอง · t.rest กันการ์ดด่านที่ค้างอยู่ปลดแล้วเลื่อนกลับไปทุ่มต่อเอง
+export function treeRest(h) {
+  if (!h.tree?.cur) return;
+  h.tree.cur = null;
+  h.tree.rest = true;
+}
+
+// หมดไฟ (ใบ 398): ทุ่มแขนงเดียวครบ cfg.years ปี นับเฉพาะปีตั้งแต่อายุ cfg.from · คืน true = ปีนี้หมดไฟอยู่
+// เรียกก่อน treeYearEnd เพราะหลังปิดปีโหนดอาจปลดแล้วเลื่อน อ่านไม่ออกว่าปีนี้หลอดเดินหรือรอ
+// หลอดเดิน = +1 · หลอดปีเต็มแล้ว (รอการ์ดหมวด/รอการ์ดด่าน) หรือปีล้างโหนด = ค้างค่าเดิม ไม่ตัดตอน · ไม่ได้ทุ่มแขนงนั้น 1 ปี = หายและเริ่มนับใหม่
+// t.burn = { b: แขนง, n: ปีที่นับได้ } มีเฉพาะตอนกำลังนับ
+export function treeBurnYear(h, defs, stage, age, cfg) {
+  const t = h.tree;
+  if (!t || !cfg || age < cfg.from) return false;
+  const def = t.cur && treeOpen(h, defs[t.cur], t.cur, stage) ? defs[t.cur] : null;
+  if (!def || (t.burn && t.burn.b !== def.branch)) delete t.burn;
+  if (!def) return false;
+  const still = t.respec === age || (t.yrs[t.cur] ?? 0) >= def.years;
+  if (!still) (t.burn ??= { b: def.branch, n: 0 }).n++;
+  return treeBurnt(h, cfg);
+}
+export const treeBurnt = (h, cfg) => !!cfg && (h?.tree?.burn?.n ?? 0) >= cfg.years;
 
 // นับการ์ดที่ตอบ: เฉพาะโหนดที่กำลังทุ่ม และหมวดการ์ดตรงหมวดของโหนด
 // "ใช้" โหนดที่ปลดแล้ว (ใบ 09 ข้อ 63) = ตอบการ์ดหมวดตรง ไม่ต้องทุ่ม · จดอายุล่าสุดไว้กันสนิม · ไม่ส่ง age = ไม่จด
@@ -165,7 +191,7 @@ export function treeGateDone(h, defs, stage, id, idx, age) {
   t.done[id] = age;
   (t.gate ??= {})[id] = idx;
   t.pend = null;
-  t.cur = treeNext(h, defs, stage, id);
+  t.cur = t.rest ? null : treeNext(h, defs, stage, id);
 }
 
 // ── จุดเกิด (ใบ 06 · ข้อ 15 39 17 · ข้อ 97) ── ทุกชีวิตเริ่ม 1 แขนง: ถ่วงน้ำหนักตาม ฐานะ > อาชีพ > แขนงพ่อแม่ (ตัวเลขใน tree.yaml start)
@@ -183,7 +209,7 @@ export function treeStartBranch(cfg, seed, cls, occ = null, parentBranch = null)
   return keys[keys.length - 1];
 }
 // ต้นแขนง = โหนดไม่มีต้นทางของแขนงนั้น (เปิดอยู่ตั้งแต่เด็ก)
-export const treeStartNode = (defs, branch) => Object.keys(defs).find((id) => defs[id].branch === branch && !(defs[id].pre ?? []).length && !defs[id].hidden) ?? null;
+export const treeStartNode = (defs, branch) => Object.keys(defs).find((id) => defs[id].branch === branch && !(defs[id].pre ?? []).length && !defs[id].hidden && defs[id].from_year === undefined) ?? null;
 
 // ── ผลติดตัว (ใบ 04) ── ทุกตัวเป็นฟังก์ชันล้วน ไม่ดึงเลขสุ่ม · ไม่เคยปลดอะไร = 1 เท่าเดิมทุกหลัก
 // ทอยทุกโหนดตามหมวดการ์ด คิดรวมต่อแขนง (ข้อ 58): ระดับ = Σ roll ของโหนดที่ปลดแล้วและหมวดตรง · ตัวคูณ = 1 + k × ระดับ (แบบ thaiSkillMul) · ชนเพดาน okMax ที่ปลายทางเอง
@@ -219,4 +245,17 @@ function topCats(t, defs) {
   return cats;
 }
 export const treeCardMul = (h, defs, mul, cat) => (treeCtl.passive && h?.tree?.done && mul > 1 && topCats(h.tree, defs).has(cat) ? mul : 1);
+// ถ่วงการ์ดรายใบที่โหนดระบุไว้ใน meet (ใบ 336) — ไม่เขียนลง st.tree จึงไม่เข้าเซฟ
+// คีย์ = ชุด id ที่ปลด ไม่ใช่จำนวน: สลับโหนดโดยจำนวนเท่าเดิมต้องได้รายการการ์ดใหม่
+const meetCache = new WeakMap();
+function meetIds(t, defs) {
+  const done = Object.keys(t.done);
+  const key = done.join();
+  const hit = meetCache.get(t);
+  if (hit && hit.key === key && hit.defs === defs) return hit.ids;
+  const ids = new Set(done.flatMap((id) => defs[id]?.meet ?? []));
+  meetCache.set(t, { key, defs, ids });
+  return ids;
+}
+export const treeMeetMul = (h, defs, mul, eventId) => (treeCtl.passive && h?.tree?.done && mul > 1 && meetIds(h.tree, defs).has(eventId) ? mul : 1);
 export const treeTopCats = (h, defs) => (h?.tree?.done ? [...topCats(h.tree, defs)] : []);

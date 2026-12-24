@@ -3,6 +3,7 @@
 // เวลาที่การ์ดโผล่สุ่มจาก stream แยก (rankRng) · ผลสุ่มในการ์ดใช้ rng ของโลกเพราะเป็นผลของการเลือก
 import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
+import { DRAFT_EVADED } from './career.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -66,13 +67,26 @@ export const promoOf = (st) => PROMO[st.ladder?.support ? 'support' : st.ladder?
 // ผู้ใหญ่บ้าน/กำนันอยู่ได้ถึงอายุ 60 ตามกฎหมาย — ชวนลงสมัครครั้งแรกจึงหยุดก่อนนั้น (ซ้ำค่า RETIRE_AGE ของ life.mjs เพื่อไม่ import วน)
 const RETIRE_AT = 60;
 // net = ส่วนของค่าตอบแทนท้องถิ่นที่เหลือจริง · ติดลบ = ควักเนื้อเกินค่าตอบแทน (−0.25 = ขาดทุนหนึ่งในสี่ของค่าตอบแทน · −0.5 ขึ้นไปล้มละลายเกิน 8% บนฐานที่มีเงินสัตว์ B44) — ผู้ใหญ่บ้าน/กำนันต้องช่วยงานบวช งานศพ ค่าน้ำมันวิ่งงานชาวบ้าน (ค่าตั้ง)
-// campaign = ค่าหาเสียงต่อการลงสมัคร เป็นเท่าของเงินเก็บต่อปี × (ขั้น+1)
-export const OFFICE = { net: -0.25, campaign: 1.5, term: 4, entry: 0.2, minNet: 45, ageFrom: 25, ageTo: RETIRE_AT - 1, keep: 2.5, fame: 0.5, odds: [2, 1.2, 0.8, 0.5, 0.018] };
+// campaign = ค่าหาเสียงต่อการลงสมัคร เป็นเท่าของเงินเก็บต่อปี × tier ของขั้น
+// tier = น้ำหนักขั้นที่ค่าหาเสียง/งบกลางวาระ/ระดับยั่วทุจริตคูณ — คงค่าของบันไดก่อนรวบผู้ใหญ่บ้านกับกำนัน (05a) ขั้นเดิมจึงหนักเท่าเดิม
+// ขั้น 3 หัวหน้าพรรค = ช่องว่าง (vacant) จองเลขไว้ให้ 05b ไม่ต้องแปลงเลขเซฟซ้ำ — ยังไม่มีใครชิง odds/tier ของช่องนี้จึงยังไม่ใช้
+// วาระตามกฎหมาย (ใบ 29 · เจ้าของเคาะ): ขั้น stay อยู่ถึงอายุเกษียณ ไม่มีเลือกตั้งซ้ำ — ครบรอบ term มีแค่ใบลงชิงขั้นถัดไป (ลาออกก่อนสมัคร แพ้ = พ้น)
+// cap = ปีรวมสูงสุดของขั้นบนสุด (นายกฯ 8 ปี นับรวมวาระไม่ติดกัน) · ครบแล้วพ้นตำแหน่ง จบสายการเมือง
+export const OFFICE = { net: -0.25, campaign: 1.5, term: 4, entry: 0.2, minNet: 45, ageFrom: 25, ageTo: RETIRE_AT - 1, keep: 2.5, fame: 0.5, odds: [2, 0.8, 0.5, 0.5, 0.018], tier: [1, 3, 4, 4, 5], stay: 0, cap: 8 };
+// เลขขั้นเซฟก่อนรวบ (ผู้ใหญ่บ้าน 0 · กำนัน 1 · นายก อบต. 2 · ส.ส. 3 · นายกฯ 4) → เลขขั้นตอนนี้ · save.mjs แปลงตอนโหลด
+export const OFFICE_V1 = [0, 0, 1, 2, 4];
 
 export const ladderOf = (st) => st.ladder && st.content.era.careers.ladders[st.ladder.id];
 const stepOf = (st) => ladderOf(st).steps[st.ladder.rank];
 export const officeStep = (st) => st.office && st.content.era.careers.office.steps[st.office.rank];
 export const officeFull = (st) => !!officeStep(st)?.full;
+// ขั้นผู้นำท้องถิ่นชนะแล้วเป็นผู้ใหญ่บ้านหรือกำนัน: ทอยจาก seed + อายุ ไม่ดึง stream ใด ๆ — ชีวิตที่ไม่ชนะเลขสุ่มไม่ขยับ · การ์ดกับผลได้ชื่อเดียวกัน
+const subOf = (step, st) => step.subs && step.subs[((Math.imul(st.seed ^ 0x2545f491, 0x9e3779b1) ^ st.age) >>> 0) % step.subs.length];
+const officeSub = (st) => officeStep(st)?.subs?.find((s) => s.name === st.office.sub);
+// ชื่อตำแหน่งบนจอ: ขั้นที่มีชื่อย่อย = "ผู้นำท้องถิ่น (กำนัน)"
+export const officeName = (st) => (officeSub(st) ? `${officeStep(st).name} (${st.office.sub})` : officeStep(st).name);
+// ขั้นถัดไปที่ชิงได้ (ข้ามช่องว่าง) · ไม่มี = -1
+export const officeNext = (steps, r) => steps.findIndex((s, i) => i > r && !s.vacant);
 
 // ค่าจ้างตามบัญชีเงินเดือน (บาท/เดือน ของปีอ้างอิงค่าจ้าง) ปรับตามดัชนีค่าแรงขั้นต่ำแบบเดียวกับอาชีพ — บัญชีเป็นของทั้งประเทศ จึงไม่คูณสัดส่วนภาค
 const scaled = (st, baht, year) => baht * (minWage(st.content.era, st.seed, year) / minWage(st.content.era, st.seed, st.content.era.finance.refYear));
@@ -87,7 +101,7 @@ export function jobWage(st, year) {
 }
 
 // ค่าตอบแทนตำแหน่งการเมือง/เดือน: ขั้นท้องถิ่นบวกเพิ่มจากงาน · ขั้นเต็มเวลาผู้เรียกใช้แทนงาน
-export const officePay = (st, year) => (st.office ? scaled(st, officeStep(st).pay, year) * (officeFull(st) ? 1 : OFFICE.net) : 0);
+export const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? 1 : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
 export const stepName = (st, rank) => {
@@ -128,7 +142,7 @@ export function rankName(st) {
   const support = st.ladder?.support && O?.support_label ? ` · ${O.support_label}` : '';   // สายสนับสนุน/สายช่าง (เฟส 4)
   const job = st.ladder ? `${stepName(st, st.ladder.rank)}${staff ? ` · ${O.staff_label}` : ''}${support}` : st.occupationName;
   if (!st.office) return job;
-  return officeFull(st) ? officeStep(st).name : `${job} · ${officeStep(st).name}`;
+  return officeFull(st) ? officeName(st) : `${job} · ${officeName(st)}`;
 }
 
 // B5 (เจ้าของเคาะ Q3 2026-11-10): เข้าสายยศทหาร/ตำรวจ = ตั้งธงทายาทให้ลูก (army_family / police_family · flags.yaml heir: tier 1)
@@ -193,11 +207,30 @@ export function promote(st, n) {
   if (n > 0) syncOcc(st);
 }
 
-// ผลของการ์ดเลือกตั้ง: เลขขั้นที่ได้ · -1 = หลุดจากตำแหน่ง
+// ผลของการ์ดเลือกตั้ง: เลขขั้นที่ได้ · -1 = หลุดจากตำแหน่ง · ผลใดก็ตามปิดคิวลงใหม่รอบหน้าที่ค้าง (แพ้ซ้ำตั้งใหม่ผ่าน officeLost)
 export function setOffice(st, rank) {
+  const prev = st.office;
+  delete st.officeBack;
   st.office = rank < 0 ? null : { rank, since: st.age, next: st.age + OFFICE.term };
+  // วาระของขั้นบนสุดนับรวมทั้งชีวิต — เพดาน cap ปีอ่านช่องนี้ · ช่องเกิดเมื่อได้ขั้นนี้ครั้งแรก ชีวิตอื่น state ไม่ต่าง
+  if (rank >= 0 && rank === st.content.era.careers.office.steps.length - 1) st.topTerms = (st.topTerms ?? 0) + 1;
+  // ชนะรักษาตำแหน่งเดิม = ชื่อย่อยเดิม · ชนะเข้าขั้นใหม่ = ทอยชื่อย่อย (ผลเดียวกับที่การ์ดบอก)
+  const step = officeStep(st);
+  if (step?.subs) st.office.sub = prev?.rank === rank && prev.sub ? prev.sub : subOf(step, st).name;
   // ตำแหน่งสูงสุดที่เคยได้ — ชื่อเสียงตระกูล/เป้าตระกูลการเมืองอ่านตอนตาย (ตำแหน่งปัจจุบันหายเมื่อแพ้)
   if (rank >= 0) st.officeTop = Math.max(st.officeTop ?? -1, rank);
+}
+
+// แพ้เลือกตั้งตอนมีตำแหน่ง (เจ้าของเคาะข้อ 2): อีก term ปีได้ใบลงสนามที่แพ้แน่นอน ไม่ต้องรอชาวบ้านชวน · ลงครั้งแรกแพ้ไม่ได้คิวนี้
+// rank -1 = ปิดสาย (ไม่ลงบนใบลงใหม่ · นายกฯ ครบเพดาน) — officeDue ไม่ออกอีกทั้งชีวิต
+export function officeLost(st, rank) {
+  st.officeBack = { rank, at: st.age + OFFICE.term };
+}
+// นายกฯ ครบเพดานปีรวมในปีครบวาระ = พ้นตำแหน่งแทนใบเลือกตั้ง · rank -1 ในคิวลงใหม่ = ปิดสายการเมือง (ไม่มีใครชวนอีก)
+export const officeCapDue = (st) => !!st.office && st.office.rank === st.content.era.careers.office.steps.length - 1 && st.age >= st.office.next && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap;
+export function officeCapEnd(st) {
+  st.office = null;
+  st.officeBack = { rank: -1, at: st.age };
 }
 
 // สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
@@ -275,7 +308,10 @@ export function promoCard(st) {
 export function officeDue(st) {
   if (st.office) return st.age >= st.office.next;
   // เคยโดนใบแดง/คดีทุจริต = ถูกตัดสิทธิ์ ไม่มีใครมาชวนอีก
-  if (st.flags.caught_fraud || st.workFrom === null || st.age < OFFICE.ageFrom || st.age > OFFICE.ageTo || st.network < OFFICE.minNet) return false;
+  if (st.flags.caught_fraud || st.workFrom === null || st.age < OFFICE.ageFrom || st.age > OFFICE.ageTo) return false;
+  // รอลงใหม่รอบหน้า: ถึงปีก็ออก ไม่ดึงเลขสุ่ม ไม่ดูคอนเน็คชั่น (เคยชนะมาแล้ว) · ปิดสายแล้วไม่ออกอีก
+  if (st.officeBack) return st.officeBack.rank >= 0 && st.age >= st.officeBack.at;
+  if (st.network < OFFICE.minNet) return false;
   st.rankRng ??= makeRng((st.seed ^ 0x1f83d9ab ^ 0x5be0cd19) >>> 0);
   // ลูกหลานตระกูลดังถูกชวนบ่อยขึ้น (B95b · เจ้าของเคาะ) — ×(1 + 0.5 × ขั้นชื่อเสียง)
   return st.rankRng.next() < OFFICE.entry * (1 + OFFICE.fame * (st.fame ?? 0));
@@ -285,44 +321,60 @@ export function officeDue(st) {
 // คนกรุงเทพฯ ไม่มีหมู่บ้าน เริ่มที่ขั้นแรกที่เป็นงานเต็มเวลา
 export function officeCard(st) {
   const steps = st.content.era.careers.office.steps;
-  const first = st.ses === 'bkk' ? steps.findIndex((s) => s.full) : 0;
+  const first = st.ses === 'bkk' ? steps.findIndex((s) => s.full && !s.vacant) : 0;
   const cur = st.office ? st.office.rank : -1;
-  const up = cur < 0 ? first : cur + 1;
-  const canUp = up < steps.length;
+  const back = !st.office && st.officeBack ? st.officeBack.rank : -1;
+  const top = steps.length - 1;
+  const next = back >= 0 ? back : cur < 0 ? first : officeNext(steps, cur);
+  // ขั้นบนสุดที่ใช้ปีครบเพดานแล้วชิงอีกไม่ได้ (ทางชวนใหม่จากขั้นล่างก็ไม่ทะลุ)
+  const canUp = next >= 0 && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
+  const stay = cur === OFFICE.stay;
+  // ยอดบันได: id คงเลขท้ายบันไดแบบเดิม
+  const up = canUp ? next : steps.length;
+  // ขั้นที่มีชื่อย่อย ผลชนะบอกชื่อย่อยที่จะได้ (setOffice ทอยด้วยค่าเดียวกัน)
+  const won = (r) => subOf(steps[r], st)?.name ?? steps[r].name;
+  const curName = cur >= 0 && officeName(st);
+  // การ์ดของขั้นท้องถิ่นเรียกตามชื่อย่อย (ผู้ใหญ่บ้าน/กำนัน) — ชื่อเต็มมีวงเล็บ อ่านติดเมื่ออยู่กลางประโยค
+  const localName = stay && (st.office.sub ?? curName);
   const odds = (r) => OFFICE.odds[r] ?? OFFICE.odds.at(-1);
   const lift = { stats: { network: 1.6, relations: 1.4 } };
-  const run = (r, w, multipliers = lift, text = `ชนะ ได้เป็น${steps[r].name}`) => [
+  // แพ้ตอนมีตำแหน่ง/ตอนลงใหม่รอบหน้า = ได้คิวลงสนามที่แพ้อีกรอบ (rerun) — แพ้ตอนลาออกชิงขั้นบนก็กลับมาชิงขั้นบนนั้น · แพ้ตอนรักษาตำแหน่ง = ลงขั้นเดิม
+  const lose = cur < 0 && back < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : cur < 0 ? 'แพ้อีกรอบ คะแนนตามหลังไม่มาก' : stay ? `แพ้ ต้องพ้นจากตำแหน่ง${localName}ที่ลาออกมาลงสมัคร` : `แพ้ หลุดจากตำแหน่ง${curName}`;
+  const run = (r, w, multipliers = lift, text = `ชนะ ได้เป็น${won(r)}`) => [
     { weight: w, ok: true, multipliers, text, effects: { office: r, network: 1 } },
-    { weight: 1, text: cur < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : `แพ้ หลุดจากตำแหน่ง${steps[cur].name}`, effects: { office: -1, happiness: -1 } },
+    { weight: 1, text: lose, effects: { office: -1, happiness: -1, ...((cur >= 0 || back >= 0) && { rerun: r }) } },
   ];
   const choices = [];
   if (canUp) {
-    const cost = rankCash(OFFICE.campaign * (up + 1));
+    const cost = rankCash(OFFICE.campaign * OFFICE.tier[up]);
     choices.push({ text: `ลงสมัคร${steps[up].name} หาเสียงด้วยผลงาน`, requires: { money: cost, reason: 'เงินไม่พอค่าหาเสียง' }, effects: { money: { ...cost, amount: -cost.amount } }, outcomes: run(up, odds(up)) });
     choices.push({
       text: `ลงสมัคร${steps[up].name} แจกเงินซื้อเสียง`,
-      requires: { money: rankCash(1 + up), reason: 'เงินไม่พอแจก' },
-      effects: { money: rankCash(-(1 + up)) },
+      requires: { money: rankCash(OFFICE.tier[up]), reason: 'เงินไม่พอแจก' },
+      effects: { money: rankCash(-OFFICE.tier[up]) },
       merit: VOTE_BUY,
       outcomes: [
-        { weight: odds(up) * 2.5, ok: true, text: `ชนะ ได้เป็น${steps[up].name}`, effects: { office: up } },
+        { weight: odds(up) * 2.5, ok: true, text: `ชนะ ได้เป็น${won(up)}`, effects: { office: up } },
         { weight: 1, text: 'กกต. แจกใบแดง ถูกตัดสิทธิ์ลงสมัครไปอีกหลายปี', effects: { office: -1, happiness: -2, relations: -1 }, sets_flags: ['caught_fraud'] },
       ],
     });
     choices.push({ text: `ไหว้ขอพรก่อนลงสมัคร${steps[up].name}`, outcomes: run(up, odds(up), { ...lift, wish: RANK_WISH }) });
   }
-  if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${steps[cur].name}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
-  choices.push(cur < 0 ? { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } } : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
+  // ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ: ไม่ลงชิงขั้นถัดไป = อยู่ต่ออีกรอบ (ตั้งตำแหน่งเดิมใหม่ ชื่อย่อยเดิม การ์ดงบกลางรอบยังออก)
+  if (stay) choices.push({ text: `อยู่เป็น${localName}ต่อ ไม่ลงสมัคร`, effects: { office: cur } });
+  else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+  // ไม่ลงบนใบลงใหม่ = ปิดสายการเมืองทั้งชีวิต (rerun -1) ไม่กลับเข้ากองชวนสุ่ม
+  choices.push(cur < 0 ? (back >= 0 ? { text: 'ไม่ลงแล้ว พอแค่นี้', effects: { office: -1, rerun: -1 } } : { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } }) : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
   // ตำแหน่งบนสุดไม่มีขั้นให้ลงต่อ เหลือแค่ลงรักษากับวางมือ ทางที่เติมจึงแยกเป็นเส้นขอพรกับส่งไม้ต่อ
   if (!canUp && cur >= 0) {
-    choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${steps[cur].name}`, outcomes: run(cur, OFFICE.keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+    choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
     choices.push({ text: 'ดันคนสนิทลงแทน คุมอยู่เบื้องหลัง', effects: { office: -1, network: 1 } });
   }
   return {
     id: `office_${up}`,
     category: 'society',
     type: 'A',
-    text: cur < 0 ? `อายุ ${st.age} ปี คนในพื้นที่มาชวนให้ลงสมัคร${steps[up].name}` : `อายุ ${st.age} ปี ครบวาระ${steps[cur].name}แล้ว จะเอายังไงต่อ`,
+    text: back >= 0 ? `อายุ ${st.age} ปี เลือกตั้ง${steps[up].name}รอบใหม่มาถึง หลังแพ้เมื่อรอบก่อน` : cur < 0 ? `อายุ ${st.age} ปี คนในพื้นที่มาชวนให้ลงสมัคร${steps[up].name}` : stay ? `อายุ ${st.age} ปี มีเลือกตั้ง${steps[up].name} ถ้าจะลงต้องลาออกจาก${localName}ก่อน` : `อายุ ${st.age} ปี ครบวาระ${curName}แล้ว จะเอายังไงต่อ`,
     choices,
   };
 }
@@ -339,10 +391,12 @@ export function recruitDue(st) {
   return true;
 }
 export function recruitCard(st) {
-  const join = (id, w, multipliers, text) => [
+  const evaded = !!st.flags[DRAFT_EVADED];
+  const caught = (text, effects) => [{ weight: 1, text: `ตรวจประวัติเจอว่าเคยหนีเกณฑ์ทหาร ${text}`, effects }];
+  const join = (id, w, multipliers, text) => (evaded ? caught('ชื่อถูกขีดออก กลับไปทำงานเดิมต่อ', { happiness: -1 }) : [
     { weight: w, ok: true, multipliers, text, effects: { ladder: id, happiness: 1 } },
     { weight: 1, text: 'สอบไม่ติด กลับไปทำงานเดิมต่อ', effects: { happiness: -1 } },
-  ];
+  ]);
   const lift = { stats: { knowledge: 1.6 } };
   return {
     id: 'recruit_gov',
@@ -358,7 +412,7 @@ export function recruitCard(st) {
         text: 'ฝากเส้นผู้ใหญ่ให้ช่วยดู',
         requires: { stats: { network: { min: 50 } }, edu: 'มัธยม', reason: 'ต้องจบมัธยมและมีคนรู้จักให้ฝาก' },
         merit: BRIBE,
-        outcomes: [
+        outcomes: evaded ? caught('ชื่อที่ฝากไว้ก็ช่วยไม่ได้ ที่ทำงานเดิมรู้กันทั่ว', { happiness: -2, relations: -1 }) : [
           { weight: RECRUIT.odds * 3, ok: true, text: 'ชื่อผ่านตามที่ฝากไว้ ได้บรรจุเป็นข้าราชการ', effects: { ladder: 'gov' } },
           { weight: 1, text: 'เรื่องฝากเส้นรั่ว ถูกตัดสิทธิ์สอบ ที่ทำงานเดิมก็รู้กันทั่ว', effects: { happiness: -2, relations: -1 } },
         ],
@@ -375,7 +429,7 @@ export function severanceDays(st) {
 }
 
 // ขั้นยศ + ตำแหน่งการเมืองรวมเป็นระดับเดียว — การ์ดยั่วทุจริตออกถี่ขึ้นตามระดับ (multipliers.rank)
-export const rankLevel = (st) => (st.ladder?.rank ?? 0) + (st.office ? st.office.rank + 1 : 0);
+export const rankLevel = (st) => (st.ladder?.rank ?? 0) + (st.office ? OFFICE.tier[st.office.rank] : 0);
 
 // โครงการเกษียณก่อนกำหนด (B40): ลูกจ้างอายุ EARLY.from–EARLY.to ทอยจาก rankRng ครั้งเดียวต่อปี ออกได้ครั้งเดียวในชีวิต
 // ราชการ/ทหาร/ตำรวจไม่มีโครงการนี้ · ตำแหน่งการเมืองเต็มเวลาไม่ใช่ลูกจ้าง
@@ -416,32 +470,100 @@ export function earlyCard(st) {
   };
 }
 
+// ข้อเสนองานที่อื่น (tld 33 · เจ้าของเคาะ decisions 712): คนสายบำนาญ (ราชการ/ทหาร/ตำรวจ) ขั้น 1 ถึงก่อนขั้นบนสุด · ทอยจาก offerRng ปีละครั้ง ออกได้ครั้งเดียวต่อชีวิต
+// รับ = ย้ายไปสายเอกชน บำนาญหายหมด · ปฏิเสธ = ปีในขั้น +loyal · ช่อง offerRng/offered เกิดเมื่อเข้าเงื่อนไขและทอยเท่านั้น (ชีวิตอื่น state เท่าเดิม)
+export const OFFER = { ageFrom: 28, ageTo: 54, chance: 0.03, loyal: 1 };
+const privateSteps = (st) => st.content.era.careers.ladders.private.steps;
+// ขั้นเอกชนที่ได้เมื่อรับ: ขั้นต่ำสุดที่มีเงินตั้งสูงกว่าเงินตั้งของขั้นเดิม (พลาด) · +1 ขั้นเมื่อได้ (ไม่เกินขั้นบนสุดของสายเอกชน) · ไม่มีขั้นที่เงินสูงกว่า = null
+export function offerRanks(st) {
+  const cur = stepOf(st).pay;
+  const steps = privateSteps(st);
+  const lo = steps.findIndex((s, i) => i > 0 && s.pay > cur);
+  return lo < 0 ? null : { lo, hi: Math.min(lo + 1, steps.length - 1) };
+}
+export function offerDue(st) {
+  if (st.offered || st.age < OFFER.ageFrom || st.age > OFFER.ageTo || !ladderOf(st)?.pension || officeFull(st)) return false;
+  const r = st.ladder.rank;
+  if (r < 1 || r >= ladderOf(st).steps.length - 1 || !offerRanks(st)) return false;
+  st.offerRng ??= makeRng((st.seed ^ 0x3c6ef372 ^ 0xa54ff53a) >>> 0);
+  if (st.offerRng.next() >= OFFER.chance) return false;
+  st.offered = true;
+  return true;
+}
+// ใบที่เข้าคิวไว้ยังใช้ได้ตอนจะขึ้นจอไหม: ยังทำงานในสายบำนาญและยังไม่ถึงขั้นบนสุด
+export const offerStillOpen = (st) => !!st.ladder && !!ladderOf(st)?.pension && st.ladder.rank >= 1 && st.ladder.rank < ladderOf(st).steps.length - 1 && !officeFull(st) && !!offerRanks(st);
+// ย้ายเข้าสายเอกชนที่ขั้นที่กำหนด (effects.offer): อาชีพตามขั้น — ขั้น 1 = ผู้ชำนาญการ · ขั้นสูงกว่า = ผู้จัดการ · ไม่มี from = ไม่นับอายุราชการ ไม่มีบำนาญ
+export function enterPrivate(st, rank) {
+  st.ladder = { id: 'private', rank, since: st.age, prog: 0 };
+  const o = st.content.era.finance.occupations.find((x) => x.id === (rank >= 2 ? 'manager' : 'professional'));
+  st.occupation = o.id;
+  st.occupationName = o.name;
+}
+export function offerCard(st) {
+  const { lo, hi } = offerRanks(st);
+  const steps = privateSteps(st);
+  const at = (r) => steps[r].name;
+  return {
+    id: 'job_offer',
+    category: 'work_money',
+    type: 'A',
+    text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี มีบริษัทเอกชนติดต่อมาชวนไปทำงานด้วย ให้เงินเดือนมากกว่าที่นี่ แต่ถ้าไปจะนับอายุราชการไม่ได้ ไม่มีบำนาญตอนเกษียณ`,
+    choices: [
+      {
+        text: 'รับข้อเสนอ ย้ายไปเอกชน (ไม่มีบำนาญ)',
+        hint: 'เงินเดือนสูงกว่าเดิม · อายุราชการที่สะสมมาไม่นับ บำนาญหายทั้งหมด',
+        outcomes: [
+          { weight: 2, ok: true, multipliers: { stats: { network: 1.5 } }, text: `บริษัทให้ตำแหน่งสูงกว่าที่ตกลงไว้ตอนแรก เริ่มงานเป็น${at(hi)}`, effects: { offer: hi } },
+          { weight: 3, text: `ตำแหน่งเป็นไปตามที่ตกลงไว้ ไม่มีอะไรเพิ่ม เริ่มงานเป็น${at(lo)}`, effects: { offer: lo } },
+        ],
+      },
+      {
+        text: 'ปฏิเสธ ขออยู่ต่อ',
+        outcomes: [{ weight: 1, text: 'หัวหน้ารู้ว่าเราไม่ไปไหน เรื่องเลื่อนขั้นรอบหน้าเลยมีคนช่วยพูดให้', effects: { ladder_prog: OFFER.loyal, happiness: 1 } }],
+      },
+    ],
+  };
+}
+
 // ค่าจ้างขั้นแรกของสายที่ตัวเลือกพาเข้า (ช่วงรายได้บนตัวเลือกสอบเข้า)
 export const ladderStartPay = (st, id, year) => scaled(st, st.content.era.careers.ladders[id].steps[0].pay, year);
 
 // กลางวาระ (B40 · เจ้าของเคาะข้อ 3): งบก้อนใหม่ลงพื้นที่ — ทำเพื่อส่วนรวมได้บุญ · โกงงบบาปหนัก โดนจับหลุดตำแหน่ง · รังแกคนไม่เลือกเรา
 // ออกปีที่นั่งตำแหน่งครบครึ่งวาระ ไม่ดึงเลขสุ่ม
 export const budgetDue = (st) => !!st.office && st.age === st.office.since + OFFICE.term / 2;
+// โครงการของตำแหน่ง (ใบ 34): ทำตามแบบ/คุมงานเองได้ผลย้อนบวก · โกงงบถล่มย้อน — การ์ดผลอยู่ content/office_projects.yaml
+export const PROJECT = { ranks: [0, 1, 2], back: [2, 8], skill: 55 };
+export const PROJECTS = { road: 'ถนนสายใหม่', alms: 'โรงทานของชุมชน', dike: 'ฝายกั้นน้ำ', school: 'อาคารเรียนหลังใหม่' };
+// โครงการละครั้งต่อชีวิต เพราะการ์ดผลย้อนออกซ้ำไม่ได้ · เลือกจาก seed + อายุ ไม่ดึง stream ใด
+function projectOf(st) {
+  if (!PROJECT.ranks.includes(st.office.rank)) return null;
+  const free = Object.keys(PROJECTS).filter((id) => st.projects?.[id] === undefined);
+  if (!free.length) return null;
+  return free[((Math.imul(st.seed ^ 0x6a09e667, 0x9e3779b1) >>> 7) + st.age) % free.length];
+}
+
 export function budgetCard(st) {
-  const name = officeStep(st).name;
-  const k = 1 + st.office.rank;
+  const name = officeName(st);
+  const k = OFFICE.tier[st.office.rank];
+  const p = projectOf(st);
+  const back = (end) => p && { schedules: [{ event: `proj_${p}_${end}`, after_years: PROJECT.back }] };
+  const build = p && { project: p };
+  const caught = { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
+  const skim = p
+    ? { effects: { money: rankCash(k), project: p }, ...back('crack') }
+    : { outcomes: [{ weight: 3, ok: true, text: 'ถนนเสร็จทันวาระ เงินส่วนต่างเข้ากระเป๋าเงียบ ๆ', effects: { money: rankCash(k) } }, caught] };
   return {
     id: `office_budget_${st.office.rank}`,
     category: 'society',
     type: 'A',
-    text: `อายุ ${st.age} ปี งบพัฒนาก้อนใหม่ลงมาถึงมือ${name}`,
+    text: `อายุ ${st.age} ปี งบพัฒนาก้อนใหม่ลงมาถึงมือ${name}${p ? ` งานใหญ่รอบนี้คือ${PROJECTS[p]}` : ''}`,
     choices: [
-      { text: 'ทำถนนกับประปาให้ชาวบ้านตามที่ขอ', effects: { relations: 1, network: 1, happiness: 1 }, merit: [{ cat: 'help_others', level: 1 }] },
-      {
-        text: 'ฮั้วประมูล กินหัวคิวผู้รับเหมา',
-        merit: [{ cat: 'greed_harm', level: 2 }],
-        outcomes: [
-          { weight: 3, ok: true, text: 'ถนนเสร็จทันวาระ เงินส่วนต่างเข้ากระเป๋าเงียบ ๆ', effects: { money: rankCash(k) } },
-          { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] },
-        ],
-      },
+      { text: p ? 'ทำตามแบบ ใช้งบเต็มจำนวน' : 'ทำถนนกับประปาให้ชาวบ้านตามที่ขอ', effects: { relations: 1, network: 1, happiness: 1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') },
+      { text: 'ฮั้วประมูล กินหัวคิวผู้รับเหมา', merit: [{ cat: 'greed_harm', level: 2 }], ...skim },
       { text: 'แบ่งโครงการให้หัวคะแนนของตัวเอง', effects: { network: 2, relations: -1 }, merit: [{ cat: 'greed_harm', level: 1 }] },
       { text: 'ตัดงบหมู่ที่ไม่เลือกเรา ให้รู้ว่าใครเป็นใหญ่', effects: { network: 1, relations: -2 }, merit: [{ cat: 'oppress_subjects', level: 1 }] },
+      // ต่อท้ายลิสต์เท่านั้น: เซฟ/บอทจำตัวเลือกด้วยลำดับ
+      ...(p ? [{ text: 'ออกแบบเอง ลงคุมงานเองทุกจุด', requires: { stats: { knowledge: { min: PROJECT.skill } }, reason: 'ความรู้ยังไม่พอคุมงานเอง' }, effects: { knowledge: 1, happiness: -1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') }] : []),
     ],
   };
 }

@@ -11,8 +11,18 @@ export const setDlcDefault = (dlc) => {
 };
 export const getDlcDefault = () => dlcDefault;
 
+// ฉากเรื่องเล่าระหว่างชาติปิดชั่วคราว (ds05): ก้อนปรโลกอ่านเป็นล็อกทุกทาง หยุดปลด · เปิดคืน = ตั้งค่าคงที่เป็น false
+export const AFTERLIFE_HOLD = true;
+let afterHold = AFTERLIFE_HOLD;
+// ด่านกับห้องผู้พัฒนาปิด hold ตอนรันได้
+export const setAfterlifeHold = (on) => {
+  afterHold = !!on;
+};
+export const afterlifeHeld = () => afterHold;
+const onHold = (key) => afterHold && key === 'afterlife';
+
 // ชีวิตที่ไม่มีช่อง dlc = เกิดตอนปลดครบ (เซฟเก่า ทายาทของตระกูลเก่า) — ล็อกทีหลังไม่ดึงของที่เคยเล่นกลับ
-export const dlcOpen = (st, key) => (st?.dlc ? st.dlc[key] === true : true);
+export const dlcOpen = (st, key) => !onHold(key) && (st?.dlc ? st.dlc[key] === true : true);
 
 // ช่องที่เก็บลง st · ปลดครบ = undefined ให้ผู้เรียกไม่ใส่ช่อง
 export const dlcStamp = (dlc) => (dlc && DLC_KEYS.some((k) => dlc[k] === false) ? { ...DLC_OPEN, ...dlc } : undefined);
@@ -27,11 +37,12 @@ export const setDlcFrozen = (on) => {
 // คืน true เมื่อเพิ่งได้ใหม่ · ผู้เรียกแจ้งผู้เล่นและเขียนค่าเครื่อง
 export function dlcEarn(st, key) {
   const i = DLC_KEYS.indexOf(key);
-  if (dlcFrozen || i < 0 || dlcOpen(st, key) || st.dlcEarned?.includes(key)) return false;
-  if (i > 0 && !dlcOpen(st, DLC_KEYS[i - 1])) return false;
+  if (dlcFrozen || i < 0 || onHold(key) || dlcOpen(st, key) || st.dlcEarned?.includes(key)) return false;
+  // ก้อนก่อนหน้าถูก hold = ไม่รอ
+  if (i > 0 && !onHold(DLC_KEYS[i - 1]) && !dlcOpen(st, DLC_KEYS[i - 1])) return false;
   (st.dlcEarned ??= []).push(key);
   return true;
 }
 
 // สถานะที่ชีวิตถัดไปรับ: ของชีวิตนี้ + ที่เพิ่งได้ + ค่าเครื่อง (ปลดจากตระกูลอื่นในเครื่องเดียวกันแล้ว ตระกูลนี้ได้ด้วย)
-export const dlcNext = (st) => Object.fromEntries(DLC_KEYS.map((k) => [k, dlcOpen(st, k) || !!st.dlcEarned?.includes(k) || dlcDefault[k] === true]));
+export const dlcNext = (st) => Object.fromEntries(DLC_KEYS.map((k) => [k, !onHold(k) && (dlcOpen(st, k) || !!st.dlcEarned?.includes(k) || dlcDefault[k] === true)]));

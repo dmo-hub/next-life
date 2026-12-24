@@ -1,0 +1,15 @@
+# การ์ดต่อวัยเด็กไม่หักโควตา (ใบ 127) แบบถูกต้อง — จบก่อนอายุ 18 ไม่มี weight ออกทางเรื่องต่อ
+events:
+  - id: quota_free_fixture_01
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    quota_free: true
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}

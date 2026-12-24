@@ -15,7 +15,7 @@ events:
         merit: [{cat: neutral}]
       - id: b
         text: "เข้านอนเร็ว"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: c
         text: "ทวนหนังสือ"
@@ -23,5 +23,5 @@ events:
         merit: [{cat: neutral}]
       - id: d
         text: "ออกไปวิ่ง"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]

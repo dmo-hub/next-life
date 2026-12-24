@@ -1,0 +1,339 @@
+# คนใกล้ตัวเปิดเรื่องเก่ามาขอให้ช่วย (ใบ tld372 · decisions 535)
+# คนขอ = คู่ครอง/ลูกอายุ ≥18 ที่ผูกพัน ≥70 (คู่ต้องอยู่ด้วยกัน ≥10 ปี) · ช่วยเต็มที่ 75% จ่ายรายได้ปี ×0.5 · ให้จัดการเอง 45% · ยังไม่ใช่เวลา = ถามซ้ำได้ 1 ครั้ง · ปฏิเสธ = ไม่ถามอีก
+# ผลเฉลย (ok/fail) ออกทางนัด 1–3 ปีให้หลัง ไม่มี weight · ใบเฉลยของลูกไม่เรียกชื่อ เพราะนัดไม่รู้ว่าลูกคนไหนมาขอ
+events:
+  - id: close_ask_spouse_work_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    weight: 40
+    when: {age: [23, 60], family: [{role: spouse, alive: true}], spouse: {status: together, bond: [70, 100], together: [10, 99]}}
+    title: "เรื่องที่เก็บมานาน"
+    text: "{ชื่อคู่}นั่งนิ่งอยู่ที่โต๊ะนานผิดปกติ ก่อนพูดเบา ๆ ว่ามีเรื่องที่ไม่เคยเล่า สมัยก่อนรู้จักกันเคยค้ำประกันเงินกู้ให้เพื่อนสนิท ตอนนี้เจ้าหนี้ตามมาเจอ ดอกบวมจนแบกคนเดียวไม่ไหว"
+    choices:
+      - id: help
+        text: "ออกเงินปิดหนี้ก้อนนี้ให้ทั้งหมด"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเหลือไม่พอจะออกให้ก้อนนี้"}
+        outcomes:
+          - {weight: 3, ok: true, text: "เจ้าหนี้รับเงินแล้วเซ็นปิดบัญชีต่อหน้า {ชื่อคู่}หลับตาลงนานแล้วบอกว่าโล่งไปทั้งตัว", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, family: [{bond: spouse, d: 8}], schedules: [{event: close_ask_spouse_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "จ่ายแล้วเจ้าหนี้ยังอ้างว่ามีดอกค้างอีกก้อน ต้องไปไกล่เกลี่ยกันหลายรอบกว่าจะยอมเซ็นปิด", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, family: [{bond: spouse, d: 4}], schedules: [{event: close_ask_spouse_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: self
+        text: "ให้ไปเจรจาเองก่อน ติดค่อยมาบอก"
+        outcomes:
+          - {weight: 9, ok: true, text: "{ชื่อคู่}ไปขอผ่อน เจ้าหนี้ยอมลดดอกให้ครึ่งหนึ่ง กลับมาพร้อมใบนัดผ่อนเป็นงวด", effects: {happiness: 1, relations: 1}, family: [{bond: spouse, d: 3}], schedules: [{event: close_ask_spouse_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 11, text: "{ชื่อคู่}ไปเจรจามาสองรอบก็ยังไม่ได้ข้อยุติ กลับมานั่งเงียบทั้งคืน", effects: {happiness: -1}, family: [{bond: spouse, d: -2}], schedules: [{event: close_ask_spouse_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: later
+        text: "ขอเวลาตั้งหลักก่อน ยังไม่ใช่เวลา"
+        effects: {happiness: -1}
+        family: [{bond: spouse, d: -3}]
+        schedules: [{event: close_ask_spouse_again_01, after_years: [1, 1]}]
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าเป็นเรื่องของเขาเอง"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: spouse, d: -10}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_spouse_old_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ชรา
+    years: [2400, 2700]
+    weight: 40
+    when: {age: [61, 120], family: [{role: spouse, alive: true}], spouse: {status: together, bond: [70, 100], together: [10, 99]}}
+    title: "เรื่องที่เก็บมานาน"
+    text: "อยู่ด้วยกันมาครึ่งชีวิต เพิ่งคืนนี้เองที่{ชื่อคู่}กล้าเล่าว่าสมัยหนุ่มสาวเคยค้ำประกันเงินกู้ให้เพื่อนสนิท ตอนนี้เจ้าหนี้ตามมาเจอ ดอกบวมจนแบกคนเดียวไม่ไหว"
+    choices:
+      - id: help
+        text: "ออกเงินปิดหนี้ก้อนนี้ให้ทั้งหมด"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเหลือไม่พอจะออกให้ก้อนนี้"}
+        outcomes:
+          - {weight: 3, ok: true, text: "เจ้าหนี้รับเงินแล้วเซ็นปิดบัญชีต่อหน้า {ชื่อคู่}หลับตาลงนานแล้วบอกว่าโล่งไปทั้งตัว", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, family: [{bond: spouse, d: 8}], schedules: [{event: close_ask_spouse_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "จ่ายแล้วเจ้าหนี้ยังอ้างว่ามีดอกค้างอีกก้อน ต้องไปไกล่เกลี่ยกันหลายรอบกว่าจะยอมเซ็นปิด", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, family: [{bond: spouse, d: 4}], schedules: [{event: close_ask_spouse_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: self
+        text: "ให้ไปเจรจาเองก่อน ติดค่อยมาบอก"
+        outcomes:
+          - {weight: 9, ok: true, text: "{ชื่อคู่}ไปขอผ่อน เจ้าหนี้ยอมลดดอกให้ครึ่งหนึ่ง กลับมาพร้อมใบนัดผ่อนเป็นงวด", effects: {happiness: 1, relations: 1}, family: [{bond: spouse, d: 3}], schedules: [{event: close_ask_spouse_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 11, text: "{ชื่อคู่}ไปเจรจามาสองรอบก็ยังไม่ได้ข้อยุติ กลับมานั่งเงียบทั้งคืน", effects: {happiness: -1}, family: [{bond: spouse, d: -2}], schedules: [{event: close_ask_spouse_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: later
+        text: "ขอเวลาตั้งหลักก่อน ยังไม่ใช่เวลา"
+        effects: {happiness: -1}
+        family: [{bond: spouse, d: -3}]
+        schedules: [{event: close_ask_spouse_again_01, after_years: [1, 1]}]
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าเป็นเรื่องของเขาเอง"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: spouse, d: -10}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_spouse_again_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    when: {family: [{role: spouse, alive: true}], spouse: {status: together, bond: [55, 100]}}
+    title: "หนังสือทวงฉบับใหม่"
+    text: "{ชื่อคู่}ไม่พูดเรื่องหนี้ก้อนนั้นอีกเลยตลอดปี แต่คืนนี้มีหนังสือทวงหนี้ฉบับใหม่วางอยู่บนโต๊ะ ลายมือคนเขียนเน้นหนักกว่าฉบับก่อน"
+    choices:
+      - id: help
+        text: "ออกเงินปิดหนี้ก้อนนี้ให้ทั้งหมด"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเหลือไม่พอจะออกให้ก้อนนี้"}
+        outcomes:
+          - {weight: 3, ok: true, text: "เจ้าหนี้รับเงินแล้วเซ็นปิดบัญชีต่อหน้า {ชื่อคู่}หลับตาลงนานแล้วบอกว่าโล่งไปทั้งตัว", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, family: [{bond: spouse, d: 8}], schedules: [{event: close_ask_spouse_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "จ่ายแล้วเจ้าหนี้ยังอ้างว่ามีดอกค้างอีกก้อน ต้องไปไกล่เกลี่ยกันหลายรอบกว่าจะยอมเซ็นปิด", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, family: [{bond: spouse, d: 4}], schedules: [{event: close_ask_spouse_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: self
+        text: "ให้ไปเจรจาเองก่อน ติดค่อยมาบอก"
+        outcomes:
+          - {weight: 9, ok: true, text: "{ชื่อคู่}ไปขอผ่อน เจ้าหนี้ยอมลดดอกให้ครึ่งหนึ่ง กลับมาพร้อมใบนัดผ่อนเป็นงวด", effects: {happiness: 1, relations: 1}, family: [{bond: spouse, d: 3}], schedules: [{event: close_ask_spouse_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 11, text: "{ชื่อคู่}ไปเจรจามาสองรอบก็ยังไม่ได้ข้อยุติ กลับมานั่งเงียบทั้งคืน", effects: {happiness: -1}, family: [{bond: spouse, d: -2}], schedules: [{event: close_ask_spouse_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: soft
+        text: "ยังไม่ช่วย แต่ไม่ขวางทางอื่น"
+        effects: {happiness: -1, relations: -1}
+        family: [{bond: spouse, d: -5}]
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าเป็นเรื่องของเขาเอง"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: spouse, d: -10}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_child_work_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    weight: 40
+    when: {age: [23, 60], family: [{role: child, alive: true, age: [18, 120], bond: [70, 100]}]}
+    title: "เรื่องที่ลูกปิดไว้"
+    text: "{ชื่อลูก}แวะมาตอนค่ำแล้วนั่งขยับแก้วน้ำอยู่นาน ก่อนเล่าว่าตอนเรียนเคยกู้เงินนอกระบบมาเปิดร้านเล็ก ๆ ร้านล้มไปนานแล้วแต่ดอกยังเดิน ปิดบังคุณมาหลายปี ตอนนี้ปิดไม่มิดอีกต่อไป"
+    choices:
+      - id: help
+        text: "ออกเงินปิดหนี้ก้อนนี้ให้ทั้งหมด"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเหลือไม่พอจะออกให้ก้อนนี้"}
+        outcomes:
+          - {weight: 3, ok: true, text: "ไปจ่ายกันสองคนพ่อลูก เจ้าหนี้ปิดบัญชีเรียบร้อย {ชื่อลูก}ยกมือไหว้แล้วพูดไม่ออกอยู่ครู่หนึ่ง", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, family: [{bond: child, d: 8}], schedules: [{event: close_ask_child_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "จ่ายแล้วแต่เจ้าหนี้ยังอ้างว่ามีดอกค้างอีกก้อน ต้องไปเจรจากันหลายรอบกว่าจะเซ็นปิด", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, family: [{bond: child, d: 4}], schedules: [{event: close_ask_child_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: self
+        text: "ให้จัดการเอง ติดจริงค่อยมาบอก"
+        outcomes:
+          - {weight: 9, ok: true, text: "{ชื่อลูก}รวบรวมรายได้ไปขอผ่อน เจ้าหนี้ยอมลดดอกและตกลงเป็นงวดรายเดือน", effects: {happiness: 1, relations: 1}, family: [{bond: child, d: 3}], schedules: [{event: close_ask_child_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 11, text: "{ชื่อลูก}ไปเจรจามาแล้วโดนปฏิเสธ กลับมาบอกแค่ว่าไม่เป็นไร แต่หน้าตาไม่เหมือนไม่เป็นไร", effects: {happiness: -1}, family: [{bond: child, d: -2}], schedules: [{event: close_ask_child_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: later
+        text: "ขอคิดดูก่อน ยังไม่ใช่เวลา"
+        effects: {happiness: -1}
+        family: [{bond: child, d: -3}]
+        schedules: [{event: close_ask_child_again_01, after_years: [1, 1]}]
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าหนี้ที่ก่อเองต้องใช้เอง"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: child, d: -10}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_child_old_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ชรา
+    years: [2400, 2700]
+    weight: 40
+    when: {age: [61, 120], family: [{role: child, alive: true, age: [18, 120], bond: [70, 100]}]}
+    title: "เรื่องที่ลูกปิดไว้"
+    text: "{ชื่อลูก}มาหาตอนเย็นแล้วไม่ยอมนั่ง ยืนบิดชายเสื้ออยู่ที่ประตู ก่อนเล่าว่าสมัยเรียนเคยกู้เงินนอกระบบมาเปิดร้านเล็ก ๆ ร้านล้มแต่ดอกยังเดิน ปิดบังมาหลายปีเพราะกลัวคุณผิดหวัง"
+    choices:
+      - id: help
+        text: "ออกเงินปิดหนี้ก้อนนี้ให้ทั้งหมด"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเหลือไม่พอจะออกให้ก้อนนี้"}
+        outcomes:
+          - {weight: 3, ok: true, text: "ไปจ่ายกันสองคนพ่อลูก เจ้าหนี้ปิดบัญชีเรียบร้อย {ชื่อลูก}ยกมือไหว้แล้วพูดไม่ออกอยู่ครู่หนึ่ง", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, family: [{bond: child, d: 8}], schedules: [{event: close_ask_child_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "จ่ายแล้วแต่เจ้าหนี้ยังอ้างว่ามีดอกค้างอีกก้อน ต้องไปเจรจากันหลายรอบกว่าจะเซ็นปิด", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, family: [{bond: child, d: 4}], schedules: [{event: close_ask_child_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: self
+        text: "ให้จัดการเอง ติดจริงค่อยมาบอก"
+        outcomes:
+          - {weight: 9, ok: true, text: "{ชื่อลูก}รวบรวมรายได้ไปขอผ่อน เจ้าหนี้ยอมลดดอกและตกลงเป็นงวดรายเดือน", effects: {happiness: 1, relations: 1}, family: [{bond: child, d: 3}], schedules: [{event: close_ask_child_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 11, text: "{ชื่อลูก}ไปเจรจามาแล้วโดนปฏิเสธ กลับมาบอกแค่ว่าไม่เป็นไร แต่หน้าตาไม่เหมือนไม่เป็นไร", effects: {happiness: -1}, family: [{bond: child, d: -2}], schedules: [{event: close_ask_child_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: later
+        text: "ขอคิดดูก่อน ยังไม่ใช่เวลา"
+        effects: {happiness: -1}
+        family: [{bond: child, d: -3}]
+        schedules: [{event: close_ask_child_again_01, after_years: [1, 1]}]
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าหนี้ที่ก่อเองต้องใช้เอง"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: child, d: -10}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_child_again_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    when: {family: [{role: child, alive: true, age: [18, 120], bond: [55, 100]}]}
+    title: "สายที่ลูกรีบตัด"
+    text: "ผ่านมาปีหนึ่ง {ชื่อลูก}ไม่เอ่ยเรื่องหนี้ก้อนนั้นอีก แต่เมื่อคืนมีคนโทรตามมาที่บ้านสองครั้ง คุณเห็นหน้าจอก่อนที่ลูกจะรีบกดตัดสาย"
+    choices:
+      - id: help
+        text: "ออกเงินปิดหนี้ก้อนนี้ให้ทั้งหมด"
+        requires: {money: {unit: income_x, amount: 0.5}, reason: "เงินเหลือไม่พอจะออกให้ก้อนนี้"}
+        outcomes:
+          - {weight: 3, ok: true, text: "ไปจ่ายกันสองคนพ่อลูก เจ้าหนี้ปิดบัญชีเรียบร้อย {ชื่อลูก}ยกมือไหว้แล้วพูดไม่ออกอยู่ครู่หนึ่ง", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, family: [{bond: child, d: 8}], schedules: [{event: close_ask_child_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "จ่ายแล้วแต่เจ้าหนี้ยังอ้างว่ามีดอกค้างอีกก้อน ต้องไปเจรจากันหลายรอบกว่าจะเซ็นปิด", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, family: [{bond: child, d: 4}], schedules: [{event: close_ask_child_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: self
+        text: "ให้จัดการเอง ติดจริงค่อยมาบอก"
+        outcomes:
+          - {weight: 9, ok: true, text: "{ชื่อลูก}รวบรวมรายได้ไปขอผ่อน เจ้าหนี้ยอมลดดอกและตกลงเป็นงวดรายเดือน", effects: {happiness: 1, relations: 1}, family: [{bond: child, d: 3}], schedules: [{event: close_ask_child_ok_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+          - {weight: 11, text: "{ชื่อลูก}ไปเจรจามาแล้วโดนปฏิเสธ กลับมาบอกแค่ว่าไม่เป็นไร แต่หน้าตาไม่เหมือนไม่เป็นไร", effects: {happiness: -1}, family: [{bond: child, d: -2}], schedules: [{event: close_ask_child_bad_01, after_years: [1, 3]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: soft
+        text: "ยังช่วยไม่ไหว ให้หาทางอื่นก่อน"
+        effects: {happiness: -1, relations: -1}
+        family: [{bond: child, d: -5}]
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าหนี้ที่ก่อเองต้องใช้เอง"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: child, d: -10}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_spouse_ok_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    when: {family: [{role: spouse, alive: true}], spouse: {status: together}}
+    title: "หนี้ก้อนเก่าจบแล้ว"
+    text: "เรื่องหนี้ที่{ชื่อคู่}เคยเล่าให้ฟังเมื่อไม่กี่ปีก่อนจบลงในที่สุด คืนนี้{ชื่อคู่}เอาใบปิดบัญชีมาวางบนโต๊ะแล้วนั่งลงข้าง ๆ เงียบ ๆ"
+    choices:
+      - id: dinner
+        text: "ชวนไปกินมื้อดี ๆ ฉลองกันสองคน"
+        effects: {happiness: 2, money: {unit: income_x, amount: -0.05}}
+        family: [{bond: spouse, d: 4}]
+        merit: [{cat: neutral}]
+      - id: quiet
+        text: "นั่งอยู่ข้าง ๆ ไม่ต้องพูดอะไร"
+        effects: {happiness: 1}
+        family: [{bond: spouse, d: 3}]
+        merit: [{cat: neutral}]
+      - id: rule
+        text: "ให้สัญญาว่าจะไม่ค้ำใครอีก"
+        effects: {happiness: 1, relations: -1}
+        family: [{bond: spouse, d: 1}]
+        merit: [{cat: neutral}]
+      - id: file
+        text: "เก็บใบปิดบัญชีใส่แฟ้มแล้วไปนอน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: close_ask_spouse_bad_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    when: {family: [{role: spouse, alive: true}], spouse: {status: together}}
+    title: "เจ้าหนี้กลับมาอีกรอบ"
+    text: "ผ่านไปไม่กี่ปี เรื่องหนี้เก่าของ{ชื่อคู่}ก็กลับมา เจ้าหนี้มาเคาะประตูบ้านพร้อมเอกสารฉบับใหม่ ยอดที่ต้องจ่ายมากกว่าที่ตกลงกันไว้เดิม"
+    choices:
+      - id: pay
+        text: "จ่ายให้จบ จะได้ไม่ต้องเจอกันอีก"
+        effects: {money: {unit: income_x, amount: -0.3}}
+        family: [{bond: spouse, d: 5}]
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินเหลือไม่พอจะจ่ายก้อนนี้"}
+        merit: [{cat: neutral}]
+      - id: together
+        text: "ไปคุยกับเจ้าหนี้ด้วยกันสองคน"
+        effects: {happiness: -1, relations: 1}
+        family: [{bond: spouse, d: 4}]
+        merit: [{cat: neutral}]
+      - id: leave
+        text: "ปล่อยให้เขาจัดการเอง ไม่ยุ่ง"
+        effects: {happiness: -1}
+        family: [{bond: spouse, d: -4}]
+        merit: [{cat: neutral}]
+      - id: blame
+        text: "บ่นว่าทำไมปล่อยให้บานปลาย"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: spouse, d: -7}]
+        merit: [{cat: neutral}]
+
+  - id: close_ask_child_ok_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    when: {family: [{role: child, alive: true, age: [18, 120]}]}
+    title: "ลูกปิดบัญชีได้แล้ว"
+    text: "ลูกที่เคยมาเล่าเรื่องหนี้ก้อนนั้นโทรมาบอกว่าปิดบัญชีได้แล้ว เสียงที่ปลายสายเบากว่าเดิมมาก แล้วถามว่าสุดสัปดาห์นี้แวะไปกินข้าวที่บ้านได้ไหม"
+    choices:
+      - id: cook
+        text: "ทำกับข้าวมื้อโปรดของลูกรอไว้"
+        effects: {happiness: 2, money: {unit: income_x, amount: -0.03}}
+        family: [{bond: child, d: 4}]
+        merit: [{cat: neutral}]
+      - id: talk
+        text: "ให้บอกก่อนครั้งหน้าจะบานปลาย"
+        effects: {happiness: 1}
+        family: [{bond: child, d: 3}]
+        merit: [{cat: neutral}]
+      - id: save
+        text: "ให้ลูกเก็บเงินก้อนเล็กทุกเดือน"
+        effects: {relations: 1}
+        family: [{bond: child, d: 1}]
+        merit: [{cat: neutral}]
+      - id: quiet
+        text: "บอกแค่ว่าดีแล้ว แล้ววางสาย"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: close_ask_child_bad_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2400, 2700]
+    when: {family: [{role: child, alive: true, age: [18, 120]}]}
+    title: "ลูกยังติดหนี้อยู่"
+    text: "เรื่องหนี้ก้อนนั้นของลูกยังไม่จบ เจ้าหนี้ทักมาอีกรอบพร้อมยอดใหม่ ลูกส่งข้อความมาแค่สั้น ๆ ว่าขอโทษ แล้วเงียบหายไปหลายวัน"
+    choices:
+      - id: pay
+        text: "โอนเงินช่วยอีกส่วนโดยไม่ถาม"
+        effects: {money: {unit: income_x, amount: -0.3}}
+        family: [{bond: child, d: 5}]
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินเหลือไม่พอจะช่วยอีกรอบ"}
+        merit: [{cat: neutral}]
+      - id: visit
+        text: "ไปหาที่บ้านแล้วคุยกันตรง ๆ"
+        effects: {happiness: -1, relations: 1}
+        family: [{bond: child, d: 4}]
+        merit: [{cat: neutral}]
+      - id: wait
+        text: "รอให้ลูกติดต่อมาเอง"
+        effects: {happiness: -1}
+        family: [{bond: child, d: -3}]
+        merit: [{cat: neutral}]
+      - id: scold
+        text: "โทรไปว่ายาวที่ปล่อยให้บานปลาย"
+        effects: {happiness: -2, relations: -1}
+        family: [{bond: child, d: -6}]
+        merit: [{cat: neutral}]

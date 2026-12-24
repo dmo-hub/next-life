@@ -54,6 +54,7 @@ export const RELIGION_CLOSING = {
   คริสต์: 'ขอให้เขาหลับในความสงบ คนที่รักเขายังจดจำ',
   'อื่น ๆ': 'ชีวิตหนึ่งจบลง คนที่อยู่ต่อยังจดจำเขา',
 };
+export const RELIGIONS = Object.keys(RELIGION_CLOSING);
 export const closingOf = (religion) => RELIGION_CLOSING[religion] ?? RELIGION_CLOSING['อื่น ๆ'];
 
 // ชื่อจังหวัดบนจอ: กรุงเทพฯ ไม่ใช่ "จังหวัด" จึงไม่นำหน้า จ.

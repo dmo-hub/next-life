@@ -89,31 +89,35 @@ events:
     years: [2500, 2650]
     title: "ลูกสอบติดมหาลัย"
     text: "{ชื่อลูก} สอบติดคณะในฝัน ค่าเทอมปีแรกเท่ากับเงินเก็บทั้งหมด {เงิน} บาท ลูกยืนรอคำตอบอยู่ที่ประตู"
-    when: {flags: {has: [has_kids]}}
+    when: {flags: {has: [has_kids]}, family: [{role: child, alive: true, age: [17, 22]}]}
     weight: 2
     multipliers: {flags: {married: 1.3}}
     choices:
       - id: pay_full
         text: "จ่ายเต็ม ไม่ให้ลูกลำบาก"
         effects: {money: {unit: income_x, amount: -1.5}, relations: 2, happiness: 1}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: dana, level: 1}]
       - id: student_loan
         text: "ให้ลูกหางานพิเศษจ่ายเอง"
         effects: {relations: -1, knowledge: 1, health: 1}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: neutral}]
       - id: second_job
         text: "รับงานกะดึกเพิ่มอีกงาน"
         effects: {health: -2, income_mult: 1.2, relations: 1}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: neutral}]
       - id: borrow_uni
         text: "กู้ธนาคารมาจ่ายค่าเทอม"
         effects: {relations: 2, happiness: 1, debt: {kind: bank_loan, amount: {unit: income_x, amount: 1.5}}, money: {unit: income_x, amount: -1.5}}
+        family: [{path: p3, pick: uni}]
         merit: [{cat: neutral}]
       - id: kid_choose
         text: "ให้ลูกเลือกเองว่าจะไปทางไหน"
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ลูกขอไปทำงานก่อนแล้วค่อยเรียนภาคค่ำ สามปีต่อมาลูกส่งเงินกลับบ้าน", effects: {relations: 2, happiness: 1, health: 1, money: {unit: income_x, amount: 0.5}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ลูกเลือกเรียนต่อ แต่ค่าเทอมทั้งหมดก็ยังตกมาที่เราอยู่ดี", effects: {relations: 1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ลูกขอไปทำงานก่อนแล้วค่อยเรียนภาคค่ำ สามปีต่อมาลูกส่งเงินกลับบ้าน", effects: {relations: 2, happiness: 1, health: 1, money: {unit: income_x, amount: 0.5}}, family: [{path: p3, pick: work}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกเลือกเรียนต่อ แต่ค่าเทอมทั้งหมดก็ยังตกมาที่เราอยู่ดี", effects: {relations: 1, money: {unit: income_x, amount: -1}}, family: [{path: p3, pick: uni}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: mid_parent_care_01
@@ -172,6 +176,7 @@ events:
         merit: [{cat: care_parents, level: 2}]
 
   - id: mid_crisis_01
+    rarity: ทั่วไป
     type: A
     category: family
     stage: กลางคน
@@ -208,6 +213,7 @@ events:
         text: "พาครอบครัวเที่ยวที่ไม่เคยไป"
         effects: {relations: 2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: neutral}]
+      - {id: tree_solo_trip, text: "หยุดพัก ไปเที่ยวคนเดียวสามวัน", show_if: {tree: [s4]}, result: "ลงรถผิดสถานีเลยได้กินก๋วยเตี๋ยวร้านที่ไม่มีชื่อ กลับถึงบ้านยังเล่าเรื่องร้านนั้นไม่จบ", effects: {happiness: 2, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
 
   - id: mid_risky_bet_01
     office_ok: "บริษัทของรุ่นน้องที่ร่วมทุน ไม่ใช่ที่ทำงานของผู้เล่น"
@@ -320,6 +326,11 @@ events:
       - id: block_friend
         text: "บล็อกเพื่อนแล้วนอนต่อ"
         effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: kept_for_old
+        text: "เงินนี้กันไว้ยามแก่ ไม่ลง"
+        show_if: {flags: {has: [planned_old_age]}}
+        effects: {knowledge: 1, relations: -1}
         merit: [{cat: neutral}]
 
   - id: mid_insurance_01

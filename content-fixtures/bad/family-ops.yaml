@@ -24,12 +24,23 @@ events:
   - id: ok_case_partner
     type: A
     stage: ทำงาน
+    when: {love_free: true}
     years: [2500, 2650]
     text: "ข้อความการ์ด"
     choices:
       - {text: "ทางที่หนึ่ง", family: [{add: partner}], merit: [{cat: neutral}]}
       - {text: "ทางที่สอง", family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
       - {text: "ทางที่สาม", family: [{marry: partner}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", family: [{drop: courter}], merit: [{cat: neutral}]}
+  - id: bad_case_drop
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{drop: spouse}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
       - {text: "ทางที่สี่", merit: [{cat: neutral}]}
   # B36a2: สัตว์ไม่มีอายุขัย · bond ไม่มีค่า d · d ลอยไม่มี bond · ชนิดสัตว์ติดบทบาทคน — รับสัตว์ครบรูป/เพื่อนรุ่น/bond ขึ้นลงยังผ่าน
   - id: bad_case_02
@@ -72,4 +83,49 @@ events:
       - {text: "ทางที่หนึ่ง", family: [{die: spouse, cause: road}], merit: [{cat: neutral}]}
       - {text: "ทางที่สอง", family: [{die: pet, cause: sick}], merit: [{cat: neutral}]}
       - {text: "ทางที่สาม", family: [{die: parent, cause: road}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  # ใบ 99 รับบุตรบุญธรรม: adopted ไม่มี age · age ไม่มี adopted · adopted ไม่ใช่ child · when.age ขอบล่างน้อยกว่าอายุเด็ก+15 · เด็กหลายคน — รับเด็กตามกฎหมายยังผ่าน
+  - id: bad_case_04
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {love_free: true, age: [30, 50]}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{add: child, adopted: true}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", family: [{add: child, age: 3}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", family: [{add: spouse, adopted: true, age: 3}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", family: [{add: child, adopted: true, age: 17}], merit: [{cat: neutral}]}
+      - {text: "ทางที่ห้า", family: [{add: child, adopted: true, age: 3, n: 2}], merit: [{cat: neutral}]}
+  - id: ok_case_04
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [30, 50]}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{add: child, adopted: true, age: 2}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", family: [{add: child, adopted: true, age: 15}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  # ใบ 379 ทางเรียนของลูก: path ต้องคู่กับ pick ของขั้นนั้น · pick เดี่ยวไม่ได้ · path อย่างเดียวไม่ได้
+  - id: bad_case_kidpath
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{path: p2, pick: near}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", family: [{path: p4, pick: near}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", family: [{path: p1}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", family: [{bond: child, d: 3, path: p1, pick: far}], merit: [{cat: neutral}]}
+  - id: ok_case_kidpath
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{path: p1, pick: far}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", family: [{path: p2, pick: voc}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", family: [{path: p3, pick: work}, {bond: child, d: -4}], merit: [{cat: neutral}]}
       - {text: "ทางที่สี่", merit: [{cat: neutral}]}

@@ -13,16 +13,16 @@ export const AFTER = 'ระหว่างชาติ';
 export const CARD_GROUPS = [
   { name: 'สุขภาพ', files: ['*_health', 'stats_extremes'] },
   { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'pageant'] },
-  { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad'] },
+  { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'office_projects', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad', 'disciple'] },
   { name: 'สายเตรียมทหาร', files: ['cadet_*'] },
-  { name: 'ครอบครัว', files: ['child_family', 'child_far', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'heir', 'grief', 'funeral'] },
+  { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
   { name: 'ชีวิตประจำวัน', files: ['daily_*', 'life_*', 'street_*', 'tour_local'] },
   { name: 'คนรอบตัว', files: ['people_*', 'nbr_home'] },
   { name: 'วัฒนธรรม', files: ['culture_*', 'meme', 'festivals'] },
   { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_debt', 'sex_roles'] },
-  { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes'] },
-  { name: 'ความเชื่อ', files: ['belief'] },
+  { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes', 'past_life', 'past_treasure'] },
+  { name: 'ความเชื่อ', files: ['belief', 'religion_practice'] },
   { name: 'การเรียน', files: ['teen', 'scholarship_bond', 'pali_monk'] },
   { name: AFTER, files: ['afterlife'] },
 ];
@@ -62,6 +62,59 @@ export const spoilSlot = (id, back) => `<template data-spoil="${esc(id)}">${back
 const SPOIL_RE = /<template data-spoil="[^"]*">([\s\S]*?)<\/template>/g;
 export const visible = (html) => html.replace(SPOIL_RE, '');
 export const spoilOnly = (html) => [...html.matchAll(SPOIL_RE)].map((m) => m[1]).join('\n');
+
+// ภาพประจำการ์ดในรายการ (ใบ 349 · ค่าเจ้าของจากหน้า tweak 345): จอกว้างลอยขวาของข้อความ · จอแคบไม่แสดงและไม่โหลดไฟล์ภาพ
+export const CATALOG_PIC = { side: 140, gap: 8, narrow: 640 };
+
+// ไฟล์ภาพชุดเดียวกับหน้าเล่น โหลดหลังหน้าเปิด ไม่ฝังลง HTML · ภาพอยู่ใน .sp-front จึงซ่อนเองตอนกดดูผล
+export function catalogArtHtml(srcs, picCss, pic = CATALOG_PIC) {
+  return `<style>
+.c > .sp-front { display: flow-root; }
+.c .cpic { float: right; width: ${pic.side}px; margin: 0 0 ${pic.gap}px ${pic.gap}px; --red: var(--seal); --paper: var(--surface); }
+${picCss}
+@media (max-width: ${pic.narrow}px) { .c .cpic { display: none; } }
+</style>
+<script>
+(() => {
+  const wide = matchMedia('(min-width: ${pic.narrow + 1}px)');
+  const NS = 'http://www.w3.org/2000/svg';
+  const node = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const draw = () => {
+    const art = self.NL_CARD_ART;
+    if (!art) return;
+    for (const card of document.querySelectorAll('article.c[id]')) {
+      const parts = art.pics[card.id];
+      const text = card.querySelector(':scope > .sp-front > p:not(.tags)');
+      if (!parts || !text || text.parentElement.querySelector(':scope > .cpic')) continue;
+      const svg = node('svg', { class: 'cp', viewBox: '0 0 ' + art.w + ' ' + art.h, 'aria-hidden': 'true' });
+      for (const [role, d, w] of parts) svg.append(node('path', { class: 'r-' + role, d, ...(w !== undefined && { 'stroke-width': w }) }));
+      const box = document.createElement('div');
+      box.className = 'cpic';
+      box.append(svg);
+      text.before(box);
+    }
+  };
+  let asked = false;
+  const load = () => {
+    if (asked || !wide.matches) return;
+    asked = true;
+    for (const src of ${JSON.stringify(srcs)}) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = draw;
+      document.body.append(s);
+    }
+  };
+  wide.addEventListener('change', load);
+  load();
+})();
+</script>`;
+}
 
 // ด้านหน้าอยู่ใน .sp-front ⇒ กดดูผลแล้วซ่อนทั้งก้อน เหลือชื่อการ์ดกับกล่องเฉลย (พลิกหลังการ์ด ข้อ 237)
 export function catalogCard(e, back) {

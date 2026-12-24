@@ -13,9 +13,11 @@ events:
         effects: { knowledge: 2, happiness: -1, health: -1 }
         merit: [{ cat: neutral }]
       - text: "หางานพิเศษเก็บเงินไว้เอง"
+        sets_flags: [teen_earner]
         effects: { money: { unit: income_x, amount: 0.5 }, knowledge: -1, network: 1 }
         merit: [{ cat: neutral }]
       - text: "ฝากตัวฝึกวิชากับช่างในชุมชน"
+        sets_flags: [teen_apprentice]
         effects: { knowledge: 1, network: 1, happiness: -1 }
         merit: [{ cat: neutral }]
       - text: "ยังไม่รู้ ขอเที่ยวกับเพื่อนก่อน"
@@ -30,6 +32,7 @@ events:
     text: "อายุ {อายุ} ปี ผู้ใหญ่ที่นับอายุแบบโบราณทักว่ายังอยู่ในช่วงเบญจเพส ให้ระวังตัวไว้ก่อน บ้างว่าให้ทำบุญ บ้างว่าอย่าเดินทางไกล ส่วนเพื่อนบอกว่าคิดมากไปเอง"
     choices:
       - text: "ไปทำบุญสะเดาะเคราะห์ที่วัด"
+        hide_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
       - text: "ไม่แตะเหล้าบุหรี่เลยตลอดปีนี้"
@@ -41,6 +44,11 @@ events:
       - text: "ไม่ไปไหนไกล อยู่บ้านไว้ก่อน"
         effects: { relations: 1, happiness: -1, network: -1 }
         merit: [{ cat: neutral }]
+      - text: "แบ่งเงินให้ทานคนที่กำลังลำบาก"
+        show_if: { religion: [อิสลาม, คริสต์] }
+        effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
+        merit: [{ cat: dana, level: 1 }]
+      - {text: "นัดกลุ่มติวมาอ่านหนังสือที่บ้าน", show_if: {tree: [m15]}, effects: {knowledge: 1, relations: 1, happiness: -1}, merit: [{cat: neutral}]}
   - id: milestone_body_signal
     type: A
     category: health
@@ -61,6 +69,7 @@ events:
       - text: "ลองยาสมุนไพรที่คนแถวบ้านบอก"
         effects: { happiness: 1, network: 1, money: { unit: income_x, amount: -0.1 } }
         merit: [{ cat: neutral }]
+      - {text: "ลงแข่งกีฬาศิษย์เก่าในนามรุ่น", show_if: {tree: [m16]}, effects: {health: 1, network: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: neutral}]}
   - id: milestone_fourth_cycle
     type: A
     category: family
@@ -73,11 +82,22 @@ events:
         effects: { relations: 2, money: { unit: income_x, amount: -0.5 } }
         merit: [{ cat: neutral }]
       - text: "ทำบุญวันเกิดเงียบ ๆ ที่วัด"
+        sets_flags: [gave_at_48]
+        hide_if: { religion: [อิสลาม, คริสต์] }
         effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
         merit: [{ cat: dana, level: 1 }]
       - text: "เริ่มเรียนสิ่งที่อยากเรียนมานาน"
+        sets_flags: [learner_at_48]
         effects: { knowledge: 2, happiness: 1, relations: -1 }
         merit: [{ cat: neutral }]
       - text: "นั่งวางแผนเงินไว้ใช้ยามแก่"
+        sets_flags: [planned_old_age]
         effects: { money: { unit: income_x, amount: 0.3 }, knowledge: 1, happiness: -1 }
         merit: [{ cat: neutral }]
+      - text: "ให้ทานเงียบ ๆ วันเกิด ไม่จัดงาน"
+        sets_flags: [gave_at_48]
+        show_if: { religion: [อิสลาม, คริสต์] }
+        effects: { happiness: 1, money: { unit: income_x, amount: -0.2 } }
+        merit: [{ cat: dana, level: 1 }]
+      - {text: "เปิดบัญชียามแก่ในชื่อสองคน", show_if: {tree: [m11], spouse: {status: together}}, effects: {money: {unit: income_x, amount: 0.3}, relations: 1}, family: [{bond: spouse, d: 3}], merit: [{cat: neutral}]}
+      - {text: "ใส่บาตรเช้าวันเกิดกับคู่", show_if: {tree: [m17], spouse: {status: together}}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, effects: {happiness: 1, money: {unit: income_x, amount: -0.05}}, family: [{bond: spouse, d: 5}], merit: [{cat: dana, level: 1}]}

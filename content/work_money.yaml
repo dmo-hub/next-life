@@ -38,7 +38,7 @@ events:
           - {weight: 2, text: "นายจ้างเก่าส่งทนายมาฟ้องหมิ่นประมาท ต้องจ่ายค่าไกล่เกลี่ย", effects: {relations: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
       - id: use_savings
         text: "ใช้เงินสำรองระหว่างหางานใหม่"
-        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินสำรองเก็บไว้"}
+        requires: {flags: {has: [kept_savings]}, reason: "ไม่มีเงินก้อนที่ตั้งใจเก็บไว้"}
         clears_flags: [kept_savings]
         effects: {severance: true, knowledge: 1, happiness: -1}
         merit: [{cat: neutral}]
@@ -149,34 +149,38 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 2
-    when: {spouse: {status: together}, flags: {has: [married], not: [has_kids, home_owner]}}
+    when: {age: [22, 40], spouse: {status: together}, flags: {has: [married], not: [has_kids, home_owner]}}
     multipliers: {flags: {guarantor: 0.5}}
     title: "บ้านหลังแรก"
-    text: "คู่ชีวิตกระซิบข่าวดี กำลังจะมีเจ้าตัวเล็ก ห้องเช่าที่อยู่กันสองคนเริ่มแคบลงทุกวัน ถึงเวลาตัดสินใจเรื่องบ้าน"
+    text: "{ชื่อคู่}กระซิบข่าวดี กำลังจะมีเจ้าตัวเล็ก ห้องเช่าที่อยู่กันสองคนเริ่มแคบลงทุกวัน ถึงเวลาตัดสินใจเรื่องบ้าน"
     choices:
       - id: house_loan_insured
         text: "กู้ซื้อบ้านเดี่ยว พ่วงประกัน"
         requires: {money: {unit: income_x, amount: 8}, reason: "ยังไม่มีเงินดาวน์"}
         effects: {happiness: 2, health: -1, money: {unit: income_x, amount: -1.5}, debt: {kind: mortgage, amount: {unit: income_x, amount: 25}}, invest: {asset: land, share: 0.6}}
         sets_flags: [has_kids, has_insurance, home_owner]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: condo_near_work
         text: "ซื้อคอนโดใกล้ที่ทำงาน"
         effects: {happiness: 1, money: {unit: income_x, amount: -1}}
         sets_flags: [has_kids, home_owner]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
       - id: move_to_parents
         text: "ย้ายไปอยู่บ้านพ่อแม่"
         requires: {family: [{role: parent, alive: true}]}
         effects: {health: 1}
         sets_flags: [has_kids]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, text: "พ่อแม่ช่วยทำกับข้าวช่วยดูบ้าน เงินเหลือเก็บทุกเดือน", effects: {relations: 2, money: {unit: income_x, amount: 0.5}}, merit: [{cat: neutral}], multipliers: {stats: {relations: 2}}}
-          - {weight: 1, text: "พ่อแม่กับคู่ชีวิตเปิดศึกกันทุกมื้อ บ้านไม่เคยสงบ", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "พ่อแม่กับ{ชื่อคู่}เปิดศึกกันทุกมื้อ บ้านไม่เคยสงบ", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
       - id: auction_house
         text: "ประมูลบ้านมือสองครึ่งราคา"
         sets_flags: [has_kids, home_owner]
+        schedules: [{event: fam_second_baby_30_01, after_years: [3, 3]}, {event: fam_second_baby_35_01, after_years: [3, 3]}, {event: fam_second_baby_40_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "ได้บ้านสภาพดีในราคาครึ่งเดียว เพื่อนบ้านยังอิจฉา", effects: {happiness: 2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}

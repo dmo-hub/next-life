@@ -5,7 +5,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     text: "ข้อความการ์ด"
-    when: {occupation: [astronaut], school: [phd]}
+    when: {occupation: [astronaut], school: [phd], edu: [ปริญญาเอก]}
     multipliers: {occupation: {astronaut: 2}}
     choices:
       - {text: "ทางที่หนึ่ง", effects: {job: astronaut}, merit: [{cat: neutral}]}
@@ -26,7 +26,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     text: "ข้อความการ์ด"
-    when: {occupation: [clerk, manager], school: [uni, none]}
+    when: {occupation: [clerk, manager], school: [uni, none], edu: [ประถม, อุดมศึกษา]}
     multipliers: {occupation: {manager: 1.5}}
     choices:
       - {text: "ทางที่หนึ่ง", effects: {job: technician}, merit: [{cat: neutral}]}

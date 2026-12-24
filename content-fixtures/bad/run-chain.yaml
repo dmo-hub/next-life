@@ -21,12 +21,12 @@ events:
       - text: "ทางที่หนึ่ง"
         merit: [{cat: neutral}]
         outcomes:
-          - {weight: 1, ok: true, text: "ไปต่อ", next: bad_case_03, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "ไปต่อ", next: ok_case_no_run, merit: [{cat: neutral}]}
           - {weight: 1, text: "ไปต่อ", next: ok_case_01, merit: [{cat: neutral}]}
       - {text: "ทางที่สอง", merit: [{cat: neutral}]}
       - {text: "ทางที่สาม", merit: [{cat: neutral}]}
       - {text: "ทางที่สี่", merit: [{cat: neutral}]}
-  - id: bad_case_03
+  - id: ok_case_no_run
     type: A
     stage: ทำงาน
     years: [2500, 2650]

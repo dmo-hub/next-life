@@ -12,9 +12,11 @@ import { rules as afterlife } from './afterlife.mjs';
 import { rules as kin } from './kin.mjs';
 import { rules as natureRules } from './nature.mjs';
 import { rules as office } from './office.mjs';
+import { rules as religion } from './religion.mjs';
+import { rules as infant } from './infant.mjs';
 import { isObj } from './util.mjs';
 
-export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office];
+export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant];
 const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
@@ -36,7 +38,7 @@ export function lintContext() {
   const ladders = Object.keys(JSON.parse(read('data/careers.json')).ladders);
   const reg = parse(read('content/rules/flags.yaml'));
   const heir = Object.entries(reg.heir ?? {});
-  const flags = { flags: new Set(Object.keys(reg.flags)), prefixes: new Set(Object.keys(reg.prefixes)), heir: new Set(heir.map(([k]) => k)), heirFrom: new Map(heir.map(([k, v]) => [k, v?.from_age ?? 0])), home: new Set(Object.keys(reg.home ?? {})) };
+  const flags = { flags: new Set(Object.keys(reg.flags)), prefixes: new Set(Object.keys(reg.prefixes)), taboo: new Set(Object.keys(reg.taboo ?? {})), heir: new Set(heir.map(([k]) => k)), heirFrom: new Map(heir.map(([k, v]) => [k, v?.from_age ?? 0])), home: new Set(Object.keys(reg.home ?? {})) };
   const causes = Object.keys(JSON.parse(read('data/death-causes.json')).groups);
   const natureDoc = parse(read('content/rules/nature.yaml'));
   const items = Object.keys(parse(read('content/rules/items.yaml')).items ?? {});
@@ -44,7 +46,8 @@ export function lintContext() {
   const treeIds = Object.keys(treeDoc.nodes ?? {});
   const gateFocuses = treeDoc.gates ?? [];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
-  return { awayKinds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
+  const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
+  return { awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]

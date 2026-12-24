@@ -3,7 +3,7 @@
 import { infantMortality, protoYear } from './era.mjs';
 import { makeRng } from './rng.mjs';
 import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf } from './life.mjs';
-import { LEGACY, lineageText, carryAmount, kinTier } from './afterlife.mjs';
+import { LEGACY, lineageText, carryAmount, kinTier, HEIR_AGE } from './afterlife.mjs';
 
 // สัดส่วนจำนวนเกิดปีนั้นเทียบปีที่เกิดมากที่สุดในข้อมูล — แบ่งบรรยากาศรุ่นเป็น 3 ขั้น (ค่าตั้งของเกม)
 const COHORT = [
@@ -70,6 +70,7 @@ function inheritText(st, heir) {
   // เซฟก่อน B18 ไม่มี legacy.from — ทางเป็นลูกชั้นเดียวยังมีพ่อ/แม่ที่เป็นชาติก่อนให้เรียก
   const who = heir.legacy?.from ?? (ancestor ? parentWord(ancestor) : null);
   if (prev.path === 'blood' && who) out.push(`รุ่นก่อนจากไปแล้ว คุณเล่นต่อเป็น${kinTier(prev.tier).name}ที่ยังอยู่ — ${who}ของคุณคือคุณในรุ่นก่อน`);
+  else if (prev.path === 'disciple' && who) out.push(`รุ่นก่อนจากไปแล้ว คุณเล่นต่อเป็นศิษย์ — ${who}คือคุณในรุ่นก่อน`);
   else if (prev.path === 'child' && who) out.push(`ชาติก่อนเฝ้าลูกหลานไว้ แล้วกลับมาเกิดเป็น${kinTier(prev.tier).name}ของตัวเอง — ${who}ของคุณคือคุณในชาติก่อน`);
   else if (away.length) out.push(`ชาติก่อนตามเทพธิดาไปต่างโลก ${away.length} ชาติ (ล่าสุด: ${away.at(-1).name} · ${away.at(-1).ending}) แล้วกลับมาเกิดใหม่ในบ้านที่ไม่เกี่ยวกับตระกูลเดิม`);
   else out.push('ชาติก่อนไปตามกรรม แล้วมาเกิดใหม่ในบ้านที่ไม่เกี่ยวกับตระกูลเดิม');
@@ -77,9 +78,13 @@ function inheritText(st, heir) {
   const d = CLASSES.indexOf(st.cls) - CLASSES.indexOf(prev.cls);
   // ทางสายเลือดอยู่บ้านเดิม ไม่ได้เกิดใหม่ — บอกฐานะบ้านตอนนี้เทียบฐานะที่รุ่นก่อนเกิดมา
   if (prev.path === 'blood') out.push(`ฐานะ${d ? ` ${d > 0 ? '↑' : '↓'}` : ''} — ฐานะบ้านตอนนี้${st.cls} (รุ่นก่อนเกิดมาฐานะ${prev.cls})`);
+  else if (prev.path === 'disciple') out.push(`ฐานะ — บ้านของคุณเองฐานะ${st.cls} ไม่เกี่ยวกับบ้านของครู`);
   else out.push(d ? `ฐานะ ${d > 0 ? '↑' : '↓'} — เกิดในบ้านที่ฐานะ${d > 0 ? 'ดีกว่า' : 'ด้อยกว่า'}ชาติก่อน (ชาติก่อนฐานะ${prev.cls})` : `ฐานะ — ใกล้เคียงชาติก่อน (ฐานะ${prev.cls})`);
   if (who && heir.legacy) {
     out.push(legacyText(heir.legacy, who));
+    // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน
+    const loom = heir.heirloom && st.content.items.list[heir.heirloom.id];
+    if (loom) out.push(`ของตกทอด — ${loom.name}ของ${heir.heirloom.from} อยู่ในช่อง${st.content.items.slots[loom.slot]}ของคุณ · ${loom.text}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);
@@ -96,6 +101,18 @@ function lineageBrief(lineage) {
   return lines;
 }
 
+// คำระดับของนิสัยที่ทายาทได้มา (ใบ 326) · ตอนนี้ระดับคงที่ขั้นแรก — ขั้นที่เหลือรอกลไก "คู่มีนิสัย"
+export const HEIR_NATURE_WORDS = ['จาง ๆ', 'ชัด', 'เต็มตัว'];
+// เงื่อนไขตรงกับ naturePoint: ทายาทที่เริ่มเกินอายุล็อกไม่ได้แต้ม จึงไม่บอกว่าได้อะไรมา
+function heirNatureText(st, heir) {
+  const c = st.content?.nature;
+  const n = heir?.nature && c?.natures?.[heir.nature];
+  if (!n || !c.heir_nature || st.age > c.nature_age || !st.lineage.length) return null;
+  const ancestor = st.parents.find((p) => p.ancestor);
+  const who = heir.legacy?.from ?? (ancestor ? parentWord(ancestor) : null);
+  return `นิสัยที่ติดมา: ${n.name} · ${HEIR_NATURE_WORDS[0]}${who ? ` (จาก${who})` : ''}`;
+}
+
 // การ์ดใบแรกของทุกชีวิต — เล่าเรื่อง ไม่มีตัวเลือก (หน้าจอให้ปุ่ม "ต่อไป")
 // ค่าเริ่มที่แลกจากช่องพกสกิลที่ไม่ใช้ (ใบ 201 · decisions 359): บอกเป็นคำว่าค่าไหนเด่น ไม่มีตัวเลข · เส้นสายเป็นค่าซ่อน จึงเล่าเป็นคำคนพูด
 const SPARE_WORDS = { health: 'ร่างกายแข็งแรงกว่าเด็กรุ่นเดียวกัน', happiness: 'อารมณ์ดี เลี้ยงง่าย', knowledge: 'หัวไว เรียนรู้เร็ว', relations: 'เป็นที่รักของคนรอบตัว', network: 'มีผู้ใหญ่เอ็นดูคอยช่วยเหลือ' };
@@ -106,7 +123,77 @@ const spareText = (keys) => (keys.length ? `ติดตัวมาแต่เ
 // ธงบ้านเกิด (ใบ 105): บรรทัดเดียวต่อธงตามลำดับทะเบียน · ไม่มีธง/เซฟเก่า = ไม่มีบรรทัด · ข้อความอยู่ content/rules/flags.yaml home:
 const homeLines = (st) => Object.entries(st.content?.home ?? {}).filter(([f]) => st.homeFlags?.[f]).map(([, h]) => h.tell);
 
+// จดหมายเหตุย้อนหลังของทายาทสายเลือด (ใบ 22 · B76 ข้อ 5): รับช่วงกลางวัยแล้วไม่โหวง — อดีตสุ่ม + ฉากกับรุ่นก่อน/ครู 3 ฉาก + ญาติที่จากไปก่อน
+// อดีตเป็นสีสันล้วน ไม่อ้างระดับชั้น ผลการเรียน งาน ศาสนา ที่อยู่ พี่น้อง หรือสุขภาพ (ค่าพวกนั้นมีระบบของมันเอง) · สุ่มจาก stream แยก ไม่กินเลขสุ่มของโลก
+// จำนวนบรรทัดอดีตโตตามอายุที่รับช่วง: อายุต่ำสุดของปุ่ม = 2 บรรทัด ปีละ 1 บรรทัด ไม่เกิน 10
+export const CHRONICLE_PAST = [
+  'ตอนเด็กเคยหลงทางในตลาด กว่าจะมีคนพากลับถึงบ้านก็มืดแล้ว',
+  'เคยตกจากที่สูงจนแขนหัก ต้องใส่เฝือกอยู่เดือนกว่า',
+  'ตอนเด็กเคยได้รางวัลเรียงความ ใบประกาศยังเก็บอยู่ในลิ้นชัก',
+  'เพื่อนสนิทคนแรกย้ายบ้านไปตอนคุณสิบขวบ แล้วก็ไม่ได้ข่าวกันอีกเลย',
+  'ตอนเด็กกลัวความมืดมาก ต้องเปิดไฟนอนอยู่หลายปี',
+  'เคยแอบเก็บค่าขนมอยู่หลายเดือนเพื่อซื้อของเล่นชิ้นเดียว',
+  'ตอนวัยรุ่นเคยโดดเรียนไปกับเพื่อน แล้วโดนจับได้ทั้งกลุ่ม',
+  'เคยทะเลาะกับเพื่อนจนไม่พูดกันทั้งเทอม แล้วกลับมาดีกันเพราะต้องทำงานกลุ่มด้วยกัน',
+  'ตอนเด็กชอบนั่งดูผู้ใหญ่ทำงานจนเลยเวลานอน',
+  'เคยเกือบจมน้ำตอนเด็ก ตั้งแต่นั้นก็ไม่ค่อยกล้าลงน้ำลึก',
+  'เคยวิ่งล้มกลางสนามวันกีฬาสีต่อหน้าคนทั้งโรงเรียน',
+  'ช่วงวัยรุ่นเคยแอบชอบคนในห้องอยู่ปีกว่า ไม่เคยกล้าบอก',
+  'เคยหนีออกจากบ้านไปค้างบ้านเพื่อนคืนหนึ่ง กลับมาโดนดุยกใหญ่',
+  'ตอนสิบสองขวบได้ค่าขนมเพิ่มจากการช่วยงานบ้านเป็นครั้งแรก',
+];
+// {e} = รุ่นก่อนตามที่ทายาทเรียก + ชื่อ ("พ่อสมชาย" · "ปู่สมชาย")
+export const CHRONICLE_ELDER = [
+  '{e}เคยพาคุณไปเที่ยวไกลบ้าน คุณหลับตลอดทางทั้งขาไปและขากลับ',
+  '{e}สอนคุณขี่จักรยาน ปล่อยมือไปตอนไหนคุณก็ไม่รู้ตัว',
+  'คืนหนึ่งคุณไข้ขึ้นสูง {e}นั่งเช็ดตัวให้จนเช้า',
+  '{e}เคยตีคุณครั้งเดียว เพราะคุณโกหกเรื่องเงิน',
+  'วันรับใบประกาศ {e}มาสายแต่ก็มาจนได้ ยังใส่ชุดทำงานอยู่เลย',
+  '{e}ชอบเล่าเรื่องสมัยตัวเองยังหนุ่มยังสาวให้ฟังก่อนนอน',
+];
+export const CHRONICLE_TEACHER = [
+  'ครูคนหนึ่งตอนเด็กเคยเรียกคุณไปคุยหลังเลิกเรียน บอกว่าคุณทำได้ดีกว่าที่ตัวเองคิด',
+  'ครูคนหนึ่งเคยให้คุณยืมหนังสือ ป่านนี้คุณยังไม่ได้เอาไปคืน',
+  'ครูพละเคยสั่งให้คุณวิ่งรอบสนามจนหมดคาบ เพราะมาสาย',
+];
+export const CHRONICLE_ELDER_SCENES = 2;
+export const CHRONICLE_PAST_MAX = 10;
+const pickSome = (rng, xs, n) => {
+  const left = [...xs];
+  return Array.from({ length: Math.min(n, left.length) }, () => left.splice(rng.int(0, left.length - 1), 1)[0]);
+};
+const goneAt = (at) => (at < 0 ? 'ก่อนคุณเกิด' : at === 0 ? 'ปีที่คุณเกิด' : `ตอนคุณอายุ ${at}`);
+function chronicleLines(st, heir) {
+  const rng = makeRng(st.seed ^ 0x22c4b76d);
+  const elder = `${heir.legacy.from}${st.lineage.findLast((l) => !l.isekai).name ?? ''}`;
+  const past = pickSome(rng, CHRONICLE_PAST, Math.min(CHRONICLE_PAST_MAX, 2 + st.age - HEIR_AGE[0]));
+  // ศิษย์ (ใบ tld18) ไม่ได้โตมากับรุ่นก่อน — ไม่มีฉากวัยเด็กกับเขา
+  if (heir.legacy.teacher) return [...past, ...pickSome(rng, CHRONICLE_TEACHER, 1)];
+  const scenes = [...pickSome(rng, CHRONICLE_ELDER, CHRONICLE_ELDER_SCENES).map((s) => s.replace('{e}', elder)), ...pickSome(rng, CHRONICLE_TEACHER, 1)];
+  const gone = heir.kinGone?.length ? [`ญาติที่จากไปก่อน: ${heir.kinGone.map((g) => `${g.word}${g.name} (${goneAt(g.at)})`).join(' · ')}`] : [];
+  return [...past, ...scenes, ...gone];
+}
+
+// ปาน/ไฝตามวิธีตายชาติก่อน (B67 ข้อ 2): ข้อความบอกแค่สิ่งที่เห็นบนตัวเด็ก ห้ามบอกว่ามาจากอะไร ผู้เล่นเดาเอง
+// กลุ่มที่ไม่มีบรรทัด (ชรา/ไม่ทราบ · ภาวะแรกเกิด · ทำร้ายตัวเอง · หายไปต่างโลก) = ไม่มีปาน
+export const BIRTHMARKS = {
+  accident: 'ผิวที่ฝ่าเท้าซีดเป็นปื้น ย่นนิด ๆ เหมือนเพิ่งขึ้นจากอ่างน้ำ ล้างเช็ดยังไงก็ไม่หาย',
+  road: 'มีปานแดงเป็นทางยาวพาดจากไหล่ลงมาถึงสีข้าง',
+  assault: 'มีปานเข้มรูปยาวแคบอยู่กลางหลัง ขอบคมกว่าปานทั่วไป',
+  heart: 'มีปานแดงเท่าหัวแม่มือบนอกข้างซ้าย',
+  stroke: 'มีปานแดงจาง ๆ ซ่อนอยู่ใต้ไรผมเหนือขมับ',
+  cancer: 'มีไฝดำเม็ดใหญ่ผิดเด็กแรกเกิดอยู่ที่ท้อง',
+  liver: 'มีปานสีออกเหลืองน้ำตาลใต้ชายโครงขวา',
+  chronic_resp: 'มีปานสีเทาจางสองวงบนแผ่นอก หมอบอกว่าไม่มีอันตราย',
+  pneumonia: 'มีปานสีเทาจางสองวงบนแผ่นอก หมอบอกว่าไม่มีอันตราย',
+  diabetes_kidney: 'มีปานคู่สีน้ำตาลที่บั้นเอวสองข้าง',
+  infection: 'มีจุดแดงเล็ก ๆ เรียงเป็นกลุ่มที่ต้นแขน ไม่คัน ไม่ลาม',
+};
+// รับช่วงชีวิตกลางวัยไม่ใช่การเกิด จึงไม่มีบรรทัดปาน
+const markLines = (st) => (st.age === 0 && BIRTHMARKS[st.past?.cause] ? [BIRTHMARKS[st.past.cause]] : []);
+
 export function introCard(st, heir) {
+  const heirNature = heirNatureText(st, heir);
   return {
     kind: 'intro',
     age: st.age,
@@ -116,10 +203,11 @@ export function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : [])],
+    story: [familyText(st), eraText(st), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),
+    ...(heirNature && { heirNature }),
     choices: [],
   };
 }

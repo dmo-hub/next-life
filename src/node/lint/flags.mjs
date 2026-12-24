@@ -1,4 +1,6 @@
 // กติกาธง + นัดเหตุการณ์ต่อเนื่อง + เรื่องต่อหลังผล: ธงที่เงื่อนไขขอใช้ต้องมีคนตั้ง · นัด/เรื่องต่อต้องชี้เหตุการณ์ที่มีจริง
+import { readFileSync, readdirSync } from 'node:fs';
+import { parse } from 'yaml';
 import { FLAG_RE, meritCat, STAGE_AGES, AFTERLIFE_STAGE } from './vocab.mjs';
 import { EXAM_PASS, BOND_FLAG } from '../../engine/career.mjs';
 import { DEBT_FLAGS } from '../../engine/life.mjs';
@@ -13,8 +15,12 @@ function flagRefs(e) {
   for (const { node, path } of effectSites(e)) {
     for (const k of ['sets_flags', 'clears_flags']) list(node[k]).forEach((f, i) => out.push({ f, path: `${path}.${k}[${i}]`, set: k === 'sets_flags' }));
   }
-  const w = isObj(e.when) && isObj(e.when.flags) ? e.when.flags : {};
-  for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, path: `.when.flags.${k}[${i}]`, need: true }));
+  // when.not.flags (ใบ 381) อ่านธงเหมือน when.flags — ไม่ตรวจ = สะกดผิดแล้วข้อยกเว้นไม่เคยทำงานเงียบ ๆ
+  const whens = isObj(e.when) ? [[e.when, '.when'], [e.when.not, '.when.not']] : [];
+  for (const [wn, at] of whens) {
+    const w = isObj(wn) && isObj(wn.flags) ? wn.flags : {};
+    for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, path: `${at}.flags.${k}[${i}]`, need: true }));
+  }
   for (const { c, path } of choicesOf(e)) {
     const q = isObj(c.requires) && isObj(c.requires.flags) ? c.requires.flags : {};
     for (const k of ['has', 'not']) list(q[k]).forEach((f, i) => out.push({ f, path: `${path}.requires.flags.${k}[${i}]`, need: true }));
@@ -41,6 +47,60 @@ export function homeRefs(e) {
   for (const [m, at] of parentMults(e)) if (isObj(m) && isObj(m.home_flags)) for (const f of Object.keys(m.home_flags)) out.push({ f, k: 'mult', path: `${at}.home_flags.${f}` });
   return out;
 }
+// ── flag-unread (เตือนอย่างเดียว ไม่อยู่ใน rules จึงไม่หยุด build): ธงที่ตัวเลือกตั้งแต่ไม่มีใครอ่าน
+// ผู้อ่าน = เงื่อนไข/ตัวคูณในการ์ด · กติกา content/rules · ชื่อธงตรงตัวในแกน — เนื้อเรื่องตั้งธงปูอนาคตได้ จึงมีทะเบียนยกเว้น unread_ok ใน flags.yaml
+const EVENT_READERS = new Set(['flags', 'parent_flags', 'home_flags']);
+const RULE_READERS = new Set(['flags', 'flagsHas', 'flagsNot', 'anyFlags', 'ifFlags', 'riskFlags', 'from_life_flags', 'pool_focus_flag', 'from_flag']);
+// ค่าใต้คีย์ผู้อ่านมีสามรูป: ชื่อเดียว · รายการ (หรือ {has, not}) · ตาราง {ธง: ตัวคูณ}
+function readNames(v, add) {
+  if (typeof v === 'string') add(v);
+  else if (Array.isArray(v)) v.forEach((x) => readNames(x, add));
+  else if (isObj(v)) {
+    if (v.has !== undefined || v.not !== undefined) for (const x of [v.has, v.not]) readNames(x, add);
+    else Object.keys(v).forEach(add);
+  }
+}
+function walkReaders(node, keys, add) {
+  if (Array.isArray(node)) node.forEach((x) => walkReaders(x, keys, add));
+  else if (isObj(node)) for (const [k, v] of Object.entries(node)) {
+    if (keys.has(k)) readNames(v, add);
+    else walkReaders(v, keys, add);
+  }
+}
+// ตัดคอมเมนต์ก่อนค้น ไม่งั้นธงที่แค่ถูกเอ่ยถึงนับเป็นมีคนอ่าน
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+export function flagUnreadContext(root = new URL('../../../', import.meta.url)) {
+  const files = (d, ext) => readdirSync(new URL(d, root)).filter((n) => n.endsWith(ext)).sort().map((n) => [n, readFileSync(new URL(`${d}${n}`, root), 'utf8')]);
+  const engineSrc = files('src/engine/', '.mjs').map(([, src]) => stripComments(src)).join('\n');
+  const rules = files('content/rules/', '.yaml').map(([n, src]) => [n, parse(src) ?? {}]);
+  const reg = rules.find(([n]) => n === 'flags.yaml')?.[1] ?? {};
+  // หมวด flags:/prefixes: ของทะเบียนธงคือรายชื่อธง ไม่ใช่ผู้อ่าน
+  const ruleDocs = rules.map(([n, doc]) => (n === 'flags.yaml' ? { home: doc.home, taboo: doc.taboo } : doc));
+  return { engineSrc, ruleDocs, ok: reg.unread_ok ?? {} };
+}
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// ธงมีพารามิเตอร์ (ชื่อ:ค่า) ที่แกนประกอบชื่อเองนับจากคำนำหน้า
+function engineReads(src, f) {
+  const [base, param] = f.split(':');
+  if (param !== undefined && new RegExp(`['"\`]${escapeRe(base)}:`).test(src)) return true;
+  return new RegExp(`['"\`]${escapeRe(f)}['"\`]|\\.${escapeRe(f)}(?!\\w)`).test(src);
+}
+// events = [{file, e}] รูปเดียวกับที่ lintDocs ส่งให้กติกา · คืน [{flag, sites: [{file, id, path}]}] เรียงตามชื่อธง
+export function unreadFlags(events, { engineSrc = '', ruleDocs = [], ok = {} } = {}) {
+  const read = new Set();
+  const set = new Map();
+  for (const { file, e } of events) {
+    walkReaders(e, EVENT_READERS, (f) => read.add(f));
+    for (const x of flagRefs(e)) {
+      if (!x.set || typeof x.f !== 'string') continue;
+      if (!set.has(x.f)) set.set(x.f, []);
+      set.get(x.f).push({ file, id: e.id, path: x.path });
+    }
+  }
+  walkReaders(ruleDocs, RULE_READERS, (f) => read.add(f));
+  return [...set.keys()].filter((f) => !read.has(f) && !Object.hasOwn(ok, f) && !engineReads(engineSrc, f)).sort().map((flag) => ({ flag, sites: set.get(flag) }));
+}
+
 // ธงพ่อแม่ไม่มีพารามิเตอร์ — ทะเบียน heir: มีแต่ชื่อเต็ม
 const parentFlagName = (f) => typeof f === 'string' && FLAG_RE.test(f) && !f.includes(':');
 const positive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -116,10 +176,10 @@ export const rules = [
       const byId = new Map(events.map((x) => [x.e.id, x.e]));
       for (const x of events) {
         for (const { node, path } of effectSites(x.e)) {
-          if (!path.includes('outcomes') || node.next === undefined) continue;
+          if (node.next === undefined) continue;
           const p = `${path}.next`;
           const t = byId.get(node.next);
-          if (typeof node.text !== 'string') r(x, p, 'ผลที่มีเรื่องต่อต้องมี text — เล่าผลก่อนแล้วค่อยให้เลือกต่อ');
+          if (typeof (path.includes('outcomes') ? node.text : node.result) !== 'string') r(x, p, 'ผลที่มีเรื่องต่อต้องมี text — เล่าผลก่อนแล้วค่อยให้เลือกต่อ');
           if (!t || node.next === x.e.id) { r(x, p, `เรื่องต่อ "${node.next}" ไม่มีอยู่ หรือชี้กลับเหตุการณ์ตัวเอง`); continue; }
           if (t.stage !== x.e.stage) r(x, p, `เรื่องต่อ "${node.next}" อยู่ช่วง${t.stage} ไม่ใช่ช่วง${x.e.stage} — ออกอายุเดียวกันกับการ์ดผล`);
           if (t.at_age !== undefined || t.weight !== undefined || t.era !== undefined) r(x, p, `เรื่องต่อ "${node.next}" มี at_age/weight/era — จะออกเองนอกเรื่องต่อ`);
@@ -137,7 +197,7 @@ export const rules = [
         if (x.e.run === undefined) continue;
         if (!RUNS.includes(x.e.run)) { r(x, '.run', `ต้องเป็น ${RUNS.join('|')} ได้ ${JSON.stringify(x.e.run)}`); continue; }
         for (const { node, path } of effectSites(x.e)) {
-          if (!path.includes('outcomes') || node.next === undefined) continue;
+          if (node.next === undefined) continue;
           const t = byId.get(node.next);
           if (t && t.run !== x.e.run) r(x, `${path}.next`, `เรื่องต่อ "${node.next}" ไม่มี run: ${x.e.run} — โรคที่ถึงคิวกลางรอบจะตายที่ใบนี้แทนใบสุดท้าย`);
         }
@@ -151,7 +211,7 @@ export const rules = [
       const nexts = new Map();
       for (const x of events) {
         const out = [];
-        for (const { node, path } of effectSites(x.e)) if (path.includes('outcomes') && typeof node.next === 'string' && node.next !== x.e.id) out.push({ to: node.next, path: `${path}.next` });
+        for (const { node, path } of effectSites(x.e)) if (typeof node.next === 'string' && node.next !== x.e.id) out.push({ to: node.next, path: `${path}.next` });
         nexts.set(x.e.id, { x, out });
       }
       // เดินลึกจากทุกใบ · สีเทา = อยู่บนทางเดินตอนนี้ เจอซ้ำ = วง · รายงานที่ขอบที่ปิดวงครั้งเดียวต่อขอบ
@@ -207,6 +267,17 @@ export const rules = [
       for (const { f, path } of refs) if (!ctx.flags.home.has(f)) r(path, `ธง "${f}" ไม่อยู่ในหมวด home: ของทะเบียน`);
       for (const [m, at] of parentMults(e)) if (isObj(m) && m.home_flags !== undefined && (!isObj(m.home_flags) || Object.values(m.home_flags).some((v) => !positive(v)))) r(`${at}.home_flags`, 'ต้องเป็น {ชื่อธง: เลขบวก}');
       if (e.stage === AFTERLIFE_STAGE && refs.length) r('.when.home_flags', 'ฉากระหว่างชาติใช้ home_flags ไม่ได้');
+    },
+  },
+  {
+    id: 'taboo-breaks',
+    desc: 'choices[].breaks = รายชื่อชนิดข้อห้ามในหมวด taboo: ของ content/rules/flags.yaml — ตัวเลือกนี้นับว่าผิดข้อห้ามตระกูล (ชนิดที่ไม่มีธงให้แกนจับ)',
+    event(e, ctx, r) {
+      for (const [i, c] of list(e.choices).entries()) {
+        if (!isObj(c) || c.breaks === undefined) continue;
+        if (!Array.isArray(c.breaks) || !c.breaks.length) r(`.choices[${i}].breaks`, 'breaks ต้องเป็นรายการชนิดข้อห้าม');
+        else for (const k of c.breaks) if (!ctx.flags.taboo.has(k)) r(`.choices[${i}].breaks`, `ข้อห้าม "${k}" ไม่อยู่ในหมวด taboo: (${[...ctx.flags.taboo].join(' ')})`);
+      }
     },
   },
   {

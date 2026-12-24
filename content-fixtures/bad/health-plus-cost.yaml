@@ -1,0 +1,12 @@
+# ผิดกติกาเดียว: ตัวเลือกบวกหลอดสุขภาพฟรี (ไม่มีต้นทุน) ทั้งตรงและผ่านผลสุ่ม
+events:
+  - id: bad_case_01
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "หนึ่ง", hint: "ได้สุขภาพดีขึ้น", effects: {health: 3}, merit: [{cat: neutral}]}
+      - {text: "สอง", hint: "ลุ้นผล", outcomes: [{weight: 1, text: "ดีขึ้น", effects: {health: 2}}, {weight: 1, text: "เท่าเดิม", effects: {happiness: 1}}], merit: [{cat: neutral}]}
+      - {text: "สาม", hint: "ไม่ทำอะไร", merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}

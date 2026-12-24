@@ -1,6 +1,6 @@
 // เรื่องต่อ + ผลย้อน (เฟส 1): ผู้เล่นเจอผลของการเลือกตามมาจริงไหม — บอททุกสายเล่นเนื้อหาจริง
 // เรื่องต่อ = การ์ดปลายทาง next ของผลสุ่ม (ออกปีเดียวกัน) · ผลย้อน = การ์ดที่ schedules นัดไว้ปีหลัง
-// ปลายทางทั้งสองแบบไม่อยู่ในกองสุ่ม/หลักไมล์ (ด่านตรวจข้างล่าง) การ์ดที่เห็นจึงนับเป็นผลของการเลือกได้ตรง ๆ
+// ปลายทางทั้งสองแบบไม่อยู่ในกองสุ่ม/หลักไมล์ (ด่านตรวจข้างล่าง) การ์ดที่เห็นจึงนับเป็นผลของการเลือกได้ตรง ๆ — เว้นรายชื่อ TWO_WAY
 // ด่าน: ผลย้อนออกตรงปีที่นัด · ออกเมื่อ when ของมันผ่านเท่านั้น — เว้นการ์ดสายลี้ลับ (category belief) ที่ระบบความเชื่อปล่อยเอง
 // และล้างธงที่ when อ่านไปพร้อมกับการ์ด (ตรวจที่ npm run belief) · --min-next / --min-echo = เป้าสัดส่วนชีวิต (ไม่ใส่ = รายงานอย่างเดียว)
 // รายชื่อปลายทางที่ไม่เคยออกให้เลน A ดูว่าเนื้อหาใหม่ถึงผู้เล่นจริง · ตารางแยกหมวดให้แต่ละเลนวัดก้อนของตัวเอง
@@ -18,13 +18,16 @@ const byId = Object.fromEntries(content.events.map((e) => [e.id, e]));
 const NEXT = new Set(), ECHO = new Set();
 for (const e of content.events) for (const c of e.choices ?? []) {
   for (const s of c.schedules ?? []) ECHO.add(s.event);
+  if (c.next) NEXT.add(c.next);
   for (const o of c.outcomes ?? []) {
     if (o.next) NEXT.add(o.next);
     for (const s of o.schedules ?? []) ECHO.add(s.event);
   }
 }
 const fail = [];
-const drawn = [...NEXT, ...ECHO].filter((id) => byId[id] && (byId[id].weight || byId[id].age !== undefined));
+// ผลย้อนที่ตั้งใจให้ออกจากกองสุ่มได้ด้วย (แยกกันอยู่แล้วไปเซ็นหย่าเองได้ ไม่ต้องผ่านการ์ดคืนดี) — นับเป็นผลย้อนเฉพาะรอบที่อยู่ในช่วงนัด
+const TWO_WAY = new Set(['fam_divorce_01', 'fam_divorce_kids_01']);
+const drawn = [...NEXT, ...ECHO].filter((id) => byId[id] && (byId[id].weight || byId[id].age !== undefined) && !(TWO_WAY.has(id) && !NEXT.has(id)));
 if (drawn.length) fail.push(`ปลายทางที่อยู่ในกองสุ่ม/หลักไมล์ด้วย นับแยกไม่ได้: ${drawn.join(' ')}`);
 
 // หมวดของสาย — จับจากเนื้อของการ์ด ไม่ใช่ชื่อไฟล์: สายหนี้/โกงหลายสายอยู่ในไฟล์ช่วงวัย (young · mid · old) ไม่ใช่ debt/corruption.yaml
@@ -40,6 +43,7 @@ const link = (from, to) => {
 };
 for (const e of content.events) for (const c of e.choices ?? []) {
   for (const s of c.schedules ?? []) link(e.id, s.event);
+  if (c.next) link(e.id, c.next);
   for (const o of c.outcomes ?? []) {
     if (o.next) link(e.id, o.next);
     for (const s of o.schedules ?? []) link(e.id, s.event);
@@ -96,6 +100,7 @@ const expect = new Map();
 const addExpect = (id, v) => expect.set(id, (expect.get(id) ?? 0) + v);
 const rows = [];
 let offDate = 0, offWhen = 0;
+const offDateById = new Map();
 for (const [name, bot] of Object.entries(BOTS)) {
   const r = { name, lives: 0, withNext: 0, nextCards: 0, long: 0, longEcho: 0, booked: 0, echoCards: 0 };
   for (let i = 0; i < n / Object.keys(BOTS).length; i++) {
@@ -116,6 +121,7 @@ for (const [name, bot] of Object.entries(BOTS)) {
       if (c) {
         // ผลย้อนมีโอกาส (gameslash-2) — ยอดคาดคูณ chance ไม่งั้นปลายทางที่ตั้งใจให้ออกน้อยถูกนับว่าไม่ถึงเป้า
         for (const sc of c.schedules ?? []) expectAt(sc.event, at + sc.after_years[0], at + sc.after_years[1], sc.chance ?? 1);
+        if (c.next) expectAt(c.next, at, at, 1);
         const total = (c.outcomes ?? []).reduce((a, o) => a + (o.weight ?? 1), 0);
         for (const o of c.outcomes ?? []) {
           const share = (o.weight ?? 1) / total;
@@ -142,13 +148,19 @@ for (const [name, bot] of Object.entries(BOTS)) {
         next++;
         catNext[catOf.get(card.id)] = (catNext[catOf.get(card.id)] ?? 0) + 1;
       }
-      if (ECHO.has(card.id)) {
+      const inBooked = () => booked.some(([id, lo, hi]) => id === card.id && st.age >= lo && st.age <= hi);
+      const fromPool = TWO_WAY.has(card.id) && !inBooked();
+      if (fromPool && !whenOk(st, byId[card.id].when)) offWhen++;
+      if (ECHO.has(card.id) && !fromPool) {
         echo++;
         catEcho.add(catOf.get(card.id));
-        if (byId[card.id].category !== 'belief' && !st.cadet?.retake?.includes(card.id) && !(byId[card.id].away_block && (st.flags.abroad_went || st.flags.pali_novice || st.flags.pali_left)) && !booked.some(([id, lo, hi]) => id === card.id && st.age >= lo && st.age <= hi)) offDate++;
+        if (byId[card.id].category !== 'belief' && !st.cadet?.retake?.includes(card.id) && !(byId[card.id].away_block && (st.flags.abroad_went || st.flags.pali_novice || st.flags.pali_left)) && !inBooked()) {
+          offDate++;
+          offDateById.set(card.id, (offDateById.get(card.id) ?? 0) + 1);
+        }
         if (byId[card.id].category !== 'belief' && !whenOk(st, byId[card.id].when)) offWhen++;
       }
-      if (NEXT.has(card.id) || ECHO.has(card.id)) seenTarget.set(card.id, (seenTarget.get(card.id) ?? 0) + 1);
+      if (NEXT.has(card.id) || (ECHO.has(card.id) && !fromPool)) seenTarget.set(card.id, (seenTarget.get(card.id) ?? 0) + 1);
     });
     echoCheck(state, shown);
     r.lives++;
@@ -194,7 +206,7 @@ if (rare.length) console.log(`  หายาก ไม่ออกรอบน�
 console.log(`เหตุและผล (หน้าจบ): ชีวิตที่มีคู่ ${pct(echoStat.lives, all.lives)} · คู่/ชีวิต ${(echoStat.pairs / all.lives).toFixed(2)} · ชีวิตที่คู่เกิน ${ECHO_SHOW} (หน้าจบคัดคู่ห่างสุด) ${echoStat.over}`);
 if (echoStat.bad) fail.push(`คู่เหตุและผลไม่ตรงการ์ดผลย้อน/ตัวเลือกที่กด ${echoStat.bad} ชีวิต (ตัวแรก ${echoStat.first})`);
 if (!echoStat.pairs) fail.push('ไม่มีชีวิตไหนได้คู่เหตุและผล');
-if (offDate) fail.push(`ผลย้อนออกไม่ตรงปีที่นัด ${offDate} ครั้ง`);
+if (offDate) fail.push(`ผลย้อนออกไม่ตรงปีที่นัด ${offDate} ครั้ง (${[...offDateById].sort((a, b) => b[1] - a[1]).map(([id, c]) => `${id} ${c}`).join(' · ')})`);
 if (offWhen) fail.push(`ผลย้อนออกทั้งที่ when ไม่ผ่าน ${offWhen} ครั้ง`);
 if (minNext !== null && (100 * all.withNext) / all.lives < minNext) fail.push(`ชีวิตที่เจอเรื่องต่อต่ำกว่าเป้า ${minNext}%`);
 if (minEcho !== null && (100 * all.longEcho) / Math.max(1, all.long) < minEcho) fail.push(`ชีวิตยาวที่เจอผลย้อนต่ำกว่าเป้า ${minEcho}%`);

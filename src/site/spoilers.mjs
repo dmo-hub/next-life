@@ -40,7 +40,9 @@ function pastCond(p, L) {
   if (p.job) out.push(`ชาติก่อนทำงาน${any(p.job.map((o) => esc(L.occ(o))))}นานที่สุด`);
   if (p.cause) out.push(`ชาติก่อนจบด้วย${any(p.cause.map((c) => esc(PAST_CAUSE_TH[c] ?? c)))}`);
   if (p.realm) out.push(`เคยไป${any(p.realm.map((r) => REALMS.find((x) => x.id === r)?.name ?? r))}สักชาติ`);
+  if (p.met_job !== undefined) out.push(p.met_job ? 'ตอนนี้ทำงานเดียวกับอาชีพหลักชาติก่อน' : 'ตอนนี้ไม่ได้ทำงานเดียวกับชาติก่อน');
   if (p.talent !== undefined) out.push(p.talent ? 'มีพรสวรรค์ติดชาติ' : 'ไม่มีพรสวรรค์ติดชาติ');
+  if (p.treasure !== undefined) out.push(p.treasure ? 'มีสมบัติฝังรอในจังหวัดที่เกิด' : 'ไม่มีสมบัติฝังรอในจังหวัดที่เกิด');
   return out;
 }
 
@@ -70,7 +72,7 @@ function labels(content, flags, systems) {
   const ladder = (id) => (id === 'none' ? 'ไม่อยู่สายเลื่อนขั้น' : ((n) => (n.startsWith('สาย') ? n : `สาย${n}`))(ladders[id]?.name ?? id));
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature };
+  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -84,10 +86,13 @@ const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.un
 
 function family(f, L) {
   const who = FAMILY_ROLE_NAMES[f.add ?? f.bond ?? f.die ?? f.leave] ?? f.add ?? f.bond ?? f.die ?? f.leave;
+  if (f.adopt) return `รับ${FAMILY_ROLE_NAMES[f.adopt]}เป็นบุตรบุญธรรม`;
+  if (f.add === 'stepchild') return `ได้${who}อายุ ${f.age} ปี`;
   if (f.add) return f.n ? `มี${who}เพิ่ม ${f.n} คน` : `ได้${who}: ${esc(f.kind ?? '')}${f.life ? ` (อายุขัย ${range(f.life, ' ปี')})` : ''}`;
   if (f.bond) return `ความผูกพันกับ${who} ${sgn(f.d)}`;
   if (f.die) return `${who}ตาย`;
   if (f.leave) return `${who}จากไป`;
+  if (f.path) return `ลูกได้ทางเรียน: ${esc(L.kidPath[f.path][f.pick])}`;
   if (f.far) return 'ลูกย้ายไปอยู่ไกล';
   if (f.back) return 'ลูกกลับมาอยู่ใกล้';
   return esc(JSON.stringify(f));
@@ -99,12 +104,14 @@ function effects(fx, L) {
   for (const k of Object.keys(STAT_LABELS)) if (k !== 'money' && fx[k] !== undefined) out.push(`${STAT_LABELS[k]} ${sgn(fx[k])}`);
   if (fx.money !== undefined) out.push(money(fx.money));
   if (fx.income_mult) out.push(`รายได้ ×${fx.income_mult}`);
+  if (fx.edu_up) out.push('ยกวุฒิ 1 ขั้น');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]} ${sgn(v)} ระยะยาว`);
   if (fx.job) out.push(`ได้งาน${L.occ(fx.job)}`);
   if (fx.debt) out.push(`กู้${debtName(fx.debt.kind)} ${moneyAmount(fx.debt.amount)}`);
   if (fx.settle) out.push(`ปิด${debtName(fx.settle)}`);
   if (fx.invest) out.push(`ลงทุน${assetName(fx.invest.asset)} ${Math.round(fx.invest.share * 100)}% ของเงินเก็บ`);
   if (fx.complain) out.push('ร้องเรียนดอกโหด');
+  if (fx.office_out) out.push('พ้นจากการเมือง (ถ้ายังมีตำแหน่ง)');
   return out.map(esc);
 }
 
@@ -157,10 +164,14 @@ function flagCond(f, L, who = '') {
   return out;
 }
 
+const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
 function famCond(f) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}`;
+  const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
+  const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
+  const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
+  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
@@ -182,15 +193,22 @@ function conditions(e, L) {
   for (const s of e.systems ?? []) out.push(`หลังมี${L.sys(s)}`);
   if (w.region) out.push(`ภาค${any(w.region.map(esc))}`);
   if (w.province) out.push(`จังหวัด${any(w.province.map(esc))}`);
+  if (w.religion) out.push(`ศาสนา${any(w.religion.map(esc))}`);
   if (w.sex) out.push(`เพศ${any(w.sex.map(esc))}`);
   if (w.identity) out.push(`อัตลักษณ์${any(w.identity.map(esc))}`);
   if (w.overlap_stage) out.push(`ค่าซ้อนทับขั้น ${range(w.overlap_stage)}`);
   if (w.kin_ghost) out.push(`ผีญาติ${any(w.kin_ghost.map((m) => (m === 'haunt' ? 'มาทวง' : 'มาเตือน')))}`);
+  if (w.cond) out.push(`กำลังมีสภาวะชั่วคราว ${w.cond.map(esc).join(' + ')}`);
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
+  if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
+  if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
+  if (w.working !== undefined) out.push(w.working ? 'ทำงานอยู่ปีนี้' : 'ไม่ได้ทำงานปีนี้');
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
+  if (w.edu) out.push(`วุฒิ${any(w.edu.map(esc))}`);
   if (w.school) out.push(`เรียน${any(w.school.map((s) => esc(TRACKS[s]?.name ?? (s === 'none' ? 'ไม่ได้เรียน' : s))))}`);
   for (const [k, b] of Object.entries(w.stats ?? {})) out.push(bound(k, b));
   for (const f of w.family ?? []) out.push(famCond(f));
@@ -206,6 +224,8 @@ function conditions(e, L) {
   }
   if (w.child_not_mine) out.push(`มีลูกที่ไม่ใช่ลูกทางสายเลือดของเรา${w.child_not_mine.age ? ` อายุ ${range(w.child_not_mine.age, ' ปี')}` : ''}`);
   if (w.ex_spouse) out.push(`ยังโสดหลังหย่า มีคู่เก่าที่ยังอยู่ หย่ามาแล้ว ${range(w.ex_spouse.within, ' ปี')} (คืนดีได้ครั้งเดียว)`);
+  if (w.divorced) out.push(`ยังโสดหลังหย่า หย่ามาแล้ว ${range([w.divorced.after, w.divorced.within], ' ปี')}`);
+  if (w.love_free) out.push('ไม่ใช่ปีที่เพิ่งหย่า');
   if (w.spouse) {
     const s = w.spouse;
     out.push(`มีคู่${s.status === 'apart' ? 'ที่แยกทางกันอยู่' : s.status === 'together' ? 'ที่อยู่ด้วยกัน' : ''}${s.bond ? ` ผูกพัน ${range(s.bond, '')}` : ''}${s.together ? ` อยู่ด้วยกัน ${range(s.together, ' ปี')}` : ''}${s.apart ? ` แยกทางมา ${range(s.apart, ' ปี')}` : ''}${s.wed ? ` แต่งปี ${range(s.wed, '')}` : ''}`);
@@ -220,6 +240,7 @@ function conditions(e, L) {
   // ธงบ้านเกิดสุ่มตอนเกิดใหม่ (ทายาทหนี้สืบจากรุ่นก่อน) — การ์ดออกเฉพาะชีวิตที่บ้านเป็นแบบนั้น
   out.push(...flagCond(w.home_flags, L, 'บ้านเกิด'));
   out.push(...pastCond(w.past_life, L));
+  if (w.not) out.push(`ยกเว้นตอนที่ ${conditions({ when: w.not }, L).join(' และ ')}`);
   if (e.realm) out.push(`ไป${any(e.realm.map((r) => REALMS.find((x) => x.id === r)?.name ?? r))}`);
   if (e.repeat) out.push(`ออกซ้ำได้ ${e.repeat.max} ครั้ง เว้น ${e.repeat.gap} ปี`);
   if (e.weight !== undefined) out.push(`น้ำหนักในกองสุ่ม ${e.weight}`);
@@ -287,6 +308,7 @@ function back(e, L, byId) {
       const all = merit(c.merit);
       return [
         `<li><p class="ch">${text(choiceText(c))}${c.hidden ? ' <small>(ซ่อนบนจอ)</small>' : ''}</p>`,
+        c.result ? `<p>${text(c.result)}</p>` : '',
         line('lock', locks(c.requires, L)),
         line('fx', [...effects(c.effects, L), ...all]),
         !all.length && !(c.outcomes ?? []).some((o) => merit(o.merit).length) ? '<p class="nm">ไม่มีบุญบาป ไม่ว่าผลออกทางไหน</p>' : '',

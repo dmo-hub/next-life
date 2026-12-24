@@ -203,7 +203,7 @@ events:
     weight: 0.0625
     when: {age: [31, 45], family: [{role: child, alive: true, age: [3, 6]}]}
     title: "เรียนฟรีกับใบรายการ"
-    text: "ลูกเริ่มเข้าโรงเรียนปีแรก ประกาศหน้าโรงเรียนเขียนว่าเรียนฟรี แล้วใบรายการก็กลับมากับกระเป๋าหนึ่งแผ่น ค่าชุดพละ ค่ากิจกรรม ค่าอุปกรณ์ ค่าประกัน ในวงผู้ปกครองหน้าประตูมีคนถามขึ้นมาว่าฟรีนี่คิดจากบรรทัดไหน"
+    text: "{ชื่อลูก}เริ่มเข้าโรงเรียนปีแรก ประกาศหน้าโรงเรียนเขียนว่าเรียนฟรี แล้วใบรายการก็กลับมากับกระเป๋าหนึ่งแผ่น ค่าชุดพละ ค่ากิจกรรม ค่าอุปกรณ์ ค่าประกัน ในวงผู้ปกครองหน้าประตูมีคนถามขึ้นมาว่าฟรีนี่คิดจากบรรทัดไหน"
     choices:
       - id: pay_all
         text: "จ่ายตามใบให้จบเรื่อง"
@@ -265,18 +265,18 @@ events:
     weight: 0.0625
     when: {age: [33, 45], family: [{role: child, alive: true, age: [6, 12]}], occupation: [clerk, professional, manager, technician, officer, senior_officer], flags: {not: [own_business]}, ladder: [none, private, gov]}
     title: "ชุดใหม่รอเปิดเทอม"
-    text: "ประกาศมาว่าเลื่อนเปิดเทอมออกไปอีกเดือน ชุดนักเรียนตัวใหม่แขวนรออยู่ในตู้ ลูกอยู่บ้านทั้งวันและดูจะสูงขึ้นทุกสัปดาห์ เช้านี้ลองใส่ดู แขนเสื้อเริ่มหนีข้อมือแล้ว ส่วนที่ทำงานยังให้เข้าตามเวลาเดิม"
+    text: "ประกาศมาว่าเลื่อนเปิดเทอมออกไปอีกเดือน ชุดนักเรียนตัวใหม่แขวนรออยู่ในตู้ {ชื่อลูก}อยู่บ้านทั้งวันและดูจะสูงขึ้นทุกสัปดาห์ เช้านี้ลองใส่ดู แขนเสื้อเริ่มหนีข้อมือแล้ว ส่วนที่ทำงานยังให้เข้าตามเวลาเดิม"
     choices:
       - id: neighbor
         text: "ฝากเพื่อนบ้านดูตอนกลางวัน"
         outcomes:
-          - {weight: 2, ok: true, text: "เพื่อนบ้านเลี้ยงเก่งกว่าที่คิด ลูกกลับมาพร้อมสูตรน้ำพริกหนึ่งถ้วย", effects: {relations: 1, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "เพื่อนบ้านเลี้ยงเก่งกว่าที่คิด {ชื่อลูก}กลับมาพร้อมสูตรน้ำพริกหนึ่งถ้วย", effects: {relations: 1, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกติดละครบ่ายกับเพื่อนบ้านจนเล่าเรื่องย่อให้ฟังทุกเย็น", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: to_work
         text: "พาลูกไปนั่งที่ทำงานด้วย"
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกกลายเป็นขวัญใจแผนก ทุกโต๊ะมีขนมแบ่งให้", effects: {relations: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "{ชื่อลูก}กลายเป็นขวัญใจแผนก ทุกโต๊ะมีขนมแบ่งให้", effects: {relations: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "หัวหน้าเดินมาเจอเด็กนั่งเก้าอี้ตัวเอง แล้วถามว่าแผนกไหนรับเพิ่ม", effects: {network: -1, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: home_timetable
@@ -298,12 +298,12 @@ events:
     weight: 0.0625
     when: {age: [34, 45], family: [{role: child, alive: true, age: [8, 15]}]}
     title: "พาเหรดพรุ่งนี้เช้า"
-    text: "สามทุ่มกว่า ลูกเพิ่งหยิบใบแจ้งยับ ๆ จากก้นกระเป๋า พรุ่งนี้วันกีฬาสี สีของลูกเดินขบวนธีมทะเล ครูเขียนว่าให้ผู้ปกครองช่วยจัดชุดให้ ร้านเครื่องเขียนปิดแล้ว ในบ้านมีถุงดำ กล่องกระดาษ กับเทปกาวครึ่งม้วน"
+    text: "สามทุ่มกว่า {ชื่อลูก}เพิ่งหยิบใบแจ้งยับ ๆ จากก้นกระเป๋า พรุ่งนี้วันกีฬาสี สีของลูกเดินขบวนธีมทะเล ครูเขียนว่าให้ผู้ปกครองช่วยจัดชุดให้ ร้านเครื่องเขียนปิดแล้ว ในบ้านมีถุงดำ กล่องกระดาษ กับเทปกาวครึ่งม้วน"
     choices:
       - id: all_night
         text: "ตัดถุงดำเป็นสาหร่ายทั้งคืน"
         outcomes:
-          - {weight: 2, ok: true, text: "ตีหนึ่งเสร็จ เช้านั้นลูกเดินขบวนเหมือนกองสาหร่ายมีชีวิต ครูขอถ่ายรูปเก็บ", effects: {relations: 2, health: -1}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "ตีหนึ่งเสร็จ เช้านั้น{ชื่อลูก}เดินขบวนเหมือนกองสาหร่ายมีชีวิต ครูขอถ่ายรูปเก็บ", effects: {relations: 2, health: -1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "สาหร่ายหลุดไปทีละเส้นตามทางเดินขบวน สนามดูเหมือนน้ำลง", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: parent_group
@@ -318,7 +318,7 @@ events:
         text: "เอาฟอยล์ในครัวพันตัวเป็นปลา"
         outcomes:
           - {weight: 1, ok: true, text: "แดดเช้ากระทบฟอยล์ ทั้งสนามหันมามองปลาตัวเดียวในขบวน", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "เดินครบหนึ่งรอบ ฟอยล์ยับจนปลาตัวนั้นดูเหมือนห่อข้าว ลูกขอถอดกลางสนาม", effects: {relations: -1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เดินครบหนึ่งรอบ ฟอยล์ยับจนปลาตัวนั้นดูเหมือนห่อข้าว {ชื่อลูก}ขอถอดกลางสนาม", effects: {relations: -1, happiness: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
 
   - id: school_empty_envelope_01
@@ -329,13 +329,13 @@ events:
     weight: 0.0625
     when: {age: [36, 45], family: [{role: child, alive: true, age: [5, 12]}]}
     title: "ซองที่ไม่รู้จะยื่นใคร"
-    text: "โรงเรียนดังของจังหวัดรับย้ายกลางปีแค่ไม่กี่ที่ ญาติผู้ใหญ่กระซิบในงานเลี้ยงว่าบ้านอื่นเขาแป๊ะเจี๊ยะกันหมื่นหนึ่ง ต้องรู้จักคนข้างใน คุณกลับมานั่งมองซองเปล่าบนโต๊ะ ใบสมัครของลูกยังไม่ได้กรอกสักช่อง"
+    text: "โรงเรียนดังของจังหวัดรับย้ายกลางปีแค่ไม่กี่ที่ ญาติผู้ใหญ่กระซิบในงานเลี้ยงว่าบ้านอื่นเขาแป๊ะเจี๊ยะกันหมื่นหนึ่ง ต้องรู้จักคนข้างใน คุณกลับมานั่งมองซองเปล่าบนโต๊ะ ใบสมัครของ{ชื่อลูก}ยังไม่ได้กรอกสักช่อง"
     choices:
       - id: normal_route
         text: "ยื่นตามระบบแล้วรอผล"
         outcomes:
-          - {weight: 1, ok: true, text: "ลูกติดสำรองอันดับท้ายและได้เข้าจริง ซองนั้นเอาไปใส่ใบเสร็จค่าไฟ", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
-          - {weight: 2, text: "ไม่ติด ลูกบอกว่าดีแล้ว เพื่อนเก่ายังอยู่ที่เดิม", effects: {relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "{ชื่อลูก}ติดสำรองอันดับท้ายและได้เข้าจริง ซองนั้นเอาไปใส่ใบเสร็จค่าไฟ", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ไม่ติด {ชื่อลูก}บอกว่าดีแล้ว เพื่อนเก่ายังอยู่ที่เดิม", effects: {relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: receipt
         text: "ถามว่าบริจาคแบบมีใบเสร็จได้ไหม"
@@ -472,4 +472,69 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "ได้เป็นคนเปิดศาลา เจ้าหน้าที่มาถึงก็ยกตำแหน่งหัวหน้าห้องให้เลย", effects: {happiness: 2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ไปผิดวัน ศาลามีหมาหนึ่งตัวกับไม้กวาดหนึ่งอัน คุณนั่งรอจนได้ถามหมาว่ารุ่นไหน", effects: {happiness: 1, health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - {id: tree_dhamma_exam, text: "ขอลงสอบธรรมศึกษาด้วย", show_if: {tree: [m19]}, hide_if: {religion: ["อิสลาม", "คริสต์"]}, merit: [{cat: neutral}], outcomes: [{weight: 2, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "สอบผ่านในห้องเดียวกับเด็กมัธยม เขาอ่านชื่อคุณเป็นคนสุดท้าย เด็กทั้งห้องตบมือให้", effects: {knowledge: 2, happiness: 1}, merit: [{cat: bhavana, level: 2}]}, {weight: 1, text: "ลืมแว่นไว้ที่บ้าน เขียนได้ครึ่งหน้าก็หมดเวลา กรรมการบอกว่าปีหน้ายังเปิดสอบ", effects: {knowledge: 1}, merit: [{cat: bhavana, level: 1}]}]}
+
+  - id: kidpath_primary_01
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 60
+    when: {age: [31, 45], family: [{role: child, alive: true, age: [11, 12]}]}
+    title: "ลูกจบประถม"
+    text: "{ชื่อลูก}เรียนจบประถมปีนี้ ครูประจำชั้นถามว่าจะส่งต่อที่ไหน โรงเรียนใกล้บ้านเดินถึงในสิบนาที โรงเรียนดังในเมืองต้องฝากหอพักและจ่ายค่าเทอมเต็ม ที่บ้านก็มีงานให้ช่วยไม่ขาดมืออยู่แล้ว"
+    choices:
+      - id: near
+        text: "ส่งเข้าโรงเรียนใกล้บ้าน"
+        effects: {relations: 1}
+        family: [{path: p1, pick: near}]
+        merit: [{cat: neutral}]
+      - id: far
+        text: "ส่งโรงเรียนดังในเมือง ให้อยู่หอ"
+        effects: {relations: -1, money: {unit: income_x, amount: -1}}
+        family: [{path: p1, pick: far}, {bond: child, d: -4}]
+        merit: [{cat: neutral}]
+      - id: help
+        text: "ให้ลูกช่วยงานบ้านอีกปีก่อน"
+        effects: {happiness: -1, money: {unit: income_x, amount: 0.3}}
+        family: [{path: p1, pick: help}]
+        merit: [{cat: neutral}]
+      - id: kid_choose
+        text: "ถามลูกว่าอยากไปทางไหน"
+        outcomes:
+          - {weight: 2, ok: true, text: "ลูกขอเรียนใกล้บ้าน จะได้กลับมาช่วยเก็บของตอนเย็น", effects: {relations: 1}, family: [{path: p1, pick: near}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกอยากตามเพื่อนเข้าโรงเรียนดัง ค่าหอก็ตกมาที่เรา", effects: {money: {unit: income_x, amount: -1}}, family: [{path: p1, pick: far}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
+  - id: kidpath_lower_01
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 60
+    when: {age: [32, 45], family: [{role: child, alive: true, age: [15, 16]}]}
+    title: "ลูกจบมัธยมต้น"
+    text: "{ชื่อลูก}จบมัธยมต้นแล้ว ครูแนะแนวยื่นใบสมัครมาสามแบบ สายสามัญต่อมัธยมปลาย สายอาชีวะที่เรียนไปฝึกไป หรือออกไปหางานทำเลย ลูกนั่งเงียบอยู่ข้างโต๊ะอาหาร รอฟังว่าเราจะว่ายังไง"
+    choices:
+      - id: general
+        text: "ให้เรียนมัธยมปลายสายสามัญ"
+        effects: {money: {unit: income_x, amount: -0.3}}
+        family: [{path: p2, pick: general}]
+        merit: [{cat: neutral}]
+      - id: voc
+        text: "ให้ไปเรียนสายอาชีวะ"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        family: [{path: p2, pick: voc}]
+        merit: [{cat: neutral}]
+      - id: work
+        text: "ให้ออกไปทำงานช่วยบ้าน"
+        effects: {happiness: -1, money: {unit: income_x, amount: 0.6}}
+        family: [{path: p2, pick: work}, {bond: child, d: -4}]
+        merit: [{cat: neutral}]
+      - id: kid_choose
+        text: "ให้ลูกตัดสินใจเอง"
+        outcomes:
+          - {weight: 2, ok: true, text: "ลูกเลือกสายสามัญ บอกว่ายังไม่รู้จะเป็นอะไร แต่ยังไม่อยากหยุดเรียน", effects: {relations: 1, money: {unit: income_x, amount: -0.3}}, family: [{path: p2, pick: general}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ลูกเลือกสายอาชีวะ เพราะอยากมีฝีมือติดตัวไว้ก่อน", effects: {relations: 1, money: {unit: income_x, amount: -0.2}}, family: [{path: p2, pick: voc}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]

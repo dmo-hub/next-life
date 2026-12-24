@@ -39,7 +39,7 @@ export const MERIT_CATS = [
   { id: 'bhavana', th: 'ภาวนา', kind: 'merit' },
   { id: 'care_parents', th: 'ดูแลพ่อแม่', kind: 'merit' },
   { id: 'help_others', th: 'ช่วยคน', kind: 'merit' },
-  // ต่างโลก (B68c) — ฆ่ามอนสเตอร์เพื่อปกป้องคนใช้ "กลาง" · ปกป้องผู้อ่อนแอใช้ "ช่วยคน" · ผิดสัญญาเทพธิดาใช้ "บนแล้วไม่แก้"
+  // ต่างโลก (B68c) — ปกป้องคน (ฆ่ามอนสเตอร์ด้วย) ใช้ "ช่วยคน" · ผิดสัญญาเทพธิดาใช้ "บนแล้วไม่แก้"
   { id: 'kill_for_gain', th: 'ฆ่าเพื่อแต้ม', kind: 'sin' },
   { id: 'cheat_exploit', th: 'ใช้สกิลโกงเอาเปรียบ', kind: 'sin' },
   { id: 'keep_goddess_vow', th: 'รักษาสัญญาเทพธิดา', kind: 'merit' },
@@ -49,6 +49,8 @@ export const MERIT_CATS = [
   { id: 'against_nature', th: 'ฝืนธรรมชาติ', kind: 'sin' },
   // ยืมโชค/รอดตายจากมาร (B156) — ตามไปทุกชาติจนชดใช้
   { id: 'mara_pact', th: 'สัญญากับมาร', kind: 'sin' },
+  // ทรยศคนที่ไว้ใจในต่างโลก — แยกจาก "บนแล้วไม่แก้" (สัญญาเทพธิดา) · มีระดับ 1–3
+  { id: 'betrayal', th: 'ทรยศ', kind: 'sin' },
   { id: 'neutral', th: 'กลาง', kind: 'neutral' },
 ];
 const CAT_BY_NAME = new Map(MERIT_CATS.flatMap((c) => [[c.id, c], [c.th, c]]));
@@ -73,16 +75,22 @@ export const PLACEHOLDERS = {
   ภาค: 'ภาคตะวันออกเฉียงเหนือ',
   เงิน: '999,999,999',
   // ไม่มี {ปี}: หน้าจอซ่อนปี พ.ศ. ผู้เล่นเห็นแค่อายุ — ปีในเกมเป็นปีสลับ บอกไปก็เดาวิกฤตได้
+  อายุถนน: '120', อายุโรงทาน: '120', อายุฝาย: '120', อายุโรงเรียน: '120',   // อายุตอนทำโครงการของตำแหน่ง
   ชื่อลูก: 'ก'.repeat(20),
   ชื่อคู่: 'ก'.repeat(20),
   ชื่อแฟน: 'ก'.repeat(20),
   ชื่อแฟนเก่า: 'ก'.repeat(20),
+  ชื่อคนจีบ: 'ก'.repeat(20),
+  ชื่อคนจีบอีกคน: 'ก'.repeat(20),
+  ชื่อลูกติด: 'ก'.repeat(20),
+  ชื่อศิษย์: 'ก'.repeat(20),
   ชื่อหลาน: 'ก'.repeat(20),
   ผีญาติ: 'ก'.repeat(20),
   ผีญาติบทบาท: 'ญาติผู้ใหญ่',   // พ่อ · แม่ · คู่ชีวิต · ลูก · หลาน · เพื่อน · บรรพบุรุษ · ญาติผู้ใหญ่ · ญาติ
   แจ้งการจากไป: `พ่อ${'ก'.repeat(20)}จากไปแล้ว ด้วยวัย 100 ปี`,
   ทางกลับ: 'กลับไปใช้ชีวิตตามเดิม',
   บวชหน้าไฟ: 'บวชเณรหน้าไฟ',
+  บวช: 'บวชเณร',
   ชื่อคู่ลูก: 'ก'.repeat(20),
   คำคู่ลูก: 'คู่ของลูก',
   ชื่อผู้จากไป: 'ก'.repeat(20),
@@ -96,9 +104,10 @@ export const PLACEHOLDERS = {
   ลูกดูแลแบบเรา: '"ลูกหาบ้านพักคนชราดี ๆ ไว้ให้แม่แล้ว" — แบบเดียวกับที่คุณเคยพาพ่อแม่ของคุณไปส่ง' + 'ก'.repeat(20),
   พ่อแม่ที่ป่วย: 'พ่อแม่',
   // จดหมายคำฝาก: ผู้รับ = คำเรียกกลุ่ม + ชื่อ · ผู้ฝาก = คำเรียกรุ่นก่อน + ชื่อ · เหตุ = ป้ายสาเหตุตายที่ยาวสุด
+  เพดานฝัง: '10%',
   ผู้รับซอง: 'เพื่อนรุ่นเดียวกัน ' + 'ก'.repeat(20),
   ผู้ฝาก: 'ทวด ' + 'ก'.repeat(20),
-  เหตุผู้ฝาก: 'ด้วยภาวะแทรกซ้อนแรกเกิด',
+  เหตุผู้ฝาก: 'ด้วยโรคที่เป็นมาแต่กำเนิด',
   ผู้ยื่นซอง: 'ก'.repeat(20),
   ชื่อบรรพบุรุษ: 'ก'.repeat(20),
   บรรพบุรุษ: 'เงาคนคนหนึ่ง',
@@ -121,7 +130,7 @@ export const TRADITIONS = ['พุทธ', 'ผี', 'พราหมณ์', '�
 // กลไกนอกคัมภีร์ที่ต้องประกาศ (ใบ 12 ป้ายที่มา)
 export const OUTSIDE_CANON = ['odds_by_merit', 'vow_broken', 'intent_merit'];
 // การ์ดเลือกที่แกนสร้างตอนอยู่ในงาน — ไม่อยู่ใน content จึงรู้จากคำนำหน้า id
-export const ENGINE_CARD = /^(promo_|office_|recruit_gov$|early_retire$)/;
+export const ENGINE_CARD = /^(promo_|office_|recruit_gov$|early_retire$|job_offer$)/;
 export const HEAVY_TAGS = ['turning', 'sad'];
 export const INTENTS = ['sincere', 'wish_for_gain'];
 export const REDEEM = ['full', 'light', 'defer', 'none'];
@@ -134,4 +143,4 @@ export const FLAG_RE = /^[a-z][a-z0-9_]*(:[a-z0-9_]+)?$/;
 export const ID_RE = /^[a-z][a-z0-9_]*$/;
 export const YEAR_MIN = 2400;
 export const YEAR_MAX = 2700;
-export const FAMILY_ROLES = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'sibling'];
+export const FAMILY_ROLES = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'sibling', 'stepchild', 'disciple'];

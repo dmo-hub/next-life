@@ -1,15 +1,19 @@
 // กติกาโครงข้อมูล: ฟิลด์บังคับ · ชนิด · key นอกรายการ · ระดับผล · หน่วยเงิน · ช่องแทนค่า
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import {
   STAT_KEYS, EFFECT_KEYS, CLASSES, SEXES, STAGE_AGES, STAGE_NAMES, CATEGORIES, PLACEHOLDERS,
   HEAVY_TAGS, ENGINE_CARD, ID_RE, YEAR_MIN, YEAR_MAX, FAMILY_ROLES, MIN_CHOICES, FLAG_RE, EDU, SCHOOL_VALUES,
   meritCat, AFTERLIFE_STAGE,
 } from './vocab.mjs';
-import { INCOME_MULT, MONEY_KEYS, PACT, OVERLAP_STAGE_MIN } from '../../engine/life.mjs';
+import { INCOME_MULT, MONEY_KEYS, PACT, OVERLAP_STAGE_MIN, CHAIN_QUOTA_FROM } from '../../engine/life.mjs';
 import { ASSETS, DEBTS } from '../../engine/finance.mjs';
 import { EXAMS, TRACKS } from '../../engine/career.mjs';
-import { COURT_STAGES, PET_KINDS, HERD_KINDS, PET_CAUSES, FILIAL_WAYS, IDENTITY, IDENTITIES } from '../../engine/family.mjs';
+import { COURT_STAGES, PET_KINDS, HERD_KINDS, PET_CAUSES, FILIAL_WAYS, IDENTITY, IDENTITIES, KID_PATH } from '../../engine/family.mjs';
 import { CHRONIC, ILL_YEARS, HEREDITARY, CARE_CAUSES } from '../../engine/death.mjs';
 import { SIN_CATS } from '../../engine/merit.mjs';
+import { TIERS as RARITY_TIERS } from '../../engine/titles.mjs';
+import { RELIGIONS } from '../../engine/birth.mjs';
 import { REALMS } from '../../engine/afterlife.mjs';
 import { PAST_GONE, PAST_PROVINCE } from '../../engine/past.mjs';
 import { isObj, isInt, isRange, list, choicesOf, effectSites, textsOf, placeholdersIn, isLedgerPlaceholder, isCondPlaceholder, isMoney } from './util.mjs';
@@ -17,34 +21,42 @@ import { isObj, isInt, isRange, list, choicesOf, effectSites, textsOf, placehold
 const KIN_ILL_ROLES = ['parent', 'spouse', 'child', 'grandchild'];
 // ตายในดันเจียนไม่มีกลุ่มสาเหตุของตัวเอง — ลงกลุ่มบาดเจ็บเดิมให้ด่าน causes และสถิติตายตามอายุยังเทียบ WHO ได้
 const DUNGEON_CAUSES = ['accident', 'assault'];
+// สภาวะชั่วคราว (B42): id + ปีสูงสุดที่ใส่ในการ์ดได้
+const COND_ID = /^[a-z][a-z0-9_]*$/;
+const COND_YEARS_MAX = 20;
+const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok'],
-  choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'only_sex', 'silly'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
+  choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
-  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity'],
+  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
   chronic: STAT_KEYS,
+  cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
   debt: ['kind', 'amount'],
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
-  when: ['age', 'year', 'class', 'region', 'province', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'dark_gate', 'past_life', 'tree', ...MONEY_KEYS],
-  pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent'],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS],
+  pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
-  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'years', 'health', 'relations'],
+  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'years', 'bond', 'health', 'relations'],
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'overlap_stage', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
-  requires: ['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'reason', 'reasons'],
+  requires: ['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'reason', 'reasons', 'reluctant'],
   belief: ['kind', 'tradition', 'outside_canon', 'vow', 'trigger', 'cap_per_life', 'prize_table', 'stake', 'odds_modifier'],
   vow: ['deadline_years', 'due_event', 'redeem_full_cost', 'redeem_light_cost', 'defer_once'],
   trigger: ['money_state'],
   odds: ['source', 'formula', 'max_mult', 'prize_scope', 'direction', 'ref_scale'],
 };
+
+// ตรวจเงื่อนไขใน when.not ด้วยกติกาเดียวกับ when แล้วชี้ path ไปที่ .when.not
+const notPath = (r) => (p, m) => r(p.replace(/^\.when/, '.when.not'), m);
 
 // เดินทุก object ที่รู้จักรูปร่าง แล้วส่ง (ชนิด, node, path) ให้ผู้เรียก — กติกา unknown-key ใช้ตัวนี้ตัวเดียว
 function* shaped(e) {
@@ -52,6 +64,11 @@ function* shaped(e) {
   if (isObj(e.when)) {
     const w = e.when;
     yield ['when', w, '.when'];
+    // ยกเว้นทั้งก้อน (ใบ 381) ใช้ key ชุดเดียวกับ when
+    if (isObj(w.not)) {
+      yield ['when', w.not, '.when.not'];
+      if (isObj(w.not.flags)) yield ['whenFlags', w.not.flags, '.when.not.flags'];
+    }
     if (isObj(w.stats)) {
       yield ['stats', w.stats, '.when.stats'];
       for (const [k, b] of Object.entries(w.stats)) if (isObj(b)) yield ['bound', b, `.when.stats.${k}`];
@@ -117,6 +134,10 @@ function* shaped(e) {
       if (isObj(node.effects.money)) yield ['money', node.effects.money, `${path}.effects.money`];
       if (isObj(node.effects.invest)) yield ['invest', node.effects.invest, `${path}.effects.invest`];
       if (isObj(node.effects.chronic)) yield ['chronic', node.effects.chronic, `${path}.effects.chronic`];
+      if (isObj(node.effects.cond)) {
+        yield ['cond', node.effects.cond, `${path}.effects.cond`];
+        if (isObj(node.effects.cond.chronic)) yield ['chronic', node.effects.cond.chronic, `${path}.effects.cond.chronic`];
+      }
       if (isObj(node.effects.debt)) {
         yield ['debt', node.effects.debt, `${path}.effects.debt`];
         if (isObj(node.effects.debt.amount)) yield ['money', node.effects.debt.amount, `${path}.effects.debt.amount`];
@@ -132,6 +153,22 @@ function* shaped(e) {
 const bound = (b) => isObj(b) && ['min', 'max'].every((k) => b[k] === undefined || (typeof b[k] === 'number' && b[k] >= 0 && b[k] <= 100)) && !(b.min > b.max);
 const nonEmptySubset = (v, of) => Array.isArray(v) && v.length > 0 && v.every((x) => of.includes(x));
 const positive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+// health-plus-cost: ตัวเลือกบวกหลอดสุขภาพโดยไม่มีต้นทุนในตัวเลือกเดียวกัน
+const resultSites = (c) => [c, ...list(c.outcomes).filter(isObj)];
+export function healthPlusNoCost(c) {
+  const sites = resultSites(c);
+  if (!sites.some((n) => isObj(n.effects) && (n.effects.health > 0 || n.effects.chronic?.health > 0))) return false;
+  if (isObj(c.cost) && c.cost.amount > 0) return false;
+  return !sites.some((n) => {
+    const f = n.effects;
+    if (!isObj(f)) return false;
+    return (isObj(f.money) ? f.money.amount < 0 : f.money < 0) || ['happiness', 'relations', 'knowledge', 'network', 'health'].some((k) => f[k] < 0) || f.chronic?.health < 0;
+  });
+}
+// ลายนิ้วมือจากผลของตัวเลือก (effects ของตัวเลือกกับทุกผลสุ่ม) — ข้อความ/hint แก้ได้โดยไม่หลุด baseline แต่แก้ผลแล้วหลุด
+export const effectFingerprint = (c) => createHash('sha1').update(JSON.stringify(resultSites(c).map((n) => n.effects ?? null))).digest('hex').slice(0, 12);
+export const HEALTH_COST_BASELINE = JSON.parse(readFileSync(new URL('./health-cost-baseline.json', import.meta.url), 'utf8'));
+
 // คะแนนผลของ ok-direction: ผลรวมค่าสถานะ + ทิศเงิน (ขนาดเงินต่างหน่วยกัน income_x/fixed_baht เทียบตรงไม่ได้)
 const okScore = (o) => STAT_KEYS.reduce((s, k) => s + (typeof o.effects?.[k] === 'number' ? o.effects[k] : 0), 0) + Math.sign(o.effects?.money?.amount ?? 0);
 // ป้าย ok = ผลดีต่อผู้เล่น (แกนใช้คิดโอกาส) · การ์ดที่ตั้งใจให้ทาง ok ค่าต่ำกว่าใส่ที่นี่พร้อมเหตุผล · lint-test พิมพ์รายการนี้ทุกรอบ
@@ -160,6 +197,22 @@ const HEIR_PH = /\{ทายาท:|\{ผู้ใหญ่ทายาท\}|\{�
 // ป้ายราคาทางลัดดำ (B156): ผู้เล่นเห็นระดับบาปเป็นคำ ไม่เห็นตัวเลข · ระดับ 3 ขึ้นไปรวมเป็นหนักมาก
 const SIN_PRICE = { 1: 'บาปเบา', 2: 'บาปหนัก', 3: 'บาปหนักมาก' };
 const SIN_PRICE_RE = /ราคา: (บาปหนักมาก|บาปหนัก|บาปเบา)/;
+
+// A ครอบ B = ทุกคนที่ผ่าน B ผ่าน A ด้วย · พิสูจน์ไม่ได้ = false (ไม่ตกเพราะเดา)
+const sameJson = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+function whenCovers(a, b) {
+  if (!(a.age[0] <= b.age?.[0] && a.age[1] >= b.age?.[1])) return false;
+  for (const k of Object.keys(a)) {
+    if (k === 'age') continue;
+    if (!(k in b)) return false;
+    if (['region', 'province', 'occupation', 'school', 'ladder'].includes(k)) {
+      if (!Array.isArray(a[k]) || !Array.isArray(b[k]) || !b[k].every((v) => a[k].includes(v))) return false;
+    } else if (k === 'family') {
+      if (!Array.isArray(a[k]) || !Array.isArray(b[k]) || !a[k].every((f) => b[k].some((g) => sameJson(f, g)))) return false;
+    } else if (!sameJson(a[k], b[k])) return false;
+  }
+  return true;
+}
 
 export const rules = [
   {
@@ -208,6 +261,17 @@ export const rules = [
         }
         const least = always + [...new Set([...Object.keys(show), ...Object.keys(hide)])].reduce((n, k) => n + Math.min(show[k] ?? 0, hide[k] ?? 0), 0);
         if (least < MIN_CHOICES) r('.choices', `ตอนซ่อนมากสุดเหลือ ${least} ตัวเลือก ต้องเหลืออย่างน้อย ${MIN_CHOICES} (show_if/hide_if ต้องจับคู่เงื่อนไขเดียวกัน)`);
+      }
+    },
+  },
+  {
+    id: 'health-plus-cost',
+    desc: 'ตัวเลือกที่บวกหลอดสุขภาพ (effects.health > 0 หรือ chronic.health > 0 ที่ตัวเลือกหรือผลสุ่มใด) ต้องมีต้นทุนอย่างน้อยหนึ่งอย่างในตัวเลือกเดียวกัน: เงินลด · ความสุข/ความสัมพันธ์/ความรู้/เครือข่ายลด · หลอดลด (ผลสุ่มฝั่งเสีย) — ทางเลือกฟรีที่หลอดขึ้นทำให้ทางเดียวชนะทุกครั้ง · การ์ดเดิมที่เจ้าของเคาะให้ผ่านอยู่ใน health-cost-baseline.json ผูกกับลายนิ้วมือผลของตัวเลือก — แก้ผลเมื่อไรกลับมาถูกตรวจ',
+    event(e, ctx, r) {
+      for (const { c, path } of choicesOf(e)) {
+        if (!healthPlusNoCost(c)) continue;
+        if (HEALTH_COST_BASELINE[`${e.id}${path}`] === effectFingerprint(c)) continue;
+        r(path, 'บวกหลอดสุขภาพแต่ไม่มีต้นทุน (เงิน/ความสุข/ความสัมพันธ์ลด) — ใส่ต้นทุนหรือให้ผลสุ่มมีฝั่งเสีย');
       }
     },
   },
@@ -347,13 +411,23 @@ export const rules = [
       if (w.class !== undefined && !nonEmptySubset(w.class, CLASSES)) r('.when.class', `class ต้องเป็นรายการจาก ${CLASSES.join(' ')}`);
       if (w.region !== undefined && !nonEmptySubset(w.region, ctx.regions)) r('.when.region', `region ต้องเป็นรายการจาก ${ctx.regions.join(' · ')}`);
       if (w.province !== undefined && !nonEmptySubset(w.province, ctx.provinces)) r('.when.province', `province ต้องเป็นรายการจากจังหวัดใน data/birthplace.json`);
+      if (w.religion !== undefined && !nonEmptySubset(w.religion, RELIGIONS)) r('.when.religion', `religion ต้องเป็นรายการจาก ${RELIGIONS.join(' · ')}`);
       if (w.sex !== undefined && !nonEmptySubset(w.sex, SEXES)) r('.when.sex', `sex ต้องเป็นรายการจาก ${SEXES.join(' ')}`);
       if (w.identity !== undefined && !nonEmptySubset(w.identity, IDENTITIES)) r('.when.identity', `identity ต้องเป็นรายการจาก ${IDENTITIES.join(' ')}`);
       if (w.tree !== undefined && !(Array.isArray(w.tree) && w.tree.length && w.tree.every((id) => ctx.treeIds?.includes(id)))) r('.when.tree', 'tree ต้องเป็นรายการ id โหนดต้นไม้ที่มีในทะเบียน (content/rules/tree.yaml)');
+      if (w.cond !== undefined && !(Array.isArray(w.cond) && w.cond.length && w.cond.every((id) => typeof id === 'string' && COND_ID.test(id)))) r('.when.cond', 'cond ต้องเป็นรายการ id สภาวะ (ต้องมีทุกตัวพร้อมกัน)');
       const top = OVERLAP_STAGE_MIN.length - 1;
       if (w.kin_ghost !== undefined && !nonEmptySubset(w.kin_ghost, ['haunt', 'warn'])) r('.when.kin_ghost', 'kin_ghost ต้องเป็นรายการจาก haunt warn (สีหน้าผีญาติ)');
       if (w.overlap_stage !== undefined && !isRange(w.overlap_stage, 0, top)) r('.when.overlap_stage', `overlap_stage ต้องเป็น [จาก, ถึง] ขั้น 0–${top} จำนวนเต็ม`);
       if (w.ancestor !== undefined && w.ancestor !== true) r('.when.ancestor', 'ancestor ต้องเป็น true (มีแถวชาติไทยในผังตระกูล)');
+      if (w.blood_heir !== undefined && w.blood_heir !== true) r('.when.blood_heir', 'blood_heir ต้องเป็น true (เล่นต่อเป็นผู้สืบสายเลือด)');
+      if (w.in_office !== undefined && w.in_office !== true) r('.when.in_office', 'in_office ต้องเป็น true (ตอนนี้ถือตำแหน่งการเมือง)');
+      if (w.working !== undefined && typeof w.working !== 'boolean') r('.when.working', 'working ต้องเป็น true/false (ทำงานอยู่ปีนี้)');
+      if (w.not !== undefined) {
+        if (!isObj(w.not) || !Object.keys(w.not).length) r('.when.not', 'not ต้องเป็นเงื่อนไขย่อยอย่างน้อย 1 ข้อ (ไม่ออกเมื่อผ่านครบทุกข้อ)');
+        else if (w.not.not !== undefined) r('.when.not.not', 'not ซ้อน not ไม่ได้ — เขียนเงื่อนไขตรง ๆ');
+        else this.event({ ...e, when: w.not }, ctx, notPath(r));
+      }
       if (w.stats !== undefined) {
         if (!isObj(w.stats)) r('.when.stats', 'stats ต้องเป็น object');
         else for (const [k, b] of Object.entries(w.stats)) if (!bound(b)) r(`.when.stats.${k}`, 'ต้องเป็น {min, max} 0–100 min ≤ max');
@@ -373,6 +447,7 @@ export const rules = [
           if (f.count !== undefined && !isRange(f.count, 0, 20)) r(`${p}.count`, 'count ต้องเป็น [จาก, ถึง] 0–20');
           if (f.stage !== undefined && ![].concat(f.stage).every((x) => COURT_STAGES.includes(x))) r(`${p}.stage`, `stage ต้องเป็น ${COURT_STAGES.join(' ')} (หรือรายการ)`);
           if (f.years !== undefined && !isRange(f.years, 0, 120)) r(`${p}.years`, 'years ต้องเป็น [จาก, ถึง] 0–120 (ปีที่จีบ/คบมา)');
+          if (f.bond !== undefined && !isRange(f.bond, 0, 100)) r(`${p}.bond`, 'bond ต้องเป็น [จาก, ถึง] 0–100 (ความผูกพันรายคน)');
           for (const k of ['health', 'relations']) if (f[k] !== undefined && !bound(f[k])) r(`${p}.${k}`, 'ต้องเป็น {min, max} 0–100');
         });
       }
@@ -403,6 +478,26 @@ export const rules = [
           if (!isObj(ch)) r(`${path}.effects.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ}');
           else for (const [k, v] of Object.entries(ch)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
         }
+        const cd = node.effects.cond;
+        if (cd !== undefined) {
+          if (!isObj(cd)) r(`${path}.effects.cond`, 'cond ต้องเป็น {id, years, chronic}');
+          else {
+            if (typeof cd.id !== 'string' || !COND_ID.test(cd.id)) r(`${path}.effects.cond.id`, 'id สภาวะต้องเป็น a-z 0-9 _ ขึ้นต้นด้วยตัวอักษร');
+            if (!(isInt(cd.years) && cd.years >= 1 && cd.years <= COND_YEARS_MAX)) r(`${path}.effects.cond.years`, `years ต้องเป็นจำนวนเต็ม 1–${COND_YEARS_MAX}`);
+            // เงินรายปี (59b): เท่าของรายได้ครัวเรือนต่อปี หักทุกปีที่สภาวะยังอยู่ · ต้องมีผลอย่างน้อยหนึ่งอย่าง (ค่าเรื้อรัง หรือเงิน)
+            const hasMoney = cd.money !== undefined;
+            if (hasMoney && !(typeof cd.money === 'number' && cd.money > 0 && cd.money <= COND_MONEY_MAX)) r(`${path}.effects.cond.money`, `money ต้องเป็นเลขบวก ไม่เกิน ${COND_MONEY_MAX} (เท่าของรายได้ครัวเรือนต่อปี)`);
+            if (typeof cd.id === 'string' && ctx.condIds && !ctx.condIds.includes(cd.id)) r(`${path}.effects.cond.id`, `สภาวะ ${cd.id} ไม่มีชื่อใน content/rules/conds.yaml`);
+            if (cd.chronic === undefined && !hasMoney) r(`${path}.effects.cond.chronic`, 'ต้องมี chronic หรือ money อย่างน้อยหนึ่งอย่าง');
+            else if (cd.chronic !== undefined && (!isObj(cd.chronic) || !Object.keys(cd.chronic).length)) r(`${path}.effects.cond.chronic`, 'chronic ต้องเป็น {ค่าสถานะ: ระดับ} อย่างน้อยหนึ่งค่า');
+            else if (cd.chronic) for (const [k, v] of Object.entries(cd.chronic)) if (!(isInt(v) && v !== 0 && Math.abs(v) <= 3)) r(`${path}.effects.cond.chronic.${k}`, `ระดับต้องเป็น ±1..±3 ได้ ${v}`);
+          }
+        }
+        const ce = node.effects.cond_end;
+        if (ce !== undefined && !(typeof ce === 'string' && COND_ID.test(ce))) r(`${path}.effects.cond_end`, 'cond_end ต้องเป็น id สภาวะ');
+        // เนื้อหาถอดตำแหน่งได้อย่างเดียว · ให้ตำแหน่งเป็นหน้าที่การ์ดเลือกตั้งของแกน
+        if (node.effects.office_out !== undefined && node.effects.office_out !== true) r(`${path}.effects.office_out`, `office_out ต้องเป็น true ได้ ${node.effects.office_out}`);
+        if (node.effects.edu_up !== undefined && node.effects.edu_up !== 1) r(`${path}.effects.edu_up`, `edu_up ยกได้ทีละ 1 ขั้นเท่านั้น ได้ ${node.effects.edu_up}`);
         const im = node.effects.income_mult;
         if (im !== undefined && !(typeof im === 'number' && im >= INCOME_MULT[0] && im <= INCOME_MULT[1] && im !== 1)) r(`${path}.effects.income_mult`, `ตัวคูณรายได้ต้องอยู่ ${INCOME_MULT[0]}–${INCOME_MULT[1]} และไม่ใช่ 1 ได้ ${im}`);
       }
@@ -482,6 +577,7 @@ export const rules = [
         // ผลทางเดียว (Q1): result เป็นข้อความ · ใช้คู่กับ outcomes ไม่ได้ (ผลสุ่มเล่าผลเองแล้ว)
         if (c.result !== undefined && (typeof c.result !== 'string' || !c.result.trim())) r(`${path}.result`, 'result ต้องเป็นข้อความ');
         if (c.result !== undefined && c.outcomes !== undefined) r(`${path}.result`, 'มี outcomes แล้วใส่ result ไม่ได้ — เขียนข้อความผลในแต่ละทางแทน');
+        if (c.next !== undefined && c.result === undefined) r(`${path}.next`, 'next บนตัวเลือกใช้คู่กับ result เท่านั้น — ผลสุ่มใส่ next ในแต่ละทาง');
         if (c.outcomes === undefined) continue;
         if (!Array.isArray(c.outcomes) || c.outcomes.length < 2) { r(`${path}.outcomes`, 'outcomes ต้องมีอย่างน้อย 2 ทาง (ผลทางเดียวใช้ result)'); continue; }
         c.outcomes.forEach((o, j) => !(isObj(o) && positive(o.weight)) && r(`${path}.outcomes[${j}]`, 'ต้องมี weight เลขบวก'));
@@ -503,6 +599,23 @@ export const rules = [
       if (e.era === undefined) return;
       if (typeof e.era !== 'string' || !ctx.eras.has(e.era)) r('.era', `ไม่มีเหตุการณ์บ้านเมือง "${e.era}" (${[...ctx.eras].join(' ')})`);
       if (e.at_age !== undefined || e.weight !== undefined) r('.era', 'การ์ดบ้านเมืองห้ามมี at_age หรือ weight');
+    },
+  },
+  {
+    id: 'era-shadow',
+    desc: 'การ์ด era เดียวกัน เงื่อนไข when ของใบที่มาก่อนครอบใบหลังหมด = ใบหลังไม่มีวันออก (แกนหยิบใบแรกที่ผ่าน) · ใบทั่วไปต้องอยู่หลังใบเฉพาะกลุ่ม',
+    all(events, ctx, r) {
+      const by = new Map();
+      for (const x of events) {
+        if (typeof x.e.era !== 'string' || !isObj(x.e.when) || !Array.isArray(x.e.when.age)) continue;
+        by.set(x.e.era, [...(by.get(x.e.era) ?? []), x]);
+      }
+      for (const list of by.values()) {
+        for (let j = 1; j < list.length; j++) {
+          const hit = list.slice(0, j).find((a) => whenCovers(a.e.when, list[j].e.when));
+          if (hit) r(list[j], '.when', `ใบ ${hit.e.id} อยู่ก่อนและเงื่อนไขครอบใบนี้หมด — ใบนี้ไม่มีวันออก (ย้ายใบเฉพาะกลุ่มขึ้นก่อน)`);
+        }
+      }
     },
   },
   {
@@ -550,6 +663,17 @@ export const rules = [
     },
   },
   {
+    id: 'quota-free-shape',
+    desc: `quota_free = true เท่านั้น · การ์ดต่อวัยเด็กไม่หักโควตาการ์ดสุ่มของปี (ใบ 127) — ใช้ได้เฉพาะการ์ดที่จบก่อนอายุ ${CHAIN_QUOTA_FROM} (when.age ขอบบน หรือช่วงวัยของ stage) · ห้ามมี weight/at_age/era/first_of/herald_of/prelude (ต้องมาทางเรื่องต่อหรือนัดเท่านั้น ไม่ใช่การ์ดกองสุ่ม)`,
+    event(e, ctx, r) {
+      if (e.quota_free === undefined) return;
+      if (e.quota_free !== true) { r('.quota_free', `quota_free ต้องเป็น true (ได้ ${JSON.stringify(e.quota_free)}) — ไม่ต้องการก็ลบช่องออก`); return; }
+      const top = isObj(e.when) && isRange(e.when.age, 0, 120) ? e.when.age[1] : STAGE_AGES[e.stage]?.[1];
+      if (!(top < CHAIN_QUOTA_FROM)) r('.quota_free', `ใช้ได้เฉพาะการ์ดอายุต่ำกว่า ${CHAIN_QUOTA_FROM} (ขอบบนของการ์ดนี้ ${top ?? 'ไม่รู้'}) — ชุดผู้ใหญ่หักโควตาเหมือนเดิม`);
+      if (['weight', 'at_age', 'era', 'first_of', 'herald_of', 'prelude'].some((k) => e[k] !== undefined)) r('.quota_free', 'การ์ดไม่หักโควตาห้ามมี weight/at_age/era/first_of/herald_of/prelude — ต้องมาทางเรื่องต่อ (next) หรือนัด');
+    },
+  },
+  {
     id: 'heavy-tag',
     desc: 'heavy = รายการป้ายเรื่องหนักของการ์ด · ค่าได้แค่ turning (จุดเปลี่ยน โหมดด่วน) กับ sad (เรื่องเศร้า ยกเว้นมุก) · มีได้ทั้งคู่ ห้ามซ้ำ · ห้ามใส่บนการ์ดที่แกนสร้างเอง · silly (ตัวเลือกปั่น) = true เท่านั้น',
     event(e, ctx, r) {
@@ -558,7 +682,17 @@ export const rules = [
       if (!Array.isArray(e.heavy) || !e.heavy.length) { r('.heavy', 'heavy ต้องเป็นรายการไม่ว่าง เช่น [sad]'); return; }
       for (const v of e.heavy) if (!HEAVY_TAGS.includes(v)) r('.heavy', `ป้าย "${v}" ไม่มี — มีแค่ ${HEAVY_TAGS.join(' ')}`);
       if (new Set(e.heavy).size !== e.heavy.length) r('.heavy', 'ป้ายซ้ำในรายการเดียวกัน');
-      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.heavy', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire) ไม่ใส่ป้ายในไฟล์เนื้อหา');
+      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.heavy', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire job_offer) ไม่ใส่ป้ายในไฟล์เนื้อหา');
+    },
+  },
+  {
+    id: 'rarity-shape',
+    desc: 'rarity = ชั้นความหายากของการ์ดในกอง (ตำนาน/หายาก/ทั่วไป คำชุดเดียวกับฉายา) · ใส่ได้เฉพาะการ์ดกองสุ่ม — ห้ามบนใบลาง (herald_of) บรรยากาศ (ambient) และการ์ดที่แกนสร้าง (ข้อ 240)',
+    event(e, ctx, r) {
+      if (e.rarity === undefined) return;
+      if (!RARITY_TIERS.includes(e.rarity)) r('.rarity', `ต้องเป็น ${RARITY_TIERS.join(' | ')} ได้ ${JSON.stringify(e.rarity)}`);
+      if (e.herald_of !== undefined || e.ambient !== undefined) r('.rarity', 'ใบลาง/การ์ดบรรยากาศไม่ติดป้ายความหายาก');
+      if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.rarity', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire job_offer) ไม่ใส่ป้ายความหายากในไฟล์เนื้อหา');
     },
   },
   {
@@ -606,7 +740,7 @@ export const rules = [
   },
   {
     id: 'choice-lock',
-    desc: 'requires = {money?: เงินมีหน่วย amount > 0, stats?: {ค่า: {min, max}}, flags?: {has, not}, edu?: วุฒิขั้นต่ำ, family?: [{role: parent|spouse|child|grandchild, sex?, alive?, age?, count?}], age?: {min, max} 0–120 (เหตุผลแกนเขียนเอง), nature?: id นิสัย (เหตุผลแกนเขียนเอง), isekai_lineage?: true (ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยกลับจากต่างโลก), reason?} · ล็อกด้วยธง/isekai_lineage ต้องมี reason · การ์ดต้องมีตัวเลือกไม่ล็อกอย่างน้อย 1 ตัว',
+    desc: 'requires = {money?: เงินมีหน่วย amount > 0, stats?: {ค่า: {min, max}}, flags?: {has, not}, edu?: วุฒิขั้นต่ำ, family?: [{role: parent|spouse|child|grandchild, sex?, alive?, age?, count?}], age?: {min, max} 0–120 (เหตุผลแกนเขียนเอง), nature?: id นิสัย (เหตุผลแกนเขียนเอง), isekai_lineage?: true (ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยกลับจากต่างโลก), reason?, reluctant?: true} · ล็อกด้วยธง/isekai_lineage ต้องมี reason · reluctant (ฝืนใจ) ต้องมี stats.min และ reason · การ์ดต้องมีตัวเลือกไม่ล็อกอย่างน้อย 1 ตัว',
     event(e, ctx, r) {
       const cs = choicesOf(e);
       for (const { c, path } of cs) {
@@ -630,6 +764,10 @@ export const rules = [
         // B1 requires.reasons = {ข้อ: เหตุ} · ข้อต้องเป็นเงื่อนไขที่มีจริงใน requires นี้ · เหตุเป็นข้อความ
         if (q.reasons !== undefined && !(isObj(q.reasons) && Object.entries(q.reasons).every(([k, v]) => ['money', 'stats', 'flags', 'edu', 'family', 'isekai_lineage'].includes(k) && q[k] !== undefined && typeof v === 'string' && v.trim()))) r(`${at}.reasons`, 'reasons ต้องเป็น {money|stats|flags|edu|family|isekai_lineage: ข้อความ} ของข้อที่มีใน requires');
         if (q.reason !== undefined && !(typeof q.reason === 'string' && q.reason.trim())) r(`${at}.reason`, 'reason ต้องเป็นข้อความ');
+        // ฝืนใจปลดเฉพาะค่าสถานะที่ขาด — ไม่มี stats.min ป้ายไม่มีวันขึ้น · ป้ายใช้ reason เป็นคำบอกว่าใจติดตรงไหน
+        if (q.reluctant !== undefined && q.reluctant !== true) r(`${at}.reluctant`, 'reluctant ต้องเป็น true');
+        if (q.reluctant === true && !(isObj(q.stats) && Object.values(q.stats).some((b) => isObj(b) && b.min !== undefined))) r(`${at}.reluctant`, 'ฝืนใจต้องมี stats ที่มี min อย่างน้อยหนึ่งค่า');
+        if (q.reluctant === true && !(typeof q.reason === 'string' && q.reason.trim())) r(`${at}.reason`, 'ฝืนใจต้องมี reason (คำบนป้าย)');
       }
       if (cs.length && cs.every(({ c }) => c.requires !== undefined)) r('.choices', 'ทุกตัวเลือกล็อกได้ — ต้องมีตัวเลือกที่ไม่มี requires อย่างน้อย 1 ตัว ไม่งั้นการ์ดค้าง');
     },
@@ -641,8 +779,12 @@ export const rules = [
       const occ = ctx.occupations;
       const w = isObj(e.when) ? e.when.occupation : undefined;
       if (w !== undefined && !nonEmptySubset(w, occ)) r('.when.occupation', `ต้องเป็นรายการจาก ${occ.join(' ')}`);
+      const wn = isObj(e.when) && isObj(e.when.not) ? e.when.not.occupation : undefined;
+      if (wn !== undefined && !nonEmptySubset(wn, occ)) r('.when.not.occupation', `ต้องเป็นรายการจาก ${occ.join(' ')}`);
       const ws = isObj(e.when) ? e.when.school : undefined;
       if (ws !== undefined && !nonEmptySubset(ws, SCHOOL_VALUES)) r('.when.school', `ต้องเป็นรายการจาก ${SCHOOL_VALUES.join(' ')}`);
+      const we = isObj(e.when) ? e.when.edu : undefined;
+      if (we !== undefined && !nonEmptySubset(we, EDU)) r('.when.edu', `ต้องเป็นรายการจาก ${EDU.join(' ')}`);
       const mults = [[e.multipliers, '.multipliers']];
       for (const { node, path } of effectSites(e)) {
         if (path.includes('outcomes')) {
@@ -692,11 +834,14 @@ export const rules = [
       const ids = [...ctx.ladders, 'none'];
       const wl = isObj(e.when) ? e.when.ladder : undefined;
       if (wl !== undefined && !nonEmptySubset(wl, ids)) r('.when.ladder', `ต้องเป็นรายการจาก ${ids.join(' ')}`);
+      const wnl = isObj(e.when) && isObj(e.when.not) ? e.when.not.ladder : undefined;
+      if (wnl !== undefined && !nonEmptySubset(wnl, ids)) r('.when.not.ladder', `ต้องเป็นรายการจาก ${ids.join(' ')}`);
       const mults = [[e.multipliers, '.multipliers']];
       for (const { node, path } of effectSites(e)) {
         if (path.includes('outcomes')) mults.push([node.multipliers, `${path}.multipliers`]);
         const fx = isObj(node.effects) ? node.effects : {};
         if (fx.severance !== undefined && fx.severance !== true) r(`${path}.effects.severance`, 'ใช้ได้แค่ true');
+        if (fx.retire !== undefined && fx.retire !== true) r(`${path}.effects.retire`, 'ใช้ได้แค่ true');
         if (fx.ladder !== undefined && !ctx.ladders.includes(fx.ladder)) r(`${path}.effects.ladder`, `ต้องเป็น id สาย ${ctx.ladders.join('|')} ได้ ${JSON.stringify(fx.ladder)}`);
       }
       for (const [m, at] of mults) {
@@ -738,21 +883,34 @@ export const rules = [
   {
     // ผลครอบครัวของตัวเลือก/ผลสุ่ม (B36a · B36a2): เพิ่มสมาชิก · คู่แยกทาง · คนในบ้านจากไป · ความผูกพันขึ้นลง — op ละอย่าง
     id: 'family-ops',
-    desc: 'family = [{add: spouse|child|grandchild|peer, n?: 1–3} | {add: pet|herd, kind, life: [จาก, ถึง], name?} | {leave: spouse|pet|herd} | {separate: spouse} | {divorce: spouse} | {breakup: partner, by?: us|them} | {marry: partner} | {die: role, cause?} | {bond: role|all, d: ±1–30}] — op ละอย่าง · cause = สาเหตุที่การ์ดเล่า (คน: กลุ่มใน data/death-causes.json ยกเว้น self_harm · pet: old|sick|accident · herd ไม่มี)',
+    desc: 'family = [{add: spouse|child|grandchild|peer|disciple, n?: 1–3} | {add: pet|herd, kind, life: [จาก, ถึง], name?} | {add: stepchild, age: 0–15} | {adopt: stepchild} | {leave: spouse|pet|herd} | {separate: spouse} | {divorce: spouse} | {breakup: partner, by?: us|them} | {drop: courter} | {marry: partner} | {die: role, cause?} | {bond: role|all, d: ±1–30}] — op ละอย่าง · cause = สาเหตุที่การ์ดเล่า (คน: กลุ่มใน data/death-causes.json ยกเว้น self_harm · pet: old|sick|accident · herd ไม่มี)',
     event(e, ctx, r) {
       for (const { node, path } of effectSites(e)) {
         if (node.family === undefined) continue;
         if (!Array.isArray(node.family) || !node.family.length) { r(`${path}.family`, 'family ต้องเป็นรายการไม่ว่าง'); continue; }
         node.family.forEach((o, i) => {
           const p = `${path}.family[${i}]`;
-          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'marry', 'far', 'back', 'die', 'bond'].filter((k) => isObj(o) && o[k] !== undefined);
-          if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup marry far back die หรือ bond อย่างเดียว');
-          if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter');
+          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond', 'adopt', 'path'].filter((k) => isObj(o) && o[k] !== undefined);
+          if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup drop marry far back die bond adopt หรือ path อย่างเดียว');
+          // ทางเรียนของลูก (ใบ 379): path = ขั้น p1|p2|p3 · pick = ทางของขั้นนั้นตาม KID_PATH
+          if (o.path !== undefined && !(Object.hasOwn(KID_PATH, o.path) && KID_PATH[o.path].includes(o.pick))) r(`${p}.path`, `path ต้องคู่กับ pick ของขั้นนั้น: ${Object.entries(KID_PATH).map(([k, v]) => `${k}=${v.join('|')}`).join(' · ')}`);
+          if (o.pick !== undefined && o.path === undefined) r(`${p}.pick`, 'pick ใช้กับ path เท่านั้น');
+          if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'stepchild', 'disciple'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter stepchild disciple');
+          if (o.adopt !== undefined && o.adopt !== 'stepchild') r(`${p}.adopt`, 'adopt ใช้ได้กับ stepchild');
           // สัตว์ไม่มีตารางชีพในข้อมูล — อายุขัยของชนิดต้องมาจากเนื้อหา · ชนิดต้องอยู่ในตารางของแกน (ผลต่อปีอ่านจากตาราง ชนิดสะกดผิด = ไม่มีผลเงียบ)
           const animals = o.add === 'pet' ? PET_KINDS : o.add === 'herd' ? HERD_KINDS : null;
           if (animals && (!Object.hasOwn(animals, o.kind) || !isRange(o.life, 1, 40))) r(`${p}`, `add: ${o.add} ต้องมี kind (${Object.keys(animals).join(' ')}) และ life: [จาก, ถึง] ปี 1–40`);
           if (!animals && (o.kind !== undefined || o.life !== undefined || o.name !== undefined)) r(`${p}`, 'kind life name ใช้กับ add: pet/herd เท่านั้น');
           if (o.add === 'herd' && o.name !== undefined) r(`${p}.name`, 'ฝูงไม่มีชื่อรายตัว');
+          // รับบุตรบุญธรรม (ใบ 99): adopted + age ไปด้วยกัน · กฎหมายผู้รับแก่กว่าเด็ก ≥15 ปี ⇒ ขอบล่างอายุของการ์ดต้อง ≥ อายุเด็ก+15
+          if (o.add === 'stepchild') {
+            if (o.adopted !== undefined || !isInt(o.age) || o.age < 0 || o.age > 15 || (o.n ?? 1) !== 1) r(p, 'add: stepchild ต้องมี age 0–15 ทีละคน ไม่ใส่ adopted');
+            else if (!isRange(e.when?.age, 0, 120) || e.when.age[0] < o.age + 15) r(p, `ลูกติดอายุ ${o.age} ต้องมี when.age ขอบล่าง ≥ ${o.age + 15} (รับเป็นบุตรบุญธรรมได้เมื่อแก่กว่าเด็ก ≥15 ปี)`);
+          } else if ((o.adopted !== undefined) !== (o.age !== undefined)) r(p, 'adopted กับ age ต้องมาคู่กัน');
+          else if (o.adopted !== undefined) {
+            if (o.add !== 'child' || o.adopted !== true || !isInt(o.age) || o.age < 0 || o.age > 17 || (o.n ?? 1) !== 1) r(p, 'adopted: true + age ใช้กับ add: child ทีละคน อายุเด็ก 0–17');
+            else if (!isRange(e.when?.age, 0, 120) || e.when.age[0] < o.age + 15) r(p, `รับเด็กอายุ ${o.age} ต้องมี when.age ขอบล่าง ≥ ${o.age + 15} (ผู้รับต้องแก่กว่าเด็ก ≥15 ปี)`);
+          }
           if (o.name !== undefined && (typeof o.name !== 'string' || !o.name)) r(`${p}.name`, 'name ต้องเป็นข้อความ');
           if (o.bond !== undefined && ![...FAMILY_ROLES, 'all'].includes(o.bond)) r(`${p}.bond`, `bond ต้องเป็น ${FAMILY_ROLES.join(' ')} all`);
           if (o.bond !== undefined && (!isInt(o.d) || !o.d || Math.abs(o.d) > 30)) r(`${p}.d`, 'd ใช้กับ bond เป็นจำนวนเต็ม ±1–30');
@@ -760,6 +918,7 @@ export const rules = [
           if (o.n !== undefined && (o.add === undefined || !isInt(o.n) || o.n < 1 || o.n > 3)) r(`${p}.n`, 'n ใช้กับ add เป็น 1–3');
           if (o.leave !== undefined && !['spouse', 'pet', 'herd'].includes(o.leave)) r(`${p}.leave`, 'leave ใช้ได้กับ spouse pet herd');
           for (const k of ['breakup', 'marry']) if (o[k] !== undefined && o[k] !== 'partner') r(`${p}.${k}`, `${k} ใช้ได้กับ partner`);
+          if (o.drop !== undefined && o.drop !== 'courter') r(`${p}.drop`, 'drop ใช้ได้กับ courter');
           if (o.by !== undefined && (o.breakup === undefined || !['us', 'them'].includes(o.by))) r(`${p}.by`, 'by ใช้กับ breakup เป็น us หรือ them');
           for (const k of ['separate', 'divorce', 'reconcile', 'remarry']) if (o[k] !== undefined && o[k] !== 'spouse') r(`${p}.${k}`, `${k} ใช้ได้กับ spouse`);
           if (o.custody !== undefined && !['self', 'other'].includes(o.custody)) r(`${p}.custody`, 'custody ต้องเป็น self (เราเลี้ยง) หรือ other (อยู่กับอีกฝ่าย)');
@@ -777,7 +936,7 @@ export const rules = [
   },
   {
     id: 'family-system',
-    desc: 'when.family ใช้ role กับ sex/alive/age/count — health/relations ของสมาชิก familyOk ไม่อ่าน (ความผูกพันรายคนมีใน kin[].bond แต่ when.family ยังไม่อ่าน) ใส่ไปแล้วการ์ดไม่เคยออก · when.loss = {roles?: [spouse|child|grandchild|pet|herd], within?: 0–10}',
+    desc: 'when.family ใช้ role กับ sex/alive/age/count — bond [lo,hi] = ความผูกพันรายคน · health/relations ของสมาชิก familyOk ไม่อ่าน ใส่ไปแล้วการ์ดไม่เคยออก · when.loss = {roles?: [spouse|child|grandchild|pet|herd], within?: 0–10}',
     event(e, ctx, r) {
       const fam = isObj(e.when) ? e.when.family : undefined;
       list(fam).forEach((f, i) => {
@@ -834,6 +993,31 @@ export const rules = [
       if (w === undefined) return;
       if (!isObj(w) || Object.keys(w).some((k) => k !== 'within')) return r('.when.ex_spouse', 'ex_spouse ต้องเป็น {within: [lo, hi]}');
       if (!isRange(w.within, 0, 60)) r('.when.ex_spouse.within', 'within ต้องเป็น [lo, hi] ปีหลังหย่า');
+    },
+  },
+  {
+    id: 'divorced',
+    desc: 'when.divorced = {after, within} — คนหย่าที่ยังโสด (ชีวิตคู่ล่าสุดจบด้วยการหย่า ไม่มีแฟน) หย่ามาแล้ว after–within ปี (ใบ 96) · คนม่ายใช้ when.loss',
+    event(e, ctx, r) {
+      const w = isObj(e.when) ? e.when.divorced : undefined;
+      if (w === undefined) return;
+      if (!isObj(w) || Object.keys(w).some((k) => !['after', 'within'].includes(k))) return r('.when.divorced', 'divorced ต้องเป็น {after, within}');
+      if (!isRange([w.after, w.within], 0, 60)) r('.when.divorced', 'after และ within ต้องเป็นจำนวนปี 0–60 และ after ≤ within');
+    },
+  },
+  {
+    id: 'love-free',
+    desc: 'การ์ดที่ทำให้มีคนจีบ/แฟน/คู่ ต้องพ้นช่วงพักใจหลังหย่า: when.love_free: true หรือเงื่อนไขที่รับประกันว่าผ่านมาแล้ว ≥ 1 ปี (divorced.after · ex_spouse.within · loss คู่ตาย after) (ใบ 96)',
+    event(e, ctx, r) {
+      const w = isObj(e.when) ? e.when : {};
+      if (w.love_free !== undefined && w.love_free !== true) return r('.when.love_free', 'love_free ใส่ได้แค่ true');
+      const mates = ['courter', 'partner', 'spouse'];
+      const parts = (Array.isArray(e.choices) ? e.choices : []).flatMap((c) => (isObj(c) ? [c, ...(Array.isArray(c.outcomes) ? c.outcomes.filter(isObj) : [])] : []));
+      const makes = parts.some((p) => (Array.isArray(p.sets_flags) && p.sets_flags.includes('married'))
+        || (Array.isArray(p.family) ? p.family : []).some((o) => isObj(o) && (mates.includes(o.add) || o.marry !== undefined || o.remarry !== undefined)));
+      if (!makes) return;
+      const waited = w.love_free === true || w.divorced?.after >= 1 || w.ex_spouse?.within?.[0] >= 1 || (w.loss?.after >= 1 && w.loss.roles?.includes('spouse'));
+      if (!waited) r('.when', 'การ์ดที่ทำให้มีคู่ต้องใส่ when.love_free: true');
     },
   },
   {
@@ -899,7 +1083,7 @@ export const rules = [
   },
   {
     id: 'dark-gate',
-    desc: 'when.dark_gate = true — ข้อเสนอผิดกฎหมาย (B99a) ออกเฉพาะคนเงินตึงที่เลือกทางบาปเองถึงเกณฑ์ · การ์ดต้องมีทางบาปให้เลือก ไม่งั้นประตูไม่มีอะไรให้เปิด',
+    desc: 'when.dark_gate = true — ข้อเสนอผิดกฎหมาย (B99a) ออกเฉพาะคนที่เลือกทางบาปเองถึงเกณฑ์ · การ์ดต้องมีทางบาปให้เลือก ไม่งั้นประตูไม่มีอะไรให้เปิด',
     event(e, ctx, r) {
       const g = isObj(e.when) ? e.when.dark_gate : undefined;
       if (g === undefined) return;
@@ -910,14 +1094,14 @@ export const rules = [
   },
   {
     id: 'past-life',
-    desc: `when.past_life = ความจำชาติก่อน (ใบ 159): any true/false · province ${PAST_PROVINCE.join('|')} · job [id อาชีพ] · cause [กลุ่มสาเหตุตาย | ${PAST_GONE}] · realm [${REALMS.map((x) => x.id).join('|')}] เคยไปสักชาติ · talent true/false — อย่างน้อยหนึ่งช่อง · ใช้ในฉากระหว่างชาติไม่ได้ (ฉากนั้นอ่านชีวิตที่เพิ่งจบ)`,
+    desc: `when.past_life = ความจำชาติก่อน (ใบ 159): any true/false · province ${PAST_PROVINCE.join('|')} · job [id อาชีพ] · cause [กลุ่มสาเหตุตาย | ${PAST_GONE}] · realm [${REALMS.map((x) => x.id).join('|')}] เคยไปสักชาติ · talent|met_job|treasure true/false — อย่างน้อยหนึ่งช่อง · ใช้ในฉากระหว่างชาติไม่ได้ (ฉากนั้นอ่านชีวิตที่เพิ่งจบ)`,
     event(e, ctx, r) {
       const w = isObj(e.when) ? e.when.past_life : undefined;
       if (w === undefined) return;
       const p = '.when.past_life';
       if (!isObj(w) || !Object.keys(w).length) return r(p, 'past_life ต้องเป็น object ที่มีอย่างน้อยหนึ่งช่อง');
       if (e.stage === AFTERLIFE_STAGE) r(p, 'ฉากระหว่างชาติใช้ past_life ไม่ได้');
-      for (const k of ['any', 'talent']) if (w[k] !== undefined && typeof w[k] !== 'boolean') r(`${p}.${k}`, `${k} ต้องเป็น true/false`);
+      for (const k of ['any', 'talent', 'met_job', 'treasure']) if (w[k] !== undefined && typeof w[k] !== 'boolean') r(`${p}.${k}`, `${k} ต้องเป็น true/false`);
       if (w.any === false && Object.keys(w).length > 1) r(`${p}.any`, 'any: false (ไม่มีชาติก่อน) ใช้คู่ช่องอื่นไม่ได้ — การ์ดไม่มีวันออก');
       if (w.province !== undefined && !PAST_PROVINCE.includes(w.province)) r(`${p}.province`, `province ต้องเป็น ${PAST_PROVINCE.join(' ')}`);
       if (w.job !== undefined && !nonEmptySubset(w.job, ctx.occupations)) r(`${p}.job`, `job ต้องเป็นรายการจาก ${ctx.occupations.join(' ')}`);

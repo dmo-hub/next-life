@@ -14,7 +14,7 @@ import { FOCUS_FLOW, FOCUS_FLOW_NAME, focusSet, focusYearEnd } from './focus.mjs
 import { CONT_REGIONS, CONT_RACES, CONT_DISPUTES, contBirth, contNation, contNeighbors, contRaceStart } from './continent.mjs';
 
 export const ISEKAI_STAT = { str: 'พลัง', mag: 'เวท', cha: 'บารมี', luk: 'โชค' };
-export const ISEKAI_FX = { hp: 'ชีวิต', str: 'พลัง', mag: 'เวท', cha: 'บารมี', luk: 'โชค', gold: 'ทอง', fame: 'ชื่อเสียง' };
+export const ISEKAI_FX = { hp: 'HP', str: 'พลัง', mag: 'เวท', cha: 'บารมี', luk: 'โชค', gold: 'ทอง', fame: 'ชื่อเสียง' };
 // ค่าตั้งของเกม: stay = อยู่ต่างโลกต่อติดกันได้กี่รอบ (กันบอทวนไม่จบ) · chance = โอกาสเทพธิดาโผล่เองตอนถึงทางเกิด
 // karma* = ผลของระดับกรรมต่อโลก · skills = จำนวนสกิลให้เลือกปกติ · memory = ค่าที่ติดตัวไปชาติต่างโลกถัดไป
 // ค่าสถานะสองโลกผูกกัน (B100 · เจ้าของเคาะ 1ก 2ก 3ก) — ต่างโลก = ฐานของโลก + น้ำหนัก × (ค่าจริง − 50) ÷ div ส่วนจริงไม่เกิน ±part
@@ -47,10 +47,10 @@ export const ISEKAI_SKILLS = {
   tongue: { name: 'ลิ้นทองเทวี', desc: 'พูดได้ทุกภาษา คนฟังแล้วเคลิ้ม · ตัวเลือกเจรจา +20%', tag: 'talk', thai: { cats: ['society'] } },
   cook: { name: 'ฝีมือครัวจากโลกเดิม', desc: 'รสมือแม่ค้าตลาดนัด · ตัวเลือกทำอาหาร +25%', tag: 'cook', add: 25, thai: { cats: ['family'] } },
   stealth: { name: 'ซ่อนตัวระดับเทพ', desc: 'ไม่มีใครสังเกตเห็น · ตัวเลือกแอบ/หนี +20%', tag: 'sneak' },
-  regen: { name: 'ฟื้นฟูอัตโนมัติ', desc: 'ชีวิตฟื้น +6 ทุกเหตุการณ์', thai: { cats: ['health'] } },
+  regen: { name: 'ฟื้นฟูอัตโนมัติ', desc: 'HP ฟื้น +6 ทุกเหตุการณ์', thai: { cats: ['health'] } },
   exp: { name: 'ประสบการณ์ ×2', desc: 'ค่าสถานะที่ได้เพิ่มเป็นสองเท่า', thai: { cats: ['study', 'work_money'] } },
   luck: { name: 'โชคเทพธิดา', desc: 'โชค +15 ตั้งแต่เกิด' },
-  rbd: { name: 'ย้อนเวลาเมื่อตาย', desc: 'ตายครั้งแรกเวลาจะย้อนกลับ ฟื้นด้วยชีวิต 40' },
+  rbd: { name: 'ย้อนเวลาเมื่อตาย', desc: 'ตายครั้งแรกเวลาจะย้อนกลับ ฟื้นด้วย HP 40' },
 };
 
 // สกิลข้ามชาติ (06s): carry = พกไปชาติใหม่ได้กี่อย่าง · top = ขั้นสูงสุด · step = โอกาสที่เพิ่มต่อขั้นที่เกินขั้น 1
@@ -340,7 +340,7 @@ export const ISEKAI_CAREERS = {
   priest: { name: 'นักบวช', from: ['alms', 'k:medic'], gain: { fame: 0.1, hp: 1 } },
 };
 
-// การ์ดเตือน HP (B161): "เปลี่ยนโฟกัส" เปิดใบทุ่มเทกลางช่วงวัยที่ชี้ทางฟื้นชีวิต · ร้านเติมทีหลัง
+// การ์ดเตือน HP (B161): "เปลี่ยนโฟกัส" เปิดใบทุ่มเทกลางช่วงวัยที่ชี้ทางฟื้น HP · ร้านเติมทีหลัง
 export const ISEKAI_WARN = {
   title: 'ใกล้ตาย',
   text: 'แผลเก่ายังไม่ทันหาย แผลใหม่ก็มาซ้ำ ลุกจากที่นอนแต่ละเช้ายากขึ้นทุกวัน ถ้ายังฝืนแบบนี้ต่อ ชาตินี้คงจบเร็วกว่าที่คิด',
@@ -375,7 +375,9 @@ export const ISEKAI_KNOW = {
 // w0/w = น้ำหนักในกองของเรื่องระลึก (ขั้น 0 · มี 9 เรื่อง เบาไว้ไม่ให้กลบเรื่องประจำโลก) / เรื่องขั้นลึก (มาเฉพาะคนที่รู้แล้ว จึงหนักได้)
 // focusW = ทุ่มเททางลัดหมวดไหน เหตุการณ์หมวดนั้นโผล่บ่อยขึ้นกี่เท่า · loreFame = ชื่อเสียงตอนสำเร็จที่โลกจะจำ (สำเร็จ + คนยอมรับ)
 // gainK = ยิ่งรู้มากยิ่งโตช้า แบบ ISEKAI_TIME.gainK · study = อ่านตำราเติมความรู้หมวดที่แตะล่าสุดเท่านี้ต่อปี
-export const ISEKAI_KNOW_T = { shortcut: 20, wit: 0.5, w0: 0.15, w: 0.8, focusW: 3, loreFame: 20, gainK: 30, study: 1.5 };
+// thaiMedic = ความรู้หมวดแพทย์ที่ติดตัวมาตามธงของชีวิตไทย · ถือหลายธงใช้ค่าสูงสุด ไม่บวกกัน
+export const ISEKAI_KNOW_T = { shortcut: 20, wit: 0.5, w0: 0.15, w: 0.8, focusW: 3, loreFame: 20, gainK: 30, study: 1.5, thaiMedic: { med_doctor: 20, nurse_rn: 20, med_student: 10 } };
+export const isekaiThaiMedic = (flags) => Math.max(0, ...Object.entries(ISEKAI_KNOW_T.thaiMedic).map(([f, v]) => (flags?.[f] ? v : 0)));
 // ของที่โลกจำได้ — ชื่อสั้นสำหรับบรรทัดจดหมายเหตุของชาติถัดไปในโลกเดียวกัน
 export const ISEKAI_LORE = {
   fishsauce: 'น้ำปลา', rotation: 'นาสลับ', soap: 'สบู่กับการต้มน้ำ', ledger: 'บัญชีสองช่อง', waterwheel: 'กังหันน้ำ',
@@ -1402,34 +1404,34 @@ export function useIsekaiCards(cards = []) {
 }
 
 // ป้ายบุญบาปต่างโลก (B68c) ตามเจตนาของตัวเลือก ไม่ตามผลทอย · id เหตุการณ์ → ลำดับตัวเลือก → [หมวด, ระดับ]
-// ฆ่าเพื่อปกป้องคน = กลาง · ชื่อเสียง (fame) เป็นอีกแกน ไม่ลงบัญชีนี้
+// ปกป้องคน (ฆ่าหรือไม่ฆ่า) = ช่วยคน 1 · ล่า/ค้นเพื่อตัวเองไม่มีใครต้องปกป้อง = กลาง · ชื่อเสียง (fame) เป็นอีกแกน ไม่ลงบัญชีนี้
 const M = (cat, level) => ({ cat, level });
 export const ISEKAI_MERIT = {
   h2: { 0: [M('help_others', 2)], 1: [M('help_others', 1)], 2: [M('greed_harm', 1)] },
-  h3: { 0: [M('neutral')], 1: [M('help_others', 2)], 2: [M('neutral')] },
+  h3: { 0: [M('help_others', 1)], 1: [M('help_others', 2)], 2: [M('help_others', 1)] },
   h4: { 1: [M('kill_for_gain', 3)] },
   h5: { 2: [M('greed_harm', 2)] },
-  h9: { 0: [M('neutral')] },
+  h9: { 0: [M('help_others', 1)] },
   n2: { 1: [M('cheat_exploit', 1)] },
   n3: { 0: [M('help_others', 2)], 1: [M('help_others', 1)] },
   n9: { 0: [M('help_others', 2)], 2: [M('help_others', 1)] },
-  m1: { 0: [M('help_others', 2)], 1: [M('neutral')] },
+  m1: { 0: [M('help_others', 2)], 1: [M('help_others', 1)] },
   m2: { 0: [M('neutral')], 2: [M('greed_harm', 1)] },
   m9: { 0: [M('help_others', 3)], 1: [M('kill_for_gain', 3)], 2: [M('help_others', 2)] },
   v0: { 1: [M('sila', 1)] },
   v2: { 0: [M('help_others', 1)], 1: [M('help_others', 1)] },
   v5: { 1: [M('dana', 2), M('help_others', 1)] },
   s1: { 0: [M('help_others', 2)], 1: [M('help_others', 1)] },
-  s9: { 1: [M('neutral')], 2: [M('help_others', 1)] },
+  s9: { 1: [M('help_others', 1)], 2: [M('help_others', 1)] },
   gb1: { 2: [M('help_others', 1), M('dana', 1)] },
   gb2: { 0: [M('help_others', 1)], 1: [M('cheat_exploit', 1)] },
   gb3: { 0: [M('help_others', 2)], 1: [M('kill_for_gain', 2)], 2: [M('greed_harm', 1)] },
-  gb5: { 0: [M('help_others', 2)], 2: [M('neutral')] },
+  gb5: { 0: [M('help_others', 2)], 2: [M('help_others', 1)] },
   dk2: { 0: [M('unjust_judgment', 2)], 2: [M('help_others', 2)] },
   dk3: { 2: [M('greed_harm', 2)] },
   dk4: { 0: [M('help_others', 1)], 2: [M('greed_harm', 1)] },
   dk4b: { 0: [M('help_others', 1)] },
-  g_goblin: { 0: [M('neutral')], 1: [M('neutral')] },
+  g_goblin: { 0: [M('help_others', 1)], 1: [M('help_others', 1)] },
   g_slave: { 0: [M('help_others', 3), M('dana', 1)], 1: [M('help_others', 2)] },
   g_dragon: { 1: [M('greed_harm', 1)] },
   g_goddess: { 1: [M('care_parents', 1)] },
@@ -1564,7 +1566,8 @@ export const TRIP_QUEST = { id: 'home', event: 'trip_quest', focus: { name: 'ต
   lines: ['ตามรอยคนต่างโลกรุ่นก่อนจากบันทึกเก่าในหอสมุด', 'ถามหาประตูหินจากพ่อค้าทุกคาราวานที่ผ่านมา', 'เดินสำรวจซากเมืองโบราณที่คนเล่าว่าเคยมีคนหายตัว'] } };
 // ของที่พกกลับบ้านนอกค่าจริงที่สะท้อนกลับ — ความรู้โลกเดิมรวมทุกหมวด · เงินไม่อยู่ที่นี่ (B136 · เจ้าของเคาะ) มาจากค่าจริงทางเดียว ไม่นับซ้ำ
 export function tripCarry(isk) {
-  const know = Object.values(isk.know).reduce((s, v) => s + v, 0);
+  // นับเฉพาะที่เรียนเพิ่มในโลกนั้น — ความรู้ที่พกไปจากชีวิตไทยมีอยู่แล้ว ไม่ใช่ของฝาก
+  const know = Math.max(0, Object.values(isk.know).reduce((s, v) => s + v, 0) - (isk.medic0 ?? 0));
   return {
     network: Math.min(TRIP.cap, Math.max(0, isk.st.fame) / TRIP.fame),
     knowledge: Math.min(TRIP.cap, know / TRIP.know),
@@ -1612,7 +1615,8 @@ export function entryCard(st, stage) {
 // legends = คนต่างโลกรุ่นก่อนที่แต่ละโลกจำชื่อได้ ({ world: [{ name, ending, dark }] } จาก isekaiWorldLegends)
 // legacy = เริ่มด้วยแฟ้มบทบาท 4 โลกเดิม — เส้นทดสอบของ harness เท่านั้น (ผู้เล่นใหม่เข้าไม่ได้) จนกว่าการ์ด 4 โลกจะถูกลบ (06c)
 // carry = สกิลที่พกมาจากชีวิตไทยของดวงวิญญาณนี้ [{ id, lv }] (06s) — ของขวัญของชาติสุ่มจากที่เหลือ
-export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], overlapStage = 0 }) {
+// medic0 = ความรู้หมวดแพทย์ตั้งต้นจากชีวิตไทย (isekaiThaiMedic)
+export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], overlapStage = 0, medic0 = 0 }) {
   const rng = makeRng(mixSeed(seed ^ ISEKAI_SALT, run));
   const sk = ISEKAI.skills + (karma >= ISEKAI.karmaSkill ? 1 : 0) - (karma <= -ISEKAI.karmaSkill ? 1 : 0) + (blessed ? 1 : 0);
   const vow = blessed ? GODDESS_VOWS[(seed >>> 0) % GODDESS_VOWS.length].id : null;
@@ -1634,6 +1638,8 @@ export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null
     hints, court: null,
     // ขั้นค่าซ้อนทับของตระกูลตอนข้าม (ผู้เรียกคิดจาก overlapStageOf — ค่าไม่ขยับระหว่างอยู่ต่างโลก) · ใส่ช่องเฉพาะเมื่อ > 0 ⇒ ตระกูลค่า 0 สถานะเท่าเดิมทุกไบต์
     ...(overlapStage && { overlapStage }),
+    // เก็บเฉพาะเมื่อ > 0 ด้วยเหตุเดียวกัน
+    ...(medic0 > 0 && { medic0 }),
   };
   // ขั้วอำนาจ · ข้อพิพาท · ดันเจียนลับของชาตินี้ (stream ของทวีปเอง) — 06c เริ่มใช้
   if (!legacy) isk.nation = contNation(mixSeed(seed, run));
@@ -1761,6 +1767,8 @@ function isekaiBegin(isk, r) {
   if (isekaiHas(isk, 'luck')) isk.st.luk += 15;
   isk.inner = { joy: ISEKAI_TIME.joy, wit: ISEKAI_TIME.wit };
   isk.know = Object.fromEntries(Object.keys(ISEKAI_KNOW).map((k) => [k, 0]));
+  // เขียนตรง ไม่ผ่าน isekaiLearn ที่ลดทอนตามค่าเดิม — ค่าตั้งต้นต้องถึงเกณฑ์ทางลัดพอดี
+  if (isk.medic0) isk.know.medic = isk.medic0;
   isk.worldLore = isk.loreAll[isk.world] ?? [];
   isk.worldLegends = isk.legendAll[isk.world] ?? [];
   isk.age =(r.startAge ?? 0) * isekaiPace(isk);
@@ -2164,7 +2172,7 @@ export function nextIsekaiCard(isk) {
     entered = { stage: stage.name, ...(lost && { lost }), ...(past && { lore: past }) };
     isk.stageShown = stage.id;
   }
-  // การ์ดเตือน (B161) กด "เปลี่ยนโฟกัส" = ใบเลือกโฟกัสกลางช่วงวัย · suggest ชี้ทางฟื้นชีวิต
+  // การ์ดเตือน (B161) กด "เปลี่ยนโฟกัส" = ใบเลือกโฟกัสกลางช่วงวัย · suggest ชี้ทางฟื้น HP
   if (isk.step === 'focus') {
     isk.focusOffers = isekaiFocusOffers(isk, stage);
     if (!isk.focusOffers.includes(isk.focus)) focusSet(isk, FOCUS_FLOW, isk.age);

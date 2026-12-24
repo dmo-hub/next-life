@@ -2,9 +2,11 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { brassLx, e0FromLx, stdFor, MAX_AGE } from '../engine/era.mjs';
-import { normCdf } from '../engine/birth.mjs';
-import { CLASSES, RESULT_TAGS } from '../engine/life.mjs';
+import { normCdf, DEFAULT_RELIGION } from '../engine/birth.mjs';
+import { CLASSES, STAT_KEYS } from '../engine/life.mjs';
+import { KID_PATH } from '../engine/family.mjs';
 import { lintDocs, formatProblem } from './lint/index.mjs';
+import { checkResultChoices, RESULT_FILE } from './lint/results.mjs';
 import { MERIT_CATS } from './lint/vocab.mjs';
 import { checkMeritTable } from '../engine/merit.mjs';
 import { DEBTS } from '../engine/finance.mjs';
@@ -61,6 +63,16 @@ function normalize(e) {
   return { ...e, ...(e.at_age !== undefined && { age: e.at_age }), choices };
 }
 
+const resultChoiceDoc = (events, p = RESULT_FILE) => checkResultChoices(parse(read(p)), new Set(events.map((e) => e?.id)), p);
+
+// ชุดตัวเลือกบนการ์ดผล: sets ตามหมวด · cards ทับตามรหัสการ์ดต้นทาง
+export function loadResultChoices(events, p = RESULT_FILE) {
+  const { problems, data } = resultChoiceDoc(events, p);
+  if (problems.length) throw new Error(`${p} ไม่ผ่าน ${problems.length} ข้อ\n${problems.map(formatProblem).join('\n')}`);
+  for (const variants of [...Object.values(data.sets), ...Object.values(data.cards)]) for (const v of variants) v.choices = normalize(v).choices;
+  return data;
+}
+
 export function loadEvents(dir = 'content/') {
   const docs = readdirSync(new URL(dir, root))
     .filter((n) => n.endsWith('.yaml'))
@@ -68,7 +80,9 @@ export function loadEvents(dir = 'content/') {
     .map((f) => ({ file: `${dir}${f}`, doc: parse(read(`${dir}${f}`)) }));
   const table = checkMeritTable(MERIT_CATS);
   if (table.length) throw new Error(`ตารางบุญบาปไม่ผ่านด่าน ${table.length} ข้อ\n${table.join('\n')}`);
-  const problems = lintDocs(docs);
+  // ชุดตัวเลือกการ์ดผลผ่านกติกาการ์ดพร้อมเนื้อหาจริง — ธง/นัดข้ามกันได้ · ไม่ถูกคืนเป็นการ์ด
+  const sets = dir === 'content/' ? resultChoiceDoc(docs.flatMap(({ doc }) => doc?.events ?? [])) : { problems: [], docs: [] };
+  const problems = [...lintDocs([...docs, ...sets.docs]), ...sets.problems];
   if (problems.length) throw new Error(`เนื้อหาไม่ผ่านด่าน ${problems.length} ข้อ\n${problems.map(formatProblem).join('\n')}`);
   return docs.flatMap(({ doc }) => doc.events.map(normalize));
 }
@@ -169,6 +183,11 @@ export function loadBirth() {
     backcastGrowth: rules.before_2524.growth,
     saveRate: rules.save_rate.v,
     startMoney: classList(rules.start_money.by_class, 'เงินติดตัว', rules.classes.cuts.length + 1),
+    // ตัดช่องบอกที่มาออก เหลือแต่น้ำหนัก — pickReligion ถือว่าทุกคีย์ของแถวคือชื่อศาสนา
+    religion: {
+      default: DEFAULT_RELIGION,
+      provinces: Object.fromEntries(Object.entries(b.religion.provinces).map(([p, { source, assumption, note, ...weights }]) => [p, weights])),
+    },
   };
 }
 
@@ -392,9 +411,9 @@ export function loadCareers(fin) {
   };
   const occIds = new Set(fin.occupations.map((o) => o.id));
   // short = ยศย่อของขั้น (ทหาร/ตำรวจ · ใช้เป็นคำนำหน้าชื่อหลังติดยศ · เฟส 4)
-  const step = ({ name, short, occ, mul, suffix, full, pay }) => {
+  const step = ({ name, short, occ, mul, suffix, full, pay, subs, vacant }) => {
     if (occ && !occIds.has(occ)) throw new Error(`ขั้น ${name} อ้างอาชีพที่ไม่มี: ${occ}`);
-    return { name, short, occ, mul, suffix, full, ...(pay && { pay: pay.v * (mw(fin.refYear) / mw(pay.y)) }) };
+    return { name, short, occ, mul, suffix, full, ...(pay && { pay: pay.v * (mw(fin.refYear) / mw(pay.y)) }), ...(subs && { subs: subs.map(step) }), ...(vacant && { vacant }) };
   };
   const ladders = Object.fromEntries(Object.entries(c.ladders).map(([id, l]) => {
     for (const o of l.occs ?? []) if (!occIds.has(o)) throw new Error(`สาย ${id} อ้างอาชีพที่ไม่มี: ${o}`);
@@ -409,19 +428,79 @@ const loadHeir = () => parse(read('content/rules/flags.yaml')).heir ?? {};
 // หมวด home: ของทะเบียนธง = ธงบ้านเกิด (ใบ 105) — แกนอ่านตอนสุ่มเกิด/เล่าที่การ์ดเกิด
 const loadHome = () => parse(read('content/rules/flags.yaml')).home ?? {};
 
-// ปุ่มปฏิกิริยาการ์ดผล ไม่ใช่การ์ด จึงตรวจตอนโหลดแทนด่านเนื้อหา
-export const REACT_COUNT = 4;
-const REACT_MAX = 32;
-export function loadResultReacts(p = 'content/rules/result-reacts.yaml') {
+// ชื่อสภาวะชั่วคราว (B42 / 59b): id ตามรูปเดียวกับ lint ของ effects.cond · ชื่อสั้นพอขึ้นชิปแถบสถานะ
+const COND_NAME_MAX = 12;
+export function loadConds(p = 'content/rules/conds.yaml') {
   const doc = parse(read(p)) ?? {};
   const bad = [];
-  for (const [tag, words] of Object.entries(doc)) {
-    if (!RESULT_TAGS.includes(tag)) bad.push(`หมวด ${tag} ไม่มีในแกน`);
-    if (!Array.isArray(words) || words.length !== REACT_COUNT || new Set(words).size !== REACT_COUNT) bad.push(`${tag} ต้องมี ${REACT_COUNT} คำไม่ซ้ำ`);
-    else for (const w of words) if (typeof w !== 'string' || !w.trim() || w.length > REACT_MAX) bad.push(`${tag} คำว่างหรือยาวเกิน ${REACT_MAX}: ${w}`);
+  for (const [id, v] of Object.entries(doc.conds ?? {})) {
+    if (!/^[a-z][a-z0-9_]*$/.test(id)) bad.push(`${id}: id ต้องเป็น a-z 0-9 _ ขึ้นต้นด้วยตัวอักษร`);
+    const name = v?.name;
+    if (!(typeof name === 'string' && name.trim() && name.length <= COND_NAME_MAX)) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ไม่เกิน ${COND_NAME_MAX} ตัวอักษร`);
   }
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return doc.conds ?? {};
+}
+
+// ชะตาลูกบนการ์ดตาย (ใบ 338): ไม่ใช่การ์ด ตรวจตอนโหลด · แต่ละกองต้องมีบรรทัดไม่ติดยุค >= FATE_MIN_PLAIN เพื่อให้ลูกพี่น้องในกองเดียวกันไม่ซ้ำ
+export const FATE_MIN_PLAIN = 3;
+export function loadChildFates(p = 'content/rules/child-fates.yaml') {
+  const doc = parse(read(p)) ?? {};
+  const bad = [];
+  const { ages, tiers, pools, adopted, far } = doc;
+  if (!(Number.isInteger(ages?.small) && Number.isInteger(ages?.school) && ages.small < ages.school)) bad.push('ages ต้องมี small < school เป็นจำนวนเต็ม');
+  if (!(Number.isInteger(tiers?.low) && Number.isInteger(tiers?.mid) && tiers.low < tiers.mid)) bad.push('tiers ต้องมี low < mid เป็นจำนวนเต็ม');
+  const pool = (name, list) => {
+    if (!Array.isArray(list)) return bad.push(`${name} ต้องเป็นรายการ`);
+    const texts = list.map((x) => (typeof x === 'string' ? x : x?.t));
+    if (texts.some((t) => typeof t !== 'string' || !t.trim())) bad.push(`${name} มีบรรทัดว่างหรือไม่มี t`);
+    if (new Set(texts).size !== texts.length) bad.push(`${name} มีข้อความซ้ำ`);
+    for (const x of list) if (typeof x === 'object' && !(Array.isArray(x.years) && x.years.length === 2 && x.years[0] <= x.years[1])) bad.push(`${name} years ต้องเป็น [จาก, ถึง]: ${x.t}`);
+    if (list.filter((x) => typeof x === 'string').length < FATE_MIN_PLAIN) bad.push(`${name} ต้องมีบรรทัดไม่ติดยุค >= ${FATE_MIN_PLAIN}`);
+    for (const t of texts) if (/\d/.test(t ?? '')) bad.push(`${name} ห้ามมีตัวเลขในข้อความ: ${t}`);
+  };
+  for (const band of ['small', 'school', 'grown', 'wed']) {
+    for (const tier of ['low', 'mid', 'high']) pool(`pools.${band}.${tier}`, pools?.[band]?.[tier]);
+    pool(`adopted.${band}`, adopted?.[band]);
+  }
+  pool('far', far);
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
+}
+// ทางเรียนที่พ่อแม่เลือกให้ลูก (ใบ 379) — ชื่อทางต้องครบทุกค่าใน KID_PATH · ค่าเริ่มทายาทอ้างได้เฉพาะทางที่มีจริงกับค่าสถานะที่มีจริง
+export function loadKidPath(p = 'content/rules/kidpath.yaml') {
+  const doc = parse(read(p)) ?? {};
+  const bad = [];
+  const age = doc.p3_age;
+  if (!(Array.isArray(age) && age.length === 2 && age.every(Number.isInteger) && age[0] <= age[1])) bad.push('p3_age ต้องเป็น [จาก, ถึง] จำนวนเต็ม');
+  for (const [step, picks] of Object.entries(KID_PATH)) {
+    for (const pick of picks) if (typeof doc.names?.[step]?.[pick] !== 'string' || !doc.names[step][pick].trim()) bad.push(`names.${step}.${pick} ต้องเป็นข้อความ`);
+    for (const pick of Object.keys(doc.names?.[step] ?? {})) if (!picks.includes(pick)) bad.push(`names.${step}.${pick} ไม่ใช่ทางของขั้น ${step}`);
+  }
+  for (const [step, byPick] of Object.entries(doc.heir_bonus ?? {})) {
+    if (!Object.hasOwn(KID_PATH, step)) { bad.push(`heir_bonus.${step} ไม่ใช่ขั้น`); continue; }
+    for (const [pick, fx] of Object.entries(byPick ?? {})) {
+      if (!KID_PATH[step].includes(pick)) bad.push(`heir_bonus.${step}.${pick} ไม่ใช่ทางของขั้น`);
+      for (const [k, v] of Object.entries(fx ?? {})) if (!STAT_KEYS.includes(k) || !Number.isFinite(v) || Math.abs(v) > 10) bad.push(`heir_bonus.${step}.${pick}.${k} ต้องเป็นค่าสถานะ ±10`);
+    }
+  }
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return { p3_age: age, names: doc.names, heir_bonus: doc.heir_bonus ?? {} };
+}
+// หมวด taboo: (dynasty-3) — ธงต้นเหตุ/ธงที่ผิดต้องอยู่ทะเบียน · การ์ดที่แกนตั้งธง mark ต้องมีจริง · ผิดรูป = ข้อห้ามไม่มีวันเกิดแบบเงียบ จึงหยุดตอนโหลด
+function loadTaboo(events) {
+  const reg = parse(read('content/rules/flags.yaml'));
+  const flags = new Set(Object.keys(reg.flags)), ids = new Set(events.map((e) => e.id));
+  const bad = [];
+  for (const [k, t] of Object.entries(reg.taboo ?? {})) {
+    if (!Array.isArray(t?.cause?.flags) || !t.cause.flags.length) bad.push(`${k}: cause.flags ต้องเป็นรายการธง`);
+    for (const f of [...(t?.cause?.flags ?? []), ...(t?.breaks?.flags ?? []), ...(t?.mark ? [t.mark.flag] : [])]) if (!flags.has(f)) bad.push(`${k}: ธง ${f} ไม่อยู่ในทะเบียน flags:`);
+    for (const id of t?.mark?.cards ?? []) if (!ids.has(id)) bad.push(`${k}: mark อ้างการ์ด ${id} ที่ไม่มี`);
+    if (t?.mark && !t.cause?.flags?.includes(t.mark.flag)) bad.push(`${k}: ธง mark ต้องอยู่ใน cause.flags`);
+    for (const w of ['tell', 'faded']) if (!(typeof t?.[w] === 'string' && t[w].trim())) bad.push(`${k}: ต้องมี ${w}`);
+  }
+  if (bad.length) throw new Error(`content/rules/flags.yaml หมวด taboo: ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return reg.taboo ?? {};
 }
 
 // คำใบ้ที่ศาลตอนเฉียดตาย (B153) ระดับละหลายข้อความ — ไม่ใช่การ์ด จึงตรวจตอนโหลดแทนด่านเนื้อหา
@@ -450,18 +529,18 @@ function loadNature() {
   const treeNodes = Object.keys(parse(read('content/rules/tree.yaml')).nodes);
   const bad = checkNature(doc, { jobs, treeNodes });
   if (bad.length) throw new Error(`content/rules/nature.yaml ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
-  return { nature_age: doc.nature_age, heir_nature: doc.heir_nature, nature_mul: doc.nature_mul, node_pts: doc.node_pts, natures: doc.natures };
+  return { nature_age: doc.nature_age, heir_nature: doc.heir_nature, nature_mul: doc.nature_mul, node_pts: doc.node_pts, natures: doc.natures, why: doc.why };
 }
 
 // ต้นไม้โฟกัส (ใบ 03): ทะเบียนผิดรูป = หยุด build
-function loadTree() {
+function loadTree(events) {
   const doc = parse(read('content/rules/tree.yaml'));
-  const bad = checkTree(doc, JSON.parse(read('data/finance.json')).occupations.list.map((o) => o.id));
+  const bad = checkTree(doc, JSON.parse(read('data/finance.json')).occupations.list.map((o) => o.id), new Set(events.map((e) => e.id)));
   if (bad.length) throw new Error(`content/rules/tree.yaml ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   const pace = parse(read('content/rules/tree-pace.yaml'));
   const badPace = checkTreePace(pace);
   if (badPace.length) throw new Error(`content/rules/tree-pace.yaml ไม่ผ่าน ${badPace.length} ข้อ\n${badPace.join('\n')}`);
-  return { year_scale: doc.year_scale, goal_joy: doc.goal_joy, light_unit: doc.light_unit, roll_k: doc.roll_k, card_mul: doc.card_mul, budget: doc.budget, start: doc.start, nodes: doc.nodes, pace, ...(doc.rust && { rust: doc.rust }), ...(doc.budget_ref && { budget_ref: doc.budget_ref }), ...(doc.gates && { gates: doc.gates }) };
+  return { year_scale: doc.year_scale, goal_joy: doc.goal_joy, light_unit: doc.light_unit, roll_k: doc.roll_k, card_mul: doc.card_mul, ...(doc.meet_mul !== undefined && { meet_mul: doc.meet_mul }), budget: doc.budget, start: doc.start, nodes: doc.nodes, pace, ...(doc.rust && { rust: doc.rust }), ...(doc.burnout && { burnout: doc.burnout }), ...(doc.budget_ref && { budget_ref: doc.budget_ref }), ...(doc.gates && { gates: doc.gates }) };
 }
 
 // สกิลตอนจบชีวิตไทย (06s): id แหล่งหรือ id สกิลพิมพ์ผิด = สกิลไม่เคยออกเงียบ ๆ จึงหยุด build
@@ -515,6 +594,8 @@ export function loadItems(p = 'content/rules/items.yaml') {
     if (typeof it?.name !== 'string' || !it.name.trim() || it.name.length > MAX_LEN.title) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.title}`);
     if (typeof it?.text !== 'string' || !it.text.trim() || it.text.length > MAX_LEN.text) bad.push(`${id}: text ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.text}`);
     if (!isMoney(it?.sell)) bad.push(`${id}: sell ต้องเป็นเงิน {unit, amount}`);
+    // ของตกทอด (ใบ 25): ตรวจรูปชื่อธงที่นี่ · ธงต้องมีการ์ดตั้งได้จริง ตรวจใน harness-test (ตัวโหลดไม่เห็นการ์ด)
+    if (it?.from_flag !== undefined && !(typeof it.from_flag === 'string' && /^[a-z0-9_]+(:[a-z0-9_]+)?$/.test(it.from_flag))) bad.push(`${id}: from_flag ต้องเป็นชื่อธง a-z0-9_ (มี :ชนิด ได้) ได้ ${it.from_flag}`);
   }
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return { slots, cap: doc.cap, list: doc.items ?? {} };
@@ -597,5 +678,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), nearHints: loadNearHints(), resultReacts: loadResultReacts(), nature: loadNature(), tree: loadTree(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events), conds: loadConds() };
 }

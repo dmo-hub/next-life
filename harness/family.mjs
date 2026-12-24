@@ -6,6 +6,7 @@
 // · สัตว์เลี้ยงตายตรงอายุขัย · เพื่อนรุ่นเกิดปีเดียวกับเรา · สองบทบาทนี้ไม่ตั้งธง
 // #9: %เคยแต่ง (อยู่ถึง 45) ต่างกันระหว่างช่วงปีเกิดไม่เกิน 3 pp · อายุแต่งครั้งแรกเฉลี่ย 24–28
 import { playLife, playAfterlife, nextLife, mixSeed, lifeQx, focusOf, memberAge, newLife, addMember, ageKin, BOND_START, BOND_FLOOR, FILIAL, openChoices, meritId, MERIT_LEVELS } from '../src/engine/index.mjs';
+import { NOT_MINE } from '../src/engine/family.mjs';
 import { readFileSync } from 'node:fs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, random } from './bots.mjs';
@@ -35,7 +36,7 @@ let bondBad = 0, bondUp = 0, aided = 0;
 let lossCards = 0, lossEvents = 0, multiKid = 0, notLatest = 0;
 // B164 ใครมาส่งงานศพ: ตัดวลีคงที่ของบรรทัดออกแล้วต้องเหลือแค่ตัวเลข — เหลืออย่างอื่น = มีชื่อคนหรือคำหลุดเข้ามา
 let funerals = 0, whoLines = 0, whoCame = 0, whoAway = 0, whoLeak = 0, whoShort = 0;
-const WHO_FIXED = ['เป็นคนในวงการที่เคยร่วมงานกันมา', 'เป็นเพื่อนบ้านและคนที่เคยช่วยเหลือกันมา', 'แขกที่เหลือส่วนใหญ่', 'แขกส่วนใหญ่', 'ศาลามีแต่คนในบ้าน', 'อยู่ช่วยงานจนเสร็จ', 'แวะมาแค่ครู่เดียว', 'เพื่อนรุ่นเดียวกัน', 'คู่ชีวิต', 'ลูก', 'หลาน', 'และ', 'คน', '·'];
+const WHO_FIXED = ['เป็นคนในวงการที่เคยร่วมงานกันมา', 'เป็นเพื่อนบ้านและคนที่เคยช่วยเหลือกันมา', 'แขกที่เหลือส่วนใหญ่', 'แขกส่วนใหญ่', 'ศาลามีแต่คนในบ้าน', 'อยู่ช่วยงานจนเสร็จ', 'แวะมาแค่ครู่เดียว', 'เพื่อนรุ่นเดียวกัน', 'คู่ชีวิต', 'ลูก', 'หลาน', 'ศิษย์', 'และ', 'คน', '·'];
 const whoLeft = (text) => WHO_FIXED.reduce((t, w) => t.split(w).join(''), text).replace(/[\d\s]/g, '');
 // B165 รักครั้งใหม่หลังคู่ตาย: ไม่ขึ้นในช่วงไว้ทุกข์ 3 ปี · ขึ้นได้จริง · แต่งรอบสองได้คู่ใหม่ที่ยังอยู่
 const MOURN = 3;
@@ -44,7 +45,9 @@ let loveCards = 0, loveEarly = 0, rewed = 0, rewedBad = 0;
 // · อายุแต่งครั้งแรกเฉลี่ยอยู่ใน WED_AGE · "เคยแต่ง" = flagAge.married (จดครั้งแรก ไม่ลบตอนคู่จากไป)
 // เทียบกันเองในเกม ไม่ใช่เทียบโลกจริง
 // ช่วงเล็กสุดต่ำกว่า WED_MIN คน (อยู่ถึง 45) = ข้ามข้อส่วนต่าง: noise ของตัวอย่างเล็กเกิน 3 pp เอง (--n 1000 ช่วงเล็กสุด ~350–500 คน ตก 2 ใน 3 seed)
-const WED_SPREAD = 3, WED_AGE = [24, 28], WED_MIN = 2000;
+// ใบ 100: กรอบอายุแต่งแรกเฉลี่ยอ่านจาก data/first-marriage-age.json (ค่าเท่ากรอบเดิม · เจ้าของให้คงไว้)
+const wedData = JSON.parse(readFileSync(new URL('../data/first-marriage-age.json', import.meta.url), 'utf8'));
+const WED_SPREAD = 3, WED_AGE = [wedData.harness_mean_age.from, wedData.harness_mean_age.to], WED_MIN = 2000;
 const wedCohort = new Map();
 // ใบ 93 (B114 ข้อ 153 167): สัดส่วนคู่แรกของชีวิตที่หย่า แยกตามปีที่แต่ง · กรอบอยู่ data/divorce-rate.json
 const divBands = JSON.parse(readFileSync(new URL('../data/divorce-rate.json', import.meta.url), 'utf8')).bands.map((x) => ({ ...x, wed: 0, div: 0 }));
@@ -75,11 +78,12 @@ for (const [bot, pick] of Object.entries(BOTS)) {
           if (whoLeft(w)) whoLeak++;
         } else if (living || card.funeral.guests) whoShort++;
       }
-      for (const m of [...st.parents, ...st.kin]) if (m.alive && !(m.bond >= BOND_FLOOR && m.bond <= 100)) bondBad++;
+      // ลูกที่ตัดขาด (ใบ 95) ผูกพันตกเหลือ NOT_MINE.cutTo ต่ำกว่า BOND_FLOOR ได้โดยตั้งใจ
+      for (const m of [...st.parents, ...st.kin]) if (m.alive && !(m.bond >= (m.paternity === 'cut' ? NOT_MINE.cutTo : BOND_FLOOR) && m.bond <= 100)) bondBad++;
       for (const m of st.kin) {
         if (was.get(m.id) === false && m.alive) revive++;
         was.set(m.id, m.alive);
-        if (!joined.has(m.id)) joined.set(m.id, st.birthYear + st.age);
+        if (m.role !== 'courter' && !joined.has(m.id)) joined.set(m.id, st.birthYear + st.age);
       }
       if (card.loss) lossCards++;
       if (card.kind === 'eraEvent' || card.kind === 'event') {
@@ -127,12 +131,13 @@ for (const [bot, pick] of Object.entries(BOTS)) {
     for (const m of st.kin) {
       roles[m.role]++;
       // สัตว์ตายตามอายุขัยของชนิด ไม่ใช่ตารางชีพคน (B44)
-      if (m.role === 'pet' || m.role === 'herd') continue;
+      // คนจีบอยู่นอกบ้านและไม่ทอยตาย — นับปีเสี่ยงของเขาทำให้ค่าคาดบวม
+      if (m.role === 'pet' || m.role === 'herd' || m.role === 'courter') continue;
       // ความเสี่ยงสะสมปีต่อปีของช่วงที่สมาชิกอยู่ในบ้านระหว่างชีวิตผู้เล่น (ปีเข้าบ้านถึงปีตายหรือปีที่ผู้เล่นตาย)
       // คู่ครองเกิดก่อนเข้าบ้าน และต้องรอดมาถึงวันแต่ง — นับความเสี่ยงช่วงก่อนนั้นด้วยทำให้ค่าคาดเกินจริง ~8% (อัตราส่วนเคยค้างที่ 0.90)
-      // ปีเข้าบ้านของคู่ครอง = ปีของการ์ดแรกที่เห็นในบ้าน · ลูก/หลานเกิดปีที่เข้าบ้าน ใช้ born (หลานที่แกนเพิ่มระหว่างปีโผล่ในการ์ดถัดไป)
+      // ปีเข้าบ้านของคู่ครอง/แฟน = ปีของการ์ดแรกที่เห็นในบ้าน · ลูก/หลานเกิดปีที่เข้าบ้าน ใช้ born (หลานที่แกนเพิ่มระหว่างปีโผล่ในการ์ดถัดไป)
       const end = m.alive ? st.birthYear + st.age : m.born + m.diedAge + 1;
-      const entry = m.role === 'spouse' ? (joined.get(m.id) ?? end) : m.born;
+      const entry = m.role === 'spouse' || m.role === 'partner' ? (joined.get(m.id) ?? end) : m.born;
       for (let y = Math.max(m.born, st.birthYear, entry) + 1; y <= end; y++) {
         const a = y - m.born - 1;
         expected += lifeQx(era, st.seed, m.sex, y, a);
@@ -220,7 +225,7 @@ check('การ์ดไม่เรียกชื่อคนที่จา�
 check(`ชื่อในบ้านไม่ซ้ำ (${households} บ้าน)`, nameDup);
 check('ธง married/has_kids ตรงสมาชิกจริงทุกการ์ด', flagBad);
 check('ทางในตระกูลเกิดเป็นลูก/หลานจริง', heirChecks ? heirBad : 1, ` ${heirChecks - heirBad}/${heirChecks}`);
-check(`bond อยู่ใน ${BOND_FLOOR}–100 ทุกการ์ด`, bondBad);
+check(`bond อยู่ใน ${BOND_FLOOR}–100 ทุกการ์ด (ลูกที่ตัดขาด ${NOT_MINE.cutTo}–100)`, bondBad);
 check('การ์ดดูแลพา bond เกินค่าเริ่มได้', bondUp ? 0 : 1, ` ${bondUp} คน`);
 check('ญาติช่วยประคองเกิดได้', aided ? 0 : 1, ` ${aided} ครั้ง`);
 check('คนในบ้านจากไปเองทุกครั้งมีการ์ดแจ้ง', lossEvents && lossCards === lossEvents ? 0 : 1, ` ${lossCards}/${lossEvents}`);

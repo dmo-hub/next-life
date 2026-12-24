@@ -2,6 +2,7 @@
 # ผลรายปี (ความสุข · ค่าเลี้ยง · พาเดิน) แกนคิดเองใน family.mjs · การ์ดนี้มีแค่จังหวะที่ต้องเลือก
 events:
   - id: pet_stray_kid_01
+    rarity: ทั่วไป
     away_block: [monk]
     type: A
     category: family
@@ -13,7 +14,7 @@ events:
     text: "ลูกหมาผอมโซเดินตามคุณกลับจากตลาดจนถึงหน้าบ้าน นั่งกระดิกหางอยู่หน้าประตูไม่ยอมไปไหน ผู้ใหญ่ในบ้านยืนกอดอกมองอยู่ที่ชาน"
     choices:
       - id: beg_keep
-        text: "อ้อนที่บ้านขอเลี้ยง"
+        text: "กอดลูกหมาไว้ ร้องไม่ยอมปล่อย"
         effects: {happiness: 2, relations: 1}
         family: [{add: pet, kind: หมา, life: [10, 15]}]
         merit: [{cat: dana, level: 1}]
@@ -27,7 +28,7 @@ events:
         merit: [{cat: neutral}]
       - id: ask_neighbor
         nature: social
-        text: "ไปถามข้างบ้านว่าของใคร"
+        text: "เดินตามลูกหมาไปหน้าบ้านข้าง ๆ"
         effects: {relations: 1}
         merit: [{cat: help_others, level: 1}]
 
@@ -459,7 +460,7 @@ events:
         effects: {happiness: 1, relations: 1}
         merit: [{cat: neutral}]
       - id: ask_monk
-        text: "ขอที่บ้านไปใส่บาตรให้มัน"
+        text: "ตามผู้ใหญ่ไปใส่บาตรให้มัน"
         effects: {happiness: 1}
         merit: [{cat: dana, level: 1}]
       - id: draw_picture
@@ -467,7 +468,7 @@ events:
         effects: {happiness: 1, knowledge: 1}
         merit: [{cat: neutral}]
       - id: beg_new
-        text: "ขอที่บ้านรับตัวใหม่"
+        text: "ร้องหามันทุกคืน จนได้ตัวใหม่"
         effects: {happiness: 2}
         family: [{add: pet, kind: หมา, life: [10, 15]}]
         merit: [{cat: dana, level: 1}]
@@ -502,6 +503,7 @@ events:
         merit: [{cat: dana, level: 1}]
 
   - id: pet_farewell_young_01
+    rarity: หายาก
     type: A
     category: family
     stage: หนุ่มสาว

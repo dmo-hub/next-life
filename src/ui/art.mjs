@@ -27,6 +27,14 @@ export const ERA_FRAME = [
   artLine(`M10 ${ERA_ART_H - 22}q0 12 12 12q-6-3-6-8q0-4 4-4q3 0 3 3`, { w: 1 }),
   artLine(`M${ERA_ART_W - 10} ${ERA_ART_H - 22}q0 12-12 12q6-3 6-8q0-4-4-4q-3 0-3 3`, { w: 1 }),
 ];
+// บนจอ ภาพยุคและฉากใช้สีธีม (ใบ 350): ตัดแผ่นกรอบออก แล้วชี้สีประจำชิ้นไปที่ตัวแปรธีม · ตัวข้อมูลยังเป็นรักดำทองให้ภาพโซเชียล (og-image) กับพื้นหลังจางใช้ต่อ
+const ART_THEME_STROKE = { [ART_INK.gold]: 'var(--ink)', [ART_INK.gold2]: 'var(--ink)', [ART_INK.cream]: 'var(--ink2)', [ART_INK.bronze2]: 'var(--rule)', [ART_INK.lacquer2]: 'var(--paper)' };
+const ART_THEME_FILL = { [ART_INK.gold]: 'var(--red)', [ART_INK.gold2]: 'var(--red)', [ART_INK.cream]: 'var(--ink2)', [ART_INK.bronze2]: 'var(--rule)', [ART_INK.lacquer2]: 'var(--paper)' };
+export const artThemed = (parts) => parts.slice(ERA_FRAME.length).map((p) => ({
+  d: p.d,
+  ...(p.fill && { fill: ART_THEME_FILL[p.fill] ?? p.fill }),
+  ...(p.stroke && { stroke: ART_THEME_STROKE[p.stroke] ?? p.stroke, w: p.w }),
+}));
 const ART_GROUND = artLine('M26 66H174', { stroke: ART_INK.bronze2, w: 1 });
 const artBarrel = (x, y) => artLine(`M${x} ${y}h18v28h-18zM${x} ${y + 8}h18M${x} ${y + 20}h18`);
 const artCar = (x) => [artLine(`M${x} 60h28v-7l-6-6h-15l-7 6zM${x + 9} 47v6`), artLine(artCirc(x + 7, 61, 3), { w: 1.2 }), artLine(artCirc(x + 21, 61, 3), { w: 1.2 })];
@@ -469,78 +477,85 @@ export function sceneArt(id) {
   return s ? { label: s[0], parts: [...ERA_FRAME, ...s[1]] } : null;
 }
 
-// ภาพหมวดการ์ดผล (ui-redo 62 · ข้อ 120): 10 หมวด กรอบ ERA_FRAME ชุดเดียวกับภาพฉาก · ข้อห้ามภาพ (ข้อ 156): ไม่มีพระ/พระพุทธรูป/ศพ/สถาบัน · คนในบ้านจากไปเป็นธูปควัน
-const artDrops = (xs, y) => xs.map((x, i) => `M${x} ${y + (i % 2) * 6}l-3 7`).join('');
+// ภาพหมวดการ์ดผล (ui-redo 62 · ข้อ 120 · วาดแบบภาพประจำการ์ด ใบ 350): 10 หมวด · ชิ้น = [บทบาท, path, ความหนา?] สีมาจาก CSS .cp · จุดแดงหนึ่งจุดต่อภาพ
+// ข้อห้ามภาพ (ข้อ 156): ไม่วาดพระสงฆ์หรือพระพุทธรูป
+export const CAT_ART_W = 200, CAT_ART_H = 125;
+const artRole = (r, d, w) => (w === undefined ? [r, d] : [r, d, w]);
+const artBlock = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
+const artCloud = (x, y) => `M${x} ${y}q-12 0-12-9q0-9 12-9q4-10 16-8q8-10 20-3q12-3 16 7q12 0 12 11t-12 11z`;
+const ART_FLOOR = artRole('gl', 'M12 108H188', 1.2);
 const CAT_ART = {
   after: ['ดอกบัวบานบนเมฆ', [
-    artLine('M40 58q10-10 22-4q6-10 18-4q12-2 14 8H40z', { stroke: ART_INK.cream, w: 1.2 }),
-    artLine('M106 58q8-8 18-3q8-9 18-2q10 0 12 5h-48z', { stroke: ART_INK.cream, w: 1.2 }),
-    artLotus(100, 44),
-    artLine('M82 46q18 6 36 0', { w: 1.4 }),
-    artLine('M100 14v-4M86 18l-3-3M114 18l3-3', { stroke: ART_INK.cream, w: 1 }),
+    artRole('s', artCloud(40, 106) + artCloud(116, 106)),
+    artRole('a', 'M100 84q-12-14 0-32q12 18 0 32zM100 84q-22 0-26-20q20-2 26 20zM100 84q22 0 26-20q-20-2-26 20z'),
+    artRole('gl', 'M100 34V22M76 40l-8-8M124 40l8-8', 1.6),
   ]],
   far: ['ประตูโค้งที่มีแสงลอดออกมา', [
-    ART_GROUND,
-    artLine('M78 66V34a22 22 0 0 1 44 0v32'),
-    artLine('M86 66V36a14 14 0 0 1 28 0v30', { stroke: ART_INK.bronze2, w: 1 }),
-    artLine('M72 26l-10-7M128 26l10-7M68 40H54M132 40h14M74 54l-12 4M126 54l12 4', { stroke: ART_INK.cream, w: 1 }),
-    artFill(artCirc(100, 48, 3), ART_INK.cream),
+    ART_FLOOR,
+    artRole('s', 'M70 108V54a30 30 0 0 1 60 0v54z'),
+    artRole('k', 'M82 108V58a18 18 0 0 1 36 0v50z'),
+    artRole('a', artCirc(100, 74, 7)),
+    artRole('gl', 'M60 40l-14-8M140 40l14-8M54 66H36M146 66h18', 1.6),
   ]],
   loss: ['กระถางธูป ควันลอยขึ้น', [
-    ART_GROUND,
-    artLine('M78 66l4-14h36l4 14'),
-    artLine('M76 52h48', { w: 1.2 }),
-    artLine('M94 52V30M100 52V28M106 52V30', { stroke: ART_INK.bronze2, w: 1 }),
-    artFill(artCirc(94, 30, 1.3) + artCirc(100, 28, 1.3) + artCirc(106, 30, 1.3), ART_INK.cream),
-    artLine('M94 26q-4-6 0-10q4-4 0-8M100 24q4-6 0-10q-4-4 0-8M106 26q-4-6 0-10', { stroke: ART_INK.cream, w: 1 }),
+    ART_FLOOR,
+    artRole('s', 'M70 108l8-26h44l8 26z'),
+    artRole('n', artBlock(66, 76, 68, 7)),
+    artRole('f', 'M90 76V46M100 76V40M110 76V46', 2),
+    artRole('a', artCirc(100, 38, 3.4)),
+    artRole('gl', 'M90 38q-8-10 0-18q6-6 0-14M110 38q-8-10 0-18q6-6 0-14', 1.6),
   ]],
   ill: ['ขวดยา เม็ดยา และกากบาท', [
-    ART_GROUND,
-    artLine('M70 66V36h24v30zM74 36v-6h16v6M70 46h24'),
-    artLine('M112 34h10v-10h8v10h10v8h-10v10h-8v-10h-10z', { stroke: ART_INK.cream, w: 1.4 }),
-    artFill(artCirc(146, 58, 4) + artCirc(158, 60, 4)),
+    ART_FLOOR,
+    artRole('s', artBlock(54, 62, 40, 46)),
+    artRole('n', artBlock(60, 48, 28, 14)),
+    artRole('l', 'M54 76h40M54 94h40', 1.4),
+    artRole('a', 'M118 52h14v-14h12v14h14v12h-14v14h-12V64h-14z'),
+    artRole('s', artCirc(130, 100, 7) + artCirc(152, 102, 6)),
   ]],
   pet: ['แมวนั่งข้างชามข้าว', [
-    ART_GROUND,
-    artLine('M86 66q-4-22 8-30l-2-10l8 6h8l8-6l-2 10q12 8 8 30z'),
-    artLine('M122 62q14 2 14-10', { w: 1.4 }),
-    artFill(artCirc(98, 40, 1.5) + artCirc(110, 40, 1.5), ART_INK.cream),
-    artLine('M140 66q0-8 12-8t12 8z', { stroke: ART_INK.bronze2, w: 1.2 }),
+    ART_FLOOR,
+    artRole('s', 'M76 108q-6-34 12-46l-3-18l13 11h6l13-11l-3 18q18 12 12 46z'),
+    artRole('f', 'M122 102q22 4 20-18', 3),
+    artRole('k', artCirc(94, 66, 2.6) + artCirc(108, 66, 2.6)),
+    artRole('a', 'M138 108q0-14 18-14t18 14z'),
   ]],
   self: ['ทางแยกกับป้ายบอกทาง', [
-    artLine('M56 66l34-14M144 66l-34-14', { stroke: ART_INK.bronze2, w: 1 }),
-    artLine('M100 66V20'),
-    artLine('M100 26h30l6 5l-6 5h-30zM100 40h-28l-6 5l6 5h28z', { stroke: ART_INK.cream, w: 1.2 }),
-    ART_GROUND,
+    ART_FLOOR,
+    artRole('gl', 'M40 108l44-22M160 108l-44-22', 1.6),
+    artRole('n', artBlock(97, 28, 6, 80)),
+    artRole('a', 'M103 34h44l10 9l-10 9h-44z'),
+    artRole('s', 'M97 60H55l-10 9l10 9h42z'),
   ]],
   luck: ['สลากกับดาวโชค', [
-    artLine('M58 26h64v32h-64zM72 26v32', { w: 1.4 }),
-    artLine('M80 36h32M80 44h24M80 50h28', { stroke: ART_INK.cream, w: 1 }),
-    artFill('M146 22l4 9l10 1l-8 6l3 10l-9-6l-9 6l3-10l-8-6l10-1z'),
-    artLine('M38 30v6M35 33h6M168 54v6M165 57h6', { stroke: ART_INK.cream, w: 1 }),
+    ART_FLOOR,
+    artRole('s', artBlock(40, 48, 84, 52)),
+    artRole('l', 'M62 48v52', 1.4),
+    artRole('l', 'M72 62h42M72 74h30M72 86h36', 1.6),
+    artRole('a', 'M148 30l7 15l16 2l-12 11l4 16l-15-9l-15 9l4-16l-12-11l16-2z'),
+    artRole('gl', 'M24 28v12M18 34h12M176 90v12M170 96h12', 1.6),
   ]],
   good: ['พระอาทิตย์ขึ้นพ้นขอบฟ้า', [
-    ART_GROUND,
-    artLine('M70 66a30 30 0 0 1 60 0'),
-    artLine('M100 28v-12M74 40l-9-8M126 40l9-8M62 56H50M138 56h12', { stroke: ART_INK.cream, w: 1.2 }),
-    artFill('M84 66a16 16 0 0 1 32 0z'),
+    artRole('a', 'M70 100a30 30 0 0 1 60 0z'),
+    artRole('gl', 'M100 52V30M70 68L54 52M130 68l16-16M52 94H28M148 94h24', 2.4),
+    artRole('s', 'M12 108q40-18 88-6q48-14 88 6z'),
   ]],
   bad: ['เมฆฝน ฟ้าแลบ', [
-    artLine('M60 42q-14 0-14-11q0-12 15-11q4-12 18-10q8-10 22-4q14-4 18 9q14 0 14 14t-14 13z', { stroke: ART_INK.cream, w: 1.4 }),
-    artFill('M104 42l-10 14h8l-6 12l14-18h-8l6-8z'),
-    artLine(artDrops([66, 78, 128, 140, 152], 48), { stroke: ART_INK.bronze2, w: 1.2 }),
+    artRole('s', artCloud(70, 66) + artCloud(104, 56)),
+    artRole('a', 'M106 66l-18 26h14l-10 22l28-32h-14l12-16z'),
+    artRole('f', 'M52 76l-6 14M68 82l-6 14M138 76l-6 14M154 82l-6 14M170 74l-6 14', 2),
   ]],
   mid: ['สมุดบันทึกเปิดค้างไว้', [
-    ART_GROUND,
-    artLine('M100 60V24q-20-8-40-2v38q20-6 40 2q20-8 40-2V22q-20-6-40 2'),
-    artLine('M68 32q12-3 24 0M68 40q12-3 24 0M68 48q12-3 24 0M108 32q12-3 24 0M108 40q12-3 24 0', { stroke: ART_INK.bronze2, w: 1 }),
-    artLine('M142 30l14-12l4 4l-14 12z', { stroke: ART_INK.cream, w: 1.2 }),
+    ART_FLOOR,
+    artRole('s', 'M100 106V44q-30-14-60-4v62q30-10 60 4q30-14 60-4V40q-30-10-60 4z'),
+    artRole('l', 'M52 52q18-4 36 2M52 66q18-4 36 2M52 80q18-4 36 2M112 54q18-6 36-2M112 68q18-6 36-2', 1.4),
+    artRole('a', 'M150 46l18-22l9 7l-18 22l-12 5z'),
   ]],
 };
 export const CAT_IDS = Object.keys(CAT_ART);
 export function catArt(k) {
   const c = CAT_ART[k];
-  return c ? { label: c[0], parts: [...ERA_FRAME, ...c[1].flat()] } : null;
+  return c ? { label: c[0], parts: c[1] } : null;
 }
 
 // หมวดของการ์ดผลจากข้อมูลบนการ์ด (ข้อ 83 · ป้าย tag ใบ 60) — ลำดับตัดสินเดียวกับ resultCat ใน harness/result-cats.mjs ที่เจ้าของเห็นสัดส่วนในข้อ 120

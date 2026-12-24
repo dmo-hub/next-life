@@ -428,7 +428,7 @@ if (devOff !== 0) fails.push(`ตัวควบคุม: ปิดผลติ
       const seen = new Set();
       const rng = makeRng(mixSeed(seed ^ 0x3a91, i));
       let snap = null;
-      const tree = (st) => {
+      const tree = (st, card) => {
         botTree(st, TARGET);
         if (seen.has(st.age)) return;
         seen.add(st.age);
@@ -441,12 +441,12 @@ if (devOff !== 0) fails.push(`ตัวควบคุม: ปิดผลติ
         const id = done[rng.int(0, done.length - 1)];
         const cur = st.tree.cur;
         const y = st.tree.yrs?.[cur];
-        lifeTreeRespec(st, id);
+        lifeTreeRespec(st, id, card);
         washes.push(st.age);
         // ล้างซ้ำปีเดียวกันต้องถูกกัน
         const other = Object.keys(st.tree.done).find((x) => !defs[x].keystone);
         if (other) {
-          try { lifeTreeRespec(st, other); dupWash++; } catch { /* ถูกกัน */ }
+          try { lifeTreeRespec(st, other, card); dupWash++; } catch { /* ถูกกัน */ }
         }
         if (cur) snap = { age: st.age, cur, y };
       };

@@ -3,6 +3,7 @@
 // ไฟล์นี้อ่านบัญชีบุญบาปได้ที่เดียวคือโอกาสรางวัลเล็กของหวยสายลี้ลับ — ค่าบัญชี/ตัวคูณห้ามออกไปกับการ์ด
 import { PRIZE_TABLES } from './finance.mjs';
 import { netLedger, REF_TABLE } from './merit.mjs';
+import { resultSlot } from './results.mjs';
 import { LEVELS, netWorth, monthlyIncome, isWorking, moneyValue, stageOf } from './life.mjs';
 
 // เงินตึง = ทรัพย์สุทธิต่ำกว่ารายได้กี่เดือน · ยังไม่เคยมีรายได้ของตัวเอง (เรียนอยู่) ไม่นับว่าตึง เพราะไม่มีฐานวัด
@@ -104,7 +105,7 @@ function buyTicket(st, ev) {
     st.happiness = Math.min(100, st.happiness + LEVELS[joy]);
     text = prizeText(st, p, baht);
   }
-  return { kind: 'result', type: ev.type ?? 'B', age: st.age, stage: stageOf(st.age), text, tag: 'belief', evId: ev.id };
+  return { kind: 'result', type: ev.type ?? 'B', age: st.age, stage: stageOf(st.age), text, tag: 'belief', evId: ev.id, ...resultSlot(st, 'belief', ev.id) };
 }
 
 // กิจกรรมสายลี้ลับที่ "ทำ" จริง (ใบ 12 ตัวนับให้ใบ 04): ซื้อใบ · จ่ายเงิน · ตั้งธง (บน/เครื่องราง/หวังผล) · แก้บน

@@ -3,9 +3,10 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { RULES, DOC_SHAPE, lintContext, lintDocs, formatProblem } from '../src/node/lint/index.mjs';
-import { OK_DIRECTION_SKIP } from '../src/node/lint/shape.mjs';
+import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/results.mjs';
+import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
 import { strings, isObj } from '../src/node/lint/util.mjs';
-import { parentRefs, homeRefs } from '../src/node/lint/flags.mjs';
+import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
 import { loadEvents, loadEra, loadContent, checkNames } from '../src/node/load.mjs';
 import { allocOptions, DISCLAIMER } from '../src/engine/finance.mjs';
 import { schoolGate, jobCard, TRACKS, EDU, BOND_EVENT, CHILD_UNTIL, SCHOOL_FROM } from '../src/engine/career.mjs';
@@ -16,9 +17,11 @@ import { checkMeritTable, MERIT_WEIGHTS, OMEN_TEXT, MERIT_LEVELS, KARMA, omenTex
 import { ISEKAI_EVENTS, ISEKAI_MERIT, ISEKAI_SKILLS, checkSkillThai } from '../src/engine/isekai.mjs';
 import { lintIsekai, formatIsekaiProblem, ISEKAI_RULES } from '../src/node/lint/isekai.mjs';
 import { checkTree } from '../src/node/lint/tree.mjs';
+import { treeOpen, treeOffers, treeStartNode } from '../src/engine/tree.mjs';
 import { sillyGaps } from '../src/node/lint/heavy.mjs';
 import { officeGaps, hasWord } from '../src/node/lint/office.mjs';
 import { checkNature } from '../src/node/lint/nature.mjs';
+import { RELIGION_MOCK, mockHits } from '../src/node/lint/religion.mjs';
 
 const root = new URL('../', import.meta.url);
 const dir = (d) => readdirSync(new URL(d, root)).filter((n) => n.endsWith('.yaml')).sort();
@@ -37,11 +40,15 @@ const ruleIds = [DOC_SHAPE, ...RULES].map((r) => r.id);
 const bad = dir('content-fixtures/bad/');
 for (const f of bad) {
   const want = f.replace(/\.yaml$/, '');
-  const got = [...new Set(lintDocs([load('content-fixtures/bad/', f)], ctx).map((p) => p.rule))];
+  const source = load('content-fixtures/bad/', f);
+  const problems = lintDocs([source], ctx);
+  const got = [...new Set(problems.map((p) => p.rule))];
   const ok = got.length === 1 && got[0] === want;
   rows.push([want, ok ? 'ตกถูกกติกา' : `ได้ ${got.join(', ') || 'ผ่าน (ไม่ตก)'}`]);
   if (!ok) fails.push(`bad/${f}: ต้องตกด้วย ${want} อย่างเดียว ได้ [${got.join(', ')}]`);
   if (!ruleIds.includes(want)) fails.push(`bad/${f}: ไม่มีกติกาชื่อ ${want}`);
+  // ไฟล์ตกจากการ์ดใบอื่นอยู่แล้ว เคสที่หลุดจึงต้องจับรายใบ · การ์ดประกอบที่ต้องผ่านขึ้นต้น ok_
+  if (want !== DOC_SHAPE.id) for (const e of source.doc.events) if (!e.id.startsWith('ok_') && !problems.some((p) => p.id === e.id)) fails.push(`bad/${f}: เคส ${e.id} หลุด (ไม่มีข้อผิด)`);
 }
 for (const id of ruleIds) if (!bad.includes(`${id}.yaml`)) fails.push(`กติกา ${id} ไม่มีไฟล์ bad ทดสอบ`);
 
@@ -50,6 +57,13 @@ for (const f of dir('content-fixtures/good/')) {
   rows.push([`good/${f}`, ps.length ? `ตก ${ps.length} ข้อ` : 'ผ่าน']);
   for (const p of ps) fails.push(`good: ${formatProblem(p)}`);
 }
+
+// คำล้อเลียนศาสนา: ทุกวลีต้องจับ bad ของตัวเอง และปล่อย ok
+for (const m of RELIGION_MOCK) {
+  if (!mockHits(m.bad).includes(m)) fails.push(`religion-mock "${m.word}": bad ต้องตก "${m.bad}"`);
+  if (mockHits(m.ok).length) fails.push(`religion-mock "${m.word}": ok ต้องผ่าน "${m.ok}"`);
+}
+rows.push(['คำล้อเลียนศาสนา', `${RELIGION_MOCK.length} วลี`]);
 
 // ตารางบุญบาป: ของจริงผ่าน · ตัวควบคุมที่ผิดทีละอย่างต้องตก (กันด่านที่ไม่เคยตก)
 const table = checkMeritTable(MERIT_CATS);
@@ -180,6 +194,12 @@ for (const [name, when, merit, pass, at] of ancestorCases) {
   if (!ok) fails.push(`ผีบรรพบุรุษ "${name}": ต้อง${pass ? 'ผ่าน' : `ตกที่ ${at}`} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
 }
 rows.push(['ผีบรรพบุรุษ ป้ายบุญบาป', `${ancestorCases.length} เคส`]);
+// when.not.flags (ใบ 381) ต้องถูกตรวจธงเหมือน when.flags — ไฟล์ bad/flag-unset ตกจากใบอื่นอยู่แล้ว จึงต้องเช็กที่ path ตรงนี้
+{
+  const ps = lintDocs([{ file: 'not-flag-case', doc: { events: [overlapCard({ when: { not: { flags: { has: ['zz_never_set'] } } } })] } }], ctx);
+  if (!ps.some((p) => p.rule === 'flag-unset' && p.path === '.when.not.flags.has[0]')) fails.push(`when.not.flags ไม่ถูกตรวจ flag-unset ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+  rows.push(['when.not.flags ตรวจธง', '1 เคส']);
+}
 rows.push(['overlap_stage ตก/ผ่าน', `${overlapCases.length} เคส`]);
 // อัตลักษณ์ (ใบ 215): การ์ดเดียวกัน ต่างแค่ when/effects.identity — ตกต้องตกที่ช่อง identity เท่านั้น
 const idCard = (when, fx) => ({ id: 'identity_case_01', type: 'A', stage: 'วัยรุ่น', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...(when && { when }), choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, ...(n === 1 && fx && { effects: fx }), merit: [{ cat: 'neutral' }] })) });
@@ -204,6 +224,10 @@ const pastCases = [
   ['มีชาติก่อน', { any: true }, true],
   ['จังหวัดเดิม + ช่าง', { province: 'same', job: ['craft'] }, true],
   ['พรสวรรค์', { talent: true }, true],
+  ['เจองานชาติก่อน', { met_job: true }, true],
+  ['met_job ไม่ใช่ true/false', { met_job: 'yes' }, false],
+  ['สมบัติฝังรอ', { treasure: true }, true],
+  ['สมบัติไม่ใช่ boolean', { treasure: 'yes' }, false],
   ['ช่องที่ไม่มี', { lover: ['x'] }, false],
   ['อาชีพไม่รู้จัก', { job: ['wizard'] }, false],
   ['ภูมิเป็นชื่อไทย', { realm: ['นรก'] }, false],
@@ -403,10 +427,12 @@ const CADET_FLAG_KEYS = ['setFlags', 'clearFlags', 'setFlagsPoor', 'flagsHas', '
 })(load('content/rules/', 'cadet.yaml').doc);
 // ธงที่แกนตั้งเอง (ป้ายหมวด 9 · ศาลสั่งล้มละลาย) มีในทะเบียนเพื่อให้เนื้อหาอ่านได้ ไม่ต้องรอเนื้อหาใช้
 // cheat_death: แกนอ่านตอนผลสุ่มตาย (ถูกเรียกตัว B153) — มีผู้อ่านแล้วแม้ยังไม่มีการ์ดตั้ง
+// ธง mark ของทะเบียน taboo: แกนตั้งตอนการ์ดตามหนี้ออก และแกนอ่านเป็นต้นเหตุข้อห้ามตระกูล
 // army_family / police_family (B5): แกนตั้งตอนเข้าสายยศ army/police (rank.mjs markService)
 // tree_teacher (ใบ 08): ด่านจบประถมของแกนตั้ง · treePace ในแกนอ่าน
-// cadet_officer (เจ้าของเคาะ 2026-12-03): แกนตั้งตอนติดยศจากโรงเรียนเหล่า (life.mjs trackExit) · rank.mjs อ่านตอนพิจารณาขั้นนายพล
-const ENGINE_FLAGS = ['vow_broken', 'bankrupt', 'isekai_call', 'cheat_death', 'army_family', 'police_family', 'tree_teacher', 'cadet_officer'];
+// cadet_officer (เจ้าของเคาะ 2026-12-03): แกนตั้งตอนติดยศจากโรงเรียนเหล่า (life.mjs trackExit) · rank.mjs อ่าน
+// sib_feud: แกนตั้งใน parentFlags ของทายาทตอนเลือกปุ่มสายเลือด (afterlife.mjs)
+const ENGINE_FLAGS = ['vow_broken', 'bankrupt', 'isekai_call', 'cheat_death', 'army_family', 'police_family', 'tree_teacher', 'cadet_officer', 'sib_feud', ...Object.values(nameContent.taboo).flatMap((t) => (t.mark ? [t.mark.flag] : []))];
 const stale = [...ctx.flags.flags, ...ctx.flags.prefixes].filter((f) => !used.has(f) && !ENGINE_FLAGS.includes(f));
 rows.push(['ทะเบียนธง', `${ctx.flags.flags.size} ธง · ${ctx.flags.prefixes.size} ชื่อหน้า · ค้าง ${stale.length}`]);
 // ธงมีพารามิเตอร์ยังไม่มีเนื้อหาจริงใช้ (มีแค่ใน fixture สายลี้ลับ) จึงไม่นับว่าค้าง
@@ -504,6 +530,27 @@ try {
   const realIds = new Set(real.map((e) => e.id));
   for (const id of OK_DIRECTION_SKIP.keys()) if (!realIds.has(id)) fails.push(`ok-direction ยกเว้น "${id}" ไม่มีการ์ดนี้ใน content/ แล้ว`);
   rows.push(['ok-direction ยกเว้น', [...OK_DIRECTION_SKIP].map(([id, why]) => `${id} (${why})`).join(' · ') || '-']);
+  // health-plus-cost baseline: ทุกรายการต้องยังมีการ์ด+ตัวเลือกจริงและยังตรงลายนิ้วมือ (ไม่ตรง = ค้างเปล่า) · ตัวควบคุม: การ์ดใน baseline ที่ถูกแก้ผลต้องกลับมาตก ส่วนแก้ข้อความต้องไม่ตก
+  const hcEvents = new Map(realDocs.flatMap(({ doc }) => doc.events ?? []).map((e) => [e.id, e]));
+  let hcStale = 0;
+  for (const [key, fp] of Object.entries(HEALTH_COST_BASELINE)) {
+    const m = /^(.+?)\.choices\[(\d+)\]$/.exec(key);
+    const c = m && hcEvents.get(m[1])?.choices?.[Number(m[2])];
+    if (!c || effectFingerprint(c) !== fp || !healthPlusNoCost(c)) { hcStale++; fails.push(`health-plus-cost baseline "${key}": ไม่มีตัวเลือกนี้/ผลถูกแก้/มีต้นทุนแล้ว — ลบออกจาก health-cost-baseline.json`); }
+  }
+  const hcKey = Object.keys(HEALTH_COST_BASELINE)[0];
+  const [, hcId, hcIdx] = /^(.+?)\.choices\[(\d+)\]$/.exec(hcKey);
+  const hcRun = (mut) => {
+    const e = structuredClone(hcEvents.get(hcId));
+    mut(e.choices[Number(hcIdx)]);
+    return lintDocs([{ file: 'hc-baseline-case.yaml', doc: { events: [e] } }], ctx).filter((p) => p.rule === 'health-plus-cost').length;
+  };
+  const hcSite = (c) => (isObj(c.effects) && c.effects.health > 0 ? c : (c.outcomes ?? []).find((o) => o.effects?.health > 0));
+  if (hcRun(() => {})) fails.push(`health-plus-cost baseline: ${hcKey} ไม่แก้อะไรต้องผ่าน`);
+  if (hcRun((c) => { c.text = `${c.text} (แก้ถ้อยคำ)`; c.hint = 'แก้ hint'; })) fails.push(`health-plus-cost baseline: ${hcKey} แก้แค่ข้อความต้องยังผ่าน`);
+  if (!hcRun((c) => { hcSite(c).effects.health += 1; })) fails.push(`health-plus-cost baseline: ${hcKey} แก้เลขหลอดแล้วต้องกลับมาถูกตรวจ`);
+  if (!hcRun((c) => { hcSite(c).effects.money = { unit: 'income_x', amount: 0.1 }; })) fails.push(`health-plus-cost baseline: ${hcKey} เพิ่มเงินบวกต้องกลับมาถูกตรวจ`);
+  rows.push(['health-plus-cost baseline', `${Object.keys(HEALTH_COST_BASELINE).length} ตัวเลือก · ค้างเปล่า ${hcStale} · ตัวควบคุมแก้ผล 2 แบบ + แก้ข้อความ 1 แบบ`]);
   // ด่าน afterlife-coverage ตรวจได้แค่ scene ที่มีเนื้อหา — ชุดจริงต้องมีครบทุก scene ไม่งั้นแกนเดินช่วงที่ 7 แล้วหาการ์ดไม่เจอ
   const open = SCENES.map((sc) => real.filter((e) => e.scene === sc && !e.when).length);
   rows.push(['ฉากระหว่างชาติ (ใบไม่มี when)', SCENES.map((sc, i) => `${sc} ${open[i]}`).join(' · ')]);
@@ -544,6 +591,12 @@ try {
     if (!ok) fails.push(`isekai overlap_stage "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกด้วย isekai-overlap'} ได้ [${ps.map(formatIsekaiProblem).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['isekai overlap_stage ตก/ผ่าน', `${iskOverlapCases.length} เคส`]);
+  // หมวดทรยศ (isekai ใบ 09): ไฟล์ตัวควบคุม isekai-merit เปลี่ยนเฉพาะหมวด — betrayal ต้องผ่าน หมวดที่ไม่มียังต้องตก
+  const bm = load(badDir, 'isekai-merit.yaml');
+  const withCat = (cat) => lintIsekai([{ ...bm, doc: { ...bm.doc, cards: bm.doc.cards.map((c) => ({ ...c, choices: c.choices.map((x) => (x.merit ? { ...x, merit: [{ cat, level: 2 }] } : x)) })) } }]).map((p) => p.rule);
+  const bt = { betrayal: withCat('betrayal'), nope: withCat('nope') };
+  if (bt.betrayal.length || bt.nope.join() !== 'isekai-merit') fails.push(`isekai-merit หมวดทรยศ: betrayal [${bt.betrayal}] · nope [${bt.nope}]`);
+  rows.push(['isekai-merit หมวดทรยศ', 'betrayal ผ่าน · หมวดที่ไม่มีตก']);
 }
 
 // ต้นไม้โฟกัส (ใบ 03): ทะเบียนผิดรูปต้องตก (ขอบชี้โหนดที่ไม่มี · วนเป็นวง · หมวด/ช่วงวัย/ผลผิด) · ทะเบียนถูกรูปต้องผ่าน · ของจริงต้องผ่าน
@@ -575,6 +628,11 @@ try {
     ['bad: สนิม floor 1 (ไม่จาง)', doc({ a: node() }, { rust: { years: 5, floor: 1 } }), 1],
     ['bad: สนิม floor 0 (หายหมด)', doc({ a: node() }, { rust: { years: 5, floor: 0 } }), 1],
     ['bad: สนิมไม่ใช่ตาราง', doc({ a: node() }, { rust: 5 }), 1],
+    ['ok: หมดไฟ', doc({ a: node() }, { burnout: { years: 10, from: 18, happy: 3 } }), 0],
+    ['bad: หมดไฟ years 0', doc({ a: node() }, { burnout: { years: 0, from: 18, happy: 3 } }), 1],
+    ['bad: หมดไฟไม่มี from', doc({ a: node() }, { burnout: { years: 10, happy: 3 } }), 1],
+    ['bad: หมดไฟ happy ติดลบ (กลายเป็นเพิ่มความสุข)', doc({ a: node() }, { burnout: { years: 10, from: 18, happy: -3 } }), 1],
+    ['bad: หมดไฟไม่ใช่ตาราง', doc({ a: node() }, { burnout: 10 }), 1],
     ['ok: ประตูบนโหนดใหญ่', doc({ a: node({ size: 'b', gate: gate() }) }, { gates: ['a'] }), 0],
     ['bad: ประตูชี้โหนดที่ไม่มี', doc({ a: node() }, { gates: ['zz'] }), 1],
     ['bad: ประตูบนโหนดเล็ก', doc({ a: node() }, { gates: ['a'] }), 1],
@@ -605,6 +663,16 @@ try {
     ['bad: ตารางจุดเกิดขาดแขนง', doc({ a: node() }, { start: { ...START, class: { ...START.class, mid: {} } } }), 1],
     ['bad: ตารางจุดเกิดชี้แขนงที่ไม่มี', doc({ a: node() }, { start: { ...START, job: { clerk: { ghost: 1 } } } }), 1],
     ['bad: ตารางจุดเกิดแต้มติดลบ', doc({ a: node() }, { start: { ...START, class: { ...START.class, low: { occ: -1 } } } }), 1],
+    ['good: meet พร้อม meet_mul', doc({ a: node({ meet: ['x_01'] }) }, { meet_mul: 1.5 }), 0],
+    ['bad: meet ไม่มี meet_mul', doc({ a: node({ meet: ['x_01'] }) }), 1],
+    ['bad: meet ว่าง', doc({ a: node({ meet: [] }) }, { meet_mul: 1.5 }), 1],
+    ['bad: meet_mul ต่ำกว่า 1', doc({ a: node() }, { meet_mul: 0.5 }), 1],
+    // ใบ 67: from_year (ปี พ.ศ. ที่โหนดเริ่มโผล่)
+    ['good: from_year บนโหนดที่มีต้นทาง', doc({ a: node(), b: node({ pre: ['a'], from_year: 2559 }) }), 0],
+    ['bad: from_year บนโหนดไม่มีต้นทาง', doc({ a: node({ from_year: 2559 }) }), 1],
+    ['bad: from_year ไม่ใช่จำนวนเต็ม', doc({ a: node(), b: node({ pre: ['a'], from_year: '2559' }) }), 1],
+    ['bad: from_year เป็นปี ค.ศ.', doc({ a: node(), b: node({ pre: ['a'], from_year: 2016 }) }), 1],
+    ['bad: from_year เกินช่วง', doc({ a: node(), b: node({ pre: ['a'], from_year: 2800 }) }), 1],
     ['bad: keystone สองตัวในแขนงเดียว', doc({ a: node({ size: 'k', keystone: true, warn: 'ข้อเสีย', cost: { health: -1 } }), b: node({ size: 'k', keystone: true, warn: 'ข้อเสีย', cost: { health: -1 } }) }), 1],
   ];
   for (const [name, d, want] of treeCases) {
@@ -613,6 +681,23 @@ try {
   }
   const real = checkTree(parse(readFileSync(new URL('content/rules/tree.yaml', root), 'utf8')));
   if (real.length) fails.push(`content/rules/tree.yaml ไม่ผ่าน: ${real.join(' | ')}`);
+  const meetDoc = doc({ a: node({ meet: ['x_01'] }) }, { meet_mul: 1.5 });
+  if (checkTree(meetDoc, null, new Set(['x_01'])).length) fails.push('tree meet: การ์ดที่มีจริงต้องผ่าน');
+  if (!checkTree(meetDoc, null, new Set(['y_01'])).length) fails.push('tree meet: ชี้การ์ดที่ไม่มีต้องตก');
+  // ใบ 67: โหนด from_year ก่อนปีไม่โผล่ · ปีนั้นโผล่ · เซฟไม่มี birthYear เปิดเหมือนเดิม · ไม่เป็นต้นแขนง
+  {
+    const d = { a: node({ stages: ALL_STAGES }), b: node({ pre: ['a'], from_year: 2559, stages: ALL_STAGES }) };
+    const h = (birthYear, age) => ({ birthYear, age, tree: { done: { a: 20 } } });
+    const yr = [[2558, false], [2559, true], [2560, true]];
+    for (const [y, want] of yr) {
+      const got = treeOpen(h(y - 30, 30), d.b, 'b', 'ทำงาน');
+      if (got !== want) fails.push(`tree from_year: ปี ${y} ต้อง${want ? 'เปิด' : 'ปิด'} ได้ ${got}`);
+    }
+    if (!treeOpen({ age: 30, tree: { done: { a: 20 } } }, d.b, 'b', 'ทำงาน')) fails.push('tree from_year: เซฟไม่มี birthYear ต้องเปิด');
+    if (treeOffers(h(2528, 30), d, 'ทำงาน').includes('b')) fails.push('tree from_year: treeOffers ปี 2558 ต้องไม่เสนอ');
+    if (treeStartNode({ b: { ...d.b, pre: [], branch: 'x' } }, 'x') !== null) fails.push('tree from_year: โหนด from_year ต้องไม่เป็นต้นแขนง');
+    rows.push(['ต้นไม้ from_year ปีโผล่', '5 เคส']);
+  }
   rows.push(['ต้นไม้โฟกัส ทะเบียนตก/ผ่าน', `${treeCases.length} เคส + ของจริง`]);
   // โหนดนิสัยวัยเด็ก (ใบ ft07): natures.<id>.nodes ต้องชี้โหนดจริง · โหนดเดียวผูกนิสัยเดียว · node_pts จำนวนเต็ม ≥ 1
   const focusDoc = () => parse(readFileSync(new URL('content/rules/nature.yaml', root), 'utf8'));
@@ -623,12 +708,138 @@ try {
     ['bad: โหนดเดียวผูกสองนิสัย', (d) => { d.natures.bold.nodes = [...d.natures.bold.nodes, d.natures.calm.nodes[0]]; return d; }, 1],
     ['bad: node_pts เป็น 0', (d) => { d.node_pts = 0; return d; }, 1],
     ['bad: ไม่มี node_pts', (d) => { delete d.node_pts; return d; }, 1],
+    ['bad: why ขาดคำฝั่งค่าต่ำ', (d) => { delete d.why.stat.health.low; return d; }, 1],
+    ['bad: why พูดถึงบุญ', (d) => { d.why.tree = 'เพราะบุญเก่าหนุน'; return d; }, 1],
+    ['bad: why มีตัวเลข', (d) => { d.why.flag.sporty = 'เพราะคุณเล่นกีฬามา 9 ปี'; return d; }, 1],
+    ['bad: why ไม่ขึ้นต้นเพราะ', (d) => { d.why.tree = 'คุณทุ่มเทมาทางนี้'; return d; }, 1],
+    ['bad: why ค่าสถานะที่ไม่มี', (d) => { d.why.stat.luck = { high: 'เพราะดวง', low: 'เพราะดวง' }; return d; }, 1],
   ];
   for (const [name, mut, want] of focusCases) {
     const ps = checkNature(mut(focusDoc()), { treeNodes: treeIds });
     if ((ps.length > 0) !== (want > 0)) fails.push(`focus nature "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['นิสัยวัยเด็ก nodes ตก/ผ่าน', `${focusCases.length} เคส`]);
+}
+
+// ใบ 19: ธงตั้งแล้วไม่มีใครอ่าน = เตือน ไม่ตกด่าน · เคสล็อกว่าผู้อ่านแต่ละชนิดนับจริง
+{
+  const card = (extra) => ({ file: 'unread-case', e: { id: 'unread_01', choices: [{ id: 'a', sets_flags: ['zz_flag'] }], ...extra } });
+  const names = (events, c = {}) => unreadFlags(events, c).map((x) => x.flag);
+  const reader = (extra) => ({ file: 'unread-case', e: { id: 'unread_02', ...extra } });
+  const cases = [
+    ['เตือน: ไม่มีใครอ่าน', [card()], {}, true],
+    ['เตือน: ตั้งในผลสุ่ม', [card({ choices: [{ id: 'a', outcomes: [{ sets_flags: ['zz_flag'] }] }] })], {}, true],
+    ['เตือน: แค่ล้างธง', [card(), reader({ choices: [{ id: 'a', clears_flags: ['zz_flag'] }] })], {}, true],
+    ['เตือน: ชื่อยาวกว่าในแกน', [card()], { engineSrc: "st.flags.zz_flag_two || has('zz_flag_two')" }, true],
+    ['ไม่เตือน: when.flags', [card(), reader({ when: { flags: { has: ['zz_flag'] } } })], {}, false],
+    ['ไม่เตือน: requires.flags.not', [card(), reader({ choices: [{ id: 'a', requires: { flags: { not: ['zz_flag'] } } }] })], {}, false],
+    ['ไม่เตือน: hide_if.flags', [card(), reader({ choices: [{ id: 'a', hide_if: { flags: { not: ['zz_flag'] } } }] })], {}, false],
+    ['ไม่เตือน: ตัวคูณของผลสุ่ม', [card(), reader({ choices: [{ id: 'a', outcomes: [{ multipliers: { flags: { zz_flag: 2 } } }] }] })], {}, false],
+    ['ไม่เตือน: parent_flags', [card(), reader({ when: { parent_flags: { has: ['zz_flag'] } } })], {}, false],
+    ['ไม่เตือน: แกนอ่านด้วยชื่อในเครื่องหมายคำพูด', [card()], { engineSrc: "const WATCH = ['zz_flag'];" }, false],
+    ['ไม่เตือน: แกนอ่านด้วย .ชื่อ', [card()], { engineSrc: 'if (st.flags.zz_flag) go();' }, false],
+    ['ไม่เตือน: กติกา content/rules', [card()], { ruleDocs: [{ interludes: [{ cond: { flagsHas: ['zz_flag'] } }] }] }, false],
+    ['ไม่เตือน: อยู่ทะเบียนยกเว้น', [card()], { ok: { zz_flag: 'ปูเรื่องไว้' } }, false],
+  ];
+  for (const [name, events, c, want] of cases) {
+    const got = names(events, c);
+    if (got.includes('zz_flag') !== want) fails.push(`flag-unread "${name}": ต้อง${want ? 'เตือน' : 'ไม่เตือน'} ได้ [${got.join(', ')}]`);
+  }
+  const prefixed = [{ file: 'unread-case', e: { id: 'unread_03', choices: [{ id: 'a', sets_flags: ['zz_pre:x_01'] }] } }];
+  if (names(prefixed, { engineSrc: 'has(`zz_pre:${id}`)' }).length) fails.push('flag-unread: ธงมีคำนำหน้าที่แกนประกอบเองต้องไม่เตือน');
+  const real = flagUnreadContext();
+  // ตัวควบคุมบนของจริง: ธงที่แกนอ่านเองต้องไม่ติดรายการ แม้ไม่มีการ์ดไหนอ่าน
+  if (names([{ file: 'unread-case', e: { id: 'unread_04', choices: [{ id: 'a', sets_flags: ['married'] }] } }], real).length) fails.push('flag-unread: married แกนอ่านอยู่ ต้องไม่เตือน');
+  // ธงที่ชุดตัวเลือกการ์ดผลตั้ง/อ่านต้องนับ — ห่อชุดเป็นการ์ดเทียมทางเดียวกับของจริงข้างล่าง
+  const withResultDocs = (events, doc) => [...events, ...checkResultChoices(doc, new Set(events.map((x) => x.e.id))).docs.flatMap(({ file, doc: d }) => d.events.map((e) => ({ file, e })))];
+  const rcChoice = (c) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...c });
+  const rcSet = (c) => ({ sets: { loot: [{ choices: [rcChoice(c), rcChoice(), rcChoice(), rcChoice()] }] } });
+  const rcCases = [
+    ['เตือน: ชุดการ์ดผลตั้งธง', withResultDocs([], rcSet({ sets_flags: ['zz_flag'] })), true],
+    ['เตือน: ผลสุ่มของชุดตั้งธง', withResultDocs([], rcSet({ outcomes: [{ weight: 1, text: 'ได้', sets_flags: ['zz_flag'] }, { weight: 1, text: 'ไม่ได้' }] })), true],
+    ['ไม่เตือน: ชุดตั้ง การ์ดอ่าน', withResultDocs([reader({ when: { flags: { has: ['zz_flag'] } } })], rcSet({ sets_flags: ['zz_flag'] })), false],
+  ];
+  for (const [name, events, want] of rcCases) {
+    if (names(events).includes('zz_flag') !== want) fails.push(`flag-unread "${name}": ต้อง${want ? 'เตือน' : 'ไม่เตือน'}`);
+  }
+  const docs = dir('content/').map((f) => load('content/', f));
+  const events = withResultDocs(docs.flatMap(({ file, doc }) => (doc.events ?? []).map((e) => ({ file, e }))), parse(readFileSync(new URL(RESULT_FILE, root), 'utf8')));
+  const unread = unreadFlags(events, real);
+  rows.push(['flag-unread เคสเตือน/ไม่เตือน', `${cases.length + rcCases.length + 2} เคส`]);
+  console.log(`เตือน: flag-unread ธงตั้งแล้วไม่มีใครอ่าน ${unread.length} ธง (ไม่ตก · ตั้งใจปูไว้ = ใส่ unread_ok ใน content/rules/flags.yaml พร้อมเหตุผล)`);
+  for (const { flag, sites } of unread) console.log(`  ${flag} · ตั้ง ${sites.length} จุด · เช่น ${sites[0].file} ${sites[0].id}`);
+}
+
+// ชุดตัวเลือกการ์ดผล: ด่านของชุด + กติกาการ์ดเดิมต้องเห็นการ์ดเทียม
+{
+  const choice = (extra) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...extra });
+  const four = (c) => [choice(c), choice(), choice(), choice()];
+  const set = (c, key = 'good/health') => ({ sets: { [key]: [{ choices: four(c) }] } });
+  const money = (amount, unit = 'income_x') => ({ unit, amount });
+  const odds = (effects) => ({ effects: undefined, outcomes: [{ weight: 1, text: 'ได้', effects }, { weight: 1, text: 'ไม่ได้' }] });
+  const run = (doc) => {
+    const r = checkResultChoices(doc, new Set(['real_01']));
+    return [...new Set([...r.problems, ...lintDocs(r.docs, ctx, RULES.filter((x) => x.event))].map((p) => p.rule))];
+  };
+  const cases = [
+    ['ชุดถูกต้อง', set(), null],
+    ['ชุดว่าง', { sets: {}, cards: {} }, null],
+    ['ผลสุ่ม + หลายแบบตามวัย', { sets: { loot: [{ ages: [0, 12], choices: four(odds({ knowledge: 1 })) }, { choices: four() }] } }, null],
+    ['เงินตรงเพดาน', set({ effects: { money: money(0.5) } }), null],
+    ['ทับด้วยรหัสการ์ดจริง', { cards: { real_01: [{ choices: four() }] } }, null],
+    ['ทับด้วยการ์ดที่แกนสร้าง', { cards: { promo_x: [{ choices: four() }] } }, null],
+    ['คีย์รวมของตระกูลที่แกนสร้าง + แยกตามหมวด', { cards: { 'promo_*': [{ on: 'good', choices: four() }, { on: ['mid', 'bad/health'], choices: four() }, { choices: four() }] } }, null],
+    ['คีย์รวมตามรหัสจริง', { cards: { 'real_*': [{ choices: four() }] } }, null],
+    ['on ชื่อเต็มหมวด/ค่า', { cards: { real_01: [{ on: 'good/money', choices: four() }] } }, null],
+    ['คีย์รวมสะกดผิด', { cards: { 'prmo_*': [{ choices: four() }] } }, 'result-card'],
+    ['คีย์รวมไม่มี prefix', { cards: { '*': [{ choices: four() }] } }, 'result-card'],
+    ['คีย์รวมดาวกลางคีย์', { cards: { 'pro*mo_': [{ choices: four() }] } }, 'result-card'],
+    ['คีย์รวมดาวสองตัว', { cards: { 'promo_**': [{ choices: four() }] } }, 'result-card'],
+    ['คีย์รวมไม่ตรงรหัสไหนเลย', { cards: { 'nope_*': [{ choices: four() }] } }, 'result-card'],
+    ['on สะกดผิด', { cards: { real_01: [{ on: 'goood', choices: four() }] } }, 'result-on'],
+    ['on หมวดมีแต่ค่าไม่มี', { cards: { real_01: [{ on: 'good/nope', choices: four() }] } }, 'result-on'],
+    ['on หมวดที่ซอยค่าไม่ได้', { cards: { real_01: [{ on: 'loot/health', choices: four() }] } }, 'result-on'],
+    ['on หลังตาย', { cards: { real_01: [{ on: 'afterlife', choices: four() }] } }, 'result-on'],
+    ['on ว่าง', { cards: { real_01: [{ on: [], choices: four() }] } }, 'result-on'],
+    ['on ในรายการมีตัวผิด', { cards: { real_01: [{ on: ['good', 'zzz'], choices: four() }] } }, 'result-on'],
+    ['on ไม่ใช่ข้อความ', { cards: { real_01: [{ on: 5, choices: four() }] } }, 'result-on'],
+    ['on ใช้บนชุดตามหมวดไม่ได้', { sets: { loot: [{ on: 'good', choices: four() }] } }, 'result-on'],
+    ['ไม่ครบ 4', { sets: { loot: [{ choices: four().slice(1) }] } }, 'result-count'],
+    ['การ์ดทับไม่ครบ 4', { cards: { real_01: [{ choices: four().slice(1) }] } }, 'result-count'],
+    ['การ์ดทับไม่มีจริง', { cards: { nope_01: [{ choices: four() }] } }, 'result-card'],
+    ['หมวดไม่มีในแกน', set({}, 'nope'), 'result-category'],
+    ['ดีไม่ซอยค่า', set({}, 'good'), 'result-category'],
+    ['หมวดอื่นซอยค่า', set({}, 'loot/health'), 'result-category'],
+    ['หลังตาย', set({}, 'afterlife'), 'result-category'],
+    ['ค่าเกิน ±1', set({ effects: { health: 2 } }), 'result-cap'],
+    ['ผลสุ่มรวมเกิน ±1', set({ outcomes: odds({ happiness: 1 }).outcomes }), 'result-cap'],
+    ['เกิน 2 ค่า', set({ effects: { health: 1, happiness: 1, knowledge: -1 } }), 'result-cap'],
+    ['เงินเกิน', set({ effects: { money: money(-0.6) } }), 'result-cap'],
+    ['เงินบาท', set({ effects: { money: money(1, 'fixed_baht') } }), 'result-money'],
+    ['เงินเทา', set({ effects: { money: { ...money(0.1), grey: true } } }), 'result-money'],
+    ['ห้าม promote', set({ effects: { happiness: 1, promote: true } }), 'result-effect'],
+    ['ห้าม income_mult', set({ effects: { happiness: 1, income_mult: 1.1 } }), 'result-effect'],
+    ['ห้าม grey_launder', set({ effects: { happiness: 1, grey_launder: 1 } }), 'result-effect'],
+    ['ห้าม next', set({ next: 'real_01' }), 'result-key'],
+    ['มีแต่ธง', set({ effects: undefined, sets_flags: ['married'] }), 'result-visible'],
+    ['เห็นแต่ค่าซ่อน', set({ effects: { network: 1 } }), 'result-visible'],
+    ['ข้อความปุ่มยาวใช้กติกาการ์ด', set({ text: 'ก'.repeat(MAX_LEN.choice + 1) }), 'text-length'],
+  ];
+  for (const [name, doc, want] of cases) {
+    const got = run(JSON.parse(JSON.stringify(doc)));
+    if (want ? !got.includes(want) : got.length) fails.push(`result-choices "${name}": ต้อง${want ? `ตกด้วย ${want}` : 'ผ่าน'} ได้ [${got.join(', ') || 'ผ่าน'}]`);
+  }
+  // ใบ 348: ด่านต้องส่ง on ต่อให้ engine (เคยทิ้งเงียบ ⇒ ทุกแบบถูกมองว่าไม่มี on แล้วสุ่มกัน) · ผ่าน loadContent จริง ไม่ใช่ข้อมูลสังเคราะห์
+  {
+    const kept = checkResultChoices({ cards: { real_01: [{ on: 'good', choices: four() }, { on: ['mid', 'bad/health'], choices: four() }, { choices: four() }] } }, new Set(['real_01'])).data.cards.real_01.map((v) => v.on);
+    if (JSON.stringify(kept) !== JSON.stringify(['good', ['mid', 'bad/health'], undefined])) fails.push(`result-choices: checkResultChoices ทิ้ง on ของแบบ ได้ ${JSON.stringify(kept)}`);
+    const raw = parse(readFileSync(new URL(RESULT_FILE, root), 'utf8')).cards ?? {};
+    const real = loadContent().resultChoices.cards;
+    for (const [key, variants] of Object.entries(raw)) if (JSON.stringify(variants.map((v) => v.on)) !== JSON.stringify((real[key] ?? []).map((v) => v.on))) fails.push(`result-choices: loadContent ทิ้ง on ของคีย์ ${key}`);
+  }
+  if (!isResultKey('mid') || !isResultKey('mid/money')) fails.push('result-choices: หมวดทั่วไปต้องใช้ได้ทั้งเปล่าและซอยค่า');
+  if (!loadContent().resultChoices?.sets) fails.push('result-choices: loadContent ไม่คืน resultChoices');
+  rows.push(['ชุดตัวเลือกการ์ดผล', `${cases.length + 2} เคส`]);
 }
 
 // ชื่อที่ src/ui import ต้องมีจริงในไฟล์ปลายทาง — build ต่อไฟล์เป็นสคริปต์เดียวแล้วตัด import ทิ้ง ชื่อหายจึงไม่พังตอน build แต่พังทั้งเกมตอนกด (bookAdd v0.6.55)
@@ -654,7 +865,7 @@ try {
   const heavyCases = [
     ['turning', { heavy: ['turning'] }, 0], ['sad', { heavy: ['sad'] }, 0], ['ทั้งคู่', { heavy: ['turning', 'sad'] }, 0],
     ['ค่านอกรายการ', { heavy: ['funny'] }, 1], ['ซ้ำ', { heavy: ['sad', 'sad'] }, 1], ['ไม่ใช่รายการ', { heavy: 'sad' }, 1], ['รายการว่าง', { heavy: [] }, 1],
-    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', heavy: ['sad'] }, 1],
+    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง job_offer', { id: 'job_offer', heavy: ['sad'] }, 1],
   ];
   for (const [name, extra, want] of heavyCases) {
     const ps = lintDocs([{ file: `heavy-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'heavy-tag');
@@ -665,6 +876,18 @@ try {
     if ((ps.length > 0) !== (want > 0)) fails.push(`silly "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['heavy-tag/silly ตัวควบคุม', `${heavyCases.length + 3} เคส`]);
+  // ใบ 138 ป้ายความหายากของการ์ด: ชั้นในชุดเดียวกับฉายา · ห้ามบนใบลาง/บรรยากาศ/การ์ดที่แกนสร้าง
+  const rarityCases = [
+    ['ตำนาน', { rarity: 'ตำนาน' }, 0], ['หายาก', { rarity: 'หายาก' }, 0], ['ทั่วไป', { rarity: 'ทั่วไป' }, 0],
+    ['ชั้นไม่มี', { rarity: 'epic' }, 1], ['ไม่ใช่ข้อความ', { rarity: 2 }, 1], ['ว่าง', { rarity: '' }, 1],
+    ['ใบลาง', { rarity: 'หายาก', herald_of: 'x' }, 1], ['บรรยากาศ', { rarity: 'ทั่วไป', ambient: true }, 1],
+    ['การ์ดแกนสร้าง promo_', { id: 'promo_x', rarity: 'หายาก' }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', rarity: 'หายาก' }, 1], ['การ์ดแกนสร้าง job_offer', { id: 'job_offer', rarity: 'หายาก' }, 1],
+  ];
+  for (const [name, extra, want] of rarityCases) {
+    const ps = lintDocs([{ file: `rarity-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'rarity-shape');
+    if ((ps.length > 0) !== (want > 0)) fails.push(`rarity-shape "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
+  }
+  rows.push(['rarity-shape ตัวควบคุม', `${rarityCases.length} เคส`]);
   // ตัวนับ: sad ข้าม · silly ผ่าน · ที่เหลือนับ · การ์ดไม่มีตัวเลือก (เล่าเรื่อง) ไม่นับ
   const g = sillyGaps([{ file: 'gap-case', doc: { events: [card({ id: 'a' }), card({ id: 'b' }, true), card({ id: 'c', heavy: ['sad'] }), card({ id: 'd', heavy: ['turning'] }), card({ id: 'e', choices: [] })] } }]);
   if (g.total !== 4 || g.missing.map((m) => m.id).join() !== 'a,d') fails.push(`silly-gaps: ต้องนับ 4 ขาด a,d ได้ total ${g.total} ขาด [${g.missing.map((m) => m.id)}]`);

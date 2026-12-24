@@ -206,6 +206,11 @@ events:
         text: "ไม่เรียน ดูละครดีกว่า"
         effects: {happiness: 1, knowledge: -1, health: -2}
         merit: [{cat: neutral}]
+      - id: keep_studying
+        text: "ต่อวิชาที่เริ่มไว้ตอนสี่สิบแปด"
+        show_if: {flags: {has: [learner_at_48]}}
+        effects: {knowledge: 2, happiness: 1}
+        merit: [{cat: neutral}]
 
   - id: old_care_home_01
     type: A
@@ -272,6 +277,7 @@ events:
         text: "แอบไปนอนตั้งแต่หัวค่ำ"
         effects: {health: 2, relations: -1}
         merit: [{cat: neutral}]
+      - {id: tree_mediate, text: "นั่งคั่นกลางให้สองบ้านคุยกัน", show_if: {tree: [r7]}, result: "บ่ายแก่ ๆ สองบ้านเริ่มเถียงกันว่าใครทำแกงอร่อยกว่า ไม่มีใครลุกหนี", effects: {relations: 3}, merit: [{cat: neutral}]}
 
   - id: old_spouse_memory_01
     type: A

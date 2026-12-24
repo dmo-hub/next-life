@@ -8,8 +8,9 @@ events:
     category: society
     stage: หนุ่มสาว
     years: [2500, 2650]
-    weight: 4
-    when: {age: [21, 21], sex: [ชาย], identity: [ตามเพศกำเนิด]}
+    at_age: 21
+    # ชายทุกคนอายุ 21 เจอแน่นอน (ใบ 132 · ข้อ 209) · นักเรียนนายร้อยไม่เจอการ์ดจับ (ใบ 131) · เรียน รด. ครบแล้วยกเว้นการจับ
+    when: {age: [21, 21], sex: [ชาย], identity: [ตามเพศกำเนิด], school: [none, primary, lower, upper, voc, hvoc, uni], flags: {not: [rotc_done]}}
     title: "วันจับใบดำใบแดง"
     text: "อายุ {อายุ} หน้าที่ว่าการอำเภอเช้านี้มีแต่ผู้ชายรุ่นเดียวกันยืนเข้าแถว บางคนพกพระเต็มคอ บางคนแม่มายืนกุมมือรอข้างรั้ว ชื่อ {ชื่อ} อยู่คิวที่สามสิบเจ็ด"
     choices:
@@ -17,14 +18,16 @@ events:
         text: "รอจับตามคิว ลุ้นที่โต๊ะ"
         outcomes:
           - {weight: 1, ok: true, text: "มือล้วงขึ้นมาเป็นใบดำ เพื่อนในแถวตะโกนเฮ แม่ใครสักคนที่รั้วยกมือไหว้ฟ้า", effects: {happiness: 2}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ใบแดง ต้องไปเป็นทหารเกณฑ์สองปี ตัดผมเกรียนพรุ่งนี้เช้า", effects: {health: 1, network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใบแดง ต้องไปเป็นทหารเกณฑ์สองปี ตัดผมเกรียนพรุ่งนี้เช้า", schedules: [{event: draft_discharge_01, after_years: [2, 2]}], effects: {network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: volunteer
         text: "สมัครเองก่อนจับ เป็นแค่ปีเดียว"
-        effects: {health: 1, network: 1, happiness: -1}
+        schedules: [{event: draft_discharge_01, after_years: [1, 1]}]
+        effects: {network: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: defer
         text: "ยื่นผ่อนผันไว้เรียนต่อ"
+        hide_if: {school: [none]}
         effects: {knowledge: 1, money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
       - id: string_pull
@@ -34,6 +37,116 @@ events:
           - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ไม่ต้องไป ส่วนคนที่ไปแทนในหมู่บ้านคือลูกชายร้านข้าวมันไก่", effects: {happiness: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: greed_harm, level: 1}]}
           - {weight: 1, text: "เสียเงินแล้วเรื่องไม่เดิน สุดท้ายก็ต้องไปจับเหมือนคนอื่น", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: greed_harm, level: 1}]}
         merit: [{cat: greed_harm, level: 1}]
+      # แทนตัวเลือกผ่อนผันสำหรับคนที่ไม่ได้เรียน (ใบ 131) · ต่อท้ายลิสต์ ลำดับเดิมไม่ขยับ
+      - id: send_family_home
+        text: "บอกคนที่บ้านให้กลับไปก่อน"
+        show_if: {school: [none]}
+        outcomes:
+          - {weight: 1, ok: true, text: "ได้ใบดำ เดินออกมาหน้ารั้ว คนที่บ้านยังยืนรออยู่ที่เดิม", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ได้ใบแดง ต้องเป็นทหารสองปี คุณคิดตลอดทางว่าจะบอกที่บ้านว่ายังไง", schedules: [{event: draft_discharge_01, after_years: [2, 2]}], effects: {network: 1, happiness: -1, knowledge: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      # หลบหนีเกณฑ์ (ใบ 132 · ข้อ 209 223): ตั้งธงที่ใบ 131 อ่านตอนสมัครราชการ/ทหาร/ตำรวจ · ต่อท้ายลิสต์ ลำดับเดิมไม่ขยับ
+      - id: evade
+        text: "ไม่ไปรายงานตัว ออกจากอำเภอไปก่อน"
+        hint: "ธงติดตัว งานราชการตรวจประวัติเจอ"
+        sets_flags: [draft_evaded]
+        effects: {happiness: -1, relations: -1, network: -1}
+        merit: [{cat: neutral}]
+
+  # ใบแดงออกจากประจำการ (ใบ 132 · ข้อ 223): ออกทางนัดจาก sex_lottery_01 · ใบแดง 2 ปี สมัครเอง 1 ปี · เงินกับคนรอบตัวหายไปตามช่วงที่ไม่อยู่ ไม่มีสถานะพักงาน
+  - id: draft_discharge_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    title: "หนังสือปลดประจำการ"
+    text: "กระดาษใบเดียวบอกว่าคุณพ้นหน้าที่แล้ว ผมที่เคยเกรียนเริ่มยาวพอให้หวีได้ เพื่อนร่วมหน่วยจดที่อยู่ลงสมุดเล่มเล็กแลกกัน"
+    choices:
+      - id: go_home
+        text: "ขึ้นรถกลับบ้านทันที"
+        effects: {relations: 1, happiness: 1, money: {unit: income_x, amount: -0.15}}
+        merit: [{cat: neutral}]
+      - id: old_job
+        text: "แวะที่งานเดิม ถามว่ามีที่ว่างไหม"
+        show_if: {occupation: [farmer, labor, factory, craft, service, clerk, technician, professional, manager, officer, senior_officer]}
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "หัวหน้าจำชื่อได้ บอกให้มาเริ่มวันจันทร์ ค่าจ้างเริ่มนับใหม่แต่ได้กลับเข้าที่เดิม", effects: {happiness: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ที่ว่างเต็มแล้ว หัวหน้าขอจดที่อยู่ไว้ คุณเดินกลับออกมาพร้อมซองเอกสารใบเดิม", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: friends_meal
+        text: "กินข้าวกับเพื่อนหน่วยก่อนแยก"
+        effects: {network: 1, relations: 1, money: {unit: income_x, amount: -0.17}}
+        merit: [{cat: neutral}]
+      - id: save_first
+        text: "พักอยู่บ้านก่อน ยังไม่ตัดสินใจ"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.12}}
+        merit: [{cat: neutral}]
+      - id: help_trainer
+        text: "ช่วยครูฝึกเก็บของก่อนออกจากค่าย"
+        hide_if: {occupation: [farmer, labor, factory, craft, service, clerk, technician, professional, manager, officer, senior_officer]}
+        effects: {network: 1, knowledge: 1, money: {unit: income_x, amount: -0.15}}
+        merit: [{cat: neutral}]
+
+  # เรียน รด. (ใบ 132 · ข้อ 209): ชายวัยเรียนมัธยมเลือกว่าจะเรียนวิชาทหารต่อจนครบ ครบแล้วไม่ต้องจับใบดำใบแดง · เลือกแล้วตั้งธง rotc_done
+  - id: draft_rotc_01
+    type: A
+    category: study
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    at_age: 16
+    when: {age: [16, 16], sex: [ชาย], identity: [ตามเพศกำเนิด], school: [upper, voc]}
+    title: "วิชาทหารวันเสาร์"
+    text: "ครูฝึกเอาใบสมัครมาวางหน้าชั้น เพื่อนผู้ชายครึ่งห้องรุมกันอ่านบรรทัดเดียวที่เขียนว่าเรียนครบแล้วไม่ต้องไปจับใบดำใบแดงตอนอายุยี่สิบเอ็ด อีกครึ่งห้องบ่นเรื่องวันเสาร์ที่จะหายไป"
+    choices:
+      - id: join
+        text: "สมัครเรียน รด. ให้ครบ"
+        hint: "เรียนครบแล้วไม่ต้องจับใบดำใบแดง"
+        sets_flags: [rotc_done]
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ask_senior
+        text: "ถามรุ่นพี่ก่อนว่าเหนื่อยไหม"
+        effects: {relations: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: skip_saturday
+        text: "ไม่เรียน เก็บเสาร์ไว้ช่วยที่บ้าน"
+        effects: {money: {unit: income_x, amount: 0.05}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: wait_friend
+        text: "รอดูว่าเพื่อนสนิทเอายังไง"
+        effects: {network: 1, happiness: 1}
+        merit: [{cat: neutral}]
+
+  # คนในบ้านไปจับ (ใบ 132 · ข้อ 209): ฝั่งคู่ชีวิตของผู้เล่นเพศอื่น · ฝั่งลูกชายมีแล้วที่ draftee_son_lottery_01
+  - id: draft_spouse_lottery_01
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [19, 29], family: [{role: spouse, sex: ชาย, age: [20, 23], alive: true}]}
+    title: "วันที่เขาไปจับ"
+    text: "เช้านี้คู่ของคุณไปที่ว่าการอำเภอแต่เช้ามืด ถึงอายุที่ต้องจับใบดำใบแดงแล้ว เขาบอกว่าไม่ต้องตามไป แต่รองเท้าคู่ที่คุณวางไว้ข้างประตูเมื่อคืนหายไปแล้ว"
+    choices:
+      - id: go_along
+        text: "ตามไปนั่งรอข้างรั้วอำเภอ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ใบดำ เขาเดินออกมาหน้าแดงถือกระดาษแผ่นเล็ก ไม่พูดอะไรสักคำ แต่จับมือคุณแน่นจนเดินไปถึงปากซอย", effects: {happiness: 2, relations: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใบแดง เขาเดินออกมาพยักหน้าให้เบา ๆ แล้วถามว่าคืนนี้ข้าวมีอะไร", effects: {relations: 2, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: stay_home_cook
+        text: "อยู่บ้านทำกับข้าวรอ"
+        effects: {relations: 1, happiness: 1, money: {unit: income_x, amount: -0.01}}
+        merit: [{cat: neutral}]
+      - id: pray_quiet
+        text: "ไปไหว้พระที่วัดใกล้บ้านก่อน"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: bhavana, level: 1}]
+      - id: work_as_usual
+        text: "ไปทำงานตามปกติ ไม่อยากคิดมาก"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
 
   - id: sex_ordain_01
     away_block: [abroad]
@@ -42,7 +155,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 3
-    when: {age: [20, 30], sex: [ชาย], identity: [ตามเพศกำเนิด], flags: {not: [married]}, family: [{role: parent, sex: หญิง, alive: true}, {role: spouse, count: [0, 0]}]}
+    when: {religion: [พุทธ, อื่น ๆ], age: [20, 30], sex: [ชาย], identity: [ตามเพศกำเนิด], flags: {not: [married]}, family: [{role: parent, sex: หญิง, alive: true}, {role: spouse, count: [0, 0]}]}
     title: "แม่อยากเกาะชายผ้าเหลือง"
     text: "แม่ไม่เคยพูดตรง ๆ แต่ทุกครั้งที่มีงานบวชลูกบ้านข้าง ๆ แม่จะกลับมานั่งเงียบนาน วันนี้ป้าข้างบ้านพูดแทนให้ 'ลูกผู้ชายบวชให้แม่สักพรรษา แม่จะได้ขึ้นสวรรค์'"
     choices:

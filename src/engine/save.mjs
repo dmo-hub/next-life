@@ -5,9 +5,12 @@ import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
 import { REALMS } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
-import { lifeTreeMigrate, lifeGatesMigrate } from './life.mjs';
+import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard } from './life.mjs';
+import { OFFICE_V1 } from './rank.mjs';
 
 export const SNAP_V = 1;
+// o = รุ่นเลขขั้นการเมืองในภาพถ่าย · ภาพถ่ายไม่มี o = เลขขั้นก่อนรวบผู้ใหญ่บ้าน/กำนัน (05a) — แปลงตอนโหลด ไม่ขึ้น SNAP_V เพราะโครงภาพถ่ายเหมือนเดิม
+export const OFFICE_SCHEME = 2;
 const isRng = (v) => typeof v.next === 'function' && typeof v.int === 'function';
 
 export function snapshot(root, content) {
@@ -33,7 +36,7 @@ export function snapshot(root, content) {
     const body = Array.isArray(v) ? v.map(enc) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)]));
     return shared ? { $id: ids.get(v), $v: body } : body;
   };
-  return JSON.stringify({ v: SNAP_V, root: enc(root) });
+  return JSON.stringify({ v: SNAP_V, o: OFFICE_SCHEME, root: enc(root) });
 }
 
 // การ์ดเนื้อหาที่ id หายจากเนื้อหาใหม่ = null (ผู้เรียกทิ้งแล้วจั่วใหม่) · ตัวสุ่มคืนเป็นตัวใหม่ที่เดินต่อจากเลขเดิม
@@ -59,7 +62,31 @@ export function restore(text, content) {
     }
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)]));
   };
-  return dec(snap.root);
+  const root = dec(snap.root);
+  if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
+  return root;
+}
+
+// เลขขั้นการเมืองของเซฟเก่าอยู่ 3 ที่: ตำแหน่งตอนนี้ (office.rank) · ตำแหน่งสูงสุด (officeTop) · ผังตระกูล/ผลการ์ดเลือกตั้งที่ค้าง (office เป็นเลข)
+// เดินทั้งก้อนครั้งเดียว ข้ามเนื้อหาเกม — object ที่อ้างซ้ำ (af.st = st) แปลงครั้งเดียว · กำนัน/ผู้ใหญ่บ้านเดิมเก็บเป็นชื่อย่อยของผู้นำท้องถิ่น
+function officeV1(root, content) {
+  const skip = new Set([content, ...content.events]);
+  const seen = new Set();
+  const subs = content.era.careers.office.steps[0].subs.map((s) => s.name);
+  const map = (r) => (r >= 0 ? OFFICE_V1[r] ?? r : r);
+  const walk = (v) => {
+    if (v === null || typeof v !== 'object' || skip.has(v) || seen.has(v) || isRng(v)) return;
+    seen.add(v);
+    if (typeof v.officeTop === 'number') v.officeTop = map(v.officeTop);
+    if (typeof v.office === 'number') v.office = map(v.office);
+    else if (typeof v.office?.rank === 'number' && !seen.has(v.office)) {
+      seen.add(v.office);
+      if (subs[v.office.rank]) v.office.sub = subs[v.office.rank];
+      v.office.rank = map(v.office.rank);
+    }
+    for (const x of Array.isArray(v) ? v : Object.values(v)) walk(x);
+  };
+  walk(root);
 }
 
 // ซ่อมสถานะชีวิตหลังโหลดบนเนื้อหาใหม่: ของที่อ้าง id แล้ว id หาย ให้ทางปลอดภัยแทนการพัง
@@ -68,10 +95,20 @@ export function repairLife(st, card) {
   const ev = st.pending && !st.pending.alloc ? st.pending : null;
   // การ์ดทริปต่างโลก (B68m) ไม่ผ่าน st.pending — สถานะทั้งชาติอยู่ใน st.trip ที่ภาพถ่ายเก็บไว้แล้ว จั่วใหม่ = นับใบซ้ำ + ดึงเลขสุ่มเกิน
   // ทริปศาล (B153) เหมือนกัน: ใบที่รอเลือกอยู่ใน st.court · เส้นเตรียมทหารอยู่ใน st.cadet.cur
-  const stale = !st.trip && !st.court && !st.cadet?.cur && !!card?.choices?.length && (!st.pending || (ev && ev.choices.length !== card.choices.length));
+  let stale = !st.trip && !st.court && !st.cadet?.cur && !!card?.choices?.length && (!st.pending || (ev && ev.choices.length !== card.choices.length));
   if (stale) st.pending = null;
   const q = st.queue ?? [];
   st.queue = q.filter((c) => !('ev' in c) || c.ev);
+  // เซฟก่อนมีกติกาถูกจับแล้วพ้นตำแหน่ง: ธงติดแล้วจึงไม่ผ่านจุดติดธงอีก ปลดตอนโหลด · การ์ดเลือกตั้ง/งบที่ค้างบนจอใช้ไม่ได้
+  if (st.flags?.caught_fraud) {
+    if (isOfficeCard(st.pending)) {
+      st.pending = null;
+      stale = true;
+    }
+    // แยกบรรทัด: oustFraud สร้าง st.queue ใหม่ เรียกใน unshift ตรง ๆ จะเติมลงคิวเก่า
+    const told = oustFraud(st);
+    st.queue.unshift(...told);
+  }
   // เซฟก่อนมีชื่อจริง (names-fun) — สุ่มจาก seed เดิม โหลดกี่ครั้งก็ได้ชื่อเดียวกัน
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น
@@ -96,4 +133,35 @@ export function repairLife(st, card) {
   // เซฟก่อน ft15: กลไกโฟกัสรายปีถูกตัดแล้ว — ล้างสถานะค้าง (focusYears แปลงเป็น st.gates ใน lifeGatesMigrate แล้วตัด)
   for (const k of ['focus', 'focusAt', 'focusMet', 'focusDoom', 'focusBorn', 'focusHeir', 'focusWarn']) delete st[k];
   return stale;
+}
+
+// จุดเปลี่ยนที่ลองอีกทางได้หลังตาย: การ์ดเนื้อหาติดป้าย heavy turning · การ์ดที่แกนสร้างเองใส่ป้ายในไฟล์ไม่ได้จึงระบุ id ที่นี่
+export const TURNING_ENGINE = ['first_job'];
+const isTurning = (ev) => !!ev && (TURNING_ENGINE.includes(ev.id) || !!ev.heavy?.includes('turning'));
+
+// เรียกตอนการ์ดรอเลือก: ถ่ายสถานะก่อนเลือกไว้ — เล่นซ้ำทั้งชีวิตไม่ได้เพราะเนื้อหาเปลี่ยนแล้วตัวสุ่มเดินคนละทาง
+export function turningPoint(st, card, content) {
+  const ev = st.pending;
+  if (!isTurning(ev) || card.id !== ev.id || !card.choices?.length) return null;
+  return {
+    id: ev.id, age: card.age, stage: card.stage, title: card.title ?? null, text: card.text,
+    choices: card.choices.map((label, i) => ({ label, fx: card.fx?.[i] ?? null, hint: card.hints?.[i] ?? null, locked: !!card.locked?.[i], hidden: !!card.hidden?.[i] })),
+    snap: snapshot({ st }, content),
+  };
+}
+
+// สถานะคืนใหม่ทุกครั้ง ชีวิตจริงจึงไม่ถูกแตะ · เนื้อหาเปลี่ยนจนการ์ดหรือจำนวนข้อไม่ตรง = null
+function turningState(point, content) {
+  const { st } = restore(point.snap, content);
+  return st.pending?.id === point.id && st.pending.choices.length === point.choices.length ? st : null;
+}
+export const turningOk = (point, content) => !!turningState(point, content);
+
+// การ์ดผลของทางนั้น · อ่านจากคิวตรง ๆ ไม่จั่วใบถัดไป (จั่วแล้วปีเดินต่อ ได้ผลของเรื่องอื่นปนมา) · ข้อที่ไม่มีการ์ดผล = null
+export function turningTry(point, idx, content) {
+  const st = turningState(point, content);
+  if (!st) return null;
+  choose(st, idx);
+  const r = st.queue.find((c) => c.kind === 'result' && c.evId === point.id && c.tag !== 'loot');
+  return r ? { text: r.text, story: r.story ?? null } : null;
 }

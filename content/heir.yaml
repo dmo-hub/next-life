@@ -295,3 +295,251 @@ events:
         text: "จดไว้ ชีวิตนี้ไม่ค้ำให้ใคร"
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
+
+  # เรื่องค้างจากรุ่นก่อน (ใบ 17 · reigns-6 · 65-21): ทายาทปุ่มสายเลือดเริ่ม 16–22 ปีที่รุ่นก่อนเพิ่งจากไป พ้นช่วงการ์ดวัยรุ่นข้างบน
+  # ⇒ ธงส่งทายาท 5 ตัวมีใบรุ่นโตของตัวเอง · blood_heir กั้นให้ทางเป็นลูก/เกิดใหม่ไม่เจอ (ชีวิตบอทไม่เคยกดปุ่มนี้ จึงเท่าเดิมทุกไบต์)
+  # own_business
+  - id: blood_shop_left_01
+    away_block: [monk]
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 12
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [own_business]}}
+    title: "ร้านที่ไม่มีคนเปิด"
+    text: "ร้านของที่บ้านยังปิดค้างอยู่ ลูกค้าประจำที่ผ่านมาก็แวะถามว่าจะเปิดอีกไหม กุญแจร้านกับสมุดบัญชีเล่มเก่าวางรอ{ชื่อ}อยู่บนโต๊ะ"
+    choices:
+      - id: take_over
+        text: "เปิดร้านต่อเอง"
+        merit: [{cat: care_parents, level: 1}]
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {stats: {network: 2}}, text: "ลูกค้าเก่ากลับมาเกือบครบ บางคนเล่าเรื่องคนที่จากไปให้ฟังระหว่างรอทอนเงิน", effects: {network: 2, money: {unit: income_x, amount: 1}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เปิดได้ครึ่งปี ต้นทุนขึ้นทุกเดือน สมุดบัญชีเล่มใหม่มีแต่ตัวแดง", effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+      - id: sell_shop
+        text: "ขายกิจการ เอาเงินไปตั้งตัว"
+        effects: {money: {unit: income_x, amount: 1}, relations: -1}
+        merit: [{cat: neutral}]
+      - id: kin_runs
+        text: "ให้ญาติที่ช่วยงานอยู่ดูแทน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: close_shop
+        text: "ปิดร้าน ไปหางานของตัวเอง"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  # home_owner
+  - id: blood_home_deed_01
+    away_block: [monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 12
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [home_owner]}, flags: {not: [home_owner]}}
+    title: "โฉนดชื่อคนที่จากไป"
+    text: "เจ้าหน้าที่ที่ดินบอกว่าบ้านหลังนี้ยังเป็นชื่อคนที่จากไปแล้ว ต้องยื่นเรื่องโอนมรดกให้จบ ญาติผู้ใหญ่หลายคนเริ่มโทรมาถามว่าจะทำอย่างไรกับบ้าน"
+    choices:
+      - id: transfer_stay
+        text: "โอนเป็นชื่อตัวเอง อยู่ต่อ"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.2}}
+        sets_flags: [home_owner, home_inherited]
+        merit: [{cat: neutral}]
+      - id: sell_home
+        text: "ขายบ้าน แบ่งให้ญาติที่ช่วยดูแล"
+        effects: {money: {unit: income_x, amount: 0.5}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: rent_home
+        text: "ปล่อยเช่า ย้ายไปอยู่ห้องเล็ก"
+        effects: {money: {unit: income_x, amount: 0.5}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: elder_stays
+        text: "ให้ญาติผู้ใหญ่ที่ไร้บ้านมาอยู่"
+        effects: {relations: 2}
+        merit: [{cat: help_others, level: 1}]
+      - id: give_sibling
+        text: "ยกให้คนที่ดูแลผู้ใหญ่มาตลอด"
+        effects: {relations: 2, happiness: -1}
+        merit: [{cat: help_others, level: 1}]
+
+  # caught_fraud
+  - id: blood_fraud_victim_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 12
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [caught_fraud]}}
+    title: "ชื่อที่ติดมากับบ้าน"
+    text: "กลางวงงานบุญ มีคนยกเรื่องทุจริตของคนในบ้านขึ้นมาพูด แล้วหันมาถาม{ชื่อ}ต่อหน้าทุกคนว่าจะเป็นแบบนั้นด้วยไหม"
+    choices:
+      - id: own_up
+        text: "ยอมรับว่าเรื่องนั้นเกิดขึ้นจริง"
+        effects: {happiness: -1, relations: 1}
+        merit: [{cat: sila, level: 1}]
+      - id: not_mine
+        text: "บอกว่าเรื่องจบแล้ว ไม่เกี่ยวกัน"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: explain
+        text: "อธิบายว่าเราเป็นคนละคนกัน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "คนในวงพยักหน้าตาม คนถามเงียบไปแล้วเปลี่ยนเรื่องคุย", effects: {knowledge: 1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ยิ่งอธิบายคนยิ่งหันมาฟัง เลิกงานแล้วเรื่องนี้ยังถูกพูดต่อทั้งซอย", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
+      - id: stay_quiet
+        text: "ตักกับข้าวต่อ ไม่ตอบอะไร"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # loan_shark — ทุกทางรวมกันเสียเงินไม่เกิน 1.5 เท่าเงินเก็บต่อปี (ต่อรอง 0.5 + ใบกลับมา 1) · ทวงได้ 2 ใบสูงสุด
+  - id: blood_collector_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 12
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [loan_shark]}}
+    title: "เจ้าหนี้มาถึงบ้าน"
+    text: "บ่ายวันหนึ่ง ผู้ชายสองคนขี่มอเตอร์ไซค์มาจอดหน้าบ้าน ยื่นกระดาษยอดหนี้ที่คนในบ้านกู้ไว้ แล้วบอกว่าคนตายไปแล้ว หนี้ไม่ได้ตายตาม"
+    choices:
+      - id: pay_some
+        text: "จ่ายให้ก้อนหนึ่ง ขอให้จบแค่นี้"
+        effects: {money: {unit: income_x, amount: -1}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าไม่ได้เป็นคนกู้ ไม่จ่าย"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาหัวเราะ เก็บกระดาษใส่กระเป๋า แล้วบอกว่าจะกลับมาใหม่", effects: {happiness: -1}, next: blood_collector_again_01, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "เขายืนด่าอยู่พักหนึ่งแล้วขี่รถออกไป หลังจากนั้นไม่เห็นหน้าอีก", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - id: call_police
+        text: "แจ้งตำรวจ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ตำรวจเรียกสองคนนั้นไปคุยที่โรงพัก ตั้งแต่นั้นซอยหน้าบ้านก็เงียบ", effects: {relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตำรวจรับเรื่องไว้ บอกว่าต้องมีหลักฐานมากกว่านี้ อีกไม่กี่เดือนสองคนนั้นก็กลับมา", effects: {happiness: -1}, next: blood_collector_again_01, merit: [{cat: neutral}]}
+      - id: bargain
+        text: "ขอต่อรองผ่อนเฉพาะเงินต้น"
+        effects: {money: {unit: income_x, amount: -0.5}}
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "เขายอมรับเงินก้อนแรกแล้วฉีกกระดาษยอดหนี้ต่อหน้า", merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขารับเงินไป แต่บอกว่าดอกเบี้ยยังเดินอยู่", next: blood_collector_again_01, merit: [{cat: neutral}]}
+
+  # ใบต่อของเจ้าหนี้ — มาจาก next เท่านั้น ไม่อยู่ในกอง
+  - id: blood_collector_again_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {blood_heir: true, parent_flags: {has: [loan_shark]}}
+    title: "มาตามที่บอกไว้"
+    text: "สองคนเดิมกลับมาตอนกลางคืน คราวนี้พ่นสีไว้ที่ประตูรั้ว แล้วยืนสูบบุหรี่รอจนไฟในบ้านเปิด"
+    choices:
+      - id: pay_now
+        text: "จ่ายตามที่เขาขอ"
+        effects: {money: {unit: income_x, amount: -1}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: police_now
+        text: "โทรแจ้งตำรวจทันที"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "สายตรวจมาถึงก่อนเขาจะทันสตาร์ตรถ สองคนนั้นถูกพาขึ้นกระบะไปโรงพักทั้งที่บุหรี่ยังคาปาก", effects: {relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตำรวจมาถึงหลังเขาไปแล้ว เหลือแต่รอยสีบนรั้วกับก้นบุหรี่หน้าบ้าน", effects: {happiness: -2}, merit: [{cat: neutral}]}
+      - id: damrongdham
+        text: "ไปร้องเรียนที่ศูนย์ดำรงธรรม"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.5}}
+        merit: [{cat: neutral}]
+      - id: move_out
+        text: "ย้ายไปอยู่กับญาติชั่วคราว"
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # guarantor
+  - id: blood_guarantor_01
+    away_block: [monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 12
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [guarantor]}}
+    title: "หมายศาลถึงทายาท"
+    text: "จดหมายจากศาลจ่าหน้าถึงทายาทของผู้ค้ำประกัน คนในบ้านเคยค้ำประกันเงินกู้ให้คนอื่น เจ้าหนี้อ้างว่ายังมียอดค้าง และขอให้ทายาทรับผิดแทนไม่เกินมรดกที่ได้"
+    choices:
+      - id: mediate
+        text: "ไปศาล ขอไกล่เกลี่ย"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "ศาลให้ผ่อนเป็นงวดเล็กเท่าที่มรดกพอจ่าย เจ้าหนี้ยอมเซ็นในห้องไกล่เกลี่ย", effects: {knowledge: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เจ้าหนี้ไม่ยอมลดสักบาท นั่งรอทั้งวันได้แค่วันนัดใหม่", effects: {happiness: -1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+      - id: pay_all
+        text: "จ่ายตามหมายให้จบเรื่อง"
+        effects: {money: {unit: income_x, amount: -1}, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: find_borrower
+        text: "ตามหาคนที่กู้"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.5}}, text: "เจอเขาทำงานอยู่ต่างจังหวัด เขาขอโทษแล้วรับไปผ่อนต่อเอง", effects: {relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "บ้านเก่าของเขาเปลี่ยนเจ้าของไปแล้ว ไม่มีใครรู้ว่าย้ายไปไหน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - id: debt_clinic
+        text: "ปรึกษาคลินิกแก้หนี้"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+
+  # built_hall — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_hall ของตัวเอง สร้างต่อกันหลายรุ่น
+  - id: built_hall_repair_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [16, 30], parent_flags: {has: [built_hall]}}
+    title: "ศาลาที่คนรุ่นก่อนสร้าง"
+    text: "หลังคาศาลาวัดรั่วเป็นแถบ ชาวบ้านบอกว่าหลังนี้คนในบ้านของ{ชื่อ}เคยลงเงินร่วมสร้างไว้ ตอนนี้กำลังเรี่ยไรเงินซ่อม"
+    choices:
+      - {id: repair, text: "ลงขันซ่อมหลังคา", cost: {unit: income_x, amount: 0.04}, effects: {relations: 1}, merit: [{cat: dana, level: 1}], sets_flags: [built_hall], schedules: [{event: bel_built_hall_later, after_years: [12, 25]}]}
+      - {id: look, text: "นั่งดูคนขึ้นมุงหลังคา", merit: [{cat: neutral}]}
+      - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}
+
+  # built_pond — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_pond ของตัวเอง สร้างต่อกันหลายรุ่น
+  - id: built_pond_repair_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [16, 30], parent_flags: {has: [built_pond]}}
+    title: "บ่อน้ำที่คนรุ่นก่อนขุด"
+    text: "หน้าแล้งน้ำในบ่อลดลงจนเห็นก้นบ่อ ผู้ใหญ่บ้านเล่าว่าบ่อนี้คนในบ้านของ{ชื่อ}เคยร่วมขุดไว้ แล้วชวนคนมาช่วยขุดลอก"
+    choices:
+      - {id: repair, text: "ลงขันขุดลอกบ่อ", cost: {unit: income_x, amount: 0.04}, effects: {relations: 1}, merit: [{cat: dana, level: 1}], sets_flags: [built_pond], schedules: [{event: bel_built_pond_later, after_years: [12, 25]}]}
+      - {id: look, text: "ยืนดูคนลงไปขุดโคลนในบ่อ", merit: [{cat: neutral}]}
+      - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}
+
+  # built_tree — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_tree ของตัวเอง สร้างต่อกันหลายรุ่น
+  - id: built_tree_repair_01
+    away_block: [monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [16, 30], parent_flags: {has: [built_tree]}}
+    title: "ต้นไม้ที่คนรุ่นก่อนปลูก"
+    text: "พายุเมื่อคืนหักกิ่งใหญ่ของต้นไม้ในลานวัดลงมาทับรั้ว คนแก่บอกว่าต้นนี้คนในบ้านของ{ชื่อ}เคยร่วมปลูกไว้ตั้งแต่ยังเป็นกล้า"
+    choices:
+      - {id: repair, text: "ลงขันซ่อมรั้วและค้ำกิ่งไว้", cost: {unit: income_x, amount: 0.04}, effects: {relations: 1}, merit: [{cat: dana, level: 1}], sets_flags: [built_tree], schedules: [{event: bel_built_tree_later, after_years: [12, 25]}]}
+      - {id: look, text: "ช่วยลากกิ่งไม้ที่หักออกจากรั้ว", merit: [{cat: neutral}]}
+      - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}

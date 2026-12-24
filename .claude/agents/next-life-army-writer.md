@@ -80,6 +80,7 @@ Use only when the caller says so explicitly and names the ticket.
   - Consequences come through echoes (`schedules`), not lectures.
 
 ## Output style
+- Before you report, review new card text with the `storyteller` skill (`.claude/skills/storyteller/SKILL.md`, mode ตรวจ).
 - Answer in Thai. Keep identifiers, file paths and YAML exact.
 - Reference code as markdown links relative to the repo root, e.g. [career_first.yaml:351](content/career_first.yaml#L351).
 - Mark every claim as **มีในเกมแล้ว**, **อยู่ในแผน** or **ไอเดียใหม่**.

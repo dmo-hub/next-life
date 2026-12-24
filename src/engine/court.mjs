@@ -2,6 +2,7 @@
 // เฉียดตายไม่ยืดชีวิต — คิดจากแถบเลขสุ่มตายตัวเดิมที่เลยผลรวมไปนิดเดียว (ไม่ดึงเลขเพิ่มจาก st.rng/causeRng) ⇒ อายุตายและสาเหตุเท่าเดิมทุกชีวิต
 // โกงความตาย = ผลสุ่มตายจริงตอนถือธง ⇒ ไปศาลก่อน แล้วตายปีเดิม (อายุขัยไม่ยืด)
 // การ์ดศาลไม่แตะค่าสถานะ/บัญชี (เนื้อหาผ่าน lint court-shape) และไม่นับโควตาการ์ดของปี — ชีวิตหลังฟื้นจึงเดินเหมือนไม่มีทริป
+import { dlcOpen } from './dlc.mjs';
 import { makeRng } from './rng.mjs';
 import { recordMerit, netLedger } from './merit.mjs';
 import { AFTERLIFE_STAGE } from './life.mjs';
@@ -31,7 +32,7 @@ export const hintLevel = (ledger) => {
 // เรียกจาก deathRoll ตอนรอด: over = u − ผลรวมโอกาสตาย (≥ 0) · now = โอกาสรายสาเหตุของปีนี้
 // สาเหตุของเหตุเกือบตายอ่านจากตำแหน่ง over ในแถบเอง ไม่ต้องสุ่มเพิ่ม
 export function nearMiss(st, over, keys, now) {
-  if (st.nearDeath != null || st.court || st.age < NEAR_DEATH.minAge) return;
+  if (st.nearDeath != null || st.court || st.age < NEAR_DEATH.minAge || !dlcOpen(st, 'afterlife')) return;
   let edge = 0;
   for (const cause of NEAR_DEATH.causes) {
     edge += NEAR_DEATH.band * (now[keys.indexOf(cause)] ?? 0);
