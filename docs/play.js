@@ -4630,6 +4630,40 @@ function meetIds(t, defs) {
 const treeMeetMul = (h, defs, mul, eventId) => (treeCtl.passive && h?.tree?.done && mul > 1 && meetIds(h.tree, defs).has(eventId) ? mul : 1);
 const treeTopCats = (h, defs) => (h?.tree?.done ? [...topCats(h.tree, defs)] : []);
 
+// แกนทักษะไทย (tld 68): ฝึกทักษะนอกงานในช่องเดียวกับต้นไม้โฟกัส + ฝีมืองานจากปีทำงาน
+// st.craft = { sel, yrs:{id:ปีที่ฝึกสะสม}, last:{id:อายุที่ฝึกครั้งล่าสุด} } — มีเมื่อเคยเลือกฝึก · ไม่เคยฝึก = ชีวิตเดินเท่าเดิม ไม่ดึงเลขสุ่ม
+// ขั้นคำกับสนิมคิดจากสถานะทุกครั้ง ไม่เก็บ · คีย์ st.skills เป็นของสกิลต่างโลก ห้ามใช้
+
+const craftOpen = (cfg, id, stage, age) => !!cfg?.skills[id] && cfg.stages.includes(stage) && age >= cfg.min_age;
+
+function craftTrain(h, cfg, id, stage, age) {
+  if (!craftOpen(cfg, id, stage, age)) throw new Error(`ฝึกทักษะนี้ตอนนี้ไม่ได้: ${id}`);
+  (h.craft ??= { sel: null, yrs: {}, last: {} }).sel = id;
+}
+
+function craftStop(h) {
+  if (h.craft) h.craft.sel = null;
+}
+
+// ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่
+function craftYearEnd(h, age) {
+  const c = h.craft;
+  if (!c?.sel) return;
+  c.yrs[c.sel] = (c.yrs[c.sel] ?? 0) + 1;
+  c.last[c.sel] = age;
+}
+
+// ขั้นจากปีสะสม: 0 = ยังไม่ถึงขั้นแรก
+const craftRank = (cfg, years) => cfg.levels.filter((l) => years >= l.years).length;
+
+// ขั้นตอนอายุ age หลังหักสนิม · ฝึกอีกปีเดียว = กลับขั้นเต็ม
+function craftLevel(h, cfg, id, age) {
+  const full = craftRank(cfg, h.craft?.yrs[id] ?? 0);
+  if (!full) return 0;
+  return Math.max(1, full - Math.floor((age - h.craft.last[id]) / cfg.rust_years));
+}
+const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
+
 // ตายสงบย้อนความทรงจำ (B168): ตายตอนขึ้นปีด้วยวัยชราหรือโรคเรื้อรังที่หมอบอกไว้ อายุ 60 ขึ้นไป → การ์ดย้อนชีวิตใบเดียวก่อนคำสั่งเสีย
 // คัดแบบกำหนดได้จาก log/ญาติของชีวิตนั้น ไม่ดึงเลขสุ่ม ไม่ตั้งธง ไม่ให้ผลค่า ⇒ บอทและผลเกมเดินเท่าเดิม ต่างแค่การ์ดหนึ่งใบกับบรรทัดบนมรณบัตร
 // ไม่ import life.mjs (life.mjs import ไฟล์นี้) — ผู้เรียกส่ง stageOf มาเอง
@@ -4877,6 +4911,7 @@ function resultVariant(data, key, evId, age, seed) {
 
 // ช่องบนการ์ดผลตอนสร้าง: มีชุดเท่านั้นถึงมีช่อง ⇒ เนื้อหาไม่มีชุด = state เท่าเดิม
 const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
+
 
 
 
@@ -7377,6 +7412,15 @@ const lifeTreeDefs = (st) => st.content.tree?.nodes ?? {};
 const treeInvestNode = (st, id, ack = false) => {
   if (lifeTreeDefs(st)[id]?.keystone && !ack) throw new Error(`โหนด ${id} เป็น keystone ต้องรับรู้ข้อเสียก่อนทุ่ม`);
   treeInvest(st, lifeTreeDefs(st), id, stageOf(st.age));
+  craftStop(st);
+};
+// ฝึกทักษะ (tld 68 · tld 754) ใช้ช่องเดียวกับทุ่มต้นไม้: เลือกฝึก = โหนดพัก (ไม่เลื่อนเองจนกว่าจะเลือกทุ่ม)
+const lifeCraftTrain = (st, id) => {
+  craftTrain(st, st.content.craft, id, stageOf(st.age), st.age);
+  if (st.tree) {
+    st.tree.cur = null;
+    st.tree.rest = true;
+  }
 };
 // จุดเกิดของชีวิต (ใบ 06): แขนงที่ถ่วงตามฐานะ > อาชีพ > แขนงพ่อแม่ + ต้นแขนง · ไม่เขียนสถานะ ผู้เล่น/บอทใช้เป็นค่าตั้งต้นของการทุ่ม
 function lifeTreeStart(st) {
@@ -7429,13 +7473,17 @@ const lifeTreeRespec = (st, id, card = null) => {
   treeRespec(st, lifeTreeDefs(st), id, st.age);
   relockCard(st, card);
 };
-const lifeTreeRest = (st) => treeRest(st);
+const lifeTreeRest = (st) => {
+  craftStop(st);
+  treeRest(st);
+};
 // หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
 const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
 const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 function lifeTreeYear(st) {
+  craftYearEnd(st, st.age);
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
@@ -14292,7 +14340,7 @@ function tvRespec(box, card, id, d, redraw) {
 function tvRestState() {
   const b = lifeTreeBurnt(st), cur = st.tree?.cur;
   if (b) return cur && lifeTreeDefs(st)[cur]?.branch === b ? 'burn' : 'heal';
-  return st.tree?.rest ? 'rest' : null;
+  return st.tree?.rest && !st.craft?.sel ? 'rest' : null;
 }
 const tvBurnTag = () => el('span', 'tv-burn', 'หมดไฟ');
 const tvBurnMenu = (b) => {
@@ -14456,7 +14504,58 @@ function focusPanel(card) {
     return wrap;
   }
   wrap.append(el('h3', null, 'ต้นไม้โฟกัส'), treeScreen(card));
+  if (st.content.craft && st.age >= st.content.craft.min_age) wrap.append(craftBox(card, wrap));
   return wrap;
+}
+// ฝึกทักษะ (tld 68) อยู่ใต้ต้นไม้เพราะใช้ช่องเดียวกัน · กดแล้ววาดทั้งแผงใหม่ ต้นไม้ต้องขึ้นสถานะตาม
+function craftBox(card, panel) {
+  const cfg = st.content.craft, box = el('div', 'cr');
+  const redraw = (id) => {
+    saveWrite(card);
+    tvBurnSync();
+    const next = focusPanel(card);
+    panel.replaceWith(next);
+    next.querySelector(`[data-cr="${id}"]`)?.focus();
+  };
+  box.append(el('h3', null, 'ฝึกทักษะ'), el('p', 'ft-note', 'ปีไหนฝึก ต้นไม้โฟกัสปีนั้นหยุดรอ'));
+  const row = el('div', 'cr-row');
+  for (const [id, s] of Object.entries(cfg.skills)) {
+    if (!craftOpen(cfg, id, stageOf(st.age), st.age)) continue;
+    const on = st.craft?.sel === id;
+    const word = craftWord(cfg, craftLevel(st, cfg, id, st.age));
+    const b = el('button', null, word ? `${s.name} · ${word}` : s.name);
+    b.type = 'button';
+    b.dataset.cr = id;
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => {
+      if (on) craftStop(st);
+      else lifeCraftTrain(st, id);
+      redraw(id);
+    };
+    row.append(b);
+  }
+  box.append(row);
+  const sel = cfg.skills[st.craft?.sel];
+  if (sel) box.append(el('p', 'ft-note', `กำลังฝึก${sel.name} · แตะอีกครั้งเพื่อหยุด`));
+  return box;
+}
+// แผ่นตัวละคร: ทักษะที่เคยฝึกจนได้ขั้น + ฝีมืองานของอาชีพที่ทำอยู่ · บอกเป็นคำ ไม่มีตัวเลข
+function craftList() {
+  const cfg = st.content.craft;
+  if (!cfg) return null;
+  const ul = el('ul', 'wh wh-me');
+  const add = (name, word) => {
+    if (!word) return;
+    const li = el('li');
+    li.append(el('span', null, name), el('b', null, word));
+    ul.append(li);
+  };
+  for (const [id, s] of Object.entries(cfg.skills)) add(s.name, craftWord(cfg, craftLevel(st, cfg, id, st.age)));
+  if (!st.dead && isWorking(st)) {
+    const job = st.content.era.finance.occupations.find((o) => o.id === st.occupation)?.name;
+    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, st.workYears?.[st.occupation] ?? 0)));
+  }
+  return ul.children.length ? ul : null;
 }
 // แถบเมนูล่าง (ui-redo ใบ 04): ทางเข้าระบบที่เดียว ค้างทุกฉากของชาติไทยและต่างโลก · กดแล้วแผงขึ้นทับการ์ด ไม่วาดการ์ดใหม่ ปิดแล้วการ์ดเดิมรออยู่
 // ไม่ใช่ตัวเลือกของเกม — ไม่มีเลขปุ่มลัด ไม่ลงเซฟ
@@ -14619,6 +14718,8 @@ function mePanel(card) {
   wrap.append(el('h3', null, 'ฐานะและงาน'), meta);
   const wh = workHistory();
   if (wh) wrap.append(el('h3', null, 'งานที่เคยทำ'), wh);
+  const cr = craftList();
+  if (cr) wrap.append(el('h3', null, 'ทักษะ'), cr);
   if (itemsVisible(st)) wrap.append(el('h3', null, 'ของติดตัว'), kitList());
   setOpen(meHelpOpen());
   return wrap;
