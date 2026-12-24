@@ -3203,7 +3203,7 @@ const p4Text = (c) => [c.title, c.text, ...(c.choices ?? [])].join(' ');
       if (P4_ID.test(c.id) && br !== 'police' && /นายพล/.test(p4Text(c)) && !s.flags.cadet_naiphon && !s.__metNaiphon) naiphonEarly = true;   // รอ: ชื่อธง/สถานะ "แนะนำตัวแล้ว" ตาม E2
       return !!s.ladder;
     } });
-    if (st.dead) continue;
+    if (st.dead || st.trip) continue;   // ตายหรือโดนชวนไปต่างโลกก่อนถึงเฟส 4 = ไม่นับ
     const f = st.cadetInfo?.friends;           // รอ E3: หลังจบเฟส 4 เก็บไว้ที่ไหน
     if (!f || f.same?.length !== 2 || !f.other || f.same.includes(f.other)) bad.push(`#${i} ${JSON.stringify(f)}`);
     if (naiphonEarly) bad.push(`#${i} นายพลโผล่ก่อนแนะนำตัว`);
@@ -3366,11 +3366,12 @@ const p4Text = (c) => [c.title, c.text, ...(c.choices ?? [])].join(' ');
         if (id === ATTACK[br]) afterAttack = true;
         if (/^O-/.test(id)) { seen.push(id); if (!afterAttack) bad.push(`${br} ${id} ขึ้นก่อนฉากโจมตี`); }
         if (id === 'O-2' && pickSet === null) pickSet = !!s.flags.cadet_ongart_pick;
-        if (id === 'C-41' && seen.length && seen.at(-1) !== (disabled ? 'O-4' : 'O-5')) bad.push(`${br} C-41 มาก่อนชุดจบ`);
+        if (id === 'C-41' && seen.length && seen.at(-1) !== (disabled || s.flags.disabled ? 'O-4' : 'O-5')) bad.push(`${br} C-41 มาก่อนชุดจบ`);
         return !!s.ladder;
       } });
     if (st.dead || !st.ladder) continue;
-    const want = disabled ? 'O-1,O-4' : 'O-1,O-2,O-3,O-4,O-5';
+    // พิการเองจากฉากเสี่ยงก่อนปี 4 (ทอยจริง) = ได้ชุดฉบับวิทยุเหมือนกลุ่มบังคับพิการ
+    const want = disabled || st.flags.disabled ? 'O-1,O-4' : 'O-1,O-2,O-3,O-4,O-5';
     if (seen.join() !== want) bad.push(`${br}${disabled ? ' พิการ' : ''} เห็น ${seen.join() || '-'}`);
     if (!st.flags.cadet_ongart_pick) bad.push(`${br} ไม่มีธง pick`);
     if (wrong && !st.flags.cadet_ongart_hurt) bad.push(`${br} เลือกทางผิดแต่ไม่มีธง hurt`);
@@ -5167,7 +5168,7 @@ const p4Text = (c) => [c.title, c.text, ...(c.choices ?? [])].join(' ');
   check('ใบ 376 ประกันสังคม: 2533 ออก · 2532 ไม่ออก', at(SS, 2533) && !at(SS, 2532), `${at(SS, 2533)} ${at(SS, 2532)}`);
   check('ใบ 376 ประกันสังคม: เจ้าของกิจการ · อาชีพนอกกลุ่ม · ข้าราชการ ไม่ออก', !at(SS, 2560, { flags: { own_business: true } }) && !at(SS, 2560, { occupation: 'farmer' }) && !at(SS, 2560, { ladder: 'gov' }));
   check('ใบ 376 บัตรทอง: 2545 ออก · 2544 ไม่ออก · มีประกันเอกชนไม่ออก', at(GOLD, 2545, { occupation: 'farmer' }) && !at(GOLD, 2544, { occupation: 'farmer' }) && !at(GOLD, 2560, { occupation: 'farmer', flags: { has_insurance: true } }), `${at(GOLD, 2545, { occupation: 'farmer' })} ${at(GOLD, 2544, { occupation: 'farmer' })}`);
-  check('ใบ 376 สิทธิข้าราชการ: gov · police · army ออก · สายอื่นไม่ออก', ['gov', 'police', 'army'].every((l) => at(CIVIL, 2530, { ladder: l })) && !at(CIVIL, 2530) && !at(CIVIL, 2530, { ladder: 'trade' }));
+  check('ใบ 376 สิทธิข้าราชการ: gov · police · army ออก · สายอื่นไม่ออก', ['gov', 'police', 'army', 'navy', 'airforce'].every((l) => at(CIVIL, 2530, { ladder: l })) && !at(CIVIL, 2530) && !at(CIVIL, 2530, { ladder: 'trade' }));
   check('ใบ 376 ทั้งสามใบประกาศ years · ประกันสังคม/บัตรทองประกาศ systems', IDS.every((id) => content.events.find((e) => e.id === id)?.years) && content.events.find((e) => e.id === SS).systems?.[0] === 'social_security' && content.events.find((e) => e.id === GOLD).systems?.[0] === 'universal_health');
   // ช่วงอายุที่ออกจริงจากกองสุ่ม = stage ของใบ ∩ when.age · แต่ละตระกูลต้องครบช่วงที่เคาะ (decisions 552/553) ไม่เกินไม่ขาด
   const reach = (ids, o = {}) => {
@@ -5190,10 +5191,10 @@ const p4Text = (c) => [c.title, c.text, ...(c.choices ?? [])].join(' ');
   check('ใบ 376 บัตรทองออกครบ 25-100 (ไม่ซ้อนใบ)', reach(GOLDF, { occupation: 'farmer' }) === '25-100', reach(GOLDF, { occupation: 'farmer' }));
   check('ใบ 376 สิทธิข้าราชการออกครบ 31-100 (ไม่ซ้อนใบ)', reach(CIVILF, { ladder: 'gov' }) === '31-100', reach(CIVILF, { ladder: 'gov' }));
   // รีวิวไขว้ q5 (569): ข้าราชการ/ตำรวจ/ทหารมีสิทธิของตัวเอง บัตรทองไม่ออกทุกช่วงอายุ · สายอื่นยังออกครบ
-  check('ใบ 376 บัตรทองไม่ออกกับ gov · police · army ทุกช่วงอายุ', ['gov', 'police', 'army'].every((l) => reach(GOLDF, { ladder: l }) === 'ไม่ออก'), ['gov', 'police', 'army'].map((l) => reach(GOLDF, { ladder: l })).join());
+  check('ใบ 376 บัตรทองไม่ออกกับ gov · police · army ทุกช่วงอายุ', ['gov', 'police', 'army', 'navy', 'airforce'].every((l) => reach(GOLDF, { ladder: l }) === 'ไม่ออก'), ['gov', 'police', 'army', 'navy', 'airforce'].map((l) => reach(GOLDF, { ladder: l })).join());
   check('ใบ 376 บัตรทองยังออกครบ 25-100 กับ private (ตัวควบคุมตัวกัน ladder)', reach(GOLDF, { ladder: 'private', occupation: 'farmer' }) === '25-100', reach(GOLDF, { ladder: 'private', occupation: 'farmer' }));
   // กันเฉพาะ gov/police/army (574) · สายอื่นทุกตัวใน data/careers.json ยังได้บัตรทอง (ไม่ใช่กันทุกสายที่ไม่ใช่ none/private)
-  const GOLD_KEEP = Object.keys(JSON.parse(readFileSync(new URL('../data/careers.json', import.meta.url), 'utf8')).ladders).filter((l) => !['gov', 'police', 'army'].includes(l));
+  const GOLD_KEEP = Object.keys(JSON.parse(readFileSync(new URL('../data/careers.json', import.meta.url), 'utf8')).ladders).filter((l) => !['gov', 'police', 'army', 'navy', 'airforce'].includes(l));
   check('ใบ 376 บัตรทองออกครบ 25-100 กับทุกสายที่ไม่ใช่ gov/police/army (private · trade · hunter ฯลฯ)', GOLD_KEEP.length >= 3 && GOLD_KEEP.every((l) => reach(GOLDF, { ladder: l, occupation: 'farmer' }) === '25-100'), GOLD_KEEP.map((l) => `${l}:${reach(GOLDF, { ladder: l, occupation: 'farmer' })}`).join(' '));
   check('ใบ 376 ใบที่แตกต่อวัยทุกใบประกาศ years', [...SSF, ...GOLDF, ...CIVILF].every((id) => content.events.find((e) => e.id === id)?.years));
 }
