@@ -765,6 +765,22 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 200 ตัวเสี่ยง: โดนราวครึ่ง · ปฏิเสธไม่เคยไป', share > 0.4 && share < 0.6 && !E.entryGoes(1, 25, E.ENTRY.decline) && !E.entryGoes(1, 25, 3), `${hit}/${hit + miss}`);
 }
 
+// ใบ 188 ใบชวนตามยุค: ปีก่อนมีสมาร์ตโฟน ข้อความและปุ่มต้องไม่พูดถึงมือถือ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const show = (id, year) => {
+    const st = newLife(mixSeed(1, 1880), content);
+    st.age = 16;
+    st.birthYear = year - st.age;
+    st.isekaiEntry = [{ age: st.age, id }];
+    return E.entryCard(st, 'วัยรุ่น');
+  };
+  const bad = Object.keys(E.ENTRY_EVENTS).filter((id) => [2549, 2550].some((y) => !show(id, y).title) || /มือถือ|แอป/.test(show(id, 2549).text + show(id, 2549).choices.join()));
+  check('ใบ 188 ใบชวน: มีชื่อการ์ดทุกใบ · ปีก่อน 2550 ไม่พูดถึงมือถือ', !bad.length, bad.join(' '));
+  check('ใบ 188 ใบปริศนา: ก่อน 2550 เป็นสมุด · ตั้งแต่ 2550 เป็นเกมในมือถือ', show('puzzle', 2549).text.includes('สมุด') && show('puzzle', 2550).text.includes('มือถือ'));
+}
+
 // ใบ 187 ลางก่อนใบชวน: 2–3 ใบ คนละปี ใน 1–3 ปีก่อนนัด ไม่ก่อน 13 · มีเฉพาะชีวิตที่มีใบชวน · ไม่แตะค่า
 {
   const E = await import('../src/engine/index.mjs');

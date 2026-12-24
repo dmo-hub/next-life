@@ -3171,7 +3171,7 @@ function entryOffer(card, body, choices) {
   const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || i === ENTRY.risk ? ask(i) : play(lifePick(i)))), i + 1)));
   const ask = (i) => {
     choices.replaceChildren(
-      el('p', 'ix-ask', 'แน่ใจนะ ก้าวไปแล้วย้อนกลับมาเลือกใหม่ไม่ได้'),
+      el('p', 'ix-ask', 'ตัดสินใจแน่แล้วนะ'),
       button(`ยืนยัน: ${card.choices[i]}`, null, () => play(lifePick(i))),
       button('ยังก่อน', null, () => {
         offer();
