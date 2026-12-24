@@ -1,7 +1,7 @@
 // harness ระหว่างชาติ + หลายรุ่น (B06): บอท 3 บุคลิกเล่นตระกูลละหลายรุ่นผ่านฟังก์ชันชุดเดียวกับหน้าเว็บ
 // ด่าน: เล่นครบทุกรุ่น · ช่วงที่ 7 ยาว 6–10 การ์ด · ปรโลกเฉลยบัญชีทุกครั้งและที่เดียว · ส่งต่อ 30–70% ตรงสูตร
 // · ฐานะชาติหน้าขยับตามกรรมทั้งสองทาง (ใบ 05 แรงทุกทาง) · หนี้ไม่ตกถึงลูก · ทุกฉากในเนื้อหาออกได้จริง · ค่าแถบไม่หลุด
-import { newLife, playLife, playAfterlife, nextLife, openChoices, TABOO, mixSeed, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, CLASSES, CARRY, carryLedger, AFTERLIFE_STAGE, REALMS, KIN_TIERS, kinTier, COURT_SCENES, makeRng, lifeTreeMain, treeStartNode } from '../src/engine/index.mjs';
+import { newLife, playLife, playAfterlife, nextLife, openChoices, TABOO, mixSeed, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, CLASSES, CARRY, carryLedger, unservedShare, AFTERLIFE_STAGE, REALMS, KIN_TIERS, kinTier, COURT_SCENES, makeRng, lifeTreeMain, treeStartNode } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { stuckCard, unfilledIn, heirChain } from './gates.mjs';
 import { setAfterlifeHold } from '../src/engine/dlc.mjs';
@@ -153,11 +153,13 @@ for (const [name, pick] of Object.entries(BOTS)) {
         t.units.push(h.legacy.units);
         t.kin += Math.abs(h.kin.relations) + Math.abs(h.kin.network);
       }
-      const want = carryLedger(snap, verdict.net, h.carried);
+      const u = unservedShare(af.loop);
+      const want = carryLedger(snap, verdict.net, h.carried, u);
       if (!near(want.merit, h.ledger.merit) || !near(want.sin, h.ledger.sin)) carryBad++;
       // สูตรเขียนซ้ำอิสระจากแกน: ฝั่งที่ชนะที่ปรโลกถูกหัก spend × |สุทธิ| (ไม่ติดลบ) ฝั่งแพ้ไม่ถูกหัก แล้วคูณ r
       const win = verdict.net >= 0 ? 'merit' : 'sin', lose = win === 'merit' ? 'sin' : 'merit';
-      if (!near(h.ledger[win], Math.max(0, snap[win] - CARRY.spend * Math.abs(verdict.net)) * h.carried) || !near(h.ledger[lose], snap[lose] * h.carried)) carryBad++;
+      const kept = { [win]: Math.max(0, snap[win] - CARRY.spend * Math.abs(verdict.net) * (win === 'sin' ? 1 - u : 1)), [lose]: snap[lose] };
+      if (!near(h.ledger.merit, kept.merit * (1 - u) * h.carried) || !near(h.ledger.sin, kept.sin * h.carried)) carryBad++;
       if (h.ledger.merit > snap.merit + 1e-9 || h.ledger.sin > snap.sin + 1e-9) carryBad++;
       if (h.legacy && (h.legacy.units < 0 || (st.estate.money < 0 && h.legacy.units !== 0))) debtLeak++;
       if (h.legacy) {

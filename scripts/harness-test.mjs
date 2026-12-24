@@ -989,6 +989,86 @@ const f2 = (v) => v.toFixed(2);
   check('วงปรโลก: เซฟเก่ากลางฉากระหว่างชาติโหลดแล้วเล่นแบบเดิมจนเกิด', oldDone.af.loop === null && oldDone.loop.length === 0 && heirOf(oldDone.af) === heirOf(a.af));
 }
 
+// ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4
+{
+  const E = await import('../src/engine/index.mjs');
+  const { snapshot, restore } = await import('../src/engine/save.mjs');
+  const content = loadContent();
+  const P = (id) => E.PATHS.findIndex((p) => p.id === id);
+  const led = (merit, sin) => ({ ...newLedger(), merit, sin });
+  const kept = (merit, sin, u) => {
+    const out = E.carryLedger(led(merit, sin), merit - sin, 1, u);
+    return `${out.merit}/${out.sin}`;
+  };
+  const got = [kept(0, 100, 1), kept(0, 100, 0.5), kept(0, 100, 0), kept(100, 0, 1), kept(100, 0, 0.5), kept(100, 0, 0), kept(150, 50, 1), kept(50, 150, 0.5)].join(' ');
+  check('ใบ tld110 สูตร: บาปหนักหักน้อยลง · บุญที่เหลือ × (1−u) ไม่ว่าฝั่งไหนหนัก', got === '0/100 0/75 0/50 0/0 25/0 50/0 0/50 25/125', got);
+  const cats = { ...led(120, 40), byCat: { make_merit: 120, mara_pact: 40 } };
+  check('ใบ tld110 สูตร: u = 0 เท่าเดิมทุกไบต์', JSON.stringify(E.carryLedger(cats, 80, 0.4, 0)) === JSON.stringify(E.carryLedger(cats, 80, 0.4)));
+
+  const life = (k) => playLife(mixSeed(1, 1070 + k), content, BOTS.สุ่ม).state;
+  const first = (card) => Math.max(0, (card.locked ?? []).findIndex((x) => !x));
+  // ปล่อยวางเมื่อการ์ดปีที่ at ขึ้นจอ (at = null ไม่กด) · snap = บัญชีก่อนใบส่งต่อ
+  const drive = (af, at, card) => {
+    const loop = [];
+    let snap = null;
+    card ??= E.nextAfterCard(af);
+    for (;;) {
+      if (card.loop) loop.push(card);
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P('reborn') : card.loop && card.kind === 'scene' && card.loop.year === at ? card.letGo : first(card));
+      if (card.done) return { af, card, loop, snap };
+      snap = structuredClone(af.st.ledger);
+      card = E.nextAfterCard(af);
+    }
+  };
+  const heavy = () => {
+    const st = life(0);
+    st.ledger.merit += 200;
+    // ต่างโลกยังล็อก ⇒ ด่านเห็นว่าจบวงแล้วปลดจริง
+    st.dlc = { ...E.DLC_OPEN, isekai: false, overlap: false, dungeon: false };
+    return st;
+  };
+  const stay = drive(E.startAfterlife(heavy()), null);
+  const years = stay.af.loop.years;
+  const scene = stay.loop.find((c) => c.kind === 'scene');
+  check('ใบ tld110 ปุ่มเป็นช่องแยกบนการ์ดปี เลขต่อท้ายตัวเลือก', scene?.letGo === scene?.choices.length && stay.loop.filter((c) => c.kind !== 'scene').every((c) => c.letGo === undefined), `letGo ${scene?.letGo}`);
+  for (const at of [1, 3]) {
+    const r = drive(E.startAfterlife(heavy()), at);
+    const u = (years - (at - 1)) / years;
+    const end = r.loop.at(-1);
+    const want = E.carryLedger(r.snap, r.af.verdict.net, r.af.heir.carried, u);
+    check(`ใบ tld110 กดปีที่ ${at}: จบวงทันที บัญชีทายาทคิดตามปีที่เหลือ`,
+      years > 3 && end.kind === 'loopEnd' && end.loop.end === 'released' && end.loop.year === at - 1 && r.loop.filter((c) => c.kind === 'scene').length === at && r.card.kind === 'carry' && JSON.stringify(r.af.heir.ledger) === JSON.stringify(want),
+      `${end.loop.end} ${end.loop.year}/${years} · บุญ ${r.af.heir.ledger.merit.toFixed(1)} อยู่ครบ ${stay.af.heir.ledger.merit.toFixed(1)}`);
+    check(`ใบ tld110 กดปีที่ ${at}: นับเป็นจบวงภูมิเหมือนจบปกติ`, !!r.af.st.dlcEarned?.includes('isekai') && !!stay.af.st.dlcEarned?.includes('isekai'), `${r.af.st.dlcEarned}`);
+  }
+
+  const mid = E.startAfterlife(heavy());
+  let card = E.nextAfterCard(mid);
+  while (!(card.loop && card.kind === 'scene' && card.loop.year === 3)) {
+    if (card.choices?.length) E.chooseAfter(mid, card.kind === 'path' ? P('reborn') : first(card));
+    card = E.nextAfterCard(mid);
+  }
+  const back = restore(snapshot({ st: mid.st, af: mid, card, ui: {} }, content), content);
+  const loaded = drive(back.af, 3, back.card);
+  check('ใบ tld110 เซฟกลางวงโหลดแล้วกดปล่อยวางได้', loaded.af.loop.end === 'released' && loaded.af.loop.year === 2, `${loaded.af.loop.end} ${loaded.af.loop.year}`);
+
+  const bots = (n) => Array.from({ length: n }, (_, k) => {
+    const st = life(k);
+    let end = null;
+    const af = E.playAfterlife(st, BOTS.สุ่ม, (c) => { if (c.kind === 'loopEnd') end = c.loop; });
+    return { end: end?.end ?? null, heir: JSON.stringify(af.heir, (key, v) => (key === 'content' ? undefined : v)) };
+  });
+  const on = bots(200);
+  const looped = on.filter((x) => x.end), released = on.filter((x) => x.end === 'released');
+  check('ใบ tld110 บอทปล่อยวางราว 1 ใน 4 ของชีวิตที่เข้าวง', looped.length > 50 && released.length >= looped.length * 0.15 && released.length <= looped.length * 0.35, `${released.length}/${looped.length}`);
+  check('ใบ tld110 บอทเล่นซ้ำได้ผลเดิม', JSON.stringify(on) === JSON.stringify(bots(200)));
+  const rate = E.LETGO.rate;
+  E.LETGO.rate = 0;
+  const off = bots(200);
+  E.LETGO.rate = rate;
+  check('ใบ tld110 ตัวควบคุม: ปิดบอท ⇒ ไม่มีใครปล่อยวาง · ชีวิตที่ไม่กดเท่าเดิมทุกไบต์', off.every((x) => x.end !== 'released') && on.every((x, i) => x.end === 'released' || x.heir === off[i].heir));
+}
+
 // ใบ 159 ความจำข้ามชาติ + พรสวรรค์ติดชาติ: ทุกชีวิตที่ 2 มีความจำครบช่อง · ชีวิตแรกไม่มีช่อง · เงื่อนไขการ์ดอ่านได้
 // · พรสวรรค์วัดบนทายาทคนเดียวกันต่างแค่ความจำ (ตัวควบคุม: ไม่มีชาติก่อน · งานอื่น · ทำไม่นานพอ ต้องได้ 1 เท่าเดิม) · เซฟเก่าไม่มีช่องโหลดได้
 {
