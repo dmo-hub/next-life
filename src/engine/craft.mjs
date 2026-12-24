@@ -2,10 +2,10 @@
 // st.craft = { sel, yrs:{id:ปีที่ฝึกสะสม}, last:{id:อายุที่ฝึกครั้งล่าสุด} } — มีเมื่อเคยเลือกฝึก · ไม่เคยฝึก = ชีวิตเดินเท่าเดิม ไม่ดึงเลขสุ่ม
 // ขั้นคำกับสนิมคิดจากสถานะทุกครั้ง ไม่เก็บ · คีย์ st.skills เป็นของสกิลต่างโลก ห้ามใช้
 
-export const craftOpen = (cfg, id, stage) => !!cfg?.skills[id] && cfg.stages.includes(stage);
+export const craftOpen = (cfg, id, stage, age) => !!cfg?.skills[id] && cfg.stages.includes(stage) && age >= cfg.min_age;
 
-export function craftTrain(h, cfg, id, stage) {
-  if (!craftOpen(cfg, id, stage)) throw new Error(`ฝึกทักษะนี้ตอนนี้ไม่ได้: ${id}`);
+export function craftTrain(h, cfg, id, stage, age) {
+  if (!craftOpen(cfg, id, stage, age)) throw new Error(`ฝึกทักษะนี้ตอนนี้ไม่ได้: ${id}`);
   (h.craft ??= { sel: null, yrs: {}, last: {} }).sel = id;
 }
 
