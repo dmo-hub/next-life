@@ -744,7 +744,7 @@ const f2 = (v) => v.toFixed(2);
   const sizes = new Set();
   for (let s = 1; s <= 200; s++) {
     for (const o of E.entryOffers(s)) {
-      const list = E.entryOmens(s, o);
+      const list = E.entryOmens(s, o, 2540);
       const ages = list.map((x) => x.age);
       sizes.add(list.length);
       const ok = list.length >= 2 && list.length <= 3 && new Set(ages).size === list.length && new Set(list.map((x) => x.id)).size === list.length
@@ -757,12 +757,33 @@ const f2 = (v) => v.toFixed(2);
 
   const st = newLife(mixSeed(1, 1870), content);
   st.isekaiEntry = [{ age: 16, id: 'circle' }];
-  const [first] = E.entryOmens(st.seed, st.isekaiEntry[0]);
+  const [first] = E.entryOmens(st.seed, st.isekaiEntry[0], st.birthYear);
   st.age = first.age;
   const snap = () => JSON.stringify(st, (k, v) => (k === 'content' || k === 'isekaiEntry' ? undefined : v));
   const before = snap();
   const card = E.entryCard(st, 'วัยรุ่น');
   check('ใบ 187 ลาง: ไม่มีตัวเลือก ไม่ค้างรอเลือก ไม่แตะค่า · อายุเดียวกันออกครั้งเดียว', card?.id === `isekai_omen_${first.id}` && !card.choices.length && !st.pending && snap() === before && E.entryCard(st, 'วัยรุ่น') === null, card?.id);
+
+  const era = [];
+  let tv = 0, icon = 0;
+  for (let s = 1; s <= 400; s++) {
+    for (const birthYear of [2500, 2534, 2545]) {
+      for (const o of E.entryOffers(s)) {
+        const list = E.entryOmens(s, o, birthYear);
+        tv += list.filter((x) => x.id === 'tv').length;
+        icon += list.filter((x) => x.id === 'icon').length;
+        const wrongYear = list.some((x) => (x.id === 'icon' && birthYear + x.age < 2550) || (x.id === 'tv' && birthYear + x.age >= 2550));
+        if (wrongYear || (list.some((x) => x.id === 'tv') && list.some((x) => x.id === 'icon'))) era.push(`${s}:${birthYear}:${o.age}`);
+      }
+    }
+  }
+  check('ใบ 187 ลางตามยุค: icon ไม่ออกก่อน 2550 · tv ไม่ออกตั้งแต่ 2550 · นัดเดียวไม่มีทั้งคู่', !era.length && tv > 0 && icon > 0, `tv ${tv} icon ${icon} ${era.slice(0, 5).join(' ')}`);
+
+  const locked = newLife(mixSeed(1, 1870), content);
+  locked.dlc = { isekai: false };
+  locked.isekaiEntry = [{ age: 16, id: 'circle' }];
+  locked.age = first.age;
+  check('ใบ 187 ภาคต่างโลกล็อก = ไม่มีลาง', E.entryCard(locked, 'วัยรุ่น') === null && locked.isekaiEntry[0].omen === undefined);
 
   // เล่นจริง: ลางที่ออกตรงกับตารางของชีวิตนั้น และจบก่อนใบชวน
   let lives = 0, shown = 0;
@@ -770,7 +791,7 @@ const f2 = (v) => v.toFixed(2);
   for (let i = 0; i < 40; i++) {
     const seen = [];
     const { state } = playLife(mixSeed(1, 18700 + i), content, BOTS.สุ่ม, (c) => { if (c.id?.startsWith('isekai_')) seen.push({ age: c.age, id: c.id }); });
-    const plan = (state.isekaiEntry ?? []).flatMap((o) => E.entryOmens(state.seed, o).map((x) => `${x.age}:isekai_omen_${x.id}`));
+    const plan = (state.isekaiEntry ?? []).flatMap((o) => E.entryOmens(state.seed, o, state.birthYear).map((x) => `${x.age}:isekai_omen_${x.id}`));
     const got = seen.filter((c) => c.id.startsWith('isekai_omen_')).map((c) => `${c.age}:${c.id}`);
     lives += got.length ? 1 : 0;
     shown += got.length;

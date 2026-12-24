@@ -1486,12 +1486,14 @@ export function isekaiCalled(st) {
 // ช่วงแรกเริ่มวัยรุ่น เพราะงานศพมีตั้งแต่ช่วงวัยรุ่น · gone = หายตัวไปทั้งที่ยังไม่ตาย
 export const ENTRY = { salt: 0x6a7e5d1, accept: 0, decline: 1, bands: [{ from: 15, to: 18, p: 1 }, { from: 25, to: 45, p: 0.5 }, { from: 50, to: 75, p: 0.5 }] };
 // ลางก่อนใบชวน: เรื่องแปลกคนละปีใน lead ปีก่อนถึงนัด ไม่ก่อนอายุ from · ไม่บอกว่าต่างโลก ไม่มีตัวเลือก ไม่มีผลกับค่า
-export const ENTRY_OMEN = { salt: 0x3c91b7, from: 13, lead: 3, count: [2, 3] };
+export const ENTRY_OMEN = { salt: 0x3c91b7, from: 13, lead: 3, count: [2, 3], phoneYear: 2550 };
 export const ENTRY_OMENS = [
   { id: 'dream', title: 'ฝันเดิมอีกแล้ว', text: 'คืนนี้ฝันถึงทางเดินดินสายเดิมอีก คราวนี้เดินไปได้ไกลกว่าครั้งก่อน ตื่นมาแล้วยังจำกลิ่นหญ้าได้' },
   { id: 'voice', title: 'ใครเรียก', text: 'มีคนเรียกชื่อคุณชัด ๆ จากข้างหลัง หันไปก็ไม่เจอใคร คนที่อยู่แถวนั้นบอกว่าไม่ได้ยินอะไรเลย' },
   { id: 'icon', title: 'ไอคอนที่ไม่รู้จัก', text: 'ในมือถือมีไอคอนรูปดวงจันทร์โผล่มาโดยที่คุณไม่ได้โหลด กดแล้วจอขึ้นชื่อคุณแวบเดียวก็ดับ พอเปิดใหม่ก็หาไม่เจอแล้ว' },
 ];
+// ปีก่อนมีสมาร์ตโฟน ช่องของลางไอคอนออกเป็นใบทีวีแทน
+export const ENTRY_OMEN_TV = { id: 'tv', title: 'จอที่ปิดไปแล้ว', text: 'ปิดทีวีไปแล้ว แต่บนจอยังมีรูปดวงจันทร์ค้างอยู่ พอเดินเข้าไปใกล้ก็ดับไปเอง ถามคนในบ้าน ไม่มีใครเห็น' };
 export const ENTRY_EVENTS = {
   circle: {
     bands: [0, 1, 2], gone: true,
@@ -1596,21 +1598,21 @@ export function entryOffers(seed) {
 }
 
 // ลางของนัดหนึ่ง เรียงตามอายุ · stream แยกต่อนัดและคิดใหม่ได้จาก seed ⇒ ไม่แตะลำดับดึงของตารางนัด ไม่ต้องเก็บตารางลงเซฟ
-export function entryOmens(seed, offer) {
+export function entryOmens(seed, offer, birthYear) {
   const rng = makeRng(mixSeed(seed ^ ENTRY_OMEN.salt, offer.age));
   const shuffle = (list) => list.map((v) => [rng.next(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const first = Math.max(ENTRY_OMEN.from, offer.age - ENTRY_OMEN.lead);
   const open = Array.from({ length: offer.age - first }, (_, i) => first + i);
   const ages = shuffle(open).slice(0, rng.int(...ENTRY_OMEN.count)).sort((a, b) => a - b);
   const picks = shuffle(ENTRY_OMENS);
-  return ages.map((age, i) => ({ age, ...picks[i] }));
+  return ages.map((age, i) => ({ age, ...(picks[i].id === 'icon' && birthYear + age < ENTRY_OMEN.phoneYear ? ENTRY_OMEN_TV : picks[i]) }));
 }
 
 // ลางของอายุนี้ (ปีละใบ) · เก็บแค่อายุของลางใบล่าสุดไว้กันออกซ้ำ
 function omenCard(st, stage) {
   for (const o of st.isekaiEntry) {
     if (o.seen || o.omen === st.age) continue;
-    const omen = entryOmens(st.seed, o).find((x) => x.age === st.age);
+    const omen = entryOmens(st.seed, o, st.birthYear).find((x) => x.age === st.age);
     if (!omen) continue;
     o.omen = st.age;
     return {
