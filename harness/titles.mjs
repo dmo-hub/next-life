@@ -124,7 +124,7 @@ for (const t of TITLES) {
   else if (hi < a || lo > b) { tierFail++; verdict = '✗ ผิดชั้น'; }
   else if (lo < a || hi > b) { tierWarn++; verdict = 'เตือน คร่อมขอบ'; }
   else verdict = 'ok';
-  if (verdict !== 'ok') console.log(`  ${t.name.padEnd(26)} ${t.tier.padEnd(7)} ${rate.toFixed(2).padStart(6)}% CI95 [${lo.toFixed(2)}, ${hi.toFixed(2)}]  ${verdict}`);
+  console.log(`  ${t.name.padEnd(26)} ${t.tier.padEnd(7)} ${rate.toFixed(2).padStart(6)}% CI95 [${lo.toFixed(2)}, ${hi.toFixed(2)}]  ${verdict}`);
 }
 console.log(tierFail ? `ด่าน (3) ตก ${tierFail} ตัวป้ายผิดชั้น` : `ด่าน (3) ผ่าน: ป้ายตรงอัตราทุกตัว · เตือน ${tierWarn} · ตัวอย่างน้อย ${tierThin}`);
 
