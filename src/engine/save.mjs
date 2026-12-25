@@ -7,6 +7,7 @@ import { REALMS } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
 import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard } from './life.mjs';
 import { OFFICE_V1 } from './rank.mjs';
+import { commMigrate } from './community.mjs';
 
 export const SNAP_V = 1;
 // o = รุ่นเลขขั้นการเมืองในภาพถ่าย · ภาพถ่ายไม่มี o = เลขขั้นก่อนรวบผู้ใหญ่บ้าน/กำนัน (05a) — แปลงตอนโหลด ไม่ขึ้น SNAP_V เพราะโครงภาพถ่ายเหมือนเดิม
@@ -109,6 +110,7 @@ export function repairLife(st, card) {
     const told = oustFraud(st);
     st.queue.unshift(...told);
   }
+  commMigrate(st);
   // เซฟก่อนมีชื่อจริง (names-fun) — สุ่มจาก seed เดิม โหลดกี่ครั้งก็ได้ชื่อเดียวกัน
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น

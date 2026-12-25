@@ -3245,6 +3245,123 @@ const f2 = (v) => v.toFixed(2);
   check('tld 35 ทะเบียน 8 + สำรอง 6 · ภาคผิด คีย์แปลก ข้อดี 2 ข้อ ชื่อซ้ำ = ตกตอนโหลด', reg.list.length === 8 && reg.reserve.length === 6 && !falls(() => {}) && wrong.every(falls));
 }
 
+// tld 38 ระดับชุมชน: บังคับตำแหน่ง โครงการ และปี · ทุกข้อมีตัวควบคุม (โกง · ส.ส. · ไม่มีตำแหน่ง · ไม่โดนคดี)
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const steps = content.era.careers.office.steps;
+  const mp = E.mpRank(steps);
+  const make = (rank = -1, seed = mixSeed(3801, 1)) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { age: 40, workFrom: 20, occupation: content.era.finance.occupations[0].id, network: 50, relations: 50, happiness: 50, knowledge: 80 });
+    if (rank >= 0) E.setOffice(st, rank);
+    return st;
+  };
+  const years = (st, n) => {
+    const ups = [];
+    for (let i = 0; i < n; i++) {
+      const up = E.commYear(st);
+      if (up) ups.push(`${st.comm.years}:${up.name}`);
+      st.age++;
+    }
+    return ups;
+  };
+  const HONEST = /^ทำตามแบบ/, SELF = /^ออกแบบเอง/, SKIM = /^ฮั้วประมูล/;
+  const build = (st, re) => E.applyEffects(st, E.budgetCard(st).choices.find((c) => re.test(String(c.text))).effects);
+
+  // เกณฑ์: ขาดโครงการหรือปีอย่างใดอย่างหนึ่งไม่ขึ้น · เงินไม่ขยับตอนขึ้นขั้น
+  const a = make(1), one = make(1), none = make(1);
+  build(a, HONEST);
+  const upA = years(a, 4);
+  build(a, SELF);
+  const cash = a.money;
+  upA.push(...years(a, 5));
+  build(one, HONEST);
+  check('tld 38 ขึ้นขั้น: 1 โครงการ + 4 ปี = ตำบล · 2 โครงการ + 8 ปี = ตำบลต้นแบบ · ไม่ใช้เงิน', upA.join(' ') === '4:ตำบล 8:ตำบลต้นแบบ' && a.money === cash, upA.join(' '));
+  check('tld 38 โครงการเดียว 12 ปีค้างตำบล · ไม่มีโครงการค้างหมู่บ้าน', years(one, 12).join(' ') === '4:ตำบล' && years(none, 12).length === 0 && E.commLevel(none).name === 'หมู่บ้าน');
+
+  // โครงการที่ไม่นับยังถูกจดใน st.projects ให้การ์ดผลย้อนอ้าง
+  const crook = make(1), national = make(mp);
+  build(crook, SKIM);
+  build(national, HONEST);
+  const upBad = [...years(crook, 12), ...years(national, 12)];
+  check('tld 38 โครงการโกงไม่นับแม้พ้น 8 ปี · โครงการของ ส.ส. ไม่นับ ไม่มีช่อง comm', upBad.length === 0 && Object.keys(crook.projects).length === 1 && Object.keys(national.projects).length === 1 && !('comm' in national), upBad.join(' '));
+
+  one.age = a.age;
+  const full = E.scaled(a, steps[1].pay, a.birthYear + a.age);
+  const half = E.commPay(one) / full;
+  const inOffice = E.commPay(a) / full;
+  const extra = E.monthlyIncome(a) - E.workIncome(a);
+  E.setOffice(a, -1);
+  const after = E.commPay(a) / full;
+  E.setOffice(a, mp);
+  const asMp = E.commPay(a) / full;
+  E.setOffice(a, -1);
+  a.flags.caught_fraud = true;
+  check('tld 38 รายได้ชุมชน 50%/100% ของค่าตอบแทน · รวมในรายได้ต่อเดือน · พ้นตำแหน่งหรือไปเป็น ส.ส. เหลือครึ่ง · โดนคดีหลังพ้น = 0', near(half, 0.5) && near(inOffice, 1) && near(extra, full, 0.01) && near(after, 0.5) && near(asMp, 0.5) && E.commPay(a) === 0, [half, inOffice, after, asMp, E.commPay(a)].map(f2).join(' '));
+
+  // ชีวิตเดียวกันต่างแค่ช่อง comm
+  const old = (comm, caught) => {
+    const st = make();
+    Object.assign(st, { age: 65, money: 1e6, retireBase: 1e5, retiredAt: 60, spendLevel: 'normal' });
+    if (comm) st.comm = { good: { road: 45, dike: 49 }, years: 8, lvl: 2, pay: steps[1].pay };
+    if (caught) st.flags.caught_fraud = true;
+    E.stepYear(st);
+    return st;
+  };
+  const rich = old(true);
+  const gain = rich.money - old(false).money;
+  const wantGain = E.commPay(rich) * 12 * content.era.birth.saveRate;
+  check('tld 38 เกษียณแล้วยังได้เงินชุมชนทุกปี · โดนคดี = เท่าคนไม่มีชุมชน', gain > 0 && near(gain, wantGain, 0.01) && near(old(true, true).money, old(false, true).money), `${gain.toFixed(0)} / ${wantGain.toFixed(0)}`);
+
+  const quit = (comm) => {
+    const st = make();
+    Object.assign(st, { age: 50, money: 0, retireBase: null });
+    if (comm) st.comm = { good: { road: 45 }, years: 4, lvl: 1, pay: steps[1].pay };
+    E.applyEffects(st, { severance: true, retire: true });
+    return st;
+  };
+  const q1 = quit(true), q0 = quit(false);
+  check('tld 38 เงินชดเชยและฐานรายจ่ายเกษียณไม่รวมรายได้ชุมชน', q0.retireBase > 0 && q0.money > 0 && near(q1.retireBase, q0.retireBase) && near(q1.money, q0.money), `${q1.money.toFixed(0)} / ${q0.money.toFixed(0)}`);
+
+  let seen = null, bare = 0, lives = 0;
+  for (let i = 0; i < 60 && !seen; i++) {
+    const st = newLife(mixSeed(3802, i), content);
+    let c = nextCard(st);
+    for (let k = 0; k < 400 && st.age < 40 && c.kind !== 'death'; k++) { if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0); c = nextCard(st); }
+    lives++;
+    if (!st.office && !('comm' in st)) bare++;
+    if (c.kind === 'death' || st.age < 40 || st.flags.caught_fraud) continue;
+    E.setOffice(st, 1);
+    E.applyEffects(st, { project: 'dike', honest: true });
+    const texts = [];
+    for (let k = 0; k < 120 && c.kind !== 'death' && st.age < 47; k++) {
+      if (c.kind === 'result' && c.text === E.COMM.levels[1].text) texts.push(`${c.age}/${c.tag}`);
+      if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0);
+      // วัดการ์ดขึ้นขั้น ไม่ได้วัดโอกาสชนะเลือกตั้ง
+      if (!st.office) E.setOffice(st, 1);
+      c = nextCard(st);
+    }
+    if (st.age >= 47) seen = texts;
+  }
+  check('tld 38 เดินปีจริง: การ์ดขึ้นเป็นตำบลออกใบเดียว · ไม่มีตำแหน่ง = ไม่มีช่อง comm', seen?.length === 1 && seen[0].endsWith('/good') && bare === lives, `${seen} · ${bare}/${lives}`);
+
+  // เซฟเก่ากู้เฉพาะโครงการที่มีการ์ดผลบวก · เคยเป็น ส.ส. แยกไม่ได้ว่าทำตอนไหน จึงเริ่มนับใหม่
+  const back = restore348(snapshot348({ st: one }, content), content).st;
+  const legacy = (top) => {
+    const st = make(1);
+    Object.assign(st, { projects: { road: 41, dike: 42, school: 43 }, officeTop: top, age: 43 });
+    st.done.proj_road_thank = true;
+    st.scheduled.push({ event: 'proj_dike_thank', at: 60 }, { event: 'proj_school_crack', at: 60 });
+    repairLife348(st, null);
+    return st;
+  };
+  const kept = legacy(1), wasMp = legacy(mp);
+  const once = JSON.stringify(kept.comm);
+  repairLife348(kept, null);
+  check('tld 38 เซฟ: ไปกลับเท่าเดิม · เซฟเก่านับเฉพาะโครงการซื่อกับปีของวาระนี้ · ซ่อมซ้ำไม่เพิ่ม · เคยเป็น ส.ส. ไม่เดา', JSON.stringify(back.comm) === JSON.stringify(one.comm) && Object.keys(kept.comm.good).join() === 'road,dike' && kept.comm.years === 3 && JSON.stringify(kept.comm) === once && !('comm' in wasMp), once);
+}
+
 
 // นิทานวัยชรา (thai-life-deep ใบ 23 · B96): ยัดเคสเองที่อายุ TALE_AGE−1 แล้วเดินขึ้นปีจริง — ไม่พึ่งว่าบอทได้หลาน/บุญเรื่องไหน
 // ตัวควบคุม: บุญเท่ากันเอาเรื่องแรก · บาปหนักกว่าไม่ถูกเล่า · ไม่มีหลาน/มีแต่บาป/อายุไม่ถึง = ไม่มีการ์ด ไม่มีช่อง
