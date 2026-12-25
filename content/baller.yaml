@@ -1,0 +1,378 @@
+# สายนักฟุตบอล (ใบ 329) · ไต่ขั้นด้วยธง + นัด แบบเดียวกับ boxer.yaml ไม่มีขั้นอาชีพและเงินเดือนประจำ
+# baller_play = ยังเตะอยู่ · ตั้งทุกทางเข้า ล้างเมื่อเลิก เพราะ flags.has อ่านแบบ "ต้องมีครบ" ไม่มีแบบ "มีอย่างใดอย่างหนึ่ง"
+# ยุค: ทีมของหน่วยงานถึง 2551 (2552 สโมสรต้องเป็นนิติบุคคล) · คัดตัวเยาวชน 2539 · สโมสรต่างจังหวัด 2542
+# วัยเด็กร่วมทุกเพศ · สัญญาและลีกชายเป็นของชาย · งานกลางวันของหญิงตั้งแต่ 2552 เว้น 2556–2559 ที่ลีกหญิงขาดช่วง
+# เพดานอายุใบนัดกว้างกว่าใบต้นทาง เพราะนัดที่ when ไม่ผ่านตกเงียบ · ใบนัดล้วนไม่มี weight
+# อาชีพบนจอไม่เปลี่ยน ข้อความจึงไม่อ้างว่าเลิกงานอื่น · ไม่มีชื่อคน สโมสร หรือรายการจริง
+events:
+  - id: baller_boots_01
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 4
+    multipliers: {flags: {sporty: 2}}
+    when: {age: [8, 12]}
+    title: "รองเท้าสตั๊ดคู่แรก"
+    text: "ครูพละเอารองเท้าสตั๊ดเก่ามาวางตรงหน้า หนังหัวรองเท้าถลอก ใหญ่กว่าเท้าคุณครึ่งนิ้ว ครูบอกว่ายัดกระดาษหนังสือพิมพ์เข้าไปก็พอดี ทีมโรงเรียนขาดคนวิ่งริมเส้นอยู่หนึ่งคน ซ้อมทุกเย็นจนกว่าจะมองไม่เห็นบอล"
+    choices:
+      - id: join
+        text: "เข้าทีม ซ้อมทุกเย็น"
+        sets_flags: [baller_play, sporty]
+        effects: {health: 2, knowledge: -1}
+        schedules: [{event: baller_trial_01, after_years: [5, 5]}]
+        merit: [{cat: neutral}]
+      - id: some_days
+        text: "ซ้อมเฉพาะวันที่ไม่มีการบ้าน"
+        sets_flags: [baller_play, sporty]
+        effects: {health: 1, relations: -1}
+        schedules: [{event: baller_trial_01, after_years: [5, 5]}]
+        merit: [{cat: neutral}]
+      - id: homework
+        text: "คืนรองเท้า กลับไปทำการบ้าน"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ball_kid
+        text: "ขอเป็นเด็กเก็บบอลข้างสนาม"
+        effects: {happiness: 1, network: 1}
+        merit: [{cat: neutral}]
+
+  - id: baller_trial_01
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2539, 2650]
+    weight: 0.75
+    multipliers: {flags: {sporty: 2}}
+    when: {age: [13, 17], flags: {not: [baller_youth]}}
+    title: "วันคัดตัว"
+    text: "ใบประกาศคัดตัวเยาวชนแปะอยู่หน้าห้องพละ รุ่นพี่ที่ไปปีก่อนเล่าว่าเด็กมาหลายร้อยคน ติดเบอร์กระดาษที่หน้าอก ได้ลงเล่นคนละสิบห้านาที โค้ชจดเบอร์ลงแฟ้มโดยไม่พูดอะไร สนามอยู่ต่างจังหวัด ต้องออกจากบ้านตั้งแต่ตีสี่"
+    choices:
+      - id: go
+        text: "นั่งรถไปคัดตัว"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เบอร์ของคุณถูกขานเป็นคนที่สามจากท้าย โค้ชยื่นใบรายการของที่ต้องเอามาหอพักให้", effects: {happiness: 2, network: 1}, sets_flags: [baller_youth, baller_play, sporty], schedules: [{event: baller_contract_01, after_years: [3, 4]}], merit: [{cat: neutral}]}
+          - {weight: 2, text: "เขาขานเบอร์จนหมดแฟ้ม ไม่มีเบอร์ของคุณ บนรถขากลับไม่มีใครคุยกัน", effects: {happiness: -2, health: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: sport_school
+        text: "สอบเข้าโรงเรียนกีฬาแทน"
+        outcomes:
+          - {weight: 1, ok: true, text: "ชื่อคุณอยู่ในประกาศ เช้าซ้อม สายเรียน เย็นซ้อมอีกรอบ", effects: {health: 2, knowledge: 1, relations: -1}, sets_flags: [baller_youth, baller_play, sporty], schedules: [{event: baller_contract_01, after_years: [3, 4]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "วิ่งผ่านเกณฑ์ แต่ข้อเขียนไม่ถึง ครูพละพับใบสมัครของปีหน้าใส่กระเป๋าเสื้อให้", effects: {happiness: -1, knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: school_team
+        text: "เล่นให้ทีมโรงเรียนต่อ"
+        sets_flags: [baller_play]
+        effects: {relations: 1, happiness: 1}
+        schedules: [{event: baller_contract_01, after_years: [3, 4], chance: 0.3}]
+        merit: [{cat: neutral}]
+      - id: sleep_in
+        text: "ไม่ไป เช้านั้นนอนต่อ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: baller_office_01
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2500, 2551]
+    weight: 4
+    when: {age: [19, 26], sex: [ชาย], flags: {has: [baller_play], not: [baller_pro]}}
+    title: "ทีมของหน่วยงาน"
+    text: "หัวหน้าฝ่ายกีฬาของหน่วยงานแห่งหนึ่งมายืนดูคุณเตะสองนัดติด นัดที่สามเขาเดินมาถามว่าอยากใส่เสื้อทีมเขาไหม มีเบี้ยเลี้ยงวันซ้อม มีข้าวเย็นให้หลังเลิก ซ้อมหลังสี่โมง งานเดิมที่ทำอยู่ก็ทำไป"
+    choices:
+      - id: sign_on
+        text: "ใส่เสื้อทีมหน่วยงาน"
+        effects: {money: {unit: income_x, amount: 0.2}, network: 1}
+        merit: [{cat: neutral}]
+      - id: study_first
+        text: "ขอเรียนเพิ่มให้จบก่อน"
+        effects: {knowledge: 2, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: roam
+        text: "รับจ้างเตะเดินสายดีกว่า"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: hang_up
+        text: "บอกเขาว่าเลิกเตะแล้ว"
+        clears_flags: [baller_play]
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: baller_contract_01
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2542, 2650]
+    when: {age: [16, 23], sex: [ชาย], flags: {has: [baller_play]}}
+    title: "สัญญาฉบับแรก"
+    text: "ผู้จัดการสโมสรต่างจังหวัดเลื่อนกระดาษสามแผ่นข้ามโต๊ะร้านข้าวแกง สัญญาหนึ่งปี ค่าจ้างเขียนด้วยปากกา ช่องค่ารักษาตอนเจ็บเว้นว่างไว้ เขาบอกว่าเดี๋ยวค่อยเติม รถตู้ของทีมติดเครื่องรออยู่หน้าร้าน"
+    choices:
+      - id: sign_now
+        text: "เซ็นเลย"
+        sets_flags: [baller_pro]
+        effects: {money: {unit: income_x, amount: 0.2}, happiness: 2}
+        schedules: [{event: baller_unpaid_01, after_years: [1, 2], chance: 0.35}, {event: baller_top_01, after_years: [2, 4]}]
+        merit: [{cat: neutral}]
+      - id: read_first
+        text: "ขอเอากลับไปให้ผู้ใหญ่อ่าน"
+        sets_flags: [baller_pro, baller_contract_copy]
+        effects: {money: {unit: income_x, amount: 0.15}, relations: 1}
+        schedules: [{event: baller_unpaid_01, after_years: [1, 2], chance: 0.35}, {event: baller_top_01, after_years: [2, 4]}]
+        merit: [{cat: neutral}]
+      - id: with_study
+        text: "เซ็น แต่ขอเรียนควบไปด้วย"
+        sets_flags: [baller_pro]
+        effects: {money: {unit: income_x, amount: 0.1}, knowledge: 1, health: -1}
+        schedules: [{event: baller_unpaid_01, after_years: [1, 2], chance: 0.35}, {event: baller_top_01, after_years: [2, 4]}]
+        merit: [{cat: neutral}]
+      - id: walk_away
+        text: "ไม่เซ็น ไปหางานอย่างอื่น"
+        clears_flags: [baller_play]
+        effects: {money: {unit: income_x, amount: 0.1}, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: baller_knee_01
+    type: A
+    category: health
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 2
+    multipliers: {flags: {baller_nation: 1.5}}
+    when: {age: [19, 30], flags: {has: [baller_play], not: [baller_knee]}}
+    title: "เข่าลั่นกลางสนาม"
+    text: "คุณกลับตัวตามบอล ปุ่มรองเท้าติดหญ้าแต่ตัวไปต่อ มีเสียงดังป๊อกจากในเข่า คนที่ยืนห่างไปสามเมตรหันมามอง เช้าวันต่อมาเข่าบวมจนพับไม่ลง หมอพูดถึงการผ่าตัดกับพักแปดเดือน"
+    choices:
+      - id: surgery
+        text: "ผ่าตัด พักให้ครบ"
+        effects: {money: {unit: income_x, amount: -0.4}, health: -1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: strap
+        text: "พันเข่าแล้วลงเล่นต่อ"
+        sets_flags: [baller_knee]
+        outcomes:
+          - {weight: 1, ok: true, text: "ลงได้ครบเก้าสิบนาที ผ้าพันเข่าชุ่มเหงื่อจนต้องใช้กรรไกรตัดออก", effects: {happiness: 1, health: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เข่าพลิกซ้ำที่เดิมในนัดที่สาม คราวนี้ต้องหามออก", effects: {health: -3}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: folk
+        text: "ไปหาหมอพื้นบ้านก่อน"
+        outcomes:
+          - {weight: 1, ok: true, text: "นวดน้ำมันอยู่หลายสัปดาห์ บวมยุบลงจนกลับไปวิ่งเหยาะได้", effects: {money: {unit: income_x, amount: -0.1}, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "นวดครบทุกนัด เดินลงบันไดแล้วเข่ายังทรุด", effects: {money: {unit: income_x, amount: -0.1}, health: -2}, sets_flags: [baller_knee], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: stop
+        text: "พอแล้ว เลิกเล่น"
+        clears_flags: [baller_play, baller_pro]
+        effects: {relations: 1, happiness: -2}
+        merit: [{cat: neutral}]
+
+  - id: baller_unpaid_01
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2542, 2650]
+    when: {age: [17, 25], sex: [ชาย], flags: {has: [baller_pro]}}
+    title: "สิ้นเดือนที่สี่"
+    text: "สิ้นเดือนที่สี่แล้วค่าจ้างยังไม่เข้า คนทำบัญชีของสโมสรเปลี่ยนเบอร์โทร ผู้จัดการบอกในห้องแต่งตัวว่าผู้สนับสนุนกำลังโอน เพื่อนร่วมทีมคนหนึ่งขายรองเท้าคู่สำรองไปเมื่อวาน วันเสาร์นี้มีแข่งนัดเยือน"
+    choices:
+      - id: complain
+        text: "รวมชื่อไปร้องสมาคม"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {flags: {baller_contract_copy: 2}}, text: "สมาคมเรียกสโมสรไปคุย เงินเข้ามาสองงวดจากสี่ ผู้จัดการเดินสวนแล้วไม่ทัก", effects: {money: {unit: income_x, amount: 0.1}, relations: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เจ้าหน้าที่รับเรื่องไว้พร้อมเลขที่หนังสือ สามเดือนต่อมายังเป็นเลขเดิม", effects: {money: {unit: income_x, amount: -0.2}, network: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: wait
+        text: "ลงเตะต่อ รอเงินเข้า"
+        outcomes:
+          - {weight: 1, ok: true, text: "เงินเข้ามาเดือนครึ่ง ผู้จัดการจับมือทุกคนในห้องแต่งตัวทีละคน", effects: {money: {unit: income_x, amount: -0.05}, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ป้ายสโมสรถูกปลดลงกลางฤดูกาล ห้องบัญชีคล้องกุญแจไว้", effects: {money: {unit: income_x, amount: -0.3}, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: move_on
+        text: "ย้ายทีม ไม่เอาเงินที่ค้าง"
+        effects: {money: {unit: income_x, amount: -0.2}, network: 1}
+        merit: [{cat: neutral}]
+      - id: day_work
+        text: "รับงานกลางวันเพิ่มไปก่อน"
+        effects: {money: {unit: income_x, amount: 0.05}, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: baller_top_01
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2542, 2650]
+    when: {age: [18, 27], sex: [ชาย], flags: {has: [baller_pro]}}
+    title: "สโมสรใหญ่โทรมา"
+    text: "สโมสรในลีกสูงสุดส่งคนมาดูคุณสามนัด นัดที่สี่เขาโทรมาเอง สัญญาสองปี ค่าจ้างมากกว่าที่นี่หลายเท่า แต่ตำแหน่งของคุณที่นั่นมีตัวทีมชาติยืนอยู่แล้ว เช้านี้โค้ชเพิ่งวางปลอกแขนกัปตันไว้บนเก้าอี้คุณ"
+    choices:
+      - id: move
+        text: "ย้ายไปสโมสรใหญ่"
+        sets_flags: [baller_top]
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ตัวจริงเจ็บในนัดที่ห้า คุณลงแทนแล้วโค้ชไม่เปลี่ยนกลับ", effects: {money: {unit: income_x, amount: 0.5}, happiness: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ทั้งฤดูกาลคุณได้ลงรวมกันสี่สิบนาที เสื้อแข่งยังมีรอยพับจากโรงงาน", effects: {money: {unit: income_x, amount: 0.3}, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: captain
+        text: "อยู่ที่เดิม ใส่ปลอกแขน"
+        effects: {money: {unit: income_x, amount: 0.15}, relations: 2}
+        merit: [{cat: neutral}]
+      - id: agent
+        text: "ให้เอเย่นต์ไปคุยแทน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "เอเย่นต์กลับมาพร้อมสัญญาที่มีค่าบ้านกับค่ารักษา หักส่วนของเขาไปหนึ่งในสิบ", effects: {money: {unit: income_x, amount: 0.6}, network: 1}, sets_flags: [baller_top], merit: [{cat: neutral}]}
+          - {weight: 1, text: "คุยกันสามสัปดาห์ สโมสรใหญ่ไปเซ็นกับคนอื่น", effects: {happiness: -1, network: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: big_fee
+        text: "ขอค่าเซ็นก้อนใหญ่ก่อน"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขายอมจ่าย วันแรกที่ไปซ้อมทั้งห้องแต่งตัวรู้ตัวเลขนั้นแล้ว", effects: {money: {unit: income_x, amount: 0.8}, relations: -1}, sets_flags: [baller_top], merit: [{cat: neutral}]}
+          - {weight: 2, text: "ปลายสายเงียบไปครู่หนึ่ง แล้วบอกว่าจะโทรกลับ เขาไม่ได้โทรกลับ", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
+  - id: baller_nation_01
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 0.5
+    multipliers: {flags: {baller_top: 6}}
+    when: {age: [19, 28], flags: {has: [baller_play]}}
+    title: "จดหมายเรียกตัว"
+    text: "ซองตราสมาคมมาถึงตอนสาย ข้างในมีชื่อคุณกับวันรายงานตัวเข้าแคมป์ทีมชาติ ตรงกับสัปดาห์ที่ทีมของคุณมีนัดสำคัญ โค้ชอ่านจบแล้วพับกระดาษคืนตามรอยเดิม บอกว่าแล้วแต่คุณ"
+    choices:
+      - id: report
+        text: "เก็บกระเป๋าเข้าแคมป์"
+        sets_flags: [baller_nation]
+        effects: {happiness: 3, network: 2, health: -1}
+        merit: [{cat: neutral}]
+      - id: stay_club
+        text: "อยู่ช่วยทีมตัวเอง"
+        effects: {money: {unit: income_x, amount: 0.3}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: hold_back
+        text: "ไปแคมป์ แต่ไม่เล่นเต็มแรง"
+        sets_flags: [baller_nation]
+        effects: {happiness: 1, network: 1}
+        merit: [{cat: neutral}]
+      - id: say_hurt
+        text: "แจ้งไปว่าเจ็บ"
+        effects: {health: 1, network: -2}
+        merit: [{cat: neutral}]
+
+  - id: baller_dayjob_01
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2552, 2650]
+    weight: 4
+    when: {age: [19, 28], sex: [หญิง], flags: {has: [baller_play]}, not: {year: [2556, 2559]}}
+    title: "งานกลางวัน ซ้อมกลางคืน"
+    text: "ผู้สนับสนุนทีมหญิงเสนองานเอกสารช่วงกลางวันให้คนในทีม เลิกห้าโมง ซ้อมหนึ่งทุ่มถึงสามทุ่ม ไฟสนามเปิดฝั่งเดียวเพราะค่าไฟ วันไปแข่ง เพื่อนร่วมทีมครึ่งรถตู้หลับตั้งแต่ยังไม่ออกจากเมือง"
+    choices:
+      - id: take_job
+        text: "รับงาน แล้วไปซ้อมตอนค่ำ"
+        effects: {money: {unit: income_x, amount: 0.4}, health: -1}
+        merit: [{cat: neutral}]
+      - id: only_play
+        text: "ไม่รับ ขอเก็บแรงไว้เตะ"
+        effects: {health: 1, happiness: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+      - id: study
+        text: "เอาเวลากลางวันไปลงเรียน"
+        effects: {knowledge: 2, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+      - id: leave_team
+        text: "คืนเสื้อทีม"
+        clears_flags: [baller_play]
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: baller_last_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 8
+    multipliers: {flags: {baller_knee: 1.5}}
+    when: {age: [31, 40], flags: {has: [baller_play]}}
+    title: "ฤดูกาลสุดท้าย"
+    text: "ครึ่งหลังของนัดปิดฤดูกาล เด็กอายุสิบเก้าวิ่งแซงคุณสองครั้งติด หลังเกมไม่มีใครพูดถึงปีหน้า คนดูแลชุดยื่นเสื้อเบอร์ของคุณมาให้ บอกว่าเก็บไว้เถอะ ปีหน้าเขาจะสั่งตัดใหม่ทั้งทีม"
+    choices:
+      - id: coach_course
+        text: "ไปอบรมเป็นโค้ช"
+        sets_flags: [baller_coach]
+        clears_flags: [baller_play, baller_pro]
+        effects: {money: {unit: income_x, amount: -0.15}, knowledge: 2}
+        merit: [{cat: neutral}]
+      - id: one_more
+        text: "หาทีมเล็กลงเตะต่ออีกปี"
+        clears_flags: [baller_pro]
+        effects: {money: {unit: income_x, amount: 0.3}, health: -2}
+        merit: [{cat: neutral}]
+      - id: rent_pitch
+        text: "ลงทุนทำสนามให้เช่า"
+        requires: {money: {unit: income_x, amount: 0.3}, reason: "เงินเก็บไม่พอค่าที่กับค่าหญ้า"}
+        sets_flags: [baller_coach]
+        clears_flags: [baller_play, baller_pro]
+        effects: {money: {unit: income_x, amount: -0.9}, network: 2}
+        merit: [{cat: neutral}]
+      - id: fold_shirt
+        text: "พับเสื้อใส่ถุง กลับบ้าน"
+        clears_flags: [baller_play, baller_pro]
+        effects: {relations: 2, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: baller_kid_01
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [46, 59], flags: {has: [baller_coach]}}
+    title: "เด็กซ้อมข้างวัด"
+    text: "เด็กคนหนึ่งเตะบอลอัดกำแพงวัดทุกเย็น เท้าเปล่า รับบอลเด้งกลับได้ทั้งซ้ายขวา คุณยืนดูจนฟ้ามืด เด็กบอกว่าอีกสองเดือนจะเลิกเตะไปช่วยงานที่บ้าน คนของสโมสรเคยบอกไว้ว่าพาเด็กแบบนี้มาให้ จะแบ่งค่าแนะนำ"
+    choices:
+      - id: teach_free
+        text: "สอนให้ฟรีทุกเย็น"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: sport_school
+        text: "พาไปฝากโรงเรียนกีฬา"
+        effects: {network: 1, relations: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: finder_fee
+        text: "พาเข้าสโมสร รับค่าแนะนำ"
+        hint: "ราคา: บาปเบา"
+        effects: {money: {unit: income_x, amount: 0.6}, relations: -1}
+        merit: [{cat: greed_harm, level: 1}]
+      - id: study_first
+        text: "บอกให้เรียนก่อน ค่อยเตะ"
+        effects: {knowledge: 1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: baller_rain_01
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [46, 59], flags: {has: [baller_knee]}}
+    title: "เข่าบอกฝน"
+    text: "เข่าข้างนั้นรู้ว่าฝนจะตกก่อนข่าวพยากรณ์อากาศ ช่วงนี้มันเริ่มฝืดตั้งแต่ตอนลุกจากเตียง ลงบันไดต้องจับราวทีละขั้น หมอชี้ช่องแคบ ๆ ในฟิล์มแล้วถามว่าเคยเจ็บหนักตอนอายุเท่าไร คุณนึกถึงเสียงดังป๊อกในสนามวันนั้น"
+    choices:
+      - id: treat
+        text: "รักษาตามที่หมอนัดทุกครั้ง"
+        effects: {money: {unit: income_x, amount: -0.6}, health: 1}
+        merit: [{cat: neutral}]
+      - id: brace
+        text: "ซื้อผ้ารัดเข่ามาใส่"
+        effects: {money: {unit: income_x, amount: -0.1}, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: endure
+        text: "ทนเอา ไม่ไปหาหมออีก"
+        effects: {health: -2}
+        merit: [{cat: neutral}]
+      - id: watch_match
+        text: "ยกเก้าอี้ไปนั่งดูเด็กเตะบอล"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]

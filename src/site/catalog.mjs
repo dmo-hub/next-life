@@ -12,7 +12,7 @@ export const AFTER = 'ระหว่างชาติ';
 // ไฟล์ที่ไม่ตรงหมวดไหนเลยทำ build และ site:check ตก (ไฟล์ใหม่ต้องเลือกหมวดก่อนถึงขึ้นตาราง) · ตรงหลายหมวด = หมวดแรกในลิสต์
 export const CARD_GROUPS = [
   { name: 'สุขภาพ', files: ['*_health', 'stats_extremes'] },
-  { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'pageant'] },
+  { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'baller', 'pageant'] },
   { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'office_projects', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad', 'disciple'] },
   { name: 'สายเตรียมทหาร', files: ['cadet_*'] },
   { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
