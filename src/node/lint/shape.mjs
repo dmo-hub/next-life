@@ -44,7 +44,7 @@ const KEYS = {
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
-  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'years', 'bond', 'health', 'relations'],
+  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'years', 'bond', 'path', 'health', 'relations'],
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'overlap_stage', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
@@ -448,6 +448,7 @@ export const rules = [
           if (f.stage !== undefined && ![].concat(f.stage).every((x) => COURT_STAGES.includes(x))) r(`${p}.stage`, `stage ต้องเป็น ${COURT_STAGES.join(' ')} (หรือรายการ)`);
           if (f.years !== undefined && !isRange(f.years, 0, 120)) r(`${p}.years`, 'years ต้องเป็น [จาก, ถึง] 0–120 (ปีที่จีบ/คบมา)');
           if (f.bond !== undefined && !isRange(f.bond, 0, 100)) r(`${p}.bond`, 'bond ต้องเป็น [จาก, ถึง] 0–100 (ความผูกพันรายคน)');
+          if (f.path !== undefined && !(f.role === 'child' && isObj(f.path) && Object.keys(f.path).length && Object.entries(f.path).every(([s, x]) => Object.hasOwn(KID_PATH, s) && KID_PATH[s].includes(x)))) r(`${p}.path`, `path ใช้กับ role child เท่านั้น เป็น {ขั้น: ทาง} ตาม ${Object.entries(KID_PATH).map(([s, xs]) => `${s}: ${xs.join('|')}`).join(' · ')}`);
           for (const k of ['health', 'relations']) if (f[k] !== undefined && !bound(f[k])) r(`${p}.${k}`, 'ต้องเป็น {min, max} 0–100');
         });
       }
