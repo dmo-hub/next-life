@@ -1,0 +1,304 @@
+# สายไฟแนนซ์กับนักเล่นหุ้นก่อนปี 2540 (ใบ 328 · decisions 792 793 798 827–830)
+# นัดซ้อนหลายระยะต่อปลายทาง: หน้าต่างปีของใบปลายทางแคบ นัดที่ปีไม่ตรงหายไปเอง เหลือนัดเดียวที่ลงปีถูกไม่ว่าใบต้นทางออกปีไหน
+# ใบ 2540 ผูกปีจริง ไม่ผูก era เพราะวิกฤตของเกมสุ่มปีต่อชีวิต จะสลับลำดับกับใบหลังวิกฤต
+events:
+  - id: fin_teen_01
+    type: A
+    category: study
+    stage: วัยรุ่น
+    years: [2529, 2537]
+    when: {age: [15, 18]}
+    weight: 2
+    title: "เนกไทบนรถเมล์"
+    text: "พี่ข้างบ้านเพิ่งได้งานบริษัทไฟแนนซ์ เช้าขึ้นรถเมล์คันเดียวกับคุณ เนกไทผูกมาแน่นตั้งแต่ป้ายแรก พอสิ้นปีพี่เขาไม่ได้ขึ้นรถเมล์แล้ว จอดรถป้ายแดงไว้หน้าบ้านแทน"
+    choices:
+      - id: ask
+        text: "ถามพี่เขาว่าเรียนคณะอะไรมา"
+        effects: {knowledge: 1}
+        result: "พี่เขาจดชื่อคณะให้หลังซองจดหมาย คุณเอาไปเสียบไว้ในสมุดเลข"
+        merit: [{cat: neutral}]
+      - id: ride
+        text: "ขอนั่งรถคันใหม่ไปโรงเรียน"
+        effects: {network: 1}
+        result: "เบาะยังหุ้มพลาสติกอยู่ เพื่อนทั้งแถวหันมาดูตอนคุณเปิดประตูลง"
+        merit: [{cat: neutral}]
+      - id: tell_home
+        text: "บอกที่บ้านว่าอยากเรียนบัญชี"
+        effects: {relations: 1}
+        result: "คืนนั้นมีเครื่องคิดเลขของที่บ้านมาวางอยู่บนโต๊ะหนังสือคุณ"
+        merit: [{cat: neutral}]
+      - id: bus
+        text: "ขึ้นรถเมล์คันเดิมต่อไป"
+        effects: {happiness: 1}
+        result: "ที่นั่งประจำของพี่เขาว่าง คุณเลื่อนไปนั่งแทน ลมจากหน้าต่างเย็นกว่าที่เดิม"
+        merit: [{cat: neutral}]
+
+  - id: fin_apply_01
+    lore_ref: "lore-finance-series.html#1"
+    systems: [stock]
+    office_ok: "บริษัทมาหาคนที่ยังไม่มีงาน จึงกรองอาชีพไม่ได้"
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2530, 2538]
+    when: {age: [21, 28], edu: [อุดมศึกษา]}
+    weight: 8
+    title: "รับสมัครก่อนรับปริญญา"
+    text: "บริษัทไฟแนนซ์มาตั้งโต๊ะรับสมัครถึงหน้าคณะ คนสัมภาษณ์ถามสามคำถามแล้วบอกเงินเดือน ตัวเลขสูงกว่าที่คนในบ้านคุณเคยได้ เขาอยากได้คำตอบก่อนเย็น"
+    choices:
+      - id: sign
+        text: "เซ็นเลย เริ่มงานวันจันทร์"
+        effects: {happiness: 1, money: {unit: income_x, amount: 0.3}}
+        sets_flags: [fin_career]
+        schedules: [{event: fin_desk_01, after_years: [1, 1]}, {event: fin_tyk_desk_01, after_years: [2, 2]}, {event: fin_tyk_desk_01, after_years: [4, 4]}, {event: fin_tyk_desk_01, after_years: [6, 6]}, {event: fin_tyk_desk_01, after_years: [8, 8]}, {event: fin_tyk_desk_01, after_years: [10, 10]}, {event: fin_after_01, after_years: [6, 6]}, {event: fin_after_01, after_years: [13, 13]}]
+        result: "ปากกาที่ใช้เซ็นเขาให้เก็บไว้ มีชื่อบริษัทพิมพ์ทองอยู่ข้างด้าม"
+        merit: [{cat: neutral}]
+      - id: trading
+        text: "ขอไปอยู่ห้องค้าหุ้น"
+        effects: {network: 1, money: {unit: income_x, amount: 0.3}}
+        sets_flags: [fin_career]
+        schedules: [{event: fin_desk_01, after_years: [1, 1]}, {event: fin_tyk_desk_01, after_years: [2, 2]}, {event: fin_tyk_desk_01, after_years: [4, 4]}, {event: fin_tyk_desk_01, after_years: [6, 6]}, {event: fin_tyk_desk_01, after_years: [8, 8]}, {event: fin_tyk_desk_01, after_years: [10, 10]}, {event: fin_after_01, after_years: [6, 6]}, {event: fin_after_01, after_years: [13, 13]}]
+        result: "คนสัมภาษณ์เงยหน้ามองคุณอีกที แล้วขีดฆ่าชื่อแผนกเดิมบนใบสมัคร"
+        merit: [{cat: neutral}]
+      - id: ask_home
+        text: "ขอเวลากลับไปถามที่บ้าน"
+        effects: {relations: 1}
+        result: "ที่บ้านยังถกกันไม่จบมื้อเย็น เช้าวันต่อมาโต๊ะรับสมัครย้ายไปอีกคณะแล้ว"
+        merit: [{cat: neutral}]
+      - id: bank
+        text: "ไปสมัครธนาคารใหญ่แทน"
+        effects: {knowledge: 1}
+        result: "ธนาคารให้สอบสามรอบ คุณนั่งรอเรียกชื่อกับคนอีกเต็มห้อง"
+        merit: [{cat: neutral}]
+
+  - id: fin_desk_01
+    lore_ref: "lore-finance-series.html#1"
+    systems: [stock]
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2531, 2537]
+    when: {flags: {has: [fin_career]}}
+    title: "โทรศัพท์สองเครื่อง"
+    text: "โต๊ะคุณมีโทรศัพท์สองเครื่อง ดังพร้อมกันตั้งแต่ตลาดเปิด ลูกค้าคนหนึ่งขายที่นามาซื้อหุ้น ถามว่าตัวไหนจะขึ้น หัวหน้าเดินผ่านแล้วเคาะโต๊ะสองที"
+    choices:
+      - id: push
+        text: "บอกตัวที่คนทั้งห้องกำลังซื้อ"
+        effects: {network: 2}
+        sets_flags: [fin_sold_client]
+        schedules: [{event: fin_bonus_01, after_years: [1, 1]}, {event: fin_client_01, after_years: [4, 4]}, {event: fin_client_01, after_years: [7, 7]}, {event: fin_client_01, after_years: [10, 10]}]
+        result: "เขาสั่งซื้อทั้งก้อนก่อนคุณพูดจบ บ่ายนั้นหัวหน้าเอากาแฟมาวางให้ถึงโต๊ะ"
+        merit: [{cat: neutral}]
+      - id: warn
+        text: "บอกว่าอย่าลงหมดทั้งก้อน"
+        effects: {relations: 1}
+        schedules: [{event: fin_bonus_01, after_years: [1, 1]}]
+        result: "ปลายสายเงียบไปพักหนึ่ง แล้วบอกว่างั้นเหลือไว้ซื้อปุ๋ยก็ได้"
+        merit: [{cat: neutral}]
+      - id: read
+        text: "อ่านงบให้จบก่อนค่อยโทรกลับ"
+        effects: {knowledge: 1}
+        schedules: [{event: fin_bonus_01, after_years: [1, 1]}]
+        result: "อ่านจบตอนตลาดปิดพอดี โทรกลับไป เขาซื้อกับโต๊ะอื่นแล้ว"
+        merit: [{cat: neutral}]
+      - id: pass
+        text: "โอนสายให้รุ่นพี่"
+        effects: {happiness: 1}
+        schedules: [{event: fin_bonus_01, after_years: [1, 1]}]
+        result: "รุ่นพี่รับสายด้วยเสียงคนละเสียงกับที่คุยกับคุณ วางหูแล้วชูนิ้วโป้งข้ามโต๊ะมา"
+        merit: [{cat: neutral}]
+
+  - id: fin_bonus_01
+    lore_ref: "lore-finance-series.html#1"
+    systems: [stock]
+    office_ok: "ธงของสายบอกแล้วว่าทำงานบริษัทไฟแนนซ์"
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2532, 2537]
+    when: {flags: {has: [fin_career]}}
+    title: "ซองปลายปี"
+    text: "ซองโบนัสปีนี้หนากว่าปีก่อน เพื่อนร่วมโต๊ะวางเงินจองคอนโดไปแล้วสองห้อง ยังไม่เคยไปดูตึก เขาเลื่อนใบจองใบที่สามมาตรงหน้าคุณ"
+    choices:
+      - id: condo
+        text: "จองตาม เดี๋ยวก็ขายต่อได้"
+        effects: {network: 1, money: {unit: income_x, amount: -0.3}}
+        result: "ใบจองมีรูปสระว่ายน้ำเต็มหน้า คุณนั่งรถผ่านที่ตรงนั้น ยังเป็นบึงอยู่"
+        merit: [{cat: neutral}]
+      - id: stock
+        text: "เอาไปซื้อหุ้นที่ตัวเองดูแล"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.3}}
+        result: "ชื่อคุณไปอยู่ในสมุดลูกค้าของตัวเอง เช้าวันต่อมาคุณดูจอก่อนถอดเสื้อนอก"
+        merit: [{cat: neutral}]
+      - id: bank
+        text: "ฝากธนาคารไว้ทั้งซอง"
+        effects: {money: {unit: income_x, amount: 0.3}}
+        result: "พนักงานธนาคารนับสองรอบ สมุดบัญชีเล่มเก่าเหลือบรรทัดสุดท้ายพอดี"
+        merit: [{cat: neutral}]
+      - id: home_debt
+        text: "เอาไปใช้หนี้ให้ที่บ้าน"
+        effects: {relations: 2}
+        result: "สัญญากู้ถูกฉีกบนโต๊ะกินข้าว เศษกระดาษชิ้นหนึ่งติดอยู่ก้นจาน"
+        merit: [{cat: neutral}]
+
+  - id: fin_punter_01
+    lore_ref: "lore-finance-series.html#1"
+    systems: [stock]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2532, 2537]
+    when: {flags: {not: [fin_career]}}
+    weight: 4
+    title: "ห้องค้าชั้นสอง"
+    text: "เพื่อนพาไปห้องค้าหุ้นชั้นสองเหนือร้านทอง คนนั่งเต็มทุกเก้าอี้ มีทั้งแม่ค้า ครู และคนที่ลางานมา ทุกครั้งที่ตัวเลขบนจอเป็นสีเขียว มีคนลุกไปโทรบอกที่บ้าน"
+    choices:
+      - id: open
+        text: "เปิดบัญชีวันนั้นเลย"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
+        result: "ลายเซ็นยังไม่ทันแห้ง คนข้าง ๆ ก็ขยับกระเป๋าออกให้คุณนั่ง"
+        merit: [{cat: neutral}]
+      - id: margin
+        text: "กู้เพิ่มมาซื้อให้เต็มมือ"
+        effects: {happiness: 1, money: {unit: income_x, amount: 0.3}}
+        sets_flags: [fin_margin]
+        schedules: [{event: fin_tyk_call_01, after_years: [3, 3]}, {event: fin_tyk_call_01, after_years: [5, 5]}, {event: fin_tyk_call_01, after_years: [7, 7]}, {event: fin_tyk_call_01, after_years: [9, 9]}]
+        result: "มาร์เก็ตติ้งเลื่อนสัญญามาให้เซ็นสามแผ่น แผ่นสุดท้ายตัวหนังสือเล็กกว่าเพื่อน"
+        merit: [{cat: neutral}]
+      - id: small
+        text: "ซื้อก้อนเล็ก กันเงินบ้านไว้"
+        effects: {relations: 1}
+        result: "คุณแยกเงินเป็นสองซองตั้งแต่ก่อนออกจากบ้าน ซองค่ากับข้าวไม่ได้ขึ้นไปชั้นสอง"
+        merit: [{cat: neutral}]
+      - id: watch
+        text: "นั่งดูจนตลาดปิดแล้วกลับ"
+        effects: {knowledge: 1}
+        result: "จอดับ คนทยอยลงบันได บนพื้นเหลือกระดาษจดตัวเลขเต็มไปหมด"
+        merit: [{cat: neutral}]
+
+  - id: fin_tyk_desk_01
+    office_ok: "ธงของสายบอกแล้วว่าทำงานบริษัทไฟแนนซ์"
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2540, 2541]
+    when: {age: [22, 59], flags: {has: [fin_career]}}
+    title: "ชื่อบริษัทในข่าวเที่ยง"
+    text: "ข่าวเที่ยงอ่านรายชื่อไฟแนนซ์ที่ถูกสั่งพักกิจการ ทั้งชั้นหยุดคุย ชื่อบริษัทคุณอยู่ลำดับท้าย ๆ โทรศัพท์สองเครื่องบนโต๊ะดังขึ้นพร้อมกัน"
+    choices:
+      - id: answer
+        text: "รับสายลูกค้าทุกสายจนค่ำ"
+        effects: {happiness: -2, relations: 2}
+        result: "สายสุดท้ายไม่ได้ถามเรื่องเงิน เขาถามว่าคุณกินข้าวหรือยัง"
+        merit: [{cat: neutral}]
+      - id: unplug
+        text: "ดึงสายออก แล้วโทรหาที่บ้าน"
+        effects: {happiness: -1, relations: 1}
+        result: "คุณเสียบสายกลับแค่เครื่องเดียว ที่บ้านดูข่าวช่องเดียวกันอยู่ บอกว่าเย็นนี้มีแกงส้ม"
+        merit: [{cat: neutral}]
+      - id: resume
+        text: "รีบพิมพ์ใบสมัครงานก่อนคนอื่น"
+        effects: {happiness: -1, network: 1}
+        result: "เครื่องพิมพ์มีคนต่อคิวอยู่แล้วสี่คน ไม่มีใครถามว่าพิมพ์อะไร"
+        merit: [{cat: neutral}]
+      - id: withdraw
+        text: "ถอนเงินตัวเองออกก่อน"
+        effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}
+        result: "คุณเดินลงไปถึงชั้นล่าง ประตูเหล็กดึงลงมาครึ่งบานแล้ว"
+        merit: [{cat: neutral}]
+
+  - id: fin_tyk_call_01
+    lore_ref: "lore-finance-series.html#1"
+    systems: [stock]
+    office_ok: "บริษัทในเนื้อคือบริษัทหลักทรัพย์ที่กู้ซื้อหุ้น ไม่ใช่ที่ทำงานของผู้เล่น"
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2540, 2541]
+    when: {age: [22, 59], flags: {has: [fin_margin], not: [fin_career]}}
+    title: "ให้เติมเงินก่อนบ่าย"
+    text: "มาร์เก็ตติ้งโทรมาบอกว่าหุ้นที่กู้ซื้อไว้ตกจนเงินค้ำไม่พอ ต้องเติมก่อนบ่าย ไม่อย่างนั้นบริษัทจะขายทิ้งให้ เสียงคนในสายแหบเหมือนพูดประโยคนี้มาทั้งเช้า"
+    choices:
+      - id: gold
+        text: "เอาทองไปขายมาเติม"
+        effects: {happiness: -1, money: {unit: income_x, amount: -0.5}}
+        result: "ร้านทองรับซื้อทั้งเส้น บ่ายวันต่อมามาร์เก็ตติ้งโทรมาอีก"
+        merit: [{cat: neutral}]
+      - id: let_go
+        text: "ปล่อยให้ขายทิ้งทั้งหมด"
+        effects: {happiness: -2, money: {unit: income_x, amount: -0.4}}
+        result: "ใบยืนยันการขายมาทางไปรษณีย์ บรรทัดล่างสุดเป็นยอดที่คุณยังค้างบริษัท"
+        merit: [{cat: neutral}]
+      - id: borrow
+        text: "ขอยืมคนรู้จักอีกก้อน"
+        effects: {relations: -1, money: {unit: income_x, amount: -0.4}}
+        result: "เขานับเงินให้โดยไม่ถามว่าเอาไปทำอะไร คุณเลยไม่ได้บอก"
+        merit: [{cat: neutral}]
+      - id: hang_up
+        text: "วางสาย แล้วไม่รับอีก"
+        effects: {happiness: -2, relations: -1, money: {unit: income_x, amount: -0.4}}
+        result: "โทรศัพท์ดังจนบ่ายสามแล้วเงียบไป คุณยังนั่งอยู่ข้างเครื่อง"
+        merit: [{cat: neutral}]
+
+  - id: fin_client_01
+    lore_ref: "lore-finance-series.html#1"
+    systems: [stock]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2541, 2543]
+    when: {flags: {has: [fin_career, fin_sold_client]}}
+    title: "ลูกค้าที่ขายที่นา"
+    text: "เจอลูกค้าคนที่เคยขายที่นามาซื้อหุ้น เขาขายข้าวแกงอยู่หน้าตลาด จำคุณได้ก่อน ตักข้าวให้เต็มจานแล้วบอกว่าไม่คิดเงิน"
+    choices:
+      - id: leave_money
+        text: "วางเงินไว้ใต้จานแล้วไป"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.01}}
+        result: "เดินไปได้ครึ่งซอย เด็กที่ร้านวิ่งตามเอาเงินทอนมาให้"
+        merit: [{cat: neutral}]
+      - id: sorry
+        text: "ขอโทษเขาตรงนั้น"
+        effects: {relations: 1}
+        result: "เขาบอกว่าตอนนั้นเขาก็อยากซื้อเอง แล้วหันไปตักแกงให้คนต่อไป"
+        merit: [{cat: neutral}]
+      - id: sit
+        text: "นั่งกินจนหมด ถามเรื่องที่บ้านเขา"
+        effects: {happiness: 1, relations: 1}
+        result: "เด็กที่ร้านเรียนช่างไฟอยู่ เขาชี้หลอดไฟเหนือหม้อแกง บอกว่าเด็กคนนี้ต่อให้"
+        merit: [{cat: neutral}]
+      - id: pretend
+        text: "ทำเป็นจำไม่ได้"
+        effects: {happiness: -1}
+        result: "เขาพยักหน้า บอกว่าคนหน้าคล้ายกันเยอะ แล้วตักไข่ดาวเพิ่มให้อีกฟอง"
+        merit: [{cat: neutral}]
+
+  - id: fin_after_01
+    office_ok: "บริษัทในเนื้อคือที่ทำงานเก่าที่ปิดไปแล้ว"
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2543, 2549]
+    when: {flags: {has: [fin_career]}}
+    title: "นามบัตรกล่องเก่า"
+    text: "รื้อลิ้นชักเจอนามบัตรไฟแนนซ์เหลือเกือบเต็มกล่อง ชื่อคุณยังคมชัด เบอร์บริษัทโทรไปไม่มีสัญญาณแล้ว หลังบัตรว่าง เขียนได้พอดี"
+    choices:
+      - id: list
+        text: "ใช้หลังบัตรจดของที่ต้องซื้อ"
+        effects: {relations: 1}
+        result: "ไข่ น้ำปลา ถ่านไฟฉาย คนขายพลิกดูอีกด้านแล้วส่งคืนให้คุณ"
+        merit: [{cat: neutral}]
+      - id: friends
+        text: "โทรชวนเพื่อนเก่าทั้งโต๊ะกินข้าว"
+        effects: {network: 1, relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "มากันห้าคน คนหนึ่งขับรถส่งของมา จอดไว้หน้าร้านให้ทุกคนดู"
+        merit: [{cat: neutral}]
+      - id: keep_one
+        text: "เก็บไว้ใบเดียว ที่เหลือทิ้ง"
+        effects: {happiness: 1}
+        result: "ใบที่เก็บสอดอยู่หลังบัตรประชาชน ขอบบัตรโผล่ออกมานิดเดียว"
+        merit: [{cat: neutral}]
+      - id: reapply
+        text: "สมัครงานสายการเงินอีกครั้ง"
+        effects: {knowledge: 1}
+        result: "คนสัมภาษณ์เห็นชื่อบริษัทเก่าในใบสมัคร แล้วบอกว่าเขาก็เคยอยู่ที่นั่น"
+        merit: [{cat: neutral}]

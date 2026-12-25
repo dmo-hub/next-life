@@ -5764,6 +5764,29 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ---- ใบ 328 สายไฟแนนซ์: นัดซ้อนหลายระยะต้องลงหน้าต่างปีของใบปลายทางครั้งเดียวพอดี ไม่ว่าใบต้นทางออกปีไหน (ลง 0 = การ์ดหายเงียบ) ----
+{
+  const ev = Object.fromEntries(loadContent().events.map((e) => [e.id, e]));
+  const lands = (from, choice, to, window = ev[from].years) => {
+    const offs = ev[from].choices.find((c) => c.id === choice).schedules.filter((s) => s.event === to).map((s) => s.after_years[0]);
+    const bad = [];
+    for (let y = window[0]; y <= window[1]; y++) {
+      const n = offs.filter((o) => y + o >= ev[to].years[0] && y + o <= ev[to].years[1]).length;
+      if (n !== 1) bad.push(`${y}:${n}`);
+    }
+    return bad.join(' ');
+  };
+  for (const [from, choice, to] of [['fin_apply_01', 'sign', 'fin_tyk_desk_01'], ['fin_apply_01', 'trading', 'fin_tyk_desk_01'], ['fin_apply_01', 'sign', 'fin_after_01'], ['fin_apply_01', 'trading', 'fin_after_01'], ['fin_desk_01', 'push', 'fin_client_01'], ['fin_punter_01', 'margin', 'fin_tyk_call_01']]) {
+    const bad = lands(from, choice, to);
+    check(`ใบ 328 ${from}#${choice} นัด ${to} ลงปีถูกครั้งเดียวทุกปี`, bad === '', bad);
+  }
+  check('ใบ 328 ตัวควบคุม: ต้นทางนอกหน้าต่างปีต้องถูกจับ', lands('fin_apply_01', 'sign', 'fin_tyk_desk_01', [2529, 2529]) === '2529:0');
+  const st = newLife(mixSeed(1, 32800), loadContent());
+  const office = { ...ev.era_econ_tyk_office_01.when, age: undefined, occupation: undefined };
+  const free = whenOk(st, office);
+  st.flags.fin_career = true;
+  check('ใบ 328 คนในสายไฟแนนซ์ไม่เจอฉากเก็บกล่องซ้ำ', free && !whenOk(st, office));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
