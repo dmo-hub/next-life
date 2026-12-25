@@ -2,7 +2,7 @@
 // ทุกตัวเลือกจากตัวเลือกที่กดได้ (openChoices) · ตัดสินจากป้ายบนการ์ด (card.fx) ที่ผู้เล่นเห็นเท่านั้น
 // ข้อยกเว้นเดียว: สายบุญ/บาปอ่านป้ายบุญบาปของตัวเลือก (holder.pending · ต่างโลกอ่าน ISEKAI_MERIT ของการ์ด) แทนการอ่านความหมายของข้อความแบบที่คนทำ — ไม่อ่านบัญชี
 // เสมอกันสุ่มจาก stream ของบอท · holder = st (การ์ดชีวิต) หรือ af (การ์ดระหว่างชาติ)
-import { playLife, openChoices, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, STAT_LABELS, makeRng, mixSeed, lifeTreeDefs, lifeTreeStart, treeOffersNow, treeInvestNode, ISEKAI_FX, ISEKAI_LINK, ISEKAI_MERIT } from '../src/engine/index.mjs';
+import { playLife, openChoices, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, STAT_LABELS, makeRng, mixSeed, lifeTreeDefs, lifeTreeStart, treeOffersNow, treeInvestNode, shopList, shopBuy, ISEKAI_FX, ISEKAI_LINK, ISEKAI_MERIT } from '../src/engine/index.mjs';
 
 export const random = (card, rng) => {
   const open = openChoices(card);
@@ -158,6 +158,18 @@ export function botTree(st, target) {
   const pick = from[rng.int(0, from.length - 1)];
   treeInvestNode(st, pick, !!defs[pick].keystone);
 }
+// นโยบายตลาด (ใบ 52): earn = เฉพาะของที่ดันรายได้หรือขั้นงาน · all = ทุกชิ้นที่กดได้ · ไม่สุ่ม จึงไม่ขยับ stream ไหน
+// ไม่ผูกเข้า BOTS — ด่าน 3b ต้องไม่ซื้อของสุขภาพ (ข้อ 335) และชีวิตของด่านเดิมต้องเท่าเดิมทุกบิต
+export function botMarket(st, policy) {
+  const items = st.content.market?.items ?? {};
+  for (const { id } of shopList(st)) {
+    if (policy === 'earn' && !items[id].income && !items[id].promo) continue;
+    // อ่านแถวใหม่ทุกชิ้น: เงินลดลงหลังซื้อชิ้นก่อน
+    const row = shopList(st).find((r) => r.id === id);
+    if (row.can && !row.short) shopBuy(st, id);
+  }
+}
+
 // เลือกผลบนการ์ดด่าน (ใบ 05): สุ่มจาก stream ของ seed ชีวิตแยกจากบอทเลือกตัวเลือกและ rng ของโลก — การ์ดด่านออกเฉพาะชีวิตที่ทุ่มโหนดใหญ่ ชีวิตของบอทอื่นไม่ถูกแตะ
 const GATE_SALT = 0x2c1b3c6d;
 const gateMemo = new WeakMap();
@@ -194,7 +206,7 @@ export const LEARNED_CAP = 1000;
 export const LEARNED_HARD = 5000;
 const ARM_SALT = 0x331a4a1;
 const CAP_SALT = 0x358ca9;
-export function learnedLife(seed, content, { ids, adv, eps, spendArms, treeArms, cap = LEARNED_CAP, hard = LEARNED_HARD }) {
+export function learnedLife(seed, content, { ids, adv, eps, spendArms, treeArms, marketArms, cap = LEARNED_CAP, hard = LEARNED_HARD }) {
   const log = [], press = [], labels = {};
   const rng = makeRng(mixSeed(seed ^ ARM_SALT, 1));
   const arm = (name, values) => {
@@ -205,6 +217,7 @@ export function learnedLife(seed, content, { ids, adv, eps, spendArms, treeArms,
   };
   const spend = arm('arm:spend', spendArms);
   const tree = arm('arm:tree', treeArms);
+  const market = arm('arm:market', marketArms);
   let decisions = 0, spare = null;
   const bot = (card) => {
     const open = openChoices(card);
@@ -221,6 +234,7 @@ export function learnedLife(seed, content, { ids, adv, eps, spendArms, treeArms,
   };
   bot.spend = () => spend;
   if (tree !== 'none') bot.tree = (st) => botTree(st, tree);
+  if (market !== 'none') bot.market = (st) => botMarket(st, market);
   const r = playLife(seed, content, bot);
   return { age: r.age, money: r.state.estate.moneyAtBirth, log, press, labels, seed, capped: decisions > cap };
 }
