@@ -1,7 +1,7 @@
 // harness ของป้ายหายากบนการ์ด (ใบ 421): บอทชุดเดียวกับ harness/titles.mjs (ข้อ 696) แล้วนับว่าการ์ดกองสุ่มแต่ละใบ "เจอ" กี่ % ของชีวิต
 // เจอ = การ์ดขึ้นจออย่างน้อยครั้งหนึ่งในชีวิตนั้น (ไม่สนว่าเลือกอะไร · เจอซ้ำนับครั้งเดียว)
 // ด่าน: การ์ดที่มี rarity: ต้องไม่อยู่นอกชั้นทั้งช่วง CI95 (ขอบชุดเดียวกับฉายา) และชุดคัดต้องมี ≥ MIN_LABELED ใบ · ยังไม่มีป้ายเลย = วัดอย่างเดียว
-// การ์ดที่ตั้ง when.past_life.any: true หารด้วยเฉพาะชีวิตที่มีชาติก่อน (ใบ 165 ข้อ 287)
+// การ์ดที่ตั้ง when.past_life.any: true (ใบ 165 ข้อ 287) กับรายชื่อ PAST_ONLY หารด้วยเฉพาะชีวิตที่มีชาติก่อน
 // --n = ตระกูลต่อ seed · --list พิมพ์การ์ดทุกใบที่บอททุกบุคลิกเจอ · CARDS_TIER_SWAP=<id การ์ด> ตัวควบคุม: ย้ายป้ายไปชั้นที่ไกลที่สุด ด่านต้องตก
 import { playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
@@ -35,6 +35,9 @@ const content = loadContent();
 const pool = new Map(content.events
   .filter((e) => e.weight !== undefined && e.herald_of === undefined && !e.ambient && !ENGINE_CARD.test(e.id))
   .map((e) => [e.id, e]));
+// ตัวหารของการ์ดที่ชีวิตแรกไม่มีทางเจอ = เฉพาะชีวิตที่มีชาติก่อน (เจ้าของเคาะ ใบ tld 139) · รายชื่อเขียนมือ การ์ดอื่นที่มี when.past_life ยังหารด้วยทุกชีวิต
+const PAST_ONLY = new Set(['dejavu_smell_01', 'treasure_garden_01', 'treasure_field_01']);
+for (const id of PAST_ONLY) if (!pool.get(id)?.when?.past_life) throw new Error(`PAST_ONLY ${id} ไม่ใช่การ์ดกองสุ่มที่มี when.past_life`);
 const count = new Map();
 const byBot = new Map();
 let lives = 0, pastLives = 0;
@@ -58,7 +61,7 @@ for (let d = 0; d < SEEDS; d++) for (const [name, bot] of Object.entries(BOTS)) 
   }
 }
 
-const totalOf = (id) => (pool.get(id).when?.past_life?.any === true ? pastLives : lives);
+const totalOf = (id) => (PAST_ONLY.has(id) || pool.get(id).when?.past_life?.any === true ? pastLives : lives);
 const rateOf = (id) => ((count.get(id) ?? 0) / totalOf(id)) * 100;
 const allBots = (id) => byBot.get(id)?.size === Object.keys(BOTS).length;
 
@@ -72,7 +75,7 @@ if (swap) {
 
 const row = (id, tier, note) => {
   const [lo, hi] = wilson(count.get(id) ?? 0, totalOf(id));
-  console.log(`  ${id.padEnd(40)} ${tier.padEnd(7)} ${rateOf(id).toFixed(2).padStart(6)}% CI95 [${lo.toFixed(2)}, ${hi.toFixed(2)}]  ${note}`);
+  console.log(`  ${id.padEnd(40)} ${tier.padEnd(7)} ${rateOf(id).toFixed(2).padStart(6)}% CI95 [${lo.toFixed(2)}, ${hi.toFixed(2)}] /${totalOf(id)}  ${note}`);
 };
 const every = [...pool.keys()].filter(allBots).sort((a, b) => rateOf(a) - rateOf(b));
 console.log(`ชีวิต ${lives} · มีชาติก่อน ${pastLives} (${Object.keys(BOTS).length} บุคลิก × ${n} ตระกูล × ${gens} รุ่น × ${SEEDS} seed) · seed ${seed}–${seed + SEEDS - 1} · ${((Date.now() - started) / 1000).toFixed(0)} วิ${swap ? ` · ตัวควบคุมย้ายป้าย ${swap}` : ''}`);
