@@ -3,7 +3,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { playLife, openChoices, mixSeed, CLASSES, standingOf } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
-import { BOTS, withSpend } from './bots.mjs';
+import { BOTS, withSpend, botMarket } from './bots.mjs';
 
 const randomBot = (card, rng) => {
   const open = openChoices(card);
@@ -34,6 +34,25 @@ const TASKS = {
     for (let i = from; i < to; i++) {
       const { age, state } = playLife(mixSeed(seed, i), content, FINANCE_BOTS[bot]);
       out.push({ age, d: CLASSES.indexOf(state.cls), ses: state.ses, decade: Math.floor(state.birthYear / 10) * 10, w: state.estate.moneyAtBirth, occ: state.occupation, bk: state.bankruptcies });
+    }
+    return out;
+  },
+
+  // ตลาดในชีวิต (ใบ 52): บอทสุ่มตัวเดิมที่ซื้อของทุกปีที่เงินพอตามนโยบาย
+  shop(ctx, { seed, from, to, policy }) {
+    const out = [];
+    for (let i = from; i < to; i++) {
+      let buys = 0;
+      const seen = new Set();
+      const bot = (card, rng) => randomBot(card, rng);
+      bot.market = (st) => {
+        for (const id of botMarket(st, policy)) {
+          buys++;
+          seen.add(id);
+        }
+      };
+      const { state } = playLife(mixSeed(seed, i), ctx.content, bot);
+      out.push({ w: state.estate.moneyAtBirth, bk: state.bankruptcies, buys, kinds: seen.size });
     }
     return out;
   },
