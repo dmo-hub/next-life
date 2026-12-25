@@ -1,5 +1,5 @@
 // แกนทักษะไทย (tld 68): ทะเบียน content/rules/craft.yaml ต้องถูกรูปก่อนแกนอ่าน
-import { STAGE_AGES } from './vocab.mjs';
+import { STAGE_AGES, STAT_KEYS } from './vocab.mjs';
 import { isObj, isInt, list } from './util.mjs';
 import { FOCUS_BANNED } from './nature.mjs';
 
@@ -20,5 +20,9 @@ export function checkCraft(doc) {
   if (!word(doc.work)) out.push('work ต้องเป็นข้อความ');
   if (!isObj(doc.skills) || !Object.keys(doc.skills).length) out.push('skills ต้องมีอย่างน้อย 1 ด้าน');
   for (const [id, s] of Object.entries(isObj(doc.skills) ? doc.skills : {})) if (!word(s?.name)) out.push(`skills.${id}.name ต้องเป็นข้อความ ไม่มีตัวเลข/คำบุญบาป`);
+  for (const [id, s] of Object.entries(isObj(doc.skills) ? doc.skills : {})) if (!STAT_KEYS.includes(s?.stat)) out.push(`skills.${id}.stat ต้องเป็นค่าสถานะ`);
+  const sec = doc.secret;
+  if (!(isObj(sec) && isInt(sec.rank) && sec.rank >= 1 && sec.rank <= levels.length && isInt(sec.stat_bonus) && sec.stat_bonus >= 0 && isInt(sec.others_bond) && sec.others_bond <= 0 && STAT_KEYS.includes(sec.work_stat)))
+    out.push('secret ต้องมี rank (ขั้นที่มีจริง) stat_bonus ≥ 0 others_bond ≤ 0 และ work_stat เป็นค่าสถานะ');
   return out;
 }
