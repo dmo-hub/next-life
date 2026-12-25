@@ -23,7 +23,7 @@ function treeHtml(c) {
   if (!defs) return '';
   for (const b of treeViewBranches(defs)) if (!TREE_VIEW_BRANCH[b]) throw new Error(`หน้าโฟกัสยังไม่รู้จักแขนง ${b} — เติมชื่อกับสีใน TREE_VIEW_BRANCH (src/ui/treeview.mjs)`);
   const rows = Object.entries(defs).filter(([, d]) => !d.hidden).map(([id, d]) => {
-    const fx = focusWords({ fx: d.fx }, STAT_LABELS);
+    const fx = focusWords({ fx: d.fx, risk: d.risk }, STAT_LABELS);
     const cost = d.keystone ? `<br><small>ข้อเสีย: ${esc(d.warn)}</small>` : '';
     return `<tr id="t-${esc(id)}"><td><b>${esc(d.name)}</b>${cost}</td><td>${esc(TREE_VIEW_BRANCH[d.branch].name)}</td><td>${esc(span(stageOrder(d.stages)))}</td><td>${fxCell(fx)}</td></tr>`;
   });

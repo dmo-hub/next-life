@@ -5385,6 +5385,55 @@ try {
   check('ใบ 380 ใบเรียนต่อ: ไม่ออกให้คนวุฒิอุดมศึกษา (และเคสนี้เกิดจริงในตัวอย่าง)', shown === 0 && degreeInWindow > 0, `ออกให้จบอุดม ${shown} · ชีวิตเข้าเคส ${degreeInWindow}/${NL}`);
   check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 8%', seen / NL >= 0.08, `${seen}/${NL}`);
 }
+// เสี่ยงรายปีของโหนด (ใบ 82): เดินปีผ่าน lifeTreeYear ของจริง · chance 1/0 แทนการลุ้น seed
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const N = base.tree.nodes;
+  const TEMPLE = ['o3', 'o4', 'm7'];
+  const RISKY = ['mo3', ...TEMPLE];
+  const own = (id, fx, kin) => { const k = N[id].risk; return k?.length === 1 && k[0].chance === 0.06 && JSON.stringify(k[0].fx) === JSON.stringify(fx) && k[0].kin === kin; };
+  check('ใบ 82 ตัวเลขตามที่เคาะ: 6% งานหนักสุขภาพ -1 วัดความสัมพันธ์ -2', own('mo3', { health: -1 }, undefined) && TEMPLE.every((id) => own(id, { relations: -2 }, true)));
+  check('ใบ 82 มีเสี่ยงเฉพาะ 4 โหนดที่เคาะ', Object.keys(N).filter((id) => N[id].risk).sort().join() === 'm7,mo3,o3,o4');
+  // chance undefined = ถอดช่อง risk ออกทั้งต้น
+  const arms = new Map();
+  const withRisk = (chance) => {
+    if (!arms.has(chance)) arms.set(chance, { ...base, tree: { ...base.tree, nodes: Object.fromEntries(Object.entries(N).map(([id, { risk, ...d }]) => [id, risk && chance !== undefined ? { ...d, risk: risk.map((k) => ({ ...k, chance })) } : d])) } });
+    return arms.get(chance);
+  };
+  const texts = RISKY.map((id) => N[id].risk?.[0].text);
+  const year = (id, chance, { seed = 82, prep = () => {}, catchUp = false } = {}) => {
+    const st = newLife(seed, withRisk(chance));
+    st.age = 40;
+    st.due = [];
+    st.health = st.relations = 50;
+    st.tree = { cur: id, done: Object.fromEntries(['mo1', 'mo2', 'o1', 'o3', 'o4', 'r4'].filter((x) => x !== id).map((x) => [x, 40])), yrs: {}, cards: {}, hist: [] };
+    if (id === 'm7') st.age = 50;
+    prep(st);
+    E.lifeTreeYear(st, catchUp);
+    return { st, told: st.due.filter((x) => texts.includes(x.text)).length, moved: st.tree.hist.length };
+  };
+  const drop = (id, key, opt) => year(id, undefined, opt).st[key] - year(id, 1, opt).st[key];
+  check('ใบ 82 งานหนักโดน = สุขภาพลด การ์ดผล 1 ใบ', year('mo3', 1).told === 1 && drop('mo3', 'health') > 0 && drop('mo3', 'relations') === 0, `${year('mo3', 1).told} · ${drop('mo3', 'health')}`);
+  check('ใบ 82 วัดโดน = ความสัมพันธ์ลด การ์ดผล 1 ใบ ครบ 3 โหนด', TEMPLE.every((id) => year(id, 1).told === 1 && drop(id, 'relations') > 0 && drop(id, 'health') === 0), TEMPLE.map((id) => `${id} ${year(id, 1).told}/${drop(id, 'relations')}`).join(' '));
+  check('ใบ 82 ทอยไม่โดน = เท่ากับไม่มีช่อง risk', RISKY.every((id) => { const a = year(id, 0).st, b = year(id, undefined).st; return a.health === b.health && a.relations === b.relations && a.due.length === b.due.length; }));
+  const wait = (id) => year(id, 1, { prep: (st) => { st.tree.yrs[id] = N[id].years; } });
+  check('ใบ 82 ปีรอการ์ดไม่ทอย ทั้งที่ปีนั้นยังนับว่าทุ่มอยู่', RISKY.every((id) => wait(id).told === 0 && wait(id).moved === 1));
+  check('ใบ 82 ปีล้างโหนดไม่ทอย', year('mo3', 1, { prep: (st) => { st.tree.respec = st.age; } }).told === 0);
+  const away = year('mo3', 1, { catchUp: true });
+  check('ใบ 82 ปีที่ตัวอยู่ต่างโลกไม่ทอย แต่หลอดยังเดิน', away.told === 0 && away.moved === 1);
+  const alone = { prep: (st) => { st.kin = []; st.parents = []; } };
+  const lost = { prep: (st) => { for (const m of [...st.kin, ...st.parents]) m.alive = false; } };
+  check('ใบ 82 วัด: ไม่มีครอบครัวหรือเสียไปหมด = ไม่ขึ้นการ์ด ความสัมพันธ์ไม่ลด', [alone, lost].every((o) => year('o3', 1, o).told === 0 && drop('o3', 'relations', o) === 0) && year('mo3', 1, alone).told === 1);
+  const weak = { prep: (st) => { st.health = 3; } };
+  const weakEnd = year('mo3', 1, weak).st.health;
+  check('ใบ 82 สุขภาพไม่ถึง 0 จากผลนี้ (ผลเต็มแรงกว่าที่เหลือ)', drop('mo3', 'health') > 3 && weakEnd > 0 && year('mo3', 1, weak).told === 1, `${weakEnd}`);
+  const N82 = 1500;
+  let got = 0;
+  for (let i = 0; i < N82; i++) got += year('mo3', 0.06, { seed: 1000 + i }).told;
+  check('ใบ 82 โอกาสจริงใกล้ 6% ต่อปี', got / N82 > 0.04 && got / N82 < 0.08, `${got}/${N82}`);
+  check('ใบ 82 ไม่ดึงเลขสุ่มของโลก', year('mo3', 1).st.rng.next() === year('mo3', undefined).st.rng.next());
+}
 // หมดไฟ (ใบ 398): เดินปีผ่าน lifeTreeYear ของจริง · ต้นไม้ย่อ: long/other ยาวไม่มีการ์ด · short ปีเต็มแล้วรอการ์ด
 {
   const E = await import('../src/engine/index.mjs');

@@ -13,6 +13,7 @@
 # meet_mul = ถ่วงน้ำหนักการ์ดที่ระบุใน meet ของโหนดที่ปลดแล้ว (id เต็ม) · ไม่คูณซ้อนกับ card_mul ใช้ตัวที่มากกว่า
 # budget   = เพดานผลเบาถาวรรวมทั้งต้น/ปี (ระดับการ์ด/ปี) ข้อ 93 · Σ |light| × light_unit ของทุกโหนดในทะเบียน ต้องไม่เกิน (ตรวจใน lint)
 # ต่อโหนด: roll = ระดับทอยที่ปลดแล้วให้หมวดใน cat (จำนวนเต็ม ≥ 0) · jobs + job_roll = อาชีพที่ตรงแขนง ได้ job_roll เพิ่มชั้นเดียว (ไม่ซ้อน ข้อ 50 53)
+# ต่อโหนด: risk = เสี่ยงรายปี (ใบ 82 · decisions 803-805) รายการของ chance (โอกาสต่อปี) · fx (ผลลบระดับการ์ด ไม่คูณ year_scale) · text (การ์ดผล) · kin: true = เฉพาะคนที่มีคู่ ลูก หรือพ่อแม่ที่ยังอยู่ · ทอยเฉพาะปีที่หลอดเดิน · ไม่ทำให้ตาย
 roll_k: 0.1
 card_mul: 1.25
 meet_mul: 2
@@ -97,6 +98,8 @@ nodes:
     cards: 2
     cat: [belief]
     fx: { happiness: 1 }
+    risk:
+      - { chance: 0.06, kin: true, fx: { relations: -2 }, text: วันหยุดอยู่วัดอีกแล้ว คนในครอบครัวเลิกชวนไปไหนด้วยกัน เพราะรู้ว่าจะได้คำตอบเดิม }
     light: { happiness: 1 }
     roll: 1
   o4:
@@ -109,6 +112,8 @@ nodes:
     cards: 2
     cat: [belief]
     fx: { happiness: 1, relations: 1 }
+    risk:
+      - { chance: 0.06, kin: true, fx: { relations: -2 }, text: วันหยุดอยู่วัดอีกแล้ว คนในครอบครัวเลิกชวนไปไหนด้วยกัน เพราะรู้ว่าจะได้คำตอบเดิม }
     light: { happiness: 1 }
     roll: 1
   o5:
@@ -199,6 +204,8 @@ nodes:
     cards: 3
     cat: [work_money]
     fx: { health: -1, relations: -1 }
+    risk:
+      - { chance: 0.06, fx: { health: -1 }, text: โหมงานจนไข้ขึ้น ฝืนทำต่อจนลุกไม่ไหว ต้องนอนซมอยู่เป็นอาทิตย์ }
     light: { network: 1 }
     roll: 1
     jobs: [clerk, factory, labor, farmer, service]
@@ -748,6 +755,8 @@ nodes:
     cards: 3
     cat: [family, belief]
     fx: { network: 1, happiness: 1 }
+    risk:
+      - { chance: 0.06, kin: true, fx: { relations: -2 }, text: วันหยุดอยู่วัดอีกแล้ว คนในครอบครัวเลิกชวนไปไหนด้วยกัน เพราะรู้ว่าจะได้คำตอบเดิม }
     light: { happiness: 1 }
     roll: 1
     gate:

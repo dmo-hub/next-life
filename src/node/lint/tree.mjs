@@ -34,6 +34,22 @@ function checkTreeStart(st, nodes, jobs) {
   return out;
 }
 
+// เสี่ยงรายปี (ใบ 82): ผลเป็นค่าสถานะลบเท่านั้น · คีย์แปลกต้องตก ไม่งั้นพิมพ์ kin ผิดแล้วการ์ดครอบครัวขึ้นกับคนไม่มีครอบครัว
+const RISK_KEYS = ['chance', 'fx', 'text', 'kin'];
+function checkTreeRisk(risk) {
+  if (!Array.isArray(risk) || !risk.length) return ['risk ต้องเป็นรายการที่มีอย่างน้อย 1 ข้อ'];
+  return risk.flatMap((k, i) => {
+    const at = `risk[${i}]`;
+    if (!isObj(k)) return [`${at} ต้องเป็น object`];
+    const out = Object.keys(k).filter((x) => !RISK_KEYS.includes(x)).map((x) => `${at}.${x} ไม่รู้จัก (ใช้ได้: ${RISK_KEYS.join(' ')})`);
+    if (!(typeof k.chance === 'number' && k.chance > 0 && k.chance < 1)) out.push(`${at}.chance ต้องอยู่ระหว่าง 0 ถึง 1 (ไม่รวมปลาย)`);
+    if (!isObj(k.fx) || !Object.keys(k.fx).length || Object.entries(k.fx).some(([s, v]) => !EFFECT_KEYS.includes(s) || s === 'money' || !fxLevel(v) || v > 0)) out.push(`${at}.fx ต้องเป็นค่าสถานะลบระดับ -1..-3`);
+    if (typeof k.text !== 'string' || !k.text.trim()) out.push(`${at}.text ต้องมีข้อความการ์ดผล`);
+    if (k.kin !== undefined && k.kin !== true) out.push(`${at}.kin ต้องเป็น true หรือไม่ใส่`);
+    return out;
+  });
+}
+
 export function checkTree(doc, jobs = null, eventIds = null) {
   const out = [];
   if (!isObj(doc)) return ['ทะเบียนต้นไม้ต้องเป็น object'];
@@ -96,6 +112,7 @@ export function checkTree(doc, jobs = null, eventIds = null) {
       if (!isObj(n[key]) || !Object.keys(n[key]).length) out.push(`${at}.${key} ต้องมีผลอย่างน้อย 1 ค่า`);
       else for (const [k, v] of Object.entries(n[key])) if (!EFFECT_KEYS.includes(k) || k === 'money' || !fxLevel(v)) out.push(`${at}.${key}.${k} ต้องเป็นค่าสถานะระดับ ±1..±3`);
     }
+    if (n.risk !== undefined) out.push(...checkTreeRisk(n.risk).map((m) => `${at}.${m}`));
     // โหนดกลาง (ข้อ 71 77): ไม่ใช่แขนงที่ 6 · แม่จาก ≥2 แขนงจริง ต้องปลดครบทุกตัว (and) · โหนดในแขนงห้าม and (ในแขนง = "หรือ" ข้อ 72)
     if (n.and !== undefined && n.and !== true) out.push(`${at}.and ต้องเป็น true หรือไม่ใส่`);
     if (n.branch === MID && n.and !== true) out.push(`${at} โหนดกลางต้องมี and: true`);

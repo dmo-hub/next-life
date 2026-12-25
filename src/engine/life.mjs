@@ -1441,7 +1441,7 @@ function inheritHouse(st) {
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 export function stepYear(st, catchUp = false) {
   const prevStage = stageOf(st.age);
-  lifeTreeYear(st);
+  lifeTreeYear(st, catchUp);
   natureLock(st);
   // ปีสุดท้ายที่ทำงานต้องวัดก่อนขึ้นอายุ — ขึ้นแล้ว isWorking เป็นเท็จ
   // คนที่ยังนั่งตำแหน่งเต็มเวลาหลังเกษียณวัดใหม่ทุกปีจนเลิกทำงาน — ปีที่ปกติถึงเกษียณได้ค่าเดิม
@@ -2556,13 +2556,32 @@ export const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? 
 export const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 export const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
-export function lifeTreeYear(st) {
+// เสี่ยงรายปีของโหนด (ใบ 82 · decisions 803-805): ทอยเฉพาะปีที่หลอดเดิน ปีที่รอการ์ดไม่ทอย ไม่งั้นคนที่ค้างรอการ์ดโดนซ้ำทั้งชีวิต
+// เลขสุ่มแยกจากของโลก ชีวิตที่ไม่โดนจึงเดินเท่าเดิม · kin = เฉพาะคนที่มีคู่ ลูก หรือพ่อแม่ที่ยังอยู่
+const TREE_RISK_SALT = 0x6f0c5a17;
+const hasCloseKin = (st) => ['spouse', 'child', 'parent'].some((role) => familyOk(st, { role, alive: true }));
+function treeRiskYear(st, risks) {
+  risks.forEach((k, i) => {
+    if (makeRng(mixSeed(mixSeed(st.seed ^ TREE_RISK_SALT, st.age), i)).next() >= k.chance) return;
+    if (k.kin && !hasCloseKin(st)) return;
+    const was = st.health;
+    applyEffects(st, k.fx);
+    // ผลนี้ห้ามถึงตาย
+    if (k.fx.health) st.health = Math.max(st.health, Math.min(was, 1));
+    st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: k.text, tag: fxTag(k.fx) });
+  });
+}
+// catchUp = ปีที่ตัวอยู่ต่างโลก: ไม่ทอยเสี่ยง เพราะการ์ดผลเล่าเรื่องที่บ้าน
+export function lifeTreeYear(st, catchUp = false) {
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
   if (treeBurnYear(st, c.nodes, stageOf(st.age), st.age, c.burnout)) st.happiness = clamp(st.happiness - c.burnout.happy);
+  const cur = st.tree.cur;
+  const waiting = cur && (st.tree.yrs[cur] ?? 0) >= c.nodes[cur].years;
   const r = treeYearEnd(st, c.nodes, stageOf(st.age), st.age, c.pace);
   if (r) applyEffects(st, c.nodes[r.id].fx, c.year_scale);
+  if (r && !waiting && !catchUp && c.nodes[r.id].risk) treeRiskYear(st, c.nodes[r.id].risk);
   if (r?.unlocked) treeNature(st, r.id);
   lifeTreeGoals(st);
   if (treeCtl.passive) for (const id of light) applyEffects(st, c.nodes[id].light, c.light_unit[c.nodes[id].size] * treeRustMul(st, id, st.age, c.rust));
