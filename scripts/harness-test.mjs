@@ -5803,9 +5803,10 @@ try {
     for (const e of base.events) if (e.id.startsWith('milestone_')) st.done[e.id] = true;
     st.tree = { cur: null, done: { o1: 5, o2: 12, o3: 20 }, yrs: {}, cards: {}, hist: [] };
     st.scheduled = [{ event: ev.id, age: 35 }];
+    st.isekaiEntry = []; // ปิดนัดชวนต่างโลก ไม่ให้ลางออกก่อนการ์ดทดสอบ
     return { st, card: E.nextCard(st) };
   };
-  const press = (st, i) => { try { E.choose(st, i); return 'ผ่าน'; } catch (e) { return e.message; } };
+  const press =(st, i) => { try { E.choose(st, i); return 'ผ่าน'; } catch (e) { return e.message; } };
   const a = open();
   const gap = JSON.stringify(a.card.moneyGap);
   check('ใบ 423 ก่อนล้าง: ปุ่มของโหนดทั้งสองกดได้ ปุ่มแพงล็อก', a.card.id === ev.id && a.card.hidden?.join() === 'false,false,false,false' && !a.card.locked[2] && !!a.card.locked[1] && gap !== undefined, JSON.stringify([a.card.id, a.card.locked, a.card.hidden, gap]));
