@@ -5895,6 +5895,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const seenAt = (seed, force) => {
     const seen = new Set();
     const st = newLife(seed, content);
+    st.isekaiEntry = []; // ใบชวนต่างโลกทำให้ชีวิตจบก่อนถึงอายุนัด ตัวอย่างเหลือไม่พอ
     for (let g = 0; g < 400; g++) {
       if (force) force(st);
       const card = nextCard(st);
@@ -5908,7 +5909,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   for (let k = 0; k < 60; k++) {
     const seed = mixSeed(1962, k);
     const seen = seenAt(seed);
-    const lived = (() => { const s = newLife(seed, content); let a = 0; for (let g = 0; g < 400; g++) { const c = nextCard(s); if (c.kind === 'death') break; a = s.age; if (c.choices?.length) choose(s, random(c, makeRng(seed + g))); } return a; })();
+    const lived = (() => { const s = newLife(seed, content); s.isekaiEntry = []; let a = 0; for (let g = 0; g < 400; g++) { const c = nextCard(s); if (c.kind === 'death') break; a = s.age; if (c.choices?.length) choose(s, random(c, makeRng(seed + g))); } return a; })();
     if (lived < 66) continue;
     n++;
     if (seen.has('h196_checkup_mid') && seen.has('h196_checkup_old')) both++;
