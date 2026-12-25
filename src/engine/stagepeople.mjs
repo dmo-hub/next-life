@@ -10,8 +10,9 @@ const bondOf = (m) => m.bond ?? BOND_START[m.role ?? 'parent'];
 // หย่า/แยกกันอยู่/เลิกกับแฟน = ไม่ได้อยู่ข้างกันแล้ว · คนที่ย้ายออก (left) ก็ไม่นับ
 // ลูก/ลูกติดที่อยู่ไกลหรือไปอยู่กับอีกฝ่าย (custody other) ไม่นับเป็นคนในบ้าน · custody self ยังนับ
 // หลานตามพ่อแม่ของหลาน (m.of): พ่อแม่ far หรือ custody other = หลานไม่ได้อยู่ใกล้ตัว (decisions 727)
+// พ่อแม่ของหลานเสียชีวิตแล้ว = หลานนับเป็นคนในบ้าน
 const elsewhere = (m) => m.far || m.custody === 'other';
-const apart = (st, m) => (m.role === 'child' || m.role === 'stepchild' ? elsewhere(m) : m.role === 'grandchild' ? elsewhere(st.kin.find((k) => k.id === m.of) ?? {}) : false);
+const apart = (st, m) => (m.role === 'child' || m.role === 'stepchild' ? elsewhere(m) : m.role === 'grandchild' ? elsewhere(st.kin.find((k) => k.id === m.of && k.alive) ?? {}) : false);
 const here = (st, m) => m.alive && !m.left && !apart(st, m) && ((m.role !== 'spouse' && m.role !== 'partner') || spouseStatus(m) === 'together');
 
 function people(st) {
