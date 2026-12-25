@@ -22,6 +22,7 @@ import { sillyGaps } from '../src/node/lint/heavy.mjs';
 import { officeGaps, hasWord } from '../src/node/lint/office.mjs';
 import { checkNature } from '../src/node/lint/nature.mjs';
 import { RELIGION_MOCK, mockHits } from '../src/node/lint/religion.mjs';
+import { REAL_PARTIES, realParties } from '../src/node/lint/party.mjs';
 
 const root = new URL('../', import.meta.url);
 const dir = (d) => readdirSync(new URL(d, root)).filter((n) => n.endsWith('.yaml')).sort();
@@ -64,6 +65,12 @@ for (const m of RELIGION_MOCK) {
   if (mockHits(m.ok).length) fails.push(`religion-mock "${m.word}": ok ต้องผ่าน "${m.ok}"`);
 }
 rows.push(['คำล้อเลียนศาสนา', `${RELIGION_MOCK.length} วลี`]);
+
+// ชื่อพรรคจริง: ทุกชื่อที่มีคำว่าพรรคนำต้องตก แม้อยู่ประโยคเดียวกับชื่อในทะเบียน · ชื่อในทะเบียนต้องผ่าน
+for (const n of REAL_PARTIES) if (!realParties(`พรรค${ctx.parties[0]}กับพรรค${n}หาเสียง`, ctx.parties).length) fails.push(`real-party: "พรรค${n}" ต้องตก`);
+for (const n of ctx.parties) if (realParties(`พรรค${n}หาเสียง`, ctx.parties).length) fails.push(`real-party: ชื่อในทะเบียน "${n}" ต้องผ่าน`);
+if (ctx.parties.length !== 14) fails.push(`real-party: ทะเบียนต้องมี 14 ชื่อ ได้ ${ctx.parties.length}`);
+rows.push(['ชื่อพรรคจริง', `${REAL_PARTIES.length} ชื่อต้องตก · ทะเบียน ${ctx.parties.length} ชื่อต้องผ่าน`]);
 
 // ตารางบุญบาป: ของจริงผ่าน · ตัวควบคุมที่ผิดทีละอย่างต้องตก (กันด่านที่ไม่เคยตก)
 const table = checkMeritTable(MERIT_CATS);

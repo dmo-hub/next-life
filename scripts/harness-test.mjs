@@ -3099,6 +3099,121 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 29 นายกฯ ครบ 8 ปี: การ์ดผลพ้นตำแหน่ง · ป้าย retire · ปิดสาย (ชวนลงอีกไม่ได้)', !!endCard && endCard.tag === 'retire' && pmYears === E.OFFICE.cap && !pm.office && pm.officeBack?.rank === -1 && !E.officeDue(pm), `${endCard?.text} · ${pmYears} ปี`);
 }
 
+// tld 35 ทะเบียนพรรค: บอทมาตรฐานไม่ได้ตำแหน่ง จึงบังคับพรรค ภาค และขั้น · ทุกตัวคูณมีตัวควบคุมไม่มีพรรค/นอกภาค
+{
+  const E = await import('../src/engine/index.mjs');
+  const { loadParties } = await import('../src/node/load.mjs');
+  const content = loadContent();
+  const reg = content.era.careers.office.parties;
+  const steps = content.era.careers.office.steps;
+  const top = steps.length - 1;
+  const mp = E.mpRank(steps);
+  const IN = { pheuathaithai: 'เหนือ', kaoklaikwa: 'กรุงเทพฯ และปริมณฑล', prachapat: 'ใต้', chaonakaona: 'กลาง' };
+  const OUT = { pheuathaithai: 'ใต้', kaoklaikwa: 'เหนือ', prachapat: 'กลาง', chaonakaona: 'กรุงเทพฯ และปริมณฑล' };
+  const make = (party, rank = -1, region = 'กลาง', seed = mixSeed(3501, 1)) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { ses: 'rural', age: 40, region, network: 50, relations: 50, happiness: 50 });
+    if (rank >= 0) E.setOffice(st, rank);
+    if (party) E.joinParty(st, party);
+    return st;
+  };
+  const pick = (st, re) => E.officeCard(st).choices.find((c) => re.test(String(c.text)));
+  const winW = (st, re) => pick(st, re).outcomes.find((o) => o.ok).weight;
+  const RUN = /^ลงสมัคร.*ผลงาน/, BUY = /^ลงสมัคร.*ซื้อเสียง/, KEEP = /^ลงรักษา/, WISH = /^ไหว้ขอพร/;
+  const ratio = (party, rank, region, re, tweak = () => {}) => {
+    const st = make(party, rank, region);
+    tweak(st);
+    return winW(st, re) / winW(make(null, rank, region), re);
+  };
+
+  const want = { pheuathaithai: 1.5, kaoklaikwa: 1.5, prachapat: 1.5, chaonakaona: 1.25 };
+  const badWin = [];
+  for (const [id, mul] of Object.entries(want)) for (const [rank, re] of [[1, RUN], [1, BUY], [mp, KEEP]]) {
+    if (!near(ratio(id, rank, IN[id], re), mul)) badWin.push(`${id} ในภาค ${re}`);
+    if (!near(ratio(id, rank, OUT[id], re), 1)) badWin.push(`${id} นอกภาค ${re}`);
+  }
+  check('tld 35 น้ำหนักชนะ ส.ส. ในภาค ×1.5 (ชาวนา ×1.25) · นอกภาค ×1 · ลงสมัคร แจกเงิน และรักษาเก้าอี้', badWin.length === 0, badWin.join(' · '));
+  const pmMove = reg.list.filter((p) => [[mp, RUN], [top, KEEP], [top, WISH]].some(([rank, re]) => !near(ratio(p.id, rank, IN[p.id], re, (s) => Object.assign(s.party, { terms: 5, streak: 5 })), 1)));
+  const localMove = reg.list.filter((p) => !near(ratio(p.id, 0, IN[p.id], RUN), 1));
+  check('tld 35 สนามนายกฯ กับสนามท้องถิ่นไม่ขยับทุกพรรค', pmMove.length === 0 && localMove.length === 0, [...pmMove, ...localMove].map((p) => p.id).join(' '));
+
+  const byTerms = [0, 1, 2, 3, 6].map((terms) => ratio('prachapat', mp, 'ใต้', KEEP, (s) => { s.party.terms = terms; }) / 1.5);
+  check('tld 35 ประชาปัตย์ลดตามวาระที่อยู่พรรค 1 → 0.9 → 0.8 → ค้าง 0.7', [1, 0.9, 0.8, 0.7, 0.7].every((v, i) => near(byTerms[i], v)), byTerms.map(f2).join(' '));
+
+  // นับวาระผ่าน setOffice จริง: แพ้แล้วกลับมาชนะ = วาระติดนับใหม่ แต่วาระรวมไม่หาย
+  const s = make('phalangprachachuen', 1);
+  const seen = [];
+  for (const r of [mp, mp, -1, mp, top, mp]) { E.setOffice(s, r); seen.push(`${s.party.terms}/${s.party.streak}`); }
+  const bored = [0, 1, 2, 3].map((streak) => ratio('phalangprachachuen', mp, 'กลาง', KEEP, (x) => { x.party.streak = streak; }));
+  check('tld 35 นับวาระ/วาระติด: แพ้หรือไปเป็นนายกฯ = วาระติดนับใหม่ · ครบ 2 วาระติด ×0.7', seen.join(' ') === '1/1 2/2 2/0 3/1 4/0 5/1' && [1, 1, 0.7, 0.7].every((v, i) => near(bored[i], v)), `${seen.join(' ')} · ${bored.map(f2).join(' ')}`);
+  E.joinParty(s, 'khonbanrao');
+  const lone = make(null, 1);
+  E.setOffice(lone, mp);
+  check('tld 35 ย้ายพรรค = นับใหม่ทั้งคู่ · ไม่มีพรรค = ไม่มีช่อง party', s.party.terms === 0 && s.party.streak === 0 && !('party' in lone));
+
+  const cost = (party, rank, re) => pick(make(party, rank), re).requires.money.amount;
+  const cut = [[1, RUN], [0, RUN], [1, BUY]].map(([rank, re]) => cost('phalangprachachuen', rank, re) / cost(null, rank, re));
+  check('tld 35 ค่าหาเสียง ×0.5 เฉพาะสนามระดับชาติ · ท้องถิ่นกับเงินซื้อเสียงไม่ลด', near(cut[0], 0.5) && near(cut[1], 1) && near(cut[2], 1), cut.map(f2).join(' '));
+  const pay = (party, rank) => E.officePay(make(party, rank), 2560);
+  check('tld 35 เงินตำแหน่งชาวนาก้าวหน้า ×0.8 เฉพาะระดับชาติ', near(pay('chaonakaona', mp) / pay(null, mp), 0.8) && near(pay('chaonakaona', 1) / pay(null, 1), 1) && near(pay('khonbanrao', mp) / pay(null, mp), 1));
+
+  // ผลตอนเริ่มวาระต้องเท่าผลการ์ดระดับเดียวกัน · ขั้นท้องถิ่นไม่ได้ผล
+  const after = (party, office, extra) => {
+    const st = make(party, 1);
+    E.applyEffects(st, { office });
+    if (extra) E.applyEffects(st, extra);
+    return [st.network, st.relations, st.happiness].join();
+  };
+  const terms = { phumjaithuathai: { network: 2, relations: -1 }, ruamchat: { happiness: -1 }, khonbanrao: { happiness: 1 } };
+  const badTerm = reg.list.filter((p) => after(p.id, mp) !== after(null, mp, terms[p.id]) || after(p.id, 1) !== after(null, 1) || (terms[p.id] && after(p.id, mp) === after(null, mp)));
+  check('tld 35 ผลต่อวาระลงตอนได้ตำแหน่งระดับชาติเท่านั้น', badTerm.length === 0, badTerm.map((p) => p.id).join(' '));
+
+  let hit = 0, twice = 0, other = 0, local = 0;
+  const N = 4000, ages = new Set(), perTerm = [0, 0, 0, 0];
+  const d = make('pheuathaithai', mp), dOther = make('khonbanrao', mp), dLocal = make('pheuathaithai', 1);
+  const all = [d, dOther, dLocal];
+  const rngBefore = d.rng.state;
+  for (let i = 0; i < N; i++) {
+    let n = 0;
+    const since = 40 + (i % 4) * E.OFFICE.term;
+    for (const x of all) { x.seed = mixSeed(3502, i >> 2); x.office.since = since; }
+    for (let y = 0; y <= E.OFFICE.term; y++) {
+      for (const x of all) x.age = since + y;
+      if (E.partyDissolveDue(d, E.OFFICE.term)) { n++; ages.add(y); }
+      if (E.partyDissolveDue(dOther, E.OFFICE.term)) other++;
+      if (E.partyDissolveDue(dLocal, E.OFFICE.term)) local++;
+    }
+    if (n) { hit++; perTerm[i % 4]++; }
+    if (n > 1) twice++;
+  }
+  const years = [...ages].sort().join();
+  check('tld 35 ยุบพรรคราว 20% ทุกวาระ ปีที่ 1–3 ครั้งเดียว ไม่ดึงเลขสุ่มของชีวิต · พรรคอื่นและขั้นท้องถิ่นไม่โดน', Math.abs(hit / N - 0.2) < 0.03 && perTerm.every((v) => Math.abs(v / (N / 4) - 0.2) < 0.05) && twice + other + local === 0 && years === '1,2,3' && d.rng.state === rngBefore, `${f2((hit / N) * 100)}% · รายวาระ ${perTerm.join(' ')} · ปี ${years}`);
+
+  // เดินปีจริงจนการ์ดผลออก
+  let gone = null, saved = null;
+  for (let i = 0; i < 60 && !gone; i++) {
+    const st = newLife(mixSeed(3503, i), content);
+    let c = nextCard(st);
+    for (let k = 0; k < 400 && st.age < 40 && c.kind !== 'death'; k++) { if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0); c = nextCard(st); }
+    if (c.kind === 'death' || st.age < 40) continue;
+    E.setOffice(st, mp);
+    E.joinParty(st, 'pheuathaithai');
+    saved ??= JSON.stringify(restore348(snapshot348({ st }, content), content).st.party);
+    for (let k = 0; k < 80 && c.kind !== 'death' && st.office && st.age < st.office.since + E.OFFICE.term; k++) {
+      if (c.text?.includes('ยุบพรรคเพื่อไทไท')) { gone = { text: c.text, rank: st.office.rank, party: 'party' in st }; break; }
+      if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0);
+      c = nextCard(st);
+    }
+  }
+  check('tld 35 เดินปีจริง: การ์ดยุบพรรคออก ยังเป็น ส.ส. ไม่มีพรรค', gone?.rank === mp && gone.party === false && gone.text.includes('ส.ส.'), gone?.text);
+  check('tld 35 เซฟแล้วโหลด: ช่องพรรคเท่าเดิม', saved === JSON.stringify({ id: 'pheuathaithai', terms: 0, streak: 0 }), saved);
+
+  const raw = JSON.parse(readFileSync(new URL('../data/parties.json', import.meta.url), 'utf8'));
+  const falls = (edit) => { const x = structuredClone(raw); edit(x); try { loadParties(x); return false; } catch { return true; } };
+  const wrong = [(x) => { x.parties[0].good.win.regions[0] = 'อีสาน'; }, (x) => { x.parties[0].bad = { luck: 1 }; }, (x) => { x.parties[0].good.pay = 1; }, (x) => { x.reserve[0] = x.parties[0].name; }];
+  check('tld 35 ทะเบียน 8 + สำรอง 6 · ภาคผิด คีย์แปลก ข้อดี 2 ข้อ ชื่อซ้ำ = ตกตอนโหลด', reg.list.length === 8 && reg.reserve.length === 6 && !falls(() => {}) && wrong.every(falls));
+}
+
 
 // นิทานวัยชรา (thai-life-deep ใบ 23 · B96): ยัดเคสเองที่อายุ TALE_AGE−1 แล้วเดินขึ้นปีจริง — ไม่พึ่งว่าบอทได้หลาน/บุญเรื่องไหน
 // ตัวควบคุม: บุญเท่ากันเอาเรื่องแรก · บาปหนักกว่าไม่ถูกเล่า · ไม่มีหลาน/มีแต่บาป/อายุไม่ถึง = ไม่มีการ์ด ไม่มีช่อง

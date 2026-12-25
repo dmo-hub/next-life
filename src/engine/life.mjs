@@ -8,6 +8,7 @@ import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, ass
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
 import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
 import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, officeDue, officeCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
+import { partyOf, partyTerm, partyDissolveDue, leaveParty } from './party.mjs';
 import { beliefOk, beliefFired, beliefChoice } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
@@ -1028,7 +1029,11 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.away_enter !== undefined) st.outside = { kind: fx.away_enter, from: st.age };
   if (fx.away_leave) delete st.outside;
-  if (fx.office !== undefined) setOffice(st, fx.office);
+  if (fx.office !== undefined) {
+    setOffice(st, fx.office);
+    // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
+    if (officeFull(st)) applyEffects(st, partyTerm(st));
+  }
   // การ์ดเนื้อหาถอดตำแหน่ง: คนพ้นตำแหน่งแล้วไม่แตะ state — setOffice จะล้างคิวลงใหม่/เปิดสายที่ปิดไปแล้วคืน (การ์ดเลือกตั้งของแกนตั้งใจล้าง จึงใช้คนละคีย์)
   if (fx.office_out && st.office) setOffice(st, -1);
   if (fx.rerun !== undefined) officeLost(st, fx.rerun);
@@ -1552,6 +1557,12 @@ export function stepYear(st, catchUp = false) {
   if (officeCapDue(st)) {
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `เป็น${officeName(st)}ครบ ${OFFICE.cap} ปี พ้นตำแหน่งตามกฎหมาย วางมือจากการเมือง`, tag: 'retire', ...resultSlot(st, 'retire') });
     officeCapEnd(st);
+  }
+  if (partyDissolveDue(st, OFFICE.term)) {
+    const fx = { happiness: -1 };
+    st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ศาลสั่งยุบพรรค${partyOf(st).name} ป้ายหน้าที่ทำการถูกปลดตั้งแต่บ่าย คุณยังเป็น${officeName(st)}ต่อ แต่ไม่มีพรรคแล้ว`, ...choiceResult(st, fx, []) });
+    applyEffects(st, fx);
+    leaveParty(st);
   }
   if (budgetDue(st)) officeDueCard(budgetCard(st));
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ

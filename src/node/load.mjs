@@ -418,7 +418,23 @@ export function loadCareers(fin) {
     for (const o of l.occs ?? []) if (!occIds.has(o)) throw new Error(`สาย ${id} อ้างอาชีพที่ไม่มี: ${o}`);
     return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step) }];
   }));
-  return { ladders, office: { steps: c.office.steps.map(step) }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
+  return { ladders, office: { steps: c.office.steps.map(step), parties: loadParties() }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
+}
+
+// ทะเบียนพรรค (tld 35): ภาคสะกดผิดหรือคีย์ที่แกนไม่อ่านจะเงียบเป็นตัวคูณ 1 จึงตกตั้งแต่โหลด
+const PARTY_TRAITS = ['win', 'win_terms', 'win_streak', 'campaign', 'pay', 'term', 'dissolve', 'pending'];
+export function loadParties(d = json('data/parties.json')) {
+  const regions = new Set(json('data/birthplace.json').population.regions.map((r) => r.name));
+  const names = [...d.parties.map((p) => p.name), ...d.reserve];
+  if (new Set(names).size !== names.length || new Set(d.parties.map((p) => p.id)).size !== d.parties.length) throw new Error('data/parties.json มีชื่อหรือ id ซ้ำ');
+  for (const p of d.parties) {
+    for (const side of [p.good, p.bad]) {
+      const keys = Object.keys(side ?? {});
+      if (keys.length !== 1 || !PARTY_TRAITS.includes(keys[0])) throw new Error(`data/parties.json ${p.id} ต้องมีข้อดี 1 ข้อเสีย 1 จาก ${PARTY_TRAITS.join(' ')}`);
+      for (const r of side.win?.regions ?? []) if (!regions.has(r)) throw new Error(`data/parties.json ${p.id} อ้างภาคที่ไม่มี: ${r}`);
+    }
+  }
+  return { list: d.parties.map(({ id, name, good, bad }) => ({ id, name, good, bad })), reserve: d.reserve };
 }
 
 // หมวด heir: ของทะเบียนธง = ชุดธงที่แกนส่งถึงทายาท — แกนต้องรู้ตอนเล่น ไม่ใช่แค่ lint
