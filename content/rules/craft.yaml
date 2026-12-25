@@ -13,6 +13,11 @@ work: ฝีมืองาน
 # ส่งวิชาลับก่อนตาย (tld 783): rank = ขั้นต่ำที่ส่งได้และที่คนรับได้ · stat_bonus = ค่าตรงสายที่คนรับได้ตอนเล่นต่อ
 # others_bond = ความผูกพันของลูก/ศิษย์คนอื่น · work_stat = ค่าตรงสายของฝีมืองาน
 secret: {rank: 2, stat_bonus: 8, others_bond: -6, work_stat: knowledge}
+# ครู (tld 877-881): months = ค่าครูต่อปีที่ฝึก เทียบรายได้บ้านต่อเดือน · เงินไม่พอ = ปีนั้นฝึกเอง
+# every = ฝึกกับครูครบกี่ปีได้ปีสะสมเพิ่ม 1 ปี (คูณกับพรสวรรค์ตอนอ่านขั้น)
+teachers:
+  plain: {name: ครู, months: 1, every: 2}
+  master: {name: ครูมือเก่า, months: 2, every: 1}
 skills:
   music: {name: ดนตรี, stat: happiness}
   sport: {name: กีฬา, stat: health}
