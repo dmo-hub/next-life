@@ -15,7 +15,7 @@ import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.m
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch, treeTier } from './tree.mjs';
-import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift } from './craft.mjs';
+import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeacherIs, craftTeacherOp } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
@@ -2694,7 +2694,7 @@ export const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tr
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 export const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 export function lifeTreeYear(st) {
-  craftYearEnd(st, st.age);
+  craftYearEnd(st, st.content.craft, st.age, monthlyIncome(st));
   if (st.secretDue && st.age >= st.content.craft.min_age) {
     craftGift(st, st.content.craft, st.secretDue, st.age);
     delete st.secretDue;
@@ -2925,6 +2925,7 @@ export function whenOk(st, when) {
   if (when.tree_tier && !Object.entries(when.tree_tier).every(([b, min]) => treeTier(st, st.content.tree?.nodes ?? {}, b) >= min)) return false;
   // มีวิชาถึงขั้นที่ส่งต่อได้ (tld 783)
   if (when.secret_skill && !(st.content.craft && craftSecret(st, st.content.craft, st.age))) return false;
+  if (when.teacher && !craftTeacherIs(st, when.teacher)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 
@@ -2988,6 +2989,7 @@ function applyChoice(st, ev, c, text) {
   });
   const told = (c.sets_flags ?? []).flatMap((f) => raiseFlag(st, f));
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
