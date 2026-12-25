@@ -3,6 +3,7 @@
 // --no-karma = ตัวควบคุม: ปิดตัวคูณกรรม ส่วนต่างอายุระหว่างบอทต้องหดเหลือแค่ผลจากค่าสถานะ
 import { playLife, playAfterlife, openChoices, mixSeed, expectedDeathAge, statsOf, netLedger, karmaMultiplier, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, KARMA } from '../src/engine/index.mjs';
 import { loadContent, loadEvents } from '../src/node/load.mjs';
+import { rareMark } from '../src/ui/labels.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -126,4 +127,14 @@ const lives = n * Object.keys(BOTS).length;
 const revealOk = reveals === verdicts && verdicts >= lives;
 console.log(`เฉลยบัญชีบนการ์ดปรโลก: ${reveals.toLocaleString('en-US')} จาก ${verdicts.toLocaleString('en-US')} ใบ (${lives.toLocaleString('en-US')} ชีวิต) → ${revealOk ? 'ผ่าน' : 'ตก'}`);
 if (!revealOk) fail++;
+// ป้ายหายากระหว่างเล่น (ใบ tld 139 · ข้อ 231): ห้ามบอกตัวเลขและห้ามพูดเรื่องบุญบาป — LEAK ข้างบนดูแค่ชื่อ key
+const BADGE_LEAK = /[0-9๐-๙]|บุญ|บาป|กรรม/;
+for (const [t, want] of [['★ หายากมาก', false], ['หายากมาก 1 ใน 150', true], ['๑ ใน ๑๕๐', true], ['บุญหนุน', true]]) {
+  if (BADGE_LEAK.test(t) !== want) { console.error(`BADGE_LEAK regex ผิด: ${t} ควรได้ ${want}`); process.exit(1); }
+}
+const badges = content.events.map(rareMark).filter(Boolean);
+const badBadges = badges.filter((t) => BADGE_LEAK.test(t));
+const badgeOk = badges.length > 0 && !badBadges.length;
+console.log(`ป้ายหายากไม่มีตัวเลข/บุญบาป: ${badges.length} ใบ รั่ว ${badBadges.length} → ${badgeOk ? 'ผ่าน' : 'ตก'}`);
+if (!badgeOk) fail++;
 if (fail) process.exitCode = 1;

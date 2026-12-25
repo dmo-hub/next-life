@@ -504,6 +504,7 @@ events:
 
   - id: pet_farewell_young_01
     rarity: หายาก
+    rarity_quiet: true
     type: A
     category: family
     stage: หนุ่มสาว
