@@ -2208,6 +2208,7 @@ export function nextIsekaiCard(isk) {
     else if (isekaiHas(isk, 'rbd') && !isk.rbdUsed) {
       isk.rbdUsed = true;
       isk.st.hp = 40;
+      delete isk.held;
       isk.court = 'visit';
       revived = true;
     } else isk.dead = true;
@@ -2430,6 +2431,8 @@ export function chooseIsekai(isk, idx) {
     if (isekaiHas(isk, 'rbd') && !isk.rbdUsed) {
       isk.rbdUsed = true;
       isk.st.hp = 40;
+      // ร่างที่ย้อนเวลากลับมาเริ่มนับใหม่ ไม่งั้นตาถัดไปดับจากหลอดเต็มครึ่งเพราะเคยถูกค้าง
+      delete isk.held;
       isk.court = 'visit';
       sys ='เสียงนาฬิกาดังในหัว เวลาย้อนกลับ · ย้อนเวลาเมื่อตาย ใช้ไปแล้ว';
     } else isk.dead = true;
