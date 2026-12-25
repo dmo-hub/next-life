@@ -5775,8 +5775,9 @@ try {
     ['era_econ_gfc_adult_01', 'join_laid_off_fund', 'era_econ_gfc_laid_01', 35],
     ['era_econ_gfc_old_01', null, 'era_econ_gfc_temple_01', 65],
   ];
-  const click = (src, idx, age, follow, strip) => {
+  const click = (src, idx, age, follow, strip, religion) => {
     const st = newLife(mixSeed(32, 1), content);
+    if (religion) st.religion = religion;
     const e = structuredClone(ev(src));
     if (strip) delete e.choices[idx].next;
     st.age = age;
@@ -5794,6 +5795,11 @@ try {
     check(`ใบ 32 ${src} ตัวควบคุม: ถอด next แล้วการ์ดต่อไม่ออก`, idx >= 0 && !queued(click(src, idx, age, follow, true)));
   }
   const old = ev('era_econ_gfc_old_01').choices.find((c) => c.next === 'era_econ_gfc_temple_01');
+  for (const [religion, want] of [['พุทธ', true], ['อื่น ๆ', true], ['อิสลาม', false], ['คริสต์', false]]) {
+    const st = click('era_econ_gfc_old_01', ev('era_econ_gfc_old_01').choices.indexOf(old), 65, 'era_econ_gfc_temple_01', false, religion);
+    check(`ใบ 32 โรงทานวันพระ ศาสนา${religion}: ${want ? 'การ์ดต่อเข้าคิว' : 'จบที่ผลเดิม ไม่มีการ์ดต่อ'}`,
+      st.queue.some((x) => x.ev?.id === 'era_econ_gfc_temple_01') === want && JSON.stringify(st.queue).includes(old.result));
+  }
   check('ใบ 32 gfc_old: ผลเดิมไม่ถูกทับ ใส่แค่ next', old.text === 'ไม่ดูข่าว ไปช่วยงานวัดทุกวันพระ' && old.result.startsWith('ที่ศาลาวัด คนนั่งข้างกันเล่าว่าเงินก้อนสุดท้ายหายไป'));
 }
 const w = Math.max(...rows.map((r) => r[0].length));
