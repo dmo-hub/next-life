@@ -1,6 +1,7 @@
 // harness ของป้ายหายากบนการ์ด (ใบ 421): บอทชุดเดียวกับ harness/titles.mjs (ข้อ 696) แล้วนับว่าการ์ดกองสุ่มแต่ละใบ "เจอ" กี่ % ของชีวิต
 // เจอ = การ์ดขึ้นจออย่างน้อยครั้งหนึ่งในชีวิตนั้น (ไม่สนว่าเลือกอะไร · เจอซ้ำนับครั้งเดียว)
 // ด่าน: การ์ดที่มี rarity: ต้องไม่อยู่นอกชั้นทั้งช่วง CI95 (ขอบชุดเดียวกับฉายา) และชุดคัดต้องมี ≥ MIN_LABELED ใบ · ยังไม่มีป้ายเลย = วัดอย่างเดียว
+// การ์ดที่ตั้ง when.past_life.any: true หารด้วยเฉพาะชีวิตที่มีชาติก่อน (ใบ 165 ข้อ 287)
 // --n = ตระกูลต่อ seed · --list พิมพ์การ์ดทุกใบที่บอททุกบุคลิกเจอ · CARDS_TIER_SWAP=<id การ์ด> ตัวควบคุม: ย้ายป้ายไปชั้นที่ไกลที่สุด ด่านต้องตก
 import { playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
@@ -36,7 +37,7 @@ const pool = new Map(content.events
   .map((e) => [e.id, e]));
 const count = new Map();
 const byBot = new Map();
-let lives = 0;
+let lives = 0, pastLives = 0;
 const started = Date.now();
 for (let d = 0; d < SEEDS; d++) for (const [name, bot] of Object.entries(BOTS)) {
   for (let i = 0; i < n; i++) {
@@ -46,6 +47,7 @@ for (let d = 0; d < SEEDS; d++) for (const [name, bot] of Object.entries(BOTS)) 
       const onCard = (card) => { if (pool.has(card.id)) seen.add(card.id); };
       const { state } = playLife(mixSeed(seed + d, i * 7919 + g), content, bot, onCard, st ?? undefined);
       lives++;
+      if (state.past) pastLives++;
       for (const id of seen) {
         count.set(id, (count.get(id) ?? 0) + 1);
         if (!byBot.has(id)) byBot.set(id, new Set());
@@ -56,7 +58,8 @@ for (let d = 0; d < SEEDS; d++) for (const [name, bot] of Object.entries(BOTS)) 
   }
 }
 
-const rateOf = (id) => ((count.get(id) ?? 0) / lives) * 100;
+const totalOf = (id) => (pool.get(id).when?.past_life?.any === true ? pastLives : lives);
+const rateOf = (id) => ((count.get(id) ?? 0) / totalOf(id)) * 100;
 const allBots = (id) => byBot.get(id)?.size === Object.keys(BOTS).length;
 
 const labels = new Map([...pool.values()].filter((e) => e.rarity !== undefined).map((e) => [e.id, e.rarity]));
@@ -68,11 +71,11 @@ if (swap) {
 }
 
 const row = (id, tier, note) => {
-  const [lo, hi] = wilson(count.get(id) ?? 0, lives);
+  const [lo, hi] = wilson(count.get(id) ?? 0, totalOf(id));
   console.log(`  ${id.padEnd(40)} ${tier.padEnd(7)} ${rateOf(id).toFixed(2).padStart(6)}% CI95 [${lo.toFixed(2)}, ${hi.toFixed(2)}]  ${note}`);
 };
 const every = [...pool.keys()].filter(allBots).sort((a, b) => rateOf(a) - rateOf(b));
-console.log(`ชีวิต ${lives} (${Object.keys(BOTS).length} บุคลิก × ${n} ตระกูล × ${gens} รุ่น × ${SEEDS} seed) · seed ${seed}–${seed + SEEDS - 1} · ${((Date.now() - started) / 1000).toFixed(0)} วิ${swap ? ` · ตัวควบคุมย้ายป้าย ${swap}` : ''}`);
+console.log(`ชีวิต ${lives} · มีชาติก่อน ${pastLives} (${Object.keys(BOTS).length} บุคลิก × ${n} ตระกูล × ${gens} รุ่น × ${SEEDS} seed) · seed ${seed}–${seed + SEEDS - 1} · ${((Date.now() - started) / 1000).toFixed(0)} วิ${swap ? ` · ตัวควบคุมย้ายป้าย ${swap}` : ''}`);
 console.log(`กองสุ่ม ${pool.size} ใบ · เจอจริง ${count.size} · บอททุกบุคลิกเจอ ${every.length}`);
 const by = { ตำนาน: 0, หายาก: 0, ทั่วไป: 0 };
 for (const id of every) by[tierOf(rateOf(id))]++;
@@ -86,7 +89,7 @@ let fail = 0, warn = 0, thin = 0;
 console.log(`\nการ์ดติดป้าย ${labels.size} ใบ`);
 for (const [id, tier] of labels) {
   const c = count.get(id) ?? 0;
-  const [lo, hi] = wilson(c, lives);
+  const [lo, hi] = wilson(c, totalOf(id));
   const [a, b] = TIER_RANGE[tier];
   let verdict = 'ok';
   if (!allBots(id)) { fail++; verdict = `✗ เจอแค่ ${byBot.get(id)?.size ?? 0} บุคลิก`; }

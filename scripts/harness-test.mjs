@@ -5766,6 +5766,37 @@ try {
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
+// ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
+{
+  const content = loadContent();
+  const id = 'past_recall_01';
+  // ดันน้ำหนักให้สูงเฉพาะในเทส ไม่งั้นใบชั้นตำนานโผล่น้อยเกินจะวัด
+  const card = content.events.find((e) => e.id === id);
+  card.weight = 100000;
+  const bot = Object.values(BOTS)[0];
+  const N = 20;
+  const shownIn = (seed, from) => {
+    let shown = 0;
+    const state = playLife(seed, content, bot, (c) => { if (c.id === id) shown++; }, from).state;
+    return { shown, state };
+  };
+  let first = 0, past = 0, once = true, plain = 0;
+  for (let i = 0; i < N; i++) {
+    const a = shownIn(mixSeed(165, i));
+    first += a.shown;
+    const st = nextLife(playAfterlife(a.state, bot));
+    const bare = nextLife(playAfterlife(a.state, bot));
+    delete bare.past;
+    const b = shownIn(st.seed, st);
+    if (b.shown) past++;
+    once = once && b.shown <= 1;
+    plain += shownIn(bare.seed, bare).shown;
+  }
+  check('ใบ 165 ชีวิตแรกไม่เจอระลึกชาติ (ดันน้ำหนัก)', first === 0, `เจอ ${first}/${N}`);
+  check('ใบ 165 ชีวิตที่มีชาติก่อนเจอได้ ครั้งเดียว', past > 0 && once, `${past}/${N}`);
+  check('ใบ 165 ตัวควบคุม: ถอดความจำชาติก่อน = ไม่เจอ', plain === 0, `เจอ ${plain}/${N}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

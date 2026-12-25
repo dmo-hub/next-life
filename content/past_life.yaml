@@ -84,3 +84,33 @@ events:
       - id: keep_quiet
         text: "ทำแบบคนอื่นดีกว่า จะได้ไม่เด่น"
         merit: [{cat: neutral}]
+
+  # ระลึกชาติ (ใบ 165) — ใบเดียวในกลุ่มนี้ที่เด็กพูดตรง ๆ · ผู้เล่าไม่ยืนยันเองว่าจริง
+  - id: past_recall_01
+    rarity: ตำนาน
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 0.25
+    when: {age: [5, 6], past_life: {any: true}, family: [{role: parent, sex: หญิง, alive: true}]}
+    title: "บ้านหลังก่อน"
+    text: "กินข้าวอยู่ดี ๆ คุณวางช้อนแล้วบอกแม่ว่า 'บ้านที่หนูอยู่ก่อนมาหาแม่ มีโอ่งแตกข้างบันได' แม่ถามว่าบ้านไหน คุณตอบว่า 'บ้านที่หนูตาย' ทัพพีในมือแม่ค้างอยู่เหนือหม้อแกง"
+    choices:
+      - id: tell_more
+        text: "เล่าต่อว่าบ้านนั้นมีใครบ้าง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: hug_mom
+        text: "เห็นแม่หน้าเสีย เลยเข้าไปกอด"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: insist_go
+        text: "รบเร้าให้พาไปดูโอ่งใบนั้น"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: keep_eating
+        text: "กินข้าวต่อเหมือนไม่ได้พูดอะไร"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
