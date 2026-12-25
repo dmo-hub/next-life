@@ -5894,6 +5894,20 @@ try {
   const pl = E.nextLife(p);
   check('tld20 ทางศิษย์: วิชาติดตัว', p.heir.secret?.skill === 'music' && E.craftLevel(pl, cfg, 'music', pl.age) === cfg.secret.rank);
 
+  // ฝีมืองาน: ได้ขั้นติดตัว แต่ไม่นับเป็นปีทำงานจริง (ประวัติงาน · อาชีพหลัก)
+  const { pastMainJob } = await import('../src/engine/past.mjs');
+  const job = content.era.finance.occupations[0].id;
+  const { years } = cfg.levels[cfg.secret.rank - 1];
+  const w = setup({ kids: 0, pupil: true, skill: false });
+  Object.assign(w.st, { workFrom: 20, occupation: job, workYears: { [job]: years } });
+  teach(w.st, 'disciple');
+  const wp = heirOf(w.st, 'blood', w.disc.id);
+  const wl = E.nextLife(wp);
+  const rank = E.craftRank(cfg, E.craftWorkYears(wl, job));
+  const main = pastMainJob(wl).job;
+  const again = E.craftSecret({ ...wl, craft: undefined, workFrom: wl.age, occupation: job }, cfg, wl.age);
+  check('tld20 ส่งฝีมืองาน: ได้ขั้นชำนาญ สอนต่อได้เมื่อทำงานนั้น · ปีทำงานจริงไม่ขยับ', wp.heir.secret?.work === job && rank === cfg.secret.rank && again?.work === job && !wl.workYears?.[job] && main !== job, JSON.stringify([wp.heir.secret, rank, again, wl.workYears, main]));
+
   // ปุ่มเกิดเป็นลูกสุ่มคน: หาชีวิตที่ลงชั้นลูก แล้วเกิดเป็นทารก ได้วิชาตอนถึงอายุเริ่มฝึก
   const c = setup({ kids: 1 });
   teach(c.st, 'eldest');

@@ -4685,6 +4685,9 @@ function craftLevel(h, cfg, id, age) {
 }
 const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
 
+// ปีฝีมืองานที่ใช้คิดขั้น = ปีทำจริง + ปีที่ได้รับมา (h.workGift) · ประวัติงานกับอาชีพหลักอ่าน workYears อย่างเดียว
+const craftWorkYears = (h, job) => (h.workYears?.[job] ?? 0) + (h.workGift?.[job] ?? 0);
+
 // วิชาที่ส่งต่อได้ (tld 783): ทักษะที่ฝึกมาก่อนฝีมืองาน · หลายด้านเอาขั้นสูงสุด แล้วปีมากสุด · ไม่มี = null
 function craftSecret(h, cfg, age) {
   const best = Object.keys(cfg.skills)
@@ -4693,14 +4696,14 @@ function craftSecret(h, cfg, age) {
     .sort((a, b) => b.rank - a.rank || b.years - a.years)[0];
   if (best) return { skill: best.skill };
   const job = h.workFrom === null ? null : h.occupation;
-  return job && craftRank(cfg, h.workYears?.[job] ?? 0) >= cfg.secret.rank ? { work: job } : null;
+  return job && craftRank(cfg, craftWorkYears(h, job)) >= cfg.secret.rank ? { work: job } : null;
 }
 const secretStat = (cfg, s) => (s.work ? cfg.secret.work_stat : cfg.skills[s.skill].stat);
 // คนรับได้ปีสะสมเท่าขั้นที่ส่งต่อ · สนิมเดินตามกติกาเดิมนับจากอายุ age
 function craftGift(h, cfg, s, age) {
   const { years } = cfg.levels[cfg.secret.rank - 1];
   if (s.work) {
-    (h.workYears ??= {})[s.work] = Math.max(h.workYears[s.work] ?? 0, years);
+    (h.workGift ??= {})[s.work] = years;
     return;
   }
   const c = (h.craft ??= { sel: null, yrs: {}, last: {} });
@@ -14617,7 +14620,7 @@ function craftList() {
   for (const [id, s] of Object.entries(cfg.skills)) add(s.name, craftWord(cfg, craftLevel(st, cfg, id, st.age)));
   if (!st.dead && isWorking(st)) {
     const job = st.content.era.finance.occupations.find((o) => o.id === st.occupation)?.name;
-    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, st.workYears?.[st.occupation] ?? 0)));
+    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, craftWorkYears(st, st.occupation))));
   }
   return ul.children.length ? ul : null;
 }
