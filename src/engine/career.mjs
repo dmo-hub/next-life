@@ -31,6 +31,8 @@ export const BOND_EVENT = 'scholar_bond_due';
 // ธงหนีเกณฑ์ทหาร (ใบ 131): การ์ดสมัครราชการ/ทหาร/ตำรวจยังกดได้ แต่ตรวจประวัติเจอ ผลเท่าสอบตกของทางนั้น (เจ้าของเคาะ 2026-12-04)
 export const DRAFT_EVADED = 'draft_evaded';
 const UNI_YEARS = TRACKS.uni.until - TRACKS.upper.until;
+// คนสอบเข้าช้าเพราะพักปีสอบใหม่ (ใบ 378) เรียนครบจำนวนปีเท่าคนอื่น · ไม่มี uniFrom = วันจบตามตาราง
+export const untilOf = (st, track) => (track === TRACKS.uni && st.uniFrom !== undefined ? st.uniFrom + UNI_YEARS : track.until);
 
 const cash = (amount) => ({ unit: 'income_x', amount });
 const pay = (amount) => ({ money: cash(-amount) });
