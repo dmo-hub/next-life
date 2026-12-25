@@ -6,6 +6,7 @@
 import { playLife, newLife, mixSeed, arcSummary, cohortOf, ARC } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadArcs } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
+import { personGone } from './arcs-gone.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const n = arg('--n', 300), seed = arg('--seed', 1);
@@ -26,7 +27,7 @@ const booked = [];
 class Rec extends Array { push(...xs) { for (const x of xs) if (byArc(x.event)) booked.push({ ref: x, event: x.event, age0: x.age }); return super.push(...xs); } }
 const fails = [];
 const bad = (k, msg) => { const o = fails.find((f) => f.k === k) ?? (fails.push({ k, n: 0, ex: msg }), fails.at(-1)); o.n++; };
-const S = { done: 0, lives: 0, eps: 0, cards: 0, both: 0, deferred: 0, booked: 0, fired: 0, waiting: 0, friendGone: 0, lost: 0, ended: 0, cardsReal: 0, cardsFx: 0 };
+const S = { done: 0, lives: 0, eps: 0, cards: 0, both: 0, deferred: 0, booked: 0, fired: 0, waiting: 0, friendGone: 0, personGone: 0, lost: 0, ended: 0, cardsReal: 0, cardsFx: 0 };
 const perKey = {};
 for (const [name, bot] of Object.entries(BOTS)) {
   for (let i = 0; i < n; i++) {
@@ -78,6 +79,7 @@ for (const [name, bot] of Object.entries(BOTS)) {
       else if (ages.some((a) => a < b.ref.age)) S.done++;
       // เพื่อนตายก่อนถึงปีนัด การ์ดเรียกหาคนที่ยังอยู่จึงไม่ออก = ตั้งใจ
       else if (byArc(b.event) === BORN_ARC && friendDiedBefore(st, b.ref.age)) S.friendGone++;
+      else if (personGone(st, content.events.find((e) => e.id === b.event), b.ref.age)) S.personGone++;
       else { S.lost++; bad('lost', `${name}#${i} ${b.event} นัด ${b.age0} → ${b.ref.age} ตาย ${st.age}`); }
     }
     S.lives++;
@@ -100,7 +102,7 @@ const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(1)}%` : '-');
 const longer = S.cardsFx / S.cardsReal - 1;
 console.log(`สายเรื่องรายคน · ${Object.keys(BOTS).length} บอท × ${n} ชีวิต · seed ${seed} · gap ${ARC.gap} · same ${ARC.same}`);
 console.log(`ตอน ${S.eps} (${(S.eps / S.lives).toFixed(2)}/ชีวิต) · การ์ดสาย ${S.cards} · ชีวิตที่เปิดครบ 2 สาย ${pct(S.both, S.lives)} · ${Object.entries(perKey).map(([k, v]) => `${k} ${pct(v, S.lives)}`).join(' · ')} · ปิดสาย ${S.ended}`);
-console.log(`นัดของสาย ${S.booked}: ออก ${S.fired} · เลื่อน ${S.deferred} · ตายก่อนนัด ${S.waiting} · ปลายทางออกไปก่อนนัด ${S.done} · เพื่อนตายก่อนนัด ${S.friendGone} · หาย ${S.lost}`);
+console.log(`นัดของสาย ${S.booked}: ออก ${S.fired} · เลื่อน ${S.deferred} · ตายก่อนนัด ${S.waiting} · ปลายทางออกไปก่อนนัด ${S.done} · เพื่อนตายก่อนนัด ${S.friendGone} · คนของการ์ดตายก่อนนัด ${S.personGone} · หาย ${S.lost}`);
 if (hasBornArc) {
   bornGaps.sort((a, b) => a - b);
   const at = (q) => bornGaps[Math.min(bornGaps.length - 1, Math.floor(q * bornGaps.length))] ?? '-';
