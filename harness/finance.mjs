@@ -3,7 +3,7 @@
 // — พิสูจน์ว่าตัววัดจับผลจุดเกิดได้จริง ไม่ใช่เรียงถูกเพราะบังเอิญ · รันซ้ำ seed เดิมต้องได้ผลเดิมทุกหลัก
 import { playLife, openChoices, mixSeed, makeRng, CLASSES, standingOf } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
-import { BOTS, withSpend } from './bots.mjs';
+import { BOTS, withSpend, botMarket } from './bots.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -220,6 +220,39 @@ const pl = { neg: rate(plain, (x) => x.w < 0), bk: rate(plain, (x) => x.bk > 0),
 const frugalOk = fr.neg <= pl.neg && fr.bk <= pl.bk && fr.med > pl.med;
 console.log(`\nบอทประหยัด ${FRUGAL_LIVES} ชีวิต (วงเล็บ = บอทเดิม seed เดียวกัน): ตายพร้อมหนี้ ${f(fr.neg)}% (${f(pl.neg)}%) · ล้มละลาย ${f(fr.bk)}% (${f(pl.bk)}%) · ทรัพย์มัธยฐาน ${f(fr.med, 0)} (${f(pl.med, 0)}) บาท → ${frugalOk ? 'ผ่าน' : 'ตก'}`);
 if (!frugalOk) fails++;
+
+// ตลาดในชีวิต (ใบ 52): บอทสุ่มตัวเดิมที่ซื้อของทุกปีที่เงินพอ เทียบ seed ชุดเดียวกับแถวไม่ซื้อ · มรดกรวมเงินประกันชีวิตแล้ว
+// ตายพร้อมหนี้/ล้มละลายพิมพ์เทียบ ไม่ตัดสิน — กรอบของเจ้าของวัดกับบอทเดิม · ตกเฉพาะเมื่อบอทซื้อไม่ได้สักชิ้น (ตัววัดเสีย)
+const BUY_LIVES = Math.min(n, 10000);
+const shopRun = (policy) => {
+  let buys = 0, kinds = 0;
+  const out = [];
+  for (let i = 0; i < BUY_LIVES; i++) {
+    const seen = new Set();
+    const bot = (card, rng) => randomBot(card, rng);
+    bot.market = (st) => {
+      for (const id of botMarket(st, policy)) {
+        buys++;
+        seen.add(id);
+      }
+    };
+    const { state } = playLife(mixSeed(seed, i), content, bot);
+    kinds += seen.size;
+    out.push({ w: state.estate.moneyAtBirth, bk: state.bankruptcies });
+  }
+  return { out, buys: buys / BUY_LIVES, kinds: kinds / BUY_LIVES };
+};
+const shopRow = (name, xs, note) => console.log(`${name.padEnd(22)} ตายพร้อมหนี้ ${f(rate(xs, (x) => x.w < 0))}% · ล้มละลาย ${f(rate(xs, (x) => x.bk > 0))}% · มรดกมัธยฐาน ${f(median(xs.map((x) => x.w)), 0)} บาท · ${note}`);
+console.log(`\nตลาดในชีวิต ${BUY_LIVES} ชีวิต (ไม่ตัดสินกรอบ)`);
+shopRow('ไม่ซื้อ', real.slice(0, BUY_LIVES), 'ซื้อ 0 ครั้ง');
+for (const [policy, name] of [['earn', 'ซื้อของดันรายได้/ขั้น'], ['all', 'ซื้อทุกอย่าง']]) {
+  const r = shopRun(policy);
+  shopRow(name, r.out, `ซื้อ ${f(r.buys)} ครั้ง/ชีวิต (${f(r.kinds)} ชนิด)`);
+  if (!r.buys) {
+    console.log(`บอทตลาด ${policy} ไม่ได้ซื้อเลย → ตก (ตัววัดเสีย)`);
+    fails++;
+  }
+}
 
 console.log(fails ? `\nไม่ผ่าน ${fails} ด่าน` : '\nผ่านทั้งหมด');
 if (fails) process.exitCode = 1;

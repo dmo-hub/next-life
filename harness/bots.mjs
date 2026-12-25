@@ -160,14 +160,20 @@ export function botTree(st, target) {
 }
 // นโยบายตลาด (ใบ 52): earn = เฉพาะของที่ดันรายได้หรือขั้นงาน · all = ทุกชิ้นที่กดได้ · ไม่สุ่ม จึงไม่ขยับ stream ไหน
 // ไม่ผูกเข้า BOTS — ด่าน 3b ต้องไม่ซื้อของสุขภาพ (ข้อ 335) และชีวิตของด่านเดิมต้องเท่าเดิมทุกบิต
+// คืนรายการ id ที่ซื้อในรอบนี้ ให้ตัววัดนับได้
 export function botMarket(st, policy) {
   const items = st.content.market?.items ?? {};
+  const bought = [];
   for (const { id } of shopList(st)) {
     if (policy === 'earn' && !items[id].income && !items[id].promo) continue;
     // อ่านแถวใหม่ทุกชิ้น: เงินลดลงหลังซื้อชิ้นก่อน
     const row = shopList(st).find((r) => r.id === id);
-    if (row.can && !row.short) shopBuy(st, id);
+    if (row.can && !row.short) {
+      shopBuy(st, id);
+      bought.push(id);
+    }
   }
+  return bought;
 }
 
 // เลือกผลบนการ์ดด่าน (ใบ 05): สุ่มจาก stream ของ seed ชีวิตแยกจากบอทเลือกตัวเลือกและ rng ของโลก — การ์ดด่านออกเฉพาะชีวิตที่ทุ่มโหนดใหญ่ ชีวิตของบอทอื่นไม่ถูกแตะ

@@ -5818,6 +5818,28 @@ try {
   // บอทที่ไม่ประกาศ market ไม่มีช่องตลาดใน state
   const plain = playLife(5201, content, BOTS['สายสุขภาพ']).state;
   check('ใบ 52 บอทด่านไม่ซื้อ', !plain.market && !plain.marketRisk);
+
+  // ฐานรายได้หลังเกษียณไม่รวมตัวคูณของตลาด — ค่าตอบแทนตำแหน่งไม่ถูกคูณ จึงหารยอดรวมไม่ได้
+  const { setOffice, applyEffects } = await import('../src/engine/index.mjs');
+  const steps = content.era.careers.office.steps;
+  const offices = [null, 'ส.ส.', 'นายก อบต.', steps.at(-1).name];
+  const bases = (name, buy) => {
+    const at59 = () => {
+      const s = shopper();
+      s.age = 59; s.workFrom = 20; s.occupation = 'labor';
+      if (name) setOffice(s, steps.findIndex((x) => x.name === name));
+      if (buy) { shopBuy52(s, 'tool'); shopBuy52(s, 'bike'); }
+      return s;
+    };
+    const card = at59(), year = at59();
+    applyEffects(card, { retire: true });
+    stepYear(year);
+    return [card.retireBase, year.retireBase];
+  };
+  for (const name of offices) {
+    const bare = bases(name, false), owned = bases(name, true);
+    check(`ใบ 52 เกษียณ: ของในตลาดไม่ขยับฐานรายได้ (${name ?? 'ไม่มีตำแหน่ง'})`, bare.every((v, i) => v !== 0 && Math.abs(owned[i] / v - 1) < 1e-9), `ไม่ถือ ${bare.map(Math.round)} · ถือ ${owned.map(Math.round)}`);
+  }
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
