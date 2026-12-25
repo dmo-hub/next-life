@@ -45,9 +45,11 @@ export function lintContext() {
   const treeDoc = parse(read('content/rules/tree.yaml'));
   const treeIds = Object.keys(treeDoc.nodes ?? {});
   const gateFocuses = treeDoc.gates ?? [];
+  // แขนงที่มีขั้นได้ = แขนงของโหนดที่ไม่ใช่โหนดกลาง (and)
+  const treeBranches = [...new Set(Object.values(treeDoc.nodes ?? {}).filter((n) => !n.and).map((n) => n.branch))];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
   const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
-  return { awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
+  return { awayKinds, condIds, treeIds, treeBranches, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]

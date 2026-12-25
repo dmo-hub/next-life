@@ -6512,6 +6512,25 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 165 ตัวควบคุม: ถอดความจำชาติก่อน = ไม่เจอ', plain === 0, `เจอ ${plain}/${N}`);
 }
 
+// ขั้นแขนง (ใบ 69 · tld 771): นับโหนดที่ปลดต่อแขนง 1/3/5 · คำขั้นชุดเดียวกับทักษะ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const defs = content.tree.nodes;
+  const of = (br) => Object.keys(defs).filter((id) => defs[id].branch === br && !defs[id].and);
+  const done = (ids) => ({ tree: { done: Object.fromEntries(ids.map((id) => [id, 20])) } });
+  const got = [0, 1, 2, 3, 4, 5].map((n) => E.treeTier(done(of('occ').slice(0, n)), defs, 'occ'));
+  check('ใบ 69 ขั้นแขนงที่ 1/3/5 โหนด', got.join() === '0,1,1,2,2,3', got.join());
+  const mids = Object.keys(defs).filter((id) => defs[id].and);
+  check('ใบ 69 โหนดกลางไม่นับเป็นขั้นของแขนงใด', ['money', 'rel', 'know', 'skill', 'occ', 'mid'].every((br) => E.treeTier(done(mids), defs, br) === 0));
+  check('ใบ 69 ทุกแขนงมีโหนดพอถึงขั้นสูงสุด', ['money', 'rel', 'know', 'skill', 'occ'].every((br) => of(br).length >= E.TREE_TIER.at(-1)));
+  check('ใบ 69 จำนวนขั้นเท่าคำขั้นของทักษะ', E.TREE_TIER.length === content.craft.levels.length);
+  const st = newLife(69, content);
+  st.tree = done(of('occ').slice(0, 3)).tree;
+  const ok = (w) => whenOk(st, { tree_tier: w });
+  check('ใบ 69 when.tree_tier: ถึงขั้นขึ้นไปผ่าน ไม่ถึงไม่ผ่าน ต้องครบทุกแขนง', ok({ occ: 1 }) && ok({ occ: 2 }) && !ok({ occ: 3 }) && !ok({ occ: 1, money: 1 }));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
