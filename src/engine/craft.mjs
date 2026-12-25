@@ -13,11 +13,37 @@ export function craftStop(h) {
   if (h.craft) h.craft.sel = null;
 }
 
-// ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่
-export function craftYearEnd(h, age) {
+// ครู (tld 877-879): c.teacher = {skill, tier, paid: ปีที่จ่ายแล้ว, cut} ผูกกับทักษะเดียว · มีคนใหม่แทนคนเก่า
+export const craftTeacherIs = (h, state) => {
+  const c = h.craft, t = c?.teacher;
+  if (state === 'cut') return !!t?.cut;
+  if (!c?.sel) return false;
+  const mine = t?.skill === c.sel;
+  return state === 'has' ? mine && !t.cut : !mine;
+};
+export function craftTeacherOp(h, op) {
+  const c = h.craft;
+  if (op.teacher && c?.sel) c.teacher = { skill: c.sel, tier: op.teacher, paid: 0 };
+  if (op.cut && c?.teacher) c.teacher.cut = true;
+  if (op.forgive && c?.teacher) delete c.teacher.cut;
+}
+
+// ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่ · month = รายได้บ้านต่อเดือน ใช้คิดค่าครู
+export function craftYearEnd(h, cfg, age, month) {
   const c = h.craft;
   if (!c?.sel) return;
-  c.yrs[c.sel] = (c.yrs[c.sel] ?? 0) + 1;
+  let years = 1;
+  const t = c.teacher;
+  if (t?.skill === c.sel && !t.cut) {
+    const { months, every } = cfg.teachers[t.tier];
+    const fee = months * month;
+    if (h.money >= fee) {
+      h.money -= fee;
+      t.paid += 1;
+      if (t.paid % every === 0) years += 1;
+    }
+  }
+  c.yrs[c.sel] = (c.yrs[c.sel] ?? 0) + years;
   c.last[c.sel] = age;
 }
 
