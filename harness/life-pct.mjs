@@ -1,6 +1,6 @@
-// ตาราง percentile ของคะแนนชีวิต (ใบ 84 · B24): บอทเล่นตระกูลหลายรุ่น แยกแถวตามช่วงปีเกิด เก็บจุดตัด p0–p100 ต่อด้าน + คะแนนรวม
+// ตาราง percentile ของคะแนนชีวิต (ใบ 84 · B24): บอทเล่นตระกูลหลายรุ่น แยกกลุ่มฐานะเกิด × ช่วงปีเกิด เก็บจุดตัด p0–p100 ต่อด้าน + คะแนนรวม
 // รันสั่งแยก ไม่ผูก build (แบบ career-sim) — เกมอ่านไฟล์ผล data/life-pct.json อย่างเดียว
-// ใช้: node harness/life-pct.mjs [--n <ตระกูลต่อบอท>] [--gens 3] [--seed 1] [--min 300] [--out <ไฟล์>]
+// ใช้: node harness/life-pct.mjs [--n <ตระกูลต่อบอท>] [--gens 3] [--seed 1] [--min 100] [--out <ไฟล์>]
 //      node harness/life-pct.mjs --check [--n …] [--seed 2] [--out <ไฟล์ตาราง>]  เล่นชุดใหม่เทียบตารางเดิม ไม่เขียนไฟล์
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -24,10 +24,10 @@ const num = (name, def, least) => {
   if (!Number.isInteger(v) || v < least) throw new Error(`--${name} ต้องเป็นจำนวนเต็มตั้งแต่ ${least}`);
   return v;
 };
-const n = num('n', 500, 1);
+const n = num('n', 600, 1);
 const gens = num('gens', 3, 1);
 const seed = num('seed', checking ? 2 : 1, 0);
-const min = num('min', 300, 1);
+const min = num('min', 100, 1);
 const file = opt('out') ? resolve(opt('out')) : fileURLToPath(new URL('../data/life-pct.json', import.meta.url));
 const content = loadContent();
 const DIMS = Object.keys(LIFE_SCORE.weights);
@@ -88,7 +88,11 @@ function bandsOf(lives) {
   return bands;
 }
 
-function build(lives) {
+const groupOf = (cls) => LIFE_SCORE.groups.find((top) => cls <= top);
+// แต่ละกลุ่มรวมช่วงปีของตัวเอง — กลุ่มที่คนน้อยได้แถวกว้างกว่าโดยไม่ดึงกลุ่มอื่นไปด้วย
+const build = (lives) => LIFE_SCORE.groups.map((cls) => ({ cls, rows: rowsOf(lives.filter((r) => groupOf(r.cls) === cls)) }));
+
+function rowsOf(lives) {
   return bandsOf(lives).map(({ lives: ls, ...band }) => {
     const cuts = Object.fromEntries(DIMS.map((k) => [k, cutsOf(ls.map((r) => r.raw[k]))]));
     // คะแนนรวมคิดจากจุดตัดที่ปัดแล้ว = ค่าเดียวกับที่เกมคิดจากไฟล์
@@ -128,6 +132,10 @@ const deciles = (v) => {
   for (const q of v) h[Math.min(9, Math.floor(q / 10))]++;
   return h.map((c) => `${((100 * c) / v.length).toFixed(1)}%`).join(' ');
 };
+const groupName = (cls) => {
+  const i = LIFE_SCORE.groups.indexOf(cls);
+  return `${CLASSES[i ? LIFE_SCORE.groups[i - 1] + 1 : 0]}–${CLASSES[cls]}`;
+};
 const span = (r) => `${r.from}–${r.to}${r.future ? ' (รวมยุคอนาคต)' : ''}`;
 
 const t0 = Date.now();
@@ -137,13 +145,13 @@ if (checking) {
   if (table.scoreVersion !== LIFE_SCORE.version) throw new Error(`ตารางสูตรรุ่น ${table.scoreVersion} โค้ดรุ่น ${LIFE_SCORE.version} — สร้างตารางใหม่ก่อน`);
   if (table.seed === seed) throw new Error(`seed ${seed} ซ้ำกับชุดที่สร้างตาราง วัดไม่ได้`);
   const lives = play();
-  const pct = lives.map((r) => lifePercent(table, r.birthYear, r.raw));
+  const pct = lives.map((r) => lifePercent(table, r.birthYear, r.cls, r.raw));
   const of = (f) => pct.filter((_, i) => f(lives[i]));
   console.log(`ชุดตรวจ ${lives.length} ชีวิต seed ${seed} · ตาราง ${table.lives} ชีวิต seed ${table.seed} · ${secs()} วิ`);
   console.log(`การกระจาย KS D ${ksUniform(pct).toFixed(3)} · 10 ช่อง ${deciles(pct)}`);
-  for (const row of table.rows) {
-    const v = of((r) => lifeRow(table, r.birthYear) === row);
-    if (v.length) console.log(`  เกิด ${span(row)} · ${v.length} ชีวิต · D ${ksUniform(v).toFixed(3)} · มัธยฐาน ${median(v).toFixed(0)}`);
+  for (const g of table.groups) for (const row of g.rows) {
+    const v = of((r) => lifeRow(table, r.birthYear, r.cls) === row);
+    if (v.length) console.log(`  ${groupName(g.cls)} เกิด ${span(row)} · ${v.length} ชีวิต · D ${ksUniform(v).toFixed(3)} · มัธยฐาน ${median(v).toFixed(0)}`);
   }
   for (const bot of Object.keys(BOTS)) console.log(`  บอท${bot} มัธยฐาน ${median(of((r) => r.bot === bot)).toFixed(0)}`);
   const cls = lives.map((r) => r.cls);
@@ -156,10 +164,10 @@ if (checking) {
   try {
     sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: new URL('..', import.meta.url) }).toString().trim();
   } catch {}
-  const rows = build(lives);
+  const groups = build(lives);
   const result = {
     assumption: true,
-    note: 'ผลจำลองจากบอทของเกม ไม่ใช่สถิติจริง — จุดตัด p0–p100 ของแต่ละด้านในแถวปีเกิด · น้ำหนักเป็นค่าตั้งของเกม · สร้างด้วย npm run percentile',
+    note: 'ผลจำลองจากบอทของเกม ไม่ใช่สถิติจริง — จุดตัด p0–p100 ของแต่ละด้าน แยกกลุ่มฐานะเกิด (cls = ดัชนีฐานะสูงสุดของกลุ่ม) และช่วงปีเกิด · น้ำหนักเป็นค่าตั้งของเกม · สร้างด้วย npm run percentile',
     sha,
     seed,
     perBot: n,
@@ -168,11 +176,11 @@ if (checking) {
     lives: lives.length,
     scoreVersion: LIFE_SCORE.version,
     weights: LIFE_SCORE.weights,
-    rows,
+    groups,
   };
   // จุดตัดชุดละบรรทัด — แยกบรรทัดละเลขไฟล์ยาวหลายพันบรรทัด
   const text = JSON.stringify(result, null, 1).replace(/\[\s+(-?\d[^\]]*?)\s+\]/g, (_, v) => `[${v.replace(/\s+/g, ' ')}]`);
   writeFileSync(file, `${text}\n`);
   console.log(`ชีวิต ${lives.length} · ไปทางลูกหลาน ${lives.filter((r) => r.path === 'child').length} · sha ${sha} · ${secs()} วิ → ${file}`);
-  for (const r of rows) console.log(`  เกิด ${span(r)} · ${r.n} ชีวิต`);
+  for (const g of groups) for (const r of g.rows) console.log(`  ${groupName(g.cls)} เกิด ${span(r)} · ${r.n} ชีวิต`);
 }
