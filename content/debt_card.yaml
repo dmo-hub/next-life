@@ -1,0 +1,65 @@
+# บัตรเครดิต (tld 61): รูดเกิน + จ่ายขั้นต่ำ · ระบบเปิดปี 2515
+# กู้ = ได้เงินสดเท่ายอดกู้ด้วย ผลที่เป็นการซื้อหรือดอกจึงต้องหัก money คู่กันเสมอ
+events:
+  - id: debt_card_swipe_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2515, 2650]
+    systems: [credit_card]
+    lore_ref: lore-finance-series.html#6
+    weight: 1
+    multipliers: {spend: {luxury: 2.5, frugal: 0.5}}
+    title: "ของเต็มตะกร้า"
+    text: "ห้างลดราคาวันสุดท้าย ของในตะกร้าเกินเงินที่พกมา พนักงานบอกว่าจ่ายด้วยบัตรเครดิตก็ได้ คนต่อแถวข้างหลังเริ่มขยับตะกร้าเข้ามาใกล้"
+    choices:
+      - id: swipe_all
+        text: "ยื่นบัตร เอาหมดทั้งตะกร้า"
+        effects: {debt: {kind: credit_card, amount: {unit: income_x, amount: 6}}, money: {unit: income_x, amount: -6}, happiness: 2}
+        schedules: [{event: debt_card_minimum_01, after_years: [1, 2]}]
+        merit: [{cat: neutral}]
+      - id: half_cash
+        text: "หยิบออกครึ่งหนึ่ง จ่ายเงินสด"
+        effects: {money: {unit: income_x, amount: -1.8}, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: walk_out
+        text: "คืนของแล้วเดินออกจากแถว"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ask_friend
+        text: "โทรชวนเพื่อนมาหารของ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เพื่อนมาทันก่อนห้างปิด แบ่งของกันที่ลานจอดรถ แล้วจ่ายกันคนละครึ่ง", effects: {money: {unit: income_x, amount: -1.8}, relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เพื่อนบอกว่าติดธุระ ของที่ต่อแถวไว้ต้องวางคืนชั้น", effects: {happiness: -1}, merit: [{cat: neutral}]}
+  - id: debt_card_minimum_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2515, 2650]
+    systems: [credit_card]
+    lore_ref: lore-finance-series.html#6
+    title: "ยอดขั้นต่ำ"
+    text: "ใบแจ้งยอดบัตรเครดิตมาถึงบ้าน ช่องยอดเต็มสูงกว่าวันที่ซื้อ ช่องยอดขั้นต่ำข้าง ๆ เป็นเงินไม่กี่ใบ ของจากวันนั้นบางชิ้นยังอยู่ในกล่อง"
+    choices:
+      - id: pay_minimum
+        text: "จ่ายแค่ยอดขั้นต่ำ"
+        effects: {debt: {kind: credit_card, amount: {unit: income_x, amount: 3}}, money: {unit: income_x, amount: -3}}
+        merit: [{cat: neutral}]
+      - id: pay_full
+        text: "ถอนเงินเก็บมาปิดยอดเต็ม"
+        requires: {money: {unit: income_x, amount: 6}, reason: "เงินเก็บไม่พอยอดเต็ม"}
+        effects: {settle: credit_card, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ask_installment
+        text: "โทรขอธนาคารแบ่งงวด"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, ok: true, text: "ธนาคารให้ย้ายยอดไปผ่อนเป็นงวดเท่ากันทุกเดือน บัตรใบเดิมถูกตัดครึ่งทิ้งที่เคาน์เตอร์", effects: {settle: credit_card, debt: {kind: bank_loan, amount: {unit: income_x, amount: 6}}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ปลายสายให้รอ แล้วบอกว่ายังไม่เข้าเงื่อนไข ใบแจ้งยอดเดือนถัดมาหนากว่าเดิม", effects: {happiness: -2}, merit: [{cat: neutral}]}
+      - id: sell_things
+        text: "ขายของที่ยังไม่ได้แกะกล่อง"
+        effects: {money: {unit: income_x, amount: 2.4}, happiness: -1}
+        merit: [{cat: neutral}]

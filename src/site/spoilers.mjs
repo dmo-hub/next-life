@@ -88,7 +88,8 @@ function labels(content, flags, systems) {
     const cap = max === undefined ? '' : max === 0 ? 'ยังไม่เคยฝึก' : `ไม่เกินขั้น${word(max)}`;
     return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
   };
-  return { craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const spend = (id) => content.spending?.levels?.[id]?.name ?? id;
+  return { spend, craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -161,6 +162,7 @@ function mults(m, L) {
   for (const [o, v] of Object.entries(m.occupation ?? {})) out.push(`×${v} ถ้าทำงาน${esc(L.occ(o))}`);
   for (const [c, v] of Object.entries(m.class ?? {})) out.push(`×${v} ถ้าฐานะ${esc(c)}`);
   for (const [s, v] of Object.entries(m.sex ?? {})) out.push(`×${v} ถ้าเพศ${esc(s)}`);
+  for (const [k, v] of Object.entries(m.spend ?? {})) out.push(`×${v} ถ้าใช้จ่ายแบบ${esc(L.spend(k))}`);
   if (m.karma) out.push(`×${m.karma} เมื่อบุญมากกว่าบาป (÷${m.karma} เมื่อบาปมากกว่า)`);
   if (m.wish) out.push(`ยกกำลังตามระดับบัญชีบุญบาป (ฐาน ${m.wish})`);
   if (m.rank) out.push(`×${m.rank} ต่อขั้นตำแหน่งที่ไต่ขึ้น (ทบกัน)`);
