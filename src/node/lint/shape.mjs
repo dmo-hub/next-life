@@ -31,7 +31,7 @@ const KEYS = {
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'exam_gap', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
@@ -794,6 +794,7 @@ export const rules = [
         const fx = isObj(node.effects) ? node.effects : {};
         if (fx.job !== undefined && !occ.includes(fx.job)) r(`${path}.effects.job`, `อาชีพ "${fx.job}" ไม่รู้จัก (${occ.join(' ')})`);
         if (fx.school !== undefined && !SCHOOL_VALUES.includes(fx.school)) r(`${path}.effects.school`, `ต้องเป็น ${SCHOOL_VALUES.join(' ')}`);
+        if (fx.exam_gap !== undefined && fx.exam_gap !== true) r(`${path}.effects.exam_gap`, 'exam_gap ใช้ได้แค่ true (พักปีสอบใหม่ · ด่านเรียนต่อเลื่อน 1 ปี)');
         // ตั้งอัตลักษณ์ได้เฉพาะการ์ดที่กั้น when.sex ไว้แค่เพศกำเนิดที่ค่านั้นใช้ได้ — ไม่งั้นเพศกำเนิดหญิงได้ค่าที่ไม่มีความหมาย
         if (fx.identity !== undefined) {
           const birth = IDENTITY[fx.identity]?.birth;
