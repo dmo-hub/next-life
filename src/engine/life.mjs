@@ -2114,7 +2114,8 @@ export const openChoices = (card) => card.choices.map((_, i) => i).filter((i) =>
 // ตัวเลือกบนการ์ดผล (ui-redo 343): ปุ่มสร้างตอนการ์ดออก · ชุดหาย · เหลือไม่ถึง 2 ข้อ · กดไม่ได้สักข้อ = ปุ่มถัดไปเหมือนเดิม
 // pending เก็บตัวเลือกดิบเรียงตรงการ์ด — เซฟที่ค้างการ์ดนี้จึงเล่นต่อได้แม้ชุดในเนื้อหาเปลี่ยน
 function openResult(st, card) {
-  if (card.kind !== 'result' || !card.rc || st.dead || st.court || st.trip) return card;
+  // โหมดด่วน: การ์ดผลขึ้นให้อ่านอย่างเดียว ไม่ถามต่อ (เจ้าของเคาะ 2026-12-26)
+  if (card.kind !== 'result' || !card.rc || st.quick || st.dead || st.court || st.trip) return card;
   const v = resultVariant(st.content.resultChoices, card.rc, card.evId, st.age, st.seed);
   if (!v) return card;
   // ก่อนเริ่มทำงานเด็กไม่มีกระเป๋าจ่าย — ข้อที่เสียเงินไม่ขึ้น

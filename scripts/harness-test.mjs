@@ -5771,10 +5771,11 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const c = loadContent();
   const byId = new Map(c.events.map((e) => [e.id, e]));
   const run = (quick) => {
-    const out = { alloc: 0, pool: new Set() };
+    const out = { alloc: 0, resAsk: 0, resShow: 0, pool: new Set() };
     for (let s = 1; s <= 12; s++) {
       const { state } = playLife(s, c, random, (card) => {
         if (card.kind === 'alloc') out.alloc++;
+        if (card.kind === 'result') { out.resShow++; if (card.choices?.length) out.resAsk++; }
         const e = byId.get(card.id);
         if (card.kind === 'event' && e?.weight && e.age === undefined && !e.era) out.pool.add(e.id);
       }, newLife(s, c, null, quick));
@@ -5787,6 +5788,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 147 โหมดด่วนไม่ถามทบทวนเงิน · โหมดปกติถาม', quick.alloc === 0 && normal.alloc > 0, `${quick.alloc} / ${normal.alloc}`);
   // ใบกองที่มาทางนัดหรือเรื่องต่อไม่ผ่านกอง จึงเทียบสัดส่วนแทนการห้ามทั้งหมด
   check('ใบ 147 โหมดด่วนใบกองไร้ป้ายเหลือเฉพาะที่ถูกชี้ถึง', plain(quick.pool).length * 5 < plain(normal.pool).length, `${plain(quick.pool).length} / ${plain(normal.pool).length}`);
+  check('ใบ 147 โหมดด่วนการ์ดผลยังขึ้นแต่ไม่มีปุ่มเลือก · โหมดปกติมี', quick.resAsk === 0 && quick.resShow > 0 && normal.resAsk > 0, `${quick.resAsk}/${quick.resShow} · ${normal.resAsk}/${normal.resShow}`);
   check('ใบ 147 ชีวิตปกติไม่มีคีย์ quick', !('quick' in newLife(1, c)) && !('quick' in normal.st));
   const st = newLife(5, c, null, true);
   nextCard(st);
