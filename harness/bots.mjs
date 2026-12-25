@@ -2,7 +2,7 @@
 // ทุกตัวเลือกจากตัวเลือกที่กดได้ (openChoices) · ตัดสินจากป้ายบนการ์ด (card.fx) ที่ผู้เล่นเห็นเท่านั้น
 // ข้อยกเว้นเดียว: สายบุญ/บาปอ่านป้ายบุญบาปของตัวเลือก (holder.pending · ต่างโลกอ่าน ISEKAI_MERIT ของการ์ด) แทนการอ่านความหมายของข้อความแบบที่คนทำ — ไม่อ่านบัญชี
 // เสมอกันสุ่มจาก stream ของบอท · holder = st (การ์ดชีวิต) หรือ af (การ์ดระหว่างชาติ)
-import { playLife, openChoices, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, STAT_LABELS, makeRng, mixSeed, lifeTreeDefs, lifeTreeStart, treeOffersNow, treeInvestNode, shopList, shopBuy, ISEKAI_FX, ISEKAI_LINK, ISEKAI_MERIT } from '../src/engine/index.mjs';
+import { playLife, openChoices, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, STAT_LABELS, makeRng, mixSeed, lifeTreeDefs, lifeTreeStart, treeOffersNow, treeInvestNode, shopList, shopBuy, yearlySaving, ISEKAI_FX, ISEKAI_LINK, ISEKAI_MERIT } from '../src/engine/index.mjs';
 
 export const random = (card, rng) => {
   const open = openChoices(card);
@@ -161,14 +161,20 @@ export function botTree(st, target) {
 // นโยบายตลาด (ใบ 52): earn = เฉพาะของที่ดันรายได้หรือขั้นงาน · all = ทุกชิ้นที่กดได้ · ไม่สุ่ม จึงไม่ขยับ stream ไหน
 // ไม่ผูกเข้า BOTS — ด่าน 3b ต้องไม่ซื้อของสุขภาพ (ข้อ 335) และชีวิตของด่านเดิมต้องเท่าเดิมทุกบิต
 // คืนรายการ id ที่ซื้อในรอบนี้ ให้ตัววัดนับได้
-export function botMarket(st, policy) {
+// policy เป็น id ของชิ้นได้ = ซื้อชิ้นนั้นชิ้นเดียว · reserve = ต้องเหลือเงินหลังซื้อเท่ารายจ่ายกี่ปี · skip = id ที่ไม่ซื้ออีก
+export function botMarket(st, policy, { reserve = 0, skip } = {}) {
   const items = st.content.market?.items ?? {};
   const bought = [];
   for (const { id } of shopList(st)) {
     if (policy === 'earn' && !items[id].income && !items[id].promo) continue;
+    if (policy !== 'earn' && policy !== 'all' && policy !== id) continue;
+    if (skip?.has(id)) continue;
     // อ่านแถวใหม่ทุกชิ้น: เงินลดลงหลังซื้อชิ้นก่อน
     const row = shopList(st).find((r) => r.id === id);
-    if (row.can && !row.short) {
+    // รายจ่ายของโมเดล = ส่วนของรายได้ที่ไม่ได้เก็บ
+    const rate = st.content.era.birth.saveRate;
+    const keep = reserve && (reserve * yearlySaving(st) * (1 - rate)) / rate;
+    if (row.can && !row.short && st.money - row.price >= keep) {
       shopBuy(st, id);
       bought.push(id);
     }

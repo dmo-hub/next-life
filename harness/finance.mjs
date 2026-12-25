@@ -1,7 +1,7 @@
 // harness การเงิน (B08): ทรัพย์สุทธิตอนตาย (บาทค่าเงินปีเกิด) ตามฐานะเกิด/ภาค ต้องไม่ผิดทิศกับความเหลื่อมล้ำจริง
 // ตัวควบคุม: ปิดผลจุดเกิด (อาชีพเท่ากันทุกฐานะ · รายได้ทุกภาค = ทั่วประเทศ · เงินติดตัวเท่ากัน) แล้วช่องว่างต้องหดลงชัด
 // — พิสูจน์ว่าตัววัดจับผลจุดเกิดได้จริง ไม่ใช่เรียงถูกเพราะบังเอิญ · รันซ้ำ seed เดิมต้องได้ผลเดิมทุกหลัก
-import { playLife, openChoices, mixSeed, makeRng, CLASSES, standingOf } from '../src/engine/index.mjs';
+import { playLife, openChoices, mixSeed, makeRng, CLASSES, standingOf, shopList, priceRatio, yearlySaving, isWorking, spendMult } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, withSpend, botMarket } from './bots.mjs';
 
@@ -224,31 +224,67 @@ if (!frugalOk) fails++;
 // ตลาดในชีวิต (ใบ 52): บอทสุ่มตัวเดิมที่ซื้อของทุกปีที่เงินพอ เทียบ seed ชุดเดียวกับแถวไม่ซื้อ · มรดกรวมเงินประกันชีวิตแล้ว
 // ตายพร้อมหนี้/ล้มละลายพิมพ์เทียบ ไม่ตัดสิน — กรอบของเจ้าของวัดกับบอทเดิม · ตกเฉพาะเมื่อบอทซื้อไม่ได้สักชิ้น (ตัววัดเสีย)
 const BUY_LIVES = Math.min(n, 10000);
-const shopRun = (policy) => {
+const shopRun = (policy, { reserve = 0, once = false } = {}) => {
   let buys = 0, kinds = 0;
   const out = [];
+  const items = {};
+  const item = (id) => (items[id] ??= { buys: 0, paid: 0, gain: 0, idle: 0, noLadder: 0 });
   for (let i = 0; i < BUY_LIVES; i++) {
     const seen = new Set();
     const bot = (card, rng) => randomBot(card, rng);
+    // บาทค่าเงินปีเกิด หน่วยเดียวกับมรดก
+    const real$ = (st, v) => v / priceRatio(content.era, st.seed, st.birthYear, st.birthYear + st.age);
     bot.market = (st) => {
-      for (const id of botMarket(st, policy)) {
+      const price = Object.fromEntries(shopList(st).map((r) => [r.id, r.price]));
+      for (const id of botMarket(st, policy, { reserve, skip: once ? seen : undefined })) {
         buys++;
         seen.add(id);
+        const it = item(id);
+        it.buys++;
+        it.paid += real$(st, price[id]);
+        if (!isWorking(st)) it.idle++;
+        if (content.market.items[id].promo && !st.ladder) it.noLadder++;
       }
     };
-    const { state } = playLife(mixSeed(seed, i), content, bot);
+    let age = -1;
+    const { state } = playLife(mixSeed(seed, i), content, bot, (card, st) => {
+      if (st.age === age) return;
+      age = st.age;
+      if (!isWorking(st)) return;
+      // ประมาณ: เงินเก็บส่วนที่มาจากตัวคูณของชิ้นนั้นในปีนี้ ไม่รวมดอกผลทบต้น
+      for (const id of Object.keys(st.market ?? {})) {
+        const mult = content.market.items[id].income;
+        if (mult) item(id).gain += real$(st, yearlySaving(st) * spendMult(st) * (1 - 1 / mult));
+      }
+    });
     kinds += seen.size;
     out.push({ w: state.estate.moneyAtBirth, bk: state.bankruptcies });
   }
-  return { out, buys: buys / BUY_LIVES, kinds: kinds / BUY_LIVES };
+  return { out, items, buys: buys / BUY_LIVES, kinds: kinds / BUY_LIVES };
 };
-const shopRow = (name, xs, note) => console.log(`${name.padEnd(22)} ตายพร้อมหนี้ ${f(rate(xs, (x) => x.w < 0))}% · ล้มละลาย ${f(rate(xs, (x) => x.bk > 0))}% · มรดกมัธยฐาน ${f(median(xs.map((x) => x.w)), 0)} บาท · ${note}`);
+const shopRow = (name, xs, note) => console.log(`${name.padEnd(28)} ตายพร้อมหนี้ ${f(rate(xs, (x) => x.w < 0))}% · ล้มละลาย ${f(rate(xs, (x) => x.bk > 0))}% · มรดกมัธยฐาน ${f(median(xs.map((x) => x.w)), 0)} บาท · ${note}`);
 console.log(`\nตลาดในชีวิต ${BUY_LIVES} ชีวิต (ไม่ตัดสินกรอบ)`);
-shopRow('ไม่ซื้อ', real.slice(0, BUY_LIVES), 'ซื้อ 0 ครั้ง');
-for (const [policy, name] of [['earn', 'ซื้อของดันรายได้/ขั้น'], ['all', 'ซื้อทุกอย่าง']]) {
-  const r = shopRun(policy);
-  shopRow(name, r.out, `ซื้อ ${f(r.buys)} ครั้ง/ชีวิต (${f(r.kinds)} ชนิด)`);
-  if (!r.buys) {
+const none = real.slice(0, BUY_LIVES);
+shopRow('ไม่ซื้อ', none, 'ซื้อ 0 ครั้ง');
+const RESERVE_YEARS = 1;
+const SHOP_ROWS = [
+  ['earn', 'ซื้อของดันรายได้/ขั้น'],
+  ['all', 'ซื้อทุกอย่าง'],
+  ['earn', `earn กันสำรอง ${RESERVE_YEARS} ปี`, { reserve: RESERVE_YEARS }],
+  ['earn', 'earn ชนิดละครั้ง', { once: true }],
+  ...['tool', 'bike', 'course'].flatMap((id) => [[id, `${id} ซื้อซ้ำ`, {}], [id, `${id} ครั้งเดียว`, { once: true }]]),
+];
+for (const [policy, name, opts] of SHOP_ROWS) {
+  const r = shopRun(policy, opts);
+  const delta = r.out.map((x, i) => x.w - none[i].w);
+  const worse = rate(delta, (d) => d < 0);
+  shopRow(name, r.out, `ซื้อ ${f(r.buys)} ครั้ง/ชีวิต (${f(r.kinds)} ชนิด) · มรดกต่างรายชีวิตมัธยฐาน ${f(median(delta), 0)} · จนลง ${f(worse)}% ของชีวิต`);
+  for (const [id, x] of Object.entries(r.items)) {
+    const per = (v) => f(v / BUY_LIVES, 0);
+    console.log(`    ${id.padEnd(7)} ซื้อ ${f(x.buys / BUY_LIVES)} ครั้ง/ชีวิต · จ่าย ${per(x.paid)} · เงินเก็บเพิ่ม ${per(x.gain)} บาท/ชีวิต · ซื้อตอนไม่มีงาน ${f(x.buys ? (x.idle / x.buys) * 100 : 0)}%${content.market.items[id].promo ? ` · ซื้อตอนไม่มีสายขั้น ${f((x.noLadder / x.buys) * 100)}%` : ''}`);
+  }
+  // แถวกันสำรอง/รายชิ้นซื้อไม่ได้เลยเป็นผลวัดได้ — ตัววัดเสียดูจากสองแถวหลัก
+  if (!r.buys && !opts) {
     console.log(`บอทตลาด ${policy} ไม่ได้ซื้อเลย → ตก (ตัววัดเสีย)`);
     fails++;
   }
