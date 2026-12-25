@@ -220,6 +220,22 @@ rows.push(['ผีบรรพบุรุษ ป้ายบุญบาป', `
   rows.push(['when.not.flags ตรวจธง', '1 เคส']);
 }
 rows.push(['overlap_stage ตก/ผ่าน', `${overlapCases.length} เคส`]);
+// ขั้นแขนง (ใบ 69): ตัวควบคุมผ่าน · แขนงกลาง/ขั้นนอกช่วง/ก้อนว่าง ตกที่ช่อง tree_tier
+const tierCases = [
+  [{ occ: 3, money: 1 }, true],
+  [{ mid: 1 }, false],
+  [{ occ: 0 }, false],
+  [{ occ: 4 }, false],
+  [{ occ: 1.5 }, false],
+  [{}, false],
+  [['occ'], false],
+];
+for (const [tree_tier, pass] of tierCases) {
+  const ps = lintDocs([{ file: 'tier-case', doc: { events: [overlapCard({ when: { tree_tier } })] } }], ctx);
+  const ok = pass ? !ps.length : ps.length > 0 && ps.every((p) => p.path.endsWith('.tree_tier'));
+  if (!ok) fails.push(`tree_tier ${JSON.stringify(tree_tier)}: ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง tree_tier'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+}
+rows.push(['tree_tier ตก/ผ่าน', `${tierCases.length} เคส`]);
 // อัตลักษณ์ (ใบ 215): การ์ดเดียวกัน ต่างแค่ when/effects.identity — ตกต้องตกที่ช่อง identity เท่านั้น
 const idCard = (when, fx) => ({ id: 'identity_case_01', type: 'A', stage: 'วัยรุ่น', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...(when && { when }), choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, ...(n === 1 && fx && { effects: fx }), merit: [{ cat: 'neutral' }] })) });
 const idCases = [

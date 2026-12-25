@@ -11,6 +11,7 @@ import { ASSETS, DEBTS } from '../../engine/finance.mjs';
 import { EXAMS, TRACKS } from '../../engine/career.mjs';
 import { COURT_STAGES, PET_KINDS, HERD_KINDS, PET_CAUSES, FILIAL_WAYS, IDENTITY, IDENTITIES, KID_PATH } from '../../engine/family.mjs';
 import { CHRONIC, ILL_YEARS, HEREDITARY, CARE_CAUSES } from '../../engine/death.mjs';
+import { TREE_TIER } from '../../engine/tree.mjs';
 import { SIN_CATS } from '../../engine/merit.mjs';
 import { TIERS as RARITY_TIERS } from '../../engine/titles.mjs';
 import { RELIGIONS } from '../../engine/birth.mjs';
@@ -39,7 +40,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'tree_tier', 'cond', 'working', 'not', ...MONEY_KEYS],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -415,6 +416,7 @@ export const rules = [
       if (w.sex !== undefined && !nonEmptySubset(w.sex, SEXES)) r('.when.sex', `sex ต้องเป็นรายการจาก ${SEXES.join(' ')}`);
       if (w.identity !== undefined && !nonEmptySubset(w.identity, IDENTITIES)) r('.when.identity', `identity ต้องเป็นรายการจาก ${IDENTITIES.join(' ')}`);
       if (w.tree !== undefined && !(Array.isArray(w.tree) && w.tree.length && w.tree.every((id) => ctx.treeIds?.includes(id)))) r('.when.tree', 'tree ต้องเป็นรายการ id โหนดต้นไม้ที่มีในทะเบียน (content/rules/tree.yaml)');
+      if (w.tree_tier !== undefined && !(isObj(w.tree_tier) && Object.keys(w.tree_tier).length && Object.entries(w.tree_tier).every(([b, n]) => ctx.treeBranches?.includes(b) && Number.isInteger(n) && n >= 1 && n <= TREE_TIER.length))) r('.when.tree_tier', `tree_tier ต้องเป็น {แขนง: ขั้น 1–${TREE_TIER.length}} แขนงจาก ${ctx.treeBranches?.join(' ')}`);
       if (w.cond !== undefined && !(Array.isArray(w.cond) && w.cond.length && w.cond.every((id) => typeof id === 'string' && COND_ID.test(id)))) r('.when.cond', 'cond ต้องเป็นรายการ id สภาวะ (ต้องมีทุกตัวพร้อมกัน)');
       const top = OVERLAP_STAGE_MIN.length - 1;
       if (w.kin_ghost !== undefined && !nonEmptySubset(w.kin_ghost, ['haunt', 'warn'])) r('.when.kin_ghost', 'kin_ghost ต้องเป็นรายการจาก haunt warn (สีหน้าผีญาติ)');
