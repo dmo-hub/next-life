@@ -887,6 +887,17 @@ try {
     if ((ps.length > 0) !== (want > 0)) fails.push(`rarity-shape "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['rarity-shape ตัวควบคุม', `${rarityCases.length} เคส`]);
+  // ใบ tld 139: เลข "1 ใน N" คู่กับป้ายหายาก/ตำนาน
+  const oddsCases = [
+    ['หายากมีเลข', { rarity: 'หายาก', odds: 24 }, 0], ['ตำนานเงียบ', { rarity: 'ตำนาน', odds: 150, rarity_quiet: true }, 0], ['ทั่วไปไม่มีเลข', { rarity: 'ทั่วไป' }, 0], ['ไม่มีป้าย', {}, 0],
+    ['หายากขาดเลข', { rarity: 'หายาก' }, 1], ['ศูนย์', { rarity: 'หายาก', odds: 0 }, 1], ['ทศนิยม', { rarity: 'หายาก', odds: 24.5 }, 1], ['ข้อความ', { rarity: 'หายาก', odds: '24' }, 1],
+    ['ทั่วไปมีเลข', { rarity: 'ทั่วไป', odds: 5 }, 1], ['ไม่มีป้ายแต่มีเลข', { odds: 5 }, 1], ['เงียบบนใบทั่วไป', { rarity: 'ทั่วไป', rarity_quiet: true }, 1], ['เงียบ false', { rarity: 'หายาก', odds: 24, rarity_quiet: false }, 1],
+  ];
+  for (const [name, extra, want] of oddsCases) {
+    const ps = lintDocs([{ file: `odds-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'odds-shape');
+    if ((ps.length > 0) !== (want > 0)) fails.push(`odds-shape "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
+  }
+  rows.push(['odds-shape ตัวควบคุม', `${oddsCases.length} เคส`]);
   // ตัวนับ: sad ข้าม · silly ผ่าน · ที่เหลือนับ · การ์ดไม่มีตัวเลือก (เล่าเรื่อง) ไม่นับ
   const g = sillyGaps([{ file: 'gap-case', doc: { events: [card({ id: 'a' }), card({ id: 'b' }, true), card({ id: 'c', heavy: ['sad'] }), card({ id: 'd', heavy: ['turning'] }), card({ id: 'e', choices: [] })] } }]);
   if (g.total !== 4 || g.missing.map((m) => m.id).join() !== 'a,d') fails.push(`silly-gaps: ต้องนับ 4 ขาด a,d ได้ total ${g.total} ขาด [${g.missing.map((m) => m.id)}]`);

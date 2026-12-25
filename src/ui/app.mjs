@@ -1,7 +1,7 @@
 import { newLife, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, challengePick, challengeMet, treeYearOk } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
-import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
+import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon, rareMark, rareSeen } from './labels.mjs';
 import { UNTRIED_KEY, UNTRIED_TEXT, untriedRead, untriedWrite, untriedNote, untriedMarks } from './untried.mjs';
 import { treeViewSvg, treeViewBranches, TREE_VIEW_BRANCH, treeViewNeed, treeViewNeedText } from './treeview.mjs';
 
@@ -1170,6 +1170,20 @@ function lifeTitles(card) {
 }
 // อ่านจากตารางฉายาด้วย id — ผลของ titlesOf ไม่พาข้อความนี้ การ์ดและเซฟจึงไม่เปลี่ยน · เป้าตระกูลไม่มีบรรทัด
 const TITLE_SAY = new Map([...TITLES, ...FAMILY_TITLES].map((t) => [t.id, t.say]));
+const TITLE_ODDS = new Map(TITLES.map((t) => [t.id, t.odds]));
+const ODDS_SRC = [false, 'นับจากชีวิตจำลองของเกม ไม่ใช่สถิติจริง'];
+const oddsText = (n) => `1 ใน ${oneIn(n)} ชีวิต`;
+// เรื่องหายากที่สุดของชีวิตนี้ (ใบ tld 139) — โชว์เลขเรื่องเดียว ที่เหลือบอกแค่จำนวน
+function rareBox() {
+  const seen = rareSeen(st.log, st.content.events);
+  const box = el('div', 'rare-box');
+  if (!seen.length) box.append(el('p', 'sub', 'ชีวิตนี้ไม่เจอเรื่องหายาก'));
+  else {
+    box.append(sourced(el('p', 'sub', `เรื่องหายากที่สุดที่เจอ: ${seen[0].title} · ${oddsText(seen[0].odds)}`), ODDS_SRC));
+    if (seen.length > 1) box.append(el('p', 'sub', `และเรื่องหายากอีก ${seen.length - 1} เรื่อง`));
+  }
+  return box;
+}
 function addSay(li, id) {
   const say = TITLE_SAY.get(id);
   if (say) li.append(el('span', 'say', say));
@@ -1221,7 +1235,9 @@ function titlesBox(card) {
   if (!titles.length) box.append(el('p', 'sub', 'ชีวิตนี้ยังไม่ได้ฉายา'));
   const ul = el('ul', 'picks');
   for (const t of titles) {
-    const li = el('li', null, `${t.name} · ${t.tier}`);
+    const n = TITLE_ODDS.get(t.id);
+    const li = el('li', null, `${t.name} · ${t.tier}${n ? ` · ${oddsText(n)}` : ''}`);
+    if (n) sourced(li, ODDS_SRC);
     if (isNew(newKey('t', t.id))) li.append(newTag());
     addSay(li, t.id);
     ul.append(li);
@@ -2892,7 +2908,7 @@ function render(card) {
     // คนหายไม่มีศพ (B137) — แท็บนี้จึงอาจไม่มีงานศพ แต่ชีวิตนี้ยังลงสมุดอนุสรณ์
     if (!card.funeral) memo.push(el('p', 'sub', gone ? 'ยังไม่มีงานศพ คนที่บ้านยังรอข่าวอยู่' : 'ไม่มีบันทึกงานศพ'));
     if (card.memo !== 'full') memo.push(shelfButton('เปิดสมุดอนุสรณ์', 'm'));
-    rest.append(deathTabs(card, [sum, [chart, eraBox()].filter(Boolean), [fam], [clan], [titlesBox(card)], memo]));
+    rest.append(deathTabs(card, [sum, [chart, eraBox()].filter(Boolean), [fam], [clan], [rareBox(), titlesBox(card)], memo]));
     // ปุ่มหลักมีปุ่มเดียว · บันทึกภาพ/แชร์/คัดลอก/ชวนเพื่อนพับรวมในเมนูแชร์ท้ายการ์ด ไม่แย่งที่ปุ่มไปต่อ
     choices.append(enter(button(BTN.toAfter, null, () => openBook(card))), ...turnEntry());
     const share = el('details', 'd-share');
@@ -2928,7 +2944,15 @@ function render(card) {
     if (mark) {
       body.prepend(markCard(box, mark, card));
       if (card.news) body.append(el('span', 'kicker', card.news.text));
-    } else body.append(el('span', 'kicker', card.news ? `${kicker} · ${card.news.text}` : kicker));
+    } else {
+      const k = el('span', 'kicker', card.news ? `${kicker} · ${card.news.text}` : kicker);
+      const rare = card.kind === 'event' && rareMark(st.content.events.find((e) => e.id === card.id));
+      if (rare) {
+        const row = el('div', 'rare-row');
+        row.append(k, el('span', 'rare', rare));
+        body.append(row);
+      } else body.append(k);
+    }
     if (card.news?.story) body.append(el('p', 'news', card.news.story));
     // ผลย้อน: บอกที่มาก่อนอ่านเรื่อง · อายุ 0 เป็นค่าจริง ห้ามเช็ก truthy
     if (card.kind === 'event' && card.echoFrom !== undefined) {

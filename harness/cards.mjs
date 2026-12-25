@@ -1,10 +1,11 @@
 // harness ของป้ายหายากบนการ์ด (ใบ 421): บอทชุดเดียวกับ harness/titles.mjs (ข้อ 696) แล้วนับว่าการ์ดกองสุ่มแต่ละใบ "เจอ" กี่ % ของชีวิต
 // เจอ = การ์ดขึ้นจออย่างน้อยครั้งหนึ่งในชีวิตนั้น (ไม่สนว่าเลือกอะไร · เจอซ้ำนับครั้งเดียว)
 // ด่าน: การ์ดที่มี rarity: ต้องไม่อยู่นอกชั้นทั้งช่วง CI95 (ขอบชุดเดียวกับฉายา) และชุดคัดต้องมี ≥ MIN_LABELED ใบ · ยังไม่มีป้ายเลย = วัดอย่างเดียว
-// --n = ตระกูลต่อ seed · --list พิมพ์การ์ดทุกใบที่บอททุกบุคลิกเจอ · CARDS_TIER_SWAP=<id การ์ด> ตัวควบคุม: ย้ายป้ายไปชั้นที่ไกลที่สุด ด่านต้องตก
+// --n = ตระกูลต่อ seed · --list พิมพ์การ์ดทุกใบที่บอททุกบุคลิกเจอ · CARDS_TIER_SWAP=<id การ์ด> ตัวควบคุม: ย้ายป้ายไปชั้นที่ไกลที่สุด ด่านต้องตก · CARDS_ODDS_SWAP=<id การ์ด> คูณ odds สิบเท่า ด่าน N ต้องตก
 import { playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { ENGINE_CARD } from '../src/node/lint/vocab.mjs';
+import { oddsGate } from './odds.mjs';
 import { BOTS as BASE_BOTS, random, withTree, withGate } from './bots.mjs';
 
 const TREE_BOTS = { ต้นไม้ลึก: withTree(withGate(random), 'rel'), ต้นไม้กายใจ: withTree(withGate(random), 'skill') };
@@ -103,4 +104,7 @@ for (const [id, tier] of labels) {
 const short = !swap && labels.size > 0 && labels.size < MIN_LABELED;
 if (!labels.size) console.log('ยังไม่มีการ์ดติดป้าย — วัดอย่างเดียว ไม่ตัดสิน');
 else console.log(fail || short ? `ด่านการ์ดตก: ผิด ${fail} ใบ${short ? ` · ชุดคัดมี ${labels.size} < ${MIN_LABELED}` : ''}` : `ด่านการ์ดผ่าน · เตือน ${warn} · ตัวอย่างน้อย ${thin}`);
-if (fail || short) process.exitCode = 1;
+const oddsRows = [...pool.values()].filter((e) => e.rarity === 'หายาก' || e.rarity === 'ตำนาน')
+  .map((e) => ({ id: e.id, name: e.id, hits: count.get(e.id) ?? 0, total: livesOf(e.id), odds: e.odds }));
+const oddsFail = oddsGate(oddsRows, process.env.CARDS_ODDS_SWAP);
+if (fail || short || oddsFail) process.exitCode = 1;

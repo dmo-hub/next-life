@@ -21,6 +21,7 @@ events:
     weight: 1
     ambient: true
     rarity: หายาก
+    odds: 24
     text: "ข้อความการ์ด"
     choices:
       - {text: "ไปงาน", merit: [{cat: neutral}]}

@@ -27,7 +27,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'odds', 'rarity_quiet'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
@@ -693,6 +693,16 @@ export const rules = [
       if (!RARITY_TIERS.includes(e.rarity)) r('.rarity', `ต้องเป็น ${RARITY_TIERS.join(' | ')} ได้ ${JSON.stringify(e.rarity)}`);
       if (e.herald_of !== undefined || e.ambient !== undefined) r('.rarity', 'ใบลาง/การ์ดบรรยากาศไม่ติดป้ายความหายาก');
       if (typeof e.id === 'string' && ENGINE_CARD.test(e.id)) r('.rarity', 'การ์ดที่แกนสร้างเอง (promo_ office_ recruit_gov early_retire job_offer) ไม่ใส่ป้ายความหายากในไฟล์เนื้อหา');
+    },
+  },
+  {
+    id: 'odds-shape',
+    desc: 'odds = N ของ "1 ใน N ชีวิต" บนการ์ดตาย (จำนวนเต็ม ≥ 2 จาก harness/cards.mjs) · ใบหายาก/ตำนานต้องมี ใบอื่นห้ามมี · rarity_quiet = true ไม่ขึ้นป้ายตอนเจอแต่ยังนับตอนจบ',
+    event(e, ctx, r) {
+      const rare = e.rarity === 'หายาก' || e.rarity === 'ตำนาน';
+      if (rare && !(Number.isInteger(e.odds) && e.odds >= 2)) r('.odds', `ใบ${e.rarity}ต้องมี odds เป็นจำนวนเต็ม ≥ 2 ได้ ${JSON.stringify(e.odds)}`);
+      if (!rare && e.odds !== undefined) r('.odds', 'odds ใส่ได้เฉพาะใบหายาก/ตำนาน');
+      if (e.rarity_quiet !== undefined && (e.rarity_quiet !== true || !rare)) r('.rarity_quiet', 'ต้องเป็น true และอยู่บนใบหายาก/ตำนานเท่านั้น');
     },
   },
   {
