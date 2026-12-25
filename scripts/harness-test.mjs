@@ -3346,6 +3346,20 @@ const f2 = (v) => v.toFixed(2);
   }
   check('tld 38 เดินปีจริง: การ์ดขึ้นเป็นตำบลออกใบเดียว · ไม่มีตำแหน่ง = ไม่มีช่อง comm', seen?.length === 1 && seen[0].endsWith('/good') && bare === lives, `${seen} · ${bare}/${lives}`);
 
+  // ถูกจับโกงจากการ์ดที่มาก่อนในปีเดียวกัน: รายได้ชุมชนหยุดแล้ว ใบขึ้นขั้นที่รออยู่ห้ามบอกว่ามีเงินเข้า
+  const rise = (caught) => {
+    const st = make(1);
+    build(st, HONEST);
+    st.comm.years = 3;
+    E.stepYear(st);
+    const up = (q) => q.filter((c) => c.text === E.COMM.levels[1].text).length;
+    const before = up(st.due);
+    st.pending = { id: 't38', category: 'work_money', type: 'A', text: 'x', choices: [{ text: 'y', effects: {}, ...(caught && { sets_flags: ['caught_fraud'] }) }] };
+    choose(st, 0);
+    return [before, up([...st.due, ...st.queue]), E.commPay(st) > 0].join();
+  };
+  check('tld 38 ถูกจับโกงก่อนการ์ดขึ้นขั้นปีเดียวกัน: ใบขึ้นขั้นถูกทิ้ง · ไม่ถูกจับ = ใบยังอยู่และจ่ายจริง', rise(true) === '1,0,false' && rise(false) === '1,1,true', `${rise(true)} · ${rise(false)}`);
+
   // เซฟเก่ากู้เฉพาะโครงการที่มีการ์ดผลบวก · เคยเป็น ส.ส. แยกไม่ได้ว่าทำตอนไหน จึงเริ่มนับใหม่
   const back = restore348(snapshot348({ st: one }, content), content).st;
   const legacy = (top) => {
