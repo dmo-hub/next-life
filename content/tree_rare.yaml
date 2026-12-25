@@ -1,0 +1,72 @@
+# การ์ดหายากตามขั้นแขนง (ใบ tld 69) — ออกเฉพาะคนที่แขนงถึงขั้นเชี่ยวชาญ (when.tree_tier 3 = 5 โหนด) · เจ้าของเคาะข้อความ ผล และ weight 2026-12-25
+events:
+  - id: t69_money_box
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {tree_tier: {money: 3}}
+    title: "กล่องรองเท้าใส่ใบเสร็จ"
+    text: "หลานของคนข้างบ้านยกกล่องรองเท้ามาวางบนโต๊ะ ข้างในเป็นใบเสร็จยับ ๆ บอกว่าเปิดร้านมาครึ่งปี ขายได้ทุกวันแต่ไม่รู้ว่าเงินหายไปไหน แล้วเลื่อนกล่องมาตรงหน้าคุณ"
+    choices:
+      - {id: sort_together, text: "นั่งแยกใบเสร็จด้วยกันจนดึก", effects: {relations: 2, health: -1}, merit: [{cat: help_others, level: 1}]}
+      - {id: teach_book, text: "สอนให้จดเองวันละหน้า", effects: {relations: 1, happiness: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: charge, text: "รับทำบัญชีให้ คิดค่าจ้าง", effects: {money: {unit: income_x, amount: 0.1}, relations: -1}, merit: [{cat: neutral}]}
+      - {id: push_back, text: "เลื่อนกล่องคืน บอกว่าไม่ว่าง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
+  - id: t69_rel_fence
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {tree_tier: {rel: 3}}
+    title: "สองบ้านนั่งรออยู่บนแคร่"
+    text: "เช้านี้คนจากสองบ้านมานั่งรอคุณอยู่คนละมุมแคร่ เรื่องแนวรั้วที่เถียงกันมาสามปี ต่างคนต่างกำกระดาษของตัวเองไว้ ตกลงกันได้อย่างเดียวว่าถ้าคุณว่ายังไงก็จะยอม"
+    choices:
+      - {id: walk_fence, text: "พาสองบ้านเดินดูแนวรั้วด้วยกัน", effects: {relations: 2, health: -1}, merit: [{cat: help_others, level: 1}]}
+      - {id: tea, text: "ต้มน้ำชา ให้เล่าทีละบ้าน", effects: {relations: 2, happiness: -1}, merit: [{cat: help_others, level: 1}]}
+      - {id: land_office, text: "ชวนไปให้ที่ดินอำเภอรังวัด", effects: {relations: 1}, merit: [{cat: neutral}]}
+      - {id: stay_out, text: "ขอตัว บอกว่าไม่อยากเป็นคนกลาง", effects: {happiness: 1, relations: -2}, merit: [{cat: neutral}]}
+  - id: t69_know_notebook
+    type: A
+    category: study
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {tree_tier: {know: 3}}
+    title: "สมุดบันทึกของครูใหญ่คนแรก"
+    text: "โรงเรียนใกล้บ้านรื้อห้องเก็บของ ครูหนุ่มอุ้มสมุดปกแข็งรอยปลวกมาให้ บอกว่าเป็นบันทึกของครูใหญ่คนแรก ลายมือหวัดจนทั้งโรงเรียนอ่านไม่ออก แล้วถามว่าคุณจะลองดูไหม"
+    choices:
+      - {id: decode, text: "แกะลายมือทีละบรรทัด", effects: {knowledge: 2, health: -1}, merit: [{cat: neutral}]}
+      - {id: kids_read, text: "ชวนเด็ก ๆ มาช่วยกันอ่าน", effects: {relations: 2, knowledge: 1}, merit: [{cat: help_others, level: 1}]}
+      - {id: bind, text: "ออกเงินพิมพ์เข้าเล่มคืนโรงเรียน", effects: {money: {unit: income_x, amount: -0.1}, happiness: 2}, merit: [{cat: dana, level: 1}]}
+      - {id: return_it, text: "พลิกดูสองหน้าแล้วส่งคืน", merit: [{cat: neutral}]}
+  - id: t69_skill_race
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {tree_tier: {skill: 3}}
+    title: "คำท้าจากคนรุ่นลูก"
+    text: "เด็กหนุ่มท้ายซอยเดินมาท้าคุณวิ่งรอบหมู่บ้าน บอกว่าถ้าแพ้จะเลิกเหล้า พูดจบก็ก้มลงผูกเชือกรองเท้า รองเท้าคู่นั้นยังใหม่เอี่ยม"
+    choices:
+      - {id: full_race, text: "วิ่งเต็มแรง ไม่ออมให้", effects: {happiness: 2, health: -1}, merit: [{cat: neutral}]}
+      - {id: pace_him, text: "วิ่งคู่ไปจนเขาครบรอบ", effects: {relations: 2, health: 1, happiness: -1}, merit: [{cat: help_others, level: 1}]}
+      - {id: warm_up, text: "จับสอนอุ่นเครื่องก่อน", effects: {relations: 1, health: 1, happiness: -1}, merit: [{cat: neutral}]}
+      - {id: wave_off, text: "โบกมือให้เขาวิ่งไปคนเดียว", effects: {relations: -1}, merit: [{cat: neutral}]}
+  - id: t69_occ_keys
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {tree_tier: {occ: 3}, religion: [พุทธ]}
+    title: "พวงกุญแจศาลา"
+    text: "ท่านเจ้าอาวาสให้เณรมาตามคุณไปที่กุฏิ บนเสื่อมีย่ามใบเก่า สมุดบทสวด และพวงกุญแจศาลา ท่านเลื่อนพวงกุญแจมาครึ่งทาง บอกว่าปีนี้เข่าไม่ค่อยยอมเดินไปเปิดเอง"
+    choices:
+      - {id: take_keys, text: "รับกุญแจ มาเปิดศาลาทุกเช้า", effects: {happiness: 2, health: -1}, merit: [{cat: help_others, level: 2}]}
+      - {id: copy_chants, text: "ขอคัดบทสวดในสมุดไว้", effects: {knowledge: 1, happiness: 1}, merit: [{cat: bhavana, level: 2}]}
+      - {id: share_duty, text: "รวมคนในหมู่บ้านมาแบ่งเวร", effects: {relations: 2}, merit: [{cat: help_others, level: 1}]}
+      - {id: decline, text: "กราบแล้วขอให้ท่านหาคนอื่น", merit: [{cat: neutral}]}
