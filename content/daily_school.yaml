@@ -611,3 +611,172 @@ events:
           - {weight: 2, ok: true, text: "ลูกขอต่อ ปวส. บอกว่าอยากได้ใบประกาศก่อนเข้าโรงงาน", effects: {relations: 2, money: {unit: income_x, amount: -0.3}}, family: [{path: p3, pick: hvoc}], merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกขอเข้างานที่ฝึกอยู่เลย ได้ค่าแรงรายวันมาช่วยบ้าน", effects: {money: {unit: income_x, amount: 0.3}}, family: [{path: p3, pick: work}], merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+
+  - id: kid_grown_far_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p1: far}}]}
+    title: "ลูกที่ไปเรียนในเมือง"
+    text: "{ชื่อลูก}โทรมาตอนค่ำ เล่าว่าได้งานประจำที่กรุงเทพแล้ว ปลายสายมีเสียงรถดังจนฟังไม่ค่อยชัด เขาถามว่าปีนี้จะลงมาหาไหม เพราะที่นั่นไม่มีใครรู้จักเขาตั้งแต่เด็ก"
+    choices:
+      - id: visit
+        text: "ขึ้นไปหาที่เมือง"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: come_home
+        text: "ชวนให้กลับมาอยู่บ้าน"
+        effects: {relations: -1, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: send_fare
+        text: "ฝากค่ารถไปให้"
+        effects: {money: {unit: income_x, amount: -0.2}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: next_year
+        text: "บอกว่าไว้ปีหน้า"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: kid_grown_help_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p1: help}}]}
+    title: "ลูกที่ช่วยงานบ้านก่อน"
+    text: "{ชื่อลูก}เล่าว่าเพิ่งได้ที่ฝึกงานเต็มเวลา เพื่อนรุ่นเดียวกันจบไปทำงานตั้งนาน เขาบอกไม่เป็นไร ปีที่ช่วยที่บ้านทำให้เขารู้ราคาของทุกอย่าง แต่เสียงแผ่วลงตอนพูดถึงปีนั้น"
+    choices:
+      - id: worth
+        text: "บอกว่าปีนั้นมีค่ากับบ้านมาก"
+        effects: {relations: 2}
+        merit: [{cat: neutral}]
+      - id: sorry
+        text: "ขอโทษที่ให้เขาเริ่มช้า"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: treat
+        text: "เลี้ยงข้าวฉลองงานใหม่"
+        effects: {money: {unit: income_x, amount: -0.1}, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: change_topic
+        text: "เปลี่ยนเรื่อง"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: kid_grown_voc_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p2: voc}}]}
+    title: "ลูกที่เรียนสายอาชีวะ"
+    text: "{ชื่อลูก}ชวนไปดูร้านที่เขาเพิ่งเช่า เป็นอู่เล็ก ๆ ท้ายซอย เครื่องมือเก่าที่ซื้อต่อมา เขาล้างมือแล้วเช็ดกับกางเกง บอกว่าตอนเรียนครูให้ลงมือเองตั้งแต่ปีแรก"
+    choices:
+      - id: pay_rent
+        text: "ช่วยออกค่าเช่าเดือนแรก"
+        effects: {money: {unit: income_x, amount: -0.3}, relations: 2}
+        merit: [{cat: neutral}]
+      - id: advise
+        text: "ให้คำแนะนำเรื่องลูกค้า"
+        effects: {relations: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: refer
+        text: "ฝากให้รับงานบ้านญาติ"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: why_stop
+        text: "ถามว่าทำไมไม่เรียนต่อ"
+        effects: {relations: -2}
+        merit: [{cat: neutral}]
+
+  - id: kid_grown_work_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p2: work}}]}
+    title: "ลูกที่ออกไปทำงานตั้งแต่เด็ก"
+    text: "{ชื่อลูก}ส่งเงินกลับบ้านทุกต้นเดือนมาหลายปีแล้ว วันนี้เขาถามว่าถ้าไปเรียนภาคค่ำตอนนี้จะทันไหม เสียงเหมือนถามเล่น ๆ แต่ถามเป็นครั้งที่สามแล้ว"
+    choices:
+      - id: support
+        text: "บอกให้ไปเรียน เดี๋ยวช่วยออกให้"
+        effects: {money: {unit: income_x, amount: -0.3}, relations: 2}
+        merit: [{cat: neutral}]
+      - id: save_first
+        text: "บอกว่าเก็บเงินไว้ก่อน"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: same_here
+        text: "เล่าว่าเคยคิดเรื่องนี้เหมือนกัน"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: silent
+        text: "เงียบ"
+        effects: {relations: -1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: kid_grown_uni_01
+    office_ok: "บริษัทที่ลูกไปสมัครงาน ไม่ใช่ที่ทำงานของผู้เล่น"
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p3: uni}}]}
+    title: "ลูกที่จบมหาวิทยาลัย"
+    text: "{ชื่อลูก}ถือใบรับปริญญากลับมาให้ดู ซองยังไม่ลอกพลาสติก เขาบอกว่าบริษัทที่สมัครไว้เรียกสัมภาษณ์ รายได้เท่ากับที่เราหาได้ทั้งปีเมื่อก่อน แล้วถามว่าจะให้เขาเก็บไว้ทำอะไรก่อน"
+    choices:
+      - id: self
+        text: "บอกให้เก็บไว้ลงทุนกับตัวเอง"
+        effects: {knowledge: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: old_debt
+        text: "ขอแบ่งไปชำระหนี้เก่า"
+        effects: {money: {unit: income_x, amount: 0.5}, relations: -1}
+        merit: [{cat: neutral}]
+      - id: temple
+        text: "พาไปไหว้พระขอบคุณ"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: proud
+        text: "ภูมิใจแต่ไม่พูดออกมา"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: kid_grown_nouni_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 8
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p3: work}}]}
+    title: "ลูกที่ไม่ได้เรียนต่อ"
+    text: "{ชื่อลูก}ขอยืมรถไปรับงานส่งของ บอกว่าเพื่อนที่จบมหาวิทยาลัยสมัครงานอยู่ยังไม่ได้เลย ส่วนเขามีเงินเก็บแล้วก้อนหนึ่ง พูดเหมือนปลอบตัวเองมากกว่าปลอบเรา"
+    choices:
+      - id: lend
+        text: "ให้ยืมรถ ไม่ถามอะไร"
+        effects: {relations: 2}
+        merit: [{cat: neutral}]
+      - id: night_class
+        text: "แนะนำให้ต่อภาคค่ำ"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: share
+        text: "ขอแบ่งเงินเก็บมาใช้"
+        effects: {money: {unit: income_x, amount: 0.3}, relations: -2}
+        merit: [{cat: neutral}]
+      - id: tired
+        text: "ถามว่าเหนื่อยไหม"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
