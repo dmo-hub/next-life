@@ -677,22 +677,28 @@ export const LIFE_PCT_FILE = 'data/life-pct.json';
 export const readLifePct = (p = LIFE_PCT_FILE) => (existsSync(new URL(p, root)) ? json(p) : null);
 
 // ตารางจากสูตรรุ่นอื่นให้ % ผิดโดยไม่มีอะไรฟ้องตอนเล่น จึงไม่ฝัง (null เหมือนไม่มีไฟล์) แล้วให้ site:check เตือน
-// ฝังเฉพาะที่เกมอ่าน (ช่วงปี + จุดตัด) · จุดตัดขาดหรือไม่เรียง = ค้นตำแหน่งผิดเงียบ จึงหยุดตอนโหลด
+// ฝังเฉพาะที่เกมอ่าน (กลุ่มฐานะ + ช่วงปี + จุดตัด) · จุดตัดขาดหรือไม่เรียง = ค้นตำแหน่งผิดเงียบ จึงหยุดตอนโหลด
 export function loadLifePct(table = readLifePct()) {
   if (!table || table.scoreVersion !== LIFE_SCORE.version) return null;
   const bad = [];
   const keys = [...Object.keys(LIFE_SCORE.weights), 'total'];
-  if (!Array.isArray(table.rows) || !table.rows.length) bad.push('rows ต้องมีอย่างน้อย 1 แถว');
-  else table.rows.forEach((row, i, rows) => {
-    if (!(Number.isInteger(row.from) && Number.isInteger(row.to) && row.from <= row.to)) bad.push(`แถว ${i} from/to ต้องเป็นปีจำนวนเต็ม`);
-    if (i && row.from !== rows[i - 1].to + 1) bad.push(`แถว ${i} เริ่มปี ${row.from} ไม่ต่อจากปี ${rows[i - 1].to}`);
-    for (const k of keys) {
-      const c = row.cuts?.[k];
-      if (!(Array.isArray(c) && c.length === 101 && c.every((v, j) => Number.isFinite(v) && (!j || v >= c[j - 1])))) bad.push(`แถว ${i} จุดตัด ${k} ต้องเป็นเลข 101 ค่าเรียงจากน้อยไปมาก`);
-    }
-  });
+  const groups = Array.isArray(table.groups) ? table.groups : [];
+  if (groups.map((g) => g.cls).join() !== LIFE_SCORE.groups.join()) bad.push(`groups ต้องเป็นฐานะ ${LIFE_SCORE.groups.join(' ')} ตามลำดับ`);
+  for (const g of groups) {
+    if (!Array.isArray(g.rows) || !g.rows.length) bad.push(`กลุ่ม ${g.cls} rows ต้องมีอย่างน้อย 1 แถว`);
+    else g.rows.forEach((row, i, rows) => {
+      const at = `กลุ่ม ${g.cls} แถว ${i}`;
+      if (!(Number.isInteger(row.from) && Number.isInteger(row.to) && row.from <= row.to)) bad.push(`${at} from/to ต้องเป็นปีจำนวนเต็ม`);
+      if (i && row.from !== rows[i - 1].to + 1) bad.push(`${at} เริ่มปี ${row.from} ไม่ต่อจากปี ${rows[i - 1].to}`);
+      for (const k of keys) {
+        const c = row.cuts?.[k];
+        if (!(Array.isArray(c) && c.length === 101 && c.every((v, j) => Number.isFinite(v) && (!j || v >= c[j - 1])))) bad.push(`${at} จุดตัด ${k} ต้องเป็นเลข 101 ค่าเรียงจากน้อยไปมาก`);
+      }
+    });
+  }
   if (bad.length) throw new Error(`${LIFE_PCT_FILE} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
-  return { rows: table.rows.map(({ from, to, cuts }) => ({ from, to, cuts: Object.fromEntries(keys.map((k) => [k, cuts[k]])) })) };
+  const slim = ({ from, to, cuts }) => ({ from, to, cuts: Object.fromEntries(keys.map((k) => [k, cuts[k]])) });
+  return { groups: groups.map(({ cls, rows }) => ({ cls, rows: rows.map(slim) })) };
 }
 
 export function loadContent() {

@@ -5801,25 +5801,35 @@ try {
   const raw = { happiness: 10, health: 20, estate: 30, merit: 40, relations: 50 };
   check('ใบ 84 คะแนนรวมถ่วงตามน้ำหนัก', near(lifeTotal(cuts, raw), 29.5), `${lifeTotal(cuts, raw)}`);
   const low = { ...cuts, total: cuts.total.map((v) => v / 2) };
-  const table = { rows: [{ from: 2500, to: 2568, cuts }, { from: 2569, to: 2569, cuts: low }] };
-  check('ใบ 84 แถวตามปีเกิด · เลยปีสุดท้ายใช้แถวยุคอนาคต', lifeRow(table, 2568) === table.rows[0] && lifeRow(table, 2569) === table.rows[1] && lifeRow(table, 2590) === table.rows[1]);
+  const third = { ...cuts, total: cuts.total.map((v) => v / 3) };
+  const table = { groups: LIFE_SCORE.groups.map((cls, i) => ({ cls, rows: [{ from: 2500, to: 2568, cuts: i === 1 ? third : cuts }, { from: 2569, to: 2569, cuts: low }] })) };
+  const { CLASSES } = await import('../src/engine/index.mjs');
+  check('ใบ 84 กลุ่มฐานะเรียงขึ้นและครอบทุกฐานะ', LIFE_SCORE.groups.every((c, i, g) => !i || c > g[i - 1]) && LIFE_SCORE.groups.at(-1) === CLASSES.length - 1);
+  const [g0, g1, g2] = table.groups.map((g) => g.rows);
+  check('ใบ 84 แถวตามปีเกิด · เลยปีสุดท้ายใช้แถวยุคอนาคต', lifeRow(table, 2568, 0) === g0[0] && lifeRow(table, 2569, 0) === g0[1] && lifeRow(table, 2590, 0) === g0[1]);
+  check('ใบ 84 กลุ่มฐานะเกิด 0–3 · 4–6 · 7–9', CLASSES.every((_, c) => lifeRow(table, 2500, c) === (c <= 3 ? g0 : c <= 6 ? g1 : g2)[0]));
   const { loadLifePct } = await import('../src/node/load.mjs');
-  const full = { scoreVersion: LIFE_SCORE.version, sha: 'x', rows: table.rows.map((r) => ({ ...r, n: 9 })) };
+  const full = { scoreVersion: LIFE_SCORE.version, sha: 'x', groups: table.groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, n: 9 })) })) };
   const got = loadLifePct(full);
-  check('ใบ 84 ตัวโหลดฝังเฉพาะช่วงปีกับจุดตัด และอ่าน % ได้เท่าตารางเต็ม', Object.keys(got).join() === 'rows' && got.rows.every((r) => Object.keys(r).join() === 'from,to,cuts') && near(lifePercent(got, 2590, raw), lifePercent(full, 2590, raw)));
+  check('ใบ 84 ตัวโหลดฝังเฉพาะช่วงปีกับจุดตัด และอ่าน % ได้เท่าตารางเต็ม', Object.keys(got).join() === 'groups' && got.groups.every((g) => Object.keys(g).join() === 'cls,rows' && g.rows.every((r) => Object.keys(r).join() === 'from,to,cuts')) && near(lifePercent(got, 2500, 5, raw), lifePercent(full, 2500, 5, raw)));
   check('ใบ 84 ไม่มีไฟล์ หรือสูตรคนละรุ่น = null', loadLifePct(null) === null && loadLifePct({ ...full, scoreVersion: LIFE_SCORE.version + 1 }) === null);
+  const [r0, r1] = full.groups[0].rows;
+  const last = (rows) => ({ groups: full.groups.map((g, i) => (i === 2 ? { ...g, rows } : g)) });
   const broken = [
-    { rows: [] },
-    { rows: [full.rows[0], { ...full.rows[1], from: 2570, to: 2570 }] },
-    { rows: [{ ...full.rows[0], from: 2569 }] },
-    { rows: [{ ...full.rows[0], cuts: { ...cuts, merit: undefined } }] },
-    { rows: [{ ...full.rows[0], cuts: { ...cuts, total: cuts.total.slice(1) } }] },
-    { rows: [{ ...full.rows[0], cuts: { ...cuts, total: [...cuts.total].reverse() } }] },
-    { rows: [{ ...full.rows[0], cuts: { ...cuts, estate: cuts.estate.map((v, i) => (i === 0 ? null : v)) } }] },
+    { groups: undefined },
+    { groups: full.groups.slice(0, 2) },
+    { groups: full.groups.map((g, i) => (i === 1 ? { ...g, cls: 5 } : g)) },
+    last([]),
+    last([r0, { ...r1, from: 2570, to: 2570 }]),
+    last([{ ...r0, from: 2569 }]),
+    last([{ ...r0, cuts: { ...cuts, merit: undefined } }]),
+    last([{ ...r0, cuts: { ...cuts, total: cuts.total.slice(1) } }]),
+    last([{ ...r0, cuts: { ...cuts, total: [...cuts.total].reverse() } }]),
+    last([{ ...r0, cuts: { ...cuts, estate: cuts.estate.map((v, i) => (i === 0 ? null : v)) } }]),
   ];
   const stopped = broken.filter((b) => { try { loadLifePct({ ...full, ...b }); return false; } catch (e) { return e.message.includes('life-pct.json'); } }).length;
   check('ใบ 84 ตารางผิดรูปหยุดตอนโหลด', stopped === broken.length, `${stopped}/${broken.length}`);
-  check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, raw), 29.5) && near(lifePercent(table, 2590, raw), 59), `${lifePercent(table, 2590, raw)}`);
+  check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, 0, raw), 29.5) && near(lifePercent(table, 2590, 0, raw), 59) && near(lifePercent(table, 2500, 5, raw), 88.5), `${lifePercent(table, 2590, 0, raw)} ${lifePercent(table, 2500, 5, raw)}`);
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);

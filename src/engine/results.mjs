@@ -46,8 +46,9 @@ export function resultVariant(data, key, evId, age, seed) {
 export const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
 
 // คะแนนชีวิต (ใบ 84 · B24): น้ำหนักถ่วง percentile ของแต่ละด้านในแถวปีเกิดเดียวกัน ไม่ใช่ถ่วงค่าดิบ (หน่วยคนละแบบ)
-// version ขยับทุกครั้งที่แก้ค่าดิบหรือน้ำหนัก — ตารางใน data/ ที่สร้างจากรุ่นเก่าใช้เทียบต่อไม่ได้
-export const LIFE_SCORE = { version: 1, weights: { happiness: 0.25, health: 0.2, estate: 0.15, merit: 0.15, relations: 0.25 } };
+// groups = ฐานะเกิดสูงสุดของแต่ละกลุ่ม (ดัชนี CLASSES) เทียบกันเฉพาะคนเกิดฐานะใกล้กัน ไม่งั้นฐานะเกิดชี้ขาดคะแนน (decisions 713)
+// version ขยับทุกครั้งที่แก้ค่าดิบ น้ำหนัก หรือกลุ่ม — ตารางใน data/ ที่สร้างจากรุ่นเก่าใช้เทียบต่อไม่ได้
+export const LIFE_SCORE = { version: 2, groups: [3, 6, 9], weights: { happiness: 0.25, health: 0.2, estate: 0.15, merit: 0.15, relations: 0.25 } };
 
 // ค่าดิบ 5 ด้านของชีวิตที่จบแล้ว · units = legacyUnits(st, 1) ผู้เรียกส่งมา (import afterlife ที่นี่ = วนกลับมา life)
 // verdict = คำตัดสินของชาติไทย (af.thaiVerdict) · ยังไม่ผ่านศาล = null เพราะบัญชีบุญบาปห้ามรั่วก่อนเฉลย
@@ -82,11 +83,14 @@ export function lifeRank(cuts, v) {
 // คะแนนรวม = ผลถ่วงน้ำหนักของตำแหน่งแต่ละด้าน
 export const lifeTotal = (cuts, raw) => Object.entries(LIFE_SCORE.weights).reduce((s, [k, w]) => s + w * lifeRank(cuts[k], raw[k]), 0);
 
-// แถวของปีเกิดในตาราง data/life-pct.json · เลยปีสุดท้าย = แถวท้าย (ยุคอนาคต)
-export const lifeRow = (table, birthYear) => table.rows.find((r) => birthYear <= r.to) ?? table.rows.at(-1);
+// แถวของกลุ่มฐานะเกิด + ปีเกิดในตาราง data/life-pct.json · cls = st.standing[0].cls · เลยปีสุดท้าย = แถวท้าย (ยุคอนาคต)
+export function lifeRow(table, birthYear, cls) {
+  const { rows } = table.groups.find((g) => cls <= g.cls);
+  return rows.find((r) => birthYear <= r.to) ?? rows.at(-1);
+}
 
-// ชีวิตนี้อยู่เหนือกี่ % ของคนเกิดช่วงเดียวกันในตาราง
-export function lifePercent(table, birthYear, raw) {
-  const { cuts } = lifeRow(table, birthYear);
+// ชีวิตนี้อยู่เหนือกี่ % ของคนเกิดช่วงเดียวกันที่ฐานะเกิดใกล้กันในตาราง
+export function lifePercent(table, birthYear, cls, raw) {
+  const { cuts } = lifeRow(table, birthYear, cls);
   return lifeRank(cuts.total, lifeTotal(cuts, raw));
 }
