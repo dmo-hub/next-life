@@ -5869,6 +5869,40 @@ try {
   check('ใบ 191 เซฟเก่า: ตั้ง rate ให้เองหลังโหลด (จำกัด · > 0)', pairs >= 20 && rated === pairs, `${rated}/${pairs}`);
   check('ใบ 191 เซฟเก่า: ผลใกล้เซฟใหม่ที่มี rate (สาเหตุเดิม · อายุตายห่างไม่เกิน 1 ปี ≥90%)', pairs >= 20 && same / pairs >= 0.9, `${same}/${pairs} ${JSON.stringify(hist)}`);
 }
+// ใบ 191 ปุ่มบนการ์ดผล (343) เป็นทางตายกลางปีอีกทาง — ปีนัดต้องรอตายขอบปีเหมือนปุ่มบนการ์ดปกติ ไม่งั้นข้ามการ์ดย้อนความทรงจำ
+{
+  const content = loadContent();
+  const press = (ahead) => {
+    const o = { lives: 0, mid: 0, edge: 0 };
+    for (let i = 0; i < 60 && o.lives < 20; i++) {
+      const st = newLife(mixSeed(1913, i), content);
+      const bot = makeRng(mixSeed(1914, i));
+      let card = nextCard(st);
+      for (let g = 0; g < 400 && card.kind !== 'death' && (st.age < 45 || st.trip || st.court || st.pending); g++) {
+        if (card.choices?.length) choose(st, random(card, bot));
+        if (st.age >= 45 && !st.pending && !st.trip && !st.court) break;
+        card = nextCard(st);
+      }
+      if (st.dead || card.kind === 'death' || st.age < 45 || st.pending || st.terminal) continue;
+      o.lives++;
+      const at = st.age;
+      st.terminal = { cause: 'heart', age: at + ahead, told: true, toldAge: at, rate: 5 };
+      st.health = 0.001;
+      st.pending = { res: { key: 'mid' }, choices: [{ text: 'ก', effects: { health: -3 } }, { text: 'ข' }] };
+      choose(st, 0);
+      if (st.dead) { o.mid++; continue; }
+      for (let g = 0; g < 60 && !st.dead; g++) {
+        const c = nextCard(st);
+        if (!st.dead && c.choices?.length) { choose(st, random(c, bot)); st.health = Math.min(st.health, 0.001); }
+      }
+      if (st.dead && st.cause === 'heart' && st.age === at) o.edge++;
+    }
+    return o;
+  };
+  const due = press(0), before = press(5);
+  check('ใบ 191 ปุ่มการ์ดผลทำหลอดหมดในปีนัด = ไม่ตายกลางปี ตายขอบปีนัดด้วยโรคที่บอก', due.lives >= 10 && due.mid === 0 && due.edge === due.lives, JSON.stringify(due));
+  check('ใบ 191 ตัวควบคุม: ปุ่มการ์ดผลทำหลอดหมดก่อนปีนัด = ตายทันที', before.lives >= 10 && before.mid === before.lives, JSON.stringify(before));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
