@@ -17,6 +17,7 @@ import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/no
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
+import { personGone } from '../harness/arcs-gone.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
@@ -5997,6 +5998,50 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld06 ค่าเคาะ: ความผูกพัน แข่ง +20 เคารพ +25 ห่าง -10 ตัวเลือกที่ 4 +20 ทุกใบ', plays.length === 16 && !badBond.length, JSON.stringify(badBond));
   const badEnd = plays.filter((p) => p.end !== (p.id === 'cohort_old'));
   check('tld06 ค่าเคาะ: ใบวัย 60 ปิดสายทุกตัวเลือก ใบก่อนหน้าไม่ปิด', !badEnd.length, JSON.stringify(badEnd));
+}
+// ---------- ใบ 429: ด่าน arcs แยก "คนของการ์ดตายก่อน" ออกจาก "นัดหาย" ----------
+{
+  const E = await import('../src/engine/index.mjs');
+  const c = loadContent();
+  const ev = c.events.find((e) => e.id === 'pupil_pass_02');
+  const AGE = 65;
+  const mk = (...k) => ({ birthYear: 2500, kin: k.map((m) => ({ role: 'disciple', born: 2522, alive: true, diedAge: null, ...m })) });
+  const dead = (teacherAge) => ({ alive: false, diedAge: 2500 + teacherAge - 2522 });
+  for (const [name, st, e, want] of [
+    ['ศิษย์ตายก่อนปีนัด', mk(dead(60)), ev, true],
+    ['ศิษย์ตายปีเดียวกับนัด', mk(dead(AGE)), ev, true],
+    ['คนหนึ่งตาย อีกคนอายุไม่ถึง 28', mk(dead(60), { born: 2545 }), ev, true],
+    ['ศิษย์ตายหลังปีนัด', mk(dead(AGE + 1)), ev, false],
+    ['ศิษย์ยังอยู่', mk({}), ev, false],
+    ['ไม่เคยมีศิษย์', mk(), ev, false],
+    ['คนหนึ่งตาย อีกคนอายุถึง', mk(dead(60), {}), ev, false],
+    ['การ์ดไม่ขอคน', mk(dead(60)), { id: 'x' }, false],
+  ]) check(`ใบ 429 ${name}: ${want ? 'ไม่นับว่าหาย' : 'ยังนับว่าหาย'}`, personGone(st, e, AGE) === want);
+  // เล่นผ่านแกน: รับศิษย์ตอนครู 50 นัดไว้ตอน 65 · how = สิ่งที่เกิดตอนครู 60
+  const live = (how) => {
+    for (let i = 0; i < 40; i++) {
+      let m, done, fired = false;
+      const { state: st } = playLife(mixSeed(77, i), c, random, (card, s) => {
+        if (!m && s.age >= 50) {
+          s.kin = s.kin.filter((x) => x.role !== 'disciple');
+          m = E.addMember(s, 'disciple', { born: s.birthYear + 22 });
+          s.scheduled = [...s.scheduled.filter((x) => x.event !== ev.id), { event: ev.id, age: AGE }];
+        }
+        if (m && !done && s.age >= 60) {
+          done = true;
+          if (how === 'die') Object.assign(m, { alive: false, diedAge: s.birthYear + s.age - m.born });
+          if (how === 'drop') s.scheduled = s.scheduled.filter((x) => x.event !== ev.id);
+        }
+        if (card.id === ev.id) fired = true;
+      });
+      if (m && st.age > AGE + 1 && (how === 'die' || m.alive)) return { fired, gone: personGone(st, ev, AGE) };
+    }
+    return null;
+  };
+  const [ok, die, drop] = [live(''), live('die'), live('drop')];
+  check('ใบ 429 เล่นจริง ตัวควบคุม: ศิษย์อยู่ นัดอยู่ การ์ดออก', ok?.fired === true, JSON.stringify(ok));
+  check('ใบ 429 เล่นจริง: ศิษย์ตายก่อนนัด การ์ดไม่ออกและไม่นับว่าหาย', die?.fired === false && die.gone === true, JSON.stringify(die));
+  check('ใบ 429 เล่นจริง: ศิษย์ยังอยู่แต่นัดหลุด ยังนับว่าหาย', drop?.fired === false && drop.gone === false, JSON.stringify(drop));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
