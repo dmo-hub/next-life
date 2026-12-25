@@ -5893,7 +5893,7 @@ try {
   for (; k < 50; k++) if (['confess', 'deny', null].every((v) => drive(life(), v).picked === v)) break;
   const none = drive(life(), null), yes = drive(life(), 'confess'), no = drive(life(), 'deny');
   const gift = none.court.happiness;
-  check('ใบ tld112 กรวดน้ำ: ข้อทานขยับสุขวง +5 ต่อระดับ', gift >= 5 && gift % 5 === 0 && !none.court.knowledge, JSON.stringify(none.court));
+  check('ใบ tld112 กรวดน้ำ: ข้อทานขยับสุขวง +5 ต่อระดับ', (gift === 5 || gift === 10) && !none.court.knowledge, JSON.stringify(none.court));
   check('ใบ tld112 สารภาพ สุข +10 ปัญญา +10 · ปฏิเสธ สุข −10', yes.court.happiness === gift + 10 && yes.court.knowledge === 10 && no.court.happiness === gift - 10 && !no.court.knowledge, `${JSON.stringify(yes.court)} ${JSON.stringify(no.court)}`);
   const base = E.LOOP.start[none.start.realm];
   const half = Math.round(none.af.st.knowledge * E.LOOP.inherit);

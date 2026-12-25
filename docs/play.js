@@ -11546,7 +11546,7 @@ function chooseAfter(af, idx, heirId = null) {
   const c = p?.choices[idx];
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
-  // บุญบาปในช่วงที่ 7 เข้าบัญชีเดิม: ก่อนปรโลก = เปลี่ยนคำตัดสิน · หลังปรโลก = เปลี่ยนส่วนที่ส่งต่อ (ใบ 09 แก้เพิ่ม)
+  // บุญบาปในช่วงที่ 7 เข้าบัญชีเดิม: ฉากก่อนศาลเป็น neutral ล้วน ไม่เปลี่ยนคำตัดสิน (ใบ tld112) · หลังปรโลก = เปลี่ยนส่วนที่ส่งต่อ (ใบ 09 แก้เพิ่ม)
   // อายุ null = ทำหลังตาย หน้าจอเรียกตามนั้น
   const text = fill(c.text, af.st);
   noteDeed(af.st, text, () => recordMerit(af.st.ledger, c.merit, p.id), null);

@@ -14,7 +14,6 @@ events:
     choices:
       - text: "สาธุ รับไว้ด้วยใจยินดี"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         effects: {happiness: 1}
         outcomes:
           - {weight: 2, multipliers: {flags: {has_kids: 2}, stats: {relations: 1.5}}, text: "ส่วนบุญหลั่งมาหลายสาย มีคนเอ่ยชื่อคุณจากหลายวัด อุ่นไปทั้งตัว", court: {happiness: 10}, merit: [{cat: neutral}]}
@@ -50,7 +49,6 @@ events:
     choices:
       - text: "ยืนอนุโมทนาอยู่นอกกำแพงวัด"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         outcomes:
           - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "หฺมฺรับหลายบ้านขึ้นวัดพร้อมกัน ส่วนบุญหลั่งมาไม่ขาดสาย", court: {happiness: 10}, merit: [{cat: neutral}]}
           - {weight: 1, text: "มีแค่ลูกคนโตที่ตั้งใจเอ่ยชื่อ คนอื่นมัวแต่ถ่ายรูปหฺมฺรับ", court: {happiness: 5}, merit: [{cat: neutral}]}
@@ -83,7 +81,6 @@ events:
     choices:
       - text: "รับห่อข้าวด้วยใจอิ่ม"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         outcomes:
           - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ห่อข้าววางเรียงหลายโคนต้น ลูกหลานทุกบ้านมาครบ ไม่มีใครลืมชื่อคุณ", court: {happiness: 10}, merit: [{cat: neutral}]}
           - {weight: 1, text: "มีห่อเดียว แต่ห่อแน่นจนรู้ว่าตั้งใจห่อ", court: {happiness: 5}, merit: [{cat: neutral}]}
@@ -113,7 +110,6 @@ events:
     choices:
       - text: "พนมมือรับส่วนบุญจากวัด"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         outcomes:
           - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "หลานตัวเล็กยังเอ่ยชื่อคุณได้ถูก ส่วนบุญมาเต็มมือ", court: {happiness: 10}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ส่วนบุญมาถึงพอให้ใจสงบ แม้ลูกบางคนติดงานไม่ได้มา", court: {happiness: 5}, merit: [{cat: neutral}]}
@@ -146,7 +142,6 @@ events:
     choices:
       - text: "อนุโมทนา ของซื้อก็ตั้งใจ"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         outcomes:
           - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ลูกทุกคนแยกกันไปคนละวัด ชื่อคุณถูกเอ่ยหลายรอบในวันเดียว", court: {happiness: 10}, merit: [{cat: neutral}]}
           - {weight: 1, text: "กรวดน้ำรีบไปหน่อย แต่ส่วนบุญก็มาถึงครบ", court: {happiness: 5}, merit: [{cat: neutral}]}
@@ -174,7 +169,6 @@ events:
     choices:
       - text: "กางแขนเล็ก ๆ รับไว้ทั้งหมด"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         outcomes:
           - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ปู่ย่าตายายกับน้าอาทุกคนมาด้วย ส่วนบุญอุ่นเหมือนผ้าห่มผืนโต", court: {happiness: 10}, merit: [{cat: neutral}]}
           - {weight: 1, text: "มีแค่พ่อกับแม่ แต่ก็อุ่นพอให้หลับสบาย", court: {happiness: 5}, merit: [{cat: neutral}]}
@@ -202,7 +196,6 @@ events:
     choices:
       - text: "รับไว้ ขอบใจใครก็ตามที่สวดให้"
         merit: [{cat: neutral}]
-        court: {happiness: 5}
         outcomes:
           - {weight: 1, multipliers: {flags: {has_kids: 2}}, text: "มีคนหนึ่งนึกถึงคุณขึ้นมากลางดึก วันรุ่งขึ้นไปทำบุญเอ่ยชื่อคุณเต็มเสียง", court: {happiness: 10}, merit: [{cat: neutral}]}
           - {weight: 2, text: "ส่วนบุญเล็กนิดเดียว แต่อุ่นกว่าที่คิด", court: {happiness: 5}, merit: [{cat: neutral}]}
