@@ -5809,10 +5809,13 @@ try {
   check('ใบ 84 แถวตามปีเกิด · เลยปีสุดท้ายใช้แถวยุคอนาคต', lifeRow(table, 2568, 0) === g0[0] && lifeRow(table, 2569, 0) === g0[1] && lifeRow(table, 2590, 0) === g0[1]);
   check('ใบ 84 กลุ่มฐานะเกิด 0–3 · 4–6 · 7–9', CLASSES.every((_, c) => lifeRow(table, 2500, c) === (c <= 3 ? g0 : c <= 6 ? g1 : g2)[0]));
   const { loadLifePct } = await import('../src/node/load.mjs');
-  const full = { scoreVersion: LIFE_SCORE.version, sha: 'x', groups: table.groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, n: 9 })) })) };
+  const full = { scoreVersion: LIFE_SCORE.version, weights: { ...LIFE_SCORE.weights }, sha: 'x', groups: table.groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, n: 9 })) })) };
   const got = loadLifePct(full);
   check('ใบ 84 ตัวโหลดฝังเฉพาะช่วงปีกับจุดตัด และอ่าน % ได้เท่าตารางเต็ม', Object.keys(got).join() === 'groups' && got.groups.every((g) => Object.keys(g).join() === 'cls,rows' && g.rows.every((r) => Object.keys(r).join() === 'from,to,cuts')) && near(lifePercent(got, 2500, 5, raw), lifePercent(full, 2500, 5, raw)));
   check('ใบ 84 ไม่มีไฟล์ หรือสูตรคนละรุ่น = null', loadLifePct(null) === null && loadLifePct({ ...full, scoreVersion: LIFE_SCORE.version + 1 }) === null);
+  const { happiness, ...fewer } = LIFE_SCORE.weights;
+  const offWeights = [undefined, fewer, { ...LIFE_SCORE.weights, happiness: happiness + 0.05 }, { ...LIFE_SCORE.weights, extra: 0.1 }];
+  check('ใบ 84 น้ำหนักไม่ตรงโค้ดทั้งที่เลขรุ่นตรง = null', loadLifePct(full) !== null && offWeights.every((weights) => loadLifePct({ ...full, weights }) === null));
   const [r0, r1] = full.groups[0].rows;
   const last = (rows) => ({ groups: full.groups.map((g, i) => (i === 2 ? { ...g, rows } : g)) });
   const broken = [

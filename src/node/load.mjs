@@ -676,10 +676,17 @@ export function checkCadetHeirText(cadet) {
 export const LIFE_PCT_FILE = 'data/life-pct.json';
 export const readLifePct = (p = LIFE_PCT_FILE) => (existsSync(new URL(p, root)) ? json(p) : null);
 
+// เทียบน้ำหนักด้วย ไม่พึ่ง version อย่างเดียว: แก้น้ำหนักแล้วลืมขยับ version ตารางเก่าจะถูกใช้ต่อเงียบ ๆ
+export function lifePctStale(table) {
+  const { version, weights } = LIFE_SCORE;
+  const keys = Object.keys(weights);
+  return table.scoreVersion !== version || Object.keys(table.weights ?? {}).length !== keys.length || keys.some((k) => table.weights[k] !== weights[k]);
+}
+
 // ตารางจากสูตรรุ่นอื่นให้ % ผิดโดยไม่มีอะไรฟ้องตอนเล่น จึงไม่ฝัง (null เหมือนไม่มีไฟล์) แล้วให้ site:check เตือน
 // ฝังเฉพาะที่เกมอ่าน (กลุ่มฐานะ + ช่วงปี + จุดตัด) · จุดตัดขาดหรือไม่เรียง = ค้นตำแหน่งผิดเงียบ จึงหยุดตอนโหลด
 export function loadLifePct(table = readLifePct()) {
-  if (!table || table.scoreVersion !== LIFE_SCORE.version) return null;
+  if (!table || lifePctStale(table)) return null;
   const bad = [];
   const keys = [...Object.keys(LIFE_SCORE.weights), 'total'];
   const groups = Array.isArray(table.groups) ? table.groups : [];

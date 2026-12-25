@@ -4,7 +4,7 @@
 // · หน้าเฉลย (B88) ครบทุกการ์ด/ตัวเลือก/ผลสุ่ม และเฉลยจริง — กฎ "ไม่หลุดบุญบาป" ของหน้ารวมการ์ดไม่ใช้กับหน้านี้
 import { cardIds, readSince } from '../src/site/card-since.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { loadContent, readLifePct, LIFE_PCT_FILE } from '../src/node/load.mjs';
+import { loadContent, readLifePct, lifePctStale, LIFE_PCT_FILE } from '../src/node/load.mjs';
 import { LIFE_SCORE } from '../src/engine/results.mjs';
 import { siteFacts, injectFacts, readVersion, versionLines, releaseLog, notesLines, NOTE_CUT } from '../src/site/facts.mjs';
 import { visible, spoilOnly } from '../src/site/catalog.mjs';
@@ -303,7 +303,7 @@ else console.log(`ผลจำลองเส้นทางงานตรง�
 // ตารางคะแนนชีวิต (ใบ 84): ไม่มีไฟล์หรือสูตรคนละรุ่น = เกมไม่มีตารางใช้ · เตือน ไม่ตก (รันสั่งแยกแบบ career:sim)
 const lifePct = readLifePct();
 if (!lifePct) console.log(`⚠ เตือน: ไม่มี ${LIFE_PCT_FILE} — เกมไม่มีตารางเทียบคะแนนชีวิต · รัน npm run percentile แล้ว build`);
-else if (lifePct.scoreVersion !== LIFE_SCORE.version) console.log(`⚠ เตือน: ${LIFE_PCT_FILE} สูตรรุ่น ${lifePct.scoreVersion} แต่โค้ดรุ่น ${LIFE_SCORE.version} — เกมไม่ใช้ตารางนี้ · รัน npm run percentile แล้ว build`);
+else if (lifePctStale(lifePct)) console.log(`⚠ เตือน: ${LIFE_PCT_FILE} สูตรรุ่น ${lifePct.scoreVersion} แต่โค้ดรุ่น ${LIFE_SCORE.version} หรือน้ำหนักไม่ตรงกัน — เกมไม่ใช้ตารางนี้ · รัน npm run percentile แล้ว build`);
 else console.log(`ตารางคะแนนชีวิตตรงสูตรรุ่น ${LIFE_SCORE.version} (${lifePct.lives} ชีวิต · เกมรุ่น ${lifePct.sha})`);
 
 // 6b) ชาติใหม่เกิดในทวีป (06d): ส่วนหลักของหน้าเฉลยมีครบทุกแคว้น เผ่า อาชีพ · หน้าที่ผู้เล่นใหม่อ่านไม่พูดถึงการเลือกบทบาท (กลุ่มพับชาติเก่ายกเว้น)

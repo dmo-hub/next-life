@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { playLife, playAfterlife, nextLife, legacyUnits, mixSeed, CLASSES } from '../src/engine/index.mjs';
 import { LIFE_SCORE, lifeScore, lifePercent, lifeTotal, lifeRow } from '../src/engine/results.mjs';
 import { setAfterlifeHold } from '../src/engine/dlc.mjs';
-import { loadContent } from '../src/node/load.mjs';
+import { loadContent, lifePctStale } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
 setAfterlifeHold(false);
 
@@ -34,6 +34,8 @@ const DIMS = Object.keys(LIFE_SCORE.weights);
 const FIRST = content.era.births.from;
 const LAST = FIRST + content.era.births.w.length - 1;
 const SPAN = 10;
+// เกณฑ์การกระจายรวมทุกแถว (decisions 724) · ชุดตรวจเล็กแกว่งเกินเกณฑ์เองได้ ตัดสินจากชุดเต็มเท่านั้น
+const KS_MAX = 0.03;
 
 // บอทแทบไม่เลือกกลับมาเป็นลูกหลาน — ครึ่งตระกูลบังคับทาง child ไม่งั้นแถวยุคอนาคตว่าง
 const viaChild = (bot) => Object.assign((card, rng, h) => (h.pending?.path && !card.locked?.[0] ? 0 : bot(card, rng, h)), bot);
@@ -142,13 +144,16 @@ const t0 = Date.now();
 const secs = () => ((Date.now() - t0) / 1000).toFixed(0);
 if (checking) {
   const table = JSON.parse(readFileSync(file, 'utf8'));
-  if (table.scoreVersion !== LIFE_SCORE.version) throw new Error(`ตารางสูตรรุ่น ${table.scoreVersion} โค้ดรุ่น ${LIFE_SCORE.version} — สร้างตารางใหม่ก่อน`);
+  if (lifePctStale(table)) throw new Error(`ตารางสูตรรุ่น ${table.scoreVersion} โค้ดรุ่น ${LIFE_SCORE.version} หรือน้ำหนักไม่ตรงกัน — สร้างตารางใหม่ก่อน`);
   if (table.seed === seed) throw new Error(`seed ${seed} ซ้ำกับชุดที่สร้างตาราง วัดไม่ได้`);
   const lives = play();
   const pct = lives.map((r) => lifePercent(table, r.birthYear, r.cls, r.raw));
   const of = (f) => pct.filter((_, i) => f(lives[i]));
   console.log(`ชุดตรวจ ${lives.length} ชีวิต seed ${seed} · ตาราง ${table.lives} ชีวิต seed ${table.seed} · ${secs()} วิ`);
-  console.log(`การกระจาย KS D ${ksUniform(pct).toFixed(3)} · 10 ช่อง ${deciles(pct)}`);
+  const ks = ksUniform(pct);
+  const even = ks < KS_MAX;
+  console.log(`การกระจาย KS D ${ks.toFixed(3)} · เกณฑ์ < ${KS_MAX} ${even ? 'ผ่าน' : 'ไม่ผ่าน'} · 10 ช่อง ${deciles(pct)}`);
+  if (!even) process.exitCode = 1;
   for (const g of table.groups) for (const row of g.rows) {
     const v = of((r) => lifeRow(table, r.birthYear, r.cls) === row);
     if (v.length) console.log(`  ${groupName(g.cls)} เกิด ${span(row)} · ${v.length} ชีวิต · D ${ksUniform(v).toFixed(3)} · มัธยฐาน ${median(v).toFixed(0)}`);
