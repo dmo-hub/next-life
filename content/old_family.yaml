@@ -537,7 +537,7 @@ events:
         merit: [{cat: help_others, level: 1}]
       - id: youngest
         text: "สอนให้ลูกคนเล็ก"
-        show_if: {family: [{role: child, alive: true, count: [2, 30]}]}
+        requires: {family: [{role: child, alive: true, count: [2, 20]}], reason: "คุณมีลูกคนเดียว"}
         effects: {happiness: 2, health: -1}
         family: [{teach: youngest}]
         sets_flags: [secret_asked]
@@ -545,7 +545,7 @@ events:
         merit: [{cat: help_others, level: 1}]
       - id: pupil
         text: "เรียก{ชื่อศิษย์}มาเรียน"
-        show_if: {family: [{role: disciple, alive: true}]}
+        requires: {family: [{role: disciple, alive: true}], reason: "ไม่มีศิษย์ให้เรียก"}
         effects: {happiness: 2, health: -1}
         family: [{teach: disciple}]
         sets_flags: [secret_asked]
@@ -569,6 +569,22 @@ events:
     title: "สมุดเล่มในลิ้นชัก"
     text: "คุณหยิบสมุดที่จดเคล็ดไว้ตั้งแต่ยังหนุ่มสาวออกมา บางหน้าหมึกจางจนคนอื่นอ่านไม่ออก ถ้าจะมีใครอ่านต่อได้ คุณต้องนั่งอธิบายเอง และแรงที่เหลือพอสำหรับคนเดียว"
     choices:
+      - id: eldest
+        text: "สอนให้ลูกคนโต"
+        requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้สอน"}
+        effects: {happiness: 2, health: -1}
+        family: [{teach: eldest}]
+        sets_flags: [secret_asked]
+        result: "ลูกคนโตนั่งฟังจนน้ำชาเย็น แล้วขอให้ทำให้ดูอีกรอบ"
+        merit: [{cat: help_others, level: 1}]
+      - id: youngest
+        text: "สอนให้ลูกคนเล็ก"
+        requires: {family: [{role: child, alive: true}], reason: "ไม่มีลูกให้สอน"}
+        effects: {happiness: 2, health: -1}
+        family: [{teach: youngest}]
+        sets_flags: [secret_asked]
+        result: "ลูกคนเล็กจดลงหลังซองบิลค่าไฟ แล้วพับใส่กระเป๋าเสื้อ"
+        merit: [{cat: help_others, level: 1}]
       - id: pupil
         text: "เรียก{ชื่อศิษย์}มาเรียน"
         effects: {happiness: 2, health: -1}
