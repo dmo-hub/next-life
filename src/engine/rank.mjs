@@ -77,7 +77,7 @@ export const officeName = (st) => (officeSub(st) ? `${officeStep(st).name} (${st
 export const officeNext = (steps, r) => steps.findIndex((s, i) => i > r && !s.vacant);
 
 // ค่าจ้างตามบัญชีเงินเดือน (บาท/เดือน ของปีอ้างอิงค่าจ้าง) ปรับตามดัชนีค่าแรงขั้นต่ำแบบเดียวกับอาชีพ — บัญชีเป็นของทั้งประเทศ จึงไม่คูณสัดส่วนภาค
-const scaled = (st, baht, year) => baht * (minWage(st.content.era, st.seed, year) / minWage(st.content.era, st.seed, st.content.era.finance.refYear));
+export const scaled = (st, baht, year) => baht * (minWage(st.content.era, st.seed, year) / minWage(st.content.era, st.seed, st.content.era.finance.refYear));
 
 // ค่าจ้าง/เดือนจากงาน (ก่อนตัวคูณรายได้ถาวร): ขั้นที่มีบัญชีเงินเดือนใช้บัญชี · ขั้นเอกชน = ค่าจ้างอาชีพ × ตัวคูณขั้น ไม่ต่ำกว่าเพดานล่างของขั้น
 export function jobWage(st, year) {
@@ -88,8 +88,10 @@ export function jobWage(st, year) {
   return Math.max(base * (s.mul ?? 1), s.pay ? scaled(st, s.pay, year) : 0);
 }
 
+// ค่าตอบแทนเต็มตามบัญชี บาทของปีอ้างอิง ก่อนหักค่าใช้จ่ายหน้าที่
+export const officeBasePay = (st) => (officeSub(st) ?? officeStep(st)).pay;
 // ค่าตอบแทนตำแหน่งการเมือง/เดือน: ขั้นท้องถิ่นบวกเพิ่มจากงาน · ขั้นเต็มเวลาผู้เรียกใช้แทนงาน
-export const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
+export const officePay = (st, year) => (st.office ? scaled(st, officeBasePay(st), year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
 export const stepName = (st, rank) => {
@@ -477,7 +479,7 @@ export function budgetCard(st) {
   const k = OFFICE.tier[st.office.rank];
   const p = projectOf(st);
   const back = (end) => p && { schedules: [{ event: `proj_${p}_${end}`, after_years: PROJECT.back }] };
-  const build = p && { project: p };
+  const build = p && { project: p, honest: true };
   const caught = { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
   const skim = p
     ? { effects: { money: rankCash(k), project: p }, ...back('crack') }
