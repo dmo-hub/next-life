@@ -52,3 +52,17 @@ events:
       - {text: "รอดูก่อน", merit: [{cat: neutral}]}
       - {text: "ถามคนแก่", merit: [{cat: neutral}]}
       - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
+  # always ก็ห้ามอยู่ในกองสุ่ม
+  - id: bad_case_05
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    quota_free: always
+    weight: 1
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}

@@ -39,6 +39,7 @@ events:
 
   - id: cohort_young
     arc: cohort
+    quota_free: always
     away_block: [abroad, monk]
     type: A
     category: society
