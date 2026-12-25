@@ -7,6 +7,7 @@
 import { playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
 import { titlesOf, lifeFacts, TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
 import { loadContent } from '../src/node/load.mjs';
+import { oddsGate } from './odds.mjs';
 import { BOTS as BASE_BOTS, random, withTree, withGate } from './bots.mjs';
 
 // ฉายารูปต้นไม้ต้องมีบอทที่เล่นต้นไม้ (ข้อ 62) — BOTS หลักไม่เล่น · ต่อท้ายชุดในด่านนี้เท่านั้น ไม่แตะ bots.mjs
@@ -131,4 +132,7 @@ console.log(tierFail ? `ด่าน (3) ตก ${tierFail} ตัวป้า�
 console.log(`\nผลของ titlesOf ไม่มีช่องบัญชีบุญบาป: ${leak ? `รั่ว ${leak} → ตก` : 'ผ่าน'}`);
 console.log(fail ? `ด่าน (1) ตก ${fail} ตัวต่ำกว่า ${MIN_RATE * 100}%` : `ด่าน (1) ผ่าน: ฉายา ${TITLES.length} + ตระกูล ${FAMILY_TITLES.length} ตัว ≥ ${MIN_RATE * 100}% ทุกตัว`);
 console.log(`ด่าน (2) ไม่มีชีวิตได้ฉายาเกิน 3 (ตระกูลไม่นับ): ${overCap ? `ตก ${overCap} ชีวิต → ตก` : 'ผ่าน'}`);
-if (fail || leak || overCap || tierFail) process.exitCode = 1;
+// ด่าน N (ใบ tld 139): นับ raw ก่อนเพดานเหมือนด่าน (3) · TITLES_ODDS_SWAP=<id ฉายา> คูณ odds สิบเท่า ต้องตก
+const oddsRows = TITLES.filter((t) => t.tier !== 'ทั่วไป').map((t) => ({ id: t.id, name: t.name, hits: rawCount.get(t.id) ?? 0, total: lives, odds: t.odds }));
+const oddsFail = oddsGate(oddsRows, process.env.TITLES_ODDS_SWAP);
+if (fail || leak || overCap || tierFail || oddsFail) process.exitCode = 1;

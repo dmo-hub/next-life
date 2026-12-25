@@ -1,0 +1,28 @@
+# ใบหายากไม่มี odds + rarity_quiet บนใบที่ไม่มีป้ายหายาก
+events:
+  - id: bad_case_01
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    rarity: หายาก
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไปงาน", merit: [{cat: neutral}]}
+      - {text: "อยู่บ้าน", merit: [{cat: neutral}]}
+      - {text: "ไปกับเพื่อน", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
+  - id: bad_case_02
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    rarity_quiet: true
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไปงาน", merit: [{cat: neutral}]}
+      - {text: "อยู่บ้าน", merit: [{cat: neutral}]}
+      - {text: "ไปกับเพื่อน", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}

@@ -523,6 +523,10 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 @media (hover:hover) { .a .choice:hover .idesc { color:#CFE3E0; } }
 .a .choice[aria-pressed="true"] { box-shadow:inset 5px 0 0 var(--green); }
 .a .stamp { border:2px solid var(--red); color:var(--red); }
+/* ป้ายหายาก (ใบ tld 139): แถวเดียวกับช่วงวัย ชิดขวา · จอแคบตกบรรทัดได้ */
+.rare-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; }
+.rare { border:2px solid var(--red); color:var(--red); font-family:var(--ft); font-weight:700; font-size:calc(14px * var(--ts, 1)); line-height:1.5; padding:2px 9px; transform:rotate(-3deg); white-space:nowrap; }
+.rare-box { display:flex; flex-direction:column; gap:4px; }
 /* การ์ดสำคัญ (ui-redo 339): ตรา = ลาง · แถบหัว = วิกฤตบ้านเมือง · กรอบคู่ = หลักไมล์ · ไม่มีการเคลื่อนไหว */
 .a.mk-omen { --mk:var(--head); }
 .a.mk-crisis { --mk:var(--red); }
