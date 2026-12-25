@@ -6,7 +6,7 @@
 import { playLife, newLife, mixSeed, arcSummary, cohortOf, ARC } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadArcs } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
-import { personGone } from './arcs-gone.mjs';
+import { BORN_ARC, personGone } from './arcs-gone.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const n = arg('--n', 300), seed = arg('--seed', 1);
@@ -15,8 +15,6 @@ const MAX_LONGER = 0.01;
 const real = loadContent();
 const fx = loadEvents('content-fixtures/harness/arcs/');
 const content = { ...real, events: [...real.events, ...fx], arcs: { ...real.arcs, ...loadArcs(fx, 'content-fixtures/harness/arcs/rules/arcs.yaml') } };
-// สายที่นัดตั้งแต่เกิด (เพื่อนรุ่น)
-const BORN_ARC = 'cohort';
 const hasBornArc = real.events.some((e) => e.arc === BORN_ARC);
 const bornGaps = [];
 const FX_ARCS = [...new Set(fx.map((e) => e.arc).filter(Boolean))];
