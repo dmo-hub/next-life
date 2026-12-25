@@ -51,6 +51,8 @@ export const LOOP = {
 };
 export const LOOP_LABELS = { health: 'ชีวิตทิพย์', happiness: 'สุข/ทุกข์', knowledge: 'ปัญญาธรรม', relations: 'ความผูกพัน' };
 export const LOOP_KEYS = Object.keys(LOOP_LABELS);
+// ศาลยมต้นวง (tld 112): คำตอบต่อเทวทูตขยับค่าเริ่มวงปีทิพย์ · เฉย (ไม่มี plea) ไม่ขยับ
+export const PLEA = { confess: { happiness: 10, knowledge: 10 }, deny: { happiness: -10 } };
 // ปุ่มปล่อยวาง (tld 110 · decisions 765) — บอทกดในสัดส่วน rate ปีสุ่มของวง · stream ของตัวเอง ชีวิตที่ไม่กดจึงเท่าเดิม
 export const LETGO = { rate: 0.25, seed: 0x1f83d9ab };
 export const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math.abs(net) / LOOP.div));
@@ -348,7 +350,9 @@ function startLoop(af) {
   const st = af.st;
   const realm = af.verdict.realm.id;
   const half = (k) => Math.round(clamp100(st[k] ?? 50) * LOOP.inherit);
-  return { rng: makeRng(st.seed ^ 0x3c6ef372), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
+  const l = { rng: makeRng(st.seed ^ 0x3c6ef372), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
+  for (const [k, v] of Object.entries(af.court ?? {})) l[k] = clamp100(l[k] + v);
+  return l;
 }
 const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <= 0;
 
@@ -458,6 +462,21 @@ export function nextAfterCard(af) {
   throw new Error('ระหว่างชาติจบแล้ว — ต่อด้วย nextLife');
 }
 
+// สะสมไว้จนเข้าวง · ช่องเกิดเฉพาะเมื่อมีค่า ชีวิตที่ไม่ขยับจึงเท่าเดิม
+function addCourt(af, fx = {}) {
+  for (const [k, v] of Object.entries(fx)) {
+    af.court ??= {};
+    af.court[k] = (af.court[k] ?? 0) + v;
+  }
+}
+
+// พญายมค้านด้วยบาปหนักสุดตอนยังมีชีวิต (เสมอ = อันแรก) · อายุ null = ทำหลังตาย ไม่นับ
+function courtTruth(st) {
+  let worst = null;
+  for (const d of st.deeds) if (d.bad && d.age !== null && !(worst?.weight >= d.weight)) worst = d;
+  return worst ? `ปฏิเสธหรือ ตอนอายุ ${worst.age} เจ้า${worst.text}` : 'พญายมพลิกสมุดอยู่นาน ไม่เจอเรื่องที่จะค้าน';
+}
+
 function addBonus(af, fx = {}) {
   for (const k of STAT_KEYS) if (fx[k]) af.bonus[k] = Math.max(-FATE.bonusCap, Math.min(FATE.bonusCap, (af.bonus[k] ?? 0) + levelValue(fx[k])));
 }
@@ -487,11 +506,16 @@ export function chooseAfter(af, idx, heirId = null) {
   const text = fill(c.text, af.st);
   noteDeed(af.st, text, () => recordMerit(af.st.ledger, c.merit, p.id), null);
   addBonus(af, c.effects);
-  if (!c.outcomes?.length) return;
-  const o = weighted(af.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers)));
-  noteDeed(af.st, text, () => recordMerit(af.st.ledger, o.merit, p.id), null);
-  addBonus(af, o.effects);
-  if (o.text) af.queue.push({ kind: 'result', type: 'B', text: fill(o.text, af.st), choices: [], tag: 'afterlife', evId: p.id });
+  addCourt(af, c.court);
+  addCourt(af, PLEA[c.plea]);
+  const o = c.outcomes?.length ? weighted(af.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
+  if (o) {
+    noteDeed(af.st, text, () => recordMerit(af.st.ledger, o.merit, p.id), null);
+    addBonus(af, o.effects);
+    addCourt(af, o.court);
+  }
+  const said = [o?.text && fill(o.text, af.st), c.plea === 'deny' && courtTruth(af.st)].filter(Boolean).join(' ');
+  if (said) af.queue.push({ kind: 'result', type: 'B', text: said, choices: [], tag: 'afterlife', evId: p.id });
 }
 
 // ส่งต่อบัญชี: ฝั่งที่ชี้ปลายทางถูกหัก spend × |สุทธิที่ปรโลก| (ไม่ติดลบ) แล้วคูณ r ทั้งสองฝั่งและทุกหมวด

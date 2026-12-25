@@ -899,7 +899,7 @@ const f2 = (v) => v.toFixed(2);
   const start = years[0]?.loop;
   const want = E.LOOP.start[l?.realm] ?? {};
   check('วงปรโลก: ทางเกิดใหม่เข้าวง ปีละการ์ด · ปีทิพย์ = 3 + |สุทธิ|÷2 · จบแล้วการ์ดส่งต่อ', !!l && l.years === E.loopYears(a.af.verdict.net) && years.length === l.year && a.loop.at(-1).kind === 'loopEnd' && a.card.kind === 'carry', l ? `${l.realm} ${l.year}/${l.years} ปี · จบ ${l.end}` : 'ไม่เข้าวง');
-  check('วงปรโลก: ค่าเริ่มตามภูมิ · ปัญญาธรรม/ผูกพัน = ครึ่งความรู้/ความสัมพันธ์ตอนตาย', !!start && start.health === want.health && start.happiness === want.happiness && start.knowledge === Math.round(a.af.st.knowledge * E.LOOP.inherit) && start.relations === Math.round(a.af.st.relations * E.LOOP.inherit), start ? `${start.health}/${start.happiness}/${start.knowledge}/${start.relations}` : '');
+  check('วงปรโลก: ค่าเริ่มตามภูมิ · ปัญญาธรรม/ผูกพัน = ครึ่งความรู้/ความสัมพันธ์ตอนตาย', !!start && start.health === want.health && start.happiness === Math.max(0, Math.min(100, want.happiness + (a.af.court?.happiness ?? 0))) && start.knowledge === Math.max(0, Math.min(100, Math.round(a.af.st.knowledge * E.LOOP.inherit) + (a.af.court?.knowledge ?? 0))) && start.relations === Math.round(a.af.st.relations * E.LOOP.inherit), start ? `${start.health}/${start.happiness}/${start.knowledge}/${start.relations}` : '');
 
   // บาปหนัก = นรก 30 ปี ชีวิตทิพย์เริ่ม 30 ลดปีละ 2 ⇒ หมดก่อนครบ · ตัวควบคุม: ไม่ลดเอง + เริ่มเต็ม ⇒ อยู่ครบ (การ์ดบางใบหักชีวิตทิพย์เองด้วย)
   const heavy = (st) => { st.ledger.sin += 200; };
@@ -5844,6 +5844,69 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ใบ tld112 ศาลยมต้นวง: ก่อนศาลไม่ลงบัญชี · กรวดน้ำ/สารภาพ/ปฏิเสธขยับค่าเริ่มวง · ปฏิเสธ = พญายมเล่าบาปหนักสุด
+{
+  const E = await import('../src/engine/index.mjs');
+  const { snapshot, restore } = await import('../src/engine/save.mjs');
+  const content = loadContent();
+  const P = (id) => E.PATHS.findIndex((p) => p.id === id);
+  const pre = content.events.filter((e) => e.scene === 'transfer' || e.scene === 'devaduta');
+  const nodes = pre.flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]));
+  check('ใบ tld112 ก่อนศาลป้าย neutral ล้วน', nodes.length > 50 && nodes.every((n) => !n.merit || n.merit.every((t) => t.cat === 'neutral')), `${nodes.length}`);
+  const pleas = pre.filter((e) => e.scene === 'devaduta').flatMap((e) => e.choices.map((c) => c.plea ?? '-'));
+  const count = (v) => pleas.filter((x) => x === v).length;
+  check('ใบ tld112 ป้ายเทวทูต: สารภาพ 11 · ปฏิเสธ 8 · จำนวนข้อเท่าเดิม', count('confess') === 11 && count('deny') === 8 && pleas.length === 26, `${count('confess')}/${count('deny')}/${pleas.length}`);
+
+  let k = 0;
+  const life = () => {
+    const { state } = playLife(mixSeed(1, 1070 + k), content, BOTS.สุ่ม);
+    state.deeds = [
+      { age: 12, text: 'เบา', bad: true, weight: 1 },
+      { age: 20, text: 'หนักแรก', bad: true, weight: 9 },
+      { age: 30, text: 'หนักหลัง', bad: true, weight: 9 },
+      { age: null, text: 'หลังตาย', bad: true, weight: 99 },
+      { age: 40, text: 'บุญ', bad: false, weight: 99 },
+    ];
+    return state;
+  };
+  // ตอบเทวทูตด้วยป้าย want (null = เฉย) · กรวดน้ำเลือกข้อแรก (ทาน)
+  const drive = (st, want, { save } = {}) => {
+    let af = E.startAfterlife(st);
+    const results = [];
+    let start = null, court = null, picked;
+    let card = E.nextAfterCard(af);
+    for (;;) {
+      if (card.kind === 'result' && !card.loop) results.push(card.text);
+      if (card.kind === 'scene' && card.loop && !start) { start = card.loop; court = { ...af.court }; }
+      if (card.choices?.length) {
+        let i = 0;
+        if (card.scene === 'devaduta') i = Math.max(0, af.pending.choices.findIndex((c) => (c.plea ?? null) === want));
+        if (card.scene === 'devaduta') picked = af.pending.choices[i].plea ?? null;
+        E.chooseAfter(af, card.kind === 'path' ? P('reborn') : i);
+        if (save && card.scene === 'devaduta') af = restore(snapshot({ st: af.st, af, card, ui: {} }, content), content).af;
+      }
+      if (card.done) return { af, results, start, court, picked };
+      card = E.nextAfterCard(af);
+    }
+  };
+  // บางใบไม่มีข้อเฉย — หาชีวิตที่ใบเทวทูตมีครบทั้งสามคำตอบ
+  for (; k < 50; k++) if (['confess', 'deny', null].every((v) => drive(life(), v).picked === v)) break;
+  const none = drive(life(), null), yes = drive(life(), 'confess'), no = drive(life(), 'deny');
+  const gift = none.court.happiness;
+  check('ใบ tld112 กรวดน้ำ: ข้อทานขยับสุขวง +5 ต่อระดับ', gift >= 5 && gift % 5 === 0 && !none.court.knowledge, JSON.stringify(none.court));
+  check('ใบ tld112 สารภาพ สุข +10 ปัญญา +10 · ปฏิเสธ สุข −10', yes.court.happiness === gift + 10 && yes.court.knowledge === 10 && no.court.happiness === gift - 10 && !no.court.knowledge, `${JSON.stringify(yes.court)} ${JSON.stringify(no.court)}`);
+  const base = E.LOOP.start[none.start.realm];
+  const half = Math.round(none.af.st.knowledge * E.LOOP.inherit);
+  const clamp = (v) => Math.max(0, Math.min(100, v));
+  check('ใบ tld112 วงเริ่มจากค่าภูมิ + ค่าศาล', yes.start.happiness === clamp(base.happiness + gift + 10) && yes.start.knowledge === clamp(half + 10) && no.start.happiness === clamp(base.happiness + gift - 10), `${yes.start.happiness}/${yes.start.knowledge}/${no.start.happiness}`);
+  check('ใบ tld112 ปฏิเสธ: พญายมเล่าบาปหนักสุดตอนมีชีวิต เสมอเอาอันแรก', no.results.some((t) => t.endsWith('ปฏิเสธหรือ ตอนอายุ 20 เจ้าหนักแรก')) && !yes.results.some((t) => t.includes('ปฏิเสธหรือ')), no.results.join(' | '));
+  const clean = life();
+  clean.deeds = [];
+  check('ใบ tld112 ปฏิเสธโดยไม่มีบาป: พลิกสมุดไม่เจอ', drive(clean, 'deny').results.some((t) => t.endsWith('พญายมพลิกสมุดอยู่นาน ไม่เจอเรื่องที่จะค้าน')));
+  const saved = drive(life(), 'confess', { save: true });
+  check('ใบ tld112 เซฟกลางศาลโหลดแล้วค่าไม่หาย', JSON.stringify(saved.court) === JSON.stringify(yes.court), JSON.stringify(saved.court));
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
