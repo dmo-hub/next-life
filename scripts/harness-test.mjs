@@ -5708,6 +5708,19 @@ import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, steps
   const cashMax = content.events.filter((e) => e.id.startsWith('rank_cash_')).map((e) => Math.max(...e.choices.map((c) => c.effects?.money?.amount ?? 0)));
   check('tld30 เงินก้อนไม่เกิน +2.0 เท่ารายได้ (decisions 714)', cashMax.every((m) => m <= 2), cashMax.join());
 }
+import { whenOk as whenOk31 } from '../src/engine/index.mjs';
+// tld 31 การ์ดภาค: ชาวนา/ค้าขายทุกภาคมีของตัวเองหนึ่งใบ ไม่เห็นของภาคอื่น · อาชีพอื่นไม่เห็น
+{
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('region_'));
+  const seen = (occupation, region) => cards.filter((e) => whenOk31(Object.assign(newLife(1, content), { age: 38, workFrom: 20, occupation, region, ladder: { id: 'trade', rank: 1, since: 30, prog: 0, from: 20 } }), e.when)).map((e) => e.id);
+  const regions = content.era.birth.regions.map((r) => r.name);
+  const got = ['farmer', 'service'].flatMap((o) => regions.map((r) => [o, r, seen(o, r)]));
+  const bad = got.filter(([o, , ids]) => ids.length !== 1 || !ids[0].startsWith(`region_${o}_`));
+  check('tld31 ชาวนา/ค้าขาย 7 ภาค เจอการ์ดภาคของตัวเองภาคละหนึ่งใบไม่ซ้ำกัน', regions.length === 7 && !bad.length && new Set(got.map((g) => g[2][0])).size === cards.length, bad.map((g) => g.join('/')).slice(0, 4).join(' '));
+  check('tld31 แรงงาน/โรงงาน/ช่างไม่เจอการ์ดภาค', ['labor', 'factory', 'craft'].every((o) => regions.every((r) => !seen(o, r).length)));
+  check('tld31 การ์ดภาคไม่ตั้งให้ออกซ้ำ', cards.every((e) => !e.repeat));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

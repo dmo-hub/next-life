@@ -1,0 +1,458 @@
+# การ์ดภาค×อาชีพ (tld 31 · B90): ชาวนาชาวสวนกับคนขายของ 7 ภาค ใบละครั้งต่อชีวิต · ด่านนับซ้ำอยู่ที่ harness/repeat.mjs
+# region = ภาคที่เกิด (decisions 64) · ข้อความต้องจริงทุกขั้นของบันได จึงไม่เอ่ยชื่อตำแหน่ง
+events:
+  - id: region_farmer_bkk_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [กรุงเทพฯ และปริมณฑล], occupation: [farmer], ladder: [trade]}
+    title: "น้ำเค็มขึ้นถึงท้องร่อง"
+    text: "น้ำทะเลหนุนเข้าคลองมาสามวัน คนสวนท้ายคลองชิมน้ำแล้วถ่มทิ้ง ใบไม้แถวริมร่องของคุณเริ่มไหม้ที่ปลาย ประตูน้ำบานเดียวใช้กันทั้งแถบ"
+    choices:
+      - id: shut_gate
+        text: "ปิดประตูน้ำ ใช้น้ำในร่องไปก่อน"
+        effects: {happiness: -1, knowledge: 1}
+        result: "น้ำในร่องลดลงวันละคืบ คุณตักรดเฉพาะต้นที่ใบยังเขียว พอฝนลงใบไหม้หยุดอยู่แค่แถวริม"
+        merit: [{cat: neutral}]
+      - id: buy_water
+        text: "จ้างเรือขนน้ำจืดมารด"
+        effects: {money: {unit: income_x, amount: -0.2}, happiness: 1}
+        result: "เรือน้ำจืดเทียบท่าทุกเย็น ต้นไม้รอดเกือบหมด ใบเสร็จค่าน้ำหนาเท่าสมุดนักเรียน"
+        merit: [{cat: neutral}]
+      - id: share_turns
+        text: "ชวนทั้งคลองจัดเวรเฝ้าประตูน้ำ"
+        effects: {health: -1, relations: 2}
+        result: "คุณได้เวรตีสอง นั่งชิมน้ำกับคนสวนฝั่งตรงข้ามจนรู้ชื่อลูกเขาครบทุกคน"
+        merit: [{cat: help_others, level: 1}]
+      - id: salt_crop
+        text: "ลองลงมะพร้าวแทนแถวที่ไหม้"
+        effects: {money: {unit: income_x, amount: -0.1}, knowledge: 2}
+        result: "หน่อมะพร้าวเรียงแทนที่ต้นเก่าริมร่อง คนสวนท้ายคลองเดินมาดูแล้วถามว่าซื้อหน่อจากไหน"
+        merit: [{cat: neutral}]
+
+  - id: region_farmer_central_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [กลาง], occupation: [farmer], ladder: [trade]}
+    title: "น้ำเหนือมาก่อนเกี่ยว"
+    text: "ข้าวอีกสิบวันจะเกี่ยวได้ วิทยุบอกว่าน้ำเหนือกำลังลงมา คันดินฝั่งคุณต่ำกว่าฝั่งโน้นหนึ่งศอก คนฝั่งโน้นเริ่มขนกระสอบทรายกันแล้ว"
+    choices:
+      - id: cut_early
+        text: "เกี่ยวเลย ทั้งที่ยังเขียว"
+        effects: {money: {unit: income_x, amount: -0.15}, health: -1}
+        result: "ข้าวชื้นโดนตัดราคา คืนถัดมาน้ำเต็มทุ่ง ตอซังของคุณจมหายไปทั้งแปลง"
+        merit: [{cat: neutral}]
+      - id: raise_bank
+        text: "เสริมคันดินแล้วรอให้สุก"
+        outcomes:
+          - {weight: 1, ok: true, text: "น้ำหยุดต่ำกว่ากระสอบบนสุดหนึ่งฝ่ามือ คุณเกี่ยวข้าวสุกเต็มรวงทั้งที่เท้ายังเปียก", effects: {money: {unit: income_x, amount: 0.2}, health: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คันดินขาดตอนตีสาม เช้ามาเห็นแต่ปลายใบข้าวโผล่เป็นแนว", effects: {money: {unit: income_x, amount: -0.3}, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: same_height
+        text: "ข้ามไปคุยให้ทำคันสูงเท่ากัน"
+        effects: {relations: 1, network: 1, money: {unit: income_x, amount: -0.1}}
+        result: "สองฝั่งตกลงใช้ไม้วัดอันเดียวกัน น้ำเข้านาทั้งคู่แค่ข้อเท้า เสียข้าวไปฝั่งละไม่กี่ไร่"
+        merit: [{cat: help_others, level: 1}]
+      - id: net_fish
+        text: "ปล่อยน้ำเข้า แล้วลงข่ายดักปลา"
+        effects: {money: {unit: income_x, amount: -0.2}, happiness: 2}
+        result: "ข้าวจมไปทั้งแปลง แต่ปลาติดข่ายทุกเช้า คุณพายเรือเก็บปลาข้ามที่ที่เคยเดินไถ"
+        merit: [{cat: neutral}]
+
+  - id: region_farmer_east_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ตะวันออก], occupation: [farmer], ladder: [trade]}
+    title: "ผลไม้สุกพร้อมกันทั้งจังหวัด"
+    text: "ปีนี้ทุกสวนได้ตัดพร้อมกัน ราคาหน้าสวนลงทุกเช้า คนรับซื้อบอกว่าถ้าตัดทุเรียนก่อนแก่ให้ทันเที่ยวรถคืนนี้ เขาจะให้ราคาเดิม"
+    choices:
+      - id: cut_unripe
+        text: "ตัดอ่อนให้ทันรถคืนนี้"
+        hint: "ราคา: บาปเบา"
+        effects: {money: {unit: income_x, amount: 0.3}, network: -1}
+        result: "รถออกก่อนเที่ยงคืน อาทิตย์ต่อมามีคนหิ้วทุเรียนเนื้อขาวแข็งกลับมาวางไว้หน้าสวน"
+        merit: [{cat: greed_harm, level: 1}]
+      - id: wait_ripe
+        text: "รอให้แก่ ขายตามราคาที่เหลือ"
+        effects: {money: {unit: income_x, amount: -0.1}, network: 1}
+        result: "ได้ราคาครึ่งเดียวของต้นฤดู คนซื้อเจ้าหนึ่งจดชื่อสวนคุณไว้ในสมุดสำหรับปีหน้า"
+        merit: [{cat: neutral}]
+      - id: make_paste
+        text: "กวนเก็บไว้ขายนอกฤดู"
+        effects: {health: -1, money: {unit: income_x, amount: 0.1}}
+        result: "กระทะใบใหญ่ตั้งไฟอยู่สี่วัน แขนคุณล้าจนยกช้อนไม่ขึ้น ในตู้มีทุเรียนกวนเรียงเต็มสามชั้น"
+        merit: [{cat: neutral}]
+      - id: open_orchard
+        text: "เปิดสวนให้คนเข้ามาเก็บกินเอง"
+        effects: {happiness: 1, relations: 1, health: -1}
+        result: "คนมากันเต็มสวนตั้งแต่สาย เปลือกกองสูงเท่าเข่า คุณกวาดอยู่จนมืดกว่าจะเห็นพื้นดิน"
+        merit: [{cat: neutral}]
+
+  - id: region_farmer_west_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ตะวันตก], occupation: [farmer], ladder: [trade]}
+    title: "คิวรถอ้อยหน้าโรงงาน"
+    text: "รถอ้อยจอดต่อกันยาวจนมองไม่เห็นประตูโรงงาน อ้อยที่ตัดแล้วทิ้งไว้ยิ่งนานยิ่งเบา คนงานตัดบอกว่าถ้าไม่เผาใบก่อน ต้องขอค่าแรงเพิ่ม"
+    choices:
+      - id: burn_leaf
+        text: "เผาใบ จะได้ตัดเร็ว"
+        hint: "ราคา: บาปเบา"
+        effects: {money: {unit: income_x, amount: 0.15}, relations: -1, health: -1}
+        result: "ไฟลามไปตามร่องเร็วกว่าคนเดิน เช้ามาผ้าที่ตากไว้ทั้งหมู่บ้านมีเขม่าดำเป็นเส้น"
+        merit: [{cat: greed_harm, level: 1}]
+      - id: pay_more
+        text: "จ่ายเพิ่ม ตัดอ้อยสด"
+        effects: {money: {unit: income_x, amount: -0.15}, relations: 1}
+        result: "คนงานพันแขนกันใบบาดแล้วลงแปลงตั้งแต่มืด รถของคุณเข้าคิวช้ากว่าคนอื่นสองวัน"
+        merit: [{cat: neutral}]
+      - id: pool_trucks
+        text: "รวมคิวรถกับแปลงข้าง ๆ"
+        effects: {network: 2, happiness: -1}
+        result: "สลับกันนอนเฝ้ารถคนละคืน อ้อยของทุกแปลงขึ้นตาชั่งก่อนจะแห้ง คุณได้นอนในหัวรถสามคืนติด"
+        merit: [{cat: neutral}]
+      - id: cut_later
+        text: "ยังไม่ตัด รอให้คิวสั้นลง"
+        effects: {money: {unit: income_x, amount: -0.05}, happiness: 1}
+        result: "อ้อยยืนต้นรออยู่ในไร่อีกครึ่งเดือน ตอนรถคุณไปถึง หน้าโรงงานเหลือรถจอดแค่แถวเดียว"
+        merit: [{cat: neutral}]
+
+  - id: region_farmer_north_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [เหนือ], occupation: [farmer], ladder: [trade]}
+    title: "ลำเหมืองแห้งกลางฤดู"
+    text: "น้ำในลำเหมืองมาไม่ถึงนาคุณสองวันแล้ว เดินทวนขึ้นไปเจอไม้กั้นอยู่ที่นาต้นน้ำ เจ้าของนาเป็นคนที่เคยมาช่วยคุณดำนาเมื่อปีก่อน"
+    choices:
+      - id: pull_wood
+        text: "ดึงไม้กั้นออกตอนกลางคืน"
+        effects: {money: {unit: income_x, amount: 0.1}, relations: -2}
+        result: "น้ำถึงนาคุณก่อนฟ้าสว่าง ฤดูดำนาครั้งต่อมา แปลงคุณมีคนมาช่วยน้อยลงสองคน"
+        merit: [{cat: neutral}]
+      - id: talk_owner
+        text: "ไปนั่งคุยกับเขาที่กระท่อม"
+        effects: {relations: 1, happiness: 1}
+        result: "เขารินน้ำชาให้แล้วบอกว่าข้าวเพิ่งตั้งท้อง ตกลงเปิดไม้ให้คืนเว้นคืน"
+        merit: [{cat: neutral}]
+      - id: dredge
+        text: "ชวนคนทั้งสายมาขุดลอกเหมือง"
+        effects: {health: -1, network: 1, relations: 1}
+        result: "จอบสามสิบเล่มลงพร้อมกันตั้งแต่เช้า บ่ายแก่ ๆ น้ำไหลถึงนาแปลงสุดท้าย"
+        merit: [{cat: help_others, level: 1}]
+      - id: dry_crop
+        text: "ปล่อยข้าว หันไปลงถั่วเหลือง"
+        effects: {money: {unit: income_x, amount: -0.05}, knowledge: 1}
+        result: "ถั่วเหลืองขึ้นเขียวอยู่แปลงเดียวกลางนาข้าว คนเดินผ่านหยุดถามว่าใช้น้ำแค่ไหน"
+        merit: [{cat: neutral}]
+
+  - id: region_farmer_isan_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ตะวันออกเฉียงเหนือ], occupation: [farmer], ladder: [trade]}
+    title: "ฝนทิ้งช่วง"
+    text: "ฝนหายไปยี่สิบกว่าวัน ดินในนาแตกเป็นแผ่น กล้าที่ดำไว้เริ่มเหลือง รถรับคนไปตัดอ้อยต่างจังหวัดจอดรออยู่ที่ศาลา ยังมีที่ว่างอีกสองที่"
+    choices:
+      - id: go_cane
+        text: "ขึ้นรถไปตัดอ้อยก่อน"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1, relations: -1}
+        result: "คุณกลับมาพร้อมเงินค่าแรงกับรอยใบอ้อยบาดเต็มแขน นาครึ่งหนึ่งแห้งตาย อีกครึ่งมีคนช่วยดูให้"
+        merit: [{cat: neutral}]
+      - id: pump_pond
+        text: "สูบน้ำก้นสระขึ้นมาเลี้ยงกล้า"
+        outcomes:
+          - {weight: 1, ok: true, text: "น้ำหมดสระพอดีกับวันที่ฝนลง กล้าตั้งตัวได้เกือบทั้งแปลง", effects: {money: {unit: income_x, amount: 0.1}, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "สระแห้งจนเห็นโคลน ฝนมาช้าไปอีกสิบวัน ปลาที่เลี้ยงไว้ก็ไม่เหลือ", effects: {money: {unit: income_x, amount: -0.2}, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: resow
+        text: "หว่านใหม่ด้วยพันธุ์ที่ทนแล้ง"
+        effects: {money: {unit: income_x, amount: -0.1}, knowledge: 1}
+        result: "ข้าวรุ่นใหม่เตี้ยกว่าเดิมแต่รวงไม่ลีบ คนแปลงข้าง ๆ มาขอแบ่งเมล็ดไว้ปีหน้า"
+        merit: [{cat: neutral}]
+      - id: rocket
+        text: "ไปช่วยเขาทำบั้งไฟขอฝน"
+        effects: {relations: 1, happiness: 1, money: {unit: income_x, amount: -0.05}}
+        result: "บั้งไฟขึ้นสูงจนต้องหรี่ตามอง ฝนยังไม่มา แต่คืนนั้นทั้งหมู่บ้านนั่งคุยกันถึงดึก"
+        merit: [{cat: neutral}]
+
+  - id: region_farmer_south_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ใต้], occupation: [farmer], ladder: [trade]}
+    title: "ฝนไม่ให้กรีดยาง"
+    text: "ฝนตกทุกคืนมาเดือนกว่า หน้ายางเปียกจนกรีดไม่ได้ คนรับจ้างกรีดแถวนี้มานั่งรออยู่หน้าบ้านคุณ ถามว่าพอมีงานอื่นให้ทำก่อนไหม"
+    choices:
+      - id: advance_pay
+        text: "ให้เบิกเงินไปใช้ก่อน"
+        effects: {money: {unit: income_x, amount: -0.15}, relations: 2}
+        result: "เขาจดยอดไว้บนข้างฝาเอง พอฝนหยุดก็มารอหน้าสวนตั้งแต่ตีหนึ่ง"
+        merit: [{cat: help_others, level: 1}]
+      - id: tap_wet
+        text: "กรีดทั้งที่หน้ายางยังชื้น"
+        effects: {money: {unit: income_x, amount: 0.15}, happiness: -1}
+        result: "ได้น้ำยางมาครึ่งถัง ปลายฝนหน้ายางหลายต้นขึ้นราดำ ต้องพักยาวกว่าที่ฝนหยุดเสียอีก"
+        merit: [{cat: neutral}]
+      - id: clear_plot
+        text: "ชวนกันถางร่อง ปลูกผักเหลียง"
+        effects: {health: -1, money: {unit: income_x, amount: 0.05}, knowledge: 1}
+        result: "ผักเหลียงแตกยอดใต้ร่มยางทันฝนชุดท้าย มื้อเย็นของสองบ้านมีผัดไข่จานเดียวกัน"
+        merit: [{cat: neutral}]
+      - id: no_work
+        text: "บอกตรง ๆ ว่าไม่มีงานให้"
+        effects: {relations: -1, happiness: -1}
+        result: "เขาพยักหน้าแล้วกางร่มเดินกลับ พอฝนหยุด มีดกรีดของเขาไปแขวนอยู่ที่สวนอื่นแล้ว"
+        merit: [{cat: neutral}]
+
+  - id: region_service_bkk_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [กรุงเทพฯ และปริมณฑล], occupation: [service], ladder: [trade]}
+    title: "น้ำขังทั้งซอยตอนเลิกงาน"
+    text: "ฝนตกครึ่งชั่วโมง น้ำในซอยขึ้นถึงหน้าแข้ง คนเลิกงานยืนติดอยู่ใต้กันสาดเต็มไปหมด ของที่คุณเตรียมไว้ขายเย็นนี้ยังเหลือเกินครึ่ง"
+    choices:
+      - id: wade_sell
+        text: "ถลกขากางเกง ลุยไปขายถึงที่"
+        effects: {money: {unit: income_x, amount: 0.1}, health: -1}
+        result: "ของหมดก่อนน้ำลด คืนนั้นคุณนั่งแช่เท้าในกะละมังน้ำอุ่น นับแบงก์เปียกทีละใบ"
+        merit: [{cat: neutral}]
+      - id: raise_price
+        text: "ขึ้นราคา ยังไงก็ไม่มีเจ้าอื่น"
+        effects: {money: {unit: income_x, amount: 0.15}, relations: -2}
+        result: "คนซื้อจ่ายโดยไม่พูดอะไร วันรุ่งขึ้นขาประจำสองคนเดินเลยไปซื้อปากซอย"
+        merit: [{cat: neutral}]
+      - id: let_shelter
+        text: "เรียกคนเข้ามาหลบฝนด้วยกัน"
+        effects: {relations: 2, network: 1, money: {unit: income_x, amount: -0.05}}
+        result: "คนแปลกหน้าหกคนยืนเบียดกันรอน้ำลด มีคนหนึ่งช่วยหยิบเงินทอนให้จนเลิก"
+        merit: [{cat: help_others, level: 1}]
+      - id: go_home
+        text: "เก็บของกลับ เอาไว้กินเอง"
+        effects: {money: {unit: income_x, amount: -0.1}, happiness: 1}
+        result: "มื้อเย็นวันนั้นมีแต่ของที่ขายไม่หมด คุณได้นั่งกินข้าวก่อนสามทุ่มเป็นครั้งแรกในรอบเดือน"
+        merit: [{cat: neutral}]
+
+  - id: region_service_central_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [กลาง], occupation: [service], ladder: [trade]}
+    title: "ถนนใหม่เลี่ยงตลาดเก่า"
+    text: "ถนนสายใหม่เปิดแล้ว รถไม่ต้องผ่านตลาดริมน้ำอีก สายวันนี้คุณนับคนเดินผ่านได้ไม่ถึงยี่สิบ คนขายของข้าง ๆ เริ่มถามราคาที่ริมถนน"
+    choices:
+      - id: move_road
+        text: "ไปจองที่ขายริมถนนใหม่"
+        effects: {money: {unit: income_x, amount: -0.2}, network: 2}
+        result: "เพิงหลังใหม่ยังมีกลิ่นยางมะตอย รถจอดซื้อวันละหลายคัน แต่ไม่มีใครจอดนานพอจะคุย"
+        merit: [{cat: neutral}]
+      - id: stay_market
+        text: "ขายที่เดิม ให้คนเก่าหาเจอ"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.1}}
+        result: "ยายที่ซื้อของคุณมาตั้งแต่ก่อนมีถนน ยังมาทุกเช้า เอาตะกร้าใบเดิมมาด้วย"
+        merit: [{cat: neutral}]
+      - id: deliver
+        text: "หิ้วของไปส่งถึงบ้านลูกค้า"
+        effects: {health: -1, money: {unit: income_x, amount: 0.1}}
+        result: "สิ้นเดือนคุณรู้ว่าหมาบ้านไหนดุ บ้านไหนจ่ายตรงวัน และรองเท้าพื้นสึกไปหนึ่งคู่"
+        merit: [{cat: neutral}]
+      - id: road_sign
+        text: "ทำป้ายชี้ทางเข้าตลาดไปปัก"
+        effects: {network: 1, relations: 1, money: {unit: income_x, amount: -0.05}}
+        result: "ป้ายไม้เขียนมือปักอยู่ตรงแยก วันแรกมีรถเลี้ยวเข้ามาสี่คัน สองคันเข้ามากลับรถ"
+        merit: [{cat: help_others, level: 1}]
+
+  - id: region_service_east_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ตะวันออก], occupation: [service], ladder: [trade]}
+    title: "รถทัวร์จอดหน้าร้าน"
+    text: "รถทัวร์สามคันจอดใกล้ที่ขายของคุณพร้อมกัน คนลงมาถามหาเงาะกับมังคุดกลับบ้าน ของดีเหลือไม่กี่ลัง ข้างหลังมีลังที่ช้ำแล้วกองรอทิ้ง"
+    choices:
+      - id: mix_bruised
+        text: "คละของช้ำไว้ก้นถุง"
+        hint: "ราคา: บาปเบา"
+        effects: {money: {unit: income_x, amount: 0.2}, network: -1}
+        result: "ขายหมดทุกลังก่อนรถออก เดือนต่อมารถทัวร์สายเดิมขับผ่านไปโดยไม่ชะลอ"
+        merit: [{cat: greed_harm, level: 1}]
+      - id: sell_good
+        text: "ขายแต่ลังดี หมดแล้วหมดเลย"
+        effects: {money: {unit: income_x, amount: 0.05}, network: 1}
+        result: "คนครึ่งคันรถได้กลับไปมือเปล่า คนขับขอชื่อคุณไว้ บอกว่าเที่ยวหน้าจะแวะให้เช้ากว่านี้"
+        merit: [{cat: neutral}]
+      - id: call_neighbors
+        text: "วิ่งไปเรียกเจ้าข้าง ๆ มาช่วยขาย"
+        effects: {relations: 2}
+        result: "โต๊ะพับกางต่อกันยาวถึงหัวโค้ง พอรถออก คนขายเจ้าข้าง ๆ เอามังคุดมาวางให้คุณหนึ่งถุง"
+        merit: [{cat: help_others, level: 1}]
+      - id: sell_cheap
+        text: "แยกของช้ำ บอกตรง ๆ แล้วลดราคา"
+        effects: {money: {unit: income_x, amount: 0.1}, happiness: 1}
+        result: "ป้ายกระดาษเขียนว่าช้ำแต่หวาน กองนั้นหมดก่อนกองดี มีคนยืนแกะกินอยู่ข้างรถ"
+        merit: [{cat: neutral}]
+
+  - id: region_service_west_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ตะวันตก], occupation: [service], ladder: [trade]}
+    title: "คนมาถ่ายรูปมากกว่าซื้อ"
+    text: "วันหยุดคนจากเมืองมาเดินตลาดริมน้ำกันแน่น ยกกล้องขึ้นถ่ายของที่คุณขายทุกห้านาที ตกเย็นนับเงินแล้วได้เท่ากับวันธรรมดา"
+    choices:
+      - id: small_packs
+        text: "แบ่งของเป็นห่อเล็ก ถือเดินได้"
+        effects: {money: {unit: income_x, amount: 0.15}, happiness: -1}
+        result: "ห่อเล็กขายดีจนต้องนั่งห่อถึงดึกทุกวันศุกร์ คนถ่ายรูปถือของคุณติดอยู่ในรูปด้วย"
+        merit: [{cat: neutral}]
+      - id: chat_visitors
+        text: "ชวนคุย เล่าว่าของมาจากไหน"
+        effects: {network: 2, happiness: 1}
+        result: "มีคนหนึ่งนั่งฟังจนตลาดวาย เดือนต่อมาเขาส่งรูปมาให้ ในรูปคุณกำลังหัวเราะ"
+        merit: [{cat: neutral}]
+      - id: weekday_buyers
+        text: "กันของดีไว้ให้คนซื้อวันธรรมดา"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.05}}
+        result: "เช้าวันจันทร์ขาประจำเปิดฝาเข่งแล้วยิ้ม ของดียังอยู่ครบ"
+        merit: [{cat: neutral}]
+      - id: no_photo
+        text: "ติดป้ายขอให้ซื้อก่อนถ่าย"
+        effects: {money: {unit: income_x, amount: 0.05}, network: -1}
+        result: "คนอ่านป้ายแล้วลดกล้องลง บางคนซื้อ บางคนหันไปถ่ายป้ายแทน"
+        merit: [{cat: neutral}]
+
+  - id: region_service_north_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [เหนือ], occupation: [service], ladder: [trade]}
+    title: "ของฝากหน้าหนาว"
+    text: "ลมหนาวมาแล้ว คนต่างถิ่นเดินเต็มตลาด ช่างทอบนดอยฝากผ้ามาให้คุณขาย บอกราคาไว้ต่ำกว่าที่คนซื้อเพิ่งเสนอเมื่อเช้าเกือบครึ่ง"
+    choices:
+      - id: tell_price
+        text: "บอกช่างทอว่าขายได้แพงกว่านั้น"
+        effects: {relations: 2, network: 1}
+        result: "ช่างทอเงียบไปครู่หนึ่ง แล้วขอให้คุณเขียนเลขให้ดูอีกที รอบหน้าผ้ามาถึงคุณก่อนเจ้าอื่น"
+        merit: [{cat: help_others, level: 1}]
+      - id: keep_margin
+        text: "ขายแพง เก็บส่วนต่างไว้"
+        effects: {money: {unit: income_x, amount: 0.25}, relations: -1}
+        result: "ผ้าหมดในสามวัน ปลายหนาวช่างทอลงมาเดินตลาดเอง แล้วยืนดูป้ายราคาของคุณอยู่นาน"
+        merit: [{cat: neutral}]
+      - id: order_more
+        text: "วางมัดจำ สั่งทอเพิ่มทั้งฤดู"
+        outcomes:
+          - {weight: 1, ok: true, text: "หนาวปีนี้ยาวกว่าทุกปี ผ้าผืนสุดท้ายขายได้ในวันที่คนเริ่มถอดเสื้อกันหนาว", effects: {money: {unit: income_x, amount: 0.3}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "หนาวอยู่แค่สิบวัน ผ้าที่เหลือกองสูงถึงเอว ต้องเก็บเข้าตู้รอปีหน้า", effects: {money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: learn_weave
+        text: "ขอตามขึ้นดอยไปดูเขาทอ"
+        effects: {knowledge: 2, health: -1, money: {unit: income_x, amount: -0.05}}
+        result: "ผ้าผืนหนึ่งใช้เวลาครึ่งเดือน กลับลงมาคุณตอบคนซื้อได้ว่าลายไหนทอยากกว่ากัน"
+        merit: [{cat: neutral}]
+
+  - id: region_service_isan_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ตะวันออกเฉียงเหนือ], occupation: [service], ladder: [trade]}
+    title: "สมุดเชื่อก่อนหน้าเกี่ยว"
+    text: "อีกสองเดือนกว่าจะเกี่ยวข้าว คนซื้อหยิบของแล้วบอกว่าลงบัญชีไว้ก่อน สมุดเชื่อของคุณเหลือหน้าว่างอีกสามหน้า ส่วนคนส่งของรับแต่เงินสด"
+    choices:
+      - id: keep_credit
+        text: "ให้เชื่อต่อจนกว่าจะเกี่ยว"
+        outcomes:
+          - {weight: 2, ok: true, text: "หลังเกี่ยวคนทยอยมาจ่าย บางบ้านจ่ายเป็นข้าวสาร คุณขีดชื่อออกจนเกือบหมดเล่ม", effects: {relations: 2, money: {unit: income_x, amount: 0.1}}, merit: [{cat: help_others, level: 1}]}
+          - {weight: 1, text: "ปีนั้นข้าวไม่ดี ครึ่งเล่มยังไม่ได้ขีดออก เวลาเดินสวนกันบางคนก้มหน้า", effects: {relations: 1, money: {unit: income_x, amount: -0.25}}, merit: [{cat: help_others, level: 1}]}
+        merit: [{cat: help_others, level: 1}]
+      - id: cash_only
+        text: "ติดป้ายว่างดเชื่อ"
+        effects: {money: {unit: income_x, amount: 0.05}, relations: -2}
+        result: "ป้ายกระดาษแผ่นเดียวทำให้เงียบไปทั้งเดือน เด็กที่เคยมาซื้อขนมเดินอ้อมไปอีกทาง"
+        merit: [{cat: neutral}]
+      - id: small_credit
+        text: "ให้เชื่อเฉพาะข้าวสารกับยา"
+        effects: {relations: 1, happiness: -1}
+        result: "คุณต้องตอบคำถามเดิมวันละหลายหน ว่าน้ำปลานับเป็นของจำเป็นหรือเปล่า"
+        merit: [{cat: neutral}]
+      - id: swap_rice
+        text: "ให้จ่ายเป็นแรงหรือของที่มี"
+        effects: {relations: 1, health: -1, money: {unit: income_x, amount: -0.05}}
+        result: "หลังบ้านคุณมีหน่อไม้ ไข่เป็ด กับฟืนกองใหญ่ หลังคาที่รั่วมาสองปีมีคนมาปะให้แล้ว"
+        merit: [{cat: neutral}]
+
+  - id: region_service_south_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [31, 45], region: [ใต้], occupation: [service], ladder: [trade]}
+    title: "มรสุมเข้า เรือจอดเต็มท่า"
+    text: "เรือออกทะเลไม่ได้มาห้าวัน แพปลาเปิดไฟไว้แต่ไม่มีปลาขึ้นชั่ง ลูกค้าของคุณยังถามหาของทะเลทุกเช้า คนคุมแพบอกว่าเหลือแค่ของแช่ค้างคืน"
+    choices:
+      - id: sell_dried
+        text: "เอาปลาเค็มกับกุ้งแห้งมาขายแทน"
+        effects: {money: {unit: income_x, amount: 0.1}, knowledge: 1}
+        result: "กลิ่นปลาเค็มติดเสื้อคุณไปทั้งมรสุม ลูกค้าบางคนกลับมาซื้ออีกหลังเรือออกได้แล้ว"
+        merit: [{cat: neutral}]
+      - id: sell_old_ice
+        text: "ขายของแช่ บอกว่าขึ้นเมื่อเช้า"
+        hint: "ราคา: บาปเบา"
+        effects: {money: {unit: income_x, amount: 0.2}, relations: -2}
+        result: "ทุกคนในตลาดรู้ว่าเมื่อเช้าไม่มีเรือลำไหนออก ไม่มีใครพูด แค่ไม่ค่อยมีใครแวะ"
+        merit: [{cat: greed_harm, level: 1}]
+      - id: feed_crew
+        text: "หุงข้าวหม้อใหญ่เลี้ยงคนเรือ"
+        effects: {money: {unit: income_x, amount: -0.1}, network: 2}
+        result: "คนเรือนั่งกินกันเงียบ ๆ ฟังเสียงลม วันแรกที่ออกเรือได้ มีปลาเข่งหนึ่งมาวางรอคุณตั้งแต่เช้า"
+        merit: [{cat: help_others, level: 1}]
+      - id: close_rest
+        text: "หยุดขายจนกว่าเรือจะออก"
+        effects: {money: {unit: income_x, amount: -0.1}, health: 1}
+        result: "คุณได้นอนถึงเจ็ดโมงเป็นครั้งแรกในรอบปี เสียงฝนบนสังกะสีดังกว่าเสียงตลาด"
+        merit: [{cat: neutral}]

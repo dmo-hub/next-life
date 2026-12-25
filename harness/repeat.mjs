@@ -3,6 +3,7 @@
 // ข้อ 2/3 นัดผลย้อนที่แกนใส่จริง (st.scheduled.push) นอกสายลี้ลับ: ถึงตรงอายุนัด ≥ MIN_HIT · ยังมีชีวิตแต่ไม่ออก (ค้าง) ≤ MAX_STUCK
 // continuity ตรวจว่าผลย้อนออกตรงปีและตาม when — ด่านนี้วัดว่านัดที่ใส่ไปถึงผู้เล่นกี่ส่วน และแยกค้างออกจากตายก่อนนัด
 // สายลี้ลับไม่นับข้อ 2/3: ระบบความเชื่อปล่อย/ล้างธงที่ when อ่านเอง (ตรวจที่ npm run belief)
+// ข้อ 4 การ์ดภาค (region_*) ใบเดียวกันต่อชีวิต ≤ REGION_MAX (tld 31) · การ์ดเลื่อนขั้น promo_ ไม่นับที่นี่
 import { playLife, newLife, mixSeed, whenOk } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
@@ -12,6 +13,8 @@ const n = arg('--n', 2000), seed = arg('--seed', 1);
 const REPEAT = { maxExtra: 4, minHit: 0.7, maxStuck: 0.12 };
 // ไม่นับเป็นการ์ดซ้ำ: promo_/office_ แกนสร้างตามขั้นบันไดอาชีพ (ไม่มีใน content) · funeral_ คำสั่งเสียวนในงานศพตามแบบ
 const SKIP = ['promo_', 'office_', 'funeral_', 'grief_'];
+const REGION_MAX = 2;
+const regionTop = (fired) => Math.max(0, ...[...fired].filter(([id]) => id.startsWith('region_')).map(([, ages]) => ages.length));
 const content = loadContent();
 const byId = Object.fromEntries(content.events.map((e) => [e.id, e]));
 const q = (xs, p) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
@@ -50,6 +53,7 @@ let engineOnly = 0;
 // เหตุบ้านเมืองครั้งเดียวต่อกลุ่มเหตุ (B99a): การ์ดเล่า (kind era) กับใบรับมือ (ป้าย era:) นับแยกกลุ่มต่อชีวิต
 const eraMax = [];
 let eraOver = 0;
+let regionSeen = 0, regionOver = 0, regionMax = 0;
 const E ={ n: 0, hit: 0, dead: 0, done: 0, stuck: 0 };
 const stuckIds = new Map();
 for (const [name, bot] of Object.entries(BOTS)) {
@@ -68,6 +72,10 @@ for (const [name, bot] of Object.entries(BOTS)) {
       for (const b of booked) if (b.age === st.age && card.id !== b.event) { b.checked = true; if (!whenOk(st, byId[b.event]?.when)) b.whenFail = true; }
       for (const b of booked) if (!b.checked && b.next === undefined && st.age > b.age) b.next = whenOk(st, byId[b.event]?.when);
     }, st0);
+    const rt = regionTop(fired);
+    if (rt) regionSeen++;
+    if (rt > REGION_MAX) regionOver++;
+    regionMax = Math.max(regionMax, rt);
     let extra = 0, ids = 0;
     for (const [id, ages] of fired) {
       if (ages.length < 2) continue;
@@ -115,5 +123,10 @@ check('เหตุบ้านเมืองกลุ่มเดียวก�
 check(`ใบเนื้อหาที่ออกเกินมาต่อชีวิต p95 ≤ ${REPEAT.maxExtra}`, q(extras, 0.95) > REPEAT.maxExtra ? 1 : 0, ` · ${q(extras, 0.95)}`);
 check(`ผลย้อนนอกสายลี้ลับถึงตรงนัด ≥ ${REPEAT.minHit * 100}%`, E.hit < REPEAT.minHit * E.n ? 1 : 0, ` · ${pct(E.hit, E.n)}`);
 check(`ผลย้อนนอกสายลี้ลับค้าง ≤ ${REPEAT.maxStuck * 100}%`, E.stuck > REPEAT.maxStuck * E.n ? 1 : 0, ` · ${pct(E.stuck, E.n)}`);
+check(`การ์ดภาคใบเดียวกันไม่เกิน ${REGION_MAX} ครั้งต่อชีวิต`, regionOver, ` · เจอ ${regionSeen} ชีวิต (${pct(regionSeen, lives)}) · ซ้ำสูงสุด ${regionMax}`);
+// ไม่เจอเลย = ด่านข้างบนผ่านโดยไม่ได้วัด · n เล็กเจอน้อยเองตามโอกาส
+if (lives >= 1000) check('มีชีวิตที่เจอการ์ดภาค', regionSeen ? 0 : 1);
+const ctl = (k) => regionTop(new Map([['region_ctl', Array(k).fill(40)], ['promo_trade_0', Array(9).fill(40)]])) > REGION_MAX;
+check('ตัวควบคุม: การ์ดภาคซ้ำ 3 ครั้งต้องจับได้ ซ้ำ 2 ครั้งกับการ์ดเลื่อนขั้นต้องไม่จับ', ctl(3) && !ctl(2) ? 0 : 1);
 console.log(fail ? `ไม่ผ่าน ${fail} ข้อ` : 'ผ่านทั้งหมด');
 if (fail) process.exitCode = 1;
