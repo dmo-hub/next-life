@@ -5965,6 +5965,39 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const plain = owedBy('cohort_young', 25, ({ quota_free, ...e }) => e), kidOnly = owedBy('cohort_young', 25, (e) => ({ ...e, quota_free: true }));
   check('tld06 โควตา: ตัวควบคุม ใบเดิมไม่ติดช่องหรือติดแบบวัยเด็ก หัก 1', [plain, kidOnly].every((g) => g.id === 'cohort_young' && g.owed === 1), JSON.stringify([plain, kidOnly]));
 }
+// tld 06: ค่าที่เจ้าของเคาะเขียนเป็นเลขตรง ๆ ไม่อ่านจาก COHORT_PLAN หรือ yaml เพราะแก้ต้นทางแล้วเทสต้องตก (decisions tld 506 อายุนัด · 670 ความผูกพันและปิดสาย)
+{
+  const E = await import('../src/engine/index.mjs');
+  const base = loadContent();
+  const MEET_AGES = { cohort_child: [7, 13], cohort_young: [22, 28], cohort_mid: [39, 45], cohort_old: [57, 63] };
+  const BOND = { rival: 20, respect: 25, apart: -10, keep: 20 };
+  const ids = Object.keys(MEET_AGES);
+  const births = Array.from({ length: 200 }, (_, i) => newLife(mixSeed(6, i), base));
+  const span = Object.fromEntries(ids.map((id) => {
+    const ages = births.flatMap((st) => st.scheduled.filter((x) => x.event === id).map((x) => x.age));
+    return [id, [Math.min(...ages), Math.max(...ages)]];
+  }));
+  check('tld06 ค่าเคาะ: นัดอายุ 10/25/42/60 บวกลบ 3', JSON.stringify(span) === JSON.stringify(MEET_AGES), JSON.stringify(span));
+  // เล่นการ์ดจริงจนกดตัวเลือก · เริ่มความผูกพันที่ 50 ให้ห่างพื้นและเพดาน
+  const play = (id, way) => {
+    const ev = base.events.find((e) => e.id === id);
+    const st = newLife(mixSeed(1, 77300), base);
+    st.age = MEET_AGES[id][0] + 3;
+    st.due = [];
+    st.advance = false;
+    for (const e of base.events) if (e.id.startsWith('milestone_')) st.done[e.id] = true;
+    st.scheduled = [{ event: id, age: st.age }];
+    cohortOf(st).bond = 50;
+    if (E.nextCard(st).id !== id) return { id, way, bond: 'การ์ดไม่ออก' };
+    E.choose(st, ev.choices.findIndex((c) => c.id === `${id}_${way}`));
+    return { id, way, bond: cohortOf(st).bond - 50, end: !!st.arcs.cohort.end };
+  };
+  const plays = ids.flatMap((id) => Object.keys(BOND).map((way) => play(id, way)));
+  const badBond = plays.filter((p) => p.bond !== BOND[p.way]);
+  check('tld06 ค่าเคาะ: ความผูกพัน แข่ง +20 เคารพ +25 ห่าง -10 ตัวเลือกที่ 4 +20 ทุกใบ', plays.length === 16 && !badBond.length, JSON.stringify(badBond));
+  const badEnd = plays.filter((p) => p.end !== (p.id === 'cohort_old'));
+  check('tld06 ค่าเคาะ: ใบวัย 60 ปิดสายทุกตัวเลือก ใบก่อนหน้าไม่ปิด', !badEnd.length, JSON.stringify(badEnd));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
