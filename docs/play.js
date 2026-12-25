@@ -4666,11 +4666,37 @@ function craftStop(h) {
   if (h.craft) h.craft.sel = null;
 }
 
-// ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่
-function craftYearEnd(h, age) {
+// ครู (tld 877-879): c.teacher = {skill, tier, paid: ปีที่จ่ายแล้ว, cut} ผูกกับทักษะเดียว · มีคนใหม่แทนคนเก่า
+const craftTeacherIs = (h, state) => {
+  const c = h.craft, t = c?.teacher;
+  if (state === 'cut') return !!t?.cut;
+  if (!c?.sel) return false;
+  const mine = t?.skill === c.sel;
+  return state === 'has' ? mine && !t.cut : !mine;
+};
+function craftTeacherOp(h, op) {
+  const c = h.craft;
+  if (op.teacher && c?.sel) c.teacher = { skill: c.sel, tier: op.teacher, paid: 0 };
+  if (op.cut && c?.teacher) c.teacher.cut = true;
+  if (op.forgive && c?.teacher) delete c.teacher.cut;
+}
+
+// ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่ · month = รายได้บ้านต่อเดือน ใช้คิดค่าครู
+function craftYearEnd(h, cfg, age, month) {
   const c = h.craft;
   if (!c?.sel) return;
-  c.yrs[c.sel] = (c.yrs[c.sel] ?? 0) + 1;
+  let years = 1;
+  const t = c.teacher;
+  if (t?.skill === c.sel && !t.cut) {
+    const { months, every } = cfg.teachers[t.tier];
+    const fee = months * month;
+    if (h.money >= fee) {
+      h.money -= fee;
+      t.paid += 1;
+      if (t.paid % every === 0) years += 1;
+    }
+  }
+  c.yrs[c.sel] = (c.yrs[c.sel] ?? 0) + years;
   c.last[c.sel] = age;
 }
 
@@ -7535,7 +7561,7 @@ const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rus
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 function lifeTreeYear(st) {
-  craftYearEnd(st, st.age);
+  craftYearEnd(st, st.content.craft, st.age, monthlyIncome(st));
   if (st.secretDue && st.age >= st.content.craft.min_age) {
     craftGift(st, st.content.craft, st.secretDue, st.age);
     delete st.secretDue;
@@ -7759,6 +7785,7 @@ function whenOk(st, when) {
   if (when.tree_tier && !Object.entries(when.tree_tier).every(([b, min]) => treeTier(st, st.content.tree?.nodes ?? {}, b) >= min)) return false;
   // มีวิชาถึงขั้นที่ส่งต่อได้ (tld 783)
   if (when.secret_skill && !(st.content.craft && craftSecret(st, st.content.craft, st.age))) return false;
+  if (when.teacher && !craftTeacherIs(st, when.teacher)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 
@@ -7822,6 +7849,7 @@ function applyChoice(st, ev, c, text) {
   });
   const told = (c.sets_flags ?? []).flatMap((f) => raiseFlag(st, f));
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
