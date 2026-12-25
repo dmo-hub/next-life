@@ -4536,13 +4536,13 @@ function treeBurnYear(h, defs, stage, age, cfg) {
 }
 const treeBurnt = (h, cfg) => !!cfg && (h?.tree?.burn?.n ?? 0) >= cfg.years;
 
-// นับการ์ดที่ตอบ: เฉพาะโหนดที่กำลังทุ่ม และหมวดการ์ดตรงหมวดของโหนด
+// นับการ์ดที่ตอบ: เฉพาะโหนดที่กำลังทุ่ม และหมวดการ์ดตรงหมวดของโหนด · แขนงใน anyCat (tree.yaml any_cat · ใบ 428) นับทุกหมวด
 // "ใช้" โหนดที่ปลดแล้ว (ใบ 09 ข้อ 63) = ตอบการ์ดหมวดตรง ไม่ต้องทุ่ม · จดอายุล่าสุดไว้กันสนิม · ไม่ส่ง age = ไม่จด
-function treeCard(h, defs, category, age) {
+function treeCard(h, defs, category, age, anyCat = []) {
   const t = h.tree;
   if (t && age !== undefined) for (const id of Object.keys(t.done)) if (defs[id]?.cat.includes(category)) (t.used ??= {})[id] = age;
   if (!treeCtl.cards || !t?.cur) return;
-  if (treeCtl.anyCat || defs[t.cur].cat.includes(category)) t.cards[t.cur] = (t.cards[t.cur] ?? 0) + 1;
+  if (treeCtl.anyCat || anyCat.includes(defs[t.cur].branch) || defs[t.cur].cat.includes(category)) t.cards[t.cur] = (t.cards[t.cur] ?? 0) + 1;
 }
 
 // ความเร็วปลดต่อปี (ใบ 08): 1 = ปีเต็มเท่าเดิม · ไม่ส่ง cfg = 1 ทุกหลัก (ชีวิตเก่า/โลกที่ไม่มีตัวเร่งเดินเท่าเดิม)
@@ -8000,7 +8000,7 @@ function choose(st, idx, loan) {
   let because = applyEffects(st, c.effects, s, ss, 1, nat);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
-  if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
+  if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age, st.content.tree.any_cat);
   if (ev.treeGate) {
     treeGateDone(st, st.content.tree.nodes, stageOf(st.age), ev.treeGate, idx, st.age);
     lifeTreeGoals(st);

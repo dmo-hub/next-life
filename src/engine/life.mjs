@@ -3011,7 +3011,7 @@ export function choose(st, idx, loan) {
   let because = applyEffects(st, c.effects, s, ss, 1, nat);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
-  if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
+  if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age, st.content.tree.any_cat);
   if (ev.treeGate) {
     treeGateDone(st, st.content.tree.nodes, stageOf(st.age), ev.treeGate, idx, st.age);
     lifeTreeGoals(st);

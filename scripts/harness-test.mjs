@@ -5394,6 +5394,28 @@ try {
   check('ใบ 380 ใบเรียนต่อ: ไม่ออกให้คนวุฒิอุดมศึกษา (และเคสนี้เกิดจริงในตัวอย่าง)', shown === 0 && degreeInWindow > 0, `ออกให้จบอุดม ${shown} · ชีวิตเข้าเคส ${degreeInWindow}/${NL}`);
   check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 8%', seen / NL >= 0.08, `${seen}/${NL}`);
 }
+// แขนงลึกลับนับการ์ดทุกหมวด (ใบ 428 · tld ข้อ 784): ตอบการ์ดจริงผ่าน playLife แล้วเทียบจำนวนที่นับกับการ์ดที่เห็น
+{
+  const base = loadContent();
+  const { treeCard } = await import('../src/engine/tree.mjs');
+  check('ใบ 428 เฉพาะแขนงลึกลับนับทุกหมวด', JSON.stringify(base.tree.any_cat) === '["occ"]', JSON.stringify(base.tree.any_cat));
+  const defs = base.tree.nodes;
+  const count = (cur, cat, any = base.tree.any_cat) => {
+    const h = { tree: { cur, done: { o1: 5 }, yrs: {}, cards: {}, hist: [] } };
+    treeCard(h, defs, cat, 30, any);
+    return h.tree;
+  };
+  const occ = Object.keys(defs).filter((id) => defs[id].branch === 'occ'), rest = Object.keys(defs).filter((id) => defs[id].branch !== 'occ');
+  const off = (id) => ['work_money', 'belief', 'study', 'health', 'family'].find((c) => !defs[id].cat.includes(c));
+  check('ใบ 428 ทุกโหนดลึกลับนับการ์ดนอกหมวด', occ.length >= 7 && occ.every((id) => count(id, off(id)).cards[id] === 1), occ.filter((id) => count(id, off(id)).cards[id] !== 1).join());
+  check('ใบ 428 โหนดแขนงอื่นและโหนดกลางไม่นับการ์ดนอกหมวด', rest.length > 0 && rest.every((id) => count(id, off(id)).cards[id] === undefined && count(id, defs[id].cat[0]).cards[id] === 1), rest.filter((id) => count(id, off(id)).cards[id] !== undefined).join());
+  check('ใบ 428 การ์ดนอกหมวดไม่กันสนิม', count('o3', 'work_money').used === undefined && count('o3', 'belief').used?.o1 === 30);
+  // ผ่านท่อจริง: บอททุ่มลึกลับ · ถอด any_cat = กลับไปนับหมวดเดียว
+  const { withTree } = await import('../harness/bots.mjs');
+  const answered = (content) => Array.from({ length: 12 }, (_, i) => Object.values(playLife(mixSeed(428, i), content, withTree(random, 'occ')).state.tree?.cards ?? {}).reduce((a, b) => a + b, 0)).reduce((a, b) => a + b, 0);
+  const on = answered(base), ctl = answered({ ...base, tree: { ...base.tree, any_cat: undefined } });
+  check('ใบ 428 ชีวิตจริงที่ทุ่มลึกลับนับการ์ดได้มากกว่ากติกาเดิมเกิน 3 เท่า', ctl > 0 && on > ctl * 3, `${on} เทียบ ${ctl}`);
+}
 // หมดไฟ (ใบ 398): เดินปีผ่าน lifeTreeYear ของจริง · ต้นไม้ย่อ: long/other ยาวไม่มีการ์ด · short ปีเต็มแล้วรอการ์ด
 {
   const E = await import('../src/engine/index.mjs');

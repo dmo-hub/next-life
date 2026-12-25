@@ -602,7 +602,7 @@ function loadTree(events) {
   const pace = parse(read('content/rules/tree-pace.yaml'));
   const badPace = checkTreePace(pace);
   if (badPace.length) throw new Error(`content/rules/tree-pace.yaml ไม่ผ่าน ${badPace.length} ข้อ\n${badPace.join('\n')}`);
-  return { year_scale: doc.year_scale, goal_joy: doc.goal_joy, light_unit: doc.light_unit, roll_k: doc.roll_k, card_mul: doc.card_mul, ...(doc.meet_mul !== undefined && { meet_mul: doc.meet_mul }), budget: doc.budget, start: doc.start, nodes: doc.nodes, pace, ...(doc.rust && { rust: doc.rust }), ...(doc.burnout && { burnout: doc.burnout }), ...(doc.budget_ref && { budget_ref: doc.budget_ref }), ...(doc.gates && { gates: doc.gates }) };
+  return { year_scale: doc.year_scale, goal_joy: doc.goal_joy, light_unit: doc.light_unit, roll_k: doc.roll_k, card_mul: doc.card_mul, ...(doc.meet_mul !== undefined && { meet_mul: doc.meet_mul }), budget: doc.budget, start: doc.start, nodes: doc.nodes, pace, ...(doc.rust && { rust: doc.rust }), ...(doc.burnout && { burnout: doc.burnout }), ...(doc.budget_ref && { budget_ref: doc.budget_ref }), ...(doc.gates && { gates: doc.gates }), ...(doc.any_cat && { any_cat: doc.any_cat }) };
 }
 
 // สกิลตอนจบชีวิตไทย (06s): id แหล่งหรือ id สกิลพิมพ์ผิด = สกิลไม่เคยออกเงียบ ๆ จึงหยุด build

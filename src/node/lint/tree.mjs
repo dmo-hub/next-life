@@ -57,6 +57,12 @@ export function checkTree(doc, jobs = null, eventIds = null) {
       else if (nodes[id].size === 's') out.push(`gates.${id} ประตูต้องเป็นโหนดใหญ่หรือ keystone ไม่ใช่โหนดเล็ก`);
     }
   }
+  // แขนงที่นับการ์ดทุกหมวด (ใบ 428): ต้องเป็นแขนงจริง · พิมพ์ผิดแล้วแขนงนั้นกลับไปนับหมวดเดียวเงียบ ๆ
+  if (doc.any_cat !== undefined) {
+    const real = new Set(Object.values(isObj(nodes) ? nodes : {}).map((n) => n?.branch).filter((b) => b !== MID));
+    if (!Array.isArray(doc.any_cat) || !doc.any_cat.length) out.push('any_cat ต้องเป็นรายการแขนง');
+    else for (const b of doc.any_cat) if (!real.has(b)) out.push(`any_cat.${b} ไม่ใช่แขนงของทะเบียน`);
+  }
   // จุดเกิด (ใบ 06 ข้อ 97): ตารางต้องครอบทุกแขนงจริงของทะเบียน ทุกชั้นฐานะ · แต้มจำนวนเต็ม ≥ 0 · อาชีพต้องมีจริง
   if (doc.start !== undefined) out.push(...checkTreeStart(doc.start, nodes, jobs));
   if (!isObj(nodes) || !Object.keys(nodes).length) return [...out, 'nodes ต้องมีอย่างน้อย 1 โหนด'];

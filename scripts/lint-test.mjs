@@ -657,6 +657,11 @@ try {
     ['bad: โหนดในแขนงมี and', doc({ a: node(), b: node({ pre: ['a'], and: true }) }), 1],
     ['good: nolight ปลดตัวเลือกอย่างเดียว', doc({ a: node({ light: undefined, nolight: true, roll: 0 }) }), 0],
     ['bad: nolight แต่มี light', doc({ a: node({ nolight: true, roll: 0 }) }), 1],
+    // ใบ 428: แขนงที่นับการ์ดทุกหมวด
+    ['good: any_cat ชี้แขนงจริง', doc({ a: node() }, { any_cat: ['occ'] }), 0],
+    ['bad: any_cat ชี้แขนงที่ไม่มี', doc({ a: node() }, { any_cat: ['ghost'] }), 1],
+    ['bad: any_cat ว่าง', doc({ a: node() }, { any_cat: [] }), 1],
+    ['bad: any_cat ไม่ใช่รายการ', doc({ a: node() }, { any_cat: 'occ' }), 1],
     // ใบ 06: จุดเกิด (ข้อ 97)
     ['good: ตารางจุดเกิดครบแขนง', doc({ a: node() }, { start: START }), 0],
     ['bad: ตารางจุดเกิดขาดแขนง', doc({ a: node() }, { start: { ...START, class: { ...START.class, mid: {} } } }), 1],
