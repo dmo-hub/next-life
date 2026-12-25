@@ -4535,6 +4535,13 @@ function treeMainBranch(h, defs) {
   return best;
 }
 
+// ขั้นของแขนง (0 = ยังไม่มีขั้น · ลำดับตรงกับคำขั้นของทักษะ) นับจากโหนดที่ปลดอยู่ ไม่เก็บ state ล้างโหนดแล้วขั้นลดตาม
+const TREE_TIER = [1, 3, 5];
+function treeTier(h, defs, branch) {
+  const n = Object.keys(h?.tree?.done ?? {}).filter((id) => defs[id] && !defs[id].and && defs[id].branch === branch).length;
+  return TREE_TIER.filter((min) => n >= min).length;
+}
+
 // ── การ์ดด่าน + keystone (ใบ 05) ── ทุกตัวไม่ดึงเลขสุ่ม · ผลของการ์ดด่านลงผ่านตัวเลือกของการ์ด (ผลเต็มครั้งเดียว) ไม่ผ่านงบผลเบา
 // ปีครบแต่การ์ดหมวดยังไม่ครบ (ข้อ 46): ใช้บอกขั้น "รอโอกาส" ที่หน้าต้นไม้ · ไม่แตะสถานะ
 const treeWaiting = (h, defs) => {
@@ -7699,6 +7706,8 @@ function whenOk(st, when) {
   if (when.past_life && !pastLifeOk(st, when.past_life)) return false;
   if (when.cond && !when.cond.every((id) => condActive(st, id))) return false;
   if (when.tree && !when.tree.every((id) => st.tree?.done?.[id] !== undefined)) return false;
+  // ขั้นแขนง (ใบ 69): ทุกแขนงที่ระบุต้องถึงขั้นขั้นต่ำ
+  if (when.tree_tier && !Object.entries(when.tree_tier).every(([b, min]) => treeTier(st, st.content.tree?.nodes ?? {}, b) >= min)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 
@@ -14435,7 +14444,8 @@ function treeScreen(card) {
   wrap.append(bar);
   if (!full && brs.length > 1) {
     const tabs = el('div', 'tv-tabs');
-    for (const b of brs) tabs.append(btn(TREE_VIEW_BRANCH[b]?.name ?? b, b === tvUi.br, () => { tvUi.br = b; redraw(); }));
+    const tierWord = (b) => st.content.craft.levels[treeTier(st, defs, b) - 1]?.word;
+    for (const b of brs) tabs.append(btn([TREE_VIEW_BRANCH[b]?.name ?? b, tierWord(b)].filter(Boolean).join(' · '), b === tvUi.br, () => { tvUi.br = b; redraw(); }));
     const burnt = lifeTreeBurnt(st);
     if (burnt) tabs.children[brs.indexOf(burnt)]?.append(tvBurnTag());
     wrap.append(tabs);
