@@ -3208,6 +3208,36 @@ const f2 = (v) => v.toFixed(2);
   }
   check('tld 35 เดินปีจริง: การ์ดยุบพรรคออก ยังเป็น ส.ส. ไม่มีพรรค', gone?.rank === mp && gone.party === false && gone.text.includes('ส.ส.'), gone?.text);
   check('tld 35 เซฟแล้วโหลด: ช่องพรรคเท่าเดิม', saved === JSON.stringify({ id: 'pheuathaithai', terms: 0, streak: 0 }), saved);
+  // การ์ดเลื่อนขั้นออกก่อนการ์ดยุบพรรคในปีเดียวกัน: ฝากซองแล้วถูกจับ = พ้น ส.ส. ใบที่รออยู่จึงห้ามบอกว่ายังเป็น ส.ส.
+  const promoYear = (i, caught) => {
+    const st = newLife(mixSeed(3504, i), content);
+    let c = nextCard(st);
+    for (let k = 0; k < 400 && st.age < 40 && c.kind !== 'death'; k++) { if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0); c = nextCard(st); }
+    if (c.kind === 'death' || st.age < 40) return null;
+    E.setOffice(st, mp);
+    E.joinParty(st, 'pheuathaithai');
+    Object.assign(st, { workFrom: st.workFrom ?? 22, ladder: { id: 'private', rank: 0, since: st.age, prog: 0, from: st.age } });
+    const said = (x) => !!x.text?.includes('ยุบพรรคเพื่อไทไท');
+    for (let k = 0; k < 80 && c.kind !== 'death' && st.office && st.age < st.office.since + E.OFFICE.term; k++) {
+      if (st.pending?.id?.startsWith('promo_') && st.queue.some(said)) {
+        const real = st.pending.choices.flatMap((x) => x.outcomes ?? []);
+        const outcome = real.find((o) => !!o.sets_flags?.includes('caught_fraud') === caught && !o.ok);
+        st.pending = { ...st.pending, choices: [{ text: 'x', outcomes: [outcome] }] };
+        choose(st, 0);
+        const { age } = st;
+        const seen = [];
+        for (let n = 0; n < 40; n++) { const x = nextCard(st); if (x.kind === 'death' || st.age !== age) break; seen.push(x); if (x.choices?.length) choose(st, openChoices(x)[0] ?? 0); }
+        return { office: !!st.office, said: seen.some(said), ousted: seen.some((x) => x.text?.includes('ต้องพ้นตำแหน่ง')) };
+      }
+      if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0);
+      if (st.ladder) st.ladder.prog = 99;
+      c = nextCard(st);
+    }
+    return null;
+  };
+  const both = [];
+  for (let i = 0; i < 120 && both.length < 3; i++) { const jailed = promoYear(i, true); if (jailed) both.push([jailed, promoYear(i, false)]); }
+  check('tld 35 ถูกจับโกงก่อนการ์ดยุบพรรคปีเดียวกัน: ใบยุบพรรคไม่ออก · ตัวควบคุมไม่ถูกจับยังออก', both.length === 3 && both.every(([a, b]) => !a.office && a.ousted && !a.said && b.office && b.said && !b.ousted), JSON.stringify(both));
 
   const raw = JSON.parse(readFileSync(new URL('../data/parties.json', import.meta.url), 'utf8'));
   const falls = (edit) => { const x = structuredClone(raw); edit(x); try { loadParties(x); return false; } catch { return true; } };
