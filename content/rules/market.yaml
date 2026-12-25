@@ -1,0 +1,77 @@
+# ตลาดในชีวิต (ใบ 52 · decisions 763 766): ปุ่มถาวร ของ 10 ชิ้น ไม่กินโควตาการ์ด ไม่ส่งต่อทายาท
+# price = เดือนของรายได้ (ร่าง shop-list-draft §2) · years = อยู่ได้ถึงอายุที่ซื้อ + years
+# gives = ระดับผลครั้งเดียวตอนซื้อ (±1 = เล็กสุด) · income = ตัวคูณรายได้ทุกปีที่ยังใช้ได้
+# fx บอกทิศอย่างเดียว ไม่บอกตัวเลข · ขนาด income risk promo warn_line doctor_mult เป็นค่าตั้งของเกม ปรับตามด่าน finance
+from_stage: หนุ่มสาว
+items:
+  hins:
+    name: ประกันสุขภาพ
+    price: 1
+    years: 1
+    renew: true
+    min_year: 2500
+    insurance: health
+    doctor_mult: 0.5
+    fx: ป่วยหนักแล้วค่ารักษาเบาลง · คุ้มครองตั้งแต่ปีหน้า
+  lins:
+    name: ประกันชีวิต
+    price: 1
+    years: 1
+    renew: true
+    need: family
+    insurance: life
+    payout: 60
+    fx: ถ้าจากไป ครอบครัวได้เงินก้อน · คุ้มครองตั้งแต่ปีหน้า
+  check:
+    name: ตรวจสุขภาพประจำปี
+    price: 0.5
+    years: 1
+    gives: {health: 1}
+    warn_line: 30
+    fx: ชีวิตขึ้น · รู้ตัวเร็วถ้าจะป่วย
+  fit:
+    name: ฟิตเนสและกีฬา
+    price: 1
+    years: 1
+    gives: {health: 1}
+    fx: ชีวิตขึ้น
+  course:
+    name: คอร์สเรียนและอบรม
+    price: 2
+    years: 1
+    gives: {knowledge: 1}
+    promo: 1
+    fx: ความรู้ขึ้น · มีโอกาสเลื่อนขั้น
+  tool:
+    name: เครื่องมือทำกิน
+    price: 4
+    years: 5
+    need: work
+    income: 1.1
+    fx: รายได้ดีขึ้น
+  bike:
+    name: มอเตอร์ไซค์
+    price: 6
+    years: 8
+    gives: {network: 1}
+    income: 1.03
+    risk: {road: 1.3}
+    fx: เส้นสายขึ้น · รายได้ดีขึ้นนิดหน่อย · มีเสี่ยงบนถนน
+  phone:
+    name: มือถือและคอมพิวเตอร์
+    price: 2
+    years: 3
+    min_year: 2550
+    gives: {knowledge: 1, network: 1, happiness: -1}
+    fx: ความรู้ขึ้น · เส้นสายขึ้น · ความสุขลดเล็กน้อย
+  pet:
+    name: สัตว์เลี้ยง
+    price: 1
+    pet: [หมา, แมว, นกขุนทอง]
+    fx: ความสุขขึ้น · มีค่าเลี้ยงทุกปี
+  amulet:
+    name: เครื่องราง
+    price: 0.5
+    years: 1
+    gives: {happiness: 1}
+    fx: ความสุขขึ้น
