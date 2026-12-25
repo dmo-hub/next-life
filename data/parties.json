@@ -1,0 +1,16 @@
+{
+ "title": "ทะเบียนพรรคการเมือง (tld 35) — แก้มือ ไม่มีสคริปต์ fetch เขียนทับ · ชื่อล้อและชื่อแต่ง ไม่ใช่พรรคจริง",
+ "assumption": true,
+ "note": "ค่าตั้งของเกมที่เจ้าของเคาะ (decisions 785–788 · 794–797) ไม่มีที่มาจากข้อมูลจริง · win = คูณน้ำหนักชนะสนาม ส.ส. · win_terms = คูณตามจำนวนวาระที่อยู่พรรคแล้ว ตัวสุดท้ายค้าง · win_streak = คูณเมื่อนั่ง ส.ส. ติดกันครบ after วาระ · campaign = คูณค่าหาเสียง · pay = คูณเงินตำแหน่ง · term = ระดับผลตอนเริ่มวาระ · dissolve = โอกาสยุบพรรคต่อวาระ · pending = เคาะแล้วแต่ยังไม่มีผล รอใบที่ระบุ",
+ "parties": [
+  { "id": "pheuathaithai", "name": "เพื่อไทไท", "good": { "win": { "mul": 1.5, "regions": ["เหนือ", "ตะวันออกเฉียงเหนือ"] } }, "bad": { "dissolve": 0.2 } },
+  { "id": "kaoklaikwa", "name": "ก้าวไกลกว่า", "good": { "win": { "mul": 1.5, "regions": ["กรุงเทพฯ และปริมณฑล"] } }, "bad": { "pending": { "what": "ดีเกินไปก็โดน", "mul": 1.5, "ticket": "tld 41" } } },
+  { "id": "phumjaithuathai", "name": "ภูมิใจทั่วไทย", "good": { "term": { "network": 2 } }, "bad": { "term": { "relations": -1 } } },
+  { "id": "prachapat", "name": "ประชาปัตย์", "good": { "win": { "mul": 1.5, "regions": ["ใต้"] } }, "bad": { "win_terms": [1, 0.9, 0.8, 0.7] } },
+  { "id": "ruamchat", "name": "รวมชาติสร้างไทย", "good": { "pending": { "what": "ไม่โดนกลั่นแกล้ง", "ticket": "tld 41" } }, "bad": { "term": { "happiness": -1 } } },
+  { "id": "phalangprachachuen", "name": "พลังประชาชื่น", "good": { "campaign": 0.5 }, "bad": { "win_streak": { "after": 2, "mul": 0.7 } } },
+  { "id": "chaonakaona", "name": "ชาวนาก้าวหน้า", "good": { "win": { "mul": 1.25, "regions": ["กลาง", "ตะวันออก", "ตะวันตก", "เหนือ", "ตะวันออกเฉียงเหนือ", "ใต้"] } }, "bad": { "pay": 0.8 } },
+  { "id": "khonbanrao", "name": "คนบ้านเรา", "good": { "term": { "happiness": 1 } }, "bad": { "pending": { "what": "ชิงนายกฯ ยาก", "ticket": "tld 37" } } }
+ ],
+ "reserve": ["ไทยสร้างใหม่", "ชาติไทยพัฒนากว่า", "ประชาชาติไทย", "เสรีรวมใจ", "ไทยภักดีดี", "พลังธรรมะ"]
+}
