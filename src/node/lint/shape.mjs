@@ -448,7 +448,9 @@ export const rules = [
           if (f.stage !== undefined && ![].concat(f.stage).every((x) => COURT_STAGES.includes(x))) r(`${p}.stage`, `stage ต้องเป็น ${COURT_STAGES.join(' ')} (หรือรายการ)`);
           if (f.years !== undefined && !isRange(f.years, 0, 120)) r(`${p}.years`, 'years ต้องเป็น [จาก, ถึง] 0–120 (ปีที่จีบ/คบมา)');
           if (f.bond !== undefined && !isRange(f.bond, 0, 100)) r(`${p}.bond`, 'bond ต้องเป็น [จาก, ถึง] 0–100 (ความผูกพันรายคน)');
-          if (f.path !== undefined && !(isObj(f.path) && Object.keys(f.path).length && Object.entries(f.path).every(([s, v]) => Object.hasOwn(KID_PATH, s) && KID_PATH[s].includes(v)))) r(`${p}.path`, `path ต้องเป็น {ขั้น: ทาง} ตาม KID_PATH: ${Object.entries(KID_PATH).map(([s, v]) => `${s}=${v.join('|')}`).join(' ')}`);
+          // มีแต่ลูกที่ลงทางเรียนไว้ · role อื่นผ่านด่านได้แต่การ์ดไม่มีวันออก
+          if (f.path !== undefined && f.role !== 'child') r(`${p}.path`, `path ใช้ได้เฉพาะ role child (ได้ ${f.role}) เพราะมีแต่ลูกที่บันทึกทางเรียน`);
+          else if (f.path !== undefined && !(isObj(f.path) && Object.keys(f.path).length && Object.entries(f.path).every(([s, v]) => Object.hasOwn(KID_PATH, s) && KID_PATH[s].includes(v)))) r(`${p}.path`, `path ต้องเป็น {ขั้น: ทาง} ตาม KID_PATH: ${Object.entries(KID_PATH).map(([s, v]) => `${s}=${v.join('|')}`).join(' ')}`);
           for (const k of ['health', 'relations']) if (f[k] !== undefined && !bound(f[k])) r(`${p}.${k}`, 'ต้องเป็น {min, max} 0–100');
         });
       }

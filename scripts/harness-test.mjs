@@ -4916,6 +4916,32 @@ const f2 = (v) => v.toFixed(2);
       twins.push(named && target.path.p3 === 'hvoc' && other.path.p3 === undefined);
     }
     check('ใบ 386 ลูกสองคนอายุ 18 ต่างสาย: เรียกชื่อและลง p3 ที่ลูกสายอาชีวะ ทุก seed', twins.every(Boolean), `${twins.filter(Boolean).length}/${twins.length}`);
+    // ใบคู่ช่วงกลางคน: เรื่อง ปุ่ม ตัวเลขเดียวกัน ต่างแค่ช่วงวัย · กองสุ่มตัดตาม stage ใบเดียวจึงไม่ถึงพ่อแม่ 46–50
+    const V2 = 'kidpath_voc_02', same = ({ id, stage, when: { age, ...when }, ...rest }) => JSON.stringify({ ...rest, when });
+    check('ใบ 386 ใบคู่: เนื้อหาตรงกันทุกช่อง · อายุต่อกัน 34–45 / 46–50', same(ev(V)) === same(ev(V2)) && ev(V).when.age.join() === '34,45' && ev(V2).when.age.join() === '46,50' && ev(V).stage === 'ทำงาน' && ev(V2).stage === 'กลางคน');
+    // เดินกองสุ่มจริงจากอายุ from ลูก 18 จนลูกพ้น 19 · คืนรายการใบคู่ที่ออก · wipe = ล้างธงหลังกด (ตัวควบคุมของเคสไม่ออกซ้ำ)
+    const walk = (seed, from, wipe = false) => {
+      const s = newLife(seed, { ...content, events: [ev(V), ev(V2)] });
+      s.age = from;
+      E.addMember(s, 'child', { age: 18 }).path = { p2: 'voc' };
+      const seen = [];
+      for (let g = 0; g < 80 && !s.dead && s.age <= from + 1; g++) {
+        const card = nextCard(s);
+        if (card.id === V || card.id === V2) seen.push(card.id);
+        if (card.choices?.length) choose(s, openChoices(card)[0]);
+        if (wipe) delete s.flags.kid_voc_talk;
+      }
+      return seen;
+    };
+    const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+    const at = (from, wipe) => seeds.map((x) => walk(x, from, wipe));
+    for (const from of [46, 49]) {
+      const r = at(from);
+      check(`ใบ 386 พ่อแม่ ${from}–${from + 1}: เจอใบคู่จากกองสุ่ม ไม่เจอใบแรก`, r.some((x) => x.includes(V2)) && !r.flat().includes(V), `${r.filter((x) => x.length).length}/40`);
+    }
+    // คร่อม 45→46: ใบแรกออกแล้วใบคู่ต้องไม่ออก · ล้างธงแล้วต้องออกได้ ไม่งั้นเคสนี้ไม่ได้วัดธง
+    const both = (r) => r.filter((x) => x.includes(V) && x.includes(V2)).length, r45 = at(45), c45 = at(45, true);
+    check('ใบ 386 คร่อม 45→46: เจอใบแรกแล้วใบคู่ไม่ออก · ตัวควบคุมล้างธงออกซ้ำได้', r45.some((x) => x.includes(V)) && r45.some((x) => x.includes(V2)) && both(r45) === 0 && both(c45) > 0, `ซ้ำ ${both(r45)} · ตัวควบคุม ${both(c45)}`);
     // ทายาท p3=hvoc: ≤20 เข้า track ปวส. · 21 วุฒิอาชีวะหางาน · ตัวควบคุม p2 voc อย่างเดียวไม่เข้า
     const hv20 = heirWith({ p2: 'voc', p3: 'hvoc' }, 20)?.life, hv21 = heirWith({ p2: 'voc', p3: 'hvoc' }, 21)?.life, hv19 = heirWith({ p2: 'voc', p3: 'hvoc' }, 19)?.life, ctl19 = heirWith({ p2: 'voc' }, 19)?.life, hv17 = heirWith({ p2: 'voc', p3: 'hvoc' }, 17)?.life;
     check('ใบ 386 ทายาท p3 hvoc อายุ 19: เข้า track ปวส. · อายุ 20 = ปีจบ ได้วุฒิอาชีวะ หางาน', hv19?.school === 'hvoc' && hv20?.school === null && hv20.edu === 'อาชีวะ', `${hv19?.school} ${hv20?.school} ${hv20?.edu}`);
