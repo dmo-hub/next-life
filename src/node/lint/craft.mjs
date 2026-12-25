@@ -21,6 +21,10 @@ export function checkCraft(doc) {
   if (!isObj(doc.skills) || !Object.keys(doc.skills).length) out.push('skills ต้องมีอย่างน้อย 1 ด้าน');
   for (const [id, s] of Object.entries(isObj(doc.skills) ? doc.skills : {})) if (!word(s?.name)) out.push(`skills.${id}.name ต้องเป็นข้อความ ไม่มีตัวเลข/คำบุญบาป`);
   for (const [id, s] of Object.entries(isObj(doc.skills) ? doc.skills : {})) if (!STAT_KEYS.includes(s?.stat)) out.push(`skills.${id}.stat ต้องเป็นค่าสถานะ`);
+  for (const tier of ['plain', 'master']) {
+    const t = doc.teachers?.[tier];
+    if (!(isObj(t) && word(t.name) && isInt(t.months) && t.months >= 0 && isInt(t.every) && t.every >= 1)) out.push(`teachers.${tier} ต้องมี name months ≥ 0 every ≥ 1`);
+  }
   const sec = doc.secret;
   if (!(isObj(sec) && isInt(sec.rank) && sec.rank >= 1 && sec.rank <= levels.length && isInt(sec.stat_bonus) && sec.stat_bonus >= 0 && isInt(sec.others_bond) && sec.others_bond <= 0 && STAT_KEYS.includes(sec.work_stat)))
     out.push('secret ต้องมี rank (ขั้นที่มีจริง) stat_bonus ≥ 0 others_bond ≤ 0 และ work_stat เป็นค่าสถานะ');
