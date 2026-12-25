@@ -72,7 +72,8 @@ function labels(content, flags, systems) {
   const ladder = (id) => (id === 'none' ? 'ไม่อยู่สายเลื่อนขั้น' : ((n) => (n.startsWith('สาย') ? n : `สาย${n}`))(ladders[id]?.name ?? id));
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, kidPath: content.kidPath.names };
+  const spend = (id) => content.spending?.levels?.[id]?.name ?? id;
+  return { spend, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -144,6 +145,7 @@ function mults(m, L) {
   for (const [o, v] of Object.entries(m.occupation ?? {})) out.push(`×${v} ถ้าทำงาน${esc(L.occ(o))}`);
   for (const [c, v] of Object.entries(m.class ?? {})) out.push(`×${v} ถ้าฐานะ${esc(c)}`);
   for (const [s, v] of Object.entries(m.sex ?? {})) out.push(`×${v} ถ้าเพศ${esc(s)}`);
+  for (const [k, v] of Object.entries(m.spend ?? {})) out.push(`×${v} ถ้าใช้จ่ายแบบ${esc(L.spend(k))}`);
   if (m.karma) out.push(`×${m.karma} เมื่อบุญมากกว่าบาป (÷${m.karma} เมื่อบาปมากกว่า)`);
   if (m.wish) out.push(`ยกกำลังตามระดับบัญชีบุญบาป (ฐาน ${m.wish})`);
   if (m.rank) out.push(`×${m.rank} ต่อขั้นตำแหน่งที่ไต่ขึ้น (ทบกัน)`);

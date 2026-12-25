@@ -45,7 +45,7 @@ const KEYS = {
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
   family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'years', 'bond', 'health', 'relations'],
-  multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'overlap_stage', ...MONEY_KEYS],
+  multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'overlap_stage', 'spend', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
   requires: ['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'reason', 'reasons', 'reluctant'],
@@ -180,7 +180,7 @@ const ratioBound = (b) => isObj(b) && (b.min !== undefined || b.max !== undefine
 function checkMultipliers(m, at, r) {
   if (m === undefined) return;
   if (!isObj(m)) return r(at, 'multipliers ต้องเป็น object');
-  for (const [k, of] of [['class', CLASSES], ['sex', SEXES], ['stats', STAT_KEYS]]) {
+  for (const [k, of] of [['class', CLASSES], ['sex', SEXES], ['stats', STAT_KEYS], ['spend', ['frugal', 'normal', 'luxury']]]) {
     if (m[k] === undefined) continue;
     if (!isObj(m[k]) || Object.entries(m[k]).some(([kk, v]) => !of.includes(kk) || !positive(v))) r(`${at}.${k}`, `ต้องเป็น {${of.join('|')}: เลขบวก}`);
   }

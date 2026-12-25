@@ -20,6 +20,7 @@ import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addM
 setAfterlifeHold(false);
 import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
 import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index.mjs';
+import { poolMultiplier } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
@@ -5801,6 +5802,34 @@ try {
       st.queue.some((x) => x.ev?.id === 'era_econ_gfc_temple_01') === want && JSON.stringify(st.queue).includes(old.result));
   }
   check('ใบ 32 gfc_old: ผลเดิมไม่ถูกทับ ใส่แค่ next', old.text === 'ไม่ดูข่าว ไปช่วยงานวัดทุกวันพระ' && old.result.startsWith('ที่ศาลาวัด คนนั่งข้างกันเล่าว่าเงินก้อนสุดท้ายหายไป'));
+}
+// ---------- ใบ 61: บัตรเครดิต ----------
+{
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const at = (id, year = 2550) => {
+    const st = newLife(mixSeed(61, 1), content);
+    Object.assign(st, { age: 35, birthYear: year - 35, workFrom: 20, money: 5e6, pending: structuredClone(ev(id)) });
+    return st;
+  };
+  const press = (id, cid, edit) => {
+    const st = at(id);
+    const i = st.pending.choices.findIndex((c) => c.id === cid);
+    edit?.(st.pending.choices[i]);
+    const cash = st.money;
+    choose(st, i);
+    return { cash: st.money - cash, owe: st.debts.filter((d) => d.kind === 'credit_card').reduce((a, d) => a + d.balance, 0) };
+  };
+  for (const [id, cid] of [['debt_card_swipe_01', 'swipe_all'], ['debt_card_minimum_01', 'pay_minimum']]) {
+    const r = press(id, cid);
+    check(`ใบ 61 ${cid}: ยอดหนี้เพิ่ม เงินสดไม่เพิ่ม`, r.owe > 0 && Math.abs(r.cash) < 1, JSON.stringify(r));
+    const bad = press(id, cid, (c) => delete c.effects.money);
+    check(`ใบ 61 ${cid} ตัวควบคุม: ถอด money แล้วได้เงินฟรี`, bad.cash > 1, JSON.stringify(bad));
+  }
+  const m = ev('debt_card_swipe_01').multipliers;
+  const mul = (lv) => poolMultiplier(Object.assign(at('debt_card_swipe_01'), { spendLevel: lv }), m);
+  check('ใบ 61 โอกาสรูดตามระดับใช้จ่าย: หรูหรา 2.5 ปกติ 1 ประหยัด 0.5', mul('luxury') === 2.5 && mul('normal') === 1 && mul(undefined) === 1 && mul('frugal') === 0.5);
+  check('ใบ 61 การ์ดบัตรเครดิตเริ่มปี 2515', ['debt_card_swipe_01', 'debt_card_minimum_01'].every((id) => ev(id).years[0] === 2515));
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
