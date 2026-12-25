@@ -5764,6 +5764,36 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ใบ 87: ข่าวน้ำท่วมใหญ่เล่าตามสื่อของปีเกมและภาคที่อยู่ · เหตุอื่นใช้ข้อความเดิม
+{
+  const { eraStory } = await import('../src/engine/intro.mjs');
+  const content = loadContent();
+  const { media, events } = content.era;
+  const flood = events.find((e) => e.id === 'great_flood');
+  const NEAR = ['กลาง', 'กรุงเทพฯ และปริมณฑล'];
+  const tell = (e, year, region) => eraStory({ birthYear: year - 30, age: 30, region, ses: 'central', province: 'ลพบุรี' }, e, media);
+  const slots = [[2537, 'tv'], [2538, 'net'], [2555, 'net'], [2556, 'phone']];
+  const off = slots.filter(([y, m]) => NEAR.some((r) => tell(flood, y, r) !== flood.news[m].near) || ['เหนือ', 'ใต้'].some((r) => tell(flood, y, r) !== flood.news[m].far));
+  check('ใบ 87 สื่อเปลี่ยนที่ 2538 กับ 2556 · กลางและกรุงเทพฯ ปริมณฑลได้ข้อความในพื้นที่', off.length === 0, off.join(' '));
+  check('ใบ 87 หกช่องข้อความไม่ซ้ำกัน', new Set(['tv', 'net', 'phone'].flatMap((m) => [flood.news[m].near, flood.news[m].far])).size === 6);
+  check('ใบ 87 ปีก่อนสื่อแรกใช้สื่อแรก ไม่พัง', tell(flood, 2490, 'ใต้') === flood.news.tv.far);
+  check('ใบ 87 น้ำท่วมไม่มี regions (decisions 726)', !flood.regions);
+  const plain = { ...flood, news: undefined };
+  check('ใบ 87 ตัวควบคุม: ถอด news ออกได้ข้อความกลางเดิม', tell(plain, 2560, 'กลาง').startsWith('ข่าวนี้อยู่ในความสนใจ'));
+  const others = events.filter((e) => e !== flood);
+  check('ใบ 87 เหตุอื่นไม่ขึ้นกับสื่อ', others.length > 10 && others.every((e) => !e.news && tell(e, 2520, 'กลาง') === tell(e, 2560, 'กลาง')));
+  // ชีวิตจริง: ข้อความบนการ์ดตรงกับปีและภาคตอนออก · ข่าวที่มีใบรับมือถูกรวมไว้ที่ card.news
+  let met = 0, wrong = 0;
+  for (let i = 0; i < 40; i++) {
+    playLife(mixSeed(87, i), content, random, (card, st) => {
+      const story = card.news?.text === flood.name ? card.news.story : card.kind === 'era' && card.id === flood.id ? card.story : null;
+      if (story === null) return;
+      met++;
+      if (story !== eraStory(st, flood, media)) wrong++;
+    });
+  }
+  check('ใบ 87 ชีวิตจริงเจอข่าวน้ำท่วมด้วยข้อความตรงปีและภาค', met >= 10 && wrong === 0, `${met}/${wrong}`);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

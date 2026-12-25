@@ -360,7 +360,17 @@ export function loadEra() {
     });
   }
 
-  const events = json('data/era-events.json').events.map(({ id, from, to, name, kind, regions }) => ({ id, from, to, name, kind, regions }));
+  const eraData = json('data/era-events.json');
+  const media = eraData.media.map(({ id, from }) => ({ id, from }));
+  const regionNames = new Set(json('data/birthplace.json').population.regions.map((x) => x.name));
+  const events = eraData.events.map(({ id, from, to, name, kind, regions, news }) => {
+    if (news) {
+      const lost = news.near.filter((x) => !regionNames.has(x));
+      if (lost.length) throw new Error(`era-events ${id} news.near ไม่มีภาค ${lost.join(' ')}`);
+      for (const m of media) if (!news[m.id]?.near || !news[m.id]?.far) throw new Error(`era-events ${id} news.${m.id} ต้องมีทั้ง near และ far`);
+    }
+    return { id, from, to, name, kind, regions, ...(news && { news }) };
+  });
 
   const names = json('data/names.json');
   const nameProblems = checkNames(names, births.cbr.rows[0].y, births.cbr.rows[0].y + w.length - 1);
@@ -384,6 +394,7 @@ export function loadEra() {
     habits,
     causes,
     events,
+    media,
     birth: loadBirth(),
     src: loadSources(infl, m),
   };

@@ -6442,7 +6442,7 @@ function stepYear(st, catchUp = false) {
     st.lastEraAge = st.age;
     for (const e of news) {
       // เล่าเหตุการณ์บ้านเมืองก่อนเสมอ · มีการ์ดเนื้อหาผูกไว้ = ตามด้วยการ์ดให้เลือกรับมือ
-      st.due.push({ kind: 'era', id: e.id, age: st.age, stage, eraKind: e.kind, text: e.name, story: eraStory(st, e) });
+      st.due.push({ kind: 'era', id: e.id, age: st.age, stage, eraKind: e.kind, text: e.name, story: eraStory(st, e, st.content.era.media) });
       const ev = st.content.events.find((c) => c.era === e.id && !st.done[c.id] && whenOk(st, c.when) && (c.when?.age || c.stage === stage));
       if (ev) {
         st.done[ev.id] = true;
@@ -12087,12 +12087,18 @@ const placeLabel = (name) => (name.startsWith('กรุงเทพ') ? name : 
 
 // บรรทัดเล่าใต้หัวข้อการ์ดบ้านเมือง — เศรษฐกิจ/ภัยพิบัติ/อุบัติภัย/สุขภาพ/เมือง/กีฬา (MAP ไม่แตะการเมือง) · ภัยที่มีภาคเล่าต่างกันตามที่ผู้เล่นอยู่
 // สุขภาพที่มีภาค (ฝุ่น PM2.5) ใช้ข้อความสุขภาพ ไม่เข้ากิ่งภาค — เป็นข่าวถึงทุกบ้าน
-function eraStory(st, e) {
+// เหตุที่มี news เล่าตามสื่อของปีเกมที่ข่าวออก ไม่ใช่ปีต้นแบบ (decisions 726) — น้ำท่วมที่วนมาออกปี 2520 ต้องมาทางทีวี
+function eraStory(st, e, media) {
   if (e.kind === 'economy') return 'เศรษฐกิจทั้งประเทศสะดุด ข้าวของแพง งานหายาก หลายบ้านต้องรัดเข็มขัด เงินเก็บและการลงทุนปีนี้ได้รับผลไปด้วย';
   if (e.kind === 'health') return 'ข่าวสุขภาพนี้ถึงทุกบ้าน หลายครอบครัวต้องระวังตัวและปรับชีวิตประจำวันตาม';
   if (e.kind === 'accident') return 'ข่าวอุบัติภัยครั้งใหญ่ทำให้คนทั้งประเทศสะเทือนใจ หลายแห่งเร่งตรวจความปลอดภัยของที่อยู่และที่ทำงานตาม';
   if (e.kind === 'city') return 'เมืองและชีวิตประจำวันของผู้คนเปลี่ยนไปตามเรื่องนี้ แม้บ้านคุณจะอยู่ไกลก็ได้ยินข่าวถึง';
   if (e.kind === 'sport') return 'งานใหญ่ของประเทศที่คนทั้งบ้านทั้งเมืองจับตาดูไปพร้อมกัน';
+  if (e.news) {
+    const year = st.birthYear + st.age;
+    const m = media.filter((x) => x.from <= year).at(-1) ?? media[0];
+    return e.news[m.id][e.news.near.includes(st.region) ? 'near' : 'far'];
+  }
   if (!e.regions?.length) return 'ข่าวนี้อยู่ในความสนใจของคนทั้งประเทศ หลายบ้านต้องระวังตัวและปรับชีวิตตาม';
   if (e.regions.includes(st.region)) return `${areaLabel(st)}ที่คุณอยู่เป็นพื้นที่ที่โดนหนัก บ้านเรือนและการทำมาหากินของคนแถวนี้เสียหาย`;
   return `เหตุหนักอยู่ที่${e.regions.map(placeLabel).join(' ')} ข่าวความเสียหายไปถึงทั่วประเทศ`;
