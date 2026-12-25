@@ -2168,6 +2168,60 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 404 ลูกวัยมหาลัยตายแล้ว เหลือคนวัย 5: การ์ดไม่ออก', !run(1, [19, 5], [0]).card);
 }
 
+// ใบ 385: การ์ดเล่าผลทางเรียนตอนลูกโต ต้องออกเพราะทางของลูกคนนั้น และเรียกชื่อคนนั้น
+{
+  const content = loadContent();
+  // ล็อกเลขทุกใบ × ทุกตัวเลือกตามร่างที่เจ้าของรับ (decisions 601) · m = เงินหน่วย income_x
+  const R = (relations) => ({ relations });
+  const m = (amount) => ({ money: { unit: 'income_x', amount } });
+  const CARDS = {
+    kid_grown_far_01: [{ p1: 'far' }, { p1: 'near' }, { visit: { ...R(2), ...m(-0.1) }, come_home: { ...R(-1), happiness: 1 }, send_fare: { ...m(-0.2), ...R(1) }, next_year: R(-1) }],
+    kid_grown_help_01: [{ p1: 'help' }, { p1: 'near' }, { worth: R(2), sorry: { happiness: 1, ...R(1) }, treat: { ...m(-0.1), happiness: 1 }, change_topic: R(-1) }],
+    kid_grown_voc_01: [{ p2: 'voc' }, { p2: 'general' }, { pay_rent: { ...m(-0.3), ...R(2) }, advise: { ...R(1), knowledge: 1 }, refer: { network: 1 }, why_stop: R(-2) }],
+    kid_grown_work_01: [{ p2: 'work' }, { p3: 'work' }, { support: { ...m(-0.3), ...R(2) }, save_first: R(-1), same_here: { happiness: 1, ...R(1) }, silent: { ...R(-1), happiness: -1 } }],
+    kid_grown_uni_01: [{ p3: 'uni' }, { p3: 'work' }, { self: { knowledge: 1, ...R(1) }, old_debt: { ...m(0.5), ...R(-1) }, temple: { happiness: 1, ...R(1) }, proud: { happiness: 1 } }],
+    kid_grown_nouni_01: [{ p3: 'work' }, { p2: 'work' }, { lend: R(2), night_class: { knowledge: 1, ...R(-1) }, share: { ...m(0.3), ...R(-2) }, tired: { ...R(1), happiness: 1 } }],
+  };
+  // kids = [{age, path?, dead?}] ตามลำดับเกิดในลิสต์ · me = อายุผู้เล่น
+  const run = (ev, seed, kids, me = 50) => {
+    const st = newLife(seed, { ...content, events: [ev] });
+    st.age = me;
+    applyFamily(st, { family: kids.map(() => ({ add: 'child' })) });
+    const ms = st.kin.filter((k) => k.role === 'child');
+    kids.forEach((k, i) => {
+      ms[i].born -= k.age;
+      if (k.path) ms[i].path = { ...k.path };
+      if (k.dead) { ms[i].alive = false; ms[i].diedAge = k.age; }
+    });
+    st.scheduled.push({ event: ev.id, age: me });
+    let card;
+    for (let g = 0; g < 30 && card?.id !== ev.id && st.age === me; g++) {
+      card = nextCard(st);
+      if (card.id !== ev.id && card.choices?.length) choose(st, openChoices(card)[0]);
+    }
+    return { st, ms, card: card?.id === ev.id ? card : null };
+  };
+  const flat = (o) => JSON.stringify(Object.entries(o ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+  for (const [id, [path, other, choices]] of Object.entries(CARDS)) {
+    const ev = content.events.find((e) => e.id === id);
+    const off = Object.entries(choices).filter(([cid, fx]) => { const c = ev.choices.find((x) => x.id === cid); return !c || c.outcomes || c.family || flat(c.effects) !== flat(fx); });
+    check(`ใบ 385 ${id}: 4 ตัวเลือกเลขตรงตามร่าง · น้ำหนัก 8`, ev.choices.length === 4 && ev.weight === 8 && !off.length, off.map(([c]) => c).join(' '));
+    const on = (kid, me) => !!run(ev, 1, [{ age: 26, path, ...kid }], me).card;
+    check(`ใบ 385 ${id}: ลูกที่เลือกทางนี้ออก · ไม่มี path หรือทางอื่นไม่ออก`, on() && !on({ path: undefined }) && !on({ path: other }));
+    check(`ใบ 385 ${id}: ลูก 23 และ 30 ออก · 22 กับ 31 ไม่ออก · ลูกตายไม่ออก`, on({ age: 23 }) && on({ age: 30 }) && !on({ age: 22 }) && !on({ age: 31 }) && !on({ dead: true }));
+    check(`ใบ 385 ${id}: ผู้เล่น 46 และ 59 ออก · 45 กับ 60 ไม่ออก`, on({}, 46) && on({}, 59) && !on({}, 45) && !on({}, 60));
+    const seen = [];
+    for (let seed = 1; seed <= 16; seed++) {
+      const at = seed % 2, a = { age: 26, path }, b = { age: 26, path: other };
+      const { st, ms, card } = run(ev, seed, at ? [b, a] : [a, b]);
+      seen.push(!!card && st.kinFocus.child === ms[at].id && card.text.includes(ms[at].name));
+    }
+    check(`ใบ 385 ${id}: ลูกสองคนวัยเดียวกันคนละทาง เรียกชื่อคนที่เลือกทางนี้ ทุก seed`, seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
+  }
+  const two = (path) => { const { st } = run(content.events.find((e) => e.id === 'kid_grown_far_01'), 1, [{ age: 26, path }]); return familyOk(st, { role: 'child', path: { p1: 'far', p3: 'uni' } }); };
+  check('ใบ 385 path สองขั้น: ต้องตรงทุกขั้นในลูกคนเดียว', two({ p1: 'far', p3: 'uni' }) && !two({ p1: 'far' }) && !two({ p1: 'far', p3: 'work' }));
+}
+
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
 {
   const content = loadContent();
