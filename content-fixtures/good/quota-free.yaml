@@ -13,3 +13,16 @@ events:
       - {text: "รอดูก่อน", merit: [{cat: neutral}]}
       - {text: "ถามคนแก่", merit: [{cat: neutral}]}
       - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
+  # always = ไม่หักทุกอายุ การ์ดผู้ใหญ่ใช้ได้
+  - id: quota_free_fixture_02
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    quota_free: always
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "เตรียมตัว", merit: [{cat: neutral}]}
+      - {text: "รอดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามคนแก่", merit: [{cat: neutral}]}
+      - {text: "ไม่สนใจ", merit: [{cat: neutral}]}
