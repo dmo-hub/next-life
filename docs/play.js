@@ -16987,7 +16987,7 @@ function render(card) {
       if (card.illness) body.append(el('p', 'sub', card.illness.left ? `หมอว่าเหลือเวลาราว ${card.illness.left} ปี` : 'หมอว่านี่อาจเป็นปีสุดท้าย'));
       choices.append(enter(button(BTN.next, null, next)));
     } else if (card.entry) {
-      entryOffer(card, body, choices);
+      entryOffer(box, card, body, choices);
     } else {
       // การ์ดผลมีตัวเลือก (344): ย่อภาพหมวดให้ปุ่มขึ้นจอแรกมากขึ้น
       if (card.kind === 'result') box.classList.add('res-choice');
@@ -17164,23 +17164,22 @@ const genLabel = () => (st.gen > 1 ? `รุ่นที่ ${st.gen} · ` : '')
 const realName = () => st.realName ?? st.name;
 const fullName = () => (st.realName && st.realName !== st.name ? `${st.realName} (${st.name})` : st.name);
 
-// การ์ดชวนไปต่างโลก (B68d): กรอบสีต่างโลกโผล่กลางการ์ดชีวิต · ปุ่มที่อาจพาไป (ตัวแน่ + ตัวเสี่ยง) ย้อนไม่ได้ จึงถามซ้ำก่อนส่งให้เอนจิน
+// การ์ดชวนไปต่างโลก (B68d): หน้าตาเหมือนการ์ดเหตุการณ์ปกติ ไม่บอกใบ้ว่าเป็นต่างโลก · ปุ่มที่อาจพาไป (ตัวแน่ + ตัวเสี่ยง) ย้อนไม่ได้ จึงถามซ้ำก่อนส่งให้เอนจิน
 // การถามซ้ำอยู่ที่จอล้วน ไม่ลงเซฟ — เซฟเก็บเฉพาะปุ่มที่ไปถึงเอนจิน · ปุ่มที่ไม่พาไปกดทีเดียวพอ
 // จอไม่บอกว่ารับแล้วตาย หายตัว หรือได้กลับ และไม่บอกว่าปุ่มไหนแน่ปุ่มไหนเสี่ยง — คำถามยืนยันจึงใช้ประโยคเดียวทุกใบ
-function entryOffer(card, body, choices) {
-  const gate = el('div', 'ix');
-  // ข้อความในกรอบเป็น div ไม่ใช่ h3/p — กฎสีของแนวการ์ดไทยจับ .body h3/.body p แล้วจะทับสีต่างโลก
-  gate.append(el('span', 'ix-k', 'เสียงเรียกจากต่างโลก'), el('div', 'ix-t', card.text));
-  body.append(gate);
-  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || i === ENTRY.risk ? ask(i) : play(lifePick(i)))), i + 1)));
+function entryOffer(box, card, body, choices) {
+  body.append(el('h3', null, card.title), el('p', null, card.text));
+  const later = foldLater(box, body, choices, card);
+  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || i === ENTRY.risk ? ask(i) : play(lifePick(i)))), i + 1)), later);
   const ask = (i) => {
     choices.replaceChildren(
-      el('p', 'ix-ask', 'ตัดสินใจแน่แล้วนะ'),
+      el('p', null, 'ตัดสินใจแน่แล้วนะ'),
       button(`ยืนยัน: ${card.choices[i]}`, null, () => play(lifePick(i))),
       button('ยังก่อน', null, () => {
         offer();
         choices.querySelector('button').focus();
       }),
+      later,
     );
     choices.querySelector('button').focus();
   };
