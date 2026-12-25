@@ -13,7 +13,7 @@ import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './cou
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
-import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
+import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch, treeTier } from './tree.mjs';
 import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
@@ -2786,6 +2786,8 @@ export function whenOk(st, when) {
   if (when.past_life && !pastLifeOk(st, when.past_life)) return false;
   if (when.cond && !when.cond.every((id) => condActive(st, id))) return false;
   if (when.tree && !when.tree.every((id) => st.tree?.done?.[id] !== undefined)) return false;
+  // ขั้นแขนง (ใบ 69): ทุกแขนงที่ระบุต้องถึงขั้นขั้นต่ำ
+  if (when.tree_tier && !Object.entries(when.tree_tier).every(([b, min]) => treeTier(st, st.content.tree?.nodes ?? {}, b) >= min)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 

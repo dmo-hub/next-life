@@ -165,6 +165,13 @@ export function treeMainBranch(h, defs) {
   return best;
 }
 
+// ขั้นของแขนง (0 = ยังไม่มีขั้น · ลำดับตรงกับคำขั้นของทักษะ) นับจากโหนดที่ปลดอยู่ ไม่เก็บ state ล้างโหนดแล้วขั้นลดตาม
+export const TREE_TIER = [1, 3, 5];
+export function treeTier(h, defs, branch) {
+  const n = Object.keys(h?.tree?.done ?? {}).filter((id) => defs[id] && !defs[id].and && defs[id].branch === branch).length;
+  return TREE_TIER.filter((min) => n >= min).length;
+}
+
 // ── การ์ดด่าน + keystone (ใบ 05) ── ทุกตัวไม่ดึงเลขสุ่ม · ผลของการ์ดด่านลงผ่านตัวเลือกของการ์ด (ผลเต็มครั้งเดียว) ไม่ผ่านงบผลเบา
 // ปีครบแต่การ์ดหมวดยังไม่ครบ (ข้อ 46): ใช้บอกขั้น "รอโอกาส" ที่หน้าต้นไม้ · ไม่แตะสถานะ
 export const treeWaiting = (h, defs) => {
