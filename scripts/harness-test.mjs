@@ -6017,6 +6017,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     ['คนหนึ่งตาย อีกคนอายุถึง', mk(dead(60), {}), ev, false],
     ['การ์ดไม่ขอคน', mk(dead(60)), { id: 'x' }, false],
   ]) check(`ใบ 429 ${name}: ${want ? 'ไม่นับว่าหาย' : 'ยังนับว่าหาย'}`, personGone(st, e, AGE) === want);
+  const mate = c.events.find((e) => e.id === 'cohort_old');
+  const withMate = (diedAt) => ({ birthYear: 2500, kin: [{ role: 'peer', cohort: true, born: 2500, alive: false, diedAge: diedAt }] });
+  check('ใบ 429 เพื่อนรุ่นตายปีเดียวกับนัด: ยังนับว่าหาย', mate?.arc === 'cohort' && personGone(withMate(60), mate, 60) === false);
+  check('ใบ 429 ตัวควบคุม: การ์ดเดียวกันที่ไม่ใช่สายเพื่อนรุ่น ไม่นับว่าหาย', personGone(withMate(60), { ...mate, arc: 'x' }, 60) === true);
   // เล่นผ่านแกน: รับศิษย์ตอนครู 50 นัดไว้ตอน 65 · how = สิ่งที่เกิดตอนครู 60
   const live = (how) => {
     for (let i = 0; i < 40; i++) {
