@@ -1,6 +1,7 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, memberAge } from './family.mjs';
+import { cohortAt, cohortJobText, cohortHomeText } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
@@ -1677,8 +1678,9 @@ const HERALD_FLAG = 'braced:';
 
 // การ์ดต่อที่ติด quota_free ไม่หักโควตาการ์ดสุ่มของปี (ใบ 127) — ชุดวิกฤตวัยเด็กไม่เบียดการ์ดเด็กอื่น เหมือนลางก่อน 18
 // เลขตัดเท่า HERALD_QUOTA_FROM · ตั้งแต่ 18 หักเหมือนเดิมแม้การ์ดติดช่อง (ชุดผู้ใหญ่ไม่ได้รับสิทธิ์)
+// 'always' = ไม่หักทุกอายุ: นัดเพื่อนรุ่นวัยหนุ่มสาวมีทุกชีวิต ถ้าหักจะเบียดการ์ดคู่ครองของปีนั้นจนคนเคยแต่งลดลง (decisions tld 773)
 export const CHAIN_QUOTA_FROM = 18;
-const quotaFree = (st, e) => e.quota_free === true && st.age < CHAIN_QUOTA_FROM;
+const quotaFree = (st, e) => e.quota_free === 'always' || (e.quota_free === true && st.age < CHAIN_QUOTA_FROM);
 
 // การ์ดนำของด่านสอบ (B63): ไม่อยู่ในกองสุ่ม ออกในคิวก่อนด่านปีเดียวกัน — "พรุ่งนี้สอบ" จึงตามด้วยด่านจริงเสมอ
 // ทอย chance หลังผ่านเงื่อนไขแล้วเท่านั้น ชีวิตที่ไม่เข้าเงื่อนไขจึงไม่กิน rng ของโลก

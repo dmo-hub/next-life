@@ -30,7 +30,7 @@ const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
-  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
+  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
@@ -665,12 +665,12 @@ export const rules = [
   },
   {
     id: 'quota-free-shape',
-    desc: `quota_free = true เท่านั้น · การ์ดต่อวัยเด็กไม่หักโควตาการ์ดสุ่มของปี (ใบ 127) — ใช้ได้เฉพาะการ์ดที่จบก่อนอายุ ${CHAIN_QUOTA_FROM} (when.age ขอบบน หรือช่วงวัยของ stage) · ห้ามมี weight/at_age/era/first_of/herald_of/prelude (ต้องมาทางเรื่องต่อหรือนัดเท่านั้น ไม่ใช่การ์ดกองสุ่ม)`,
+    desc: `quota_free = true หรือ always · true = การ์ดต่อวัยเด็กไม่หักโควตาการ์ดสุ่มของปี (ใบ 127) ใช้ได้เฉพาะการ์ดที่จบก่อนอายุ ${CHAIN_QUOTA_FROM} (when.age ขอบบน หรือช่วงวัยของ stage) · always = ไม่หักทุกอายุ (decisions tld 773) · ทั้งสองแบบห้ามมี weight/at_age/era/first_of/herald_of/prelude (ต้องมาทางเรื่องต่อหรือนัดเท่านั้น ไม่ใช่การ์ดกองสุ่ม)`,
     event(e, ctx, r) {
       if (e.quota_free === undefined) return;
-      if (e.quota_free !== true) { r('.quota_free', `quota_free ต้องเป็น true (ได้ ${JSON.stringify(e.quota_free)}) — ไม่ต้องการก็ลบช่องออก`); return; }
+      if (e.quota_free !== true && e.quota_free !== 'always') { r('.quota_free', `quota_free ต้องเป็น true หรือ always (ได้ ${JSON.stringify(e.quota_free)}) — ไม่ต้องการก็ลบช่องออก`); return; }
       const top = isObj(e.when) && isRange(e.when.age, 0, 120) ? e.when.age[1] : STAGE_AGES[e.stage]?.[1];
-      if (!(top < CHAIN_QUOTA_FROM)) r('.quota_free', `ใช้ได้เฉพาะการ์ดอายุต่ำกว่า ${CHAIN_QUOTA_FROM} (ขอบบนของการ์ดนี้ ${top ?? 'ไม่รู้'}) — ชุดผู้ใหญ่หักโควตาเหมือนเดิม`);
+      if (e.quota_free === true && !(top < CHAIN_QUOTA_FROM)) r('.quota_free', `true ใช้ได้เฉพาะการ์ดอายุต่ำกว่า ${CHAIN_QUOTA_FROM} (ขอบบนของการ์ดนี้ ${top ?? 'ไม่รู้'}) — ชุดผู้ใหญ่หักโควตาเหมือนเดิม`);
       if (['weight', 'at_age', 'era', 'first_of', 'herald_of', 'prelude'].some((k) => e[k] !== undefined)) r('.quota_free', 'การ์ดไม่หักโควตาห้ามมี weight/at_age/era/first_of/herald_of/prelude — ต้องมาทางเรื่องต่อ (next) หรือนัด');
     },
   },
