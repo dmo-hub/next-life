@@ -4,9 +4,9 @@
 // พรสวรรค์ (tld 71) คนละระบบกับ st.talent (พรสวรรค์ติดชาติ ใบ 159): คิดจาก seed ทุกครั้ง ไม่เก็บ ⇒ เซฟเก่ามีด้วย และไม่กินเลขสุ่มของชีวิต
 import { makeRng } from './rng.mjs';
 
-const GIFT_SALT = 0x71a1e47d;
-export const craftGift = (cfg, seed) => makeRng((seed ^ GIFT_SALT) >>> 0).pick(Object.keys(cfg.skills));
-export const craftGiftWord = (cfg, seed) => cfg.talent_word + cfg.skills[craftGift(cfg, seed)].name;
+const KNACK_SALT = 0x71a1e47d;
+export const craftKnack = (cfg, seed) => makeRng((seed ^ KNACK_SALT) >>> 0).pick(Object.keys(cfg.skills));
+export const craftKnackWord = (cfg, seed) => cfg.talent_word + cfg.skills[craftKnack(cfg, seed)].name;
 
 export const craftOpen = (cfg, id, stage, age) => !!cfg?.skills[id] && cfg.stages.includes(stage) && age >= cfg.min_age;
 
@@ -32,7 +32,7 @@ export const craftRank = (cfg, years) => cfg.levels.filter((l) => years >= l.yea
 
 // ขั้นตอนอายุ age หลังหักสนิม · ฝึกอีกปีเดียว = กลับขั้นเต็ม
 export function craftLevel(h, cfg, id, age) {
-  const mul = craftGift(cfg, h.seed) === id ? cfg.talent_mul : 1;
+  const mul = craftKnack(cfg, h.seed) === id ? cfg.talent_mul : 1;
   const full = craftRank(cfg, (h.craft?.yrs[id] ?? 0) * mul);
   if (!full) return 0;
   return Math.max(1, full - Math.floor((age - h.craft.last[id]) / cfg.rust_years));

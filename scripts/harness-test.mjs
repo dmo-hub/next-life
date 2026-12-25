@@ -5797,7 +5797,7 @@ try {
   years(st, 1);
   check('ใบ 68 พัก = หยุดฝึก', st.craft.sel === null && st.craft.yrs.music === 3, JSON.stringify(st.craft));
   const up = open();
-  check('ใบ 68 ชีวิตทดสอบไม่ได้ถนัดทำอาหาร (ข้อล่างวัดเกณฑ์ปกติ)', E.craftGift(cfg, up.seed) !== 'cook', E.craftGift(cfg, up.seed));
+  check('ใบ 68 ชีวิตทดสอบไม่ได้ถนัดทำอาหาร (ข้อล่างวัดเกณฑ์ปกติ)', E.craftKnack(cfg, up.seed) !== 'cook', E.craftKnack(cfg, up.seed));
   E.lifeCraftTrain(up, 'cook');
   const got = [];
   for (let i = 0; i < 8; i++) { years(up, 1); got.push(E.craftLevel(up, cfg, 'cook', up.age - 1)); }
@@ -5821,7 +5821,7 @@ try {
   check('ใบ 68 ชีวิตไม่เคยฝึก ไม่มี st.craft', none.craft === undefined && E.craftLevel(none, cfg, 'music', none.age) === 0);
   // พรสวรรค์ (tld 71)
   const ids = Object.keys(cfg.skills);
-  const gift = E.craftGift(cfg, none.seed);
+  const gift = E.craftKnack(cfg, none.seed);
   const other = ids.find((id) => id !== gift);
   const climb = (id) => {
     const h = open();
@@ -5833,13 +5833,13 @@ try {
   check('ใบ 71 ด้านถนัดขึ้นขั้นที่ปีสะสม 1/2/6 (เร็ว 1.5 เท่า)', climb(gift) === '1,2,2,2,2,3,3,3', climb(gift));
   check('ใบ 71 ด้านอื่นขึ้นขั้นที่ 1/3/8 เท่าเดิม', climb(other) === '1,1,2,2,2,2,2,3', climb(other));
   const count = Object.fromEntries(ids.map((id) => [id, 0]));
-  for (let i = 0; i < 1000; i++) count[E.craftGift(cfg, mixSeed(71, i))] += 1;
+  for (let i = 0; i < 1000; i++) count[E.craftKnack(cfg, mixSeed(71, i))] += 1;
   check('ใบ 71 ทุกคนถนัด 1 ด้าน กระจายครบทุกด้าน', Object.values(count).every((n) => n > 150 && n < 250), JSON.stringify(count));
-  check('ใบ 71 บอกเป็นคำ', E.craftGiftWord(cfg, none.seed) === `หัวไวด้าน${cfg.skills[gift].name}` && !/\d/.test(E.craftGiftWord(cfg, none.seed)), E.craftGiftWord(cfg, none.seed));
+  check('ใบ 71 บอกเป็นคำ', E.craftKnackWord(cfg, none.seed) === `หัวไวด้าน${cfg.skills[gift].name}` && !/\d/.test(E.craftKnackWord(cfg, none.seed)), E.craftKnackWord(cfg, none.seed));
   const rolled = newLife(68, content);
   const next = rolled.rng.next();
   const asked = newLife(68, content);
-  E.craftGift(cfg, asked.seed);
+  E.craftKnack(cfg, asked.seed);
   check('ใบ 71 อ่านพรสวรรค์ไม่กินเลขสุ่มของชีวิต ไม่เขียน state', asked.rng.next() === next && asked.craft === undefined && asked.talent === rolled.talent);
 }
 const w = Math.max(...rows.map((r) => r[0].length));
