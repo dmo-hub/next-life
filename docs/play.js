@@ -4007,6 +4007,7 @@ const CADET = (() => {
     // ข้อจำกัดที่เจ้าของรับไว้: (ก) ติดยศที่ 22 ตายตัว ยังไม่ตาม commissionAge (ข) ทร./ทอ. เข้าบันได army (ค) ช่วงเรียนใช้กองปกติ
     st.school = b === 'police' ? 'police_cadet' : 'cadet';
     st.needJob = false;
+    delete st.examGap;   // ติดเตรียมทหารแล้ว ไม่ต้องรอสอบเข้ามหาวิทยาลัยใหม่ (ใบ 378)
     // เฟส 3: ต่อด้วยชีวิตในโรงเรียนเตรียมทหาร 2 ปี (แทนการ์ดชั่วคราว "ชุดปกติชุดแรก" · ฮับเคาะ 2026-11-16)
     st.cadet.p2.steps = [['schoolStart']];
     // ฉากหน้าประตูตามที่ตั้งจริงของปีนั้น (บท S1): กรุงเทพฯ = รถเมล์ + ถนน · นครนายก = ข้อความเดิม
@@ -6193,7 +6194,8 @@ function finishTrack(st, year) {
   const track = st.school && TRACKS[st.school];
   // คนที่ด่านถูกเลื่อน อาจพ้นอายุจบของช่วงเรียนที่เลือกหลังสึกแล้ว ⇒ เทียบตรงตัวจะไม่ออกด่านอีกเลย
   const until = track ? untilOf(st, track) : 0;
-  const retryYear = !!(st.examGap && st.age >= st.examGap.until);
+  // เฉพาะช่วงที่มีด่านสอบ: ช่องพักปีที่ค้างข้ามไปโรงเรียนอื่นต้องไม่ทำให้จบก่อนเวลา
+  const retryYear = !!(st.examGap && track?.exam && st.age >= st.examGap.until);
   if (!track || (st.age !== until && !(st.schoolHeld && st.age > until) && !retryYear)) return;
   if (eduRank(track.edu) > eduRank(st.edu)) st.edu = track.edu;
   // พักปีสอบใหม่ (ใบ 378): จบ ม.ปลายแล้วถือด่านไว้ จนถึงปีสอบใหม่
@@ -6210,16 +6212,17 @@ function finishTrack(st, year) {
     st.trackWait = true;
     return;
   }
-  if (st.examGap) {
-    delete st.examGap;
-    st.examRetried = true;
-  }
   trackExit(st, track, year);
 }
 
 // ทางออกของช่วงเรียน: ด่านสอบ/ด่านเรียนต่อ หรือบันไดยศ/หางาน
 // out = ที่วางการ์ด: ต้นปีใช้ st.due · ออกกลางปีหลังรู้ผลสอบใช้ after ของการ์ดที่เพิ่งเลือก (st.due รอขึ้นปีใหม่)
 function trackExit(st, track, year, out = st.due) {
+  // ใช้สิทธิ์พักปีตรงนี้ที่เดียว: ด่านออกได้ทั้งต้นปีและหลังรู้ผลเตรียมทหาร ล้างทางเดียว = อีกทางไม่จำอายุเข้ามหาวิทยาลัย
+  if (st.examGap) {
+    delete st.examGap;
+    st.examRetried = true;
+  }
   if (track.exam) for (const ev of preludes(st, track.exam, year)) out.push({ kind: 'eraEvent', ev, age: st.age });
   if (track.gate) out.push({ kind: 'eraEvent', ev: schoolGate(st), age: st.age });
   else {
@@ -6297,6 +6300,8 @@ function startSchool(st, year, kp = null) {
 function releaseTrack(st, out) {
   if (!st.trackWait || cadetLive(st)) return;
   st.trackWait = false;
+  // ยังพักปีอยู่: finishTrack ออกด่านให้เองในปีสอบใหม่
+  if (st.examGap && st.age < st.examGap.until) return;
   const track = !(st.flags.cadet_passed && !leftCadet(st)) && st.school && TRACKS[st.school];
   if (track) trackExit(st, track, st.birthYear + st.age, out);
 }

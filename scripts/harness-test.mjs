@@ -5805,6 +5805,57 @@ try {
   // การ์ดนำศาลเจ้าก่อนสอบออกครั้งเดียวต่อชีวิต: คนพักปียังไม่เคยผ่านด่าน 18 จึงเจอที่ด่านสอบใหม่ได้ ไม่ซ้ำ
   const shrine = (r) => Object.keys(r.state.done).filter((id) => content.events.find((e) => e.id === id)?.prelude?.before === 'uni_exam').length;
   for (const { seed, gap } of missed) check(`ใบ 378 seed ${seed} การ์ดศาลเจ้าก่อนสอบออกไม่เกินครั้งเดียวต่อชีวิตแม้พักปีสอบใหม่`, shrine(gap) <= 1);
+  // พักปีซ้อนกับสอบเตรียมทหารซ้ำ: สละที่นั่งปีแรก → ตกสนามสอบเข้า → พักปี → สอบเตรียมทหารอีกรอบ
+  // ดันเฉพาะโอกาสเจอการ์ดสนามสอบและให้ฝนตามดวงตกเสมอ เพราะชีวิตที่ซ้อนกันจริงหายากเกินจะค้น · ไม่แก้ state
+  const often = loadContent();
+  const exam = often.events.find((e) => e.id === 'teen_entrance_exam_01');
+  exam.weight *= 200;
+  // เฉพาะปีที่ 18: ด่านเรียนต่อถูกเลื่อนไว้ตั้งแต่ต้นปีแล้วค่อยพักปี = ลำดับที่เคยปล่อยด่านออกก่อนปีสอบใหม่
+  exam.when = { ...exam.when, age: [18, 18] };
+  exam.choices[1].outcomes = exam.choices[1].outcomes.filter((o) => o.next === 'teen_exam_after_01');
+  const dream = new Map(often.events.map((e) => [e.id, (e.choices ?? []).findIndex((c) => c.sets_flags?.includes('cadet_dream'))]));
+  const DONE = Symbol('done');
+  const retake = (seed, pass) => {
+    const r = { seed, gap: false, again: false, gates: [], moves: [], stale: false, lived: false };
+    let school;
+    try {
+      playLife(seed, often, (card, st) => {
+        const open = openChoices(card, st), id = String(card.id);
+        if (id === 'teen_entrance_exam_01' && open.includes(1)) return 1;
+        if (id === 'teen_exam_after_01') return 1;
+        if (id.startsWith('school_gate_') && open.includes(0)) return 0;
+        if (open.includes(dream.get(id))) return dream.get(id);
+        if (id === 'cadet:return_invite') { r.again = true; return 0; }
+        if (id.startsWith('cadet:')) {
+          if (r.again) return pass ? open[0] ?? 0 : open.at(-1);
+          const no = (card.choices ?? []).findIndex((c) => /สละ|ไม่รายงานตัว|ไม่ไปรายงานตัว|ไม่ไปสักที่|ไม่เอาสัก/.test(typeof c === 'string' ? c : c.text ?? c.label ?? ''));
+          if (open.includes(no)) return no;
+        }
+        return open[0] ?? 0;
+      }, (card, st) => {
+        if (st.examGap) r.gap = true;
+        if (st.examGap && st.school && !['upper', 'voc'].includes(st.school)) r.stale = true;
+        if (card.id === 'school_gate_upper') r.gates.push(st.age);
+        if (st.school !== school) r.moves.push([school = st.school, st.age]);
+        r.left = !!st.cadetInfo?.left;
+        r.uniFrom = st.uniFrom;
+        r.lived = st.age > 23;
+        if (st.sex !== 'ชาย' || st.age > 23 || (st.age > 18 && !r.gap)) throw DONE;
+      });
+    } catch (e) { if (e !== DONE) throw e; }
+    const i = r.moves.findIndex(([s]) => s === 'uni' || /cadet$/.test(s ?? ''));
+    [r.kind, r.from] = r.moves[i] ?? [];
+    r.to = r.moves[i + 1]?.[1];
+    return r;
+  };
+  const won = [], lost = [];
+  for (let seed = 1; seed <= 1500 && (won.length < 3 || lost.length < 3); seed++) {
+    if (won.length < 3) { const r = retake(seed, true); if (r.gap && r.again && /cadet$/.test(r.kind ?? '') && !r.left && r.lived) won.push(r); }
+    if (lost.length < 3) { const r = retake(seed, false); if (r.gap && r.again && r.kind === 'uni' && r.lived) lost.push(r); }
+  }
+  check('ใบ 378 มีชีวิตพักปีที่สอบเตรียมทหารซ้ำให้ตรวจ ทั้งติดและไม่ติดทางละ 3', won.length === 3 && lost.length === 3, `ติด ${won.length} ไม่ติด ${lost.length}`);
+  for (const r of won) check(`ใบ 378 seed ${r.seed} พักปีแล้วติดเตรียมทหาร: ช่องพักปีไม่ค้าง · ติดยศตอน 22 ไม่ใช่ 19`, !r.stale && r.to === 22, JSON.stringify(r));
+  for (const r of lost) check(`ใบ 378 seed ${r.seed} พักปีแล้วไม่ติดเตรียมทหาร: ด่านเรียนต่อออกครั้งเดียวตอน 19 · เรียนมหาวิทยาลัยครบ 4 ปี`, !r.stale && r.gates.join() === '19' && r.uniFrom === 19 && r.to === 23, JSON.stringify(r));
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
