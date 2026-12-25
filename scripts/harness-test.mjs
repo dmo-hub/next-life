@@ -5837,6 +5837,85 @@ try {
   const ok = (w) => whenOk(st, { tree_tier: w });
   check('ใบ 69 when.tree_tier: ถึงขั้นขึ้นไปผ่าน ไม่ถึงไม่ผ่าน ต้องครบทุกแขนง', ok({ occ: 1 }) && ok({ occ: 2 }) && !ok({ occ: 3 }) && !ok({ occ: 1, money: 1 }));
 }
+// ใบ tld20 ส่งวิชาลับก่อนตาย (tld 783): ได้วิชาเทียบไม่ได้ ต้องต่างกันเฉพาะคนที่เรียนไว้
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cfg = content.craft;
+  const bot = BOTS['สายครอบครัว'];
+  const died = () => { for (let i = 0; i < 50; i++) { const { state } = E.playLife(mixSeed(0x20, i), content, bot); if (state.kin && !state.tripLost) return state; } throw new Error('ไม่มีชีวิตที่มีครอบครัว'); };
+  // ล้างของที่บอทฝึก/สอนไว้เอง แล้วตั้งครอบครัวให้รู้ลำดับพี่น้อง
+  const setup = ({ kids = 3, pupil = false, skill = true } = {}) => {
+    const st = died();
+    for (const m of st.kin) { delete m.secret; if (m.role === 'child' || m.role === 'disciple') { m.alive = false; m.diedAge = 30; } }
+    delete st.craft;
+    delete st.secretDue;
+    st.workFrom = null;
+    if (skill) st.craft = { sel: null, yrs: { music: cfg.levels[1].years }, last: { music: st.age } };
+    const year = st.birthYear + st.age;
+    const list = Array.from({ length: kids }, (_, i) => addMember(st, 'child', { born: year - E.HEIR_AGE[1] + i * 2 }));
+    const disc = pupil ? addMember(st, 'disciple', { age: 18 }) : null;
+    for (const m of [...list, ...(disc ? [disc] : [])]) m.bond = 70;
+    return { st, list, disc };
+  };
+  const teach = (st, who) => applyFamily(st, { family: [{ teach: who }] });
+  const heirOf = (st, path, id = null) => {
+    const af = E.startAfterlife(st);
+    for (let g = 0; g < 400 && !af.heir; g++) {
+      const card = E.nextAfterCard(af);
+      if (card.done) break;
+      if (af.pending?.path) E.chooseAfter(af, E.PATHS.findIndex((p) => p.id === path), id);
+      else if (card.choices?.length) E.chooseAfter(af, bot(card, af.botRng, af));
+    }
+    if (!af.heir) throw new Error('ไม่ถึงการ์ดส่งต่อ');
+    return af;
+  };
+
+  const { st, list, disc } = setup({ pupil: true });
+  teach(st, 'eldest');
+  const bonds = [...list, disc].map((m) => m.bond);
+  check('tld20 สอนคนโต: คนเรียนจดวิชา ลูกและศิษย์อื่นผูกพันลดตามที่เคาะ', list[0].secret?.skill === 'music' && bonds.join() === [70, 64, 64, 64].join(), JSON.stringify([list[0].secret, bonds]));
+  const young = setup();
+  teach(young.st, 'youngest');
+  check('tld20 สอนคนเล็ก: ลงคนที่เกิดหลังสุด', young.list.at(-1).secret?.skill === 'music' && !young.list[0].secret);
+  const none = setup({ skill: false });
+  teach(none.st, 'eldest');
+  check('tld20 ไม่มีวิชา: ไม่จดอะไร ไม่ลดผูกพัน · การ์ดไม่ออก', !none.list[0].secret && none.list.every((m) => m.bond === 70) && !whenOk(none.st, { secret_skill: true }) && whenOk(young.st, { secret_skill: true }));
+
+  const play = (who, pick) => { const s = setup(); if (who) teach(s.st, who); const af = heirOf(s.st, 'blood', s.list[pick].id); return { af, nl: E.nextLife(af) }; };
+  const got = play('eldest', 0), ctl = play(null, 0), other = play('eldest', 1);
+  const diff = (a, b) => ['health', 'happiness', 'relations', 'network', 'knowledge'].map((k) => a.af.heir.bonus[k] - b.af.heir.bonus[k]);
+  check('tld20 เล่นต่อเป็นคนที่เรียน: ค่าตรงสาย +8 ค่าเดียว · ขั้นชำนาญติดตัว', diff(got, ctl).join() === '0,8,0,0,0' && E.craftLevel(got.nl, cfg, 'music', got.nl.age) === cfg.secret.rank, JSON.stringify([diff(got, ctl), got.nl.craft]));
+  check('tld20 เล่นต่อเป็นคนอื่น: ไม่ได้โบนัสไม่ได้วิชา', !other.af.heir.secret && !other.nl.craft && !ctl.nl.craft && !('secretDue' in ctl.nl));
+
+  const s = setup({ kids: 0, pupil: true });
+  teach(s.st, 'disciple');
+  const p = heirOf(s.st, 'blood', s.disc.id);
+  const pl = E.nextLife(p);
+  check('tld20 ทางศิษย์: วิชาติดตัว', p.heir.secret?.skill === 'music' && E.craftLevel(pl, cfg, 'music', pl.age) === cfg.secret.rank);
+
+  // ปุ่มเกิดเป็นลูกสุ่มคน: หาชีวิตที่ลงชั้นลูก แล้วเกิดเป็นทารก ได้วิชาตอนถึงอายุเริ่มฝึก
+  const c = setup({ kids: 1 });
+  teach(c.st, 'eldest');
+  const af = heirOf(c.st, 'child');
+  if (af.heir.tier === 1) {
+    const baby = E.nextLife(af);
+    const before = baby.secretDue?.skill === 'music' && !baby.craft;
+    baby.age = cfg.min_age;
+    E.lifeTreeYear(baby);
+    check('tld20 เกิดเป็นลูก: ได้ขั้นตอนอายุเริ่มฝึก แล้วช่องรอถูกลบ', before && E.craftLevel(baby, cfg, 'music', baby.age) === cfg.secret.rank && !('secretDue' in baby), JSON.stringify([before, baby.craft, baby.secretDue]));
+  } else check('tld20 เกิดเป็นลูก: ชีวิตทดสอบต้องลงชั้นลูก', false, `tier ${af.heir.tier}`);
+
+  const ev = content.events.find((e) => e.id === 'old_secret_child_01');
+  const live = newLife(20, content);
+  live.age = 65;
+  addMember(live, 'child', { born: live.birthYear + 30 });
+  live.craft = { sel: null, yrs: { music: cfg.levels[1].years }, last: { music: 65 } };
+  live.queue = [{ kind: 'eraEvent', ev, age: 65 }];
+  const shown = E.nextCard(live);
+  check('tld20 ลูกคนเดียว ไม่มีศิษย์: มี 4 ข้อ ข้อคนเล็กกับศิษย์ขึ้นล็อกพร้อมเหตุผล', shown.choices?.length === 4 && E.openChoices(shown).join() === '0,3' && shown.locked[1] === 'คุณมีลูกคนเดียว' && shown.locked[2] === 'ไม่มีศิษย์ให้เรียก', JSON.stringify([shown.evId, shown.choices, shown.locked]));
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
