@@ -80,9 +80,9 @@ function play(cfg, bot, botRng, picks = []) {
   const isk = startIsekai(cfg);
   const trace = [], cards = [], used = [], turns = [];
   for (let guard = 0; guard < CARD_CAP; guard++) {
-    const was = { age: isk.age, hp: isk.st?.hp, lifeAdd: isk.lifeAdd ?? 0 };
+    const was = { age: isk.age, hp: isk.st?.hp, lifeAdd: isk.lifeAdd ?? 0, held: !!isk.held };
     const card = nextIsekaiCard(isk);
-    if (isk.age !== was.age) turns.push({ ...was, to: isk.age, hpTo: isk.st?.hp });
+    if (isk.age !== was.age) turns.push({ ...was, to: isk.age, hpTo: isk.st?.hp, heldTo: !!isk.held, rbdTo: !!isk.rbdUsed });
     cards.push(card);
     trace.push(JSON.stringify(card));
     if (card.step === 'end') return { isk, trace, cards, picks: used, turns, ended: true };
@@ -257,10 +257,11 @@ Object.values(BOTS).forEach((bot, b) => {
     a.turns.forEach((t, k) => {
       if (t.age < (ISEKAI_STAGES.at(-1).from + t.lifeAdd) * pace) return;
       if (t.hp > ISEKAI_TIME.holdFrom && t.hpTo <= 0) oldJump++;
-      if (t.hp > ISEKAI_TIME.holdFrom && t.hpTo === ISEKAI_TIME.holdHp) {
+      // ดูธง ไม่ดูค่า: เสื่อมจนหมดแล้วอาชีพบวกคืนก็ลงที่ holdHp พอดีได้โดยไม่ได้ถูกค้าง
+      if (t.heldTo && !t.held) {
         holds++;
-        // จบด้วยการ์ดก่อนถึงตาถัดไปก็นับว่าจบ
-        if (k < a.turns.length - 2 || (k === a.turns.length - 2 && a.turns.at(-1).hpTo > 0)) holdLong++;
+        // จบด้วยการ์ดก่อนถึงตาถัดไปก็นับว่าจบ · ย้อนเวลาหลังถูกค้างได้ชีวิตต่อ จึงไม่นับ
+        if (!(isk.rbdUsed && !t.rbdTo) && (k < a.turns.length - 2 || (k === a.turns.length - 2 && a.turns.at(-1).hpTo > 0))) holdLong++;
       }
     });
     seen.end.add(`${isk.role ?? CONT_LIFE.world}:${isk.ending.id}`);
@@ -270,7 +271,7 @@ Object.values(BOTS).forEach((bot, b) => {
     const P = ISEKAI_POTION;
     const drunk = isk.potions.length;
     if (isk.lifeAdd !== Math.min(P.cap, drunk * P.years) || (isk.ledger.byCat.against_nature ?? 0) !== Math.max(0, drunk - P.free) * 0.5 * P.level) potionBad++;
-    if (isk.age > (ISEKAI_STAGES.at(-1).from + isk.lifeAdd + ISEKAI_TIME.cap + ISEKAI_TIME.oldStep) * pace) potionBad++;
+    if (isk.age > (ISEKAI_STAGES.at(-1).from + isk.lifeAdd + ISEKAI_TIME.cap + ISEKAI_TIME.oldStep * (isk.held || isk.rbdUsed ? 2 : 1)) * pace) potionBad++;
     for (const id of isk.potions) (potionFrom[b] ??= new Set()).add(id);
     if (drunk) {
       const g = isk.potions.every((id) => id === 'pt_shop') ? 'shop' : isk.potions.includes('pt_shop') ? 'mix' : 'other';
