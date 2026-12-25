@@ -1,0 +1,191 @@
+# กลางคน · อาการปนคนไม่ป่วย (ใบ 79 · decisions 778) — อาการคล้ายโรคของคนที่ไม่มีโรค ไปหาหมอแล้วต่อด้วย symp_clear
+events:
+  - id: symp_heart
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    weight: 1
+    multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}}
+    title: "ขึ้นบันไดแล้วต้องหยุด"
+    text: "ขึ้นบันไดไปชั้นสามได้ครึ่งทาง คุณต้องจับราวยืนหอบ ใจเต้นถี่อยู่ในอก เมื่อก่อนไม่เคยเป็นแบบนี้ คนที่ตามหลังมาเดินแซงไปแล้วหันมามอง"
+    choices:
+      - id: see_doctor
+        text: "ไปให้หมอตรวจหัวใจ"
+        result: "นอนติดสายวัดคลื่นหัวใจอยู่สิบนาที แล้วออกมานั่งรอเรียกชื่อหน้าห้อง"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        next: symp_clear
+        merit: [{cat: neutral}]
+      - id: wait_see
+        text: "พักก่อน เดี๋ยวก็หาย"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: heart_tonic
+        text: "ซื้อยาบำรุงหัวใจมากินเอง"
+        effects: {health: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: climb_daily
+        text: "เดินขึ้นบันไดทุกวันให้ชิน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: symp_stroke
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    weight: 1
+    multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}}
+    title: "มือข้างซ้ายชา"
+    text: "ตื่นมาแปรงฟัน แปรงหลุดมือสองครั้ง นิ้วข้างซ้ายชาเหมือนนั่งทับ ขยับแล้วค่อยกลับมา คุณยืนมองมือตัวเองในกระจกอยู่พักหนึ่ง"
+    choices:
+      - id: see_doctor
+        text: "ไปโรงพยาบาลวันนี้"
+        result: "หมอให้กำมือ ยกแขน ยิ้มให้ดู แล้วส่งเข้าเครื่องสแกน"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        next: symp_clear
+        merit: [{cat: neutral}]
+      - id: wait_see
+        text: "รอดูอีกสองสามวัน"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: arm_massage
+        text: "นวดแขนแล้วไปทำธุระต่อ"
+        effects: {health: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: less_salt
+        text: "ลดเค็ม เข้านอนให้เร็วขึ้น"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: symp_cancer
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    weight: 1
+    multipliers: {flags: {smoker: 2, heavy_drinker: 1.5, sporty: 0.8}}
+    title: "เข็มขัดรัดเอวหลวมลง"
+    text: "เข็มขัดต้องเลื่อนไปรูในสุดแล้ว ทั้งที่กินเท่าเดิม กางเกงตัวที่ใส่ประจำต้องพับขอบ คนที่ไม่ได้เจอกันนานทักว่าไปทำอะไรมา"
+    choices:
+      - id: see_doctor
+        text: "ไปตรวจให้รู้เรื่อง"
+        result: "เจาะเลือดสามหลอด เอกซเรย์อีกใบ แล้วหมอนัดมาฟังผล"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        next: symp_clear
+        merit: [{cat: neutral}]
+      - id: wait_see
+        text: "รอดูอีกสักเดือน"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: buy_tonic
+        text: "ซื้ออาหารเสริมมากินเพิ่มน้ำหนัก"
+        effects: {health: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: tell_friend
+        text: "เล่าให้เพื่อนสนิทฟังก่อน"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: symp_diabetes
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    weight: 1
+    multipliers: {flags: {sporty: 0.5, heavy_drinker: 1.5}}
+    title: "น้ำหมดกระบอกตั้งแต่เช้า"
+    text: "คุณกรอกน้ำเต็มกระบอกไว้ข้างเตียง เช้ามาหมดเกลี้ยง ไปห้องน้ำสามรอบก่อนเที่ยง เพิ่งวางแก้วลงไม่ทันไรก็คอแห้งอีกแล้ว"
+    choices:
+      - id: see_doctor
+        text: "ไปเจาะเลือดตรวจ"
+        result: "อดข้าวมาแต่เช้า เจาะเสร็จได้ขนมปังหนึ่งห่อ แล้วนั่งรอผล"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        next: symp_clear
+        merit: [{cat: neutral}]
+      - id: wait_see
+        text: "ช่างมัน อากาศคงร้อน"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: water_pill
+        text: "ซื้อยาขับปัสสาวะกิน"
+        effects: {health: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: less_sugar
+        text: "ลดของหวานดูก่อน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: symp_liver
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    weight: 1
+    multipliers: {flags: {heavy_drinker: 3, sporty: 0.8}}
+    title: "ท้องแน่นไม่ยอมหาย"
+    text: "ท้องแน่นใต้ชายโครงขวามาหลายอาทิตย์ ข้าวมันไก่ที่เคยชอบกลับเลี่ยนจนกินไม่ลง ตักไปครึ่งจานก็วางช้อน"
+    choices:
+      - id: see_doctor
+        text: "ไปตรวจตับกับหมอ"
+        result: "เจลเย็น ๆ ทาทั่วท้อง หมอเลื่อนหัวตรวจช้า ๆ ตาไม่ละจากจอ"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        next: symp_clear
+        merit: [{cat: neutral}]
+      - id: wait_see
+        text: "ทนไป เดี๋ยวก็หาย"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: liver_herb
+        text: "ซื้อยาสมุนไพรบำรุงตับ"
+        effects: {health: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: no_fat
+        text: "งดของมันสักเดือน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: symp_resp
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    weight: 1
+    multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}}
+    title: "ไอจนนอนไม่หลับ"
+    text: "ไอแห้งมาตั้งแต่ต้นฤดู ไอทีหนึ่งเสียงดังจนคนข้างห้องเคาะผนัง คืนไหนนอนราบไม่ได้ ต้องหนุนหมอนสองใบ"
+    choices:
+      - id: see_doctor
+        text: "ไปเอกซเรย์ปอด"
+        result: "หายใจเข้าลึก ๆ แล้วกลั้นไว้ ทำสองรอบเพราะรอบแรกเผลอไอ"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        next: symp_clear
+        merit: [{cat: neutral}]
+      - id: wait_see
+        text: "ทนไอไปจนหมดฤดู"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: cough_syrup
+        text: "ซื้อยาแก้ไอมากิน"
+        effects: {health: -1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: avoid_smoke
+        text: "เลี่ยงควันกับฝุ่นทุกที่ที่ไป"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: symp_clear
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {not: {illness: {}}}
+    title: "ผลตรวจออกมาปกติ"
+    text: "หมอไล่ดูผลทีละแผ่น เงยหน้าบอกว่าไม่มีอะไรผิดปกติ บางช่วงร่างกายก็รวนได้โดยหาเหตุไม่เจอ ให้กลับมาถ้ายังไม่ดีขึ้น คุณเดินออกมาจากห้องตรวจช้ากว่าตอนเข้า"
+    choices: []
