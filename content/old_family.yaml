@@ -516,3 +516,69 @@ events:
         text: "ไม่พูดอะไร ฟังเสียงลูกไป"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
+
+  - id: old_secret_child_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 4
+    when: {secret_skill: true, family: [{role: child, alive: true}], flags: {not: [secret_asked]}}
+    title: "สมุดเล่มในลิ้นชัก"
+    text: "คุณหยิบสมุดที่จดเคล็ดไว้ตั้งแต่ยังหนุ่มสาวออกมา บางหน้าหมึกจางจนคนอื่นอ่านไม่ออก ถ้าจะมีใครอ่านต่อได้ คุณต้องนั่งอธิบายเอง และแรงที่เหลือพอสำหรับคนเดียว"
+    choices:
+      - id: eldest
+        text: "สอนให้ลูกคนโต"
+        effects: {happiness: 2, health: -1}
+        family: [{teach: eldest}]
+        sets_flags: [secret_asked]
+        result: "ลูกคนโตนั่งฟังจนน้ำชาเย็น แล้วขอให้ทำให้ดูอีกรอบ"
+        merit: [{cat: help_others, level: 1}]
+      - id: youngest
+        text: "สอนให้ลูกคนเล็ก"
+        show_if: {family: [{role: child, alive: true, count: [2, 30]}]}
+        effects: {happiness: 2, health: -1}
+        family: [{teach: youngest}]
+        sets_flags: [secret_asked]
+        result: "ลูกคนเล็กจดลงหลังซองบิลค่าไฟ แล้วพับใส่กระเป๋าเสื้อ"
+        merit: [{cat: help_others, level: 1}]
+      - id: pupil
+        text: "เรียก{ชื่อศิษย์}มาเรียน"
+        show_if: {family: [{role: disciple, alive: true}]}
+        effects: {happiness: 2, health: -1}
+        family: [{teach: disciple}]
+        sets_flags: [secret_asked]
+        result: "{ชื่อศิษย์}ไม่พูดอะไร ลากเก้าอี้เข้ามานั่งใกล้กว่าเดิม"
+        merit: [{cat: help_others, level: 1}]
+      - id: keep
+        text: "เก็บไว้ก่อน"
+        effects: {}
+        sets_flags: [secret_asked]
+        result: "คุณปิดสมุด เย็นนั้นกินข้าวกันตามปกติ"
+        merit: [{cat: neutral}]
+
+  - id: old_secret_pupil_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 4
+    when: {secret_skill: true, family: [{role: disciple, alive: true}], not: {family: [{role: child, alive: true}]}, flags: {not: [secret_asked]}}
+    title: "สมุดเล่มในลิ้นชัก"
+    text: "คุณหยิบสมุดที่จดเคล็ดไว้ตั้งแต่ยังหนุ่มสาวออกมา บางหน้าหมึกจางจนคนอื่นอ่านไม่ออก ถ้าจะมีใครอ่านต่อได้ คุณต้องนั่งอธิบายเอง และแรงที่เหลือพอสำหรับคนเดียว"
+    choices:
+      - id: pupil
+        text: "เรียก{ชื่อศิษย์}มาเรียน"
+        effects: {happiness: 2, health: -1}
+        family: [{teach: disciple}]
+        sets_flags: [secret_asked]
+        result: "{ชื่อศิษย์}ไม่พูดอะไร ลากเก้าอี้เข้ามานั่งใกล้กว่าเดิม"
+        merit: [{cat: help_others, level: 1}]
+      - id: keep
+        text: "เก็บไว้ก่อน"
+        effects: {}
+        sets_flags: [secret_asked]
+        result: "คุณปิดสมุด เย็นนั้นกินข้าวกันตามปกติ"
+        merit: [{cat: neutral}]
