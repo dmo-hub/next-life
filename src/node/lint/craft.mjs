@@ -18,6 +18,8 @@ export function checkCraft(doc) {
   });
   if (!(isInt(doc.rust_years) && doc.rust_years >= 1)) out.push('rust_years ต้องเป็นจำนวนเต็ม ≥ 1');
   if (!word(doc.work)) out.push('work ต้องเป็นข้อความ');
+  if (!(typeof doc.talent_mul === 'number' && doc.talent_mul > 1)) out.push('talent_mul ต้องเป็นตัวเลข > 1');
+  if (!word(doc.talent_word)) out.push('talent_word ต้องเป็นข้อความ ไม่มีตัวเลข/คำบุญบาป');
   if (!isObj(doc.skills) || !Object.keys(doc.skills).length) out.push('skills ต้องมีอย่างน้อย 1 ด้าน');
   for (const [id, s] of Object.entries(isObj(doc.skills) ? doc.skills : {})) if (!word(s?.name)) out.push(`skills.${id}.name ต้องเป็นข้อความ ไม่มีตัวเลข/คำบุญบาป`);
   return out;

@@ -80,6 +80,8 @@ for (const t of table) fails.push(`merit-table: ${t}`);
     'คำขั้นมีตัวเลข': { levels: [{ word: 'ขั้น 1', years: 1 }] },
     'rust_years เป็นศูนย์': { rust_years: 0 },
     'ไม่มี work': { work: '' },
+    'talent_mul ไม่เร็วขึ้น': { talent_mul: 1 },
+    'ไม่มีคำพรสวรรค์': { talent_word: '' },
     'ไม่มีด้าน': { skills: {} },
     'ด้านไม่มีชื่อ': { skills: { x: {} } },
   };

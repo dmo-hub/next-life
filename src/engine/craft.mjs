@@ -1,6 +1,12 @@
 // แกนทักษะไทย (tld 68): ฝึกทักษะนอกงานในช่องเดียวกับต้นไม้โฟกัส + ฝีมืองานจากปีทำงาน
 // st.craft = { sel, yrs:{id:ปีที่ฝึกสะสม}, last:{id:อายุที่ฝึกครั้งล่าสุด} } — มีเมื่อเคยเลือกฝึก · ไม่เคยฝึก = ชีวิตเดินเท่าเดิม ไม่ดึงเลขสุ่ม
 // ขั้นคำกับสนิมคิดจากสถานะทุกครั้ง ไม่เก็บ · คีย์ st.skills เป็นของสกิลต่างโลก ห้ามใช้
+// พรสวรรค์ (tld 71) คนละระบบกับ st.talent (พรสวรรค์ติดชาติ ใบ 159): คิดจาก seed ทุกครั้ง ไม่เก็บ ⇒ เซฟเก่ามีด้วย และไม่กินเลขสุ่มของชีวิต
+import { makeRng } from './rng.mjs';
+
+const GIFT_SALT = 0x71a1e47d;
+export const craftGift = (cfg, seed) => makeRng((seed ^ GIFT_SALT) >>> 0).pick(Object.keys(cfg.skills));
+export const craftGiftWord = (cfg, seed) => cfg.talent_word + cfg.skills[craftGift(cfg, seed)].name;
 
 export const craftOpen = (cfg, id, stage, age) => !!cfg?.skills[id] && cfg.stages.includes(stage) && age >= cfg.min_age;
 
@@ -26,7 +32,8 @@ export const craftRank = (cfg, years) => cfg.levels.filter((l) => years >= l.yea
 
 // ขั้นตอนอายุ age หลังหักสนิม · ฝึกอีกปีเดียว = กลับขั้นเต็ม
 export function craftLevel(h, cfg, id, age) {
-  const full = craftRank(cfg, h.craft?.yrs[id] ?? 0);
+  const mul = craftGift(cfg, h.seed) === id ? cfg.talent_mul : 1;
+  const full = craftRank(cfg, (h.craft?.yrs[id] ?? 0) * mul);
   if (!full) return 0;
   return Math.max(1, full - Math.floor((age - h.craft.last[id]) / cfg.rust_years));
 }

@@ -9,6 +9,9 @@ levels:
   - {word: ชำนาญ, years: 3}
   - {word: เชี่ยวชาญ, years: 8}
 rust_years: 5
+# พรสวรรค์ (tld 71): ทุกคนถนัด 1 ด้าน · ปีฝึกของด้านที่ถนัดนับคูณ talent_mul ตอนคิดขั้น (1.5 = ถึงขั้นที่ปี 1/2/6)
+talent_mul: 1.5
+talent_word: หัวไวด้าน
 work: ฝีมืองาน
 skills:
   music: {name: ดนตรี}
