@@ -1,5 +1,6 @@
 # ฉากช่วงที่ 7 ระหว่างชาติ (B06 ชุด 0) — แกนอ่านใน afterlife.mjs ตามลำดับใบ 09: transfer → devaduta → ปรโลก → ทางเกิด → realm หรือ ancestor
-# ผล effects = ค่าเริ่มชาติหน้า · ป้ายบุญบาปเข้าบัญชีเดิม (ก่อนปรโลกเปลี่ยนคำตัดสิน · หลังปรโลกเปลี่ยนส่วนที่ส่งต่อ)
+# ผล effects = ค่าเริ่มชาติหน้า · ป้ายบุญบาปเข้าบัญชีเดิม (หลังปรโลกเปลี่ยนส่วนที่ส่งต่อ)
+# ก่อนศาล (transfer · devaduta) ไม่ลงบัญชี: court = ค่าเริ่มวงปีทิพย์ · plea = สารภาพ/ปฏิเสธต่อพญายม (ปฏิเสธ = ท่านเล่าเรื่องจริง)
 events:
   # ---- scene transfer ----
   - id: after_transfer_any_01
@@ -12,11 +13,12 @@ events:
     text: "ตัวเบาหวิว ได้ยินเสียงพระสวดมาแต่ไกล แล้วมีคนกรวดน้ำเอ่ยชื่อคุณ จะเป็นลูกหลาน ญาติห่าง ๆ หรือป้าข้างบ้านที่ยืมจานไปไม่เคยคืน ก็ไม่แน่ใจนัก"
     choices:
       - text: "สาธุ รับไว้ด้วยใจยินดี"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         effects: {happiness: 1}
         outcomes:
-          - {weight: 2, multipliers: {flags: {has_kids: 2}, stats: {relations: 1.5}}, text: "ส่วนบุญหลั่งมาหลายสาย มีคนเอ่ยชื่อคุณจากหลายวัด อุ่นไปทั้งตัว", merit: [{cat: dana, level: 2}]}
-          - {weight: 2, text: "ส่วนบุญมาสายเดียวบาง ๆ แต่ก็อุ่นพอให้ยิ้มได้", merit: [{cat: dana, level: 1}]}
+          - {weight: 2, multipliers: {flags: {has_kids: 2}, stats: {relations: 1.5}}, text: "ส่วนบุญหลั่งมาหลายสาย มีคนเอ่ยชื่อคุณจากหลายวัด อุ่นไปทั้งตัว", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ส่วนบุญมาสายเดียวบาง ๆ แต่ก็อุ่นพอให้ยิ้มได้", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "ตามไปดูให้รู้ว่าใครทำให้"
         merit: [{cat: neutral}]
         outcomes:
@@ -31,7 +33,8 @@ events:
           - {weight: 1, text: "เถียงยังไม่ทันจบ เสียงกรวดน้ำก็เงียบไปแล้ว", merit: [{cat: neutral}], effects: {relations: -1}}
           - {weight: 1, text: "เถียงไปเถียงมา ก็ยอมรับว่ามีคนนึกถึงก็ดีแล้ว", merit: [{cat: neutral}]}
       - text: "นิ่งไว้ ตั้งใจแผ่ต่อให้คนอื่น"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {knowledge: 5}
         effects: {knowledge: 1}
 
   - id: after_transfer_south_01
@@ -46,10 +49,11 @@ events:
     text: "แรมหนึ่งค่ำเดือนสิบ ได้กลับมาบ้าน ลูกหลานจัดหฺมฺรับขึ้นวัด ขนมลาฟูเต็มสำรับ ตั้งเปรตรอบลานวัดมีคนยืนรอชิงกันตาเป็นมัน อีกครึ่งเดือนก็ถึงวันส่งตายาย"
     choices:
       - text: "ยืนอนุโมทนาอยู่นอกกำแพงวัด"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         outcomes:
-          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "หฺมฺรับหลายบ้านขึ้นวัดพร้อมกัน ส่วนบุญหลั่งมาไม่ขาดสาย", merit: [{cat: dana, level: 2}]}
-          - {weight: 1, text: "มีแค่ลูกคนโตที่ตั้งใจเอ่ยชื่อ คนอื่นมัวแต่ถ่ายรูปหฺมฺรับ", merit: [{cat: dana, level: 1}]}
+          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "หฺมฺรับหลายบ้านขึ้นวัดพร้อมกัน ส่วนบุญหลั่งมาไม่ขาดสาย", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "มีแค่ลูกคนโตที่ตั้งใจเอ่ยชื่อ คนอื่นมัวแต่ถ่ายรูปหฺมฺรับ", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "ไปดูเขาชิงเปรตให้หายเหงา"
         merit: [{cat: neutral}]
         effects: {happiness: 1}
@@ -62,7 +66,8 @@ events:
         merit: [{cat: neutral}]
         effects: {relations: -1}
       - text: "อธิษฐานให้ลูกหลานอยู่เย็น"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {knowledge: 5}
         effects: {relations: 1}
 
   - id: after_transfer_northeast_01
@@ -77,12 +82,14 @@ events:
     text: "แรมสิบสี่ค่ำเดือนเก้า ก่อนไก่ขัน ลูกถือห่อข้าวใบตองไปวางโคนต้นมะขาม มีข้าวเหนียว ปลาแห้ง หมากพลู บุหรี่มวนหนึ่ง แล้วเรียกชื่อคุณเบา ๆ เหมือนกลัวคนข้างบ้านได้ยิน"
     choices:
       - text: "รับห่อข้าวด้วยใจอิ่ม"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         outcomes:
-          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ห่อข้าววางเรียงหลายโคนต้น ลูกหลานทุกบ้านมาครบ ไม่มีใครลืมชื่อคุณ", merit: [{cat: dana, level: 2}]}
-          - {weight: 1, text: "มีห่อเดียว แต่ห่อแน่นจนรู้ว่าตั้งใจห่อ", merit: [{cat: dana, level: 1}]}
+          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ห่อข้าววางเรียงหลายโคนต้น ลูกหลานทุกบ้านมาครบ ไม่มีใครลืมชื่อคุณ", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "มีห่อเดียว แต่ห่อแน่นจนรู้ว่าตั้งใจห่อ", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "แบ่งข้าวให้ผีไร้ญาติข้าง ๆ"
-        merit: [{cat: help_others, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         effects: {relations: 1}
       - text: "นับว่าห่อบ้านอื่นใหญ่กว่า"
         merit: [{cat: neutral}]
@@ -105,10 +112,11 @@ events:
     text: "ถึงวันเลี้ยงผีปู่ย่าตามคติผีทางเหนือ ลูกหลานมากันเกือบพร้อมหน้า เช้าขึ้นวัดถวายสังฆทานอุทิศให้คุณ บ่ายตั้งเครื่องเซ่น ชื่อคุณถูกอ่านต่อท้ายรายชื่อบรรพบุรุษยาวเหยียด"
     choices:
       - text: "พนมมือรับส่วนบุญจากวัด"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         outcomes:
-          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "หลานตัวเล็กยังเอ่ยชื่อคุณได้ถูก ส่วนบุญมาเต็มมือ", merit: [{cat: dana, level: 2}]}
-          - {weight: 1, text: "ส่วนบุญมาถึงพอให้ใจสงบ แม้ลูกบางคนติดงานไม่ได้มา", merit: [{cat: dana, level: 1}]}
+          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "หลานตัวเล็กยังเอ่ยชื่อคุณได้ถูก ส่วนบุญมาเต็มมือ", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ส่วนบุญมาถึงพอให้ใจสงบ แม้ลูกบางคนติดงานไม่ได้มา", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "ขอไปนั่งกับปู่ย่ารุ่นก่อน"
         merit: [{cat: neutral}]
         effects: {relations: 1}
@@ -121,7 +129,8 @@ events:
         merit: [{cat: neutral}]
         effects: {relations: -1}
       - text: "นั่งเงียบ ๆ ปล่อยวางเรื่องในบ้าน"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {knowledge: 5}
         effects: {happiness: 1}
 
   - id: after_transfer_central_01
@@ -136,10 +145,11 @@ events:
     text: "วันสารทไทย ลูกกวนกระยาสารทไหม้ทั้งกระทะ เลยซื้อแบบห่อจากตลาดไปถวายวัดแทน กรวดน้ำเสร็จก็รีบกลับไปทำงาน น้ำในแก้วยังรินไม่ทันหมด"
     choices:
       - text: "อนุโมทนา ของซื้อก็ตั้งใจ"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         outcomes:
-          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ลูกทุกคนแยกกันไปคนละวัด ชื่อคุณถูกเอ่ยหลายรอบในวันเดียว", merit: [{cat: dana, level: 2}]}
-          - {weight: 1, text: "กรวดน้ำรีบไปหน่อย แต่ส่วนบุญก็มาถึงครบ", merit: [{cat: dana, level: 1}]}
+          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ลูกทุกคนแยกกันไปคนละวัด ชื่อคุณถูกเอ่ยหลายรอบในวันเดียว", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "กรวดน้ำรีบไปหน่อย แต่ส่วนบุญก็มาถึงครบ", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "แอบตามไปดูที่ทำงานลูก"
         merit: [{cat: neutral}]
         effects: {relations: 1}
@@ -147,7 +157,8 @@ events:
         merit: [{cat: neutral}]
         effects: {happiness: -1}
       - text: "อยู่ฟังพระเทศน์ต่อจนจบ"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {knowledge: 5}
         effects: {knowledge: 1, happiness: -1}
 
   - id: after_transfer_child_01
@@ -162,10 +173,11 @@ events:
     text: "พ่อแม่ถือขนมที่คุณชอบกับตุ๊กตาตัวโปรดไปวางหน้าศาลา แม่กรวดน้ำมือสั่นจนน้ำหกเลอะกระโปรง พ่อเอ่ยชื่อเล่นของคุณซ้ำ ๆ เหมือนกลัวส่วนบุญจะหลงทาง"
     choices:
       - text: "กางแขนเล็ก ๆ รับไว้ทั้งหมด"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         outcomes:
-          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ปู่ย่าตายายกับน้าอาทุกคนมาด้วย ส่วนบุญอุ่นเหมือนผ้าห่มผืนโต", merit: [{cat: dana, level: 2}]}
-          - {weight: 1, text: "มีแค่พ่อกับแม่ แต่ก็อุ่นพอให้หลับสบาย", merit: [{cat: dana, level: 1}]}
+          - {weight: 2, multipliers: {stats: {relations: 1.5}}, text: "ปู่ย่าตายายกับน้าอาทุกคนมาด้วย ส่วนบุญอุ่นเหมือนผ้าห่มผืนโต", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "มีแค่พ่อกับแม่ แต่ก็อุ่นพอให้หลับสบาย", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "ขอซบตักแม่อีกสักครั้ง"
         merit: [{cat: neutral}]
         effects: {relations: 1, happiness: -1}
@@ -173,7 +185,8 @@ events:
         merit: [{cat: neutral}]
         effects: {happiness: -1}
       - text: "ฟังเสียงสวดจนใจนิ่ง"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {knowledge: 5}
         effects: {health: 1}
 
   - id: after_transfer_lonely_01
@@ -188,10 +201,11 @@ events:
     text: "รอเสียงกรวดน้ำอยู่นาน ไม่มีใครเอ่ยชื่อคุณ จนวันหนึ่งพระสวดอุทิศให้ญาติทั้งหลายแบบรวม ๆ ที่ศาลาวัดใกล้บ้าน ส่วนบุญเหลือมาถึงแค่ปลายนิ้ว"
     choices:
       - text: "รับไว้ ขอบใจใครก็ตามที่สวดให้"
-        merit: [{cat: dana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {happiness: 5}
         outcomes:
-          - {weight: 1, multipliers: {flags: {has_kids: 2}}, text: "มีคนหนึ่งนึกถึงคุณขึ้นมากลางดึก วันรุ่งขึ้นไปทำบุญเอ่ยชื่อคุณเต็มเสียง", merit: [{cat: dana, level: 2}]}
-          - {weight: 2, text: "ส่วนบุญเล็กนิดเดียว แต่อุ่นกว่าที่คิด", merit: [{cat: dana, level: 1}]}
+          - {weight: 1, multipliers: {flags: {has_kids: 2}}, text: "มีคนหนึ่งนึกถึงคุณขึ้นมากลางดึก วันรุ่งขึ้นไปทำบุญเอ่ยชื่อคุณเต็มเสียง", court: {happiness: 10}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ส่วนบุญเล็กนิดเดียว แต่อุ่นกว่าที่คิด", court: {happiness: 5}, merit: [{cat: neutral}]}
       - text: "โกรธ เลี้ยงมาแทบตาย ไม่มีใครจำ"
         merit: [{cat: neutral}]
         effects: {relations: -1}
@@ -201,7 +215,8 @@ events:
           - {weight: 1, text: "คนเช่าบ้านใหม่จุดธูปให้ 'เจ้าของเก่า' ทั้งที่ไม่รู้จักชื่อ", merit: [{cat: neutral}], effects: {happiness: 1}}
           - {weight: 2, text: "รอจนฝุ่นจับ ไม่มีใครมา", merit: [{cat: neutral}], effects: {happiness: -1}}
       - text: "นั่งทบทวนว่าห่างใครไปตอนไหน"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
+        court: {knowledge: 5}
         effects: {relations: 1}
 
   # ---- scene devaduta ----
@@ -215,20 +230,23 @@ events:
     text: "พญายมเท้าคางมองลงมา 'ตอนอยู่โลกมนุษย์ เคยเห็นทารกนอนจมฉี่ตัวเอง จะลุกก็ลุกไม่ได้ จะพูดก็พูดไม่ได้ไหม' เสียงไม่ดุ แต่ทั้งห้องเงียบรอคำตอบ"
     choices:
       - text: "ตอนนั้นยุ่งงาน ไม่มีเวลาคิด"
+        plea: deny
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมเลิกคิ้ว 'แล้วตอนนี้ว่างหรือยัง' คำถามนั้นค้างอยู่ในห้องนานกว่าที่คิด", merit: [{cat: neutral}]}
           - {weight: 1, text: "ยมทูตข้าง ๆ แอบกลั้นหัวเราะ พญายมกระแอมทีเดียวทั้งห้องก็เงียบ", merit: [{cat: neutral}]}
       - text: "นิ่งไป นึกถึงตอนตัวเองเป็นเด็ก"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
         effects: {happiness: 1}
       - text: "ก็เด็กทุกคนเป็นแบบนั้นนี่"
+        plea: deny
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมว่า 'ใช่ ทุกคน รวมทั้งเจ้าด้วย' แล้วปล่อยให้ประโยคนั้นค้างอยู่กลางห้อง", merit: [{cat: neutral}]}
           - {weight: 1, text: "พญายมหัวเราะเบา ๆ เป็นครั้งแรกของวัน ยมทูตหันมามองกันเลิ่กลั่ก", merit: [{cat: neutral}]}
       - text: "เห็น รู้ว่าเกิดมาต้องแก่ แต่ลืม"
-        merit: [{cat: sila, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
 
   - id: after_devaduta_elder_01
     type: B
@@ -240,16 +258,19 @@ events:
     text: "'เคยเห็นคนแก่หลังงอ ฟันหลุด ถือไม้เท้าเดินตัวสั่นไหม' พญายมถาม 'แล้วเคยคิดไหมว่าวันหนึ่งจะเป็นอย่างนั้นเอง' ข้างหลังยังมีคนต่อแถวรอยาวเหยียด"
     choices:
       - text: "ถามกลับว่าท่านเคยแก่ไหม"
+        plea: deny
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมยิ้มมุมปาก 'ไม่ใช่ทุกคนจะอยู่ทันได้แก่หรอกนะ' แล้วหันไปเรียกคนต่อไป", merit: [{cat: neutral}]}
           - {weight: 1, text: "ยมทูตที่ยืนเฝ้าประตูหันมามองกันเลิ่กลั่ก ไม่มีใครกล้าถามแบบนี้มานานแล้ว", effects: {happiness: 1}, merit: [{cat: neutral}]}
       - text: "เห็น และรู้ตัวว่าผัดไว้ทุกที"
-        merit: [{cat: sila, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
       - text: "ขอจำหน้าคนแก่คนนั้นไว้"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
         effects: {relations: 1}
       - text: "ที่บ้านไม่เคยมีใครพูดเรื่องแก่"
+        plea: deny
         merit: [{cat: neutral}]
         effects: {relations: -1}
 
@@ -263,17 +284,20 @@ events:
     text: "พญายมเคาะนิ้วบนโต๊ะช้า ๆ 'เคยเห็นคนป่วยนอนจมไข้ ลุกเองไม่ไหว ต้องมีคนพยุง ป้อนข้าวให้ไหม ตอนเห็นแล้วคิดอะไรอยู่'"
     choices:
       - text: "เคยไปเยี่ยม ครั้งเดียวแหละ"
+        plea: confess
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมถามต่อว่าเยี่ยมแล้วกลับบ้านไปทำอะไร คำตอบติดอยู่ที่คอ", merit: [{cat: neutral}]}
           - {weight: 1, text: "'ครั้งเดียวก็นับ' พญายมขีดอะไรบางอย่างลงสมุด แล้วพลิกหน้าใหม่", merit: [{cat: neutral}]}
       - text: "หมอกับพยาบาลดูแลอยู่แล้ว"
+        plea: deny
         merit: [{cat: neutral}]
         effects: {relations: -1}
       - text: "คิดว่าโชคดีที่ไม่ใช่เรา"
-        merit: [{cat: sila, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
       - text: "นึกถึงตอนตัวเองนอนป่วยครั้งก่อน"
-        merit: [{cat: bhavana, level: 1}]
+        merit: [{cat: neutral}]
         effects: {knowledge: 1}
       - text: "ถ้าได้กลับไปจะสร้างโรงพยาบาลให้"
         merit: [{cat: neutral}]
@@ -291,21 +315,25 @@ events:
     text: "'เคยเห็นคนทำผิดถูกจับตัวไปรับโทษ นั่งเสียใจทีหลังไหม' พญายมถาม 'แล้วเคยคิดไหมว่าเรื่องที่ทำไว้ลับ ๆ ก็มีวันมาถึงเหมือนกัน แม้ไม่มีใครเห็น'"
     choices:
       - text: "สาบานว่าจะไม่ทำอีกแล้ว"
+        plea: confess
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมว่า 'วันนี้ได้ยินประโยคนี้เป็นคนที่สามร้อยแล้ว' น้ำเสียงไม่ได้ประชด", merit: [{cat: neutral}]}
           - {weight: 1, text: "ยมทูตที่ยืนเฝ้าประตูถอนหายใจพร้อมกันทั้งแถว", merit: [{cat: neutral}]}
       - text: "ยอมรับว่ากลัว มาจนถึงตอนนี้"
-        merit: [{cat: bhavana, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
         effects: {happiness: -1}
       - text: "เรื่องของเราเล็กกว่าเขาเยอะ"
+        plea: deny
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมไม่เถียง แค่ถามว่า 'เล็กสำหรับใคร' แล้วรอ", merit: [{cat: neutral}]}
           - {weight: 1, text: "พญายมเอนหลังพิงบัลลังก์ 'บางเรื่องก็เล็กจริง' แต่ไม่บอกว่าเรื่องไหน", merit: [{cat: neutral}]}
       - text: "เห็นในข่าวทุกเย็น ดูเพลิน ๆ"
-        merit: [{cat: sila, level: 1}]
+        merit: [{cat: neutral}]
       - text: "คนรอบตัวทำหนักกว่านี้อีก"
+        plea: deny
         merit: [{cat: neutral}]
         effects: {relations: -1}
 
@@ -319,19 +347,23 @@ events:
     text: "'เคยเห็นศพไหม ศพที่บวม เขียว ไม่มีใครอยากเข้าใกล้' พญายมถาม 'ไปงานศพมากี่งาน กินข้าวต้มไปกี่ถ้วย แล้วระหว่างนั้นเคยคิดถึงตัวเองบ้างไหม'"
     choices:
       - text: "ตอนนี้คิดอยู่ ยังทันไหม"
-        merit: [{cat: bhavana, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, text: "พญายมไม่ตอบ แต่ไม่ได้ส่ายหน้า", merit: [{cat: neutral}]}
           - {weight: 1, text: "'ถามช้าไปหน่อย' พญายมว่า 'แต่ถามก็ยังดีกว่าไม่ถาม'", effects: {knowledge: 1}, merit: [{cat: neutral}]}
       - text: "ญาติชวนนั่งเล่นไพ่ทั้งคืนเลย"
+        plea: confess
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "พญายมถอนหายใจยาว 'ทั้งคืนเลยหรือ' ยมทูตคนหนึ่งแอบเก็บสำรับไพ่เข้าแขนเสื้อ", merit: [{cat: neutral}]}
           - {weight: 1, text: "พญายมถามว่าได้หรือเสีย ตอบไม่ได้ เพราะจำไม่ได้จริง ๆ", merit: [{cat: neutral}]}
       - text: "ไปทุกงาน แต่ไปเพราะมารยาท"
-        merit: [{cat: sila, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
         effects: {relations: 1}
       - text: "งานศพมีไว้ให้คนเป็นสบายใจ"
+        plea: deny
         merit: [{cat: neutral}]
         effects: {knowledge: 1}
 
@@ -352,7 +384,8 @@ events:
           - {weight: 2, text: "'ไม่เป็นไรเลย' พญายมว่า 'เด็กไม่ต้องจำได้ทุกอย่างหรอก'", merit: [{cat: neutral}]}
           - {weight: 1, text: "พญายมเล่านิทานสั้น ๆ ให้ฟัง จนหนูยิ้มออก", effects: {happiness: 1}, merit: [{cat: neutral}]}
       - text: "หนูจะจำไว้ เกิดใหม่จะจำ"
-        merit: [{cat: bhavana, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
         effects: {knowledge: 1}
       - text: "หนูอยากกลับไปหาคนที่บ้าน"
         merit: [{cat: neutral}]
@@ -360,7 +393,8 @@ events:
           - {weight: 2, text: "พญายมลูบหัวเบา ๆ 'คนที่บ้านยังคิดถึงหนูอยู่นะ'", effects: {relations: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ยมทูตตัวโตเงียบไปนาน แล้วยื่นผ้าเช็ดหน้ามาให้ ทั้งที่ตัวเองตาแดงกว่า", effects: {happiness: 1}, merit: [{cat: neutral}]}
       - text: "เห็น คุณยายเดินช้ามาก"
-        merit: [{cat: sila, level: 1}]
+        plea: confess
+        merit: [{cat: neutral}]
         effects: {relations: 1}
 
   # ---- scene realm ----
