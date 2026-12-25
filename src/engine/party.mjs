@@ -45,10 +45,11 @@ export function partyCount(st, prev, rank) {
 }
 
 // ยุบพรรค: ทอยครั้งเดียวต่อวาระจาก seed + ปีเริ่มวาระ ไม่ดึง stream ของชีวิต · ออกปีที่ 1–3 ของวาระ ไม่ทับปีเลือกตั้ง
+// เฉพาะ ส.ส. (decisions 794) · นายกฯ ถูกยุบพรรคแล้วเกิดอะไรขึ้นเป็นของใบ 37
 const DISSOLVE_SALT = 0x7c3a51d9;
 export function partyDissolveDue(st, term) {
   const [chance] = traits(st, 'dissolve');
-  if (!chance || !st.office || !st.content.era.careers.office.steps[st.office.rank].full) return false;
+  if (!chance || st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return false;
   const r = makeRng((st.seed ^ DISSOLVE_SALT ^ Math.imul(st.office.since, 0x9e3779b1)) >>> 0);
   return r.next() < chance && st.age === st.office.since + 1 + Math.floor(r.next() * (term - 1));
 }
