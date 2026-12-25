@@ -5834,6 +5834,34 @@ try {
   check('ใบ 84 ตารางผิดรูปหยุดตอนโหลด', stopped === broken.length, `${stopped}/${broken.length}`);
   check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, 0, raw), 29.5) && near(lifePercent(table, 2590, 0, raw), 59) && near(lifePercent(table, 2500, 5, raw), 88.5), `${lifePercent(table, 2590, 0, raw)} ${lifePercent(table, 2500, 5, raw)}`);
 }
+{
+  // รัน --check ตัวจริงแยก process เพราะผลที่ต้องกันคือ rc · แทนเฉพาะ play() ด้วยชีวิตที่รู้การกระจาย (ชุดบอทที่ใหญ่พอให้ KS ผ่านใช้เวลาหลายนาที)
+  const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { spawn } = await import('node:child_process');
+  const { LIFE_SCORE } = await import('../src/engine/results.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'pct84-'));
+  const line = Array.from({ length: 101 }, (_, i) => i);
+  const cuts = Object.fromEntries([...Object.keys(LIFE_SCORE.weights), 'total'].map((k) => [k, line]));
+  const table = join(dir, 'table.json');
+  writeFileSync(table, JSON.stringify({ scoreVersion: LIFE_SCORE.version, weights: LIFE_SCORE.weights, seed: 1, lives: 200, groups: LIFE_SCORE.groups.map((cls) => ({ cls, rows: [{ from: 2500, to: 2569, cuts }] })) }));
+  const src = readFileSync(new URL('../harness/life-pct.mjs', import.meta.url), 'utf8');
+  const head = 'function play() {';
+  const base = new URL('../harness/', import.meta.url);
+  const run = (name, value) => new Promise((done) => {
+    const file = join(dir, `${name}.mjs`);
+    const fake = `${head} return Array.from({ length: 200 }, (_, i) => { const v = ${value}; return { bot: Object.keys(BOTS)[i % 6], birthYear: 2530, cls: i % 10, raw: Object.fromEntries(DIMS.map((k) => [k, v])) }; });`;
+    writeFileSync(file, src.replace(head, () => fake).replace(/from '(\.\.?\/[^']+)'/g, (_, p) => `from '${new URL(p, base).href}'`));
+    let out = '';
+    const p = spawn(process.execPath, [file, '--check', '--out', table]);
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('close', (rc) => done({ rc, ks: out.match(/KS D (\S+)/)?.[1] }));
+  });
+  const [even, skew, nan] = await Promise.all([run('even', '(i + 0.5) / 2'), run('skew', '((i + 0.5) / 2) * 0.96'), run('nan', 'i ? (i + 0.5) / 2 : NaN')]);
+  rmSync(dir, { recursive: true, force: true });
+  // เช็กค่า KS คู่กับ rc: สคริปต์ที่ล้มเองก็ได้ rc 1 เหมือนกัน
+  check('ใบ 84 --check: KS ผ่านเกณฑ์ rc 0 · เกิน 0.03 หรือ NaN rc 1', src.includes(head) && even.rc === 0 && Number(even.ks) < 0.03 && skew.rc === 1 && Number(skew.ks) > 0.03 && Number(skew.ks) < 0.05 && nan.rc === 1 && nan.ks === 'NaN', JSON.stringify({ even, skew, nan }));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
