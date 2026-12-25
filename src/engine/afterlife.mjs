@@ -15,6 +15,7 @@ import { ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextI
 import { ladderOf } from './rank.mjs';
 import { warnPick } from './warn.mjs';
 import { pastOf } from './past.mjs';
+import { secretStat } from './craft.mjs';
 
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
 // จุดอิ่มของตัวคูณการตายมาก — ใช้ ref เดียวกันแล้วเกือบทุกคนชนเพดาน ภูมิกับฐานะชาติหน้าจะไม่แยกคน
@@ -600,6 +601,8 @@ function makeHeir(af, r) {
   const chosen = af.path === 'blood' ? st.kin.find((m) => m.id === af.blood) : null;
   // ศิษย์ (ใบ tld18) ไม่ใช่สายเลือด: ไม่มีชั้นญาติ บ้าน พ่อแม่ ธง ของตกทอด สัตว์ หรือชื่อเสียงตระกูลตามไป
   const pupil = chosen?.role === 'disciple' ? chosen : null;
+  // วิชาลับ (tld 783) ตามตัวคน: ได้เล่นเป็นคนที่เรียนไว้ทางไหนก็ติดตัว
+  let secret = pupil?.secret ?? null;
   const blood = pupil ? null : chosen;
   if (pupil) {
     ({ sex, name, born: birthYear } = pupil);
@@ -621,6 +624,7 @@ function makeHeir(af, r) {
     const link = me?.role === 'grandchild' ? st.kin.find((m) => m.id === me.of) ?? null : tier.tier > 1 ? pickOne(kids) : null;
     const spouse = me?.role === 'child' ? parentSpouseOf(st, me) : spouseOf(st);
     if (me) ({ sex, name } = me);
+    secret = me?.secret ?? null;
     parentFlags = heirFlags(st, tier.tier);
     homeFlags = heirHome(st, tier.tier);
     taboos = heirTaboos(st, tier.tier);
@@ -697,7 +701,8 @@ function makeHeir(af, r) {
   }
   const kin = (k) => (tier && (k === 'relations' || k === 'network') ? Math.max(-FATE.bonusCap, Math.min(FATE.bonusCap, (st[k] - 50) * FATE.kin * tier.kin)) : 0);
   const kidBonus = kidPathBonus(st.content.kidPath, blood?.path);
-  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' && !pupil ? fame * FAME.network : 0) + (kidBonus[k] ?? 0)]));
+  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' && !pupil ? fame * FAME.network : 0) + (kidBonus[k] ?? 0)
+    + (secret && k === secretStat(st.content.craft, secret) ? st.content.craft.secret.stat_bonus : 0)]));
   const gen = st.gen ?? 1;
   // broke = จากไปพร้อมหนี้ — ฉายาตระกูล (titles.mjs) นับรุ่นติดกัน · tier = กลับมาเกิดเป็นชั้นไหนของตัวเอง (ทางเป็นลูก)
   // ชีวิตต่างโลกต่อท้ายเป็นรุ่นของตัวเอง (B68) — แถวชาติไทยบันทึกทางว่าไปต่างโลกกับภูมิที่ปรโลกชี้ให้ชาติไทย แม้ขากลับจะเกิดใหม่ตามกรรมของชาติต่างโลก
@@ -731,6 +736,7 @@ function makeHeir(af, r) {
     occupation,
     ...(familyLadder && { familyLadder }),
     bonus,
+    ...(secret && { secret }),
     ledger,
     carried,
     kept: ledger.merit + ledger.sin,

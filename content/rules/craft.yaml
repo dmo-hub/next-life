@@ -10,9 +10,12 @@ levels:
   - {word: เชี่ยวชาญ, years: 8}
 rust_years: 5
 work: ฝีมืองาน
+# ส่งวิชาลับก่อนตาย (tld 783): rank = ขั้นต่ำที่ส่งได้และที่คนรับได้ · stat_bonus = ค่าตรงสายที่คนรับได้ตอนเล่นต่อ
+# others_bond = ความผูกพันของลูก/ศิษย์คนอื่น · work_stat = ค่าตรงสายของฝีมืองาน
+secret: {rank: 2, stat_bonus: 8, others_bond: -6, work_stat: knowledge}
 skills:
-  music: {name: ดนตรี}
-  sport: {name: กีฬา}
-  cook: {name: ทำอาหาร}
-  lang: {name: ภาษา}
-  mech: {name: ช่าง}
+  music: {name: ดนตรี, stat: happiness}
+  sport: {name: กีฬา, stat: health}
+  cook: {name: ทำอาหาร, stat: relations}
+  lang: {name: ภาษา, stat: network}
+  mech: {name: ช่าง, stat: knowledge}

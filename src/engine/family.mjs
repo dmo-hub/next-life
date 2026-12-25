@@ -4,6 +4,7 @@
 import { makeRng, mixSeed } from './rng.mjs';
 import { pickName } from './birth.mjs';
 import { kinDeathRoll, kinCause, inherit, KIN_ILL_TEXT } from './death.mjs';
+import { craftSecret } from './craft.mjs';
 
 export const KIN_ROLES = ['partner', 'spouse', 'child', 'grandchild'];
 export const FAMILY_ROLE_NAMES = { parent: 'พ่อแม่', partner: 'แฟน', spouse: 'คู่ครอง', child: 'ลูก', grandchild: 'หลาน', pet: 'สัตว์คู่ใจ', sibling: 'พี่น้อง', herd: 'ฝูงสัตว์', peer: 'เพื่อนรุ่น', courter: 'คนจีบ', stepchild: 'ลูกติด', disciple: 'ศิษย์' };
@@ -420,6 +421,18 @@ function bondAdd(st, list, d) {
   if (d > 0 && list.length) st.kinCared = true;
 }
 
+// ส่งวิชาลับ (tld 783): จดที่คนรับ (makeHeir อ่านตอนได้เล่นเป็นคนนั้น) · ลูก/ศิษย์คนอื่นที่ยังอยู่น้อยใจ
+function passSecret(st, who) {
+  const heirs = st.kin.filter((m) => (m.role === 'child' || m.role === 'disciple') && m.alive && !m.left);
+  // เกิดก่อนก่อน · ปีเดียวกันคงลำดับใน st.kin
+  const kids = heirs.filter((m) => m.role === 'child').sort((a, b) => a.born - b.born);
+  const pick = who === 'disciple' ? focusOf(st, 'disciple') : who === 'eldest' ? kids[0] : kids.at(-1);
+  const secret = craftSecret(st, st.content.craft, st.age);
+  if (!pick || !secret) return;
+  pick.secret = secret;
+  bondAdd(st, heirs.filter((m) => m !== pick), st.content.craft.secret.others_bond);
+}
+
 // ผลครอบครัวของตัวเลือก/ผลสุ่ม: family = [{add, n?} | {leave: spouse} | {die: role} | {bond: role|all, d}] + ธงเดิมที่ตั้ง
 // ธงครอบครัวที่ตั้งโดยไม่มี add ของบทบาทนั้น = มีสมาชิกเพิ่ม 1 คน (เนื้อหาเดิมที่เขียนก่อนมีระบบ)
 // care = แต้ม bond ที่คนในบ้านได้จากการ์ดหมวด family ที่ตัวเลือกให้ความสัมพันธ์บวก (ผู้เรียกคิดจากระดับผล)
@@ -431,6 +444,7 @@ export function applyFamily(st, c, care = 0) {
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
     if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
+    if (op.teach) passSecret(st, op.teach);
     // ทางเรียนของลูกเป้า: ใส่ช่องเมื่อมีค่า · p3 บันทึกเฉพาะลูกอายุในช่วง p3_age (ไม่งั้นทางที่ทายาทไม่มีวันถึง)
     if (op.path) {
       const m = focusOf(st, 'child');

@@ -14,7 +14,7 @@ import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.m
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch, treeTier } from './tree.mjs';
-import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
+import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
@@ -461,6 +461,11 @@ export function newLife(seed, content, heir = null) {
   petsAtBirth(st, heir, CLASSES.indexOf(cls));
   sibsAtBirth(st, heir);
   if (heir?.start) skipToAge(st, heir.start.age);
+  // วิชาลับที่ได้รับมา (tld 783): เริ่มกลางวัยได้ทันที · เกิดเป็นทารกได้ตอนถึงอายุเริ่มฝึก
+  if (heir?.secret) {
+    if (heir.start) craftGift(st, st.content.craft, heir.secret, st.age);
+    else st.secretDue = heir.secret;
+  }
   // บ้านที่รับมาเป็นของผู้ใหญ่ ไม่ใช่ของเด็ก — ธงขึ้นเมื่ออายุถึง · ช่องมีเฉพาะทายาทที่ได้บ้าน
   if (heir?.house) st.houseDue = true;
   inheritHouse(st);
@@ -2571,6 +2576,10 @@ export const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tr
 export const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 export function lifeTreeYear(st) {
   craftYearEnd(st, st.age);
+  if (st.secretDue && st.age >= st.content.craft.min_age) {
+    craftGift(st, st.content.craft, st.secretDue, st.age);
+    delete st.secretDue;
+  }
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
@@ -2788,6 +2797,8 @@ export function whenOk(st, when) {
   if (when.tree && !when.tree.every((id) => st.tree?.done?.[id] !== undefined)) return false;
   // ขั้นแขนง (ใบ 69): ทุกแขนงที่ระบุต้องถึงขั้นขั้นต่ำ
   if (when.tree_tier && !Object.entries(when.tree_tier).every(([b, min]) => treeTier(st, st.content.tree?.nodes ?? {}, b) >= min)) return false;
+  // มีวิชาถึงขั้นที่ส่งต่อได้ (tld 783)
+  if (when.secret_skill && !(st.content.craft && craftSecret(st, st.content.craft, st.age))) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 
