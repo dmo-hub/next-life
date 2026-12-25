@@ -1,24 +1,24 @@
-# ผิดกติกาเดียว: ระบบที่ปิดอยู่ (บัตรเครดิต)
+# ผิดกติกาเดียว: ระบบที่ปิดอยู่ (สลากออมสิน)
 events:
   - id: bad_case_01
     type: A
     stage: ทำงาน
     years: [2500, 2650]
     text: "ข้อความการ์ด"
-    systems: [credit_card]
+    systems: [savings_lottery]
     lore_ref: lore-finance-series.html#6
     choices:
       - {text: "ตกลง", merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
-  # B08b: กู้ชนิดที่ระบบปิด (ประกาศระบบครบ)
+  # B08b: การ์ดกู้ที่อ้างระบบปิดร่วมด้วย (ระบบของหนี้เปิดแล้วและประกาศครบ)
   - id: bad_case_card_debt
     type: A
     stage: ทำงาน
-    years: [2500, 2650]
+    years: [2515, 2650]
     text: "ธนาคารเสนอวงเงินใช้จ่าย"
-    systems: [credit_card]
+    systems: [credit_card, savings_lottery]
     lore_ref: lore-finance-series.html#6
     choices:
       - {text: "รับวงเงิน", effects: {debt: {kind: credit_card, amount: {unit: income_x, amount: 1}}}, merit: [{cat: neutral}]}
