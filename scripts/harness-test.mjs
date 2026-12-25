@@ -3168,10 +3168,10 @@ const f2 = (v) => v.toFixed(2);
   const badTerm = reg.list.filter((p) => after(p.id, mp) !== after(null, mp, terms[p.id]) || after(p.id, 1) !== after(null, 1) || (terms[p.id] && after(p.id, mp) === after(null, mp)));
   check('tld 35 ผลต่อวาระลงตอนได้ตำแหน่งระดับชาติเท่านั้น', badTerm.length === 0, badTerm.map((p) => p.id).join(' '));
 
-  let hit = 0, twice = 0, other = 0, local = 0;
+  let hit = 0, twice = 0, other = 0, local = 0, pm = 0;
   const N = 4000, ages = new Set(), perTerm = [0, 0, 0, 0];
-  const d = make('pheuathaithai', mp), dOther = make('khonbanrao', mp), dLocal = make('pheuathaithai', 1);
-  const all = [d, dOther, dLocal];
+  const d = make('pheuathaithai', mp), dOther = make('khonbanrao', mp), dLocal = make('pheuathaithai', 1), dPm = make('pheuathaithai', top);
+  const all = [d, dOther, dLocal, dPm];
   const rngBefore = d.rng.state;
   for (let i = 0; i < N; i++) {
     let n = 0;
@@ -3182,12 +3182,13 @@ const f2 = (v) => v.toFixed(2);
       if (E.partyDissolveDue(d, E.OFFICE.term)) { n++; ages.add(y); }
       if (E.partyDissolveDue(dOther, E.OFFICE.term)) other++;
       if (E.partyDissolveDue(dLocal, E.OFFICE.term)) local++;
+      if (E.partyDissolveDue(dPm, E.OFFICE.term)) pm++;
     }
     if (n) { hit++; perTerm[i % 4]++; }
     if (n > 1) twice++;
   }
   const years = [...ages].sort().join();
-  check('tld 35 ยุบพรรคราว 20% ทุกวาระ ปีที่ 1–3 ครั้งเดียว ไม่ดึงเลขสุ่มของชีวิต · พรรคอื่นและขั้นท้องถิ่นไม่โดน', Math.abs(hit / N - 0.2) < 0.03 && perTerm.every((v) => Math.abs(v / (N / 4) - 0.2) < 0.05) && twice + other + local === 0 && years === '1,2,3' && d.rng.state === rngBefore, `${f2((hit / N) * 100)}% · รายวาระ ${perTerm.join(' ')} · ปี ${years}`);
+  check('tld 35 ยุบพรรคราว 20% ทุกวาระ ปีที่ 1–3 ครั้งเดียว ไม่ดึงเลขสุ่มของชีวิต · พรรคอื่น ขั้นท้องถิ่น และนายกฯ ไม่โดน', Math.abs(hit / N - 0.2) < 0.03 && perTerm.every((v) => Math.abs(v / (N / 4) - 0.2) < 0.05) && twice + other + local + pm === 0 && years === '1,2,3' && d.rng.state === rngBefore, `${f2((hit / N) * 100)}% · รายวาระ ${perTerm.join(' ')} · ปี ${years}`);
 
   // เดินปีจริงจนการ์ดผลออก
   let gone = null, saved = null;
