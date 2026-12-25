@@ -7924,6 +7924,66 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('tld20 ลูกคนเดียว ไม่มีศิษย์: มี 4 ข้อ ข้อคนเล็กกับศิษย์ขึ้นล็อกพร้อมเหตุผล', shown.choices?.length === 4 && E.openChoices(shown).join() === '0,3' && shown.locked[1] === 'คุณมีลูกคนเดียว' && shown.locked[2] === 'ไม่มีศิษย์ให้เรียก', JSON.stringify([shown.evId, shown.choices, shown.locked]));
 }
 
+// ใบ tld70 ครูฝึกทักษะ (tld 877-879): เทียบคนฝึกเองด้านเดียวกัน ต่างกันเฉพาะครู
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cfg = content.craft;
+  const month = 1000;
+  // ฝึกดนตรี n ปี ด้วยครู tier (null = ฝึกเอง) · ops = คำสั่งครูเพิ่มหลังจ้าง
+  const train = (tier, n, { money = month * 100, ops = [] } = {}) => {
+    const h = { money };
+    E.craftTrain(h, cfg, 'music', 'ทำงาน', 30);
+    if (tier) E.craftTeacherOp(h, { teacher: tier });
+    for (const op of ops) E.craftTeacherOp(h, op);
+    for (let i = 0; i < n; i++) E.craftYearEnd(h, cfg, 30 + i, month);
+    return { h, years: h.craft.yrs.music, paid: money - h.money };
+  };
+  const got = (r) => JSON.stringify([r.years, r.paid]);
+  const is = (r, want) => got(r) === JSON.stringify(want);
+  const self = train(null, 2), plain = train('plain', 2), master = train('master', 1);
+  check('tld70 ฝึกเอง: 2 ปีได้ 2 · เงินไม่ขยับ', is(self, [2, 0]), got(self));
+  check('tld70 ครูธรรมดา: 2 ปีได้ 3 จ่ายปีละ 1 เดือน', is(plain, [3, 2 * month]), got(plain));
+  check('tld70 ครูมือเก่า: 1 ปีได้ 2 จ่าย 2 เดือน', is(master, [2, 2 * month]), got(master));
+  const poor = train('master', 1, { money: 2 * month - 1 });
+  check('tld70 เงินไม่พอค่าครู: ได้ 1 ไม่หักเงิน', is(poor, [1, 0]), got(poor));
+  const cut = train('master', 1, { ops: [{ cut: true }] });
+  const back = train('master', 1, { ops: [{ cut: true }, { forgive: true }] });
+  check('tld70 ถูกตัดศิษย์: ได้ 1 ไม่จ่าย · ขอขมาแล้วเร็วเท่าเดิม', is(cut, [1, 0]) && is(back, [2, 2 * month]), got(cut) + got(back));
+  const state = (h) => ['none', 'has', 'cut'].filter((w) => whenOk({ ...newLife(70, content), craft: h.craft }, { teacher: w })).join();
+  const states = [self.h, plain.h, cut.h].map(state).join('|');
+  check('tld70 when.teacher: ไม่มีครู · มีครู · ถูกตัด แยกกัน', states === 'none|has|cut', states);
+
+  // การ์ดจริง: ข้อครูมือเก่าล็อกตามเส้นสาย · เลือกแล้วได้ครู · ไปดูสำนักอื่นแล้วถูกตัด · ยกขันครูแล้วคืน
+  const live = newLife(70, content);
+  live.age = 30;
+  live.money = 1e9;
+  E.lifeCraftTrain(live, 'music');
+  const play = (id, choice) => {
+    const ev = content.events.find((e) => e.id === id);
+    live.queue = [{ kind: 'eraEvent', ev, age: live.age }];
+    const card = E.nextCard(live);
+    const open = E.openChoices(card);
+    const i = ev.choices.findIndex((c) => c.id === choice);
+    if (open.includes(i)) E.choose(live, i);
+    return { open, card };
+  };
+  live.network = 49;
+  const locked = play('teacher_find_work_01', 'master');
+  check('tld70 เส้นสายไม่ถึง: ครูมือเก่าขึ้นล็อกพร้อมเหตุผล', !locked.open.includes(1) && locked.card.locked[1] === 'ยังไม่มีใครพาไปหาครูมือเก่า', JSON.stringify([locked.open, locked.card.locked]));
+  live.pending = null;
+  live.network = 50;
+  play('teacher_find_work_01', 'master');
+  const hired = whenOk(live, { teacher: 'has' });
+  play('teacher_rival_work_01', 'go');
+  const banned = whenOk(live, { teacher: 'cut' });
+  play('teacher_forgive_01', 'offer');
+  check('tld70 การ์ด: จ้าง → ถูกตัด → ยกขันครูคืน', hired && banned && whenOk(live, { teacher: 'has' }), JSON.stringify([hired, banned, live.craft]));
+  const fee = cfg.teachers.master.months * monthlyIncome(live), before = live.money;
+  E.lifeTreeYear(live);
+  check('tld70 ปิดปีในชีวิตจริง: ค่าครูคิดจากรายได้บ้าน ได้ 2 ปี', fee > 0 && near(before - live.money, fee) && live.craft.yrs.music === 2, JSON.stringify([fee, before - live.money, live.craft.yrs]));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
