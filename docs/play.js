@@ -1992,9 +1992,64 @@ function netAid(st, ev, o) {
   return { who: NET_WHO[kind], name: pickName(st.netRng.int(1, 0x7fffffff), sex, st.birthYear, st.content.era.names, taken) };
 }
 
+// พรรคการเมือง (tld 35): ค่าพรรคอยู่ data/parties.json ที่นี่แค่อ่านแล้วคืนตัวคูณ/ผล
+// st.party = { id, terms, streak } เกิดเมื่อสังกัดพรรคเท่านั้น · ไม่มีช่อง = ทุกตัวคูณเป็น 1 ชีวิตเท่าเดิมทุกไบต์
+// terms = วาระระดับชาติที่เริ่มในพรรคนี้ · streak = วาระ ส.ส. ติดกันในพรรคนี้ (แพ้ เว้นวรรค ไปเป็นนายกฯ หรือย้ายพรรค = นับใหม่)
+
+const partyOf = (st) => st.party && st.content.era.careers.office.parties.list.find((p) => p.id === st.party.id);
+// ข้อดีกับข้อเสียของพรรคเดียวกันอาจใช้คีย์เดียวกัน (term) จึงอ่านเป็นรายการ
+const traits = (st, k) => {
+  const p = partyOf(st);
+  return p ? [p.good[k], p.bad[k]].filter((v) => v !== undefined) : [];
+};
+const product = (xs) => xs.reduce((a, b) => a * b, 1);
+
+// สนาม ส.ส. = ขั้นเต็มเวลาขั้นแรกที่มีคนชิงได้
+const mpRank = (steps) => steps.findIndex((s) => s.full && !s.vacant);
+
+function joinParty(st, id) {
+  st.party = { id, terms: 0, streak: 0 };
+}
+function leaveParty(st) {
+  delete st.party;
+}
+
+// ตัวคูณน้ำหนักชนะ: เฉพาะสนาม ส.ส. (สนามนายกฯ เป็นของใบ 37)
+function partyWin(st, rank) {
+  if (!st.party || rank !== mpRank(st.content.era.careers.office.steps)) return 1;
+  return product([
+    ...traits(st, 'win').map((w) => (w.regions.includes(st.region) ? w.mul : 1)),
+    ...traits(st, 'win_terms').map((v) => v[Math.min(st.party.terms, v.length - 1)]),
+    ...traits(st, 'win_streak').map((w) => (st.party.streak >= w.after ? w.mul : 1)),
+  ]);
+}
+const partyCampaign = (st) => product(traits(st, 'campaign'));
+const partyPay = (st) => product(traits(st, 'pay'));
+// ผลตอนเริ่มวาระ เป็นระดับแบบเดียวกับผลการ์ด
+const partyTerm = (st) => Object.assign({}, ...traits(st, 'term'));
+
+// นับวาระหลังผลเลือกตั้ง: prev/rank = ขั้นก่อนและหลัง (-1 = ไม่มีตำแหน่ง)
+function partyCount(st, prev, rank) {
+  if (!st.party) return;
+  const steps = st.content.era.careers.office.steps;
+  const mp = mpRank(steps);
+  if (steps[rank]?.full) st.party.terms += 1;
+  st.party.streak = rank !== mp ? 0 : prev === mp ? st.party.streak + 1 : 1;
+}
+
+// ยุบพรรค: ทอยครั้งเดียวต่อวาระจาก seed + ปีเริ่มวาระ ไม่ดึง stream ของชีวิต · ออกปีที่ 1–3 ของวาระ ไม่ทับปีเลือกตั้ง
+const DISSOLVE_SALT = 0x7c3a51d9;
+function partyDissolveDue(st, term) {
+  const [chance] = traits(st, 'dissolve');
+  if (!chance || !st.office || !st.content.era.careers.office.steps[st.office.rank].full) return false;
+  const r = makeRng((st.seed ^ DISSOLVE_SALT ^ Math.imul(st.office.since, 0x9e3779b1)) >>> 0);
+  return r.next() < chance && st.age === st.office.since + 1 + Math.floor(r.next() * (term - 1));
+}
+
 // สายยศ/ตำแหน่ง (B40): ขั้นในสายอาชีพเลื่อนตามปีในขั้น + ค่าที่เกี่ยว ผ่านการ์ดเลื่อนขั้นที่แกนสร้าง (วิ่งผ่าน eventCard/choose เหมือนการ์ดเนื้อหา)
 // ตำแหน่งการเมือง (office) แยกจากสายอาชีพ: ขั้นท้องถิ่นทำควบงานเดิม ขั้นระดับชาติเป็นงานเต็มเวลา — B79 อ่าน st.office ต่อ
 // เวลาที่การ์ดโผล่สุ่มจาก stream แยก (rankRng) · ผลสุ่มในการ์ดใช้ rng ของโลกเพราะเป็นผลของการเลือก
+
 
 
 
@@ -2081,7 +2136,7 @@ function jobWage(st, year) {
 }
 
 // ค่าตอบแทนตำแหน่งการเมือง/เดือน: ขั้นท้องถิ่นบวกเพิ่มจากงาน · ขั้นเต็มเวลาผู้เรียกใช้แทนงาน
-const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? 1 : OFFICE.net) : 0);
+const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
 const stepName = (st, rank) => {
@@ -2149,6 +2204,7 @@ function setOffice(st, rank) {
   // ชนะรักษาตำแหน่งเดิม = ชื่อย่อยเดิม · ชนะเข้าขั้นใหม่ = ทอยชื่อย่อย (ผลเดียวกับที่การ์ดบอก)
   const step = officeStep(st);
   if (step?.subs) st.office.sub = prev?.rank === rank && prev.sub ? prev.sub : subOf(step, st).name;
+  partyCount(st, prev?.rank ?? -1, rank);
   // ตำแหน่งสูงสุดที่เคยได้ — ชื่อเสียงตระกูล/เป้าตระกูลการเมืองอ่านตอนตาย (ตำแหน่งปัจจุบันหายเมื่อแพ้)
   if (rank >= 0) st.officeTop = Math.max(st.officeTop ?? -1, rank);
 }
@@ -2257,7 +2313,8 @@ function officeCard(st) {
   const curName = cur >= 0 && officeName(st);
   // การ์ดของขั้นท้องถิ่นเรียกตามชื่อย่อย (ผู้ใหญ่บ้าน/กำนัน) — ชื่อเต็มมีวงเล็บ อ่านติดเมื่ออยู่กลางประโยค
   const localName = stay && (st.office.sub ?? curName);
-  const odds = (r) => OFFICE.odds[r] ?? OFFICE.odds.at(-1);
+  const odds = (r) => (OFFICE.odds[r] ?? OFFICE.odds.at(-1)) * partyWin(st, r);
+  const keep = OFFICE.keep * partyWin(st, cur);
   const lift = { stats: { network: 1.6, relations: 1.4 } };
   // แพ้ตอนมีตำแหน่ง/ตอนลงใหม่รอบหน้า = ได้คิวลงสนามที่แพ้อีกรอบ (rerun) — แพ้ตอนลาออกชิงขั้นบนก็กลับมาชิงขั้นบนนั้น · แพ้ตอนรักษาตำแหน่ง = ลงขั้นเดิม
   const lose = cur < 0 && back < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : cur < 0 ? 'แพ้อีกรอบ คะแนนตามหลังไม่มาก' : stay ? `แพ้ ต้องพ้นจากตำแหน่ง${localName}ที่ลาออกมาลงสมัคร` : `แพ้ หลุดจากตำแหน่ง${curName}`;
@@ -2267,7 +2324,7 @@ function officeCard(st) {
   ];
   const choices = [];
   if (canUp) {
-    const cost = rankCash(OFFICE.campaign * OFFICE.tier[up]);
+    const cost = rankCash(OFFICE.campaign * OFFICE.tier[up] * (steps[up].full ? partyCampaign(st) : 1));
     choices.push({ text: `ลงสมัคร${steps[up].name} หาเสียงด้วยผลงาน`, requires: { money: cost, reason: 'เงินไม่พอค่าหาเสียง' }, effects: { money: { ...cost, amount: -cost.amount } }, outcomes: run(up, odds(up)) });
     choices.push({
       text: `ลงสมัคร${steps[up].name} แจกเงินซื้อเสียง`,
@@ -2283,12 +2340,12 @@ function officeCard(st) {
   }
   // ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ: ไม่ลงชิงขั้นถัดไป = อยู่ต่ออีกรอบ (ตั้งตำแหน่งเดิมใหม่ ชื่อย่อยเดิม การ์ดงบกลางรอบยังออก)
   if (stay) choices.push({ text: `อยู่เป็น${localName}ต่อ ไม่ลงสมัคร`, effects: { office: cur } });
-  else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+  else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
   // ไม่ลงบนใบลงใหม่ = ปิดสายการเมืองทั้งชีวิต (rerun -1) ไม่กลับเข้ากองชวนสุ่ม
   choices.push(cur < 0 ? (back >= 0 ? { text: 'ไม่ลงแล้ว พอแค่นี้', effects: { office: -1, rerun: -1 } } : { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } }) : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
   // ตำแหน่งบนสุดไม่มีขั้นให้ลงต่อ เหลือแค่ลงรักษากับวางมือ ทางที่เติมจึงแยกเป็นเส้นขอพรกับส่งไม้ต่อ
   if (!canUp && cur >= 0) {
-    choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+    choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
     choices.push({ text: 'ดันคนสนิทลงแทน คุมอยู่เบื้องหลัง', effects: { office: -1, network: 1 } });
   }
   return {
@@ -4900,6 +4957,7 @@ const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, k
 
 
 
+
 const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
 // ชื่อเดิม 3 ระดับ (ยากจน · ชนชั้นกลาง · ร่ำรวย) คงไว้ที่ระดับ 3 · 6 · 9 เนื้อหาที่อ้างชื่อเดิมจึงยังใช้ได้
@@ -5907,7 +5965,11 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.away_enter !== undefined) st.outside = { kind: fx.away_enter, from: st.age };
   if (fx.away_leave) delete st.outside;
-  if (fx.office !== undefined) setOffice(st, fx.office);
+  if (fx.office !== undefined) {
+    setOffice(st, fx.office);
+    // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
+    if (officeFull(st)) applyEffects(st, partyTerm(st));
+  }
   // การ์ดเนื้อหาถอดตำแหน่ง: คนพ้นตำแหน่งแล้วไม่แตะ state — setOffice จะล้างคิวลงใหม่/เปิดสายที่ปิดไปแล้วคืน (การ์ดเลือกตั้งของแกนตั้งใจล้าง จึงใช้คนละคีย์)
   if (fx.office_out && st.office) setOffice(st, -1);
   if (fx.rerun !== undefined) officeLost(st, fx.rerun);
@@ -6431,6 +6493,12 @@ function stepYear(st, catchUp = false) {
   if (officeCapDue(st)) {
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `เป็น${officeName(st)}ครบ ${OFFICE.cap} ปี พ้นตำแหน่งตามกฎหมาย วางมือจากการเมือง`, tag: 'retire', ...resultSlot(st, 'retire') });
     officeCapEnd(st);
+  }
+  if (partyDissolveDue(st, OFFICE.term)) {
+    const fx = { happiness: -1 };
+    st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ศาลสั่งยุบพรรค${partyOf(st).name} ป้ายหน้าที่ทำการถูกปลดตั้งแต่บ่าย คุณยังเป็น${officeName(st)}ต่อ แต่ไม่มีพรรคแล้ว`, ...choiceResult(st, fx, []) });
+    applyEffects(st, fx);
+    leaveParty(st);
   }
   if (budgetDue(st)) officeDueCard(budgetCard(st));
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
