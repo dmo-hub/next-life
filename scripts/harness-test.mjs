@@ -5786,6 +5786,30 @@ try {
   const free = whenOk(st, office);
   st.flags.fin_career = true;
   check('ใบ 328 คนในสายไฟแนนซ์ไม่เจอฉากเก็บกล่องซ้ำ', free && !whenOk(st, office));
+  // เซ็นแล้วต้องได้งานเอกชนจริง: คนที่เซ็นส่วนใหญ่มีงานอื่นอยู่แล้ว ถ้างานไม่เปลี่ยน ใบโต๊ะทำงานจะออกกับคนที่ไม่ได้ทำงานไฟแนนซ์
+  for (const [i, id] of ['sign', 'trading'].entries()) {
+    const u = newLife(mixSeed(1, 32801), loadContent());
+    Object.assign(u, { age: 23, edu: 'อุดมศึกษา', school: null, workFrom: 22, occupation: 'labor', ladder: null, pending: ev.fin_apply_01 });
+    choose(u, i);
+    check(`ใบ 328 fin_apply_01#${id} เปลี่ยนงานเป็น professional สายเอกชน`, ev.fin_apply_01.choices[i].id === id && u.occupation === 'professional' && u.ladder?.id === 'private' && u.flags.fin_career === true, `${u.occupation}/${u.ladder?.id}`);
+  }
+  const teen = newLife(mixSeed(1, 32802), loadContent());
+  Object.assign(teen, { age: 16, school: 'upper' });
+  const inSchool = whenOk(teen, ev.fin_teen_01.when);
+  teen.school = null;
+  check('ใบ 328 fin_teen_01 ออกเฉพาะคนที่ยังเรียน', inSchool && !whenOk(teen, ev.fin_teen_01.when));
+  for (const id of ['fin_desk_01', 'fin_bonus_01', 'fin_tyk_desk_01']) {
+    const u = newLife(mixSeed(1, 32803), loadContent());
+    Object.assign(u, { age: 30, school: null, workFrom: 22, occupation: 'professional', ladder: { id: 'private', rank: 0, since: 25, prog: 0 } });
+    u.flags.fin_career = true;
+    const on = whenOk(u, ev[id].when);
+    u.ladder = null;
+    const moved = whenOk(u, ev[id].when);
+    u.ladder = { id: 'private', rank: 0, since: 25, prog: 0 };
+    u.retiredAt = 30;
+    const quit = whenOk(u, ev[id].when);
+    check(`ใบ 328 ${id} ออกเฉพาะคนที่ยังทำงานเอกชน`, on && !moved && !quit, `ทำอยู่ ${on} ย้ายสาย ${moved} เลิกงาน ${quit}`);
+  }
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);

@@ -1,5 +1,6 @@
-# สายไฟแนนซ์กับนักเล่นหุ้นก่อนปี 2540 (ใบ 328 · decisions 792 793 798 827–830)
+# สายไฟแนนซ์กับนักเล่นหุ้นก่อนปี 2540 (ใบ 328 · decisions 792 793 798 827–830 867–869 874 875)
 # นัดซ้อนหลายระยะต่อปลายทาง: หน้าต่างปีของใบปลายทางแคบ นัดที่ปีไม่ตรงหายไปเอง เหลือนัดเดียวที่ลงปีถูกไม่ว่าใบต้นทางออกปีไหน
+# เซ็นปี 2537–2538 ไม่เจอใบโต๊ะทำงานกับใบโบนัส และเซ็นปี 2536 ไม่เจอใบโบนัส: ใบหลังลงปีเลยปี 2537 ซึ่งเป็นปลายช่วงก่อนวิกฤต
 # ใบ 2540 ผูกปีจริง ไม่ผูก era เพราะวิกฤตของเกมสุ่มปีต่อชีวิต จะสลับลำดับกับใบหลังวิกฤต
 events:
   - id: fin_teen_01
@@ -7,7 +8,7 @@ events:
     category: study
     stage: วัยรุ่น
     years: [2529, 2537]
-    when: {age: [15, 18]}
+    when: {age: [15, 18], school: [lower, upper, voc]}
     weight: 2
     title: "เนกไทบนรถเมล์"
     text: "พี่ข้างบ้านเพิ่งได้งานบริษัทไฟแนนซ์ เช้าขึ้นรถเมล์คันเดียวกับคุณ เนกไทผูกมาแน่นตั้งแต่ป้ายแรก พอสิ้นปีพี่เขาไม่ได้ขึ้นรถเมล์แล้ว จอดรถป้ายแดงไว้หน้าบ้านแทน"
@@ -36,7 +37,7 @@ events:
   - id: fin_apply_01
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
-    office_ok: "บริษัทมาหาคนที่ยังไม่มีงาน จึงกรองอาชีพไม่ได้"
+    office_ok: "โต๊ะรับสมัครรับทั้งคนที่ยังไม่มีงานและคนที่มีงานอื่นอยู่แล้ว จึงไม่กรองอาชีพ"
     type: A
     category: work_money
     stage: หนุ่มสาว
@@ -48,14 +49,14 @@ events:
     choices:
       - id: sign
         text: "เซ็นเลย เริ่มงานวันจันทร์"
-        effects: {happiness: 1, money: {unit: income_x, amount: 0.3}}
+        effects: {happiness: 1, job: professional, money: {unit: income_x, amount: 0.3}}
         sets_flags: [fin_career]
         schedules: [{event: fin_desk_01, after_years: [1, 1]}, {event: fin_tyk_desk_01, after_years: [2, 2]}, {event: fin_tyk_desk_01, after_years: [4, 4]}, {event: fin_tyk_desk_01, after_years: [6, 6]}, {event: fin_tyk_desk_01, after_years: [8, 8]}, {event: fin_tyk_desk_01, after_years: [10, 10]}, {event: fin_after_01, after_years: [6, 6]}, {event: fin_after_01, after_years: [13, 13]}]
         result: "ปากกาที่ใช้เซ็นเขาให้เก็บไว้ มีชื่อบริษัทพิมพ์ทองอยู่ข้างด้าม"
         merit: [{cat: neutral}]
       - id: trading
         text: "ขอไปอยู่ห้องค้าหุ้น"
-        effects: {network: 1, money: {unit: income_x, amount: 0.3}}
+        effects: {network: 1, job: professional, money: {unit: income_x, amount: 0.3}}
         sets_flags: [fin_career]
         schedules: [{event: fin_desk_01, after_years: [1, 1]}, {event: fin_tyk_desk_01, after_years: [2, 2]}, {event: fin_tyk_desk_01, after_years: [4, 4]}, {event: fin_tyk_desk_01, after_years: [6, 6]}, {event: fin_tyk_desk_01, after_years: [8, 8]}, {event: fin_tyk_desk_01, after_years: [10, 10]}, {event: fin_after_01, after_years: [6, 6]}, {event: fin_after_01, after_years: [13, 13]}]
         result: "คนสัมภาษณ์เงยหน้ามองคุณอีกที แล้วขีดฆ่าชื่อแผนกเดิมบนใบสมัคร"
@@ -78,7 +79,7 @@ events:
     category: work_money
     stage: หนุ่มสาว
     years: [2531, 2537]
-    when: {flags: {has: [fin_career]}}
+    when: {working: true, ladder: [private], flags: {has: [fin_career]}}
     title: "โทรศัพท์สองเครื่อง"
     text: "โต๊ะคุณมีโทรศัพท์สองเครื่อง ดังพร้อมกันตั้งแต่ตลาดเปิด ลูกค้าคนหนึ่งขายที่นามาซื้อหุ้น ถามว่าตัวไหนจะขึ้น หัวหน้าเดินผ่านแล้วเคาะโต๊ะสองที"
     choices:
@@ -111,12 +112,11 @@ events:
   - id: fin_bonus_01
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
-    office_ok: "ธงของสายบอกแล้วว่าทำงานบริษัทไฟแนนซ์"
     type: A
     category: work_money
     stage: ทำงาน
     years: [2532, 2537]
-    when: {flags: {has: [fin_career]}}
+    when: {working: true, ladder: [private], flags: {has: [fin_career]}}
     title: "ซองปลายปี"
     text: "ซองโบนัสปีนี้หนากว่าปีก่อน เพื่อนร่วมโต๊ะวางเงินจองคอนโดไปแล้วสองห้อง ยังไม่เคยไปดูตึก เขาเลื่อนใบจองใบที่สามมาตรงหน้าคุณ"
     choices:
@@ -177,12 +177,11 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_tyk_desk_01
-    office_ok: "ธงของสายบอกแล้วว่าทำงานบริษัทไฟแนนซ์"
     type: A
     category: work_money
     stage: ทำงาน
     years: [2540, 2541]
-    when: {age: [22, 59], flags: {has: [fin_career]}}
+    when: {age: [22, 59], working: true, ladder: [private], flags: {has: [fin_career]}}
     title: "ชื่อบริษัทในข่าวเที่ยง"
     text: "ข่าวเที่ยงอ่านรายชื่อไฟแนนซ์ที่ถูกสั่งพักกิจการ ทั้งชั้นหยุดคุย ชื่อบริษัทคุณอยู่ลำดับท้าย ๆ โทรศัพท์สองเครื่องบนโต๊ะดังขึ้นพร้อมกัน"
     choices:
