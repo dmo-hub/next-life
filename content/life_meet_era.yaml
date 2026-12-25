@@ -47,7 +47,7 @@ events:
       - id: meet_shift_keep
         text: "กินต่อ แล้วนัดสลับกันพรุ่งนี้"
         result: "สลับกันจนไม่มีใครจำได้ว่าเถาไหนของใคร {ชื่อแฟน}เลยบอกว่าซื้อเถาใหญ่ใบเดียวพอ"
-        effects: {happiness: 3, health: 1}
+        effects: {happiness: 3, health: 1, money: {unit: income_x, amount: -0.02}}
         family: [{add: partner}]
         schedules: [{event: meet_ask_us_01, after_years: [1, 2]}, {event: meet_ask_them_01, after_years: [3, 3]}]
         merit: [{cat: neutral}]
@@ -58,7 +58,7 @@ events:
         merit: [{cat: neutral}]
       - id: meet_shift_swap
         text: "สลับคืน แล้วแยกกันกิน"
-        effects: {health: 1}
+        effects: {health: 1, relations: -1}
         merit: [{cat: neutral}]
       - id: meet_shift_table
         text: "เรียกทั้งโต๊ะมาแบ่งกัน"
@@ -126,7 +126,7 @@ events:
         merit: [{cat: neutral}]
       - id: meet_web_logout
         text: "ออกจากระบบไปนอน"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]
 
   - id: meet_group_01
@@ -216,7 +216,7 @@ events:
       - id: court_neighbor_walk
         text: "ช่วยยกกระสอบไปส่งท้ายซอย"
         result: "ส่งครบทุกบ้านก็สายโด่ง {ชื่อคนจีบ}บอกว่าได้คนช่วยยกแล้ว ถ้าว่างอีกให้ดักรอหน้าบ้าน"
-        effects: {happiness: 1, health: 1, relations: 1}
+        effects: {happiness: 1, health: 1, relations: 1, money: {unit: income_x, amount: -0.02}}
         family: [{add: courter}]
         schedules: [{event: court_date_friend_01, after_years: [1, 1]}, {event: court_date_friend_01, after_years: [2, 2]}]
         merit: [{cat: neutral}]

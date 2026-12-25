@@ -308,11 +308,11 @@ events:
       - id: meet_late_walk
         text: "ชวนไปเดินออกกำลังตอนเช้า"
         result: "เดินด้วยกันได้สามเช้า เช้าที่สี่อีกฝ่ายย้ายไปรำกระบองอีกฝั่งสวน ยังโบกกระบองทักกันอยู่"
-        effects: {happiness: 2, health: 2}
+        effects: {happiness: 2, health: 2, relations: -1}
         merit: [{cat: neutral}]
       - id: meet_late_thanks
         text: "รับยาดม แล้วหลับตารอคิว"
-        effects: {health: 1}
+        effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]
       - id: meet_late_swap
         text: "ขอแลกบัตรคิวให้ได้ตรวจก่อน"
