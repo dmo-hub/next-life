@@ -1575,7 +1575,9 @@ export function stepYear(st, catchUp = false) {
     st.money *= 1 + (skipped.some((e) => e.kind === 'economy') ? Math.max(0, r) : r);
   } else if (st.money < 0) st.money *= 1 + lendingRate(era, st.seed, year);
   if (isWorking(st)) {
-    const saved = yearlySaving(st, year) * spendMult(st);
+    // probe เท่านั้น: รายได้ส่วนที่ของในตลาดดันขึ้นเข้าเงินเก็บเต็ม
+    const full = st.content.market?.probeFullSave ? (monthlyIncome(st, year) - monthlyIncome(st, year, 1)) * 12 * (1 - era.birth.saveRate) : 0;
+    const saved = yearlySaving(st, year) * spendMult(st) + full;
     const cost = householdCost(st, year);
     st.money += saved - cost;
     householdStrain(st, cost, saved);
