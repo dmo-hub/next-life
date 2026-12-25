@@ -8,6 +8,7 @@ import { isekaiCatalogHtml, isekaiNav, isekaiBoxes } from './otherworld.mjs';
 import { careerHtml, careerSim } from './career.mjs';
 import { cadetHtml, cadetNav, readCadet } from './cadet-cards.mjs';
 import { filterUi } from './catalog-ui.mjs';
+import { TREE_VIEW_BRANCH } from '../ui/treeview.mjs';
 
 const YEAR_ALL = [2400, 2700];
 // เว็บไม่เฉลยการ์ดลับ (ข้อ 266) บอกแค่ว่ามี — ข้อความเจ้าของเคาะ
@@ -78,7 +79,8 @@ function labels(content, flags, systems) {
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
   const node = (id) => content.tree?.nodes?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const tier = (b, n) => `แขนง${TREE_VIEW_BRANCH[b]?.name ?? b}ขั้น${content.craft.levels[n - 1].word}ขึ้นไป`;
+  return { tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -214,6 +216,7 @@ function conditions(e, L) {
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
   if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
