@@ -8582,6 +8582,9 @@ try {
   check('ใบ 61 แบ่งงวด: เงินสดกับหนี้รวมไม่เปลี่ยน', all('ask_installment', (r) => zero(r.cash) && zero(r.debt)));
   check('ใบ 61 ปิดเต็ม: จ่ายเท่ายอดค้างพอดี', all('pay_full', (r) => zero(r.cash + r.owed) && zero(r.debt + r.owed)));
   check('ใบ 61 จ่ายขั้นต่ำ: หนี้เพิ่มครึ่งหนึ่งของยอดค้าง เงินสดไม่เพิ่ม', all('pay_minimum', (r) => zero(r.cash) && zero(r.debt - 0.5 * r.owed)));
+  const amt = (c) => (c.outcomes?.find((o) => o.ok) ?? c).effects.money.amount;
+  const swipe = Object.fromEntries(ev('debt_card_swipe_01').choices.map((c) => [c.id, c]));
+  check('ใบ 61 หยิบออกครึ่งหนึ่งกับหารกับเพื่อน จ่ายครึ่งของยอดรูด', ['half_cash', 'ask_friend'].every((id) => amt(swipe[id]) * 2 === amt(swipe.swipe_all)));
   const poor = (d) => {
     const st = at('debt_card_minimum_01');
     st.debts = [{ ...newDebt(content.era, st.seed, 'credit_card', 1000, 2550) }];
