@@ -41,6 +41,7 @@ events:
     years: [2515, 2650]
     systems: [credit_card]
     lore_ref: lore-finance-series.html#6
+    when: {owes: [credit_card]}
     title: "ยอดขั้นต่ำ"
     text: "ใบแจ้งยอดบัตรเครดิตมาถึงบ้าน ช่องยอดเต็มสูงกว่าวันที่ซื้อ ช่องยอดขั้นต่ำข้าง ๆ เป็นเงินไม่กี่ใบ ของจากวันนั้นบางชิ้นยังอยู่ในกล่อง"
     choices:
