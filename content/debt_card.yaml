@@ -46,20 +46,20 @@ events:
     choices:
       - id: pay_minimum
         text: "จ่ายแค่ยอดขั้นต่ำ"
-        effects: {debt: {kind: credit_card, amount: {unit: income_x, amount: 3}}, money: {unit: income_x, amount: -3}}
+        effects: {debt: {kind: credit_card, amount: {unit: owed, kind: credit_card, amount: 0.5}}, money: {unit: owed, kind: credit_card, amount: -0.5}}
         merit: [{cat: neutral}]
       - id: pay_full
         text: "ถอนเงินเก็บมาปิดยอดเต็ม"
-        requires: {money: {unit: income_x, amount: 6}, reason: "เงินเก็บไม่พอยอดเต็ม"}
+        requires: {money: {unit: owed, kind: credit_card, amount: 1}, reason: "เงินเก็บไม่พอยอดเต็ม"}
         effects: {settle: credit_card, happiness: -1}
         merit: [{cat: neutral}]
       - id: ask_installment
         text: "โทรขอธนาคารแบ่งงวด"
         merit: [{cat: neutral}]
         outcomes:
-          - {weight: 2, ok: true, text: "ธนาคารให้ย้ายยอดไปผ่อนเป็นงวดเท่ากันทุกเดือน บัตรใบเดิมถูกตัดครึ่งทิ้งที่เคาน์เตอร์", effects: {settle: credit_card, debt: {kind: bank_loan, amount: {unit: income_x, amount: 6}}}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "ธนาคารให้ย้ายยอดไปผ่อนเป็นงวดเท่ากันทุกเดือน บัตรใบเดิมถูกตัดครึ่งทิ้งที่เคาน์เตอร์", effects: {settle: credit_card, debt: {kind: bank_loan, amount: {unit: owed, kind: credit_card, amount: 1}}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ปลายสายให้รอ แล้วบอกว่ายังไม่เข้าเงื่อนไข ใบแจ้งยอดเดือนถัดมาหนากว่าเดิม", effects: {happiness: -2}, merit: [{cat: neutral}]}
       - id: sell_things
         text: "ขายของที่ยังไม่ได้แกะกล่อง"
-        effects: {money: {unit: income_x, amount: 2.4}, happiness: -1}
+        effects: {money: {unit: owed, kind: credit_card, amount: 0.4}, happiness: -1}
         merit: [{cat: neutral}]
