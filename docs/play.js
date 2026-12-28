@@ -7436,14 +7436,14 @@ const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rus
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 // เสี่ยงรายปีของโหนด (ใบ 82 · decisions 803-805): ทอยเฉพาะปีที่หลอดเดิน ปีที่รอการ์ดไม่ทอย ไม่งั้นคนที่ค้างรอการ์ดโดนซ้ำทั้งชีวิต
-// เลขสุ่มแยกจากของโลก ชีวิตที่ไม่โดนจึงเดินเท่าเดิม · kin = เฉพาะคนที่มีคู่ ลูก หรือพ่อแม่ที่ยังอยู่ · work = เฉพาะปีที่มีงานทำ (decisions 873)
+// เลขสุ่มแยกจากของโลก ชีวิตที่ไม่โดนจึงเดินเท่าเดิม · kin = เฉพาะคนที่มีคู่ ลูก หรือพ่อแม่ที่ยังอยู่ และไม่ได้อยู่นอกบ้าน (บวชเรียน ต่างแดน เข้าค่าย) เพราะการ์ดเล่าว่าที่บ้านเลิกชวน · work = เฉพาะปีที่มีงานทำ (decisions 873) และไม่ได้บวชเรียนอยู่
 const TREE_RISK_SALT = 0x6f0c5a17;
 const hasCloseKin = (st) => ['spouse', 'child', 'parent'].some((role) => familyOk(st, { role, alive: true }));
 function treeRiskYear(st, risks) {
   risks.forEach((k, i) => {
     if (makeRng(mixSeed(mixSeed(st.seed ^ TREE_RISK_SALT, st.age), i)).next() >= k.chance) return;
-    if (k.kin && !hasCloseKin(st)) return;
-    if (k.work && !isWorking(st)) return;
+    if (k.kin && (st.outside || !hasCloseKin(st))) return;
+    if (k.work && (st.outside?.kind === 'monk' || !isWorking(st))) return;
     const was = st.health;
     applyEffects(st, k.fx);
     // ผลนี้ห้ามถึงตาย

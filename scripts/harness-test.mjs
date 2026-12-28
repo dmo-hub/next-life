@@ -5426,6 +5426,10 @@ try {
   const alone = { prep: (st) => { st.kin = []; st.parents = []; } };
   const lost = { prep: (st) => { for (const m of [...st.kin, ...st.parents]) m.alive = false; } };
   check('ใบ 82 วัด: ไม่มีครอบครัวหรือเสียไปหมด = ไม่ขึ้นการ์ด ความสัมพันธ์ไม่ลด', [alone, lost].every((o) => year('o3', 1, o).told === 0 && drop('o3', 'relations', o) === 0) && year('mo3', 1, alone).told === 1);
+  const out = Object.keys(base.away.kinds).map((kind) => ({ kind, prep: (st) => { st.outside = { kind, from: 39 }; } }));
+  check('ใบ 82 วัด: บวชเรียนหรืออยู่นอกบ้าน = ไม่ขึ้นการ์ด ความสัมพันธ์ไม่ลด แต่หลอดยังเดิน', out.some((o) => o.kind === 'monk') && out.every((o) => TEMPLE.every((id) => { const y = year(id, 1, o); return y.told === 0 && y.moved === 1 && drop(id, 'relations', o) === 0; })), out.map((o) => `${o.kind} ${TEMPLE.map((id) => year(id, 1, o).told).join('/')}`).join(' '));
+  const work82 = Object.fromEntries(out.map((o) => [o.kind, year('mo3', 1, o).told]));
+  check('ใบ 82 งานหนัก: บวชเรียนอยู่ไม่โดน ทำงานต่างแดนยังโดน', work82.monk === 0 && work82.abroad === 1, JSON.stringify(work82));
   const idle = [(st) => { st.workFrom = null; }, (st) => { st.workFrom = 45; }, (st) => { st.retiredAt = 39; }].map((prep) => ({ prep }));
   check('ใบ 82 งานหนัก: ยังไม่มีงาน ยังไม่เริ่มงาน หรือเลิกทำแล้ว = ไม่โดน แต่หลอดยังเดิน', idle.every((o) => { const y = year('mo3', 1, o); return y.told === 0 && y.moved === 1 && drop('mo3', 'health', o) === 0; }), idle.map((o) => year('mo3', 1, o).told).join(' '));
   check('ใบ 82 วัด: ไม่มีงานทำก็ยังโดน', TEMPLE.every((id) => year(id, 1, idle[0]).told === 1));
