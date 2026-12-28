@@ -1997,10 +1997,12 @@ function lifeLine(age) {
 // ภาพแชร์รับเฉพาะช่องที่ไล่ชื่อไว้ตรงนี้ — บัญชีบุญบาปบนการ์ดตายหลุดลงภาพไม่ได้ แม้แกนเกมจะเติมช่องใหม่ให้การ์ด
 function shareFacts(card) {
   const { titles } = lifeTitles(card);
+  const n = birthOneIn();
   return {
     age: card.age,
     name: st.name,
-    who: `${st.sex} · ${provinceLabel(st)} · ฐานะ${classNow(st)}`,
+    // ตัวเลขโอกาสเป็นของฐานะตอนเกิด จึงต้องคู่กับฐานะตอนเกิด · คิดไม่ได้ = บรรทัดฐานะปัจจุบัน
+    who: `${st.sex} · ${provinceLabel(st)} · ${n ? `เกิดฐานะ${st.cls} · 1 ใน ${n}` : `ฐานะ${classNow(st)}`}`,
     job: `${card.job}${st.edu ? ` · วุฒิ${st.edu}` : ''}`,
     // ไม่มีฉายา = หัวภาพเป็นประโยคตามช่วงวัย/สาเหตุตาย (ข้อความที่ผู้เล่นเห็นบนการ์ดตายอยู่แล้ว)
     line: lifeLine(card.age),
@@ -2173,7 +2175,7 @@ async function shareBlob(facts) {
     }
     text(facts.name, '700 72px Srisakdi, serif', c('cream'), 84, 4, 1);
     text(`${lifeEndWord(isGone(st))} ${facts.age}`, '700 96px Srisakdi, serif', c('gold2'), 110, 16, 1);
-    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58);
+    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58, 0, 1);
     text(facts.job, '400 36px Sarabun, sans-serif', c('sand'), 52);
     rule(44);
     if (facts.title) {
@@ -2596,7 +2598,8 @@ function outliveLine(age) {
 // โอกาสเกิดแบบนี้ (B141) — คูณตามลำดับที่ newLife สุ่มจริง: ภาค×จังหวัดตามประชากร แล้วฐานะตามรายได้ของภาคนั้นในปีเกิด
 // อ่านตารางอย่างเดียว ไม่แตะ rng · เซฟเก่าที่ไม่มีจังหวัดไม่แสดง
 const oneIn = (n) => (n < 100 ? `${Math.round(n)}` : n < 1e6 ? Number(n.toPrecision(2)).toLocaleString('en-US') : `${Number((n / 1e6).toPrecision(2))} ล้าน`);
-function birthOddsLine() {
+// N ของ "1 ใน N" — การ์ดแรกเกิดกับภาพแชร์ใช้ตัวเดียวกัน
+function birthOneIn() {
   const birth = st.content.era.birth;
   const region = birth.regions.find((r) => r.name === st.region);
   const prov = region?.provinces.find((p) => p.name === st.province);
@@ -2604,7 +2607,11 @@ function birthOddsLine() {
   if (!prov || cls < 0) return null;
   const total = birth.regions.reduce((s, r) => s + r.w, 0);
   const p = (prov.w / total) * classOdds(birth, regionRatio(birth, region.ses, st.birthYear))[cls].p;
-  return p > 0 ? `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${oneIn(1 / p)} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})` : null;
+  return p > 0 ? oneIn(1 / p) : null;
+}
+function birthOddsLine() {
+  const n = birthOneIn();
+  return n && `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${n} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})`;
 }
 
 // ป้ายที่มาตัวเลข (B140): 📎 อ่านจากข้อมูลจริง · 🎲 ค่าประมาณของเกม (ปีที่ใช้ไม่มีข้อมูลจริง เกมยืมค่าปีที่ใกล้สุด)
