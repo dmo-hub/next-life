@@ -5609,6 +5609,8 @@ function scheduleIllness(st) {
 
 // ผลสั่งตายที่หลอดรับไหว: ข้อความตายของใบไม่ใช้ได้ (มรณบัตรไม่ตามมา) · คำกลาง ใช้กับทุกผลที่มี effects.die
 const DOOM_SURVIVE_TEXT = 'เหตุร้ายครั้งนี้หนักเกือบเอาชีวิต คุณรอดมาได้ทั้งที่บาดเจ็บสาหัส';
+// effects ของผลนี้มีแค่ die ป้ายกับปุ่มจึงตกหมวดกลาง · ใช้เลือกหมวดเท่านั้น หลอดลดตาม hit จริง
+const DOOM_LEVEL = -3;
 
 // ด่านตายเดียวของโลกหลัก (ขอบปี + ชีวิตหมดกลางปี): สัญญารอดตาย (B156) มาก่อนพิธีโกงความตาย (B153) แล้วจึงตาย
 // คืน 'survive' พร้อมการ์ดเล่า (ผู้เรียกวางเอง) · 'court' = ตั้ง st.court แล้ว · 'dead' = ตั้ง st.dead/st.cause แล้ว ผู้เรียกจัดงานศพ
@@ -7952,7 +7954,7 @@ function choose(st, idx, loan) {
     ousted.push(...applyChoice(st, ev, o, text));
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
 
-    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
+    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, doomHit ? { ...o.effects, health: DOOM_LEVEL } : o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
     after.push(...ousted.splice(0));
     followNext(st, ev, o.next, after);
   } else if (c.result) {
