@@ -5810,9 +5810,9 @@ try {
     const quit = whenOk(u, ev[id].when);
     check(`ใบ 328 ${id} ออกเฉพาะคนที่ยังทำงานเอกชน`, on && !moved && !quit, `ทำอยู่ ${on} ย้ายสาย ${moved} เลิกงาน ${quit}`);
   }
-  // ใบเล่าว่านั่งโต๊ะที่บริษัท คนที่อยู่ต่างประเทศหรือบวชอยู่จึงต้องไม่เจอ · ถอดแค่เงื่อนไขปีกับ when ให้ป้ายของใบจริงเป็นตัวกันเพียงตัวเดียว
-  const CUT = Symbol('cut'), desk = ['fin_desk_01', 'fin_bonus_01', 'fin_tyk_desk_01'];
-  const met = (kind) => {
+  // ใบเล่าว่าตัวอยู่ในเมืองไทย คนที่อยู่ต่างประเทศหรือบวชอยู่จึงต้องไม่เจอ · ถอดแค่เงื่อนไขปีกับ when ให้ป้ายของใบจริงเป็นตัวกันเพียงตัวเดียว
+  const CUT = Symbol('cut'), atHome = [['fin_desk_01', 'fin_bonus_01', 'fin_tyk_desk_01'], ['fin_apply_01', 'fin_punter_01'], ['fin_client_01', 'fin_after_01']];
+  const met = (kind, desk) => {
     const base = loadContent();
     const ch = (extra = {}) => ({ text: 'ตัวเลือก', merit: [{ cat: 'neutral' }], ...extra });
     const enter = { id: 't328_enter', type: 'A', category: 'family', stage: 'หนุ่มสาว', years: [2400, 2700], age: 20, text: 'ข้อความ', choices: [ch(kind ? { effects: { away_enter: kind } } : {}), ch(), ch(), ch()] };
@@ -5836,11 +5836,14 @@ try {
     }
     return r;
   };
-  const home = met(null);
-  check('ใบ 328 ตัวควบคุม: อยู่บ้านแล้วเจอใบโต๊ะทำงานครบทั้ง 3 ใบ', home.lives > 0 && desk.every((id) => home.seen[id] > 0), JSON.stringify(home));
-  for (const kind of ['abroad', 'monk']) {
-    const r = met(kind);
-    for (const id of desk) check(`ใบ 328 ${id} ไม่ออกระหว่างนอกบ้าน (${kind})`, r.away > 0 && r.away === r.lives && r.seen[id] === 0, JSON.stringify(r));
+  // แบ่งชุดละไม่เกิน 3 ใบ เพราะวางใบละปีตั้งแต่อายุ 22 และต้องยังไม่กลับบ้านตลอดช่วงที่วัด
+  for (const desk of atHome) {
+    const home = met(null, desk);
+    check(`ใบ 328 ตัวควบคุม: อยู่บ้านแล้วเจอครบ ${desk.join(' ')}`, home.lives > 0 && desk.every((id) => home.seen[id] > 0), JSON.stringify(home));
+    for (const kind of ['abroad', 'monk']) {
+      const r = met(kind, desk);
+      for (const id of desk) check(`ใบ 328 ${id} ไม่ออกระหว่างนอกบ้าน (${kind})`, r.away > 0 && r.away === r.lives && r.seen[id] === 0, JSON.stringify(r));
+    }
   }
 }
 const w = Math.max(...rows.map((r) => r[0].length));

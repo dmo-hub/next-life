@@ -35,6 +35,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_apply_01
+    away_block: [abroad, monk]
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
     office_ok: "โต๊ะรับสมัครรับทั้งคนที่ยังไม่มีงานและคนที่มีงานอื่นอยู่แล้ว จึงไม่กรองอาชีพ"
@@ -144,6 +145,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_punter_01
+    away_block: [abroad, monk]
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
     type: A
@@ -243,6 +245,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_client_01
+    away_block: [abroad, monk]
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
     type: A
@@ -275,6 +278,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_after_01
+    away_block: [abroad, monk]
     office_ok: "บริษัทในเนื้อคือที่ทำงานเก่าที่ปิดไปแล้ว"
     type: A
     category: work_money
