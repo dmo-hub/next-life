@@ -240,6 +240,7 @@ function conditions(e, L) {
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
   if (w.working !== undefined) out.push(w.working ? 'ทำงานอยู่ปีนี้' : 'ไม่ได้ทำงานปีนี้');
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
+  if (w.owes) out.push(`ยังค้างหนี้${any(w.owes.map(debtName))}`);
   if (w.edu) out.push(`วุฒิ${any(w.edu.map(esc))}`);
   if (w.school) out.push(`เรียน${any(w.school.map((s) => esc(TRACKS[s]?.name ?? (s === 'none' ? 'ไม่ได้เรียน' : s))))}`);
   for (const [k, b] of Object.entries(w.stats ?? {})) out.push(bound(k, b));
