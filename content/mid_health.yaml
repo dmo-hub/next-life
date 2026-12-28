@@ -64,7 +64,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: midh_cancer_early_01
-    heavy: [turning]
+    heavy: [quick]
     type: A
     category: health
     stage: กลางคน
@@ -114,7 +114,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: midh_heart_01
-    heavy: [turning]
+    heavy: [quick]
     type: A
     category: health
     stage: กลางคน

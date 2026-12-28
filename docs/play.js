@@ -7329,7 +7329,9 @@ function arcFired(st, ev) {
 const arcSummary = (st) => Object.entries(st.arcs ?? {}).map(([key, a]) => ({ key, name: st.content.arcs?.[key]?.name ?? key, n: a.n, end: !!a.end }));
 
 // โหมดด่วนคัดเฉพาะกองสุ่ม · หลักไมล์ นัด เรื่องต่อ และใบระบบมาทางเดิม อัตราตายจึงไม่ถูกแตะ
-const quickOk = (st, e) => !st.quick || !!e.heavy?.includes('turning');
+// ป้าย quick แยกจาก turning เพราะ turning เปิดปุ่มลองอีกทางหลังตายในโหมดปกติด้วย
+const quickTagged = (e) => !!e.heavy?.some((t) => t === 'turning' || t === 'quick');
+const quickOk = (st, e) => !st.quick || quickTagged(e);
 
 // กองสุ่ม (B14): เหตุการณ์ไม่มี at_age แต่มี weight · ใบเดิมไม่ซ้ำในชีวิต เว้นแต่ตั้ง repeat · ไม่มีใบที่เกิดได้ = ไม่ดึงเลขสุ่ม
 // ชีวิตที่เนื้อหาไม่มีกองจึงได้ชะตาเดิมทุกหลัก
@@ -18333,6 +18335,8 @@ function linkSeed() {
     return null;
   }
 }
+const MODE_PARAM = 'mode';
+const linkQuick = () => new URLSearchParams(location.search).get(MODE_PARAM) === 'quick';
 // อ่านแล้วลบออกจากแถบที่อยู่ — ไม่งั้นรีโหลดกลางชีวิตจะถามซ้ำ หรือเริ่มชีวิตจากลิงก์ทับชีวิตที่เล่นไปแล้ว
 function dropLinkSeed() {
   try {
@@ -18346,8 +18350,6 @@ function dropLinkSeed() {
   }
 }
 // ชาติแรกเท่านั้นที่ seed กำหนดชีวิตทั้งหมด รุ่นถัดไปขึ้นกับทางที่เลือก ลิงก์จึงชวนได้แค่ชีวิตแรกของตระกูล
-const MODE_PARAM = 'mode';
-const linkQuick = () => new URLSearchParams(location.search).get(MODE_PARAM) === 'quick';
 const inviteUrl = () => `https://${SHARE_URL}/play.html?${SEED_PARAM}=${save.seed}${save.quick ? `&${MODE_PARAM}=quick` : ''}`;
 // ชาติประจำวัน: seed จากวันที่ตามเวลาไทย ไม่ใช่เวลาของเครื่อง — ทั้งประเทศได้ชีวิตเดียวกันในวันนั้น
 function thaiDay() {

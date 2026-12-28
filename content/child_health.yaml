@@ -192,7 +192,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: child_asthma_01
-    heavy: [turning]
+    heavy: [quick]
     type: A
     category: health
     stage: เด็ก

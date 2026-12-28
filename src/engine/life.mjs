@@ -2450,7 +2450,9 @@ function arcFired(st, ev) {
 export const arcSummary = (st) => Object.entries(st.arcs ?? {}).map(([key, a]) => ({ key, name: st.content.arcs?.[key]?.name ?? key, n: a.n, end: !!a.end }));
 
 // โหมดด่วนคัดเฉพาะกองสุ่ม · หลักไมล์ นัด เรื่องต่อ และใบระบบมาทางเดิม อัตราตายจึงไม่ถูกแตะ
-const quickOk = (st, e) => !st.quick || !!e.heavy?.includes('turning');
+// ป้าย quick แยกจาก turning เพราะ turning เปิดปุ่มลองอีกทางหลังตายในโหมดปกติด้วย
+export const quickTagged = (e) => !!e.heavy?.some((t) => t === 'turning' || t === 'quick');
+const quickOk = (st, e) => !st.quick || quickTagged(e);
 
 // กองสุ่ม (B14): เหตุการณ์ไม่มี at_age แต่มี weight · ใบเดิมไม่ซ้ำในชีวิต เว้นแต่ตั้ง repeat · ไม่มีใบที่เกิดได้ = ไม่ดึงเลขสุ่ม
 // ชีวิตที่เนื้อหาไม่มีกองจึงได้ชะตาเดิมทุกหลัก

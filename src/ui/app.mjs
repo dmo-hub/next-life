@@ -4369,6 +4369,8 @@ function linkSeed() {
     return null;
   }
 }
+const MODE_PARAM = 'mode';
+const linkQuick = () => new URLSearchParams(location.search).get(MODE_PARAM) === 'quick';
 // อ่านแล้วลบออกจากแถบที่อยู่ — ไม่งั้นรีโหลดกลางชีวิตจะถามซ้ำ หรือเริ่มชีวิตจากลิงก์ทับชีวิตที่เล่นไปแล้ว
 function dropLinkSeed() {
   try {
@@ -4382,8 +4384,6 @@ function dropLinkSeed() {
   }
 }
 // ชาติแรกเท่านั้นที่ seed กำหนดชีวิตทั้งหมด รุ่นถัดไปขึ้นกับทางที่เลือก ลิงก์จึงชวนได้แค่ชีวิตแรกของตระกูล
-const MODE_PARAM = 'mode';
-const linkQuick = () => new URLSearchParams(location.search).get(MODE_PARAM) === 'quick';
 const inviteUrl = () => `https://${SHARE_URL}/play.html?${SEED_PARAM}=${save.seed}${save.quick ? `&${MODE_PARAM}=quick` : ''}`;
 // ชาติประจำวัน: seed จากวันที่ตามเวลาไทย ไม่ใช่เวลาของเครื่อง — ทั้งประเทศได้ชีวิตเดียวกันในวันนั้น
 function thaiDay() {
