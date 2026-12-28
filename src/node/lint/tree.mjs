@@ -35,7 +35,7 @@ function checkTreeStart(st, nodes, jobs) {
 }
 
 // เสี่ยงรายปี (ใบ 82): ผลเป็นค่าสถานะลบเท่านั้น · คีย์แปลกต้องตก ไม่งั้นพิมพ์ kin ผิดแล้วการ์ดครอบครัวขึ้นกับคนไม่มีครอบครัว
-const RISK_KEYS = ['chance', 'fx', 'text', 'kin'];
+const RISK_KEYS = ['chance', 'fx', 'text', 'kin', 'work'];
 function checkTreeRisk(risk) {
   if (!Array.isArray(risk) || !risk.length) return ['risk ต้องเป็นรายการที่มีอย่างน้อย 1 ข้อ'];
   return risk.flatMap((k, i) => {
@@ -45,7 +45,7 @@ function checkTreeRisk(risk) {
     if (!(typeof k.chance === 'number' && k.chance > 0 && k.chance < 1)) out.push(`${at}.chance ต้องอยู่ระหว่าง 0 ถึง 1 (ไม่รวมปลาย)`);
     if (!isObj(k.fx) || !Object.keys(k.fx).length || Object.entries(k.fx).some(([s, v]) => !EFFECT_KEYS.includes(s) || s === 'money' || !fxLevel(v) || v > 0)) out.push(`${at}.fx ต้องเป็นค่าสถานะลบระดับ -1..-3`);
     if (typeof k.text !== 'string' || !k.text.trim()) out.push(`${at}.text ต้องมีข้อความการ์ดผล`);
-    if (k.kin !== undefined && k.kin !== true) out.push(`${at}.kin ต้องเป็น true หรือไม่ใส่`);
+    for (const x of ['kin', 'work']) if (k[x] !== undefined && k[x] !== true) out.push(`${at}.${x} ต้องเป็น true หรือไม่ใส่`);
     return out;
   });
 }
