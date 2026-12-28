@@ -8512,6 +8512,9 @@ try {
   check('ใบ 147 โหมดด่วนไม่ถามทบทวนเงิน · โหมดปกติถาม', quick.alloc === 0 && normal.alloc > 0, `${quick.alloc} / ${normal.alloc}`);
   // ใบกองที่มาทางนัดหรือเรื่องต่อไม่ผ่านกอง จึงเทียบสัดส่วนแทนการห้ามทั้งหมด
   check('ใบ 147 โหมดด่วนใบกองไร้ป้ายเหลือเฉพาะที่ถูกชี้ถึง', plain(quick.pool).length * 5 < plain(normal.pool).length, `${plain(quick.pool).length} / ${plain(normal.pool).length}`);
+  // อ่านป้ายตรง ๆ ไม่ผ่าน quickTagged ไม่งั้นตัวนับพังพร้อมตัวคัด
+  const drawn = [...quick.pool].filter((id) => byId.get(id).heavy?.includes('quick')).length;
+  check('ใบ 147 ใบป้าย quick ออกจากกองในโหมดด่วน', drawn > 0, `${drawn} ใบ`);
   check('ใบ 147 โหมดด่วนการ์ดผลยังขึ้นแต่ไม่มีปุ่มเลือก · โหมดปกติมี', quick.resAsk === 0 && quick.resShow > 0 && normal.resAsk > 0, `${quick.resAsk}/${quick.resShow} · ${normal.resAsk}/${normal.resShow}`);
   check('ใบ 147 ชีวิตปกติไม่มีคีย์ quick', !('quick' in newLife(1, c)) && !('quick' in normal.st));
   const st = newLife(5, c, null, true);
