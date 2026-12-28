@@ -3312,6 +3312,8 @@ function foldLater(box, body, choices, card) {
       folds.forEach((d, i) => (d.open = was[i]));
       bar.remove();
       body.hidden = choices.hidden = false;
+      // จอหมุนตอนพับอยู่ วัดไม่ได้จึงข้ามไป — คิดใหม่ตอนคืนการ์ด
+      settlePin(box);
       choices.querySelector('button.choice:not(:disabled)')?.focus();
     }));
     bar.append(back);
