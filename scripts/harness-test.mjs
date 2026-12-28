@@ -9686,6 +9686,45 @@ try {
   for (const r of won) check(`ใบ 378 seed ${r.seed} พักปีแล้วติดเตรียมทหาร: ช่องพักปีไม่ค้าง · ติดยศตอน 22 ไม่ใช่ 19`, !r.stale && r.to === 22, JSON.stringify(r));
   for (const r of lost) check(`ใบ 378 seed ${r.seed} พักปีแล้วไม่ติดเตรียมทหาร: ด่านเรียนต่อออกครั้งเดียวตอน 19 · เรียนมหาวิทยาลัยครบ 4 ปี`, !r.stale && r.gates.join() === '19' && r.uniFrom === 19 && r.to === 23, JSON.stringify(r));
 }
+// ใบ 79 (decisions 886): การ์ดวัยกลางคนบอกโรคไปแล้ว ไม่เจอการ์ดอาการอีก
+{
+  const E79 = await import('../src/engine/index.mjs');
+  const evs = loadContent().events;
+  const TOLD = ['midh_diabetes_01', 'midh_pressure_01', 'midh_cancer_early_01', 'midh_heart_01', 'midh_kidney_stone_01', 'midh_liver_01'];
+  // ใบประกันเจอแค่ติ่งเนื้อ บอกโรคเฉพาะผลที่กลายเป็นมะเร็ง
+  const PART = 'midh_insurance_claim_01';
+  const has = (x) => !!x.sets_flags?.includes('midh_told');
+  const open = evs.filter((e) => /^midh_/.test(e.id) && e.weight).map((e) => e.id);
+  check('ใบ 79 การ์ด midh_* ในกองสุ่มถูกจัดครบว่าบอกโรคหรือไม่ (ใบใหม่ต้องมาเติมที่นี่)', open.slice().sort().join() === [...TOLD, PART].sort().join(), open.join(' '));
+  // สองใบนี้บางผลสรุปว่าไม่ได้ป่วย ผลนั้นต้องไม่ติดธง ไม่งั้นคนไม่ป่วยไม่เจอการ์ดอาการทั้งชีวิต
+  const WELL = ['แค่กรดไหลย้อน', 'ผลแรกสลับชื่อ'];
+  const well = (o) => WELL.some((t) => o.text.includes(t));
+  const btns = TOLD.flatMap((id) => evs.find((e) => e.id === id).choices.map((c) => ({ at: `${id}/${c.id}`, c, outs: c.outcomes ?? [] })));
+  const miss = btns.filter(({ c, outs }) => !has(c) && !(outs.length && outs.every((o) => has(o) || well(o)))).map((b) => b.at);
+  check('ใบ 79 การ์ดที่บอกโรคติดธงทุกทาง เว้นผลที่ไม่ได้ป่วย', !miss.length, miss.join(' '));
+  const wells = btns.flatMap(({ at, c, outs }) => outs.filter(well).map((o) => ({ at, bad: has(c) || has(o) })));
+  check('ใบ 79 ผลที่สรุปว่าไม่ได้ป่วยไม่ติดธง (กรดไหลย้อน 2 ผล · สลับชื่อ 1)', wells.length === 3 && wells.every((x) => !x.bad), wells.filter((x) => x.bad).map((x) => x.at).join(' '));
+  const outs = evs.find((e) => e.id === PART).choices.flatMap((c) => c.outcomes ?? []);
+  check('ใบ 79 ใบประกันติดธงเฉพาะผลที่เป็นมะเร็ง', outs.some((o) => o.text.includes('มะเร็ง')) && outs.every((o) => has(o) === o.text.includes('มะเร็ง')));
+  const symp = evs.filter((e) => /^symp_/.test(e.id));
+  const st = newLife(79, loadContent());
+  st.age = 50;
+  const free = symp.filter((e) => E79.whenOk(st, e.when)).length;
+  st.flags.midh_told = true;
+  const told = symp.filter((e) => E79.whenOk(st, e.when)).map((e) => e.id);
+  check('ใบ 79 บอกโรคแล้วการ์ดอาการไม่ออกสักใบ (ตัวควบคุม: ยังไม่บอกออกได้ครบ)', symp.length === 7 && free === symp.length && !told.length, `ก่อน ${free}/${symp.length} · หลัง ${told.join(' ')}`);
+  // การ์ดย้อนความทรงจำเล่าเรื่องวัยกลางคนเฉพาะตัวเลือกที่ส่งผลต่อ ธงบอกโรคมีไว้กันการ์ดอาการเท่านั้น จึงต้องไม่ทำให้ถูกเล่า
+  const { memoryStories } = await import('../src/engine/memory.mjs');
+  const told79 = (id, choice, flags) => {
+    const s = newLife(79, loadContent());
+    const i = evs.find((e) => e.id === id).choices.findIndex((c) => c.id === choice);
+    s.log = [{ id, choice: i, age: 50, text: 'เรื่องทดสอบ' }];
+    s.flags = Object.fromEntries(flags.map((f) => [f, true]));
+    return memoryStories(s, E79.stageOf).length;
+  };
+  const loud = [['midh_diabetes_01', 'quit_sugar'], ['midh_liver_01', evs.find((e) => e.id === 'midh_liver_01').choices.find((c) => has(c) && c.sets_flags.length === 1).id], ['midh_heart_01', 'call_ambulance']].filter(([id, c]) => told79(id, c, ['midh_told']));
+  check('ใบ 79 ธงบอกโรคไม่ดันเรื่องป่วยขึ้นการ์ดย้อนความทรงจำ (ตัวควบคุม: ธงอื่นบนปุ่มเดียวกันยังดันได้)', !loud.length && told79('midh_heart_01', 'bike_life', ['sporty', 'midh_told']) === 1, loud.map((x) => x.join('/')).join(' '));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
