@@ -7909,8 +7909,8 @@ try {
   const N = base.tree.nodes;
   const TEMPLE = ['o3', 'o4', 'm7'];
   const RISKY = ['mo3', ...TEMPLE];
-  const own = (id, fx, kin) => { const k = N[id].risk; return k?.length === 1 && k[0].chance === 0.06 && JSON.stringify(k[0].fx) === JSON.stringify(fx) && k[0].kin === kin; };
-  check('ใบ 82 ตัวเลขตามที่เคาะ: 6% งานหนักสุขภาพ -1 วัดความสัมพันธ์ -2', own('mo3', { health: -1 }, undefined) && TEMPLE.every((id) => own(id, { relations: -2 }, true)));
+  const own = (id, fx, kin, work) => { const k = N[id].risk; return k?.length === 1 && k[0].chance === 0.06 && JSON.stringify(k[0].fx) === JSON.stringify(fx) && k[0].kin === kin && k[0].work === work; };
+  check('ใบ 82 ตัวเลขตามที่เคาะ: 6% งานหนักสุขภาพ -1 วัดความสัมพันธ์ -2', own('mo3', { health: -1 }, undefined, true) && TEMPLE.every((id) => own(id, { relations: -2 }, true)));
   check('ใบ 82 มีเสี่ยงเฉพาะ 4 โหนดที่เคาะ', Object.keys(N).filter((id) => N[id].risk).sort().join() === 'm7,mo3,o3,o4');
   // chance undefined = ถอดช่อง risk ออกทั้งต้น
   const arms = new Map();
@@ -7923,6 +7923,7 @@ try {
     const st = newLife(seed, withRisk(chance));
     st.age = 40;
     st.due = [];
+    st.workFrom = 20;
     st.health = st.relations = 50;
     st.tree = { cur: id, done: Object.fromEntries(['mo1', 'mo2', 'o1', 'o3', 'o4', 'r4'].filter((x) => x !== id).map((x) => [x, 40])), yrs: {}, cards: {}, hist: [] };
     if (id === 'm7') st.age = 50;
@@ -7942,6 +7943,11 @@ try {
   const alone = { prep: (st) => { st.kin = []; st.parents = []; } };
   const lost = { prep: (st) => { for (const m of [...st.kin, ...st.parents]) m.alive = false; } };
   check('ใบ 82 วัด: ไม่มีครอบครัวหรือเสียไปหมด = ไม่ขึ้นการ์ด ความสัมพันธ์ไม่ลด', [alone, lost].every((o) => year('o3', 1, o).told === 0 && drop('o3', 'relations', o) === 0) && year('mo3', 1, alone).told === 1);
+  const idle = [(st) => { st.workFrom = null; }, (st) => { st.workFrom = 45; }, (st) => { st.retiredAt = 39; }].map((prep) => ({ prep }));
+  check('ใบ 82 งานหนัก: ยังไม่มีงาน ยังไม่เริ่มงาน หรือเลิกทำแล้ว = ไม่โดน แต่หลอดยังเดิน', idle.every((o) => { const y = year('mo3', 1, o); return y.told === 0 && y.moved === 1 && drop('mo3', 'health', o) === 0; }), idle.map((o) => year('mo3', 1, o).told).join(' '));
+  check('ใบ 82 วัด: ไม่มีงานทำก็ยังโดน', TEMPLE.every((id) => year(id, 1, idle[0]).told === 1));
+  const gone = year('mo3', 1, { prep: (st) => { st.tree.cur = 'zz_gone'; } });
+  check('ใบ 82 เซฟเก่าที่ทุ่มโหนดซึ่งถูกถอดแล้ว: ปีเดินต่อได้ โหนดถูกล้าง', gone.st.tree.cur === null && gone.told === 0 && gone.moved === 0);
   const weak = { prep: (st) => { st.health = 3; } };
   const weakEnd = year('mo3', 1, weak).st.health;
   check('ใบ 82 สุขภาพไม่ถึง 0 จากผลนี้ (ผลเต็มแรงกว่าที่เหลือ)', drop('mo3', 'health') > 3 && weakEnd > 0 && year('mo3', 1, weak).told === 1, `${weakEnd}`);

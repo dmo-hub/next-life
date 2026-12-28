@@ -209,7 +209,7 @@ nodes:
     cat: [work_money]
     fx: { health: -1, relations: -1 }
     risk:
-      - { chance: 0.06, fx: { health: -1 }, text: โหมงานจนไข้ขึ้น ฝืนทำต่อจนลุกไม่ไหว ต้องนอนซมอยู่เป็นอาทิตย์ }
+      - { chance: 0.06, work: true, fx: { health: -1 }, text: โหมงานจนไข้ขึ้น ฝืนทำต่อจนลุกไม่ไหว ต้องนอนซมอยู่เป็นอาทิตย์ }
     light: { network: 1 }
     roll: 1
     jobs: [clerk, factory, labor, farmer, service]
