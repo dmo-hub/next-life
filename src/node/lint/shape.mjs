@@ -36,7 +36,7 @@ const KEYS = {
   cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
   debt: ['kind', 'amount'],
-  money: ['unit', 'amount', 'ref_year', 'grey'],
+  money: ['unit', 'amount', 'ref_year', 'kind', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance'],
   when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS],
@@ -505,11 +505,11 @@ export const rules = [
   },
   {
     id: 'money-unit',
-    desc: 'เงินต้องระบุหน่วย {unit: income_x | fixed_baht, amount, ref_year?} · cost เป็นจำนวนบวก (จ่ายออก) · ห้ามมีทั้ง cost และ effects.money',
+    desc: 'เงินต้องระบุหน่วย {unit: income_x | fixed_baht | owed, amount, ref_year?, kind?} (owed ต้องมี kind = ชนิดหนี้) · cost เป็นจำนวนบวก (จ่ายออก) · ห้ามมีทั้ง cost และ effects.money',
     event(e, ctx, r) {
       for (const { node, path } of effectSites(e)) {
         const m = isObj(node.effects) ? node.effects.money : undefined;
-        if (m !== undefined && !isMoney(m)) r(`${path}.effects.money`, `เงินต้องเป็น {unit: income_x|fixed_baht, amount} ได้ ${JSON.stringify(m)}`);
+        if (m !== undefined && !isMoney(m)) r(`${path}.effects.money`, `เงินต้องเป็น {unit: income_x|fixed_baht, amount} หรือ {unit: owed, kind, amount} ได้ ${JSON.stringify(m)}`);
         if (node.cost !== undefined && !(isMoney(node.cost) && node.cost.amount > 0)) r(`${path}.cost`, 'cost ต้องเป็นเงินมีหน่วย amount > 0');
         if (node.cost !== undefined && m !== undefined) r(path, 'มีทั้ง cost และ effects.money — เลือกอย่างเดียว');
       }

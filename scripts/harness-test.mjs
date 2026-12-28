@@ -5805,6 +5805,7 @@ try {
 }
 // ---------- ใบ 61: บัตรเครดิต ----------
 {
+  const { newDebt, payDebt } = await import('../src/engine/finance.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
   const at = (id, year = 2550) => {
@@ -5814,11 +5815,13 @@ try {
   };
   const press = (id, cid, edit) => {
     const st = at(id);
+    if (id === 'debt_card_minimum_01') st.debts = [newDebt(content.era, st.seed, 'credit_card', 1000, 2550)];
     const i = st.pending.choices.findIndex((c) => c.id === cid);
     edit?.(st.pending.choices[i]);
-    const cash = st.money;
+    const owe = () => st.debts.filter((d) => d.kind === 'credit_card').reduce((a, d) => a + d.balance, 0);
+    const cash = st.money, had = owe();
     choose(st, i);
-    return { cash: st.money - cash, owe: st.debts.filter((d) => d.kind === 'credit_card').reduce((a, d) => a + d.balance, 0) };
+    return { cash: st.money - cash, owe: owe() - had };
   };
   for (const [id, cid] of [['debt_card_swipe_01', 'swipe_all'], ['debt_card_minimum_01', 'pay_minimum']]) {
     const r = press(id, cid);
@@ -5826,6 +5829,45 @@ try {
     const bad = press(id, cid, (c) => delete c.effects.money);
     check(`ใบ 61 ${cid} ตัวควบคุม: ถอด money แล้วได้เงินฟรี`, bad.cash > 1, JSON.stringify(bad));
   }
+  // รูดผ่านตัวหรี่การ์ดกองสุ่มจริง ผ่อน 1-2 งวด แล้วกดการ์ดขั้นต่ำ · คนออมสูง (incomeMult 30) เคยขายของได้เกินราคาที่รูด
+  const chain = (cid, mult, years, edit) => {
+    const st = Object.assign(at('debt_card_swipe_01'), { incomeMult: mult, money: 5e7 });
+    const net = () => st.money - st.debts.reduce((a, d) => a + d.balance, 0);
+    const before = net();
+    choose(st, st.pending.choices.findIndex((c) => c.id === 'swipe_all'));
+    for (let k = 0; k < years; k++) {
+      st.age++;
+      for (const d of st.debts) st.money -= payDebt(content.era, st.seed, d, st.birthYear + st.age);
+    }
+    st.pending = structuredClone(ev('debt_card_minimum_01'));
+    const i = st.pending.choices.findIndex((c) => c.id === cid);
+    const c = st.pending.choices[i];
+    if (c.outcomes) c.outcomes = [c.outcomes[0]];
+    edit?.(c);
+    const owed = st.debts.reduce((a, d) => a + d.balance, 0), cash = st.money;
+    choose(st, i);
+    return { owed, cash: st.money - cash, debt: st.debts.reduce((a, d) => a + d.balance, 0) - owed, net: net() - before };
+  };
+  const runs = [1, 30].flatMap((mult) => [1, 2].map((y) => [mult, y]));
+  const all = (cid, ok) => runs.map(([mult, y]) => chain(cid, mult, y)).every((r) => r.owed > 1 && ok(r));
+  const zero = (v) => Math.abs(v) < 1;
+  check('ใบ 61 ขายของ: ได้ 0.4 ของหนี้ที่ค้าง สุทธิทั้งเรื่องไม่กำไร รวมคนออมสูง', all('sell_things', (r) => zero(r.cash - 0.4 * r.owed) && r.net < 0));
+  check('ใบ 61 ขายของ ตัวควบคุม: หน่วย income_x ทำให้คนออมสูงกำไร', chain('sell_things', 30, 1, (c) => (c.effects.money = { unit: 'income_x', amount: 0.8 })).net > 0);
+  check('ใบ 61 แบ่งงวด: เงินสดกับหนี้รวมไม่เปลี่ยน', all('ask_installment', (r) => zero(r.cash) && zero(r.debt)));
+  check('ใบ 61 ปิดเต็ม: จ่ายเท่ายอดค้างพอดี', all('pay_full', (r) => zero(r.cash + r.owed) && zero(r.debt + r.owed)));
+  check('ใบ 61 จ่ายขั้นต่ำ: หนี้เพิ่มครึ่งหนึ่งของยอดค้าง เงินสดไม่เพิ่ม', all('pay_minimum', (r) => zero(r.cash) && zero(r.debt - 0.5 * r.owed)));
+  const poor = (d) => {
+    const st = at('debt_card_minimum_01');
+    st.debts = [{ ...newDebt(content.era, st.seed, 'credit_card', 1000, 2550) }];
+    st.money = 1000 + d;
+    try { choose(st, st.pending.choices.findIndex((c) => c.id === 'pay_full')); } catch (e) { return /ล็อกอยู่/.test(e.message) ? false : e.message; }
+    return Math.abs(st.money - d) < 1 && st.debts.length === 0;
+  };
+  check('ใบ 61 ปิดเต็มเปิดเมื่อเงินพอยอดค้างพอดี ขาดบาทเดียวล็อก', poor(0) === true && poor(-1) === false, JSON.stringify([poor(0), poor(-1)]));
+  const clear = at('debt_card_minimum_01');
+  clear.pending.choices[2].outcomes = [clear.pending.choices[2].outcomes[0]];
+  choose(clear, 2);
+  check('ใบ 61 หนี้หมดก่อนการ์ดออก: แบ่งงวดไม่สร้างหนี้เปล่า', clear.debts.length === 0 && clear.money === 5e6);
   const m = ev('debt_card_swipe_01').multipliers;
   const mul = (lv) => poolMultiplier(Object.assign(at('debt_card_swipe_01'), { spendLevel: lv }), m);
   check('ใบ 61 โอกาสรูดตามระดับใช้จ่าย: หรูหรา 2.5 ปกติ 1 ประหยัด 0.5', mul('luxury') === 2.5 && mul('normal') === 1 && mul(undefined) === 1 && mul('frugal') === 0.5);

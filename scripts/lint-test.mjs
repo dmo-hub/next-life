@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { RULES, DOC_SHAPE, lintContext, lintDocs, formatProblem } from '../src/node/lint/index.mjs';
 import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/results.mjs';
 import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
-import { strings, isObj } from '../src/node/lint/util.mjs';
+import { strings, isObj, isMoney } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
 import { loadEvents, loadEra, loadContent, checkNames } from '../src/node/load.mjs';
 import { allocOptions, DISCLAIMER } from '../src/engine/finance.mjs';
@@ -769,6 +769,13 @@ try {
   for (const { flag, sites } of unread) console.log(`  ${flag} · ตั้ง ${sites.length} จุด · เช่น ${sites[0].file} ${sites[0].id}`);
 }
 
+// ใบ 61: หน่วยเงิน owed ต้องบอกชนิดหนี้ที่มีจริง · หน่วยอื่นห้ามมี kind
+for (const [m, want] of [
+  [{ unit: 'owed', kind: 'credit_card', amount: 1 }, true],
+  [{ unit: 'owed', amount: 1 }, false],
+  [{ unit: 'owed', kind: 'no_such_debt', amount: 1 }, false],
+  [{ unit: 'income_x', kind: 'credit_card', amount: 1 }, false],
+]) if (isMoney(m) !== want) fails.push(`หน่วยเงิน ${JSON.stringify(m)} ต้อง${want ? 'ผ่าน' : 'ไม่ผ่าน'}`);
 // ชุดตัวเลือกการ์ดผล: ด่านของชุด + กติกาการ์ดเดิมต้องเห็นการ์ดเทียม
 {
   const choice = (extra) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...extra });

@@ -80,10 +80,11 @@ function labels(content, flags, systems) {
 function money(m) {
   if (typeof m === 'number') return `เงิน ${sgn(num(m))} บาท`;
   if (m.unit === 'income_x') return `เงิน ${sgn(num(m.amount))} เท่าของเงินเก็บต่อปี`;
+  if (m.unit === 'owed') return `เงิน ${sgn(num(m.amount))} เท่าของหนี้${debtName(m.kind)}ที่ค้าง`;
   if (m.unit === 'fixed_baht') return `เงิน ${sgn(num(m.amount))} บาท (ค่าเงินปี ${m.ref_year} ปรับตามเงินเฟ้อ)`;
   return `เงิน ${esc(JSON.stringify(m))}`;
 }
-const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.unit === 'income_x' ? `${num(m.amount)} เท่าของเงินเก็บต่อปี` : `${num(m.amount)} บาท (ค่าเงินปี ${m.ref_year})`);
+const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.unit === 'income_x' ? `${num(m.amount)} เท่าของเงินเก็บต่อปี` : m.unit === 'owed' ? `${num(m.amount)} เท่าของหนี้${debtName(m.kind)}ที่ค้าง` : `${num(m.amount)} บาท (ค่าเงินปี ${m.ref_year})`);
 
 function family(f, L) {
   const who = FAMILY_ROLE_NAMES[f.add ?? f.bond ?? f.die ?? f.leave] ?? f.add ?? f.bond ?? f.die ?? f.leave;
