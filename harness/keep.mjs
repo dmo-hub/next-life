@@ -29,7 +29,8 @@ const OLD_AFTER_FILE = new URL('./fixtures/keep-after-old.json', import.meta.url
 // เซฟกลางระหว่างชาติ 1 ใน 4 ของชุด
 const N_AFTER = Math.round(N / 4);
 const SNAPS_MAX_KB = 300;
-const PLAY_MAX = 400;
+// กันการเล่นต่อที่ไม่จบ · เผื่อหางยาวของชีวิตจริง: บอทสุ่มกดใบสมัครเตรียมทหารซ้ำได้หลายร้อยใบ
+const PLAY_MAX = 1000;
 // ระหว่างชาติสุ่มกดทางต่างโลกได้ — ชาติต่างโลกเล่นอยู่ในระหว่างชาติ ยาวได้หลายร้อยใบ
 const AFTER_MAX = 3000;
 
@@ -109,7 +110,7 @@ function makeAfterSnaps(n) {
   return out;
 }
 // โหลดแบบหน้าเว็บแล้วเล่นต่อจนจบ · rng ของการเล่นต่อจาก --seed (ชุดเซฟเดิม ทางเล่นต่างกัน)
-function replay(s, cont, seed) {
+function replay(s, cont, seed, eachCard) {
   const r = { restoreFail: 0, stale: 0, keptBad: 0, playFail: 0, err: null };
   let root;
   try { root = restore(s.snap, cont); } catch (e) { r.restoreFail = 1; r.err = String(e).slice(0, 100); return r; }
@@ -142,6 +143,7 @@ function replay(s, cont, seed) {
   try {
     for (let k = 0; k < PLAY_MAX && card.kind !== 'death'; k++) {
       if (card.choices?.length) choose(st, pickOpen(card));
+      eachCard?.(st);
       card = nextCard(st);
     }
     if (card.kind !== 'death') throw new Error(`ไม่จบใน ${PLAY_MAX} การ์ด`);
@@ -236,6 +238,9 @@ check(`  เซฟฐานไม่เกิน ${SNAPS_MAX_KB} KB`, kb > SNAPS
   const st = s0 ? replay(s0, noCard, 1).stale : 0;
   let vBad = 0;
   try { restore(snaps[0].snap.replace(`"v":${SNAP_V}`, '"v":-1'), content); } catch { vBad = 1; }
+  // คิวไม่มีวันหมด = เดินผ่าน nextCard จริงแต่ไปไม่ถึงความตาย ต้องจบที่เพดาน ไม่ใช่ผ่านหรือค้าง
+  const endless = replay(snaps.find((s) => !s.after), content, 1, (st) => st.queue.push({ kind: 'result', type: 'B', age: st.age, text: 'วน' }));
+  check(`  ตัวควบคุม: เซฟที่วนไม่จบ → ถูกจับที่เพดาน ${PLAY_MAX} การ์ด`, endless.err?.includes(`ไม่จบใน ${PLAY_MAX}`) ? 0 : 1);
   check('  ตัวควบคุม: ตัดฉายา 1 · key 1 → ก/ข เห็น · ตัดการ์ดที่เซฟค้าง → stale · เซฟรูปแบบอื่น → restore พัง', (cl.titles.length >= 1 ? 0 : 1) + (cl.storage.length >= 1 ? 0 : 1) + (st ? 0 : 1) + (vBad ? 0 : 1));
 }
 process.exitCode = fail ? 1 : 0;
