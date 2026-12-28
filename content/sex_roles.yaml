@@ -425,7 +425,7 @@ events:
     choices:
       - id: tudong_year
         text: "บวชแล้วออกธุดงค์ทั้งปี"
-        effects: {happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
+        effects: {pool_stop: true, happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: bhavana, level: 3}, {cat: sila, level: 2}]
         outcomes:
           - {weight: 84, ok: true, text: "กลับมาผอมลงจนกางเกงเก่าหลวม ที่บ้านเลิกถามแล้วว่าจะกลับเมื่อไร"}
@@ -455,7 +455,7 @@ events:
     choices:
       - id: nun_year
         text: "โกนผม นุ่งขาวอยู่วัดทั้งปี"
-        effects: {happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
+        effects: {pool_stop: true, happiness: 1, relations: -2, money: {unit: income_x, amount: -0.5}}
         merit: [{cat: bhavana, level: 3}, {cat: sila, level: 2}]
         result: "กลับมาผมเพิ่งขึ้นเป็นตอ มื้อเย็นที่บ้านไม่มีใครตั้งจานเผื่อคุณแล้ว"
       - id: precepts_lent

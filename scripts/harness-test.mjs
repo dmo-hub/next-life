@@ -5864,6 +5864,73 @@ try {
   const hits = (when, die) => { let n = 0; rule.event({ when, choices: [{ id: 'a', outcomes: [{ weight: 1, effects: { die } }] }] }, {}, () => n++); return n; };
   check('ใบ 117 lint: o5 + accident ผ่าน · ไม่มี o5/hunter หรือสาเหตุอื่นตก', hits({ tree: ['o5'] }, 'accident') === 0 && hits({}, 'accident') === 1 && hits({ tree: ['o2'] }, 'accident') === 1 && hits({ tree: ['o5'] }, 'assault') === 1);
 }
+// ใบ 439 ธุดงค์/แม่ชีทั้งปี: ปีนั้นไม่จั่วกองสุ่มต่อ · ตัวควบคุม = การ์ดเดียวกันถอด pool_stop แล้วต้องมีใบกองตามมา
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const inPool = new Set(content.events.filter((e) => e.weight !== undefined).map((e) => e.id));
+  for (const [id, pick, sex] of [['sex_tudong_01', 'tudong_year', 'ชาย'], ['sex_maechi_01', 'nun_year', 'หญิง']]) {
+    const card = content.events.find((e) => e.id === id);
+    const stay = card.choices.find((c) => c.id === pick);
+    const run = (stop) => {
+      let lives = 0, drawn = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const st = newLife(mixSeed(seed, 439), content);
+        const c = { ...stay, effects: { ...stay.effects, pool_stop: stop || undefined } };
+        if (c.outcomes) c.outcomes = c.outcomes.filter((o) => o.ok);
+        Object.assign(st, { sex, age: 35, poolAge: 35, poolLeft: 2, pending: { ...card, choices: [c] } });
+        E.choose(st, 0);
+        lives++;
+        for (let i = 0; i < 20 && !st.dead && st.age === 35; i++) {
+          const next = E.nextCard(st);
+          if (!next || st.age !== 35) break;
+          if (inPool.has(next.id) && !st.scheduled.some((x) => x.event === next.id)) drawn++;
+          // ใบถัดมาอาจมีตัวเลือกล็อก — ลองไล่จนกดได้
+          for (let k = 0; st.pending; k++) {
+            try { E.choose(st, k); break; } catch (err) { if (k >= 8) throw err; }
+          }
+        }
+      }
+      return { lives, drawn };
+    };
+    const on = run(true), off = run(false);
+    check(`ใบ 439 ${pick} ทั้งปีไม่มีใบกองสุ่มตาม · ตัวควบคุมมี`, stay.effects.pool_stop === true && on.drawn === 0 && off.drawn > 0, ` on ${on.drawn} off ${off.drawn}`);
+  }
+}
+// ใบ 439 อีกฝั่ง: นัดของปีนั้นยังออก · เซฟกลางปีแล้วโหลดยังไม่จั่ว · ปีใหม่จั่วตามปกติ
+{
+  const E = await import('../src/engine/index.mjs');
+  const { snapshot, restore } = await import('../src/engine/save.mjs');
+  const content = loadContent();
+  const inPool = new Set(content.events.filter((e) => e.weight !== undefined).map((e) => e.id));
+  const card = content.events.find((e) => e.id === 'sex_tudong_01');
+  const stay = card.choices.find((c) => c.id === 'tudong_year');
+  const due = { id: 'probe439_due', type: 'B', stage: 'ทำงาน', title: 'นัด', text: 'นัด', choices: [{ id: 'a', text: 'ตกลง', merit: [{ cat: 'neutral' }] }] };
+  const withDue = { ...content, events: [...content.events, due] };
+  let lives = 0, dueSeen = 0, sameYear = 0, nextYear = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    let seen = false;
+    let st = newLife(mixSeed(seed, 4390), withDue);
+    Object.assign(st, { sex: 'ชาย', age: 35, poolAge: 35, poolLeft: 2, pending: { ...card, choices: [{ ...stay, outcomes: stay.outcomes.filter((o) => o.ok) }] } });
+    E.choose(st, 0);
+    st.scheduled.push({ event: due.id, age: 35 });
+    st = restore(snapshot(st, withDue), withDue);
+    for (let i = 0; i < 40 && !st.dead && st.age <= 36; i++) {
+      const next = E.nextCard(st);
+      if (!next) break;
+      if (next.id === due.id && st.age === 35) seen = true;
+      else if (inPool.has(next.id) && !st.scheduled.some((x) => x.event === next.id)) st.age === 35 ? sameYear++ : st.age === 36 && nextYear++;
+      for (let k = 0; st.pending; k++) {
+        try { E.choose(st, k); break; } catch (err) { if (k >= 8) throw err; }
+      }
+    }
+    // ตายหรือข้ามต่างโลกก่อนถึงนัด = ชีวิตนั้นตัดสินเรื่องนัดไม่ได้
+    if (!seen && (st.dead || st.trip)) continue;
+    lives++;
+    if (seen) dueSeen++;
+  }
+  check('ใบ 439 นัดปีนั้นยังออก · โหลดเซฟกลางปีแล้วไม่จั่ว · ปีใหม่จั่วได้', lives >= 10 && dueSeen === lives && sameYear === 0 && nextYear > 0, ` due ${dueSeen}/${lives} same ${sameYear} next ${nextYear}`);
+}
 // ใบ 204 รายชื่อคนรู้จักในวงนรก: เจอคนในการ์ด meet → ปีถัดไปใบ again เรียกชื่อเดิม + เรื่องที่เลือกไว้ · คนละไม่เกิน 2 ครั้งต่อวง
 // · ไม่เลือกทางที่มี memo = ไม่มีใบต่อ · หายเมื่อจบวง · เซฟเก่ากลางวง (ไม่มีช่อง known) โหลดแล้วเล่นจนจบวงได้ · ภูมิอื่นไม่เห็นใบ meet/again
 {

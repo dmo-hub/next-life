@@ -1054,6 +1054,11 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.away_enter !== undefined) st.outside = { kind: fx.away_enter, from: st.age };
   if (fx.away_leave) delete st.outside;
+  // ไปทั้งปี (ใบ 439): ปีนี้ไม่จั่วกองสุ่มต่อ · นัดกับหลักไมล์ยังออก · ตั้ง poolAge ด้วย ไม่งั้น poolTurn เติมรอบคืน
+  if (fx.pool_stop) {
+    st.poolAge = st.age;
+    st.poolLeft = 0;
+  }
   if (fx.office !== undefined) setOffice(st, fx.office);
   // การ์ดเนื้อหาถอดตำแหน่ง: คนพ้นตำแหน่งแล้วไม่แตะ state — setOffice จะล้างคิวลงใหม่/เปิดสายที่ปิดไปแล้วคืน (การ์ดเลือกตั้งของแกนตั้งใจล้าง จึงใช้คนละคีย์)
   if (fx.office_out && st.office) setOffice(st, -1);
