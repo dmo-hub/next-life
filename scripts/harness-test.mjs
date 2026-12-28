@@ -8597,6 +8597,31 @@ try {
   clear.pending.choices[2].outcomes = [clear.pending.choices[2].outcomes[0]];
   choose(clear, 2);
   check('ใบ 61 หนี้หมดก่อนการ์ดออก: แบ่งงวดไม่สร้างหนี้เปล่า', clear.debts.length === 0 && clear.money === 5e6);
+  // นัดจากการรูดเดินผ่าน nextCard จริง: หนี้หมดก่อนถึงปีนัด การ์ดต้องไม่ออก
+  const minimum = 'debt_card_minimum_01';
+  const due = (kinds, seed, base = content) => {
+    const st = newLife(mixSeed(61, seed), base);
+    Object.assign(st, { age: 35, birthYear: 2515, workFrom: 20, money: 5e6, pending: null, queue: [], due: [] });
+    st.done.debt_card_swipe_01 = true;
+    st.debts = kinds.map((k) => newDebt(base.era, st.seed, k, 100000, 2550));
+    st.scheduled = [{ event: minimum, age: 36, from: 35, pick: 'ยื่นบัตร' }];
+    for (let k = 0; k < 200; k++) {
+      const card = nextCard(st);
+      if (card.id === minimum) return 'fired';
+      if (st.dead) return 'dead';
+      if (st.age > 36) return 'skipped';
+      if (st.pending) choose(st, openChoices(card)[0]);
+    }
+    return 'stuck';
+  };
+  const dues = (kinds, base) => [1, 2, 3, 4, 5].map((s) => due(kinds, s, base));
+  const only = (xs, want) => xs.every((x) => x === want);
+  const noOwes = { ...content, events: content.events.map((e) => (e.id === minimum ? { ...e, when: undefined } : e)) };
+  const dueRows = { none: dues([]), other: dues(['bank_loan', 'informal']), card: dues(['bank_loan', 'credit_card']), control: dues([], noOwes) };
+  check('ใบ 61 นัดยอดขั้นต่ำ: หนี้บัตรเป็น 0 ไม่ออก', only(dueRows.none, 'skipped'), JSON.stringify(dueRows.none));
+  check('ใบ 61 นัดยอดขั้นต่ำ: มีแต่หนี้ชนิดอื่น ไม่ออก', only(dueRows.other, 'skipped'), JSON.stringify(dueRows.other));
+  check('ใบ 61 นัดยอดขั้นต่ำ: ยังค้างหนี้บัตร ออกตามนัด', only(dueRows.card, 'fired'), JSON.stringify(dueRows.card));
+  check('ใบ 61 นัดยอดขั้นต่ำ ตัวควบคุม: ถอด when.owes แล้วออกทั้งที่ไม่มีหนี้', only(dueRows.control, 'fired'), JSON.stringify(dueRows.control));
   const m = ev('debt_card_swipe_01').multipliers;
   const mul = (lv) => poolMultiplier(Object.assign(at('debt_card_swipe_01'), { spendLevel: lv }), m);
   check('ใบ 61 โอกาสรูดตามระดับใช้จ่าย: หรูหรา 2.5 ปกติ 1 ประหยัด 0.5', mul('luxury') === 2.5 && mul('normal') === 1 && mul(undefined) === 1 && mul('frugal') === 0.5);
