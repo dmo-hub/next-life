@@ -1,5 +1,5 @@
 {
- "version": "v0.6.225",
+ "version": "v0.6.226",
  "snapV": 1,
  "titles": [
   "hard_worker",
@@ -516,6 +516,8 @@
   "after_loop_common_queue_01",
   "after_ancestor_kin_haunt_01",
   "after_ancestor_kin_warn_01",
+  "after_loop_hell_meet_01",
+  "after_loop_hell_again_01",
   "bel_fortune_market",
   "bel_fortune_market_rite",
   "bel_fortune_cards",
@@ -1781,6 +1783,8 @@
   "sex_identity_family_new_01",
   "sex_lottery_trans_old_01",
   "sex_lottery_trans_new_01",
+  "sex_tudong_01",
+  "sex_maechi_01",
   "sib_feud_teen_01",
   "sib_feud_01",
   "singer_kid_01",
