@@ -963,7 +963,8 @@ const f2 = (v) => v.toFixed(2);
     heir ? `ทางแถวล่าสุด ${heir.lineage.at(-1)?.path}` : 'ไม่มีทายาท');
   const evs = content.events.filter((e) => e.when?.blood_heir);
   const LEFT = ['own_business', 'home_owner', 'caught_fraud', 'loan_shark', 'guarantor'];
-  const at = (st, age, flag) => ({ ...st, age, parentFlags: { [flag]: 1 } });
+  // ล้างธงที่กำลังตรวจจากตัวทายาท: ทายาทคนแรกที่สุ่มเจออาจได้บ้านมรดกแล้ว ใบโฉนดห้ามคนมีบ้านจึงไม่ออก ทั้งที่การ์ดไม่ผิด
+  const at = (st, age, flag) => ({ ...st, age, flags: { ...st.flags, [flag]: undefined }, parentFlags: { [flag]: 1 } });
   const opens = (flag) => evs.filter((e) => e.weight && e.when.parent_flags?.has?.includes(flag) && heir && E.whenOk(at(heir, e.when.age[0], flag), e.when) && !E.whenOk(asPath(at(heir, e.when.age[0], flag), 'child'), e.when));
   check('ใบ tld17 ธงส่งทายาท 5 ตัวมีใบรุ่นโตที่ออกในชาติทายาทสายเลือด และไม่ออกในทางเป็นลูก', LEFT.every((f) => opens(f).length >= 1), LEFT.filter((f) => !opens(f).length).join(' '));
   // เพดานเงินที่เจ้าหนี้เอาไปได้: ทางที่เสียมากสุดรวมใบต่อ (next) ไม่เกิน 1.5 เท่าเงินเก็บต่อปี
