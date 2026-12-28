@@ -13,19 +13,26 @@ export function craftStop(h) {
   if (h.craft) h.craft.sel = null;
 }
 
-// ครู (tld 877-879): c.teacher = {skill, tier, paid: ปีที่จ่ายแล้ว, cut} ผูกกับทักษะเดียว · มีคนใหม่แทนคนเก่า
+// ครู (tld 877-879): c.teachers[ด้าน] = {tier, paid: ปีที่จ่ายแล้ว, cut} · ครูกับการถูกตัดติดอยู่กับด้านนั้น
+// c.lastCut = ด้านที่ถูกตัดล่าสุด ให้การ์ดขอขมาคืนถูกคน แม้ตอนนั้นสลับไปฝึกด้านอื่นแล้ว
+export const craftTeacherOf = (h, skill) => h.craft?.teachers?.[skill] ?? null;
+const cutSkill = (c) => (c?.teachers?.[c.lastCut]?.cut ? c.lastCut : Object.keys(c?.teachers ?? {}).find((id) => c.teachers[id].cut));
 export const craftTeacherIs = (h, state) => {
-  const c = h.craft, t = c?.teacher;
-  if (state === 'cut') return !!t?.cut;
+  const c = h.craft;
+  if (state === 'cut') return !!cutSkill(c);
   if (!c?.sel) return false;
-  const mine = t?.skill === c.sel;
-  return state === 'has' ? mine && !t.cut : !mine;
+  const t = craftTeacherOf(h, c.sel);
+  return state === 'has' ? !!t && !t.cut : !t;
 };
 export function craftTeacherOp(h, op) {
   const c = h.craft;
-  if (op.teacher && c?.sel) c.teacher = { skill: c.sel, tier: op.teacher, paid: 0 };
-  if (op.cut && c?.teacher) c.teacher.cut = true;
-  if (op.forgive && c?.teacher) delete c.teacher.cut;
+  if (op.teacher && c?.sel) (c.teachers ??= {})[c.sel] = { tier: op.teacher, paid: 0 };
+  if (op.cut && craftTeacherOf(h, c?.sel)) {
+    c.teachers[c.sel].cut = true;
+    c.lastCut = c.sel;
+  }
+  const banned = op.forgive && cutSkill(c);
+  if (banned) delete c.teachers[banned].cut;
 }
 
 // ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่ · month = รายได้บ้านต่อเดือน ใช้คิดค่าครู
@@ -33,8 +40,8 @@ export function craftYearEnd(h, cfg, age, month) {
   const c = h.craft;
   if (!c?.sel) return;
   let years = 1;
-  const t = c.teacher;
-  if (t?.skill === c.sel && !t.cut) {
+  const t = craftTeacherOf(h, c.sel);
+  if (t && !t.cut) {
     const { months, every } = cfg.teachers[t.tier];
     const fee = months * month;
     if (h.money >= fee) {
