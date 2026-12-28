@@ -5960,6 +5960,15 @@ try {
   const states = [self.h, plain.h, cut.h].map(state).join('|');
   check('tld70 when.teacher: ไม่มีครู · มีครู · ถูกตัด แยกกัน', states === 'none|has|cut', states);
 
+  // ครูติดกับด้านที่จ้าง: สลับด้านจ้างคนใหม่ ของเดิมไม่หาย · ขอขมาคืนคนที่เพิ่งตัด
+  const two = train('master', 0, { ops: [{ cut: true }] }).h;
+  E.craftTrain(two, cfg, 'sport', 'ทำงาน', 31);
+  const fresh = whenOk({ ...newLife(70, content), craft: two.craft }, { teacher: 'none' });
+  E.craftTeacherOp(two, { teacher: 'plain' });
+  const kept = E.craftTeacherOf(two, 'music')?.cut === true && whenOk({ ...newLife(70, content), craft: two.craft }, { teacher: 'cut' });
+  E.craftTeacherOp(two, { forgive: true });
+  check('tld70 ครูแยกด้าน: จ้างด้านใหม่ไม่ล้างการถูกตัด · ขอขมาคืนถูกด้าน', fresh && kept && !E.craftTeacherOf(two, 'music').cut && E.craftTeacherOf(two, 'sport')?.tier === 'plain', JSON.stringify(two.craft));
+
   // การ์ดจริง: ข้อครูมือเก่าล็อกตามเส้นสาย · เลือกแล้วได้ครู · ไปดูสำนักอื่นแล้วถูกตัด · ยกขันครูแล้วคืน
   const live = newLife(70, content);
   live.age = 30;
