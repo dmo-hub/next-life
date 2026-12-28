@@ -10,7 +10,7 @@ import { NOT_MINE } from '../src/engine/family.mjs';
 import { readFileSync } from 'node:fs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, random } from './bots.mjs';
-import { kinGaps, kinDeadRefs, familyLockShort, FAMILY_OPEN_MIN } from './kin.mjs';
+import { kinGaps, kinDeadRefs, familyLockShort, FAMILY_OPEN_MIN, reunionChance } from './kin.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -61,7 +61,17 @@ const divJudge = (x, rows) => {
 // ใบ 94 (B114 ข้อ 153): ชีวิตคู่ที่มีนอกใจ (เราหรือคู่) ต่อชีวิตที่เคยแต่ง · ราวครึ่งจบหย่า · วัดเฉพาะบอทสุ่ม (สายบุญไม่เคยรับ สายบาปรับทุกใบ)
 const CHEAT = { from: 0.10, to: 0.15, divFrom: 0.30, divTo: 0.70, wed: 0, cheat: 0, div: 0, us: 0, them: 0 };
 // ใบ 97 (B114 ข้อ 158 161 162): ชีวิตที่เคยหย่า → คืนดีกับคู่เก่า · ไม่เกิน 1 ครั้งต่อชีวิต · ไม่เกิน 5 ปีหลังหย่า · วัดบอทสุ่ม (ทางคืนดีเป็น 1 ใน 4 ตัวเลือก)
-const REUNION = { from: 0.03, to: 0.20, div: 0, back: 0, twice: 0, late: 0 };
+// อัตรานับโอกาสกด ไม่ใช่จำนวนที่กดจริง (decisions 900): การ์ดออกราว 50–60 ใบต่อ seed ที่ n5000 ลูกเต๋าของบอทอย่างเดียวพาค่าหลุดกรอบได้
+// กดจริงยังต้องได้คืนดีจริงทุกครั้ง (pressed เทียบ back) ไม่งั้น op remarry พังแล้วด่านไม่เห็น
+const REUNION = { from: 0.03, to: 0.20, div: 0, chance: 0, pressed: 0, back: 0, twice: 0, late: 0 };
+const reunionOk = (chance, div) => div >= 100 && chance / div >= REUNION.from && chance / div <= REUNION.to;
+const watchReunion = (pick) => Object.assign((card, rng, h) => {
+  const i = pick(card, rng, h);
+  const { yes, p } = reunionChance(card, h?.pending?.choices);
+  REUNION.chance += p;
+  if (p && i === yes) REUNION.pressed++;
+  return i;
+}, pick);
 const wedAges = [];
 const kidsAt50 = [];
 const roles = { spouse: 0, child: 0, grandchild: 0 };
@@ -129,7 +139,7 @@ for (const [bot, pick] of Object.entries(BOTS)) {
       if (marriedBad(st)) flagBad++;
       if (st.kin.some((m) => m.role === 'child') && !!st.flags.has_kids !== has('child')) flagBad++;
     };
-    const { state: st } = playLife(mixSeed(seed, i * 7 + 1), content, pick, check);
+    const { state: st } = playLife(mixSeed(seed, i * 7 + 1), content, bot === 'สุ่ม' ? watchReunion(pick) : pick, check);
     for (const m of [...st.parents, ...st.kin]) if (m.bond > BOND_START[m.role ?? 'parent']) bondUp++;
     const wedAt = st.log.find((x) => x.id.startsWith('remarry_wedding_'));
     if (wedAt) {
@@ -338,8 +348,10 @@ for (const x of divBands) {
   check(`นอกใจ (ใบ 94) · จบหย่า ${CHEAT.divFrom}–${CHEAT.divTo}`, CHEAT.cheat >= 25 && d >= CHEAT.divFrom && d <= CHEAT.divTo ? 0 : 1, ` ${CHEAT.div}/${CHEAT.cheat} = ${fmt(d)}`);
 }
 {
-  const r = REUNION.back / Math.max(1, REUNION.div);
-  check(`คืนดีคู่เก่า (ใบ 97) · ชีวิตที่เคยหย่าแล้วคืนดี ${REUNION.from}–${REUNION.to}`, REUNION.div >= 100 && r >= REUNION.from && r <= REUNION.to ? 0 : 1, ` ${REUNION.back}/${REUNION.div} = ${fmt(r)}`);
+  const r = REUNION.chance / Math.max(1, REUNION.div);
+  check(`คืนดีคู่เก่า (ใบ 97) · โอกาสกดคืนดีต่อชีวิตที่เคยหย่า ${REUNION.from}–${REUNION.to}`, reunionOk(REUNION.chance, REUNION.div) ? 0 : 1, ` ${fmt(REUNION.chance)}/${REUNION.div} = ${r.toFixed(4)} · กดจริง ${REUNION.back}`);
+  check('  ตัวควบคุม การ์ดไม่ออกเลย / ออกพร้อมทางเดียวทุกชีวิต ต้องหลุดกรอบ', reunionOk(0, 1000) || reunionOk(1000, 1000) ? 1 : 0);
+  check('คืนดีคู่เก่า (ใบ 97) · กดคืนดีแล้วกลับเป็นคู่จริงทุกครั้ง', Math.abs(REUNION.pressed - REUNION.back), ` กด ${REUNION.pressed} · คืนดี ${REUNION.back}`);
   check('คืนดีคู่เก่า (ใบ 97) · ไม่เกิน 1 ครั้งต่อชีวิต · อยู่ใน 1–5 ปีหลังหย่า', REUNION.twice + REUNION.late, ` ซ้ำ ${REUNION.twice} · นอกช่วง ${REUNION.late}`);
 }
 console.log(fail ? `ไม่ผ่าน ${fail} ข้อ` : 'ผ่านทั้งหมด');

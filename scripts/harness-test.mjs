@@ -11,7 +11,7 @@ import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/no
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, secretUnreached, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
-import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
+import { kinGaps, kinDeadRefs, familyLockShort, reunionChance } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { memoryEligible } from '../src/engine/memory.mjs';
@@ -2838,6 +2838,12 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 97 มีคู่ใหม่อยู่แล้ว = remarry ไม่ทำอะไร (คู่เก่ายังหย่า)', st4.kin.find((m) => m.role === 'spouse').status === 'divorced' && second.alive);
   const lowered = cards.every((c) => c.multipliers?.flags?.we_cheated < 1);
   check('ใบ 97 หย่าเพราะเรานอกใจ (we_cheated): น้ำหนักการ์ดคืนดีต่ำลง', lowered);
+  const chance = (c, locked) => reunionChance({ choices: c.choices.map((x) => x.text), locked }, c.choices).p;
+  check('ด่านคืนดี (decisions 900): เปิดครบ 4 = 1/4 · ล็อกทางอื่น 1 = 1/3 · ล็อกทางคืนดี = 0 · การ์ดอื่น = 0', cards.every((c) => {
+    const yes = c.choices.findIndex((x) => x.family?.some((op) => op.remarry));
+    const lock = (i) => c.choices.map((_, j) => (j === i ? 'ล็อก' : null));
+    return chance(c) === 1 / 4 && chance(c, lock(yes ? 0 : 1)) === 1 / 3 && chance(c, lock(yes)) === 0;
+  }) && chance({ choices: [{ text: 'ก' }, { text: 'ข' }] }) === 0 && reunionChance({ choices: [] }, undefined).p === 0);
 }
 
 // ใบ tld333 ผลรายปีของคู่ใจคูณตามความผูกพัน · kinCared กันความผูกพันลดรายปีก่อนคิดผล

@@ -2,6 +2,7 @@
 // ต้องมี when.family (ทั้งใบ) หรือ requires.family (ตัวเลือก) ที่บังคับให้คนนั้นยังอยู่ ไม่งั้นขึ้นทั้งที่เขาตายไปแล้ว
 // หลานไม่ตรวจ — คำว่าหลานในเนื้อหาหมายถึงหลานลุงป้าด้วย ไม่ได้ผูกกับหลานจริงในบ้าน
 import { MIN_CHOICES, AFTERLIFE_STAGE } from '../src/node/lint/vocab.mjs';
+import { openChoices } from '../src/engine/index.mjs';
 
 // ญาติของคนอื่น: "พ่อของพลทหาร" "แม่เพื่อน" — "ของคุณ" ยังเป็นญาติเรา
 const OTHERS = '(?!\\s*ของ(?!คุณ))(?!\\s*(?:เพื่อน|แฟน|เขา|เธอ|เด็ก|ลูกศิษย์|คนไข้|ลูกค้า|ลูกน้อง|เจ้านาย|ครู|ข้างบ้าน|ใคร|ผู้บริจาค|พลทหาร))';
@@ -107,4 +108,12 @@ export function familyLockShort(events, min = FAMILY_OPEN_MIN) {
     if (locked && cs.length - locked < min) out.push({ id: e.id, open: cs.length - locked, of: cs.length });
   }
   return out;
+}
+
+// โอกาสที่บอทสุ่มกดคืนดีบนการ์ดใบนี้ = 1 หารจำนวนตัวเลือกที่กดได้ · 0 เมื่อไม่มีทางคืนดีหรือทางนั้นล็อก (decisions 900)
+// choices = ตัวเลือกดิบของการ์ดที่ค้างอยู่ (st.pending.choices) · yes = ตำแหน่งของทางคืนดี
+export function reunionChance(card, choices) {
+  const yes = (choices ?? []).findIndex((c) => (c.family ?? []).some((op) => op.remarry));
+  const open = yes < 0 ? [] : openChoices(card);
+  return { yes, p: open.includes(yes) ? 1 / open.length : 0 };
 }
