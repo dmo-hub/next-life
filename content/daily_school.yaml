@@ -692,7 +692,7 @@ events:
         effects: {network: 1}
         merit: [{cat: neutral}]
       - id: why_stop
-        text: "ถามว่าทำไมไม่เรียนต่อ"
+        text: "ถามว่าอู่แค่นี้จะพอกินหรือ"
         effects: {relations: -2}
         merit: [{cat: neutral}]
 
