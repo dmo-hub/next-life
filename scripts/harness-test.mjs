@@ -1367,7 +1367,7 @@ const f2 = (v) => v.toFixed(2);
   // ผลสั่งตายล้วน (ทุกทางเป็น die) วัดกติกาตรง ๆ: ตายเมื่อ hit ≥ หลอด · hit ~ U(lo,hi)×เส้น ⇒ หลอดเต็มตาย (hi−1)/(hi−lo) · หลอด ≥ hi×เส้น ไม่ตายเลย
   const sure = { ...ev, choices: [{ id: 'x', text: 'x', merit: [{ cat: 'neutral' }], outcomes: [{ weight: 1, text: 'x', effects: { die: 'accident' }, merit: [{ cat: 'neutral' }] }] }] };
   const pure = (frac, n) => {
-    let dead = 0, drift = 0, hurt = 0, cause = 0;
+    let dead = 0, drift = 0, hurt = 0, cause = 0, offTag = 0;
     for (let k = 0; k < n; k++) {
       const st = newLife(mixSeed(1192, k), content);
       st.age = 30;
@@ -1383,11 +1383,13 @@ const f2 = (v) => v.toFixed(2);
         if (st.cause !== 'accident') cause++;
       } else {
         hurt++;
+        const res = nextCard(st);
+        if (res.kind !== 'result' || res.tag !== 'bad' || res.rc !== 'bad/health') offTag++;
         // รอด = หลอดลดเท่าแผลที่จด ไม่เกิน ไม่ขาด
         if (!(st.health < before) || !near(st.health + (st.wound ?? 0), before, 1e-6)) drift++;
       }
     }
-    return { dead: dead / n, drift, hurt, cause };
+    return { dead: dead / n, drift, hurt, cause, offTag };
   };
   const pf = pure(1, 3000), pl = pure(0.3, 3000), po = pure(1.6, 3000);
   const want = (HIT.hi - 1) / (HIT.hi - HIT.lo);
@@ -1395,6 +1397,7 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 192 ผลสั่งตายล้วน หลอด 0.3 ตายถี่กว่า และหลอดเกินเพดาน hit ไม่ตายเลย', pl.dead > pf.dead + 0.3 && po.dead === 0, `${f2(pl.dead)} · ${f2(po.dead)}`);
   check('ใบ 192 ผลสั่งตายล้วน คนตายได้สาเหตุของการ์ด', pf.dead > 0 && pf.cause + pl.cause === 0, `${pf.cause + pl.cause}`);
   check('ใบ 192 ผลสั่งตายล้วน คนรอดหลอดลดเท่าแผล', pf.hurt > 0 && pf.drift === 0 && pl.drift === 0 && po.drift === 0, `${pf.drift + pl.drift + po.drift}`);
+  check('ใบ 192 การ์ดรอดเป็นผลร้ายด้านชีวิต ปุ่มจึงเป็นชุดคนเจ็บ', pf.hurt > 0 && pf.offTag + pl.offTag + po.offTag === 0, `${pf.offTag + pl.offTag + po.offTag}`);
 }
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
 // เซฟเก่า (การ์ดค้างไม่มีป้าย) โหลดได้ และจออ่านเป็นหมวดกลาง
