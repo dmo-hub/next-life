@@ -5810,6 +5810,38 @@ try {
     const quit = whenOk(u, ev[id].when);
     check(`ใบ 328 ${id} ออกเฉพาะคนที่ยังทำงานเอกชน`, on && !moved && !quit, `ทำอยู่ ${on} ย้ายสาย ${moved} เลิกงาน ${quit}`);
   }
+  // ใบเล่าว่านั่งโต๊ะที่บริษัท คนที่อยู่ต่างประเทศหรือบวชอยู่จึงต้องไม่เจอ · ถอดแค่เงื่อนไขปีกับ when ให้ป้ายของใบจริงเป็นตัวกันเพียงตัวเดียว
+  const CUT = Symbol('cut'), desk = ['fin_desk_01', 'fin_bonus_01', 'fin_tyk_desk_01'];
+  const met = (kind) => {
+    const base = loadContent();
+    const ch = (extra = {}) => ({ text: 'ตัวเลือก', merit: [{ cat: 'neutral' }], ...extra });
+    const enter = { id: 't328_enter', type: 'A', category: 'family', stage: 'หนุ่มสาว', years: [2400, 2700], age: 20, text: 'ข้อความ', choices: [ch(kind ? { effects: { away_enter: kind } } : {}), ch(), ch(), ch()] };
+    const cards = desk.map((id, i) => ({ ...ev[id], stage: 'หนุ่มสาว', years: [2400, 2700], age: 22 + i, when: undefined, choices: [ch(), ch(), ch(), ch()] }));
+    const content = { ...base, events: [...base.events.filter((e) => !desk.includes(e.id) && !e.id.startsWith('abroad_') && !e.id.startsWith('pali_')), enter, ...cards] };
+    const r = { lives: 0, away: 0, seen: Object.fromEntries(desk.map((id) => [id, 0])) };
+    for (let i = 0; i < 60 && r.lives < 8; i++) {
+      let entered = false, out = true;
+      const seen = new Set();
+      try {
+        playLife(mixSeed(0x328, i), content, (c) => openChoices(c)[0], (c, s) => {
+          if (c.kind === 'event' && c.id === 't328_enter') entered = true;
+          else if (entered && s.age >= 22 && s.age <= 24) { out &&= s.outside?.kind === kind; if (c.kind === 'event' && desk.includes(c.id)) seen.add(c.id); }
+          if (s.age > 24) throw CUT;
+        });
+      } catch (e) { if (e !== CUT) throw e; }
+      if (!entered) continue;
+      r.lives++;
+      if (out) r.away++;
+      for (const id of seen) r.seen[id]++;
+    }
+    return r;
+  };
+  const home = met(null);
+  check('ใบ 328 ตัวควบคุม: อยู่บ้านแล้วเจอใบโต๊ะทำงานครบทั้ง 3 ใบ', home.lives > 0 && desk.every((id) => home.seen[id] > 0), JSON.stringify(home));
+  for (const kind of ['abroad', 'monk']) {
+    const r = met(kind);
+    for (const id of desk) check(`ใบ 328 ${id} ไม่ออกระหว่างนอกบ้าน (${kind})`, r.away > 0 && r.away === r.lives && r.seen[id] === 0, JSON.stringify(r));
+  }
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);

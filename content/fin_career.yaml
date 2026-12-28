@@ -73,6 +73,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_desk_01
+    away_block: [abroad, monk]
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
     type: A
@@ -110,6 +111,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_bonus_01
+    away_block: [abroad, monk]
     lore_ref: "lore-finance-series.html#1"
     systems: [stock]
     type: A
@@ -177,6 +179,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: fin_tyk_desk_01
+    away_block: [abroad, monk]
     type: A
     category: work_money
     stage: ทำงาน
