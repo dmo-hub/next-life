@@ -1,5 +1,6 @@
 // ตัวช่วยร่วมของกติกา — เดินหาจุดต่าง ๆ ในเหตุการณ์ด้วยวิธีเดียวกันทุกกติกา path ในข้อความจึงตรงกัน
 import { PLACEHOLDERS, LEDGER_PLACEHOLDER, COND_PLACEHOLDERS, COND_EXACT } from './vocab.mjs';
+import { DEBTS } from '../../engine/finance.mjs';
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const isInt = (v) => Number.isInteger(v);
@@ -57,12 +58,13 @@ const fillPlain = (s) => s.replace(/\{([^{}]*)\}/g, (m, k) => PLACEHOLDERS[k] ??
 // ค่ายาวสุด: ตัวมีเงื่อนไขเลือกทางที่ยาวสุดหลังเติมช่องข้างใน · "นะ{ถิ่น}" กลายเป็นคำลงท้ายแทน นะ ความยาวไม่เกินเติมตรง ๆ
 export const fillLongest = (s) => fillPlain(s.replace(COND_RE, (m, k, body) => (k in COND_PLACEHOLDERS ? condBranches(body).map(fillPlain).reduce((a, b) => (b.length > a.length ? b : a), '') : m)));
 
-export const MONEY_UNITS = ['income_x', 'fixed_baht'];
+export const MONEY_UNITS = ['income_x', 'fixed_baht', 'owed'];
 export const isMoney = (m) =>
   isObj(m) &&
   MONEY_UNITS.includes(m.unit) &&
   typeof m.amount === 'number' &&
   Number.isFinite(m.amount) &&
+  (m.unit === 'owed' ? DEBTS.some((d) => d.id === m.kind) : m.kind === undefined) &&
   (m.ref_year === undefined || (m.unit === 'fixed_baht' && isInt(m.ref_year)));
 
 // เทียบโครงข้อมูลแบบลึก ไม่สนลำดับ key
