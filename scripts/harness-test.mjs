@@ -4645,17 +4645,18 @@ const f2 = (v) => v.toFixed(2);
     const st2 = nextLife(af);
     if (!st2.past) return null;
     st2.past.realms = deva ? [...new Set([...st2.past.realms, 'deva'])] : st2.past.realms.filter((r) => r !== 'deva');
-    let shown = 0;
+    let shown = 0, dreamAge = null;
     const pick = (card, rng, x) => (card.id === D ? choiceIds.indexOf(take) : bot(card, rng, x));
-    const see = (card) => { if (card.id === D) shown++; };
+    const see = (card) => { if (card.id === D) { shown++; dreamAge = st2.age; } };
     const s = playLife(st2.seed, content, Object.assign(pick, bot), see, st2).state;
-    return { shown, flag: !!s.flags?.dream_spared, news: !!s.done?.[S] };
+    return { shown, flag: !!s.flags?.dream_spared, news: !!s.done?.[S], outlived: s.age > dreamAge };
   };
   let hits = 0, tried = 0, once = true, heedFlag = true, heedNews = true, callFlag = false, callNews = false, plainShown = 0;
   for (let i = 0; i < 80 && hits < 3; i++) {
     tried++;
     const h = play(i, true, 'heed');
-    if (!h || !h.shown) continue;
+    // ตายปีเดียวกับที่ฝัน = ใบข่าวปีถัดไปไม่มีทางออก ไม่ใช่ระบบเสีย ข้ามไปหาชีวิตถัดไป
+    if (!h || !h.shown || !h.outlived) continue;
     hits++;
     once = once && h.shown === 1;
     heedFlag = heedFlag && h.flag;
