@@ -2770,6 +2770,8 @@ export function whenOk(st, when) {
     const r = moneyRatios(st);
     if (MONEY_KEYS.some((k) => when[k] && !inBound(r[k], when[k]))) return false;
   }
+  // ยังค้างหนี้ชนิดใดชนิดหนึ่งในรายการ (ใบ 61) — การ์ดที่นัดไว้ตอนกู้ต้องไม่ออกถ้าหนี้หมดไปก่อน เช่น ล้มละลาย
+  if (when.owes && !st.debts.some((d) => when.owes.includes(d.kind) && d.balance > 0)) return false;
   if (when.parent_flags && !parentFlagsOk(st, when.parent_flags)) return false;
   if (when.home_flags && !homeFlagsOk(st, when.home_flags)) return false;
   if (when.dark_gate && !darkGateOk(st)) return false;
