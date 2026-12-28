@@ -809,7 +809,7 @@ const chronicSpent = (st) => {
 function hurtNews(st, keys, acute) {
   const rng = hurtRng(st);
   const cause = pickCause(rng, keys, acute);
-  const pool = HURT_TEXT[cause];
+  const pool = hurtTexts(cause, st.age);
   if (!pool) return;
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: pool[Math.floor(rng.next() * pool.length)], tag: 'sick', hurt: cause });
 }
@@ -914,6 +914,12 @@ export const HURT_TEXT = {
     'แรกเกิดมาตัวเหลืองและอ่อนแรง พ่อแม่ต้องเฝ้าอยู่ที่โรงพยาบาลจนหมอยอมให้กลับบ้าน',
   ],
 };
+// พ้นขวบปีแรกแล้วเรียกว่าแรกเกิดไม่ได้ เกณฑ์อายุเดียวกับ causeWords · เจ้าของเลือกข้อความ (popup lane-home 2026-12-28)
+export const HURT_CONGENITAL = [
+  'โรคที่เป็นมาแต่กำเนิดกำเริบหนัก ต้องนอนโรงพยาบาลหลายวันกว่าจะทรงตัว',
+  'หมอบอกว่าอาการครั้งนี้มาจากโรคที่ติดตัวมาแต่เกิด ผ่านช่วงหนักมาได้ แต่ยังต้องพักอีกนาน',
+];
+const hurtTexts = (cause, age) => (cause === 'newborn' && age >= 1 ? HURT_CONGENITAL : HURT_TEXT[cause]);
 
 // ช่องแทนค่าครบทุกตัวในรายการปิดของด่าน build (PLACEHOLDERS) — ตัวที่ไม่เติมจะโผล่เป็น {ชื่อ} ดิบบนการ์ด
 // ชื่อ = ชื่อเล่นที่สุ่มตอนเกิด (คำบรรยายยังเรียกผู้เล่นว่า "คุณ") · ลูกยังไม่มีชื่อ: เพศลูกรู้ตอนส่งไปเกิด ชื่อจึงตั้งที่รุ่นถัดไป
