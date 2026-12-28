@@ -145,9 +145,10 @@ events:
     choices:
       - id: pull_wood
         text: "ดึงไม้กั้นออกตอนกลางคืน"
+        hint: "ราคา: บาปเบา"
         effects: {money: {unit: income_x, amount: 0.1}, relations: -2}
         result: "น้ำถึงนาคุณก่อนฟ้าสว่าง ฤดูดำนาครั้งต่อมา แปลงคุณมีคนมาช่วยน้อยลงสองคน"
-        merit: [{cat: neutral}]
+        merit: [{cat: greed_harm, level: 1}]
       - id: talk_owner
         text: "ไปนั่งคุยกับเขาที่กระท่อม"
         effects: {relations: 1, happiness: 1}
