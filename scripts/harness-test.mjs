@@ -8490,6 +8490,33 @@ try {
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
 }
 
+// ใบ 329 สายนักฟุตบอล: นัดที่ when ไม่ผ่านตกเงียบ และกองสุ่มไม่รู้ว่าใบไหนต้องอยู่บ้าน ⇒ กันคนแก้อายุ/ปีแล้วสายขาดโดยไม่มีใครเห็น
+{
+  const E329 = await import('../src/engine/index.mjs');
+  const evs = loadContent().events;
+  const card = (k) => evs.find((e) => e.id === `baller_${k}_01`);
+  const links = evs.filter((e) => e.id.startsWith('baller_')).flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]).flatMap((x) => x.schedules ?? []).map((s) => ({ from: e, s })));
+  const late = links.filter(({ from, s }) => {
+    const to = evs.find((e) => e.id === s.event).when.age;
+    return from.when.age[0] + s.after_years[0] < to[0] || from.when.age[1] + s.after_years[1] > to[1];
+  });
+  const targets = [...new Set(links.map(({ s }) => s.event))].sort().join(' ');
+  check('ใบ 329 นัดทุกเส้นตกในช่วงอายุของใบปลายทาง', targets === 'baller_contract_01 baller_top_01 baller_trial_01 baller_unpaid_01' && !late.length, late.map(({ from, s }) => `${from.id}→${s.event}`).join(' ') || `${links.length} เส้น`);
+  const st = newLife(329, loadContent());
+  Object.assign(st, { sex: 'หญิง', age: 24 });
+  st.flags.baller_play = true;
+  const opens = [2555, 2556, 2559, 2560].filter((y) => { st.birthYear = y - st.age; return E329.whenOk(st, card('dayjob').when); });
+  check('ใบ 329 งานกลางวันของทีมหญิงไม่ออกช่วงลีกหญิงขาด 2556–2559 แต่ออกปีก่อนและหลัง', opens.join() === '2555,2560', opens.join());
+  // ทีมชาติตั้งแต่ 2552 ต้องเคยมีทีมนอกโรงเรียน · ก่อนนั้นเปิดไว้ให้หญิงยุคที่ไม่มีการ์ดเข้าทีม
+  const called = (y, team) => { st.birthYear = y - st.age; st.flags.baller_team = team; return E329.whenOk(st, card('nation').when); };
+  check('ใบ 329 ทีมชาติ: คนมีแค่ทีมโรงเรียนติดได้ถึง 2551 · ตั้งแต่ 2552 ต้องเคยมีทีม', called(2551, false) && !called(2552, false) && called(2552, true), [called(2551, false), called(2552, false), called(2552, true)].join(' '));
+  const has = (x, f) => !!x.sets_flags?.includes(f);
+  const entries = evs.filter((e) => e.id.startsWith('baller_')).flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]).filter((x) => has(x, 'baller_youth') || has(x, 'baller_pro')));
+  const joins = [['office', 'sign_on'], ['office', 'roam'], ['dayjob', 'take_job'], ['dayjob', 'only_play'], ['dayjob', 'study']].map(([k, id]) => card(k).choices.find((c) => c.id === id));
+  check('ใบ 329 ทุกทางที่ได้ทีมนอกโรงเรียนติดธง baller_team', entries.length === 5 && [...entries, ...joins].every((x) => has(x, 'baller_team')), `${entries.length} + ${joins.length}`);
+  const home = ['trial', 'office', 'contract', 'knee', 'unpaid', 'top', 'nation', 'dayjob', 'last'].filter((k) => !['abroad', 'monk'].every((a) => card(k).away_block?.includes(a)));
+  check('ใบ 329 การ์ดที่ต้องอยู่กับทีมไม่ออกตอนบวชหรืออยู่ต่างแดน', !home.length, home.join(' '));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
