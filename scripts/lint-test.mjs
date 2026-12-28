@@ -801,6 +801,8 @@ try {
     ['bad: ลางถี่ขึ้น gap 0', doc({ a: node() }, { omen: { nodes: ['a'], gap: 0 } }), 1],
     ['bad: ลางถี่ขึ้น gap ไม่สั้นกว่าปกติ', doc({ a: node() }, { omen: { nodes: ['a'], gap: 5 } }), 1],
     ['ok: เสี่ยงรายปี', doc({ a: node({ risk: [{ chance: 0.06, kin: true, fx: { relations: -2 }, text: 'ผล' }] }) }), 0],
+    ['ok: เสี่ยงเฉพาะปีที่มีงาน', doc({ a: node({ risk: [{ chance: 0.06, work: true, fx: { health: -1 }, text: 'ผล' }] }) }), 0],
+    ['bad: เสี่ยง work ไม่ใช่ true', doc({ a: node({ risk: [{ chance: 0.06, work: false, fx: { health: -1 }, text: 'ผล' }] }) }), 1],
     ['bad: เสี่ยงไม่ใช่รายการ', doc({ a: node({ risk: { chance: 0.06, fx: { health: -1 }, text: 'ผล' } }) }), 1],
     ['bad: เสี่ยงรายการว่าง', doc({ a: node({ risk: [] }) }), 1],
     ['bad: เสี่ยงโอกาสเป็นร้อยละ', doc({ a: node({ risk: [{ chance: 6, fx: { health: -1 }, text: 'ผล' }] }) }), 1],
