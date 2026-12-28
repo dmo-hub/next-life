@@ -21,7 +21,7 @@ events:
         merit: [{cat: neutral}]
       - id: half_cash
         text: "หยิบออกครึ่งหนึ่ง จ่ายเงินสด"
-        effects: {money: {unit: income_x, amount: -1.8}, happiness: 1}
+        effects: {money: {unit: income_x, amount: -3}, happiness: 1}
         merit: [{cat: neutral}]
       - id: walk_out
         text: "คืนของแล้วเดินออกจากแถว"
@@ -31,7 +31,7 @@ events:
         text: "โทรชวนเพื่อนมาหารของ"
         merit: [{cat: neutral}]
         outcomes:
-          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เพื่อนมาทันก่อนห้างปิด แบ่งของกันที่ลานจอดรถ แล้วจ่ายกันคนละครึ่ง", effects: {money: {unit: income_x, amount: -1.8}, relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เพื่อนมาทันก่อนห้างปิด แบ่งของกันที่ลานจอดรถ แล้วจ่ายกันคนละครึ่ง", effects: {money: {unit: income_x, amount: -3}, relations: 1, happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "เพื่อนบอกว่าติดธุระ ของที่ต่อแถวไว้ต้องวางคืนชั้น", effects: {happiness: -1}, merit: [{cat: neutral}]}
   - id: debt_card_minimum_01
     away_block: [abroad, monk]
