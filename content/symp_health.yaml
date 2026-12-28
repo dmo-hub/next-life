@@ -5,7 +5,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     weight: 1
     multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}}
     title: "ขึ้นบันไดแล้วต้องหยุด"
@@ -35,7 +35,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     weight: 1
     multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}}
     title: "มือข้างซ้ายชา"
@@ -65,7 +65,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     weight: 1
     multipliers: {flags: {smoker: 2, heavy_drinker: 1.5, sporty: 0.8}}
     title: "เข็มขัดรัดเอวหลวมลง"
@@ -95,7 +95,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     weight: 1
     multipliers: {flags: {sporty: 0.5, heavy_drinker: 1.5}}
     title: "น้ำหมดกระบอกตั้งแต่เช้า"
@@ -125,7 +125,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     weight: 1
     multipliers: {flags: {heavy_drinker: 3, sporty: 0.8}}
     title: "ท้องแน่นไม่ยอมหาย"
@@ -155,7 +155,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     weight: 1
     multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}}
     title: "ไอจนนอนไม่หลับ"
@@ -185,7 +185,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
-    when: {not: {illness: {}}}
+    when: {not: {illness: {}}, flags: {not: [midh_told]}}
     title: "ผลตรวจออกมาปกติ"
     text: "หมอไล่ดูผลทีละแผ่น เงยหน้าบอกว่าไม่มีอะไรผิดปกติ บางช่วงร่างกายก็รวนได้โดยหาเหตุไม่เจอ ให้กลับมาถ้ายังไม่ดีขึ้น คุณเดินออกมาจากห้องตรวจช้ากว่าตอนเข้า"
     choices: []
