@@ -2308,7 +2308,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 // ใบ 193: เหตุเฉียบพลันที่รอดแต่หลอดลด ≥ ครึ่งเส้น = การ์ดผลบอกเหตุใบเดียว · self_harm ไม่ขึ้นจอ · ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ
 {
   const content = loadContent();
-  const { HURT_TEXT } = await import('../src/engine/life.mjs');
+  const { HURT_TEXT, HURT_CONGENITAL } = await import('../src/engine/life.mjs');
   const { isAcute, HIT } = await import('../src/engine/death.mjs');
   const N = 600;
   let cards = 0, wrongText = 0, selfHarm = 0, perLifeMax = 0, minWound = Infinity;
@@ -2318,15 +2318,17 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
       if (!card.hurt) return;
       c++;
       // แผลคงเหลือตอนการ์ดขึ้นจอ = hit หลังฟื้นครึ่งปี (HIT.heal) ⇒ hit ถึงเกณฑ์ครึ่งเส้นเหลือแผล ≥ ¼ ของเส้น
+      // 0.5 เขียนตรงตัวตามข้อ 587: อ่านจาก HIT.cardAt แล้วแก้ค่าเทสจะผ่านตาม
       minWound = Math.min(minWound, st.wound / st.healthNatural);
-      if (!HURT_TEXT[card.hurt]?.includes(card.text) || card.tag !== 'sick') wrongText++;
+      const texts = card.hurt === 'newborn' && card.age >= 1 ? HURT_CONGENITAL : HURT_TEXT[card.hurt];
+      if (!texts?.includes(card.text) || card.tag !== 'sick') wrongText++;
       if (card.hurt === 'self_harm') selfHarm++;
     });
     cards += c;
     perLifeMax = Math.max(perLifeMax, c);
   }
   check('ใบ 193 มีการ์ดบอกเหตุออกจริง และเฉลี่ยไม่เกิน 0.5 ใบ/ชีวิต', cards > 0 && cards / N <= 0.5, `${cards} ใบ / ${N} ชีวิต`);
-  check('ใบ 193 การ์ดออกเฉพาะเมื่อหลอดลดถึงเกณฑ์ครึ่งเส้น', minWound >= HIT.cardAt * (1 - HIT.heal) - 1e-9, f2(minWound));
+  check('ใบ 193 การ์ดออกเฉพาะเมื่อหลอดลดถึงเกณฑ์ครึ่งเส้น', HIT.cardAt === 0.5 && minWound >= 0.5 * (1 - HIT.heal) - 1e-9, `${HIT.cardAt} · ${f2(minWound)}`);
   // การ์ดบอกเหตุใช้ตัวสุ่มของตัวเอง (hurtRng) ไม่ดึง causeRng · ปิดเกณฑ์ให้ไม่มีการ์ดเลย ชีวิตต้องจบเหมือนเดิมทุกช่อง
   const fin = (s0) => { const r = playLife(mixSeed(193, s0), content, random, null); return `${r.age}|${r.state.cause}|${r.state.causeRng.state}|${r.state.health}`; };
   const keep = HIT.cardAt;
@@ -2337,6 +2339,21 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 193 การ์ดบอกเหตุไม่ขยับตัวสุ่มสาเหตุ (ปิดการ์ดแล้วชีวิตจบเหมือนเดิม)', withCards.every((x, i) => x === without[i]), `${withCards.filter((x, i) => x !== without[i]).length} ชีวิตต่าง`);
   check('ใบ 193 ข้อความทุกใบมาจากรายการของสาเหตุนั้น ป้าย sick', wrongText === 0, `${wrongText}`);
   check('ใบ 193 self_harm ไม่ขึ้นจอ', selfHarm === 0 && !HURT_TEXT.self_harm, `${selfHarm}`);
+  // newborn แยกชุดตามวัย: เรียก deathRoll จริงบนชีวิตที่ตั้งอายุไว้ เลื่อน gen ให้เลขด่านต่างกันทุกครั้ง
+  const newbornAt = (age, n) => {
+    const st = newLife(193, content);
+    const seen = new Set();
+    for (let g = 1; g <= n; g++) {
+      Object.assign(st, { gen: g, age, due: [], wound: 0, frail: 0, terminal: null, health: st.healthNatural });
+      deathRoll(st);
+      for (const c of st.due) if (c.hurt === 'newborn') seen.add(c.text);
+    }
+    return seen;
+  };
+  const same = (seen, pool) => seen.size === pool.length && pool.every((x) => seen.has(x));
+  const n0 = newbornAt(0, 20000), n1 = newbornAt(1, 60000), n2 = newbornAt(2, 60000);
+  check('ใบ 193 newborn อายุ 0 ได้ข้อความแรกเกิดเท่านั้น', same(n0, HURT_TEXT.newborn), `${n0.size} แบบ`);
+  check('ใบ 193 newborn อายุ 1 ปีขึ้นไปได้ข้อความโรคแต่กำเนิดเท่านั้น', same(n1, HURT_CONGENITAL) && same(n2, HURT_CONGENITAL), `${n1.size} · ${n2.size} แบบ`);
   const missing = content.era.causes.keys.filter((k) => isAcute(k) && k !== 'self_harm' && (HURT_TEXT[k]?.length ?? 0) < 2);
   check('ใบ 193 ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ', missing.length === 0, missing.join(','));
 }
