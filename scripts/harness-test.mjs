@@ -5765,6 +5765,28 @@ try {
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
 }
+// ใบ 79 (decisions 886): การ์ดวัยกลางคนบอกโรคไปแล้ว ไม่เจอการ์ดอาการอีก
+{
+  const E79 = await import('../src/engine/index.mjs');
+  const evs = loadContent().events;
+  const TOLD = ['midh_diabetes_01', 'midh_pressure_01', 'midh_cancer_early_01', 'midh_heart_01', 'midh_kidney_stone_01', 'midh_liver_01'];
+  // ใบประกันเจอแค่ติ่งเนื้อ บอกโรคเฉพาะผลที่กลายเป็นมะเร็ง
+  const PART = 'midh_insurance_claim_01';
+  const has = (x) => !!x.sets_flags?.includes('midh_told');
+  const open = evs.filter((e) => /^midh_/.test(e.id) && e.weight).map((e) => e.id);
+  check('ใบ 79 การ์ด midh_* ในกองสุ่มถูกจัดครบว่าบอกโรคหรือไม่ (ใบใหม่ต้องมาเติมที่นี่)', open.slice().sort().join() === [...TOLD, PART].sort().join(), open.join(' '));
+  const miss = TOLD.flatMap((id) => evs.find((e) => e.id === id).choices.filter((c) => !has(c)).map((c) => `${id}/${c.id}`));
+  check('ใบ 79 การ์ดที่บอกโรคติดธงทุกปุ่ม', !miss.length, miss.join(' '));
+  const outs = evs.find((e) => e.id === PART).choices.flatMap((c) => c.outcomes ?? []);
+  check('ใบ 79 ใบประกันติดธงเฉพาะผลที่เป็นมะเร็ง', outs.some((o) => o.text.includes('มะเร็ง')) && outs.every((o) => has(o) === o.text.includes('มะเร็ง')));
+  const symp = evs.filter((e) => /^symp_/.test(e.id));
+  const st = newLife(79, loadContent());
+  st.age = 50;
+  const free = symp.filter((e) => E79.whenOk(st, e.when)).length;
+  st.flags.midh_told = true;
+  const told = symp.filter((e) => E79.whenOk(st, e.when)).map((e) => e.id);
+  check('ใบ 79 บอกโรคแล้วการ์ดอาการไม่ออกสักใบ (ตัวควบคุม: ยังไม่บอกออกได้ครบ)', symp.length === 7 && free === symp.length && !told.length, `ก่อน ${free}/${symp.length} · หลัง ${told.join(' ')}`);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {
