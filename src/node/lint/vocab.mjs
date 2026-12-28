@@ -138,7 +138,7 @@ export const TRADITIONS = ['พุทธ', 'ผี', 'พราหมณ์', '�
 export const OUTSIDE_CANON = ['odds_by_merit', 'vow_broken', 'intent_merit'];
 // การ์ดเลือกที่แกนสร้างตอนอยู่ในงาน — ไม่อยู่ใน content จึงรู้จากคำนำหน้า id
 export const ENGINE_CARD = /^(promo_|office_|recruit_gov$|early_retire$|job_offer$)/;
-export const HEAVY_TAGS = ['turning', 'sad'];
+export const HEAVY_TAGS = ['turning', 'quick', 'sad'];
 export const INTENTS = ['sincere', 'wish_for_gain'];
 export const REDEEM = ['full', 'light', 'defer', 'none'];
 // คีย์ belief_shift บนตัวเลือก (ใบ 153): ขยับค่าความเชื่อซ่อน · ใช้ได้เฉพาะเหตุการณ์ที่มี belief

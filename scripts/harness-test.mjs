@@ -13,7 +13,7 @@ import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/in
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { householdCost } from '../src/engine/life.mjs';
-import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, quickTagged, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates, loadMarket } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, secretUnreached, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
@@ -8508,7 +8508,7 @@ try {
     return out;
   };
   const quick = run(true), normal = run(false);
-  const plain = (set) => [...set].filter((id) => !byId.get(id).heavy?.includes('turning'));
+  const plain = (set) => [...set].filter((id) => !quickTagged(byId.get(id)));
   check('ใบ 147 โหมดด่วนไม่ถามทบทวนเงิน · โหมดปกติถาม', quick.alloc === 0 && normal.alloc > 0, `${quick.alloc} / ${normal.alloc}`);
   // ใบกองที่มาทางนัดหรือเรื่องต่อไม่ผ่านกอง จึงเทียบสัดส่วนแทนการห้ามทั้งหมด
   check('ใบ 147 โหมดด่วนใบกองไร้ป้ายเหลือเฉพาะที่ถูกชี้ถึง', plain(quick.pool).length * 5 < plain(normal.pool).length, `${plain(quick.pool).length} / ${plain(normal.pool).length}`);
@@ -8520,6 +8520,10 @@ try {
   const heir = nextLife(playAfterlife(quick.st, random));
   const heirPlain = nextLife(playAfterlife(normal.st, random));
   check('ใบ 147 ทายาทรับโหมดของตระกูล', heir.quick === true && !('quick' in heirPlain));
+  // ป้าย quick ต้องไม่เปิดปุ่มลองอีกทางหลังตายของใบ 342
+  const pointOf = (ev, heavy) => turningPoint(Object.assign(newLife(1, c), { pending: { ...ev, heavy } }), { id: ev.id, choices: ['ก'] }, c);
+  const quickOnly = c.events.filter((e) => e.heavy?.includes('quick') && !e.heavy.includes('turning'));
+  check('ใบ 147 การ์ดที่มีแต่ป้าย quick ไม่เป็นจุดลองอีกทาง · ใบเดียวกันติด turning เป็น', quickOnly.length > 0 && quickOnly.every((e) => pointOf(e, e.heavy) === null && pointOf(e, ['turning'])?.id === e.id), `${quickOnly.length} ใบ`);
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);

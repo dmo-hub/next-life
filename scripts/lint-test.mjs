@@ -1030,7 +1030,7 @@ try {
 {
   const card = (extra = {}, silly) => ({ id: 'hv_case', type: 'A', category: 'family', stage: 'ทำงาน', years: [2500, 2650], weight: 1, text: 'ญาติมาถามว่าปีนี้จะกลับบ้านไหม', choices: [1, 2, 3, 4].map((i) => ({ text: `ทางเลือก ${i}`, merit: [{ cat: 'neutral' }], ...(silly !== undefined && i === 4 ? { silly } : {}) })), ...extra });
   const heavyCases = [
-    ['turning', { heavy: ['turning'] }, 0], ['sad', { heavy: ['sad'] }, 0], ['ทั้งคู่', { heavy: ['turning', 'sad'] }, 0],
+    ['turning', { heavy: ['turning'] }, 0], ['sad', { heavy: ['sad'] }, 0], ['quick', { heavy: ['quick'] }, 0], ['ทั้งคู่', { heavy: ['turning', 'sad'] }, 0],
     ['ค่านอกรายการ', { heavy: ['funny'] }, 1], ['ซ้ำ', { heavy: ['sad', 'sad'] }, 1], ['ไม่ใช่รายการ', { heavy: 'sad' }, 1], ['รายการว่าง', { heavy: [] }, 1],
     ['การ์ดแกนสร้าง promo_', { id: 'promo_x', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง recruit_gov', { id: 'recruit_gov', heavy: ['sad'] }, 1], ['การ์ดแกนสร้าง job_offer', { id: 'job_offer', heavy: ['sad'] }, 1],
   ];

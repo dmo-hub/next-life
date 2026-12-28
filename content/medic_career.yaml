@@ -77,7 +77,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: med_rural_01
-    heavy: [turning]
+    heavy: [quick]
     type: A
     category: study
     stage: วัยรุ่น

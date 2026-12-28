@@ -1,7 +1,7 @@
 // ด่านโหมดด่วน: การ์ดต่อชีวิตเทียบโหมดปกติ · ช่วงปีเงียบ · อายุตาย (3b บนโหมดด่วน) · ฉายาที่บอทถึงไม่ได้
-// ตกเมื่อ: มีใบกองสุ่มไร้ป้ายจุดเปลี่ยนหรือใบทบทวนเงินหลุดเข้าโหมดด่วน · การ์ด p50 ไม่ต่ำกว่าโหมดปกติ · 3b ตกในกลุ่มที่โหมดปกติผ่าน
+// ตกเมื่อ: มีใบกองสุ่มไร้ป้ายโหมดด่วนหรือใบทบทวนเงินหลุดเข้าโหมดด่วน · การ์ด p50 ไม่ต่ำกว่าโหมดปกติ · 3b ตกในกลุ่มที่โหมดปกติผ่าน
 // QUICK_CUT=pool|alloc ตัวควบคุม: เล่นชีวิตปกติแทนในส่วนที่ระบุ ด่านต้องตก
-import { newLife, playLife, playAfterlife, nextLife, mixSeed } from '../src/engine/index.mjs';
+import { newLife, playLife, playAfterlife, nextLife, mixSeed, quickTagged } from '../src/engine/index.mjs';
 import { titlesOf, TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
@@ -34,7 +34,7 @@ function measure(quick) {
         if (card.kind === 'alloc') m.alloc++;
         const e = byId.get(card.id);
         // ใบกองที่ถูกนัดหรือเป็นเรื่องต่อของใบอื่นออกได้โดยไม่ผ่านกอง จึงนับแยกจาก engine ไม่ได้ — ตัดใบที่มีคนชี้ถึงออก
-        if (quick && card.kind === 'event' && isPool(e) && !e.heavy?.includes('turning') && !pointed.has(e.id)) m.leak.set(e.id, (m.leak.get(e.id) ?? 0) + 1);
+        if (quick && card.kind === 'event' && isPool(e) && !quickTagged(e) && !pointed.has(e.id)) m.leak.set(e.id, (m.leak.get(e.id) ?? 0) + 1);
         if (!card.choices?.length) return;
         count++;
         gap = Math.max(gap, card.age - prev);
@@ -64,8 +64,8 @@ const normal = measure(false);
 const quick = measure(cut !== 'pool');
 if (cut === 'alloc') quick.alloc = normal.alloc;
 
-const turning = content.events.filter((e) => e.heavy?.includes('turning'));
-console.log(`โหมดด่วน · seed ${seed} · ${Object.keys(BOTS).length} บอท × ${n} ตระกูล × ${gens} รุ่น · ใบจุดเปลี่ยน ${turning.length} (กองสุ่ม ${turning.filter(isPool).length})`);
+const turning = content.events.filter(quickTagged);
+console.log(`โหมดด่วน · seed ${seed} · ${Object.keys(BOTS).length} บอท × ${n} ตระกูล × ${gens} รุ่น · ใบที่ติดป้ายโหมดด่วน ${turning.length} (กองสุ่ม ${turning.filter(isPool).length})`);
 console.log('                       ปกติ            ด่วน');
 const row = (name, f) => console.log(`${name.padEnd(22)} ${f(normal).padEnd(15)} ${f(quick)}`);
 const spread = (k) => (m) => `${q(m[k], 0.1)} / ${q(m[k], 0.5)} / ${q(m[k], 0.9)}`;
