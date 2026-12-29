@@ -1,5 +1,5 @@
 // ด่านปุ่มติดล่างจอห้ามทับเรื่อง (tld 430 · 440): การ์ดที่มีและไม่มีกล่องยายกระซิบ + การ์ดทบทวนเงิน
-// วัดจากจอเองว่าแถบที่ติดอยู่กินเนื้อของการ์ดไหม ไม่เรียกตัววัดของเกม · จอ 390x844 · 844x390 · 1280x720 · error 0
+// วัดจากจอเองว่าแถบที่ติดอยู่กินเนื้อของการ์ดไหม ไม่เรียกตัววัดของเกม · จอ 390x844 · 390x667 · 844x390 · 1280x720 · error 0
 // ต้องมี playwright-core + Chromium (ดูหัว scripts/shots.mjs) · ใช้: node scripts/pin-cover.mjs
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -24,6 +24,12 @@ if (!BOOT.test(bundle)) {
 const HOOK = `window.__pin = (id) => {
   st.age = 35; st.birthYear = 2525; st.sex = 'ชาย'; st.religion = 'พุทธ'; st.occupation = 'farmer'; st.province = 'ขอนแก่น'; st.money = 200000;
   st.pending = null; st.due = []; st.dead = false; st.workFrom = 18; st.lastAllocYear = null;
+  if (id === 'death') {
+    st.age = 70; st.cause = 'other'; st.queue = [deathCard(st)];
+    const card = nextCard(st);
+    render(card);
+    return card.kind;
+  }
   const ev = st.content.events.find((e) => e.id === id);
   st.queue = [ev ? { kind: 'eraEvent', ev, age: 35 } : allocCard(st, 2560, 'วัยกลางคน')];
   render(nextCard(st));
@@ -32,8 +38,11 @@ const HOOK = `window.__pin = (id) => {
 `;
 const js = bundle.replace(BOOT, (m) => m + HOOK);
 const gate = [GATE_KEY, String(readGateHash())];
-const CARDS = ['boxer_temple_01', 'boxer_ko_01', 'alloc'];
-const SIZES = [[390, 844], [844, 390], [1280, 720]];
+const CARDS = ['boxer_temple_01', 'boxer_ko_01', 'alloc', 'death'];
+// ตารางข้อมูลของการ์ดตาย (dl) เกมไม่นับเป็นเนื้อเรื่อง จึงไม่วัดเหมือนกัน
+// ต้องยังตรึง: ไม่งั้นโค้ดที่ถอดตรึงทุกใบก็ผ่าน · การ์ดตายบนจอเตี้ยมีชิ้นใต้ปุ่มที่ห้ามนับเป็นเนื้อที่ถูกทับ
+const STAYS = ['death 844x390', 'death 390x667'];
+const SIZES = [[390, 844], [390, 667], [844, 390], [1280, 720]];
 const WHISPERS = ['locked', 'chance', 'school', 'job', 'alloc', 'debt'];
 const browser = await pw.chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
 
@@ -64,14 +73,15 @@ for (const [width, height] of SIZES) {
         const choices = card.querySelector('.choices');
         const pinned = getComputedStyle(choices).position === 'sticky';
         const top = choices.getBoundingClientRect().top;
-        const story = [...card.querySelectorAll('.body > :not(.whisper):not(.note)')].filter((e) => e.offsetParent);
+        const story = [...card.querySelectorAll('.body:not(.d-rest) > :not(.whisper):not(.note):not(dl)')].filter((e) => e.offsetParent);
         const under = pinned ? Math.max(0, ...story.map((e) => Math.round(e.getBoundingClientRect().bottom - top))) : 0;
         return { pinned, under, rows: story.length, tip: !!card.querySelector('.whisper'), wide: document.documentElement.scrollWidth > innerWidth };
       });
       if (m.tip) tips++;
-      const ok = got === id && m.rows > 0 && m.under === 0 && !m.wide;
+      const lost = STAYS.includes(`${id} ${width}x${height}`) && !m.pinned;
+      const ok = got === id && m.rows > 0 && m.under === 0 && !m.wide && !lost;
       if (!ok) fail++;
-      console.log(`${ok ? 'ok ' : 'ตก '} ${width}x${height} ${id} ${m.tip ? 'มีกล่องยาย' : 'ไม่มีกล่อง'} · ติดล่าง ${m.pinned ? 'ใช่' : 'ไม่'} · ทับ ${m.under}px${got === id ? '' : ` · บังคับการ์ดไม่ได้ (${got})`}${m.wide ? ' · ล้นจอ' : ''}`);
+      console.log(`${ok ? 'ok ' : 'ตก '} ${width}x${height} ${id} ${m.tip ? 'มีกล่องยาย' : 'ไม่มีกล่อง'} · ติดล่าง ${m.pinned ? 'ใช่' : 'ไม่'} · ทับ ${m.under}px${got === id ? '' : ` · บังคับการ์ดไม่ได้ (${got})`}${m.wide ? ' · ล้นจอ' : ''}${lost ? ' · ต้องยังตรึง' : ''}`);
     }
   }
   if (errors.length) {

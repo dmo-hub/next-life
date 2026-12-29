@@ -2365,7 +2365,8 @@ function pinLong(box) {
 function pinCovers(box) {
   const choices = box.querySelector('.choices');
   if (!choices?.dataset.auto) return false;
-  const story = [...box.querySelectorAll('.body > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
+  // .d-rest คือชิ้นใต้ปุ่มของการ์ดตาย อยู่หลังปุ่มอยู่แล้วจึงไม่ใช่เนื้อที่ถูกทับ
+  const story = [...box.querySelectorAll('.body:not(.d-rest) > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
   const top = innerHeight - parseFloat(getComputedStyle(choices).bottom) - choices.offsetHeight;
   return story.some((e) => e.getBoundingClientRect().bottom + scrollY > top);
 }
