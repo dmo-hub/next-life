@@ -3884,6 +3884,36 @@ const f2 = (v) => v.toFixed(2);
   const edge = [dueWith(99), dueWith(100)];
   check('tld 36 ตัวควบคุม: เงินไม่ถึง 20 เท่า = ไม่มีใบตั้งพรรค · เคยถูกดูดแล้ว = ไม่มีใบดูด', !edge[0] && edge[1] === 'found' && !!poor && !poor.seen.some(([k]) => k === 'poach'), JSON.stringify([edge, poor?.seen]));
 
+  // ชื่อพรรคแทนตอนสร้างการ์ด lint เนื้อหาไม่เห็น — วนอายุจนทุกชื่อโผล่แล้วนับความยาว
+  const cards = [];
+  for (let age = 40; age < 140; age++) {
+    const due = (year, party) => {
+      const st = party ? inParty(make(mp)) : make(mp);
+      Object.assign(st, { age, money: 1e9 });
+      st.office.since = age - year;
+      return E.partyCardDue(st, () => 0);
+    };
+    cards.push(E.partyPickCard(Object.assign(make(1), { age })), due(E.OFFICE.term - 1, true), due(E.OFFICE.term - 1, false), due(1, false));
+  }
+  cards.push(E.foundGoodCard(make(mp), reg.reserve[0]));
+  const texts = cards.flatMap((c) => c.choices.map((x) => String(x.text)));
+  const unseen = [...reg.list.flatMap((p) => [`คุยกับพรรค${p.name}`, `เข้าพรรค${p.name}`]), ...reg.reserve.map((n) => `ตั้งพรรค${n}`), ...reg.found.goods.map((g) => g.label)].filter((t) => !texts.includes(t));
+  const long = [...new Set(texts.filter((t) => t.length > 32))];
+  check('tld 36 ตัวเลือกการ์ดพรรคไม่เกิน 32 ตัวอักษรหลังแทนชื่อพรรคครบทุกชื่อ', unseen.length === 0 && long.length === 0, JSON.stringify({ long, unseen }));
+
+  const atRank = (rank, year, party) => {
+    const st = make(rank);
+    if (party) inParty(st);
+    st.money = 1e9;
+    st.age = st.office.since + year;
+    return E.partyCardDue(st, () => 0);
+  };
+  const situations = [[1, false], [E.OFFICE.term - 1, false], [E.OFFICE.term - 1, true]];
+  const others = steps.map((_, r) => r).filter((r) => r !== mp);
+  check('tld 36 ตำแหน่งอื่นที่ไม่ใช่ ส.ส. ไม่ได้ใบตั้งพรรค ชวน ดูด', others.length > 1 && others.every((r) => situations.every(([y, p]) => !atRank(r, y, p))) && situations.every(([y, p]) => !!atRank(mp, y, p)));
+  const next = lone && (renew(lone.st), term(lone.st));
+  check('tld 36 ส.ส. ไม่มีพรรควาระที่ 2 ถูกชวนอีก', !!next?.alive && when(next) === when(lone), when(next));
+
   const held = ['found', 'good', 'poach', 'join'].map((k) => E.isOfficeCard({ id: `office_${k}_40` }));
   check('tld 36 ใบพรรคทุกใบนับเป็นใบของตำแหน่ง (ถูกจับโกงแล้วทิ้ง)', held.every(Boolean) && !E.isOfficeCard({ id: 'office_party_40' }));
 }
