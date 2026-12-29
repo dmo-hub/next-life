@@ -901,7 +901,16 @@ export function heirCase(st) {
 export const campusName = (st) => (st.birthYear + st.age < (cadetNum(st).campus_nayok_year ?? 2543) ? 'กรุงเทพฯ' : 'นครนายก');
 
 // ตัวเลือกที่แทนกัน show_if / hide_if (B1): เงื่อนไขแบบ when · ไม่ตรง = ซ่อน (ไม่โชว์ล็อก) · ยังอยู่ในรายการตามเลขลำดับเดิม (เซฟ/ผลย้อนจับเลขลำดับ) แต่ล็อก + hidden
-export const choiceHidden = (st, c) => (c.show_if !== undefined && !whenOk(st, c.show_if)) || (c.hide_if !== undefined && whenOk(st, c.hide_if));
+export const choiceHidden = (st, c) => (c.show_if !== undefined && !whenOk(st, c.show_if)) || (c.hide_if !== undefined && whenOk(st, c.hide_if)) || craftShut(st, c);
+// requires.craft (tld 74 · เจ้าของเคาะ tld 919): ฝีมือไม่ถึง = ไม่เห็นปุ่ม ไม่ใช่เห็นแบบล็อก — คนไม่ฝึกเห็นจอเท่าเดิม
+const craftShut = (st, c) => !!c.requires?.craft && !(st.content.craft && craftIn(st, st.content.craft, c.requires.craft, st.age));
+const mayHide = (c) => !!(c.gate || c.show_if || c.hide_if || c.only_sex || c.requires?.craft);
+
+// ป้าย "ใช้<ทักษะ>" บนปุ่มที่ผูกฝีมือ · การ์ดที่ไม่มีข้อแบบนี้ไม่มีช่องนี้
+function craftField(st, ev) {
+  if (!ev.choices.some((c) => c.requires?.craft)) return {};
+  return { uses: ev.choices.map((c) => (c.requires?.craft ? `ใช้${st.content.craft.skills[c.requires.craft.skill].name}` : null)) };
+}
 const HIDE_LOCK = 'ไม่ใช่ทางของชีวิตนี้';
 
 export function levelValue(level) {
@@ -1938,9 +1947,10 @@ function choiceLocks(st, ev) {
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
     // เพราะ harness/เซฟ/ผลย้อนจับตัวเลือกด้วยเลขลำดับในเนื้อหา · ใบที่ไม่มีป้ายไม่มีช่องนี้
-    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(ev.choices.some(mayHide) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
+    ...craftField(st, ev),
   };
 }
 
@@ -1950,7 +1960,7 @@ function relockCard(st, card) {
   const ev = st.pending;
   if (!ev?.choices || !card || card.cadet || card.entry || card.court) return;
   if (card.kind === 'event' ? card.id !== ev.id : !(card.kind === 'result' && ev.res)) return;
-  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant', 'uses']) delete card[k];
   Object.assign(card, choiceLocks(st, ev));
 }
 
@@ -2140,9 +2150,10 @@ function openResult(st, card) {
     ...choiceHints(ev, st),
     fx: choices.map((c) => choiceFx(st, ev, c)),
     locked,
-    ...(choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(choices.some(mayHide) && { hidden: choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
+    ...craftField(st, ev),
   };
 }
 

@@ -261,6 +261,23 @@ for (const [key, value, pass] of craftCases) {
   if (!ok) fails.push(`${key} ${JSON.stringify(value)}: ต้อง${pass ? 'ผ่าน' : `ตกที่ช่อง ${key}`} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
 }
 rows.push(['craft/craft_exam ตก/ผ่าน', `${craftCases.length} เคส`]);
+// requires.craft (tld 74): ต้องมีด้านเดียว + min ≥ 1 เพราะป้ายบนปุ่มบอกชื่อด้าน
+const needCases = [
+  [{ skill: 'music', min: 2 }, true],
+  [{ skill: 'any', min: 1 }, false],
+  [{ skill: 'dance', min: 1 }, false],
+  [{ skill: 'music' }, false],
+  [{ skill: 'music', min: 0 }, false],
+  [{ skill: 'music', min: 1, max: 2 }, false],
+];
+for (const [value, pass] of needCases) {
+  const card = overlapCard({});
+  card.choices = card.choices.map((c, i) => (i ? c : { ...c, requires: { craft: value } }));
+  const ps = lintDocs([{ file: 'need-case', doc: { events: [card] } }], ctx);
+  const ok = pass ? !ps.length : ps.length > 0 && ps.every((p) => p.path.endsWith('.requires.craft'));
+  if (!ok) fails.push(`requires.craft ${JSON.stringify(value)}: ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง craft'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+}
+rows.push(['requires.craft ตก/ผ่าน', `${needCases.length} เคส`]);
 // อัตลักษณ์ (ใบ 215): การ์ดเดียวกัน ต่างแค่ when/effects.identity — ตกต้องตกที่ช่อง identity เท่านั้น
 const idCard = (when, fx) => ({ id: 'identity_case_01', type: 'A', stage: 'วัยรุ่น', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...(when && { when }), choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, ...(n === 1 && fx && { effects: fx }), merit: [{ cat: 'neutral' }] })) });
 const idCases = [

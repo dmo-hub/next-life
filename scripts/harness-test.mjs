@@ -6229,6 +6229,26 @@ try {
   const n = (t) => Number(/อีกราว ([0-9]+) ปี/.exec(t)?.[1]);
   check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่ทั้งสองจุด', n(slow[0]) === years && n(fast[0]) === Math.ceil(years / 1.5) && n(fast[1]) < n(slow[1]), JSON.stringify([slow, fast]));
 }
+// tld74 requires.craft: ฝีมือไม่ถึง = ซ่อนและล็อกคู่กัน (บอทอ่านแค่ locked) · ถึง = กดได้พร้อมป้าย
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const choices = ['ก', 'ข', 'ค', 'ง'].map((t) => ({ text: t, merit: [{ cat: 'neutral' }] }));
+  choices.push({ text: 'เล่นดนตรี', requires: { craft: { skill: 'music', min: 2 } }, merit: [{ cat: 'neutral' }] });
+  const ev = { id: 'tld74_need', type: 'A', stage: 'ทำงาน', years: [2400, 2900], weight: 1, text: 'งานวัด', choices };
+  // บางเมล็ดเจอการ์ดระบบแทรกก่อน จึงไล่เมล็ดจนได้ใบที่ทดสอบ
+  const card = (yrs) => {
+    for (let seed = 1; seed < 40; seed++) {
+      const st = E.newLife(seed, { ...content, events: [ev] });
+      Object.assign(st, { age: 30, craft: { sel: null, yrs: { music: yrs }, last: { music: 30 } } });
+      for (let g = 0; g < 3; g++) { const c = E.nextCard(st); if (c.id === ev.id) return c; }
+    }
+    return {};
+  };
+  const [low, high] = [card(1), card(3)];
+  check('tld74 requires.craft ไม่ถึงขั้น: ปุ่มซ่อนและล็อก บอทไม่เห็น', low.hidden?.[4] === true && !!low.locked[4] && !E.openChoices(low).includes(4), JSON.stringify([low.hidden, low.locked]));
+  check('tld74 requires.craft ถึงขั้น: กดได้ มีป้าย "ใช้ดนตรี" เฉพาะข้อนั้น', high.hidden?.[4] === false && high.locked[4] === null && high.uses?.join() === ',,,,ใช้ดนตรี', JSON.stringify([high.hidden, high.locked, high.uses]));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
