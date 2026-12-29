@@ -6249,6 +6249,20 @@ try {
   check('tld74 requires.craft ไม่ถึงขั้น: ปุ่มซ่อนและล็อก บอทไม่เห็น', low.hidden?.[4] === true && !!low.locked[4] && !E.openChoices(low).includes(4), JSON.stringify([low.hidden, low.locked]));
   check('tld74 requires.craft ถึงขั้น: กดได้ มีป้าย "ใช้ดนตรี" เฉพาะข้อนั้น', high.hidden?.[4] === false && high.locked[4] === null && high.uses?.join() === ',,,,ใช้ดนตรี', JSON.stringify([high.hidden, high.locked, high.uses]));
 }
+// tld74 ศิษย์จำวิชาที่สอน: any = ด้านขั้นสูงสุด · ศิษย์ทางอาชีพไม่มีช่อง · taught เรียกคนที่สอนวิชา
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const st = { ...E.newLife(74, content), age: 45, craft: { sel: null, yrs: { music: 3, cook: 8 }, last: { music: 45, cook: 45 } } };
+  E.applyFamily(st, { family: [{ add: 'disciple' }] });
+  E.applyFamily(st, { family: [{ add: 'disciple', craft: 'any' }] });
+  E.applyFamily(st, { family: [{ add: 'disciple', craft: 'mech' }] });
+  const got = st.kin.filter((m) => m.role === 'disciple');
+  check('tld74 ศิษย์จำวิชา: ทางอาชีพไม่มีช่อง · any = ด้านขั้นสูงสุด · ระบุด้านได้', !('craft' in got[0]) && got[1].craft === 'cook' && got[2].craft === 'mech', JSON.stringify(got.map((m) => m.craft ?? null)));
+  st.kinFocus = {};
+  E.focusDisciple(st, [{ role: 'disciple', taught: true }]);
+  check('tld74 taught: เรียกศิษย์ที่สอนวิชา ไม่ใช่คนแรก · นับ 2 จาก 3', st.kinFocus.disciple === got[1].id && E.familyOk(st, { role: 'disciple', taught: true, count: [2, 2] }) && E.familyOk(st, { role: 'disciple', taught: false, count: [1, 1] }), JSON.stringify(st.kinFocus));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
