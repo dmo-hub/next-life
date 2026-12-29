@@ -1810,7 +1810,7 @@ export function isekaiWorldLegends(rows = []) {
 
 // สภาพแคว้นอ่านจากตำนานที่มีอยู่ ไม่เก็บแยกและไม่ทอย — ตำนานใหม่ของแคว้นเดิมทับอันเก่า
 export const isekaiRealms = (legends = []) => Object.fromEntries(legends.filter((l) => l.region).map((l) => [l.region, l]));
-const realmLabel = (l) => (l ? (l.dark ? `คนแถบนี้ยังกลัวชื่อ${l.name}` : `คนแถบนี้ยังเล่าถึง${l.name}`) : '');
+const realmLabel = (l) => (null ? (l.dark ? `คนแถบนี้ยังกลัวชื่อ${l.name}` : `คนแถบนี้ยังเล่าถึง${l.name}`) : '');
 const realmAbout = (realms, id) => [CONT_REGIONS[id].about, realmLabel(realms[id])].filter(Boolean).join(' · ');
 
 // เซฟแบบภาพถ่ายก่อน B68i ไม่มีช่องตำนาน

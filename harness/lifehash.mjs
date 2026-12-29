@@ -44,7 +44,8 @@ async function hashLives(root, n, seed, ctl, world, only) {
   const { loadContent } = await imp('src/node/load.mjs');
   const { BOTS } = await imp('harness/bots.mjs');
   const content = loadContent();
-  const skip = (k, v) => (k === 'content' || DROP.has(k) ? undefined : v);
+  // ตัดเฉพาะ region ที่อยู่ในก้อนตำนาน (มี dark) — region อื่นยังถูกเทียบ
+  const skip = function (k, v) { return k === 'content' || DROP.has(k) || (k === 'region' && this && 'dark' in this) ? undefined : v; };
   const out = {};
   for (const [name, bot] of Object.entries(BOTS)) {
     out[name] = [];
