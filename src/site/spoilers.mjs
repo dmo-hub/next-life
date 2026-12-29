@@ -81,7 +81,14 @@ function labels(content, flags, systems) {
   const node = (id) => content.tree?.nodes?.[id]?.name ?? id;
   const tier = (b, n) => `แขนง${TREE_VIEW_BRANCH[b]?.name ?? b}ขั้น${content.craft.levels[n - 1].word}ขึ้นไป`;
   const craft = ({ skill, min }) => `ฝีมือ${content.craft.skills[skill].name}ถึงขั้น${content.craft.levels[min - 1].word}`;
-  return { craft, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const craftWhen = ({ skill, min, max }) => {
+    if (skill === 'any' && min === undefined && max === 1) return 'ยังไม่มีวิชาเด่น';
+    const name = skill === 'any' ? 'ฝีมือด้านที่ฝึก' : `ฝีมือ${content.craft.skills[skill].name}`;
+    const word = (n) => content.craft.levels[n - 1].word;
+    const cap = max === undefined ? '' : max === 0 ? 'ยังไม่เคยฝึก' : `ไม่เกินขั้น${word(max)}`;
+    return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
+  };
+  return { craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -216,7 +223,7 @@ function conditions(e, L) {
   for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
   if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
   if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
-  if (w.craft) out.push(w.craft.min === undefined ? 'ยังไม่มีวิชาเด่น' : `ฝีมือด้านที่ฝึกถึงขั้น${w.craft.min >= 3 ? 'เชี่ยวชาญ' : 'ชำนาญ'}`);
+  if (w.craft) out.push(L.craftWhen(w.craft));
   if (w.craft_exam) out.push(w.craft_exam === 'pass' ? 'ความรู้กับฝีมือถึงเกณฑ์สอบ' : 'ความรู้กับฝีมือยังไม่ถึงเกณฑ์สอบ');
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
