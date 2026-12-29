@@ -80,7 +80,8 @@ function labels(content, flags, systems) {
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
   const node = (id) => content.tree?.nodes?.[id]?.name ?? id;
   const tier = (b, n) => `แขนง${TREE_VIEW_BRANCH[b]?.name ?? b}ขั้น${content.craft.levels[n - 1].word}ขึ้นไป`;
-  return { tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const craft = ({ skill, min }) => `ฝีมือ${content.craft.skills[skill].name}ถึงขั้น${content.craft.levels[min - 1].word}`;
+  return { craft, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -276,6 +277,7 @@ function locks(q, L) {
   for (const f of q.family ?? []) out.push(famCond(f));
   if (q.nature) out.push(`เป็นคน${esc(L.nature(q.nature))}`);
   if (q.isekai_lineage) out.push('ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยข้ามไปแล้วกลับบ้าน');
+  if (q.craft) out.push(`${L.craft(q.craft)} (ไม่ถึง = ไม่เห็นปุ่ม)`);
   out.push(...flagCond(q.flags, L));
   const own = Object.entries(q.reasons ?? {}).map(([k, t]) => `ไม่ผ่าน${esc(k)}จอบอก "${esc(t)}"`).join(' · ');
   return [`เลือกได้เมื่อ ${out.join(' · ')}${q.reason ? ` · ไม่ผ่านจอบอก "${esc(q.reason)}"` : ''}${own ? ` · ${own}` : ''}`];
