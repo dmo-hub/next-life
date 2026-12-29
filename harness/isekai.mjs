@@ -2,7 +2,7 @@
 // ด่าน: seed เดิมผลเดิม (รวดเดียว + เซฟ/โหลดกลางทาง) · จบได้ทุกชีวิตภายในเพดานการ์ด · ตอนจบ/บทบาท/สกิล/เหตุการณ์มีบอทถึง
 // · ค่าอยู่ในช่วง · การ์ดไม่เผยบุญบาป · ทางเลือกหลังจบ (กลับโลกเดิม/อยู่ต่อ) กับเพดานชาติติดกันผ่านปรโลกจริง
 // ใบต่างโลกถัดไปเติมด่านลงไฟล์นี้ (SPEC หัว Testing)
-import { startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, ISEKAI, ISEKAI_ROLES, ISEKAI_SKILLS, ISEKAI_EVENTS, ISEKAI_STAT, ISEKAI_STAGES, ENTRY, roleInfo, ISEKAI_KNOW, ISEKAI_KNOW_T, ISEKAI_LORE, ISEKAI_FAME, ISEKAI_POTION, ISEKAI_TIME, ISEKAI_LINK, LINK, tripCarry, tripSettle, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, isekaiChance, ENTRY_EVENTS, TRIP, TRIP_QUEST, tripRoll, GONE_SEARCH, carryAmount, CARRY_WORDS, playLife, startAfterlife, nextAfterCard, chooseAfter, openChoices, makeRng, mixSeed, WARN, ISEKAI_FOCUS } from '../src/engine/index.mjs';
+import { startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, ISEKAI, ISEKAI_ROLES, ISEKAI_SKILLS, ISEKAI_EVENTS, ISEKAI_STAT, ISEKAI_STAGES, ENTRY, roleInfo, ISEKAI_KNOW, ISEKAI_KNOW_T, ISEKAI_LORE, ISEKAI_FAME, ISEKAI_POTION, ISEKAI_TIME, ISEKAI_LINK, LINK, tripCarry, tripSettle, isekaiLineage, tripLineage, isekaiWorldLore, isekaiWorldLegends, isekaiChance, ENTRY_EVENTS, TRIP, TRIP_QUEST, tripRoll, GONE_SEARCH, carryAmount, CARRY_WORDS, playLife, startAfterlife, nextAfterCard, chooseAfter, openChoices, makeRng, mixSeed, WARN, ISEKAI_FOCUS } from '../src/engine/index.mjs';
 import { CONT_LIFE, CONT_REGIONS, CONT_RACES, CONT_END, CONT_MOVE, contNeighbors } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, isekaiBot } from './bots.mjs';
@@ -478,6 +478,49 @@ for (const [fame, ls, want] of [[0, [], 50], [F.chaPer * 2, [], 52], [1000, [], 
 }
 if (isekaiChance(fake(1000, []), { stat: 'str', dc: 10 }) !== 50) legendUnitBad++;
 check('ตำนานในแถวผัง + บรรทัดใบทุ่มเทแรก + โบนัสบารมีตามชื่อเสียง', legendUnitBad, `${lives} ชาติ`);
+
+// แคว้นติดสภาพจากตำนาน: แคว้นตอนจบ (ไม่ใช่แคว้นเกิด) · ทริปอ่านกลับผ่าน trips · ป้ายอยู่ถูกโลก · แถวหลังทับ
+const realmBad = [];
+const realmEnd = (cfg, move) => {
+  const isk = startIsekai(cfg);
+  if (!cfg.trip) { nextIsekaiCard(isk); chooseIsekai(isk, 0); }
+  nextIsekaiCard(isk); chooseIsekai(isk, 0);
+  const born = isk.region;
+  if (move) { isk.moveOffers = contNeighbors(born).slice(0, 1); isk.step = 'move'; chooseIsekai(isk, 0); }
+  Object.assign(isk, { step: 'end', home: !!cfg.trip });
+  isk.st.fame = move === null ? ISEKAI_FAME.legend - 1 : ISEKAI_FAME.legend;
+  nextIsekaiCard(isk);
+  return { isk, born };
+};
+for (let i = 0; i < lives; i++) {
+  const cfg = { seed: mixSeed(seed, 0x24e + i), past: 'สมชาย' };
+  const { isk, born } = realmEnd(cfg, true);
+  if (born === isk.region || isk.legend?.region !== isk.region) realmBad.push('end');
+  if (isekaiWorldLegends([isekaiLineage(isk, 2)])[CONT_LIFE.world]?.[0].region !== isk.region) realmBad.push('row');
+  const low = realmEnd(cfg, null).isk;
+  if (low.legend || 'legend' in isekaiLineage(low, 2)) realmBad.push('low');
+  const trip = realmEnd({ ...cfg, trip: { years: 3, thai: 1, role: 'commoner', age: 20, wit: 0 } }, false).isk;
+  if (isekaiWorldLegends([{ trips: [tripLineage(trip)] }])[CONT_LIFE.world]?.[0].region !== trip.region) realmBad.push('trip');
+}
+const at = (region, name, dark = false) => ({ name, ending: 'จบ', dark, region });
+for (let i = 0; i < lives; i++) {
+  const cfg = { seed: mixSeed(seed, 0x42e + i), past: 'สมชาย' };
+  const plain = nextIsekaiCard(startIsekai(cfg));
+  const id = startIsekai(cfg).worldOffers[0].region;
+  const hero = nextIsekaiCard(startIsekai({ ...cfg, legends: { [CONT_LIFE.world]: [at(id, 'เก่า', true), at(id, 'ใหม่')] } }));
+  if (hero.desc[0] !== `${CONT_REGIONS[id].about} · คนแถบนี้ยังเล่าถึงใหม่`) realmBad.push('hero');
+  const dark = nextIsekaiCard(startIsekai({ ...cfg, legends: { [CONT_LIFE.world]: [at(id, 'ร้าย', true)] } }));
+  if (dark.desc[0] !== `${CONT_REGIONS[id].about} · คนแถบนี้ยังกลัวชื่อร้าย`) realmBad.push('dark');
+  const other = nextIsekaiCard(startIsekai({ ...cfg, legends: { commoner: [at(id, 'ใหม่')] } }));
+  if (JSON.stringify(other.desc) !== JSON.stringify(plain.desc)) realmBad.push('world');
+  const isk = startIsekai(cfg);
+  nextIsekaiCard(isk); chooseIsekai(isk, 0); nextIsekaiCard(isk); chooseIsekai(isk, 0);
+  const near = contNeighbors(isk.region)[0];
+  Object.assign(isk, { step: 'move', moveOffers: [near], worldLegends: [at(near, 'ปลายทาง'), at(isk.region, 'ที่นี่', true)] });
+  const fork = nextIsekaiCard(isk);
+  if (fork.desc[0] !== `${CONT_REGIONS[near].about} · คนแถบนี้ยังเล่าถึงปลายทาง` || fork.desc[1] !== 'คนแถบนี้ยังกลัวชื่อที่นี่') realmBad.push('fork');
+}
+check('แคว้นติดสภาพจากตำนาน', realmBad.length, `${lives} ชาติ ${[...new Set(realmBad)].join(',')}`);
 
 // ทางเข้าจากเหตุการณ์ในชีวิต (B68d): บอทสายต่างโลกกดรับการ์ดชวนใบแรก
 // อยู่ถึงอายุนัดแรก = เจอการ์ดชวน · กดรับแบบตายมีงานศพ · แบบหายตัวไม่มีงานศพ มีใบตามหาใบเดียว (B137)
