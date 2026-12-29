@@ -5689,6 +5689,39 @@ try {
   const waits = new Set(Array.from({ length: 40 }, (_, k) => play(mixSeed(4062, k), hit.ci, hit.oi)[0]?.age - 26));
   check('ใบ 406 เว้น 1–2 ปี ออกครบทั้งสองค่า', [...waits].sort().join() === '1,2', [...waits].join());
 
+// ใบ tld374 การ์ดของโรคที่นัด (decisions 944-946): แกนส่งเอง ปีละใบ เฉพาะโรคที่ตรง
+{
+  const content = loadContent();
+  const care = content.events.filter((e) => e.ill_care);
+  const CAUSES = ['heart', 'stroke', 'cancer', 'diabetes_kidney', 'liver', 'chronic_resp'];
+  // วัดจากเงื่อนไขของใบตรง ๆ: ถอด when.illness ออกจากใบไหน ใบนั้นผ่านทุกโรคแล้วข้อนี้ตก
+  const wrong = [];
+  for (const e of care) for (const cause of CAUSES) for (const left of [0, 1, 2]) {
+    const ok = whenOk({ terminal: { told: true, cause, age: 70 + left }, age: 70 }, e.when);
+    if (ok !== (e.id.includes(`_${cause}_`) && (e.id.startsWith('ill_bye_') ? left === 0 : left > 0))) wrong.push(`${e.id} ${cause} ${left}`);
+  }
+  check('tld374 การ์ดโรคผ่านเฉพาะโรคและช่วงปีของตัวเอง', care.length === 12 && !wrong.length, `${care.length} ใบ ${wrong.slice(0, 3).join(' | ')}`);
+  const diag = ['midh_diabetes_01', 'midh_cancer_early_01', 'midh_heart_01', 'midh_liver_01', 'midh_heart_checkup_01', 'oldh_stroke_01', 'oldh_cancer_01', 'oldh_kidney_01', 'oldh_copd_01', 'oldh_liver_01'];
+  const open = diag.filter((id) => whenOk({ terminal: { told: true, cause: 'heart', age: 71 }, age: 70, flags: { smoker: true, heavy_drinker: true } }, content.events.find((e) => e.id === id).when));
+  check('tld374 การ์ดตรวจเจอโรคใบเดิมไม่ออกหลังแจ้งโรค', !open.length, open.join(' '));
+  let sick = 0, seen = 0, bad = 0, twice = 0;
+  for (let i = 0; i < 120; i++) {
+    let ill = null;
+    const years = [];
+    playLife(mixSeed(0x374, i), content, BOTS['สายครอบครัว'], (card, s) => {
+      if (card.illness) ill = card.illness;
+      if (card.kind !== 'event' || !String(card.id).startsWith('ill_')) return;
+      years.push(s.age);
+      if (!ill || !card.id.includes(`_${ill.cause}_`)) bad += 1;
+    });
+    if (!ill) continue;
+    sick += 1;
+    if (years.length) seen += 1;
+    if (new Set(years).size !== years.length) twice += 1;
+  }
+  check('tld374 คนที่แจ้งโรคแล้วเจอการ์ดของโรคนั้น ปีละไม่เกินใบ', sick > 20 && seen > sick * 0.8 && !bad && !twice, `เจอ ${seen}/${sick} ผิดโรค ${bad} ซ้ำปี ${twice}`);
+}
+
   // เดินผ่านทางออกการ์ดจริง · ตรึงอาชีพและธงกิจการไว้ ไม่ให้การ์ดอื่นระหว่างทางทำ when ตกจนวัดอย่างอื่นแทน
   const walk = (seed, kind) => {
     const st = life(seed);

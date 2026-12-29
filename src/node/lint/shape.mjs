@@ -27,7 +27,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'prelude', 'near', 'first_of', 'herald_of', 'ill_care', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
@@ -651,6 +651,16 @@ export const rules = [
       if (e.first_of === undefined) return;
       if (!ctx.ladders.includes(e.first_of)) r('.first_of', `ต้องเป็น id สาย ${ctx.ladders.join('|')} ได้ ${JSON.stringify(e.first_of)}`);
       if (['weight', 'at_age', 'era', 'repeat', 'prelude'].some((k) => e[k] !== undefined)) r('.first_of', 'การ์ดทางแรกห้ามมี weight/at_age/era/repeat/prelude — ออกได้ทางเดียวคือปีที่เข้าสาย');
+    },
+  },
+  {
+    id: 'ill-care-shape',
+    desc: 'ill_care = true เท่านั้น (tld 374) · การ์ดของโรคที่นัด แกนส่งเองตาม when.illness {causes, left} ปีละใบ — ห้ามมี weight/at_age/era/repeat/prelude/first_of/herald_of',
+    event(e, ctx, r) {
+      if (e.ill_care === undefined) return;
+      if (e.ill_care !== true) r('.ill_care', 'ต้องเป็น true');
+      if (!e.when?.illness?.causes || !e.when.illness.left) r('.ill_care', 'ต้องมี when.illness {causes, left} ไม่งั้นแกนส่งให้โรคไหนก็ได้');
+      if (['weight', 'at_age', 'era', 'repeat', 'prelude', 'first_of', 'herald_of'].some((k) => e[k] !== undefined)) r('.ill_care', 'การ์ดของโรคที่นัดห้ามมี weight/at_age/era/repeat/prelude/first_of/herald_of — ออกได้ทางเดียวคือแกนส่ง');
     },
   },
   {
