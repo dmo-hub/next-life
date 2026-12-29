@@ -25,6 +25,10 @@ export function checkCraft(doc) {
     const t = doc.teachers?.[tier];
     if (!(isObj(t) && word(t.name) && isInt(t.months) && t.months >= 0 && isInt(t.every) && t.every >= 1)) out.push(`teachers.${tier} ต้องมี name months ≥ 0 every ≥ 1`);
   }
+  const ex = doc.exam;
+  const bars = list(ex?.bars);
+  if (!(isInt(ex?.rank_points) && ex.rank_points >= 0 && bars.length && bars.every((b, i) => isInt(b?.age) && isInt(b?.score) && b.age > (bars[i - 1]?.age ?? 0))))
+    out.push('exam ต้องมี rank_points ≥ 0 และ bars [{age, score}] เรียงอายุน้อยไปมาก');
   const sec = doc.secret;
   if (!(isObj(sec) && isInt(sec.rank) && sec.rank >= 1 && sec.rank <= levels.length && isInt(sec.stat_bonus) && sec.stat_bonus >= 0 && isInt(sec.others_bond) && sec.others_bond <= 0 && STAT_KEYS.includes(sec.work_stat)))
     out.push('secret ต้องมี rank (ขั้นที่มีจริง) stat_bonus ≥ 0 others_bond ≤ 0 และ work_stat เป็นค่าสถานะ');
