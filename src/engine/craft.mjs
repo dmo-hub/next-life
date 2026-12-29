@@ -65,6 +65,14 @@ export function craftLevel(h, cfg, id, age) {
 }
 export const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
 
+// ปีนับเลื่อนขั้นที่ได้เพิ่มปีนี้จากฝีมือตรงสาย (tld 74) · สนิมลดขั้น ส่วนเร่งจึงลดตาม
+export function craftPromoGain(h, cfg, age) {
+  const p = cfg.promo;
+  const skill = h.ladder && (p.by_job?.[h.ladder.id]?.[h.occupation] ?? p.skills[h.ladder.id]);
+  const rank = skill ? craftLevel(h, cfg, skill, age) : 0;
+  return rank ? p.gain[rank - 1] : 0;
+}
+
 // when.craft: ขั้นของด้านที่ระบุอยู่ในช่วง min–max · any = ขั้นสูงสุดในทุกด้าน (max 1 = ไม่มีวิชาเด่น)
 export function craftIn(h, cfg, { skill, min = 0, max = Infinity }, age) {
   const ids = skill === 'any' ? Object.keys(cfg.skills) : [skill];
