@@ -291,7 +291,7 @@ export function partyCardDue(st, money) {
 const foundCard = (st) => ({
   id: `office_found_${st.age}`,
   category: 'society',
-  text: 'คนในพื้นที่กับหัวคะแนนเก่าแก่ยุให้ตั้งพรรคของตัวเอง เงินตั้งต้นก้อนใหญ่ แต่จะได้เป็นหัวหน้าพรรค',
+  text: 'หัวคะแนนรุ่นเก่ายุให้ตั้งพรรคเอง บอกว่าหัวหน้าต้องเป็นคุณ แล้วเลื่อนกระดาษจดยอดเงินตั้งต้นมาให้ดู ตัวเลขยาวอยู่',
   choices: [
     ...st.content.era.careers.office.parties.reserve.map((name) => ({ text: `ตั้งพรรค${name}`, requires: needFound(st), effects: { found_name: name } })),
     { text: 'ยังไม่ตั้งพรรค' },
@@ -302,7 +302,7 @@ export const foundGoodCard = (st, name) => {
   return {
     id: `office_good_${st.age}`,
     category: 'society',
-    text: `ได้ชื่อพรรค${name}แล้ว เหลือแค่ว่าจะให้พรรคเด่นเรื่องอะไร`,
+    text: `ป้ายพรรค${name}ร่างเสร็จแล้ว เหลือแต่ว่าอยากให้คนจำพรรคนี้เรื่องอะไร`,
     choices: st.content.era.careers.office.parties.found.goods.map((g) => ({
       text: g.label,
       requires: needFound(st),
@@ -315,9 +315,9 @@ const poachCard = (st) => {
   return {
     id: `office_poach_${st.age}`,
     category: 'society',
-    text: `ใกล้เลือกตั้ง คนของพรรค${to.name}หิ้วกระเป๋ามาหาถึงบ้าน ขอให้ย้ายไปลงในนามพรรคเขา`,
+    text: `ใกล้เลือกตั้ง คนของพรรค${to.name}หิ้วกระเป๋ามาถึงบ้าน วางไว้ข้างแก้วน้ำ แล้วชวนย้ายไปลงในนามพรรคเขา`,
     choices: [
-      { text: `รับกระเป๋า ย้ายไปพรรค${to.name}`, effects: { money: rankCash(POACH_PAY), party: to.id, relations: -1 } },
+      { text: 'รับกระเป๋าแล้วย้ายพรรค', effects: { money: rankCash(POACH_PAY), party: to.id, relations: -1 } },
       { text: 'ส่งแขกกลับ อยู่พรรคเดิม' },
     ],
   };
@@ -327,7 +327,7 @@ const inviteCard = (st) => {
   return {
     id: `office_join_${st.age}`,
     category: 'society',
-    text: `ใกล้เลือกตั้ง พรรค${by.name}ส่งคนมาชวน ส.ส. ที่ยังไม่สังกัดอย่างคุณไปร่วมพรรค`,
+    text: `ใกล้เลือกตั้ง คนของพรรค${by.name}มานั่งรอหน้าบ้าน บอกว่าเสื้อพรรคยังเหลือให้ ส.ส. ที่ไม่มีสังกัดอีกตัว`,
     choices: [
       { text: `เข้าพรรค${by.name}`, effects: { party: by.id } },
       { text: 'อยู่ไม่สังกัดต่อ' },
