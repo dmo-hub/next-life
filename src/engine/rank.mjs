@@ -4,7 +4,7 @@
 import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
 import { DRAFT_EVADED } from './career.mjs';
-import { partyWin, partyCampaign, partyPay, partyCount } from './party.mjs';
+import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers } from './party.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -249,7 +249,8 @@ export function officeDue(st) {
 
 // การ์ดเลือกตั้ง: ชิงขั้นถัดไป · รักษาตำแหน่งเดิม · ซื้อเสียง (บาปหนัก โดนใบแดงหลุดตำแหน่ง) · ขอพร · วางมือ
 // คนกรุงเทพฯ ไม่มีหมู่บ้าน เริ่มที่ขั้นแรกที่เป็นงานเต็มเวลา
-export function officeCard(st) {
+// ขั้นที่ใบเลือกตั้งปีนี้จะชิง · canUp = มีขั้นบนให้ลง
+function officeTarget(st) {
   const steps = st.content.era.careers.office.steps;
   const first = st.ses === 'bkk' ? steps.findIndex((s) => s.full && !s.vacant) : 0;
   const cur = st.office ? st.office.rank : -1;
@@ -258,6 +259,27 @@ export function officeCard(st) {
   const next = back >= 0 ? back : cur < 0 ? first : officeNext(steps, cur);
   // ขั้นบนสุดที่ใช้ปีครบเพดานแล้วชิงอีกไม่ได้ (ทางชวนใหม่จากขั้นล่างก็ไม่ทะลุ)
   const canUp = next >= 0 && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
+  return { steps, cur, back, next, canUp };
+}
+
+// ลง ส.ส. ขณะไม่มีพรรค = เลือกพรรคก่อนสร้างใบเลือกตั้ง (น้ำหนักชนะกับค่าหาเสียงคิดตอนสร้างใบ)
+export function partyPickDue(st) {
+  if (st.party) return false;
+  const { steps, cur, next, canUp } = officeTarget(st);
+  const mp = mpRank(steps);
+  return (canUp && next === mp) || cur === mp;
+}
+export const partyPickCard = (st) => ({
+  id: `office_pick_${st.age}`,
+  category: 'society',
+  text: 'ใกล้วันรับสมัคร ส.ส. มีสามพรรคส่งคนมาทาบทาม ถ้าจะลงก็ต้องเลือกเสื้อสักตัว',
+  choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
+});
+
+// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. ถอนตัวจากพรรค (decisions 930)
+export function officeCard(st, { fromPick = false } = {}) {
+  const { steps, cur, back, next, canUp } = officeTarget(st);
+  const top = steps.length - 1;
   const stay = cur === OFFICE.stay;
   // ยอดบันได: id คงเลขท้ายบันไดแบบเดิม
   const up = canUp ? next : steps.length;
@@ -300,6 +322,12 @@ export function officeCard(st) {
   if (!canUp && cur >= 0) {
     choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
     choices.push({ text: 'ดันคนสนิทลงแทน คุมอยู่เบื้องหลัง', effects: { office: -1, network: 1 } });
+  }
+  if (fromPick) {
+    const mp = mpRank(steps);
+    for (const c of choices) {
+      if (!c.outcomes?.some((o) => o.effects.office === mp)) c.effects = { ...c.effects, party_leave: true };
+    }
   }
   return {
     id: `office_${up}`,

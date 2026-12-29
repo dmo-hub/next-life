@@ -1996,7 +1996,14 @@ function netAid(st, ev, o) {
 // st.party = { id, terms, streak } เกิดเมื่อสังกัดพรรคเท่านั้น · ไม่มีช่อง = ทุกตัวคูณเป็น 1 ชีวิตเท่าเดิมทุกไบต์
 // terms = วาระระดับชาติที่เริ่มในพรรคนี้ · streak = วาระ ส.ส. ติดกันในพรรคนี้ (แพ้ เว้นวรรค ไปเป็นนายกฯ หรือย้ายพรรค = นับใหม่)
 
-const partyOf = (st) => st.party && st.content.era.careers.office.parties.list.find((p) => p.id === st.party.id);
+// พรรคตั้งเอง (tld 36): เซฟเก็บแค่ชื่อกับ id ข้อดี คืน object รูปเดียวกับพรรคในทะเบียน
+const OWN_PARTY = 'own';
+function partyOf(st) {
+  if (!st.party) return undefined;
+  const reg = st.content.era.careers.office.parties;
+  if (st.party.id !== OWN_PARTY) return reg.list.find((p) => p.id === st.party.id);
+  return { id: OWN_PARTY, name: st.party.name, good: reg.found.goods.find((g) => g.id === st.party.good).good, bad: reg.found.bad };
+}
 // ข้อดีกับข้อเสียของพรรคเดียวกันอาจใช้คีย์เดียวกัน (term) จึงอ่านเป็นรายการ
 const traits = (st, k) => {
   const p = partyOf(st);
@@ -2009,6 +2016,17 @@ const mpRank = (steps) => steps.findIndex((s) => s.full && !s.vacant);
 
 function joinParty(st, id) {
   st.party = { id, terms: 0, streak: 0 };
+}
+// ตั้งพรรค = หัวหน้าทันที (ผลของการเป็นหัวหน้าเป็นของใบ tld 37)
+function foundParty(st, { name, good }) {
+  st.party = { id: OWN_PARTY, name, good, leader: true, terms: 0, streak: 0 };
+}
+// 3 พรรคที่ให้เลือกตอนลง ส.ส. ขณะไม่มีพรรค · คีย์จาก seed + อายุ ไม่ดึง stream ของชีวิต
+const OFFER_SALT = 0x2b9e41c7;
+function partyOffers(st, n = 3) {
+  const r = makeRng((st.seed ^ OFFER_SALT ^ Math.imul(st.age, 0x9e3779b1)) >>> 0);
+  const rest = [...st.content.era.careers.office.parties.list];
+  return Array.from({ length: n }, () => rest.splice(Math.floor(r.next() * rest.length), 1)[0]);
 }
 function leaveParty(st) {
   delete st.party;
@@ -2297,7 +2315,8 @@ function officeDue(st) {
 
 // การ์ดเลือกตั้ง: ชิงขั้นถัดไป · รักษาตำแหน่งเดิม · ซื้อเสียง (บาปหนัก โดนใบแดงหลุดตำแหน่ง) · ขอพร · วางมือ
 // คนกรุงเทพฯ ไม่มีหมู่บ้าน เริ่มที่ขั้นแรกที่เป็นงานเต็มเวลา
-function officeCard(st) {
+// ขั้นที่ใบเลือกตั้งปีนี้จะชิง · canUp = มีขั้นบนให้ลง
+function officeTarget(st) {
   const steps = st.content.era.careers.office.steps;
   const first = st.ses === 'bkk' ? steps.findIndex((s) => s.full && !s.vacant) : 0;
   const cur = st.office ? st.office.rank : -1;
@@ -2306,6 +2325,27 @@ function officeCard(st) {
   const next = back >= 0 ? back : cur < 0 ? first : officeNext(steps, cur);
   // ขั้นบนสุดที่ใช้ปีครบเพดานแล้วชิงอีกไม่ได้ (ทางชวนใหม่จากขั้นล่างก็ไม่ทะลุ)
   const canUp = next >= 0 && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
+  return { steps, cur, back, next, canUp };
+}
+
+// ลง ส.ส. ขณะไม่มีพรรค = เลือกพรรคก่อนสร้างใบเลือกตั้ง (น้ำหนักชนะกับค่าหาเสียงคิดตอนสร้างใบ)
+function partyPickDue(st) {
+  if (st.party) return false;
+  const { steps, cur, next, canUp } = officeTarget(st);
+  const mp = mpRank(steps);
+  return (canUp && next === mp) || cur === mp;
+}
+const partyPickCard = (st) => ({
+  id: `office_pick_${st.age}`,
+  category: 'society',
+  text: 'ใกล้วันรับสมัคร ส.ส. มีสามพรรคส่งคนมาทาบทาม ถ้าจะลงก็ต้องเลือกเสื้อสักตัว',
+  choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
+});
+
+// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. ถอนตัวจากพรรค (decisions 930)
+function officeCard(st, { fromPick = false } = {}) {
+  const { steps, cur, back, next, canUp } = officeTarget(st);
+  const top = steps.length - 1;
   const stay = cur === OFFICE.stay;
   // ยอดบันได: id คงเลขท้ายบันไดแบบเดิม
   const up = canUp ? next : steps.length;
@@ -2348,6 +2388,12 @@ function officeCard(st) {
   if (!canUp && cur >= 0) {
     choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
     choices.push({ text: 'ดันคนสนิทลงแทน คุมอยู่เบื้องหลัง', effects: { office: -1, network: 1 } });
+  }
+  if (fromPick) {
+    const mp = mpRank(steps);
+    for (const c of choices) {
+      if (!c.outcomes?.some((o) => o.effects.office === mp)) c.effects = { ...c.effects, party_leave: true };
+    }
   }
   return {
     id: `office_${up}`,
@@ -5966,6 +6012,8 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.away_enter !== undefined) st.outside = { kind: fx.away_enter, from: st.age };
   if (fx.away_leave) delete st.outside;
+  if (fx.party) joinParty(st, fx.party);
+  if (fx.party_leave) leaveParty(st);
   if (fx.office !== undefined) {
     setOffice(st, fx.office);
     // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
@@ -6503,7 +6551,7 @@ function stepYear(st, catchUp = false) {
   }
   if (budgetDue(st)) officeDueCard(budgetCard(st));
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
-  if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(officeCard(st));
+  if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(partyPickDue(st) ? partyPickCard(st) : officeCard(st));
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
   if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
@@ -7751,7 +7799,7 @@ function raiseFlag(st, f) {
 }
 
 // การ์ดเลือกตั้ง/งบที่แกนสร้าง (officeCard · budgetCard)
-const isOfficeCard = (ev) => /^office_(budget_)?\d+$/.test(ev?.id ?? '');
+const isOfficeCard = (ev) => /^office_(budget_|pick_)?\d+$/.test(ev?.id ?? '');
 
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ
@@ -7990,6 +8038,7 @@ function choose(st, idx, loan) {
   }
   after.push(...ousted.splice(0));
   if (because) st.because = nat.text;
+  if (c.effects?.party) after.push({ kind: 'eraEvent', ev: officeCard(st, { fromPick: true }), age: st.age });
   if (c.dig !== undefined) after.push(digTreasure(st, c.dig));
   // จดหมายคำฝาก: เลือกคำฝากใบย่อยก่อน แล้วคำสั่งเสียกลับมาตามปกติ
   const pick = c.letter && st.content.events.find((e) => e.id === LETTER.pick);
