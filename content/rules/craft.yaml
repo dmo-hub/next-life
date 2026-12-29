@@ -10,6 +10,12 @@ levels:
   - {word: เชี่ยวชาญ, years: 8}
 rust_years: 5
 work: ฝีมืองาน
+# เร่งเลื่อนขั้น (tld 74 · เจ้าของเคาะ tld 920): ฝีมือตรงสายบวกปีนับเลื่อนขั้นเพิ่มต่อปีที่ทำงาน ไม่ฝึก = 0 · gain = ตามขั้นใน levels
+# skills = ด้านของแต่ละสาย · by_job = อาชีพที่ใช้ด้านต่างจากสายของตัว (ผูกกับสาย — นักล่าก็เป็นอาชีพ service)
+promo:
+  gain: [0, 0.25, 0.5]
+  skills: {gov: lang, private: lang, army: sport, police: sport, hunter: sport, trade: mech}
+  by_job: {trade: {service: cook}}
 # ส่งวิชาลับก่อนตาย (tld 783): rank = ขั้นต่ำที่ส่งได้และที่คนรับได้ · stat_bonus = ค่าตรงสายที่คนรับได้ตอนเล่นต่อ
 # others_bond = ความผูกพันของลูก/ศิษย์คนอื่น · work_stat = ค่าตรงสายของฝีมืองาน
 secret: {rank: 2, stat_bonus: 8, others_bond: -6, work_stat: knowledge}

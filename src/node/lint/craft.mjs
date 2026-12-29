@@ -5,7 +5,7 @@ import { FOCUS_BANNED } from './nature.mjs';
 
 const word = (s) => typeof s === 'string' && !!s && !FOCUS_BANNED.test(s);
 
-export function checkCraft(doc) {
+export function checkCraft(doc, { ladders } = {}) {
   if (!isObj(doc)) return ['ทะเบียนทักษะต้องเป็น object'];
   const out = [];
   if (!list(doc.stages).length || list(doc.stages).some((s) => !STAGE_AGES[s])) out.push('stages ต้องเป็นช่วงวัยอย่างน้อย 1 ช่วง');
@@ -32,5 +32,18 @@ export function checkCraft(doc) {
   const sec = doc.secret;
   if (!(isObj(sec) && isInt(sec.rank) && sec.rank >= 1 && sec.rank <= levels.length && isInt(sec.stat_bonus) && sec.stat_bonus >= 0 && isInt(sec.others_bond) && sec.others_bond <= 0 && STAT_KEYS.includes(sec.work_stat)))
     out.push('secret ต้องมี rank (ขั้นที่มีจริง) stat_bonus ≥ 0 others_bond ≤ 0 และ work_stat เป็นค่าสถานะ');
+  const pr = doc.promo;
+  const gain = list(pr?.gain);
+  if (!(gain.length === levels.length && gain.every((g, i) => typeof g === 'number' && g >= (gain[i - 1] ?? 0))))
+    out.push('promo.gain ต้องมีเลข ≥ 0 เท่าจำนวน levels เรียงน้อยไปมาก');
+  const known = (id) => isObj(doc.skills) && Object.hasOwn(doc.skills, id);
+  const used = [...Object.values(pr?.skills ?? {}), ...Object.values(pr?.by_job ?? {}).flatMap((m) => Object.values(m ?? {}))];
+  if (!(isObj(pr?.skills) && used.every(known))) out.push('promo.skills / by_job ต้องชี้ด้านที่มีใน skills');
+  if (ladders) {
+    for (const id of new Set([...Object.keys(pr?.skills ?? {}), ...Object.keys(pr?.by_job ?? {})]))
+      if (!ladders[id]) out.push(`promo: ไม่มีสาย ${id}`);
+    for (const [id, m] of Object.entries(pr?.by_job ?? {}))
+      for (const job of Object.keys(m ?? {})) if (ladders[id] && !ladders[id].occs?.includes(job)) out.push(`promo.by_job.${id}: สายนี้ไม่มีอาชีพ ${job}`);
+  }
   return out;
 }
