@@ -1594,7 +1594,7 @@ function quietReview(st, stage) {
   // อ่านนิสัยก่อนผลลง (เลื่อนขั้นเปลี่ยนอาชีพ) · ป้ายติดบนการ์ดผลเอง เพราะใบถัดไปของปีอาจเป็นเรื่องอื่น
   const nat = natureBoost(st, ev);
   const because = applyEffects(st, o.effects, 1, 1, 1, nat);
-  st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ผลประเมินรอบนี้ออกแล้ว ${o.text}`, tag: fxTag(o.effects, []), ...(because && { because: nat.text }) });
+  st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ผลประเมินรอบนี้ออกแล้ว ${o.text}`, tag: fxTag(o.effects, []), evId: ev.id, ...(because && { because: nat.text }) });
 }
 
 // มีคนมาขอเป็นศิษย์ (ใบ tld18): รับได้หลายคนต่อชีวิตแต่นัดใน st.scheduled ออกใบเดิมซ้ำไม่ได้ จึงลง st.due ตรงแบบลางภัยยุค
