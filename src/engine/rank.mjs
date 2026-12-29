@@ -145,6 +145,15 @@ export function askPromo(st) {
   (st.promoSeen ??= {})[k] = (st.promoSeen[k] ?? 0) + 1;
   return promoCard(st);
 }
+// ปีชดเชยหลังทริปเดินรวดโดยใบยังไม่ตอบ — รอบใหม่แทนใบค้างด้วยใบที่สร้างจากปีนี้ ยังถือเป็นการออกครั้งเดียว
+// ต่อท้ายแถวเหมือนใบใหม่ ลำดับการ์ดหลังกลับจึงไม่ขยับ
+export function refreshPromo(st) {
+  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st));
+  if (i < 0) return false;
+  st.due.splice(i, 1);
+  st.due.push({ kind: 'eraEvent', ev: promoCard(st), age: st.age });
+  return true;
+}
 
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ
 // (เดิมนับครึ่งรอบ การ์ดขั้นเดิมวนกลับมาทุก 2–4 ปี เจ้าของเห็นว่าซ้ำ)
