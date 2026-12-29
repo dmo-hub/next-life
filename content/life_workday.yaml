@@ -312,6 +312,11 @@ events:
           - {weight: 1, ok: true, text: "ยามเคยเป็นช่างอู่มาสิบปี ซ่อมเสร็จในพักเที่ยง คิดแค่ค่าอะไหล่กับข้าวมันไก่สองห่อ", effects: {happiness: 2, network: 1, money: {unit: income_x, amount: -0.15}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "เข็นไปได้สามเมตร ไม้กั้นลงมาฟาดหลังคา ป้อมยามมีคนออกมาดูเต็ม", effects: {happiness: -1, money: {unit: income_x, amount: -0.6}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: self_fix
+        text: "เปิดฝากระโปรง ซ่อมเอง"
+        requires: {craft: {skill: mech, min: 2}}
+        effects: {happiness: 2, money: {unit: income_x, amount: -0.15}}
+        merit: [{cat: neutral}]
 
   - id: workday_boss_order_01
     type: A

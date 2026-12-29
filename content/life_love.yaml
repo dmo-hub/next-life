@@ -427,6 +427,11 @@ events:
           - {weight: 1, ok: true, text: "หนุ่มสาวมาซ้อมทุกเย็น ขบวนปีนี้มีกลองยาวกับแถวรำยาวที่สุดในอำเภอ", effects: {network: 2, happiness: 2}, merit: [{cat: neutral}]}
           - {weight: 1, text: "มาซ้อมแค่สามคน สุดท้ายคุณต้องลงรำนำหน้าขบวนเอง", effects: {happiness: 1, health: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: big_pot
+        text: "ตำเครื่องแกง ลงกระทะเอง"
+        requires: {craft: {skill: cook, min: 2}}
+        effects: {happiness: 2, relations: 1, health: -1}
+        merit: [{cat: neutral}]
 
   - id: love_grandkid_lodger_01
     type: A
