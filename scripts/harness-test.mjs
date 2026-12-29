@@ -8249,6 +8249,54 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('ใบ 431 ผลรอบเงียบซ้ำได้จาก seed+อายุ', ranks() === quiet.map((q) => q.x.ladder.rank).join(''));
   check('ใบ 431 รอบเงียบไม่ดึง st.rng เทียบปีที่ยังถาม', year(l, 2).x.rng.next() === year(l, 1).x.rng.next());
 
+  // ปีชดเชยหลังทริปเดิน stepYear รวดโดยใบยังไม่ตอบ — ใบที่ค้างยังไม่ได้ออก จึงไม่นับซ้ำและไม่ประเมินเงียบ
+  const stuck = (x) => ({
+    cards: x.due.filter((d) => d.ev?.id === 'promo_gov_0').length,
+    quiet: x.due.filter((d) => d.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว')).length,
+    rank: x.ladder.rank, seen: x.promoSeen.promo_gov_0,
+  });
+  const held = [0, 1].flatMap((seen) => Array.from({ length: 30 }, (_, i) => {
+    const x = at(i + 1, seen);
+    for (let y = 0; y < 3; y++) L.stepYear(x, true);
+    return { ...stuck(x), want: seen + 1 };
+  }));
+  check('ใบ 431 ปีชดเชย: ใบค้างใบเดียว นับครั้งเดียว ไม่ประเมินเงียบ', held.every((h) => h.cards === 1 && h.quiet === 0 && h.rank === 0 && h.seen === h.want), JSON.stringify(held.find((h) => h.cards !== 1 || h.quiet || h.rank || h.seen !== h.want)));
+  const { startIsekai } = await import('../src/engine/isekai.mjs');
+  const back = Array.from({ length: 30 }, (_, i) => {
+    const x = at(i + 1, 1);
+    x.trip = startIsekai({ seed: i + 1, trip: { age: 30, from: 30, thai: 3, money0: 0, wit: 1 } });
+    Object.assign(x.trip, { step: 'over', home: true, ending: { title: 'กลับบ้าน' } });
+    x.queue = [];
+    L.nextCard(x);
+    return { ...stuck(x), age: x.age, fresh: x.due.find((d) => d.ev?.id === 'promo_gov_0')?.ev.text.startsWith(`อายุ ${x.age} ปี`) };
+  });
+  check('ใบ 431 กลับจากทริป 3 ปี: ได้ใบเลื่อนขั้นใบเดียวสร้างจากปีล่าสุด ไม่เลื่อนเงียบ', back.every((h) => h.age === 33 && h.cards === 1 && h.quiet === 0 && h.rank === 0 && h.seen === 2 && h.fresh), JSON.stringify(back.find((h) => h.cards !== 1 || h.quiet || h.rank || h.seen !== 2 || !h.fresh)));
+
+  // นิสัยตรงสาย: ผ่านเงียบต้องได้ค่าและป้ายเท่ากับกดปุ่มแรกแล้วผ่าน · คนใจกล้า (ค่าที่ใบนี้ไม่แตะ) เป็นตัวควบคุม
+  const passed = (quietPath, nature) => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const x = Object.assign(at(seed, quietPath ? 2 : 1), { nature, happiness: 50 });
+      L.stepYear(x);
+      let before = x.happiness, line = x.due.find((d) => d.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว'));
+      if (!quietPath) {
+        x.queue = x.due.filter((d) => d.ev?.id === 'promo_gov_0');
+        x.due = [];
+        L.nextCard(x);
+        before = x.happiness;
+        L.choose(x, 0);
+        line = L.nextCard(x);
+      }
+      if (x.ladder.rank === 1) return { seed, happiness: x.happiness, gain: x.happiness - before, because: line.because };
+    }
+  };
+  const gain = (n) => passed(false, n).gain;
+  const quietGain = passed(true, 'calm').happiness - passed(true, 'bold').happiness;
+  const pressGain = gain('calm') - gain('bold');
+  check('ใบ 431 ผ่านเงียบได้แรงนิสัยเท่ากดปุ่มแรก', pressGain > 0 && Math.abs(quietGain - pressGain) < 1e-9, `กด +${pressGain} · เงียบ +${quietGain}`);
+  const why = (q, n) => passed(q, n).because;
+  const calmLine = `เพราะคุณเป็นคน${content.nature.natures.calm.name} ผลดีเมื่อกี้เลยมากขึ้นอีกนิด`;
+  check('ใบ 431 ผ่านเงียบขึ้นป้ายนิสัยเหมือนกดปุ่ม · นิสัยไม่ตรงไม่ขึ้น', why(false, 'calm') === calmLine && why(true, 'calm') === calmLine && why(true, 'bold') === undefined, JSON.stringify([why(false, 'calm'), why(true, 'calm'), why(true, 'bold')]));
+
   // เล่นทั้งชีวิตด้วยบอทที่กดรอตามคิว (ไม่มีทางถูกไล่ออกจากซอง): ใบเดิมออกไม่เกิน PROMO_ASK
   let most = 0, silent = 0;
   for (let i = 0; i < 150; i++) {
