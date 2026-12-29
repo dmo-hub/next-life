@@ -507,6 +507,8 @@ function addMember(st, role, extra = {}) {
     const kids = st.kin.filter((x) => x.role === 'child' && x.alive);
     m.of = extra.of ?? (kids.length ? kids[st.kinRng.int(0, kids.length - 1)].id : null);
   }
+  // วิชาที่ศิษย์เรียนจากเรา (tld 74) — ใส่ช่องเมื่อมีค่าเท่านั้น ศิษย์ทางอาชีพไม่มี
+  if (extra.craft) m.craft = extra.craft;
   st.kin.push(m);
   // คนที่เพิ่งเข้าบ้านในการ์ดนี้คือคนที่ข้อความพูดถึง ("ได้ลูกชื่อ {ชื่อลูก}")
   if (st.kinFocus) st.kinFocus[role] = id;
@@ -765,7 +767,7 @@ function applyFamily(st, c, care = 0) {
     // คู่ใจทีละ 1 ตัว — เนื้อหากั้นด้วย when อยู่แล้ว ตรงนี้กันเผื่อหลุด (ไม่เพิ่มตัวที่สอง)
     if (op.add === 'pet' && livingOf(st, 'pet').length) continue;
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
-    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age });
+    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
     if (op.teach) passSecret(st, op.teach);
     // ทางเรียนของลูกเป้า: ใส่ช่องเมื่อมีค่า · p3 บันทึกเฉพาะลูกอายุในช่วง p3_age (ไม่งั้นทางที่ทายาทไม่มีวันถึง)
@@ -1084,10 +1086,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, craft: m.craft, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.taught === undefined || !!m.craft === f.taught) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
 function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
@@ -2012,6 +2014,7 @@ function netAid(st, ev, o) {
 
 
 
+
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
 const BRIBE = [{ cat: 'greed_harm', level: 1 }];
@@ -2179,9 +2182,10 @@ function officeCapEnd(st) {
   st.officeBack = { rank: -1, at: st.age };
 }
 
-// สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
+// สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา · ฝีมือตรงสายบวกเพิ่ม (tld 74)
+const promoRate = (st, mood) => mood + craftPromoGain(st, st.content.craft, st.age);
 function ageRank(st, mood) {
-  if (st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank]) st.ladder.prog += mood;
+  if (st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank]) st.ladder.prog += promoRate(st, mood);
 }
 
 // ปีนี้ถึงคิวการ์ดเลื่อนขั้นไหม (ไม่ดึงเลขสุ่ม)
@@ -2195,7 +2199,7 @@ function promoText(st, mood) {
   const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
   if (!p) return null;
   const short = Object.entries(p.need).some(([k, v]) => st[k] < v);
-  const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / mood));
+  const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / promoRate(st, mood)));
   return short ? `ต้องเก่งขึ้นอีกหน่อยถึงจะมีลุ้นเลื่อนขั้น` : `อีกราว ${n} ปีมีลุ้นเลื่อนขั้น`;
 }
 
@@ -4718,6 +4722,14 @@ function craftLevel(h, cfg, id, age) {
 }
 const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
 
+// ปีนับเลื่อนขั้นที่ได้เพิ่มปีนี้จากฝีมือตรงสาย (tld 74) · สนิมลดขั้น ส่วนเร่งจึงลดตาม
+function craftPromoGain(h, cfg, age) {
+  const p = cfg.promo;
+  const skill = h.ladder && (p.by_job?.[h.ladder.id]?.[h.occupation] ?? p.skills[h.ladder.id]);
+  const rank = skill ? craftLevel(h, cfg, skill, age) : 0;
+  return rank ? p.gain[rank - 1] : 0;
+}
+
 // when.craft: ขั้นของด้านที่ระบุอยู่ในช่วง min–max · any = ขั้นสูงสุดในทุกด้าน (max 1 = ไม่มีวิชาเด่น)
 function craftIn(h, cfg, { skill, min = 0, max = Infinity }, age) {
   const ids = skill === 'any' ? Object.keys(cfg.skills) : [skill];
@@ -4737,12 +4749,15 @@ function craftExam(h, cfg, age) {
 const craftWorkYears = (h, job) => (h.workYears?.[job] ?? 0) + (h.workGift?.[job] ?? 0);
 
 // วิชาที่ส่งต่อได้ (tld 783): ทักษะที่ฝึกมาก่อนฝีมืองาน · หลายด้านเอาขั้นสูงสุด แล้วปีมากสุด · ไม่มี = null
-function craftSecret(h, cfg, age) {
-  const best = Object.keys(cfg.skills)
+// ด้านขั้นสูงสุดที่ถึง min (ขั้นเท่ากันเอาปีฝึกมากกว่า) · ไม่มี = null
+const craftTop = (h, cfg, age, min = 1) =>
+  Object.keys(cfg.skills)
     .map((skill) => ({ skill, rank: craftLevel(h, cfg, skill, age), years: h.craft?.yrs[skill] ?? 0 }))
-    .filter((s) => s.rank >= cfg.secret.rank)
-    .sort((a, b) => b.rank - a.rank || b.years - a.years)[0];
-  if (best) return { skill: best.skill };
+    .filter((s) => s.rank >= min)
+    .sort((a, b) => b.rank - a.rank || b.years - a.years)[0]?.skill ?? null;
+function craftSecret(h, cfg, age) {
+  const best = craftTop(h, cfg, age, cfg.secret.rank);
+  if (best) return { skill: best };
   const job = h.workFrom === null ? null : h.occupation;
   return job && craftRank(cfg, craftWorkYears(h, job)) >= cfg.secret.rank ? { work: job } : null;
 }
@@ -5906,7 +5921,16 @@ function heirCase(st) {
 const campusName = (st) => (st.birthYear + st.age < (cadetNum(st).campus_nayok_year ?? 2543) ? 'กรุงเทพฯ' : 'นครนายก');
 
 // ตัวเลือกที่แทนกัน show_if / hide_if (B1): เงื่อนไขแบบ when · ไม่ตรง = ซ่อน (ไม่โชว์ล็อก) · ยังอยู่ในรายการตามเลขลำดับเดิม (เซฟ/ผลย้อนจับเลขลำดับ) แต่ล็อก + hidden
-const choiceHidden = (st, c) => (c.show_if !== undefined && !whenOk(st, c.show_if)) || (c.hide_if !== undefined && whenOk(st, c.hide_if));
+const choiceHidden = (st, c) => (c.show_if !== undefined && !whenOk(st, c.show_if)) || (c.hide_if !== undefined && whenOk(st, c.hide_if)) || craftShut(st, c);
+// requires.craft (tld 74 · เจ้าของเคาะ tld 919): ฝีมือไม่ถึง = ไม่เห็นปุ่ม ไม่ใช่เห็นแบบล็อก — คนไม่ฝึกเห็นจอเท่าเดิม
+const craftShut = (st, c) => !!c.requires?.craft && !(st.content.craft && craftIn(st, st.content.craft, c.requires.craft, st.age));
+const mayHide = (c) => !!(c.gate || c.show_if || c.hide_if || c.only_sex || c.requires?.craft);
+
+// ป้าย "ใช้<ทักษะ>" บนปุ่มที่ผูกฝีมือ · การ์ดที่ไม่มีข้อแบบนี้ไม่มีช่องนี้
+function craftField(st, ev) {
+  if (!ev.choices.some((c) => c.requires?.craft)) return {};
+  return { uses: ev.choices.map((c) => (c.requires?.craft ? `ใช้${st.content.craft.skills[c.requires.craft.skill].name}` : null)) };
+}
 const HIDE_LOCK = 'ไม่ใช่ทางของชีวิตนี้';
 
 function levelValue(level) {
@@ -6943,9 +6967,10 @@ function choiceLocks(st, ev) {
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
     // เพราะ harness/เซฟ/ผลย้อนจับตัวเลือกด้วยเลขลำดับในเนื้อหา · ใบที่ไม่มีป้ายไม่มีช่องนี้
-    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(ev.choices.some(mayHide) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
+    ...craftField(st, ev),
   };
 }
 
@@ -6955,7 +6980,7 @@ function relockCard(st, card) {
   const ev = st.pending;
   if (!ev?.choices || !card || card.cadet || card.entry || card.court) return;
   if (card.kind === 'event' ? card.id !== ev.id : !(card.kind === 'result' && ev.res)) return;
-  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant', 'uses']) delete card[k];
   Object.assign(card, choiceLocks(st, ev));
 }
 
@@ -7145,9 +7170,10 @@ function openResult(st, card) {
     ...choiceHints(ev, st),
     fx: choices.map((c) => choiceFx(st, ev, c)),
     locked,
-    ...(choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(choices.some(mayHide) && { hidden: choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
+    ...craftField(st, ev),
   };
 }
 
@@ -8490,7 +8516,7 @@ function ladderGoal(st) {
   const next = `ขึ้น${step.name ?? step.suffix ?? stepName(st, st.ladder.rank + 1)}`;
   const short = shortText(st, p.need);
   if (short) return `${next} · ${short}`;
-  return `${next} · อีกราว ${Math.max(1, Math.ceil((p.years - st.ladder.prog) / moodMul(st)))} ปี`;
+  return `${next} · อีกราว ${Math.max(1, Math.ceil((p.years - st.ladder.prog) / promoRate(st, moodMul(st))))} ปี`;
 }
 
 // ลำดับเมื่อเข้าหลายสาย: เรียน > การเมืองเต็มเวลา > ยศ > การเมืองท้องถิ่น (ทำควบงาน)
@@ -17199,7 +17225,7 @@ function render(card) {
             untriedPick(card, i);
             play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
             if (card.kind === 'upgrade') upgradeFx(card, i);
-          }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
+          }, [card.uses?.[i], card.hints?.[i]].filter(Boolean).join(' · ') || null, !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
           if (why) b.disabled = true;
           return [b, ...loanButtons(card, i)];
