@@ -259,16 +259,18 @@ export const rules = [
     event(e, ctx, r) {
       if (Array.isArray(e.choices) && e.choices.length && e.choices.length < MIN_CHOICES) r('.choices', `มี ${e.choices.length} ตัวเลือก ต้องมีอย่างน้อย ${MIN_CHOICES}`);
       // B1 ตัวเลือกที่แทนกัน: นับกรณีซ่อนมากสุด — ไม่มีเงื่อนไข เห็นเสมอ · เงื่อนไขเดียวกัน show_if กับ hide_if เห็นอย่างใดอย่างหนึ่ง (นับข้างที่น้อยกว่า) · มีข้างเดียว = อาจซ่อนหมด
-      if (Array.isArray(e.choices) && e.choices.some((c) => c?.show_if || c?.hide_if)) {
+      if (Array.isArray(e.choices) && e.choices.some((c) => c?.show_if || c?.hide_if || c?.requires?.craft)) {
         const show = {}, hide = {};
         let always = 0;
         for (const c of e.choices) {
+          // คนไม่ฝึกไม่เห็นข้อนี้เลย จึงไม่นับ
+          if (c?.requires?.craft) continue;
           if (c?.show_if) show[JSON.stringify(c.show_if)] = (show[JSON.stringify(c.show_if)] ?? 0) + 1;
           else if (c?.hide_if) hide[JSON.stringify(c.hide_if)] = (hide[JSON.stringify(c.hide_if)] ?? 0) + 1;
           else always++;
         }
         const least = always + [...new Set([...Object.keys(show), ...Object.keys(hide)])].reduce((n, k) => n + Math.min(show[k] ?? 0, hide[k] ?? 0), 0);
-        if (least < MIN_CHOICES) r('.choices', `ตอนซ่อนมากสุดเหลือ ${least} ตัวเลือก ต้องเหลืออย่างน้อย ${MIN_CHOICES} (show_if/hide_if ต้องจับคู่เงื่อนไขเดียวกัน)`);
+        if (least < MIN_CHOICES) r('.choices', `ตอนซ่อนมากสุดเหลือ ${least} ตัวเลือก ต้องเหลืออย่างน้อย ${MIN_CHOICES} (show_if/hide_if ต้องจับคู่เงื่อนไขเดียวกัน · ข้อ requires.craft ไม่นับ)`);
       }
     },
   },
@@ -754,7 +756,7 @@ export const rules = [
   },
   {
     id: 'choice-lock',
-    desc: 'requires = {money?: เงินมีหน่วย amount > 0, stats?: {ค่า: {min, max}}, flags?: {has, not}, edu?: วุฒิขั้นต่ำ, family?: [{role: parent|spouse|child|grandchild, sex?, alive?, age?, count?}], age?: {min, max} 0–120 (เหตุผลแกนเขียนเอง), nature?: id นิสัย (เหตุผลแกนเขียนเอง), isekai_lineage?: true (ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยกลับจากต่างโลก), craft?: {skill: ด้านใน content/rules/craft.yaml, min: ขั้น ≥ 1} (ไม่ถึง = ซ่อนปุ่ม ไม่ต้องมี reason), reason?, reluctant?: true} · ล็อกด้วยธง/isekai_lineage ต้องมี reason · reluctant (ฝืนใจ) ต้องมี stats.min และ reason · การ์ดต้องมีตัวเลือกไม่ล็อกอย่างน้อย 1 ตัว',
+    desc: 'requires = {money?: เงินมีหน่วย amount > 0, stats?: {ค่า: {min, max}}, flags?: {has, not}, edu?: วุฒิขั้นต่ำ, family?: [{role: parent|spouse|child|grandchild, sex?, alive?, age?, count?}], age?: {min, max} 0–120 (เหตุผลแกนเขียนเอง), nature?: id นิสัย (เหตุผลแกนเขียนเอง), isekai_lineage?: true (ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยกลับจากต่างโลก), craft?: {skill: ด้านใน content/rules/craft.yaml, min: ขั้น 1 ถึงขั้นสูงสุด} (ไม่ถึง = ซ่อนปุ่ม ไม่ต้องมี reason), reason?, reluctant?: true} · ล็อกด้วยธง/isekai_lineage ต้องมี reason · reluctant (ฝืนใจ) ต้องมี stats.min และ reason · การ์ดต้องมีตัวเลือกไม่ล็อกอย่างน้อย 1 ตัว',
     event(e, ctx, r) {
       const cs = choicesOf(e);
       for (const { c, path } of cs) {
@@ -763,7 +765,7 @@ export const rules = [
         const at = `${path}.requires`;
         if (!isObj(q) || !['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'craft'].some((k) => q[k] !== undefined)) { r(at, 'requires ต้องมี money stats flags edu family age nature isekai_lineage หรือ craft อย่างน้อยหนึ่งอย่าง'); continue; }
         // ป้ายบนปุ่มต้องบอกชื่อด้านเดียว จึงไม่รับ any/max แบบ when.craft
-        if (q.craft !== undefined && !(isObj(q.craft) && ctx.craftSkills?.includes(q.craft.skill) && Number.isInteger(q.craft.min) && q.craft.min >= 1 && Object.keys(q.craft).every((k) => k === 'skill' || k === 'min'))) r(`${at}.craft`, `craft ต้องเป็น {skill: ${ctx.craftSkills?.join('|')}, min: จำนวนเต็ม ≥ 1}`);
+        if (q.craft !== undefined && !(isObj(q.craft) && ctx.craftSkills?.includes(q.craft.skill) && Number.isInteger(q.craft.min) && q.craft.min >= 1 && q.craft.min <= ctx.craftLevels && Object.keys(q.craft).every((k) => k === 'skill' || k === 'min'))) r(`${at}.craft`, `craft ต้องเป็น {skill: ${ctx.craftSkills?.join('|')}, min: 1–${ctx.craftLevels}}`);
         // อายุตามกฎหมาย (เช่น พินัยกรรม 15 ปีขึ้นไป) — แกนเขียนเหตุผล "อายุยังไม่ถึง N ปี" เอง
         if (q.age !== undefined && !(isObj(q.age) && (q.age.min !== undefined || q.age.max !== undefined) && [q.age.min, q.age.max].every((v) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= 120)))) r(`${at}.age`, 'ต้องเป็น {min, max} จำนวนเต็ม 0–120');
         // ตัวเลือกที่พูดถึงคนในบ้านล็อกได้เมื่อไม่มีคนนั้น (เงื่อนไขชุดเดียวกับ when.family)
