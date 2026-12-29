@@ -1247,6 +1247,48 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 192 ผลสั่งตายล้วน คนตายเห็นข้อความของการ์ด ไม่ใช่ข้อความรอด', pf.dead > 0 && pf.deadText + pl.deadText === 0, `${pf.deadText + pl.deadText}`);
   check('ใบ 192 การ์ดรอดเป็นผลร้ายด้านชีวิต ปุ่มจึงเป็นชุดคนเจ็บ', pf.hurt > 0 && pf.offTag + pl.offTag + po.offTag === 0, `${pf.offTag + pl.offTag + po.offTag}`);
 }
+// ใบ 442: การ์ดผลของการ์ดที่มีทางตาย พกสาเหตุของการ์ดแม่ — หลอดหมดจากปุ่มบนการ์ดผลไม่ตายด้วยโรคที่สุ่มตามอายุ
+{
+  const kill = { text: 'ฝืนต่อ', effects: { health: -3 }, merit: [{ cat: 'neutral' }] };
+  const sets = [{ choices: [kill, { ...kill, text: 'ฝืนอีกแบบ' }] }];
+  const content = { ...loadContent(), resultChoices: { sets: { 'bad/health': sets, h442: sets } } };
+  const flat = { merit: [{ cat: 'neutral' }] };
+  const card = (outcomes) => ({ kind: 'event', id: 'dungeon_hunt_boss_01', choices: [{ id: 'x', text: 'x', ...flat, outcomes }] });
+  const die = { weight: 1, text: 'x', effects: { die: 'assault' }, ...flat };
+  const hurt = { weight: 1, text: 'x', effects: { health: -1 }, ...flat };
+  // เดินถึงการ์ดผลที่มีปุ่ม แล้วหลอดเหลือนิดเดียว · mutate = แก้ state ระหว่างการ์ดค้าง (เซฟ/โหลด)
+  const run = (outcomes, n, mutate = (st) => st) => {
+    let reached = 0, assault = 0, dead = 0;
+    for (let k = 0; k < n; k++) {
+      let st = newLife(mixSeed(442, k), content);
+      st.age = 30;
+      st.healthNatural = 50;
+      st.health = 50;
+      st.pending = { ...card(outcomes), res: undefined };
+      choose(st, 0);
+      if (st.dead) continue;
+      const res = nextCard(st);
+      if (res.kind !== 'result' || !res.choices) continue;
+      st.health = 0.5;
+      st = mutate(st);
+      reached++;
+      choose(st, 0);
+      if (st.dead) dead++;
+      if (st.cause === 'assault') assault++;
+    }
+    return { reached, dead, assault };
+  };
+  const survived = run([die], 200);
+  check('ใบ 442 รอดผลสั่งตายแล้วหมดหลอดบนการ์ดผล = ตายด้วยสาเหตุของการ์ดแม่', survived.reached > 0 && survived.dead === survived.reached && survived.assault === survived.dead, `ถึง ${survived.reached} · ตาย ${survived.dead} · assault ${survived.assault}`);
+  const sibling = run([{ ...die, weight: 1e-9 }, hurt], 50);
+  check('ใบ 442 ทางอื่นของตัวเลือกที่มีทางตาย ใช้สาเหตุเดียวกัน', sibling.reached > 0 && sibling.assault === sibling.reached, `ถึง ${sibling.reached} · assault ${sibling.assault}`);
+  const plain = run([{ ...hurt, effects: { health: -1 } }], 200);
+  check('ใบ 442 ตัวควบคุม: การ์ดแม่ไม่มีทางตาย = สาเหตุตามสุขภาพเหมือนเดิม', plain.reached > 0 && plain.dead === plain.reached && plain.assault < plain.dead / 2, `ถึง ${plain.reached} · assault ${plain.assault}`);
+  const saved = run([die], 100, (st) => restore(snapshot(st, content), content));
+  check('ใบ 442 เซฟ/โหลดตอนค้างการ์ดผล สาเหตุยังอยู่', saved.reached > 0 && saved.assault === saved.reached, `ถึง ${saved.reached} · assault ${saved.assault}`);
+  const old = run([die], 100, (st) => { delete st.pending.res.wound; return st; });
+  check('ใบ 442 เซฟเก่าที่ค้างการ์ดผลไม่มีช่องสาเหตุ ยังกดต่อได้', old.reached > 0 && old.dead === old.reached && old.assault < old.dead / 2, `ถึง ${old.reached} · assault ${old.assault}`);
+}
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
 // เซฟเก่า (การ์ดค้างไม่มีป้าย) โหลดได้ และจออ่านเป็นหมวดกลาง
 {
