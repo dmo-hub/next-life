@@ -1100,6 +1100,20 @@ const f2 = (v) => v.toFixed(2);
   const oi = back(oldIsk);
   const oiDone = walk(oi.af, reborn, { card: oi.card });
   check('ใบ 120 เซฟเก่าค้างกลางปรโลกหลังต่างโลก โหลดแล้วเล่นจบแบบเดิม ไม่เข้าวง', oiDone.card.done && !!oiDone.af.heir && oiDone.af.loop === null && oiDone.seq.every((c) => !c.loop), '');
+  // ปล่อยวางวงแรกแล้วไปต่างโลกอีกรอบ: บัญชีที่พกไปต้องหักแบบเดียวกับตอนเกิดใหม่
+  const again = (letGo) => {
+    const af = summoned();
+    let card = E.nextAfterCard(af);
+    while (!(card.kind === 'path' && af.from)) {
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P('reborn') : letGo && card.loop && card.kind === 'scene' ? card.letGo : first(card));
+      card = E.nextAfterCard(af);
+    }
+    af.st.ledger.merit += 200;
+    E.chooseAfter(af, P('isekai'));
+    return { end: af.loop?.end, ledger: af.isekai.ledger };
+  };
+  const [held, freed] = [again(false), again(true)];
+  check('ใบ 120 ปล่อยวางหลังต่างโลกแล้วไปต่างโลกอีก: บุญที่เหลือหาย (decisions 956)', held.end !== 'released' && freed.end === 'released' && held.ledger.merit > 0 && freed.ledger.merit < held.ledger.merit, `อยู่ครบ ${held.ledger.merit.toFixed(1)}/${held.ledger.sin.toFixed(1)} · ปล่อย ${freed.ledger.merit.toFixed(1)}/${freed.ledger.sin.toFixed(1)}`);
 }
 
 // ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4
