@@ -17,7 +17,6 @@ events:
         text: "รับไว้เป็นศิษย์"
         effects: {happiness: 2, relations: 1}
         family: [{add: disciple, craft: music}, {bond: disciple, d: 8}]
-        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}เปลี่ยนสายเครื่องเก่าแล้วนั่งไล่เสียงเดิมอยู่หน้าบ้านจนค่ำ"
         merit: [{cat: help_others, level: 1}]
       - id: sometimes
@@ -50,7 +49,6 @@ events:
         text: "รับไว้ฝึกเป็นศิษย์"
         effects: {happiness: 2, relations: 1}
         family: [{add: disciple, craft: sport}, {bond: disciple, d: 8}]
-        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}มาถึงสนามก่อนคุณ กวาดเศษหินออกจากทางวิ่งรอ"
         merit: [{cat: help_others, level: 1}]
       - id: sometimes
@@ -77,7 +75,7 @@ events:
     years: [2500, 2650]
     when: {craft: {skill: cook, min: 3}}
     title: "มีคนมาขอเรียนทำกับข้าว"
-    text: "คนหนุ่มสาวแถวบ้านได้ชิมฝีมือคุณแล้วถามถึงอยู่หลายรอบ วันนี้หิ้วตะกร้าผักมาเอง บอกว่าอยากทำให้ได้อย่างนั้นบ้าง"
+    text: "เด็กแถวบ้านได้ชิมฝีมือคุณแล้วถามถึงอยู่หลายรอบ วันนี้หิ้วตะกร้าผักมาเอง บอกว่าอยากทำให้ได้อย่างนั้นบ้าง"
     choices:
       - id: accept
         text: "รับไว้สอนในครัว"
@@ -116,7 +114,6 @@ events:
         text: "รับไว้เป็นศิษย์"
         effects: {happiness: 2, relations: 1}
         family: [{add: disciple, craft: lang}, {bond: disciple, d: 8}]
-        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}จดคำใหม่ลงสมุดจนเต็มหน้า แล้วพลิกมาเขียนที่ปกหลัง"
         merit: [{cat: help_others, level: 1}]
       - id: sometimes
@@ -313,7 +310,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 2
-    when: {family: [{role: disciple, alive: true, taught: true, age: [20, 35]}]}
+    when: {family: [{role: disciple, alive: true, taught: true, age: [25, 40]}]}
     title: "วิชาที่สอนไปได้ใช้"
     text: "{ชื่อศิษย์}ส่งข่าวมาว่าวิชาที่เรียนไปจากคุณ ตอนนี้ใช้หาเลี้ยงตัวได้แล้ว มีคนเรียกหาถึงต่างอำเภอ และเวลาใครถามว่าเรียนมาจากไหน ก็บอกชื่อคุณ"
     choices:
@@ -321,7 +318,7 @@ events:
         text: "ไปดูตอนลงมือ"
         effects: {happiness: 2, relations: 1}
         family: [{bond: disciple, d: 8}]
-        result: "{ชื่อศิษย์}จับของแบบเดียวกับที่คุณจับ แม้แต่ท่าที่คุณเคยบอกว่าอย่าทำตาม"
+        result: "{ชื่อศิษย์}ทำแบบเดียวกับที่คุณทำ แม้แต่ท่าที่คุณเคยบอกว่าอย่าทำตาม"
         merit: [{cat: neutral}]
       - id: next_step
         text: "สอนเคล็ดที่ยังเก็บไว้"
@@ -338,7 +335,7 @@ events:
       - id: own_way
         text: "บอกว่าเก่งเพราะตัวเอง"
         effects: {happiness: 1}
-        result: "ปลายสายเงียบไปครู่หนึ่ง แล้วบอกว่าถึงอย่างนั้นก็จะเรียกครูต่อ"
+        result: "{ชื่อศิษย์}เงียบไปครู่หนึ่ง แล้วบอกว่าถึงอย่างนั้นก็จะเรียกครูต่อ"
         merit: [{cat: neutral}]
 
   - id: pupil_friend_01
@@ -356,7 +353,6 @@ events:
         text: "รับไว้เป็นศิษย์"
         effects: {happiness: 1, relations: 2}
         family: [{add: disciple, craft: any}, {bond: disciple, d: 5}]
-        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}หิ้วกระเป๋ามาวันจันทร์ พร้อมของฝากจากที่บ้านถุงใหญ่"
         merit: [{cat: help_others, level: 1}]
       - id: trial
@@ -401,7 +397,7 @@ events:
       - id: record
         text: "พูดอัดเสียงเก็บไว้"
         effects: {happiness: 1}
-        result: "อัดได้หลายม้วน ครึ่งหนึ่งเป็นเรื่องอื่นที่นึกขึ้นได้ระหว่างเล่า"
+        result: "อัดได้หลายรอบ ครึ่งหนึ่งเป็นเรื่องอื่นที่นึกขึ้นได้ระหว่างเล่า"
         merit: [{cat: neutral}]
       - id: keep
         text: "เก็บไว้ในหัวอย่างเดิม"
@@ -418,12 +414,12 @@ events:
     weight: 2
     when: {craft: {skill: any, min: 3}, age: [46, 59]}
     title: "คนมาขอวัดฝีมือ"
-    text: "คนหนุ่มสาวคนหนึ่งนั่งรอคุณอยู่ตั้งแต่เช้า บอกว่าได้ยินคนพูดถึงฝีมือคุณมาหลายปาก เลยอยากรู้ว่าจริงแค่ไหน ขอลองทำเรื่องเดียวกันต่อหน้าคนแถวนี้"
+    text: "คนรุ่นลูกคนหนึ่งนั่งรอคุณอยู่ตั้งแต่เช้า บอกว่าได้ยินคนพูดถึงฝีมือคุณมาหลายปาก เลยอยากรู้ว่าจริงแค่ไหน ขอลองทำเรื่องเดียวกันต่อหน้าคนแถวนี้"
     choices:
       - id: take
         text: "รับคำท้า"
         effects: {happiness: 2, relations: 1}
-        result: "ทำกันจนคนที่มุงดูเริ่มทยอยกลับไปกินข้าว ก่อนลากลับ เขาขอดูมือคุณอยู่นาน แล้วบอกว่าปีหน้าจะมาใหม่"
+        result: "ทำกันจนคนที่มุงดูเริ่มทยอยกลับไปกินข้าว ก่อนลากลับ เขาบอกว่าปีหน้าจะมาใหม่"
         merit: [{cat: neutral}]
       - id: show
         text: "ทำให้ดูโดยไม่แข่ง"
