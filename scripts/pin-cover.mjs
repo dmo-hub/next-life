@@ -21,15 +21,10 @@ if (!BOOT.test(bundle)) {
   process.exit(1);
 }
 // การ์ดพวกนี้กดเล่นให้เจอตามสั่งไม่ได้ ⇒ เปิดช่องบังคับการ์ดในบันเดิลเฉพาะตอนตรวจ
-const HOOK = `window.__pin = (id) => {
+const HOOK = `window.__start = (seed) => start(seed);
+window.__pin = (id) => {
   st.age = 35; st.birthYear = 2525; st.sex = 'ชาย'; st.religion = 'พุทธ'; st.occupation = 'farmer'; st.province = 'ขอนแก่น'; st.money = 200000;
   st.pending = null; st.due = []; st.dead = false; st.workFrom = 18; st.lastAllocYear = null;
-  if (id === 'death') {
-    st.age = 70; st.cause = 'other'; st.queue = [deathCard(st)];
-    const card = nextCard(st);
-    render(card);
-    return card.kind;
-  }
   const ev = st.content.events.find((e) => e.id === id);
   st.queue = [ev ? { kind: 'eraEvent', ev, age: 35 } : allocCard(st, 2560, 'วัยกลางคน')];
   render(nextCard(st));
@@ -38,10 +33,10 @@ const HOOK = `window.__pin = (id) => {
 `;
 const js = bundle.replace(BOOT, (m) => m + HOOK);
 const gate = [GATE_KEY, String(readGateHash())];
-const CARDS = ['boxer_temple_01', 'boxer_ko_01', 'alloc', 'death'];
-// ตารางข้อมูลของการ์ดตาย (dl) เกมไม่นับเป็นเนื้อเรื่อง จึงไม่วัดเหมือนกัน
-// ต้องยังตรึง: ไม่งั้นโค้ดที่ถอดตรึงทุกใบก็ผ่าน · การ์ดตายบนจอเตี้ยมีชิ้นใต้ปุ่มที่ห้ามนับเป็นเนื้อที่ถูกทับ
-const STAYS = ['death 844x390', 'death 390x667'];
+const CARDS = ['boxer_temple_01', 'boxer_ko_01', 'alloc'];
+// ต้องยังตรึง: ไม่งั้นโค้ดที่ถอดตรึงทุกใบก็ผ่าน · การ์ดตายต้องมาจากการเล่นจริง ใบที่บังคับสร้างไม่มีบรรทัดฉายากับปุ่มที่สองจึงเตี้ยกว่าของจริง
+const DEATH_SIZES = ['844x390', '390x667'];
+const SEEDS = [1, 2, 3];
 const SIZES = [[390, 844], [390, 667], [844, 390], [1280, 720]];
 const WHISPERS = ['locked', 'chance', 'school', 'job', 'alloc', 'debt'];
 const browser = await pw.chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
@@ -73,16 +68,42 @@ for (const [width, height] of SIZES) {
         const choices = card.querySelector('.choices');
         const pinned = getComputedStyle(choices).position === 'sticky';
         const top = choices.getBoundingClientRect().top;
-        const story = [...card.querySelectorAll('.body:not(.d-rest) > :not(.whisper):not(.note):not(dl)')].filter((e) => e.offsetParent);
+        const story = [...card.querySelectorAll('.body > :not(.whisper):not(.note)')].filter((e) => e.offsetParent);
         const under = pinned ? Math.max(0, ...story.map((e) => Math.round(e.getBoundingClientRect().bottom - top))) : 0;
         return { pinned, under, rows: story.length, tip: !!card.querySelector('.whisper'), wide: document.documentElement.scrollWidth > innerWidth };
       });
       if (m.tip) tips++;
-      const lost = STAYS.includes(`${id} ${width}x${height}`) && !m.pinned;
-      const ok = got === id && m.rows > 0 && m.under === 0 && !m.wide && !lost;
+      const ok = got === id && m.rows > 0 && m.under === 0 && !m.wide;
       if (!ok) fail++;
-      console.log(`${ok ? 'ok ' : 'ตก '} ${width}x${height} ${id} ${m.tip ? 'มีกล่องยาย' : 'ไม่มีกล่อง'} · ติดล่าง ${m.pinned ? 'ใช่' : 'ไม่'} · ทับ ${m.under}px${got === id ? '' : ` · บังคับการ์ดไม่ได้ (${got})`}${m.wide ? ' · ล้นจอ' : ''}${lost ? ' · ต้องยังตรึง' : ''}`);
+      console.log(`${ok ? 'ok ' : 'ตก '} ${width}x${height} ${id} ${m.tip ? 'มีกล่องยาย' : 'ไม่มีกล่อง'} · ติดล่าง ${m.pinned ? 'ใช่' : 'ไม่'} · ทับ ${m.under}px${got === id ? '' : ` · บังคับการ์ดไม่ได้ (${got})`}${m.wide ? ' · ล้นจอ' : ''}`);
     }
+  }
+  for (const seed of DEATH_SIZES.includes(`${width}x${height}`) ? SEEDS : []) {
+    const dead = await page.evaluate(async (n) => {
+      window.__start(n);
+      let x = n * 7 + 1;
+      for (let i = 0; i < 3000; i++) {
+        if (document.querySelector('#app > .card .d-rest')) return true;
+        document.querySelector('.sheet .sheet-x')?.click();
+        const all = [...document.querySelectorAll('#app > .card .choices button:not(:disabled)')].filter((b) => b.offsetParent);
+        const picks = all.filter((b) => b.classList.contains('choice'));
+        const pool = picks.length ? picks : all;
+        x = (x * 48271) % 2147483647;
+        pool[x % pool.length]?.click();
+        await new Promise((r) => setTimeout(r, pool.length ? 0 : 30));
+      }
+      return false;
+    }, seed);
+    await page.waitForTimeout(1200);
+    const m = dead && await page.evaluate(() => {
+      scrollTo(0, 0);
+      const card = document.querySelector('#app > .card');
+      const choices = card.querySelector('.choices');
+      return { pinned: getComputedStyle(choices).position === 'sticky', title: !!card.querySelector('.d-tl'), buttons: [...choices.querySelectorAll('button')].filter((b) => b.offsetParent).length };
+    });
+    const ok = m && m.pinned && m.title && m.buttons > 1;
+    if (!ok) fail++;
+    console.log(`${ok ? 'ok ' : 'ตก '} ${width}x${height} ตายจริง seed ${seed} ${m ? `ติดล่าง ${m.pinned ? 'ใช่' : 'ไม่'} · ฉายา ${m.title ? 'มี' : 'ไม่มี'} · ปุ่ม ${m.buttons}` : 'เล่นไม่ถึงการ์ดตาย'}`);
   }
   if (errors.length) {
     fail++;
