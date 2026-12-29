@@ -16,7 +16,7 @@ events:
       - id: accept
         text: "รับไว้เป็นศิษย์"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}, {bond: disciple, d: 8}]
+        family: [{add: disciple, craft: music}, {bond: disciple, d: 8}]
         schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}เปลี่ยนสายเครื่องเก่าแล้วนั่งไล่เสียงเดิมอยู่หน้าบ้านจนค่ำ"
         merit: [{cat: help_others, level: 1}]
@@ -49,7 +49,7 @@ events:
       - id: accept
         text: "รับไว้ฝึกเป็นศิษย์"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}, {bond: disciple, d: 8}]
+        family: [{add: disciple, craft: sport}, {bond: disciple, d: 8}]
         schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}มาถึงสนามก่อนคุณ กวาดเศษหินออกจากทางวิ่งรอ"
         merit: [{cat: help_others, level: 1}]
@@ -82,7 +82,7 @@ events:
       - id: accept
         text: "รับไว้สอนในครัว"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}, {bond: disciple, d: 8}]
+        family: [{add: disciple, craft: cook}, {bond: disciple, d: 8}]
         schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}หั่นหอมจนน้ำตาไหล แล้วขอหั่นใหม่ให้ชิ้นเท่ากัน"
         merit: [{cat: help_others, level: 1}]
@@ -115,7 +115,7 @@ events:
       - id: accept
         text: "รับไว้เป็นศิษย์"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}, {bond: disciple, d: 8}]
+        family: [{add: disciple, craft: lang}, {bond: disciple, d: 8}]
         schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}จดคำใหม่ลงสมุดจนเต็มหน้า แล้วพลิกมาเขียนที่ปกหลัง"
         merit: [{cat: help_others, level: 1}]
@@ -148,7 +148,7 @@ events:
       - id: accept
         text: "รับไว้เป็นลูกมือ"
         effects: {happiness: 2, relations: 1}
-        family: [{add: disciple}, {bond: disciple, d: 8}]
+        family: [{add: disciple, craft: mech}, {bond: disciple, d: 8}]
         schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
         result: "{ชื่อศิษย์}เรียงน็อตลงฝากระป๋องตามลำดับที่ถอด โดยไม่ต้องบอก"
         merit: [{cat: help_others, level: 1}]

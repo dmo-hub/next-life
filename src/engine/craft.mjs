@@ -92,12 +92,15 @@ export function craftExam(h, cfg, age) {
 export const craftWorkYears = (h, job) => (h.workYears?.[job] ?? 0) + (h.workGift?.[job] ?? 0);
 
 // วิชาที่ส่งต่อได้ (tld 783): ทักษะที่ฝึกมาก่อนฝีมืองาน · หลายด้านเอาขั้นสูงสุด แล้วปีมากสุด · ไม่มี = null
-export function craftSecret(h, cfg, age) {
-  const best = Object.keys(cfg.skills)
+// ด้านขั้นสูงสุดที่ถึง min (ขั้นเท่ากันเอาปีฝึกมากกว่า) · ไม่มี = null
+export const craftTop = (h, cfg, age, min = 1) =>
+  Object.keys(cfg.skills)
     .map((skill) => ({ skill, rank: craftLevel(h, cfg, skill, age), years: h.craft?.yrs[skill] ?? 0 }))
-    .filter((s) => s.rank >= cfg.secret.rank)
-    .sort((a, b) => b.rank - a.rank || b.years - a.years)[0];
-  if (best) return { skill: best.skill };
+    .filter((s) => s.rank >= min)
+    .sort((a, b) => b.rank - a.rank || b.years - a.years)[0]?.skill ?? null;
+export function craftSecret(h, cfg, age) {
+  const best = craftTop(h, cfg, age, cfg.secret.rank);
+  if (best) return { skill: best };
   const job = h.workFrom === null ? null : h.occupation;
   return job && craftRank(cfg, craftWorkYears(h, job)) >= cfg.secret.rank ? { work: job } : null;
 }
