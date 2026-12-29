@@ -1649,11 +1649,13 @@ function releaseTrack(st, out) {
   st.trackWait = false;
   // ยังพักปีอยู่: finishTrack ออกด่านให้เองในปีสอบใหม่
   if (st.examGap && st.age < st.examGap.until) return;
-  const track = !(st.flags.cadet_passed && !leftCadet(st)) && st.school && TRACKS[st.school];
+  // ด่านที่รอเป็นของ ม.ปลาย/ปวช. เท่านั้น: การ์ดพาเข้ามหาวิทยาลัยไปแล้ว = ทิ้งด่านเก่า ไม่ใช่จบช่วงเรียนใหม่
+  const track = !(st.flags.cadet_passed && !leftCadet(st)) && (st.school === 'upper' || st.school === 'voc') && TRACKS[st.school];
   if (track) trackExit(st, track, st.birthYear + st.age, out);
 }
 // เลิกสอบแล้ว (cadet_let_go) ประตูไม่นับ: คนสละที่นั่งถือประตูข้ามปีไว้รอการ์ดสอบซ้ำ ถ้าเลิกกลางทาง ประตูไม่มีปีสอบมาล้าง
-const cadetLive = (st) => !!(st.flags.cadet_dream || st.cadet || (st.flags.cadet_exam_door && !st.flags.cadet_passed && !st.flags.cadet_let_go));
+// ธงฝันนับแค่ในอายุที่ยังสอบได้: พ้นแล้วไม่มีลำดับสอบมาล้างให้ ด่านจบ ม.6/การ์ดหางานจะค้างตลอดชีวิต
+const cadetLive = (st) => !!((st.flags.cadet_dream && st.age <= (st.content.cadet?.numbers?.last_age ?? 18)) || st.cadet || (st.flags.cadet_exam_door && !st.flags.cadet_passed && !st.flags.cadet_let_go));
 // ออกจากโรงเรียนเตรียมทหารกลางทาง (เฟส 3 · ลาออกเอง หรือ ออกเพราะบาดเจ็บ · เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16)
 // เอาคำนำหน้านักเรียนออก แล้วกลับไปเรียน ม.ปลายตามเดิม · อายุถึงวันจบ ม.ปลายแล้ว = ไปการ์ดหางาน (track ที่เลยวันจบไปแล้วไม่จบเอง)
 export function leaveCadetSchool(st) {

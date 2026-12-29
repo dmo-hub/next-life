@@ -365,7 +365,7 @@ events:
     stage: วัยรุ่น
     years: [2501, 2650]
     weight: 1
-    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], class: [ยากไร้, ยากจนมาก, ยากจน, ค่อนข้างจน], flags: {not: [cadet_dream]}}
+    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], class: [ยากไร้, ยากจนมาก, ยากจน, ค่อนข้างจน], flags: {not: [cadet_dream, cadet_let_go]}}
     title: "ใบปลิวในลิ้นชักครู"
     text: "ครูประจำชั้นเรียก {ชื่อ} ไปคุยหลังเลิกเรียน บอกว่าคะแนนดีพอจะเรียนต่อ แต่ค่าเทอมกับค่าหอในเมืองมากกว่าที่บ้านหาได้ทั้งปี ครูหยิบใบปลิวทุนหลายใบออกจากลิ้นชัก มีทั้งทุนเรียนครู ทุนพยาบาล และโรงเรียนเตรียมทหาร"
     choices:
@@ -400,7 +400,7 @@ events:
     stage: วัยรุ่น
     years: [2525, 2650]
     weight: 1
-    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], flags: {not: [cadet_dream]}}
+    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], flags: {not: [cadet_dream, cadet_let_go]}}
     title: "นักประดาน้ำในจอทีวี"
     text: "ข่าวค่ำฉายภาพเดิมซ้ำทั้งอาทิตย์ นักประดาน้ำของทหารเรือดำลงไปในน้ำขุ่นเพื่อพาคนที่ติดอยู่ออกมาทีละคน ทุกบ้านในซอยเปิดช่องเดียวกัน {ผู้ใหญ่}นั่งลุ้นจนข้าวเย็นชืด {ชื่อ} ขยับเข้าไปนั่งชิดจอ"
     choices:
@@ -445,7 +445,7 @@ events:
     stage: วัยรุ่น
     years: [2530, 2650]
     weight: 1
-    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], region: [ตะวันออกเฉียงเหนือ, เหนือ], flags: {not: [cadet_dream]}}
+    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], region: [ตะวันออกเฉียงเหนือ, เหนือ], flags: {not: [cadet_dream, cadet_let_go]}}
     title: "เรือตรวจกลางแม่น้ำโขง"
     text: "งานแข่งเรือยาวช่วงออกพรรษา ริมโขงคนแน่นทั้งตลิ่ง เรือของหมู่บ้านข้าง ๆ พลิกคว่ำกลางลำน้ำ ฝีพายลอยคอเกาะไม้พายอยู่กลางกระแส เรือตรวจลำเล็กของทหารเรือที่ลอยลำเฝ้าอยู่เร่งเครื่องเข้าไปดึงขึ้นทีละคน"
     choices:
@@ -485,7 +485,7 @@ events:
     stage: วัยรุ่น
     years: [2501, 2650]
     weight: 1
-    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], flags: {not: [cadet_dream]}}
+    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], flags: {not: [cadet_dream, cadet_let_go]}}
     title: "ราคาของปีก"
     text: "ครั้งแรกที่ได้ขึ้นเครื่องบิน {ชื่อ} นั่งริมหน้าต่างไม่ละสายตาจากปีกเลย ตอนลง นักบินยืนส่งผู้โดยสารหน้าประตู ญาติที่มาด้วยกระซิบว่าเรียนแบบนี้ต้องใช้เงินหลายล้าน แต่ถ้าเป็นนักบินทหารอากาศ ทางราชการฝึกให้"
     choices:
@@ -525,7 +525,7 @@ events:
     stage: วัยรุ่น
     years: [2506, 2650]
     weight: 1
-    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], flags: {not: [cadet_dream]}}
+    when: {identity: [ตามเพศกำเนิด], age: [14, 17], sex: [ชาย], school: [lower, upper, voc], flags: {not: [cadet_dream, cadet_let_go]}}
     title: "ด่านขากลับ"
     text: "ขากลับจากตลาดนัดในอำเภอ ด่านตรวจกลางทางโบกให้รถกระบะของบ้านจอด ไฟท้ายเสียไปข้างหนึ่ง {ผู้ใหญ่}พับแบงก์สอดไว้ใต้ใบขับขี่ แล้วยื่นออกไปทางหน้าต่าง {ชื่อ} นั่งเบาะข้างคนขับ เห็นทุกอย่าง"
     choices:
