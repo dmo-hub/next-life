@@ -5998,6 +5998,23 @@ try {
   E.lifeTreeYear(live);
   check('tld70 ปิดปีในชีวิตจริง: ค่าครูคิดจากรายได้บ้าน ได้ 2 ปี', fee > 0 && near(before - live.money, fee) && live.craft.yrs.music === 2, JSON.stringify([fee, before - live.money, live.craft.yrs]));
 }
+// tld72 แข่ง/สอบวัดระดับ: สอบคิดจากสถานะ ไม่ดึงเลขสุ่ม · แชมป์ประเทศเพิ่มแต้มชื่อเสียงตระกูล
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cfg = content.craft;
+  const who = (age, knowledge, yrs = {}) => ({ ...E.newLife(72, content), age, knowledge, craft: { sel: null, yrs, last: Object.fromEntries(Object.keys(yrs).map((k) => [k, age])) } });
+  const exam = (age, knowledge, yrs) => E.craftExam(who(age, knowledge, yrs), cfg, age);
+  const got = [exam(11, 100), exam(12, 74), exam(12, 75), exam(12, 55, { music: 3 }), exam(15, 84), exam(15, 75, { music: 1 })];
+  check('tld72 สอบ: ก่อนอายุ 12 ไม่มีผล · เกณฑ์ 75/85 · ฝีมือขั้นละ 10', got.join() === ',fail,pass,pass,fail,pass', JSON.stringify(got));
+  const none = who(20, 50, { music: 1 }), pro = who(20, 50, { music: 3 }), top = who(20, 50, { music: 8 });
+  const when = (w) => [none, pro, top].map((h) => +E.craftIn(h, cfg, w, 20)).join('');
+  const bands = [when({ skill: 'any', max: 1 }), when({ skill: 'music', min: 2, max: 2 }), when({ skill: 'music', min: 3 }), when({ skill: 'sport', min: 2 })];
+  check('tld72 when.craft: ไม่มีวิชาเด่น · ชำนาญ · เชี่ยวชาญ แยกกัน', bands.join() === '100,010,001,000', bands.join());
+  const st = E.newLife(72, content);
+  const gain = E.famePoints({ ...st, flags: { national_champion: true } }, 0) - E.famePoints(st, 0);
+  check('tld72 แชมป์ประเทศ: ชื่อเสียงตระกูล +1', gain === 1, String(gain));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 if (fails.length) {

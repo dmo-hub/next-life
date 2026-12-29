@@ -236,6 +236,23 @@ for (const [tree_tier, pass] of tierCases) {
   if (!ok) fails.push(`tree_tier ${JSON.stringify(tree_tier)}: ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง tree_tier'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
 }
 rows.push(['tree_tier ตก/ผ่าน', `${tierCases.length} เคส`]);
+// ฝีมือ/สอบ (tld 72): รูปถูกผ่าน · ด้านไม่มีในทะเบียน ไม่มีขอบ ขอบกลับด้าน คีย์เกิน ตกที่ช่องของตัวเอง
+const craftCases = [
+  ['craft', { skill: 'music', min: 3 }, true],
+  ['craft', { skill: 'any', max: 1 }, true],
+  ['craft', { skill: 'dance', min: 1 }, false],
+  ['craft', { skill: 'music' }, false],
+  ['craft', { skill: 'music', min: 3, max: 2 }, false],
+  ['craft', { skill: 'music', min: 1, rank: 2 }, false],
+  ['craft_exam', 'pass', true],
+  ['craft_exam', 'maybe', false],
+];
+for (const [key, value, pass] of craftCases) {
+  const ps = lintDocs([{ file: 'craft-case', doc: { events: [overlapCard({ when: { [key]: value } })] } }], ctx);
+  const ok = pass ? !ps.length : ps.length > 0 && ps.every((p) => p.path.endsWith(`.${key}`));
+  if (!ok) fails.push(`${key} ${JSON.stringify(value)}: ต้อง${pass ? 'ผ่าน' : `ตกที่ช่อง ${key}`} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+}
+rows.push(['craft/craft_exam ตก/ผ่าน', `${craftCases.length} เคส`]);
 // อัตลักษณ์ (ใบ 215): การ์ดเดียวกัน ต่างแค่ when/effects.identity — ตกต้องตกที่ช่อง identity เท่านั้น
 const idCard = (when, fx) => ({ id: 'identity_case_01', type: 'A', stage: 'วัยรุ่น', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...(when && { when }), choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, ...(n === 1 && fx && { effects: fx }), merit: [{ cat: 'neutral' }] })) });
 const idCases = [

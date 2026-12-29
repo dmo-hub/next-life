@@ -207,6 +207,8 @@ function conditions(e, L) {
   for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
   if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
   if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
+  if (w.craft) out.push(w.craft.skill === 'any' ? 'ยังไม่มีวิชาเด่น' : `ฝีมือด้านที่ฝึกถึงขั้น${w.craft.min >= 3 ? 'เชี่ยวชาญ' : 'ชำนาญ'}`);
+  if (w.craft_exam) out.push(w.craft_exam === 'pass' ? 'ความรู้กับฝีมือถึงเกณฑ์สอบ' : 'ความรู้กับฝีมือยังไม่ถึงเกณฑ์สอบ');
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
