@@ -14011,6 +14011,22 @@ function treeViewSvg(defs, { info = () => ({ st: 'plain', g: 0 }), only = null, 
   return { svg: `<svg class="tv-svg" viewBox="${vb}" role="group" aria-label="ต้นไม้โฟกัส">${s}</svg>`, w: tvR(box.x1 - box.x0), h: tvR(box.y1 - box.y0) };
 }
 
+// บรรทัดผลที่รวมใต้การ์ดใบเดิมหลังกดปุ่ม (tld 444) — หน้าจอกับตัวนับด่าน 4 ต้องตัดสินจากฟังก์ชันเดียวกัน
+// เทียบกับคิวก่อนกดด้วยเนื้อความ ไม่ใช่ตัว object: nextCard/openResult คืนหัวคิวเป็นสำเนาได้
+// ใบที่มีตัวเลือก (344) ต้องออกใบของตัวเอง ไม่งั้นปุ่มหายและ T.next โยน error
+// loss/survive เป็นเรื่องของคนอื่นหรือความตายเฉียดผ่าน ต้องออกใบแยก
+// year = st.age ตอนกด (ไม่ใช่อายุบนใบ: ใบรอดตายประทับก่อนขึ้นปี) · ตัวเลือกที่ไม่มีบรรทัดผลพาไปปีใหม่ ข่าวปีนั้นต้องออกใบของตัวเอง
+function mergedLines(head, queue, before, year) {
+  const lines = [];
+  for (const c of [head, ...queue]) {
+    if (c.kind !== 'result' || c.choices?.length || c.age !== year || c.tag === 'loss' || c.tag === 'survive') break;
+    if (before.some((b) => b.kind === c.kind && b.age === c.age && b.text === c.text)) break;
+    lines.push(c);
+  }
+  return lines;
+}
+
+
 
 
 
@@ -16155,7 +16171,12 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
+    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => {
+      veil(card, i);
+      untriedPick(card, i);
+      if (card.kind === 'result') playOnResult(loanPick(i, o.kind), card.choices[i], b);
+      else play(loanPick(i, o.kind));
+    });
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     return b;
@@ -17051,7 +17072,9 @@ function render(card) {
           const b = numbered(button(c, fx, () => {
             veil(card, i);
             untriedPick(card, i);
-            play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
+            const tok = spendAt ? spendPick(spendAt(), i) : lifePick(i);
+            if (card.kind === 'result') playOnResult(tok, c, b);
+            else play(tok);
             if (card.kind === 'upgrade') upgradeFx(card, i);
           }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
@@ -18337,6 +18360,44 @@ function play(tok, times = 1) {
   }
   saveWrite(card);
   show(card);
+  return card;
+}
+
+// การ์ดผลมีปุ่ม (tld 444): บรรทัดผลต่อใต้ใบเดิมแทนการเปลี่ยนใบ · ผลเกม/เซฟเท่าเดิม โหลดเซฟกลางทางเห็นผลเป็นใบเดี่ยว
+function playOnResult(tok, label, btn) {
+  const before = [...st.queue];
+  const year = st.age;
+  const old = root.querySelector('.card .body');
+  const fx = btn.querySelector(':scope > .fx')?.cloneNode(true);
+  const next = play(tok);
+  const lines = mergedLines(next, st.queue, before, year);
+  if (!lines.length) return;
+  // ใบเดิมอยู่ต่อ จึงไม่พลิกเป็นใบใหม่
+  fxCur?.skip();
+  const box = root.querySelector('.card');
+  const result = el('div', 'res-under');
+  result.append(el('p', 'res-picked', `คุณเลือก: ${label}`));
+  if (fx) {
+    const chip = el('span', 'choice res-fx');
+    chip.append(fx);
+    result.append(chip);
+  }
+  for (const line of lines) {
+    result.append(el('h3', null, line.text));
+    if (line.story) result.append(el('p', null, line.story));
+    if (line.because) result.append(el('p', 'note', line.because));
+    if (line.illness) result.append(el('p', 'sub', line.illness.left ? `หมอว่าเหลือเวลาราว ${line.illness.left} ปี` : 'หมอว่านี่อาจเป็นปีสุดท้าย'));
+  }
+  old.querySelector('.whisper')?.remove();
+  old.append(result);
+  box.querySelector('.body').replaceWith(old);
+  box.classList.add('res-choice');
+  // .pin ไม่มี data-auto: settlePin ตอนหมุนจอจะไม่ถอดปุ่มนี้
+  const choices = box.querySelector('.choices');
+  delete choices.dataset.auto;
+  choices.classList.add('pin');
+  choices.replaceChildren(enter(button(BTN.next, null, () => play(T.next, lines.length))));
+  result.scrollIntoView({ block: 'nearest' });
 }
 
 // ข่าวญาติ/สัตว์ที่ต่อคิวติดกันในปีเดียวกัน (ui-redo ใบ 27) — จอรวมเป็นใบเดียว กดครั้งเดียวเดิน T.next ครบทุกใบ
