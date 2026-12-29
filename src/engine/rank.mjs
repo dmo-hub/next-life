@@ -5,7 +5,7 @@ import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
 import { DRAFT_EVADED } from './career.mjs';
 import { craftPromoGain } from './craft.mjs';
-import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers } from './party.mjs';
+import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers, partySuitor, OWN_PARTY } from './party.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -312,6 +312,65 @@ export const partyPickCard = (st) => ({
   text: 'ใกล้วันรับสมัคร ส.ส. มีสามพรรคส่งคนมาทาบทาม ถ้าจะลงก็ต้องเลือกเสื้อสักตัว',
   choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
 });
+
+// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36): ตั้งพรรคปีแรกของวาระ · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
+export const POACH_PAY = 3;
+const foundPrice = (st) => rankCash(st.content.era.careers.office.parties.found.cost);
+const needFound = (st) => ({ money: foundPrice(st), reason: 'เงินไม่พอตั้งพรรค' });
+export function partyCardDue(st, money) {
+  if (st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return null;
+  const year = st.age - st.office.since;
+  if (year === 1 && st.party?.id !== OWN_PARTY && st.money >= money(foundPrice(st))) return foundCard(st);
+  if (year !== OFFICE.term - 1) return null;
+  if (!st.party) return inviteCard(st);
+  return st.party.id !== OWN_PARTY && !st.poached ? poachCard(st) : null;
+}
+const foundCard = (st) => ({
+  id: `office_found_${st.age}`,
+  category: 'society',
+  text: 'คนในพื้นที่กับหัวคะแนนเก่าแก่ยุให้ตั้งพรรคของตัวเอง เงินตั้งต้นก้อนใหญ่ แต่จะได้เป็นหัวหน้าพรรค',
+  choices: [
+    ...st.content.era.careers.office.parties.reserve.map((name) => ({ text: `ตั้งพรรค${name}`, requires: needFound(st), effects: { found_name: name } })),
+    { text: 'ยังไม่ตั้งพรรค' },
+  ],
+});
+export const foundGoodCard = (st, name) => {
+  const price = foundPrice(st);
+  return {
+    id: `office_good_${st.age}`,
+    category: 'society',
+    text: `ได้ชื่อพรรค${name}แล้ว เหลือแค่ว่าจะให้พรรคเด่นเรื่องอะไร`,
+    choices: st.content.era.careers.office.parties.found.goods.map((g) => ({
+      text: g.label,
+      requires: needFound(st),
+      effects: { money: { ...price, amount: -price.amount }, party_found: { name, good: g.id } },
+    })),
+  };
+};
+const poachCard = (st) => {
+  const to = partySuitor(st);
+  return {
+    id: `office_poach_${st.age}`,
+    category: 'society',
+    text: `ใกล้เลือกตั้ง คนของพรรค${to.name}หิ้วกระเป๋ามาหาถึงบ้าน ขอให้ย้ายไปลงในนามพรรคเขา`,
+    choices: [
+      { text: `รับกระเป๋า ย้ายไปพรรค${to.name}`, effects: { money: rankCash(POACH_PAY), party: to.id, relations: -1 } },
+      { text: 'ส่งแขกกลับ อยู่พรรคเดิม' },
+    ],
+  };
+};
+const inviteCard = (st) => {
+  const by = partySuitor(st);
+  return {
+    id: `office_join_${st.age}`,
+    category: 'society',
+    text: `ใกล้เลือกตั้ง พรรค${by.name}ส่งคนมาชวน ส.ส. ที่ยังไม่สังกัดอย่างคุณไปร่วมพรรค`,
+    choices: [
+      { text: `เข้าพรรค${by.name}`, effects: { party: by.id } },
+      { text: 'อยู่ไม่สังกัดต่อ' },
+    ],
+  };
+};
 
 // การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 export function officeCard(st, { fromPick = false } = {}) {
