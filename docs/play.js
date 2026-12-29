@@ -2028,6 +2028,13 @@ function partyOffers(st, n = 3) {
   const rest = [...st.content.era.careers.office.parties.list];
   return Array.from({ length: n }, () => rest.splice(Math.floor(r.next() * rest.length), 1)[0]);
 }
+// พรรคเดียวที่มาชวนหรือมาดูด: สุ่มจากทะเบียนที่ไม่ใช่พรรคตอนนี้ คีย์จาก seed + อายุ
+const APPROACH_SALT = 0x51ed270b;
+function partySuitor(st) {
+  const r = makeRng((st.seed ^ APPROACH_SALT ^ Math.imul(st.age, 0x9e3779b1)) >>> 0);
+  const rest = st.content.era.careers.office.parties.list.filter((p) => p.id !== st.party?.id);
+  return rest[Math.floor(r.next() * rest.length)];
+}
 function leaveParty(st) {
   delete st.party;
 }
@@ -2341,6 +2348,65 @@ const partyPickCard = (st) => ({
   text: 'ใกล้วันรับสมัคร ส.ส. มีสามพรรคส่งคนมาทาบทาม ถ้าจะลงก็ต้องเลือกเสื้อสักตัว',
   choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
 });
+
+// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36): ตั้งพรรคปีแรกของวาระ · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
+const POACH_PAY = 3;
+const foundPrice = (st) => rankCash(st.content.era.careers.office.parties.found.cost);
+const needFound = (st) => ({ money: foundPrice(st), reason: 'เงินไม่พอตั้งพรรค' });
+function partyCardDue(st, money) {
+  if (st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return null;
+  const year = st.age - st.office.since;
+  if (year === 1 && st.party?.id !== OWN_PARTY && st.money >= money(foundPrice(st))) return foundCard(st);
+  if (year !== OFFICE.term - 1) return null;
+  if (!st.party) return inviteCard(st);
+  return st.party.id !== OWN_PARTY && !st.poached ? poachCard(st) : null;
+}
+const foundCard = (st) => ({
+  id: `office_found_${st.age}`,
+  category: 'society',
+  text: 'คนในพื้นที่กับหัวคะแนนเก่าแก่ยุให้ตั้งพรรคของตัวเอง เงินตั้งต้นก้อนใหญ่ แต่จะได้เป็นหัวหน้าพรรค',
+  choices: [
+    ...st.content.era.careers.office.parties.reserve.map((name) => ({ text: `ตั้งพรรค${name}`, requires: needFound(st), effects: { found_name: name } })),
+    { text: 'ยังไม่ตั้งพรรค' },
+  ],
+});
+const foundGoodCard = (st, name) => {
+  const price = foundPrice(st);
+  return {
+    id: `office_good_${st.age}`,
+    category: 'society',
+    text: `ได้ชื่อพรรค${name}แล้ว เหลือแค่ว่าจะให้พรรคเด่นเรื่องอะไร`,
+    choices: st.content.era.careers.office.parties.found.goods.map((g) => ({
+      text: g.label,
+      requires: needFound(st),
+      effects: { money: { ...price, amount: -price.amount }, party_found: { name, good: g.id } },
+    })),
+  };
+};
+const poachCard = (st) => {
+  const to = partySuitor(st);
+  return {
+    id: `office_poach_${st.age}`,
+    category: 'society',
+    text: `ใกล้เลือกตั้ง คนของพรรค${to.name}หิ้วกระเป๋ามาหาถึงบ้าน ขอให้ย้ายไปลงในนามพรรคเขา`,
+    choices: [
+      { text: `รับกระเป๋า ย้ายไปพรรค${to.name}`, effects: { money: rankCash(POACH_PAY), party: to.id, relations: -1 } },
+      { text: 'ส่งแขกกลับ อยู่พรรคเดิม' },
+    ],
+  };
+};
+const inviteCard = (st) => {
+  const by = partySuitor(st);
+  return {
+    id: `office_join_${st.age}`,
+    category: 'society',
+    text: `ใกล้เลือกตั้ง พรรค${by.name}ส่งคนมาชวน ส.ส. ที่ยังไม่สังกัดอย่างคุณไปร่วมพรรค`,
+    choices: [
+      { text: `เข้าพรรค${by.name}`, effects: { party: by.id } },
+      { text: 'อยู่ไม่สังกัดต่อ' },
+    ],
+  };
+};
 
 // การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 function officeCard(st, { fromPick = false } = {}) {
@@ -6013,6 +6079,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.away_leave) delete st.outside;
   if (fx.party) joinParty(st, fx.party);
   if (fx.party_leave) leaveParty(st);
+  if (fx.party_found) foundParty(st, fx.party_found);
   if (fx.office !== undefined) {
     setOffice(st, fx.office);
     // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
@@ -6549,6 +6616,12 @@ function stepYear(st, catchUp = false) {
     leaveParty(st);
   }
   if (budgetDue(st)) officeDueCard(budgetCard(st));
+  const partyCard = partyCardDue(st, (m) => moneyValue(st, m, true));
+  if (partyCard) {
+    // ดูดครั้งเดียวต่อชีวิต นับตั้งแต่ใบออก
+    if (partyCard.id.startsWith('office_poach_')) st.poached = true;
+    officeDueCard(partyCard);
+  }
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(partyPickDue(st) ? partyPickCard(st) : officeCard(st));
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
@@ -7797,8 +7870,8 @@ function raiseFlag(st, f) {
   return caught ? oustFraud(st) : [];
 }
 
-// การ์ดเลือกตั้ง/งบที่แกนสร้าง (officeCard · budgetCard)
-const isOfficeCard = (ev) => /^office_(budget_|pick_)?\d+$/.test(ev?.id ?? '');
+// การ์ดเลือกตั้ง/งบ/พรรคที่แกนสร้าง (officeCard · budgetCard · partyCardDue)
+const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_)?\d+$/.test(ev?.id ?? '');
 
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ
@@ -8037,7 +8110,8 @@ function choose(st, idx, loan) {
   }
   after.push(...ousted.splice(0));
   if (because) st.because = nat.text;
-  if (c.effects?.party) after.push({ kind: 'eraEvent', ev: officeCard(st, { fromPick: true }), age: st.age });
+  if (ev.id.startsWith('office_pick_') && c.effects?.party) after.push({ kind: 'eraEvent', ev: officeCard(st, { fromPick: true }), age: st.age });
+  if (c.effects?.found_name) after.push({ kind: 'eraEvent', ev: foundGoodCard(st, c.effects.found_name), age: st.age });
   if (c.dig !== undefined) after.push(digTreasure(st, c.dig));
   // จดหมายคำฝาก: เลือกคำฝากใบย่อยก่อน แล้วคำสั่งเสียกลับมาตามปกติ
   const pick = c.letter && st.content.events.find((e) => e.id === LETTER.pick);
