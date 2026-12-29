@@ -174,7 +174,8 @@ function famCond(f) {
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${bond}`;
+  const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
+  const who = `${role}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
@@ -208,7 +209,7 @@ function conditions(e, L) {
   for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
   if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
   if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
-  if (w.craft) out.push(w.craft.skill === 'any' ? 'ยังไม่มีวิชาเด่น' : `ฝีมือด้านที่ฝึกถึงขั้น${w.craft.min >= 3 ? 'เชี่ยวชาญ' : 'ชำนาญ'}`);
+  if (w.craft) out.push(w.craft.min === undefined ? 'ยังไม่มีวิชาเด่น' : `ฝีมือด้านที่ฝึกถึงขั้น${w.craft.min >= 3 ? 'เชี่ยวชาญ' : 'ชำนาญ'}`);
   if (w.craft_exam) out.push(w.craft_exam === 'pass' ? 'ความรู้กับฝีมือถึงเกณฑ์สอบ' : 'ความรู้กับฝีมือยังไม่ถึงเกณฑ์สอบ');
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
