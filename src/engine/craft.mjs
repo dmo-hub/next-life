@@ -65,6 +65,21 @@ export function craftLevel(h, cfg, id, age) {
 }
 export const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
 
+// when.craft: ขั้นของด้านที่ระบุอยู่ในช่วง min–max · any = ขั้นสูงสุดในทุกด้าน (max 1 = ไม่มีวิชาเด่น)
+export function craftIn(h, cfg, { skill, min = 0, max = Infinity }, age) {
+  const ids = skill === 'any' ? Object.keys(cfg.skills) : [skill];
+  const rank = Math.max(0, ...ids.map((id) => craftLevel(h, cfg, id, age)));
+  return rank >= min && rank <= max;
+}
+
+// สอบวัยเรียน (ไม่ดึงเลขสุ่ม): ความรู้ + rank_points × ผลรวมขั้นทุกด้าน เทียบเกณฑ์ของอายุล่าสุดที่ถึง · ยังไม่ถึงอายุสอบ = null
+export function craftExam(h, cfg, age) {
+  const bar = cfg.exam.bars.filter((b) => age >= b.age).at(-1);
+  if (!bar) return null;
+  const ranks = Object.keys(cfg.skills).reduce((sum, id) => sum + craftLevel(h, cfg, id, age), 0);
+  return h.knowledge + cfg.exam.rank_points * ranks >= bar.score ? 'pass' : 'fail';
+}
+
 // ปีฝีมืองานที่ใช้คิดขั้น = ปีทำจริง + ปีที่ได้รับมา (h.workGift) · ประวัติงานกับอาชีพหลักอ่าน workYears อย่างเดียว
 export const craftWorkYears = (h, job) => (h.workYears?.[job] ?? 0) + (h.workGift?.[job] ?? 0);
 
