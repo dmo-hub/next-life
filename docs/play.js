@@ -4718,6 +4718,21 @@ function craftLevel(h, cfg, id, age) {
 }
 const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
 
+// when.craft: ขั้นของด้านที่ระบุอยู่ในช่วง min–max · any = ขั้นสูงสุดในทุกด้าน (max 1 = ไม่มีวิชาเด่น)
+function craftIn(h, cfg, { skill, min = 0, max = Infinity }, age) {
+  const ids = skill === 'any' ? Object.keys(cfg.skills) : [skill];
+  const rank = Math.max(0, ...ids.map((id) => craftLevel(h, cfg, id, age)));
+  return rank >= min && rank <= max;
+}
+
+// สอบวัยเรียน (ไม่ดึงเลขสุ่ม): ความรู้ + rank_points × ผลรวมขั้นทุกด้าน เทียบเกณฑ์ของอายุล่าสุดที่ถึง · ยังไม่ถึงอายุสอบ = null
+function craftExam(h, cfg, age) {
+  const bar = cfg.exam.bars.filter((b) => age >= b.age).at(-1);
+  if (!bar) return null;
+  const ranks = Object.keys(cfg.skills).reduce((sum, id) => sum + craftLevel(h, cfg, id, age), 0);
+  return h.knowledge + cfg.exam.rank_points * ranks >= bar.score ? 'pass' : 'fail';
+}
+
 // ปีฝีมืองานที่ใช้คิดขั้น = ปีทำจริง + ปีที่ได้รับมา (h.workGift) · ประวัติงานกับอาชีพหลักอ่าน workYears อย่างเดียว
 const craftWorkYears = (h, job) => (h.workYears?.[job] ?? 0) + (h.workGift?.[job] ?? 0);
 
@@ -7793,6 +7808,8 @@ function whenOk(st, when) {
   // มีวิชาถึงขั้นที่ส่งต่อได้ (tld 783)
   if (when.secret_skill && !(st.content.craft && craftSecret(st, st.content.craft, st.age))) return false;
   if (when.teacher && !craftTeacherIs(st, when.teacher)) return false;
+  if (when.craft && !(st.content.craft && craftIn(st, st.content.craft, when.craft, st.age))) return false;
+  if (when.craft_exam && !(st.content.craft && craftExam(st, st.content.craft, st.age) === when.craft_exam)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 
@@ -11256,7 +11273,7 @@ const deathStanding = (st) => ((st.estate?.money ?? 0) < 0 ? 0 : standingOf(st))
 // ชื่อเสียงตระกูล (B95b · เจ้าของเคาะ 4 ขั้น) — แต้มของรุ่นที่เพิ่งจบ บวกกับครึ่งหนึ่งของขั้นเดิม ปัดครึ่งลง (ปัดขึ้นแล้วขั้น 1 ไม่จางเลย) ⇒ ไม่ทำอะไรต่อสองสามรุ่นก็จางเอง
 // office = แต้มตามตำแหน่งสูงสุดที่เคยได้ (ผู้นำท้องถิ่น นายก อบต. ส.ส. หัวหน้าพรรค นายกฯ) · rich = ฐานะตอนตายตั้งแต่ระดับ 8 (index 7) · guests = แขกงานศพที่นับว่างานใหญ่ · network = คอนเน็คชั่นตั้งต้นของทายาทต่อขั้น
 const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ผู้มีบารมีในถิ่น', 'ตระกูลใหญ่'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
-const famePoints = (st, death) => (FAME.office[st.officeTop ?? -1] ?? 0) - (st.flags?.caught_fraud ? 1 : 0) + (death >= FAME.rich ? 1 : 0) + (funeralGuests(st) >= FAME.guests ? 1 : 0) - (st.bankruptcies > 0 ? 1 : 0) - ((st.estate?.money ?? 0) < 0 ? 1 : 0);
+const famePoints = (st, death) => (FAME.office[st.officeTop ?? -1] ?? 0) - (st.flags?.caught_fraud ? 1 : 0) + (st.flags?.national_champion ? 1 : 0) + (death >= FAME.rich ? 1 : 0) + (funeralGuests(st) >= FAME.guests ? 1 : 0) - (st.bankruptcies > 0 ? 1 : 0) - ((st.estate?.money ?? 0) < 0 ? 1 : 0);
 const nextFame = (st, death) => Math.max(0, Math.min(FAME.names.length - 1, Math.ceil((st.fame ?? 0) * FAME.decay + famePoints(st, death) - 0.5)));
 const mixStanding = (death, fate) => clampIdx(Math.round(STAND_MIX * death + (1 - STAND_MIX) * fate));
 // มรดก (ใบ 05 · lore-finance-belief): แบ่งตามจำนวนลูก · ภาษีการรับมรดก 5% ส่วนที่เกิน 100 ล้าน ตั้งแต่ปีที่กฎหมายมีผล
