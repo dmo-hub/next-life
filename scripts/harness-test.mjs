@@ -7034,6 +7034,8 @@ try {
   check('ใบ 444 รอดตายกับคนอื่นจากไปออกใบแยก', got(res('s', { tag: 'survive' })) === '' && got(res('a'), [res('l', { tag: 'loss' })]) === 'a');
   check('ใบ 444 บรรทัดที่อยู่ในคิวก่อนกดออกใบของตัวเอง (หัวคิวเป็นสำเนา)', got(res('a'), [{ ...res('old') }], [res('old')]) === 'a');
   check('ใบ 444 ตัวเลือกไม่มีบรรทัดผล ข่าวปีถัดไปไม่รวมใต้ใบเก่า', got(res('next', { age: 21 }), [res('b', { age: 21 })]) === '');
+  const pick = { choices: ['x', 'y'] };
+  check('ใบ 444 การ์ดผลมีตัวเลือกออกใบของตัวเอง', got(res('p', pick)) === '' && got(res('a', { choices: [] }), [res('p', pick)]) === 'a');
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
   const sweep = readFileSync(new URL('../harness/sweep-worker.mjs', import.meta.url), 'utf8');
   check('ใบ 444 จอกับตัวนับส่งปีตอนกด ไม่ใช่อายุบนใบ', app.includes('const year = st.age;') && app.includes('mergedLines(next, st.queue, before, year)') && sweep.includes('year = h.age;') && sweep.includes('mergedLines(card, st.queue, before, year)'));
