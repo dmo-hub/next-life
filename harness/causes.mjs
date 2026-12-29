@@ -46,7 +46,7 @@ let kinNoCause = 0, kinIllDeaths = 0, kinIllUntold = 0, kinIllCards = 0, kinChro
 const hered = { yes: [0, 0], no: [0, 0] };
 // ชิ้น 3: การ์ดที่บอกว่าทำร้ายตัวเองต้องพาสายด่วน · สายด่วนไม่หลุดไปการ์ดอื่น · สัตว์คู่ใจที่จากไปมีสาเหตุของสัตว์
 let careCards = 0, careNoHelp = 0, careStray = 0, petLoss = 0, petNoCause = 0;
-let noCause = 0, cardMismatch = 0, chronicDeaths = 0, chronicUntold = 0, illCards = 0, illWrong = 0;
+let noCause = 0, cardMismatch = 0, chronicDeaths = 0, chronicUntold = 0, illCards = 0;
 const life30 = { none: [0, 0], smoker: [0, 0] };
 // B168: เข้าเกณฑ์ (มีเรื่องพอ) · ได้ · ไม่เข้าแต่ได้ · ได้เกินใบ · ใบถัดไปไม่ใช่คำสั่งเสีย · ช่อง {} ดิบ · เข้าเกณฑ์แต่ไม่ได้ ที่สุขภาพยังเหลือ (ตายกลางปีจากผลการ์ดสุขภาพเป็น 0 = ไม่เข้าตามสเปก)
 const mem = { fit: 0, got: 0, stray: 0, multi: 0, order: 0, raw: 0, miss: 0, missMid: 0 };
@@ -67,15 +67,27 @@ const watchBar = (st) => {
 };
 // นัดแล้วตายก่อนนัดด้วยเหตุอื่นได้ (อุบัติเหตุ) · การดูแลที่บวกหลอดเกินหนึ่งปีของอัตราลดยืดชีวิตเลยนัดได้ (ใบ 191)
 // ปีนัด: หลอดพออยู่ต่ออีกปี (health ≥ rate) ตายด้วยเหตุอื่นได้ (decisions 850) · ไม่พอต้องตายด้วยโรคที่บอกไว้ · ไม่มี rate = ไม่ยอม
-const illMissed = (told, age, st, health) => !!told && age === told.at && st.cause !== told.cause && health > 0 && !(health >= (st.terminal?.rate ?? Infinity));
+const illMissed = (told, age, st, health) => !!told && age === told.at && st.cause !== told.cause && !(health >= (st.terminal?.rate ?? Infinity));
+// วงหลักกับตัวควบคุมเล่นชีวิตและนับผ่านฟังก์ชันนี้ตัวเดียว (คนละยอด) — ลบบรรทัดนับแล้วตัวควบคุมต้องตกด้วย
+// สาเหตุนอกตารางสถิติยุคไม่นับ
+const playTallied = (lifeSeed, bot, onCard, tally) => {
+  let told = null;
+  const bar = watchBar(newLife(lifeSeed, content));
+  const r = playLife(lifeSeed, content, (card, rng, s) => bot(card, rng, s, told), (card, s) => {
+    if (card.illness) told = { cause: card.illness.cause, at: s.age + card.illness.left };
+    onCard(card, s, bar);
+  }, bar.life);
+  const atDeath = bar.atDeath ?? r.state.health;
+  if (keys.includes(r.state.cause) && illMissed(told, r.age, r.state, atDeath)) tally.wrong++;
+  return { state: r.state, age: r.age, told, atDeath };
+};
+const ill = { wrong: 0 };
 
 for (let i = 0; i < n; i++) {
-  let told = null;
   let healthDeath = false;
   let parentsAt = null;
   let memN = 0, memPrev = false;
-  const bar = watchBar(newLife(mixSeed(seed, i), content));
-  const r = playLife(mixSeed(seed, i), content, random, (card, st) => {
+  const r = playTallied(mixSeed(seed, i), random, (card, st, bar) => {
     if (memPrev && card.id !== 'funeral_wishes_01') mem.order++;
     memPrev = card.kind === 'memory';
     if (memPrev) {
@@ -85,10 +97,7 @@ for (let i = 0; i < n; i++) {
     // อายุพ่อแม่ตอนเราเกิด → ปีที่เขาตาย · คนที่ตายก่อนเราเกิด/ชะตารู้แล้ว (ผู้เล่นรุ่นก่อน) ไม่นับ
     parentsAt ??= st.parents.map((p) => (p.alive ? p.age : null));
     if (card.kinIllness) kinIllCards++;
-    if (card.illness) {
-      illCards++;
-      told = { cause: card.illness.cause, at: st.age + card.illness.left };
-    }
+    if (card.illness) illCards++;
     if (card.kind === 'death') {
       if (card.cause !== st.cause) cardMismatch++;
       healthDeath = (bar.atDeath ?? st.health) <= 0;
@@ -102,9 +111,8 @@ for (let i = 0; i < n; i++) {
       petLoss++;
       if (!Object.hasOwn(PET_CAUSES, card.loss.cause)) petNoCause++;
     }
-  }, bar.life);
-  const st = r.state;
-  const age = r.age;
+  }, ill);
+  const { state: st, age, told } = r;
   // เกณฑ์ตามสเปกเขียนแยกจาก memoryEligible — ใช้ตัวเดียวกัน ด่านจะผ่านเองเสมอ
   const calm = st.age >= MEMORY.from && !isGone(st) && (st.cause === 'other' || (CHRONIC.includes(st.cause) && st.terminal?.cause === st.cause));
   const fit = calm && memoryStories(st, stageOf).length >= MEMORY.min;
@@ -157,7 +165,6 @@ for (let i = 0; i < n; i++) {
     chronicDeaths++;
     if (!told) chronicUntold++;
   }
-  if (illMissed(told, age, st, bar.atDeath ?? st.health)) illWrong++;
   const b = BANDS.findIndex(([lo, hi]) => age >= lo && age <= hi);
   const py = protoYear(era, st.seed, st.birthYear + age);
   const s = causeShares(era, st.sex, py, age);
@@ -215,7 +222,7 @@ check('สัดส่วนสาเหตุต่อช่วงวัยใ�
 const offCtl = judge(ctl, false);
 check('  ตัวควบคุม สัดส่วนของอายุ +30 ต้องหลุด', offCtl ? 0 : 1, ` (หลุด ${offCtl} กลุ่ม)`);
 check('โรคเรื้อรังทุกรายมีการ์ดตรวจเจอก่อนตาย', chronicDeaths ? chronicUntold : 1, ` ${chronicDeaths - chronicUntold}/${chronicDeaths}`);
-check('ถึงนัดแล้วตายด้วยโรคที่ตรวจเจอ', illWrong, ` (การ์ดตรวจเจอ ${illCards} ใบ)`);
+check('ถึงนัดแล้วตายด้วยโรคที่ตรวจเจอ', ill.wrong, ` (การ์ดตรวจเจอ ${illCards} ใบ)`);
 const mean = ([s, c]) => (c ? s / c : NaN);
 const dLife = mean(life30.none) - mean(life30.smoker);
 check('อยู่ถึง 30: ไม่มีปัจจัยเสี่ยงอายุยืนกว่าคนสูบบุหรี่', dLife > 1 ? 0 : 1, ` ${fmt(mean(life30.none), 1)} vs ${fmt(mean(life30.smoker), 1)} ปี (${life30.none[1]}/${life30.smoker[1]} ชีวิต)`);
@@ -280,11 +287,10 @@ check('การ์ดย้อนไม่มีช่อง {} ดิบ', mem
 // ปีนัดการ์ดสั่งตายด้วยอุบัติเหตุ: หลอดครึ่งอัตราลดต้องถูกจับ · หลอดเกินอัตราลดต้องไม่ถูกจับ — เดินท่อและตัวนับเดียวกับข้างบน
 {
   const forced = (mult) => {
-    let lives = 0, missed = 0;
+    let lives = 0, missed = 0, drift = 0;
     for (let i = 0; i < 60 && lives < 10; i++) {
-      let set = false, hit = false, told = null;
-      const bar = watchBar(newLife(mixSeed(seed + 850, i), content));
-      const bot = (card, rng, s) => {
+      let set = false, hit = false;
+      const bot = (card, rng, s, told) => {
         if (told && !hit && s.age === told.at && s.terminal?.rate > 0 && s.pending?.choices && !s.trip && !s.court) {
           hit = true;
           s.health = s.terminal.rate * mult;
@@ -292,22 +298,26 @@ check('การ์ดย้อนไม่มีช่อง {} ดิบ', mem
         }
         return random(card, rng);
       };
-      const { state: st, age } = playLife(mixSeed(seed + 850, i), content, bot, (card, s) => {
-        if (card.illness) told = { cause: card.illness.cause, at: s.age + card.illness.left };
+      const one = { wrong: 0 };
+      const { state: st, age, atDeath } = playTallied(mixSeed(seed + 850, i), bot, (card, s) => {
         if (!set && s.age === 45 && !s.dead && !s.trip && !s.court && !s.terminal) {
           s.terminal = { cause: 'heart', age: 48, told: false };
           set = true;
         }
-      }, bar.life);
+      }, one);
       if (!hit || age !== 48 || st.cause !== 'road') continue;
       lives++;
-      if (illMissed(told, age, st, bar.atDeath)) missed++;
+      missed += one.wrong;
+      // หลอดตอนตายต้องยังเป็นค่าที่บังคับไว้ ไม่งั้นตัวควบคุมไม่ได้ทดสอบเกณฑ์ที่ตั้งใจ
+      if (!(Math.abs(atDeath / st.terminal?.rate - mult) < 1e-9)) drift++;
     }
-    return { lives, missed };
+    return { lives, missed, drift };
   };
-  const low = forced(0.5), high = forced(1.5);
-  check('  ตัวควบคุม ปีนัดหลอดไม่พออีกปีแล้วตายอุบัติเหตุ = ถูกจับทุกชีวิต', low.lives >= 5 && low.missed === low.lives ? 0 : 1, ` ${low.missed}/${low.lives}`);
-  check('  ตัวควบคุม ปีนัดหลอดพออีกปีแล้วตายอุบัติเหตุ = ไม่ถูกจับ', high.lives >= 5 && high.missed === 0 ? 0 : 1, ` ${high.missed}/${high.lives}`);
+  // ชิดเกณฑ์ 1 เท่าของอัตราลด — ห่างกว่านี้ เกณฑ์เพี้ยนจะรอด
+  const low = forced(0.95), high = forced(1.05), empty = forced(0);
+  check('  ตัวควบคุม ปีนัดหลอดไม่พออีกปีแล้วตายอุบัติเหตุ = ถูกจับทุกชีวิต', low.lives >= 5 && low.missed === low.lives && !low.drift ? 0 : 1, ` ${low.missed}/${low.lives}`);
+  check('  ตัวควบคุม ปีนัดหลอดพออีกปีแล้วตายอุบัติเหตุ = ไม่ถูกจับ', high.lives >= 5 && high.missed === 0 && !high.drift ? 0 : 1, ` ${high.missed}/${high.lives}`);
+  check('  ตัวควบคุม ปีนัดหลอดหมดแล้วตายอุบัติเหตุ = ถูกจับทุกชีวิต', empty.lives >= 5 && empty.missed === empty.lives && !empty.drift ? 0 : 1, ` ${empty.missed}/${empty.lives}`);
 }
 console.log(fail ? `ไม่ผ่าน ${fail} ข้อ` : 'ผ่านทั้งหมด');
 if (fail) process.exitCode = 1;
