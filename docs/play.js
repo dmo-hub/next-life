@@ -16376,9 +16376,9 @@ function pinLong(box) {
 // ใบ 430/440: ปุ่มที่ติดล่างจอทับชื่อ เรื่อง รายการผลตอบแทน หรือแถวรายจ่ายไหม · คิดจากตำแหน่งบนสุดของหน้า ผลจึงไม่ขึ้นกับว่าเลื่อนอยู่ตรงไหน
 function pinCovers(box) {
   const choices = box.querySelector('.choices');
-  if (!choices?.dataset.auto) return false;
-  // .d-rest คือชิ้นใต้ปุ่มของการ์ดตาย อยู่หลังปุ่มอยู่แล้วจึงไม่ใช่เนื้อที่ถูกทับ
-  const story = [...box.querySelectorAll('.body:not(.d-rest) > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
+  // การ์ดตาย (มี .d-rest) ตรึงปุ่มไปต่อไว้เสมอ: เรื่องจบแล้ว ปุ่มหลุดจอเสียกว่าฉายาถูกบัง
+  if (!choices?.dataset.auto || box.querySelector('.d-rest')) return false;
+  const story = [...box.querySelectorAll('.body > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
   const top = innerHeight - parseFloat(getComputedStyle(choices).bottom) - choices.offsetHeight;
   return story.some((e) => e.getBoundingClientRect().bottom + scrollY > top);
 }
