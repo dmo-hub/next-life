@@ -4409,10 +4409,17 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const drops = (st, fromPick) => E.officeCard(st, { fromPick }).choices.map((c) => [String(c.text), !!c.effects?.party_leave, !!c.outcomes]);
   const back = () => Object.assign(make(), { officeBack: { rank: mp, at: 40 } });
   const views = [make(1), make(mp), make(-1, undefined, 'bkk'), back()];
-  // ลงนายกฯ บนใบนี้รอเคาะ จึงยังไม่ assert · รักษาตำแหน่งท้องถิ่นไม่ใช่ลง ส.ส. จึงถอนพรรคด้วย
-  const local = `ลงรักษาตำแหน่ง${E.officeName(make(1))}`;
-  const wrong = views.flatMap((st) => drops(st, true).filter(([t, leave, runs]) => !t.includes(steps[top].name) && leave === (runs && t !== local)).map(([t]) => t));
-  check('tld 36 ใบต่อจากเลือกพรรค: ทางไม่ลงทุกทางถอนพรรค · ทางลง ส.ส. ไม่ถอน (decisions 930)', wrong.length === 0, wrong.join(' · '));
+  const wrong = views.flatMap((st) => drops(st, true).filter(([, leave, runs]) => leave === runs).map(([t]) => t));
+  check('tld 36 ใบต่อจากเลือกพรรค: ทางไม่ลงทุกทางถอนพรรค · ทางลงสมัครไม่ถอน (decisions 930)', wrong.length === 0, wrong.join(' · '));
+  const pmRun = (won) => {
+    const st = inParty(make(mp));
+    const c = E.officeCard(st, { fromPick: true }).choices.find((x) => x.text.startsWith(`ลงสมัคร${steps[top].name} หาเสียง`));
+    E.applyEffects(st, c.effects);
+    E.applyEffects(st, c.outcomes.find((o) => !!o.ok === won).effects);
+    return [st.office?.rank ?? -1, st.party?.id];
+  };
+  const pm = [pmRun(true), pmRun(false)];
+  check('tld 36 ส.ส. เลือกพรรคแล้วลงนายกฯ: ชนะหรือแพ้ยังอยู่พรรคนั้น', pm[0][0] === top && pm[1][0] === -1 && pm.every(([, id]) => id === 'pheuathaithai'), JSON.stringify(pm));
   check('tld 36 ตัวควบคุม: ใบเลือกตั้งปกติไม่ถอนพรรคทางไหนเลย', views.every((st) => drops(st, false).every(([, leave]) => !leave)));
 
   // เดินปีจริง: ใบเลือกพรรค → เลือก → ใบเลือกตั้งต่อท้าย → ไม่ลง → รอบหน้าถามใหม่ (decisions 929 930)
