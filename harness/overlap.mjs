@@ -63,6 +63,9 @@ if (MUT === 'die') for (const c of evOf('dungeon_hunt_boss_01').choices) for (co
   const { die, ...rest } = o.effects;
   o.effects = { ...rest, health: -3 };
 }
+// never = ใบยังถูกนัดแต่ when ไม่มีวันเข้า (ด่านราย id ต้องตก) · drop = ใบเข้าเงื่อนไขได้แต่นัดหาย (ด่านรายชีวิตต้องตก)
+const MUT_PLAN = 'overlap_ghost_01';
+if (MUT === 'never') evOf(MUT_PLAN).when = { ...evOf(MUT_PLAN).when, region: [] };
 const RUMOR = 'overlap_rumor_';
 const rumorsOf = (state) => Object.entries(state.fired ?? {}).reduce((s, [id, f]) => s + (id.startsWith(RUMOR) ? f.n : 0), 0);
 // (8) ตารางนัดการ์ดซ้อนทับ (ใบ 14): โควตาต่อชีวิตตามขั้นเขียนจากสเปก (decisions 34 · 41) ไม่อ่านค่าคงที่ของ engine
@@ -377,7 +380,10 @@ for (const r of rows) for (const [k, p] of Object.entries(r.plan)) {
   t.fullOk += p.fullOk;
   for (const [c, v] of Object.entries(p.cards)) t.cards[c] = (t.cards[c] ?? 0) + v;
 }
-let planBlocked = 0;
+// ใบที่นัดน้อยกว่านี้ถูกยกเว้นครบทุกครั้งโดยบังเอิญได้ จึงเตือนแทนตก (โอกาสยกเว้นครึ่งต่อครั้ง ครบ 10 ครั้งราว 0.1%)
+const PLAN_MIN_SCHED = 10;
+const planId = Object.fromEntries(content.events.filter((e) => e.id.startsWith(PLAN_PREFIX)).map((e) => [e.id, { sched: 0, excused: 0 }]));
+let planBlocked = 0, planSilent = 0, planZero = 0, planZeroOf = 0;
 // ฝั่งข้ามรับชวนทริปทุกครั้ง ⇒ ชีวิตขั้น ≥ 1 ที่ไม่มีทริปไม่เกิดในตารางหลัก · รุ่นที่ข้ามจนตระกูลถึงขั้น 1 แล้ว ส่งทายาทให้บุคลิกไม่ข้ามเล่นต่อ
 for (const [name, base] of Object.entries(BOTS)) {
   const cross = crosser(base);
@@ -392,7 +398,11 @@ for (const [name, base] of Object.entries(BOTS)) {
     const due = st.scheduled.filter((x) => x.overlap);
     // แกนนัดกรองแค่อายุ ใบที่ผูกสายงาน/ที่อยู่จึงออกไม่ได้เมื่อปีนั้นชีวิตไปทางอื่น — จดว่าใบไหนเคยเข้าเงื่อนไขในปีนัด
     const could = new Set();
+    // ปีที่ไม่มีการ์ดเลยไม่เรียก watchDue จึงตัดสินไม่ได้ว่าเข้าเงื่อนไขไหม — ไม่นับเป็นยกเว้น
+    const seenAge = new Set();
+    if (MUT === 'drop') st.scheduled = st.scheduled.filter((x) => !(x.overlap && x.event === MUT_PLAN));
     const watchDue = (card, s) => {
+      seenAge.add(s.age);
       for (const d of due) {
         const ev = d.age === s.age && evOf(d.event);
         if (ev && whenOk(s, ev.when) && !(s.outside && ev.away_block?.includes(s.outside.kind))) could.add(d.event);
@@ -408,13 +418,32 @@ for (const [name, base] of Object.entries(BOTS)) {
     if (!(state.trips ?? []).length && state.age > Math.max(PLAN_AGES[0], ...due.map((x) => x.age))) {
       t.full++;
       // ยกเว้นเฉพาะใบที่ไม่เคยเข้าเงื่อนไข · เข้าเงื่อนไขแล้วไม่ออกยังตก
-      const blocked = due.filter((d) => !state.fired[d.event] && !could.has(d.event)).length;
+      let blocked = 0;
+      for (const d of due) {
+        const row = (planId[d.event] ??= { sched: 0, excused: 0 });
+        // ปีที่ตัดสินไม่ได้ไม่นับเป็นนัดของใบ ไม่งั้นยกเว้นไม่มีวันครบนัด
+        if (!state.fired[d.event] && !seenAge.has(d.age)) {
+          planSilent++;
+          continue;
+        }
+        row.sched++;
+        if (state.fired[d.event]) continue;
+        if (!could.has(d.event)) {
+          row.excused++;
+          blocked++;
+        }
+      }
       planBlocked += blocked;
+      if (stage === 1) {
+        planZeroOf++;
+        if (!oc && blocked) planZero++;
+      }
       if (oc + blocked === due.length && oc + blocked >= PLAN_QUOTA[stage][0]) t.fullOk++;
       else fail(`${name}: ทายาทขั้น ${stage} อยู่เลยนัดสุดท้าย ได้ ${oc} ใบ จากนัด ${due.length}`);
     }
   }
 }
+for (const [id, r] of Object.entries(planId)) if (r.sched >= PLAN_MIN_SCHED && r.excused === r.sched) fail(`${id}: นัด ${r.sched} ครั้ง ยกเว้นทุกครั้ง — when ไม่เคยเข้าเงื่อนไขในปีนัด`);
 if (!planBy[1]?.full) fail('ไม่มีชีวิตขั้น 1 ที่ไม่มีทริปและอยู่เลยนัดสุดท้าย — ตัววัดโควตาล่างไม่ได้วัดอะไร');
 if (!sum('replanSame')) fail('ไม่มีชีวิตที่ทริปกลับบ้านตอนขั้น ≥ 1 แล้ว — ตัววัดสุ่มตารางใหม่ไม่ได้วัดอะไร');
 else if (!sum('replanSameDiff')) fail(`ทริปกลับบ้าน ${sum('replanSame')} ครั้งตารางไม่เปลี่ยนเลย`);
@@ -518,7 +547,10 @@ for (const k of Object.keys(planBy).sort()) {
   const p = planBy[k];
   console.log(`  ขั้น ${k} [${PLAN_QUOTA[k].join('–')}]: ${p.lives} ชีวิต · ${Object.keys(p.cards).sort().map((c) => `${c} ใบ ${pct(p.cards[c], p.lives)}`).join(' · ')} · ไม่มีทริปและอยู่เลยนัดสุดท้าย: ${p.fullOk}/${p.full} ออกครบตาราง`);
 }
-console.log(`  นัดที่ยกเว้นเพราะปีนั้นไม่เข้าเงื่อนไขของใบ: ${planBlocked}`);
+console.log(`  นัดที่ยกเว้นเพราะปีนั้นไม่เข้าเงื่อนไขของใบ: ${planBlocked} · ปีนัดที่ไม่มีการ์ดเลย (ไม่นับยกเว้น): ${planSilent}`);
+console.log(`  ชีวิตขั้น 1 ไม่มีทริปและอยู่เลยนัดสุดท้าย ได้ซ้อนทับ 0 ใบเพราะยกเว้น: ${planZero}/${planZeroOf}`);
+console.log(`  ยกเว้น/นัด รายใบ: ${Object.entries(planId).map(([id, r]) => `${id} ${r.excused}/${r.sched}`).join(' · ')}`);
+for (const [id, r] of Object.entries(planId)) if (r.sched < PLAN_MIN_SCHED) console.log(`  ⚠ ${id} นัด ${r.sched} ครั้ง (ต่ำกว่า ${PLAN_MIN_SCHED}) สรุปเรื่องยกเว้นไม่ได้`);
 console.log(`  ทริปกลับบ้านแล้วตารางเปลี่ยน: ${sum('replanDiff')}/${sum('replan')} ครั้ง · เฉพาะขั้น ≥ 1 ทั้งก่อนและหลัง ${sum('replanSameDiff')}/${sum('replanSame')} · ตัวอย่าง ${cross.find((r) => r.replanShow)?.replanShow ?? '-'}`);
 console.log(`  แกนนัดบนการ์ดโพรบ 6 ใบ × 400: ${synth.join(' | ')}`);
 const deadGen = Array.from({ length: gens }, (_, g) => {
