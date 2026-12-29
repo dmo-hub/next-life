@@ -104,6 +104,8 @@ A file must be exactly `{events: [...]}`. Any other top-level key fails `doc-sha
 - `flags {has, not}`
 - `family: [{role: parent|spouse|child|grandchild|pet|herd|peer, sex, age, alive, count}]`
 - `occupation`, `school`, `ladder`
+- `craft: {skill: any|<id>, min, max}` · family entry `taught: true|false` (kin that were taught a skill)
+- `family` effect `{add: disciple, craft: any|<id>}` stores the taught skill (`any` = the highest rank now)
 - `loss {roles, within, after}`
 - `illness`, `kin_illness`, `heredity`, `filial`
 - `parent_flags`
@@ -113,7 +115,8 @@ A file must be exactly `{events: [...]}`. Any other top-level key fails `doc-sha
 class, sex, stats, karma, family_fame, wish, flags, parent_flags, occupation, rank, money ratios `{min, max, v}`. All values must be > 0.
 
 ### `requires` (locks a choice)
-- Keys: money / stats / flags / edu / family / age.
+- Keys: money / stats / flags / edu / family / age / nature / isekai_lineage / craft.
+- `craft: {skill, min}`: one named skill (not `any`), min rank 1 to top. Below the rank the button is hidden, not locked, so no `reason`. These choices do not count toward the minimum visible choices.
 - A lock on flags needs a `reason` the player can read.
 - **At least one choice per card must have no lock.**
 
