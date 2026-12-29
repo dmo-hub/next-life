@@ -4379,7 +4379,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 }
 
 
-// tld 36 เลือกพรรค: บังคับตำแหน่งแล้วเดินปีจริง · พรรคตั้งเองยังไม่มีใบ จึงเรียก foundParty ตรง
+// tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
 {
   const E = await import('../src/engine/index.mjs');
   const { loadParties } = await import('../src/node/load.mjs');
@@ -4488,6 +4488,100 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const falls = (edit) => { const x = structuredClone(raw); edit(x); try { loadParties(x); return false; } catch { return true; } };
   const bad = [(x) => { delete x.found; }, (x) => { x.found.cost = 0; }, (x) => { x.found.goods[1].id = x.found.goods[0].id; }, (x) => { x.found.goods[0].good = { pending: {} }; }, (x) => { x.found.goods[0].good.win.regions[0] = 'อีสาน'; }];
   check('tld 36 เงินตั้งพรรค 20 เท่า ข้อดี 7 · บล็อก found ผิด = ตกตอนโหลด (decisions 925)', reg.found.cost === 20 && reg.found.goods.length === 7 && !falls(() => {}) && bad.every(falls));
+
+  // ส.ส. ที่เพิ่งชนะ เดินทีละปีจนถึงปีเลือกตั้ง เก็บว่าใบพรรคออกปีไหนของวาระ
+  const PARTY_CARD = /^office_(found|good|poach|join)_/;
+  const seat = (i, setup) => {
+    const st = newLife(mixSeed(3603, i), content);
+    let c = nextCard(st);
+    for (let k = 0; k < 400 && st.age < 40 && c.kind !== 'death'; k++) { if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0); c = nextCard(st); }
+    if (c.kind === 'death' || st.age < 40 || st.flags.caught_fraud) return null;
+    E.setOffice(st, mp);
+    st.money = 1e9;
+    setup?.(st);
+    return st;
+  };
+  const term = (st, onCard) => {
+    const since = st.office.since;
+    const seen = [];
+    let c = st.pending ?? nextCard(st);
+    for (let k = 0; k < 400 && c.kind !== 'death' && st.age < since + E.OFFICE.term; k++) {
+      let pick = c.choices?.length ? openChoices(c)[0] ?? 0 : 0;
+      if (/^office_\d+$/.test(c.id ?? '')) seen.push(['vote', st.age - since]);
+      if (PARTY_CARD.test(c.id ?? '')) {
+        seen.push([c.id.split('_')[1], st.age - since]);
+        pick = onCard?.(st, c) ?? c.choices.length - 1;
+      }
+      if (st.pending) choose(st, pick);
+      c = nextCard(st);
+    }
+    return { seen, alive: c.kind !== 'death' && st.office?.rank === mp };
+  };
+  const first = (setup, onCard) => {
+    for (let i = 0; i < 60; i++) {
+      const st = seat(i, setup);
+      if (!st) continue;
+      const run = term(st, onCard);
+      if (run.alive) return { st, ...run };
+    }
+    return null;
+  };
+  const when = (r) => JSON.stringify(r?.seen);
+
+  const idle = first(inParty);
+  check('tld 36 ตั้งพรรคปีแรกของวาระ · ดูดปีสุดท้ายก่อนเลือกตั้ง (ไม่ใช่ปีเลือกตั้ง) · decisions 941', when(idle) === JSON.stringify([['found', 1], ['poach', E.OFFICE.term - 1]]) && idle.st.poached === true, when(idle));
+  // ใบเลือกตั้งที่ค้างอยู่ทิ้ง แล้วเริ่มวาระใหม่ตรง ๆ ไม่ให้ผลแพ้ชนะมาตัดเคส
+  const renew = (st) => { st.pending = null; st.due = []; st.queue = []; E.setOffice(st, mp); };
+  renew(idle.st);
+  const second = term(idle.st);
+  check('tld 36 วาระถัดไป: ตั้งพรรคถามอีก ดูดไม่มาอีก (decisions 940 941)', second.alive && second.seen.map(([k]) => k).join() === 'found', when(second));
+
+  let offer = null;
+  const moved = first(inParty, (st, c) => {
+    if (!c.id.startsWith('office_poach_')) return undefined;
+    const fx = st.pending.choices[0].effects;
+    offer = { fx };
+    return 0;
+  });
+  // เดินมาถึง 40 ก่อน: ชีวิตเพิ่งเกิดยังไม่มีฐานรายได้ให้คิดเงินเป็นจำนวนเท่า
+  const after = (fx) => {
+    let x = null;
+    for (let i = 0; i < 60 && !x; i++) x = seat(i, inParty);
+    const was = { money: x.money, relations: x.relations };
+    E.applyEffects(x, fx);
+    return { money: x.money - was.money, relations: x.relations - was.relations };
+  };
+  const took = offer && after(offer.fx);
+  check('tld 36 ย้ายพรรคจากใบดูด: ได้พรรคใหม่ไม่ซ้ำเดิม เงิน 3 เท่า ความสัมพันธ์ -1 · ไม่ต่อใบเลือกตั้งก่อนเวลา (decisions 928 939)',
+    offer?.fx.party !== 'pheuathaithai' && moved.st.party.id === offer.fx.party && offer.fx.money.unit === 'income_x' && offer.fx.money.amount === 3 && offer.fx.relations === -1 && took.money > 0 && took.relations < 0 && when(moved) === when(idle), JSON.stringify([offer, took, moved?.st.party, moved?.seen]));
+
+  const lone = first();
+  check('tld 36 ส.ส. ไม่มีพรรค: ถูกชวนปีสุดท้ายของวาระ ไม่ถูกดูด ไม่เกณฑ์คอนเน็คชั่น (decisions 942 950)', when(lone) === JSON.stringify([['found', 1], ['join', E.OFFICE.term - 1]]) && !lone.st.party && !('poached' in lone.st), when(lone));
+  const joined = first((st) => { st.network = 0; }, (st, c) => (c.id.startsWith('office_join_') ? 0 : undefined));
+  check('tld 36 รับคำชวน = เข้าพรรค (คอนเน็คชั่น 0 ก็ถูกชวน)', !!joined?.st.party && joined.st.party.id !== 'own');
+
+  let paid = null;
+  const founder = first(inParty, (st, c) => {
+    if (c.id.startsWith('office_found_')) return 0;
+    if (!c.id.startsWith('office_good_')) return undefined;
+    paid = st.pending.choices[6].effects;
+    return 6;
+  });
+  check('tld 36 ตั้งพรรค: ชื่อสำรอง → ข้อดี → พรรคของตัวเอง จ่าย 20 เท่า · พรรคตั้งเองไม่ถูกดูด',
+    when(founder) === JSON.stringify([['found', 1], ['good', 1]]) && founder.st.party.id === 'own' && founder.st.party.name === reg.reserve[0] && founder.st.party.good === 'cheap' && founder.st.party.leader && paid.money.amount === -20 && after(paid).money < 0, when(founder));
+  renew(founder.st);
+  const again = term(founder.st);
+  check('tld 36 มีพรรคของตัวเองแล้วไม่ถามตั้งอีก ไม่มีใครมาดูด', again.alive && again.seen.length === 0, when(again));
+
+  const poor = first((st) => { inParty(st); st.money = 0; st.poached = true; });
+  const broke = make(mp);
+  broke.age = broke.office.since + 1;
+  const dueWith = (money) => { broke.money = money; return E.partyCardDue(broke, () => 100)?.id.split('_')[1]; };
+  const edge = [dueWith(99), dueWith(100)];
+  check('tld 36 ตัวควบคุม: เงินไม่ถึง 20 เท่า = ไม่มีใบตั้งพรรค · เคยถูกดูดแล้ว = ไม่มีใบดูด', !edge[0] && edge[1] === 'found' && !!poor && !poor.seen.some(([k]) => k === 'poach'), JSON.stringify([edge, poor?.seen]));
+
+  const held = ['found', 'good', 'poach', 'join'].map((k) => E.isOfficeCard({ id: `office_${k}_40` }));
+  check('tld 36 ใบพรรคทุกใบนับเป็นใบของตำแหน่ง (ถูกจับโกงแล้วทิ้ง)', held.every(Boolean) && !E.isOfficeCard({ id: 'office_party_40' }));
 }
 
 // นิทานวัยชรา (thai-life-deep ใบ 23 · B96): ยัดเคสเองที่อายุ TALE_AGE−1 แล้วเดินขึ้นปีจริง — ไม่พึ่งว่าบอทได้หลาน/บุญเรื่องไหน
