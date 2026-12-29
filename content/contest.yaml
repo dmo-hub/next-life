@@ -261,7 +261,7 @@ events:
         effects: {relations: 2, network: 1}
         merit: [{cat: dana, level: 1}]
       - id: skip
-        text: "ไม่สอบ ลูกค้าไม่เคยถามใบ"
+        text: "ไม่สอบ ฝีมือไม่ต้องมีใบ"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
 
@@ -304,18 +304,18 @@ events:
     weight: 4
     when: {craft: {skill: sport, min: 3}}
     title: "คัดตัวกีฬาแห่งชาติ"
-    text: "โค้ชจากจังหวัดมาดูคุณซ้อม แล้วชวนไปคัดตัวกีฬาแห่งชาติ ต้องเข้าค่ายเก็บตัวสองเดือน งานที่ทำอยู่ต้องหาคนแทน"
+    text: "โค้ชจากจังหวัดมาดูคุณซ้อม แล้วชวนไปคัดตัวกีฬาแห่งชาติ ต้องเข้าค่ายเก็บตัวสองเดือน เรื่องอื่นในชีวิตต้องพักไว้ก่อน"
     choices:
       - id: all_in
-        text: "ลางานเข้าค่ายเต็มเวลา"
+        text: "พักทุกอย่างเข้าค่ายเต็มเวลา"
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เหรียญทองคล้องคอ ธงจังหวัดผืนใหญ่คลุมไหล่ คนที่ไม่เคยทักก็ขับรถมารอรับ", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
           - {weight: 1, text: "เข่าเจ็บกลางค่าย กลับบ้านด้วยไม้ค้ำกับเงินที่ขาดไปสองเดือน", effects: {health: -3, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: easy
-        text: "ซ้อมหลังเลิกงานแล้วไปคัด"
+        text: "ซ้อมตอนว่างแล้วไปคัด"
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "คนเข้าค่ายสองเดือนแพ้คนซ้อมหลังเลิกงาน โค้ชเกาหัวแล้วหัวเราะ", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "คนเข้าค่ายสองเดือนแพ้คนซ้อมตอนว่าง โค้ชเกาหัวแล้วหัวเราะ", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
           - {weight: 3, text: "ติดตัวสำรอง ได้นั่งข้างสนามใส่เสื้อทีมจังหวัด", effects: {happiness: 1, network: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: help_friend
@@ -350,11 +350,11 @@ events:
           - {weight: 3, text: "ได้ใบเข้าร่วมกลับมาแปะข้างเตา น้ำมันกระเด็นใส่จนเหลือง", effects: {happiness: 1, knowledge: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: help_friend
-        text: "ส่งศิษย์ครัวไปแทน คอยช่วย"
+        text: "ส่งรุ่นน้องไปแทน คอยช่วย"
         effects: {relations: 2, network: 2}
         merit: [{cat: dana, level: 1}]
       - id: skip
-        text: "ไม่ไป ร้านขาดคนไม่ได้"
+        text: "ไม่ไป อยู่รับงานครัวแถวบ้าน"
         effects: {happiness: -1, money: {unit: income_x, amount: 0.1}}
         merit: [{cat: neutral}]
 
@@ -401,19 +401,19 @@ events:
     text: "ศูนย์ฝีมือแรงงานส่งหนังสือมาเรียกตัวไปแข่งระดับชาติ คนชนะได้เครื่องมือยกชุด โจทย์ปีนี้ยังปิดซองอยู่"
     choices:
       - id: all_in
-        text: "ปิดร้านซ้อมเต็มเดือน"
+        text: "พักงานซ้อมเต็มเดือน"
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "เปิดซองมาเป็นงานที่ซ้อมไว้พอดี เครื่องมือยกชุดต้องจ้างรถขนกลับ", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
-          - {weight: 1, text: "โจทย์ออกคนละเรื่องกับที่ซ้อม ลูกค้าประจำย้ายไปร้านอื่นตอนคุณปิด", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "โจทย์ออกคนละเรื่องกับที่ซ้อม เดือนที่พักงานไปไม่ได้อะไรคืน", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: easy
-        text: "ทำงานตามปกติแล้วไปแข่ง"
+        text: "ซ้อมเท่าที่ว่างแล้วไปแข่ง"
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "งานซ่อมสารพัดที่ผ่านมือทุกวันช่วยได้หมด กลับมาพร้อมถ้วยกับมือที่ยังเปื้อนน้ำมัน", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "งานซ่อมสารพัดที่เคยผ่านมือช่วยได้หมด กลับมาพร้อมถ้วยกับมือที่ยังเปื้อนน้ำมัน", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
           - {weight: 3, text: "ไม่ติดอันดับ แต่ได้เบอร์ช่างเก่ง ๆ กลับมาเต็มสมุด", effects: {network: 2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: help_friend
-        text: "ให้ลูกน้องลง ตัวเองคุมซ้อม"
+        text: "ให้รุ่นน้องลง ตัวเองคุมซ้อม"
         effects: {relations: 2, network: 1}
         merit: [{cat: dana, level: 1}]
       - id: skip
