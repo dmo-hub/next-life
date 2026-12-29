@@ -3713,8 +3713,9 @@ const f2 = (v) => v.toFixed(2);
   const drops = (st, fromPick) => E.officeCard(st, { fromPick }).choices.map((c) => [String(c.text), !!c.effects?.party_leave, !!c.outcomes]);
   const back = () => Object.assign(make(), { officeBack: { rank: mp, at: 40 } });
   const views = [make(1), make(mp), make(-1, undefined, 'bkk'), back()];
-  const wrong = views.flatMap((st) => drops(st, true).filter(([, leave, runs]) => leave === runs).map(([t]) => t));
-  check('tld 36 ใบต่อจากเลือกพรรค: ทางไม่ลงทุกทางถอนพรรค · ทางลงสมัครไม่ถอน (decisions 930)', wrong.length === 0, wrong.join(' · '));
+  const local = `ลงรักษาตำแหน่ง${E.officeName(make(1))}`;
+  const wrong = views.flatMap((st) => drops(st, true).filter(([t, leave, runs]) => leave !== (!runs || t === local)).map(([t]) => t));
+  check('tld 36 ใบต่อจากเลือกพรรค: ทางไม่ลงกับรักษาตำแหน่งท้องถิ่นถอนพรรค · ลง ส.ส. นายกฯ ไม่ถอน (decisions 930)', wrong.length === 0, wrong.join(' · '));
   const pmRun = (won) => {
     const st = inParty(make(mp));
     const c = E.officeCard(st, { fromPick: true }).choices.find((x) => x.text.startsWith(`ลงสมัคร${steps[top].name} หาเสียง`));
@@ -3724,6 +3725,17 @@ const f2 = (v) => v.toFixed(2);
   };
   const pm = [pmRun(true), pmRun(false)];
   check('tld 36 ส.ส. เลือกพรรคแล้วลงนายกฯ: ชนะหรือแพ้ยังอยู่พรรคนั้น', pm[0][0] === top && pm[1][0] === -1 && pm.every(([, id]) => id === 'pheuathaithai'), JSON.stringify(pm));
+  const keepRun = (rank, won) => {
+    const st = inParty(make(rank));
+    const c = E.officeCard(st, { fromPick: true }).choices.find((x) => x.text === `ลงรักษาตำแหน่ง${E.officeName(make(rank))}`);
+    E.applyEffects(st, c.effects ?? {});
+    E.applyEffects(st, c.outcomes.find((o) => !!o.ok === won).effects);
+    return st;
+  };
+  const [localWon, localLost] = [keepRun(1, true), keepRun(1, false)];
+  check('tld 36 เลือกพรรคแล้วลงรักษาตำแหน่งท้องถิ่น: ชนะหรือแพ้ถอนพรรค · ชนะแล้วรอบหน้าถามใหม่', !localWon.party && !localLost.party && localWon.office?.rank === 1 && E.partyPickDue(localWon));
+  const mpKept = [keepRun(mp, true), keepRun(mp, false)].map((st) => st.party?.id);
+  check('tld 36 ส.ส. เลือกพรรคแล้วลงรักษาตำแหน่ง: ชนะหรือแพ้ยังอยู่พรรคนั้น', mpKept.every((id) => id === 'pheuathaithai'), JSON.stringify(mpKept));
   check('tld 36 ตัวควบคุม: ใบเลือกตั้งปกติไม่ถอนพรรคทางไหนเลย', views.every((st) => drops(st, false).every(([, leave]) => !leave)));
 
   // เดินปีจริง: ใบเลือกพรรค → เลือก → ใบเลือกตั้งต่อท้าย → ไม่ลง → รอบหน้าถามใหม่ (decisions 929 930)
