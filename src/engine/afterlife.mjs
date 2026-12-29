@@ -428,7 +428,8 @@ function sendToIsekai(af) {
     seed: af.st.seed,
     karma: af.verdict.x,
     past: af.st.name,
-    ledger: whole ? af.st.ledger : carryLedger(af.st.ledger, af.verdict.net, r),
+    // ปล่อยวางมีผลทุกวง (decisions 956): บาปที่ค้างตามไป บุญที่เหลือหาย แบบเดียวกับตอนเกิดใหม่
+    ledger: whole ? af.st.ledger : carryLedger(af.st.ledger, af.verdict.net, r, unservedShare(af.loop)),
     blessed: !prev && af.blessed,
     fated: !prev && !!af.st.flags?.isekai_call,
     run: prev ? prev.run + 1 : 0,
