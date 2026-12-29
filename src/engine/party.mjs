@@ -35,6 +35,13 @@ export function partyOffers(st, n = 3) {
   const rest = [...st.content.era.careers.office.parties.list];
   return Array.from({ length: n }, () => rest.splice(Math.floor(r.next() * rest.length), 1)[0]);
 }
+// พรรคเดียวที่มาชวนหรือมาดูด: สุ่มจากทะเบียนที่ไม่ใช่พรรคตอนนี้ คีย์จาก seed + อายุ
+const APPROACH_SALT = 0x51ed270b;
+export function partySuitor(st) {
+  const r = makeRng((st.seed ^ APPROACH_SALT ^ Math.imul(st.age, 0x9e3779b1)) >>> 0);
+  const rest = st.content.era.careers.office.parties.list.filter((p) => p.id !== st.party?.id);
+  return rest[Math.floor(r.next() * rest.length)];
+}
 export function leaveParty(st) {
   delete st.party;
 }
