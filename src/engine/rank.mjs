@@ -148,10 +148,16 @@ function syncOcc(st) {
   st.occupationName = o.name;
 }
 
-// ใบ 431: พลาดขั้นเดิมครบจำนวนนี้แล้วไม่ถามอีก แกนประเมินเงียบแทน · นับต่อชีวิต ย้ายออกแล้วกลับเข้าสายเดิมก็ไม่เริ่มใหม่
+// ใบ 431: การ์ดเลื่อนขั้นใบเดิมออกครบจำนวนนี้แล้วไม่ถามอีก แกนประเมินเงียบแทน
+// นับทุกครั้งที่ออกไม่ว่าผ่านหรือพลาด เพราะออกจากสายแล้วกลับเข้าใหม่จะเจอใบเดิมอีก
 export const PROMO_ASK = 2;
 const promoKey = (st) => `promo_${st.ladder.id}_${st.ladder.rank}`;
-export const promoQuiet = (st) => (st.promoMiss?.[promoKey(st)] ?? 0) >= PROMO_ASK;
+export const promoQuiet = (st) => (st.promoSeen?.[promoKey(st)] ?? 0) >= PROMO_ASK;
+export function askPromo(st) {
+  const k = promoKey(st);
+  (st.promoSeen ??= {})[k] = (st.promoSeen[k] ?? 0) + 1;
+  return promoCard(st);
+}
 
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ
 // (เดิมนับครึ่งรอบ การ์ดขั้นเดิมวนกลับมาทุก 2–4 ปี เจ้าของเห็นว่าซ้ำ)
@@ -159,9 +165,6 @@ export function promote(st, n) {
   if (n > 0) {
     st.ladder.rank += 1;
     st.ladder.since = st.age;
-  } else {
-    const k = promoKey(st);
-    (st.promoMiss ??= {})[k] = (st.promoMiss[k] ?? 0) + 1;
   }
   st.ladder.prog = 0;
   if (n > 0) syncOcc(st);
