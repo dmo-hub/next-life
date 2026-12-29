@@ -2342,7 +2342,7 @@ const partyPickCard = (st) => ({
   choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
 });
 
-// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลงสมัครถอนตัวจากพรรค (decisions 930) · ลงนายกฯ นับว่าลงสมัคร
+// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 function officeCard(st, { fromPick = false } = {}) {
   const { steps, cur, back, next, canUp } = officeTarget(st);
   const top = steps.length - 1;
@@ -2389,8 +2389,11 @@ function officeCard(st, { fromPick = false } = {}) {
     choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
     choices.push({ text: 'ดันคนสนิทลงแทน คุมอยู่เบื้องหลัง', effects: { office: -1, network: 1 } });
   }
-  // ทางลงสมัครทุกทางมีผลแพ้ชนะ ทางไม่ลงไม่มี
-  if (fromPick) for (const c of choices) if (!c.outcomes) c.effects = { ...c.effects, party_leave: true };
+  // ดูจากขั้นที่ชนะแล้วได้: ลงรักษาตำแหน่งท้องถิ่นก็มีผลแพ้ชนะ แต่ไม่ใช่สนามของพรรค
+  if (fromPick) {
+    const partyRace = [mpRank(steps), top];
+    for (const c of choices) if (!c.outcomes?.some((o) => partyRace.includes(o.effects.office))) c.effects = { ...c.effects, party_leave: true };
+  }
   return {
     id: `office_${up}`,
     category: 'society',
