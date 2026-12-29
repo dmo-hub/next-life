@@ -7873,10 +7873,11 @@ function choose(st, idx, loan) {
   if (ev?.entry) {
     if (!ev.choices[idx]) throw new Error('ตัวเลือกไม่ถูกต้อง');
     st.pending = null;
-    // ปฏิเสธ = ไม่แตะอะไรเลย · กดรับ = จบชีวิตตรงนี้ แล้วปรโลกส่งข้ามโลก (ธง isekai_call) · ตาย = งานศพตามปกติ · หายตัว = ใบคนที่บ้านตามหาแทน (B137)
+    // ปฏิเสธ = ไม่แตะอะไรเลย · เสี่ยงแล้วไม่โดน = การ์ดบอกผล 1 ใบ ไม่แตะค่า/เลขสุ่ม · ได้ไป = จบชีวิตตรงนี้ แล้วปรโลกส่งข้ามโลก (ธง isekai_call) · ตาย = งานศพตามปกติ · หายตัว = ใบคนที่บ้านตามหาแทน (B137)
     // ทางที่ได้กลับ (B68m) = ไปต่างโลกทั้งตัวกลางชีวิต ไม่ตั้งธง · บัญชีบุญบาปส่งตัวเดียวกันเข้าไป
     const n = st.trips?.length ?? 0;
-    const trip = idx === ENTRY.accept && tripRoll(st.seed, ev.entry, n);
+    const go = entryGoes(st.seed, st.age, idx);
+    const trip = go && tripRoll(st.seed, ev.entry, n);
     if (trip) {
       if (overlapLeftIsekai(st)) overlapStep(st);
       st.log.push({ id: `isekai_${ev.entry}`, age: st.age, choice: idx, text: ev.choices[idx].text });
@@ -7894,12 +7895,14 @@ function choose(st, idx, loan) {
       });
       return;
     }
-    if (idx === ENTRY.accept) {
+    if (go) {
       st.flags.isekai_call = true;
       st.isekaiVia = ev.entry;
       st.log.push({ id: `isekai_${ev.entry}`, age: st.age, choice: idx, text: ev.choices[idx].text });
       st.dead = true;
       if (!isGone(st)) queueFuneral(st);
+    } else if (idx === ENTRY.risk) {
+      st.queue.push({ kind: 'result', type: 'B', age: st.age, stage: stageOf(st.age), text: ENTRY_EVENTS[ev.entry].missed, tag: 'isekai_miss' });
     }
     return;
   }
@@ -10137,42 +10140,69 @@ function isekaiCalled(st) {
 // ทางเข้าจากเหตุการณ์ในชีวิต (B68d · เจ้าของเคาะ): ชีวิตละ 1–3 ครั้งต่างช่วงวัย ปฏิเสธได้ · กดรับ = ชีวิตจบ (ตาย = มีงานศพ · หายตัว = ใบตามหา) แล้ววาร์ปข้ามโลก
 // ตารางนัดสุ่มจาก stream แยกตอนเกิด ดึงเลขครบทุกช่วงแม้ไม่ได้นัด ⇒ ชีวิตที่ปฏิเสธเดินเท่าเดิมทุกหลัก
 // ช่วงแรกเริ่มวัยรุ่น เพราะงานศพมีตั้งแต่ช่วงวัยรุ่น · gone = หายตัวไปทั้งที่ยังไม่ตาย
-const ENTRY = { salt: 0x6a7e5d1, accept: 0, decline: 1, bands: [{ from: 13, to: 18, p: 1 }, { from: 25, to: 45, p: 0.5 }, { from: 50, to: 75, p: 0.5 }] };
+const ENTRY = { salt: 0x6a7e5d1, accept: 0, decline: 1, risk: 2, riskP: 0.5, riskSalt: 0x52d9a3, bands: [{ from: 15, to: 18, p: 1 }, { from: 25, to: 45, p: 0.5 }, { from: 50, to: 75, p: 0.5 }] };
+// ปุ่มพาไป = ตัวแน่ (accept) กับตัวเสี่ยง (risk) · ตัวเสี่ยงทอยจาก stream แยกตามอายุที่ใบออก ไม่โดน = เหมือนปฏิเสธ
+const entryGoes = (seed, age, idx) => idx === ENTRY.accept || (idx === ENTRY.risk && makeRng(mixSeed(seed ^ ENTRY.riskSalt, age)).next() < ENTRY.riskP);
+// ลางก่อนใบชวน: เรื่องแปลกคนละปีใน lead ปีก่อนถึงนัด ไม่ก่อนอายุ from · ไม่บอกว่าต่างโลก ไม่มีตัวเลือก ไม่มีผลกับค่า
+const ENTRY_OMEN = { salt: 0x3c91b7, from: 13, lead: 3, count: [2, 3], phoneYear: 2550 };
+const ENTRY_OMENS = [
+  { id: 'dream', title: 'ฝันเดิมอีกแล้ว', text: 'คืนนี้ฝันถึงทางเดินดินสายเดิมอีก คราวนี้เดินไปได้ไกลกว่าครั้งก่อน ตื่นมาแล้วยังจำกลิ่นหญ้าได้' },
+  { id: 'voice', title: 'ใครเรียก', text: 'มีคนเรียกชื่อคุณชัด ๆ จากข้างหลัง หันไปก็ไม่เจอใคร คนที่อยู่แถวนั้นบอกว่าไม่ได้ยินอะไรเลย' },
+  { id: 'icon', title: 'ไอคอนที่ไม่รู้จัก', text: 'ในมือถือมีไอคอนรูปดวงจันทร์โผล่มาโดยที่คุณไม่ได้โหลด กดแล้วจอขึ้นชื่อคุณแวบเดียวก็ดับ พอเปิดใหม่ก็หาไม่เจอแล้ว' },
+];
+// ปีก่อนมีสมาร์ตโฟน ช่องของลางไอคอนออกเป็นใบทีวีแทน
+const ENTRY_OMEN_TV = { id: 'tv', title: 'จอที่ปิดไปแล้ว', text: 'ปิดทีวีไปแล้ว แต่บนจอยังมีรูปดวงจันทร์ค้างอยู่ พอเดินเข้าไปใกล้ก็ดับไปเอง ถามคนในบ้าน ไม่มีใครเห็น' };
 const ENTRY_EVENTS = {
   circle: {
     bands: [0, 1, 2], gone: true,
-    text: 'เดินกลับบ้านตอนค่ำ จู่ ๆ ใต้เท้าก็มีวงกลมเรืองแสงสีฟ้าขึ้นมา มีเสียงผู้หญิงเรียกชื่อคุณอยู่ในวง',
-    choices: ['ก้าวเข้าไปในวง', 'ถอยออกมาแล้วรีบเดินกลับบ้าน', 'ยกมือถือถ่ายวงไว้เป็นหลักฐาน', 'ตะโกนถามว่าใครเรียก'],
+    title: 'แสงที่พื้น',
+    text: 'เดินกลับบ้านตอนค่ำ ใต้เท้ามีเส้นแสงสีฟ้าค่อย ๆ ลากมาบรรจบกันเป็นวง มีเสียงผู้หญิงเรียกชื่อคุณแผ่ว ๆ เหมือนดังมาจากใต้ดิน',
+    choices: ['ก้าวไปกลางวง', 'กระโดดข้ามเส้นกลับบ้าน', 'ย่อตัวลงเอามือแตะแสง', 'ตะโกนถามว่าใครเรียก'],
+    missed: 'ปลายนิ้วแตะโดนแค่พื้นเย็น ๆ เส้นแสงหดหายไปก่อนจะครบวง',
   },
   puzzle: {
     bands: [0], gone: true,
-    text: 'เกมมือถือที่ไม่เคยโหลดโผล่ขึ้นมาในเครื่อง ด่านสุดท้ายถามว่าถ้าแก้ปริศนาข้อนี้ได้ จะยอมไปช่วยโลกอื่นไหม',
-    choices: ['พิมพ์คำตอบแล้วกดยอม', 'ลบแอปทิ้ง', 'แคปหน้าจอส่งให้เพื่อนดู', 'ปิดเครื่องแล้ววางไว้ห่างตัว'],
+    title: 'ข้อสุดท้าย',
+    text: 'มีเกมที่คุณไม่เคยโหลดโผล่มาในมือถือ เล่นแก้เบื่อจนถึงข้อสุดท้าย จอถามว่า "ถ้าตอบได้ จะมาช่วยเราไหม" ช่องลงชื่อมีชื่อคุณจาง ๆ อยู่แล้ว',
+    // ก่อนยุคสมาร์ตโฟน (ปีเดียวกับที่ลางไอคอนใช้) เล่าเป็นสมุด
+    textOld: 'ในกระเป๋ามีสมุดเกมปริศนาที่จำไม่ได้ว่าซื้อมา ทำเล่นจนถึงข้อสุดท้าย ท้ายหน้าเขียนว่า "ถ้าตอบได้ จะมาช่วยเราไหม" ช่องลงชื่อมีชื่อคุณจาง ๆ อยู่แล้ว',
+    choices: ['ตอบ แล้วเขียนชื่อทับลงไป', 'ลบชื่อตัวเองออกจากช่อง', 'ตอบมั่ว ๆ ดูว่าจะเป็นอะไร', 'เก็บไว้ถามเพื่อนพรุ่งนี้'],
+    missed: 'จบข้อด้วยคำตอบที่เดามั่ว ไม่มีอะไรต่อจากนั้น ชื่อในช่องจางจนอ่านไม่ออก',
   },
   rescue: {
     bands: [0, 1, 2],
-    text: 'เด็กคนหนึ่งวิ่งตามลูกบอลลงไปกลางถนน รถกำลังมา ไม่มีใครอยู่ใกล้กว่าคุณ',
-    choices: ['วิ่งเข้าไปผลักเด็กออก', 'ตะโกนเรียก เด็กหันมาทันพอดี', 'โบกมือสุดแขนให้รถชะลอ', 'กดแตรรถที่จอดอยู่ข้างทาง'],
+    title: 'ลูกบอลกลางถนน',
+    text: 'ลูกบอลกลิ้งลงถนน เด็กตัวเล็กวิ่งตามไปโดยไม่มองซ้ายขวา เสียงเครื่องยนต์ดังใกล้เข้ามา คนที่อยู่ใกล้ที่สุดคือคุณ',
+    choices: ['วิ่งเข้าไปผลักเด็กออก', 'ตะโกนสุดเสียงให้เด็กหยุด', 'ก้าวลงไปโบกให้รถหยุด', 'เอื้อมไปกดแตรรถที่จอดอยู่'],
+    missed: 'รถเบรกหยุดห่างคุณไม่ถึงคืบ คนขับชะโงกหน้าออกมาถามว่าเป็นอะไรไหม',
   },
   overwork: {
     bands: [1],
-    text: 'ทำงานติดกันมาเป็นเดือน คืนนี้ง่วงจนตาจะปิด รู้สึกแปลก ๆ ว่าถ้าหลับตอนนี้คงไม่ได้ตื่นที่เดิม',
-    choices: ['ปล่อยให้หลับไป', 'ลุกไปล้างหน้า พรุ่งนี้ขอลาพัก', 'ชงกาแฟแก้วใหญ่แล้วลุยงานต่อ', 'โทรหาเพื่อนให้คุยเป็นเพื่อน'],
+    title: 'สมุดบนโต๊ะ',
+    text: 'งานติดกันมาเป็นเดือน คืนนี้กำลังจะเข้านอน กลับเจอสมุดเล่มหนึ่งบนโต๊ะ ลายมือในนั้นเหมือนของคุณ แต่จดชื่อเมืองที่ไม่เคยได้ยิน หน้าสุดท้ายยังว่างอยู่',
+    choices: ['หยิบปากกาเขียนหน้าสุดท้าย', 'ฉีกหน้าสุดท้ายทิ้ง', 'พลิกอ่านตั้งแต่หน้าแรก', 'เอาสมุดไปวางไว้นอกห้อง'],
+    missed: 'อ่านไปได้ไม่กี่หน้าก็ฟุบหลับ ตื่นมาบนโต๊ะไม่มีสมุดเล่มนั้นแล้ว',
   },
   dream: {
     bands: [2],
-    text: 'คืนนี้หลับสบายเป็นพิเศษ ในฝันมีประตูไม้บานหนึ่งแง้มอยู่ แสงอุ่น ๆ ลอดออกมา',
-    choices: ['เดินเข้าประตู', 'หันหลังกลับ ตื่นมาตอนเช้าตามปกติ', 'ยืนมองอยู่ตรงนั้นจนฝันจบ', 'จำทางไปประตูไว้ในหัว'],
+    title: 'ประตูในฝัน',
+    text: 'คืนนี้หลับสบายอย่างไม่ได้หลับมานาน ในฝันมีประตูไม้แง้มอยู่ แสงอุ่น ๆ ลอดออกมา พร้อมกลิ่นหญ้าที่คุ้นเหมือนเคยได้กลิ่นที่ไหน',
+    choices: ['ผลักประตูแล้วเดินเข้าไป', 'ดึงประตูให้ปิดสนิท', 'ชะโงกหน้าเข้าไปดู', 'หันไปตามเสียงไก่ขัน'],
+    missed: 'ชะโงกเข้าไปเห็นแต่ทุ่งหญ้าไกลลิบ แล้วเสียงไก่ก็ปลุกคุณ',
   },
   truck: {
     bands: [1, 2],
-    text: 'รถบรรทุกคันหนึ่งพุ่งมาทางม้าลาย ในหัวแวบขึ้นมาว่า แบบนี้ในนิยายเขาได้ไปต่างโลกกันนี่นา',
-    choices: ['ยืนนิ่ง ลองดูสักตั้ง', 'กระโดดหลบตามสัญชาตญาณ', 'ตะโกนเตือนคนขับสุดเสียง', 'ยกแขนบังหน้าแล้วถอยหลัง'],
+    title: 'ไฟหน้ารถ',
+    text: 'กำลังจะข้ามทางม้าลาย ไฟหน้ารถบรรทุกสาดมาจากถนนที่ว่างเปล่า ไม่มีเสียงเครื่อง ไม่มีตัวรถ กลางแสงนั้นเหมือนมีใครโบกมือเรียก',
+    choices: ['เดินไปดูว่าใครโบกมือ', 'กระโดดถอยขึ้นทางเท้า', 'วิ่งฝ่าแสงข้ามไปอีกฝั่ง', 'ยกแขนบังตาแล้วหันหลังให้'],
+    missed: 'วิ่งพ้นมาถึงอีกฝั่ง หันกลับไปถนนมีแต่ความว่างเปล่า',
   },
   door: {
     bands: [1, 2], trip: true, gone: true,
-    text: 'ประตูห้องเก็บของที่ปิดตายมาหลายปีแง้มออกเอง ข้างในเป็นทุ่งหญ้ากับท้องฟ้าที่มีดวงจันทร์สองดวง ลมพัดกลิ่นดอกไม้แปลก ๆ ออกมา',
-    choices: ['ก้าวข้ามธรณีประตูไปดู', 'ปิดประตูแล้วล็อกกุญแจ', 'แง้มส่องดูจากข้างนอก', 'เคาะถามว่ามีใครอยู่ไหม'],
+    title: 'ห้องเก็บของ',
+    text: 'ประตูห้องเก็บของที่ปิดตายมาหลายปีแง้มออกเอง ข้างในเป็นทุ่งหญ้ากับท้องฟ้าที่มีดวงจันทร์สองดวง ลมหอบกลิ่นดอกไม้ที่เรียกชื่อไม่ถูกออกมา',
+    choices: ['ก้าวข้ามธรณีประตูไปดู', 'ปิดประตูแล้วคล้องกุญแจใหม่', 'เอื้อมมือไปเก็บดอกไม้ข้างใน', 'โยนก้อนหินเข้าไปลองดู'],
+    missed: 'ดอกไม้ติดมือออกมาดอกเดียว หันไปอีกที หลังประตูเหลือแต่กล่องเก่า',
   },
 };
 
@@ -10241,19 +10271,46 @@ function entryOffers(seed) {
   return out;
 }
 
-// การ์ดชวนของอายุนี้ (ใบละครั้ง) · ไม่ผ่าน emit ⇒ เลขการ์ดของชีวิตไม่เลื่อน
+// ลางของนัดหนึ่ง เรียงตามอายุ · stream แยกต่อนัดและคิดใหม่ได้จาก seed ⇒ ไม่แตะลำดับดึงของตารางนัด ไม่ต้องเก็บตารางลงเซฟ
+function entryOmens(seed, offer, birthYear) {
+  const rng = makeRng(mixSeed(seed ^ ENTRY_OMEN.salt, offer.age));
+  const shuffle = (list) => list.map((v) => [rng.next(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const first = Math.max(ENTRY_OMEN.from, offer.age - ENTRY_OMEN.lead);
+  const open = Array.from({ length: offer.age - first }, (_, i) => first + i);
+  const ages = shuffle(open).slice(0, rng.int(...ENTRY_OMEN.count)).sort((a, b) => a - b);
+  const picks = shuffle(ENTRY_OMENS);
+  return ages.map((age, i) => ({ age, ...(picks[i].id === 'icon' && birthYear + age < ENTRY_OMEN.phoneYear ? ENTRY_OMEN_TV : picks[i]) }));
+}
+
+// ลางของอายุนี้ (ปีละใบ) · เก็บแค่อายุของลางใบล่าสุดไว้กันออกซ้ำ
+function omenCard(st, stage) {
+  for (const o of st.isekaiEntry) {
+    if (o.seen || o.omen === st.age) continue;
+    const omen = entryOmens(st.seed, o, st.birthYear).find((x) => x.age === st.age);
+    if (!omen) continue;
+    o.omen = st.age;
+    return {
+      kind: 'event', id: `isekai_omen_${omen.id}`, type: 'B', national: false, funeral: false,
+      age: st.age, stage, title: omen.title, text: omen.text, choices: [], fx: [], locked: [],
+    };
+  }
+  return null;
+}
+
+// การ์ดชวนหรือลางของอายุนี้ (ใบละครั้ง) · ไม่ผ่าน emit ⇒ เลขการ์ดของชีวิตไม่เลื่อน
 function entryCard(st, stage) {
-  // ล็อก = ไม่มีการ์ดชวน ไม่ตั้งตารางนัด · ตารางนัดสุ่มจาก stream แยก จึงไม่เลื่อนเลขสุ่มของชีวิต
+  // ล็อก = ไม่มีทั้งลางและการ์ดชวน ไม่ตั้งตารางนัด · ตารางนัดสุ่มจาก stream แยก จึงไม่เลื่อนเลขสุ่มของชีวิต
   if (!dlcOpen(st, 'isekai')) return null;
   st.isekaiEntry ??= entryOffers(st.seed);
   const o = st.isekaiEntry.find((x) => x.age === st.age && !x.seen);
-  if (!o) return null;
+  if (!o) return omenCard(st, stage);
   o.seen = true;
   const e = ENTRY_EVENTS[o.id];
   st.pending = { entry: o.id, choices: e.choices.map((text) => ({ text })) };
   return {
     kind: 'event', id: `isekai_${o.id}`, entry: o.id, gone: !!e.gone, ...(e.trip && { trip: true }), type: 'B', national: false, funeral: false,
-    age: st.age, stage, title: null, text: e.text, choices: [...e.choices],
+    age: st.age, stage, title: e.title,
+    text: e.textOld && st.birthYear + st.age < ENTRY_OMEN.phoneYear ? e.textOld : e.text, choices: [...e.choices],
     // ปุ่มไม่บอกว่าตาย หายตัว หรือได้กลับ — ผู้เล่นรู้จากเรื่องหลังกดรับ
     fx: e.choices.map(() => ''), locked: e.choices.map(() => null),
   };
@@ -17111,7 +17168,7 @@ function render(card) {
       if (card.illness) body.append(el('p', 'sub', card.illness.left ? `หมอว่าเหลือเวลาราว ${card.illness.left} ปี` : 'หมอว่านี่อาจเป็นปีสุดท้าย'));
       choices.append(enter(button(BTN.next, null, next)));
     } else if (card.entry) {
-      entryOffer(card, body, choices);
+      entryOffer(box, card, body, choices);
     } else {
       // การ์ดผลมีตัวเลือก (344): ย่อภาพหมวดให้ปุ่มขึ้นจอแรกมากขึ้น
       if (card.kind === 'result') box.classList.add('res-choice');
@@ -17288,23 +17345,22 @@ const genLabel = () => (st.gen > 1 ? `รุ่นที่ ${st.gen} · ` : '')
 const realName = () => st.realName ?? st.name;
 const fullName = () => (st.realName && st.realName !== st.name ? `${st.realName} (${st.name})` : st.name);
 
-// การ์ดชวนไปต่างโลก (B68d): กรอบสีต่างโลกโผล่กลางการ์ดชีวิต · กดรับแล้วย้อนไม่ได้ จึงถามซ้ำก่อนส่งให้เอนจิน
-// การถามซ้ำอยู่ที่จอล้วน ไม่ลงเซฟ — เซฟเก็บเฉพาะปุ่มที่ไปถึงเอนจิน · ปฏิเสธกดทีเดียวพอ
-// จอไม่บอกว่ารับแล้วตาย หายตัว หรือได้กลับ — คำถามยืนยันจึงใช้ประโยคเดียวทุกใบ ผู้เล่นรู้จากเรื่องหลังกดรับ
-function entryOffer(card, body, choices) {
-  const gate = el('div', 'ix');
-  // ข้อความในกรอบเป็น div ไม่ใช่ h3/p — กฎสีของแนวการ์ดไทยจับ .body h3/.body p แล้วจะทับสีต่างโลก
-  gate.append(el('span', 'ix-k', 'เสียงเรียกจากต่างโลก'), el('div', 'ix-t', card.text));
-  body.append(gate);
-  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept ? ask() : play(lifePick(i)))), i + 1)));
-  const ask = () => {
+// การ์ดชวนไปต่างโลก (B68d): หน้าตาเหมือนการ์ดเหตุการณ์ปกติ ไม่บอกใบ้ว่าเป็นต่างโลก · ปุ่มที่อาจพาไป (ตัวแน่ + ตัวเสี่ยง) ย้อนไม่ได้ จึงถามซ้ำก่อนส่งให้เอนจิน
+// การถามซ้ำอยู่ที่จอล้วน ไม่ลงเซฟ — เซฟเก็บเฉพาะปุ่มที่ไปถึงเอนจิน · ปุ่มที่ไม่พาไปกดทีเดียวพอ
+// จอไม่บอกว่ารับแล้วตาย หายตัว หรือได้กลับ และไม่บอกว่าปุ่มไหนแน่ปุ่มไหนเสี่ยง — คำถามยืนยันจึงใช้ประโยคเดียวทุกใบ
+function entryOffer(box, card, body, choices) {
+  body.append(el('h3', null, card.title), el('p', null, card.text));
+  const later = foldLater(box, body, choices, card);
+  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || i === ENTRY.risk ? ask(i) : play(lifePick(i)))), i + 1)), later);
+  const ask = (i) => {
     choices.replaceChildren(
-      el('p', 'ix-ask', 'แน่ใจนะ ก้าวไปแล้วย้อนกลับมาเลือกใหม่ไม่ได้'),
-      button('ยืนยัน ไปต่างโลก', null, () => play(lifePick(ENTRY.accept))),
+      el('p', null, 'ตัดสินใจแน่แล้วนะ'),
+      button(`ยืนยัน: ${card.choices[i]}`, null, () => play(lifePick(i))),
       button('ยังก่อน', null, () => {
         offer();
         choices.querySelector('button').focus();
       }),
+      later,
     );
     choices.querySelector('button').focus();
   };
