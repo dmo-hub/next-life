@@ -3,6 +3,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { playLife, playAfterlife, mixSeed } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
+import { mergedLines } from '../src/ui/merged.mjs';
 import { BOTS } from './bots.mjs';
 import { addGroup, groupKey, cardsInRange } from './gates.mjs';
 import { setAfterlifeHold } from '../src/engine/dlc.mjs';
@@ -21,6 +22,8 @@ const r = {
   ageSum: 0, statBad: 0,
   groups: new Map(),
   cardsOver60: [],
+  // เลขก่อนหักบรรทัดผลที่จอรวมใต้ใบเดิม (tld 444)
+  cardsRawOver60: [],
   // ชีวิตที่เจอเหตุการณ์นั้น (นับครั้งเดียวต่อชีวิต) · ครั้งที่กดตัวเลือก id#ลำดับ · ธงที่เคยติด
   fired: new Map(), picks: new Map(), flags: new Set(),
   // ชี้ต้นเหตุ (blame ใน gates.mjs) ต้องรู้ว่าแต่ละชีวิตเจออะไรตอนอายุเท่าไร — รายชีวิตของบอทสุ่ม (ด่าน 3b/4 ตัดสินบอทนี้ตัวเดียว):
@@ -37,14 +40,25 @@ for (let i = 0; i < n; i++) {
   const seenAt = new Map();
   const seen = new Set();
   let fantasy = 0;
+  let merged = 0;
+  let before = null;
+  let year = 0;
   const choose = (card, rng, h) => {
     const idx = pick(card, rng, h);
+    if (card.kind === 'result') {
+      before = [...h.queue];
+      year = h.age;
+    }
     if (card.id) inc(r.picks, `${card.id}#${idx}`);
     return idx;
   };
   // ตัวห่อนับตัวเลือกต้องพานโยบายโฟกัสของบอทไปด้วย — ไม่งั้นด่านนี้ไม่มีชีวิตไหนเปิดประตูเข้าสาย (โฟกัสใบ 04)
   choose.focus = pick.focus;
   const onCard = (card, st) => {
+    if (before) {
+      merged += mergedLines(card, st.queue, before, year).length;
+      before = null;
+    }
     for (const k of STAT_KEYS) if (!(st[k] >= 0 && st[k] <= 100)) r.statBad++;
     if (!Number.isFinite(st.money)) r.statBad++;
     for (const f of Object.keys(st.flags)) r.flags.add(f.split(':')[0]);
@@ -70,11 +84,15 @@ for (let i = 0; i < n; i++) {
     }
     if (ev.belief?.kind === 'lottery_numen') r.numen++;
   };
-  const { age, cards, state } = playLife(mixSeed(seed, i), content, choose, onCard);
+  const { age, cards: raw, state } = playLife(mixSeed(seed, i), content, choose, onCard);
+  const cards = raw - merged;
   r.ageSum += age;
   inc(r.fantasy, fantasy);
   const diff = addGroup(r.groups, era, state, age);
-  if (age > 60) r.cardsOver60.push(cards);
+  if (age > 60) {
+    r.cardsOver60.push(cards);
+    r.cardsRawOver60.push(raw);
+  }
   if (bot === 'สุ่ม') {
     // การ์ดที่แกนสร้างเอง (หางาน · ด่านเรียนต่อ) ไม่อยู่ในเนื้อหา ตัดทิ้ง
     const ids = [...seenAt.keys()].filter((id) => INDEX.has(id));

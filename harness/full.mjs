@@ -11,7 +11,7 @@ import { parse } from 'yaml';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, isekaiBot } from './bots.mjs';
 import { playLife, mixSeed, COURT_SCENES } from '../src/engine/index.mjs';
-import { gate3a, gate3b, gate4, blame, compareBaseline, gate3bTol, splitDeadChoices, MIN_EXPECTED_PICKS, heirChain, reachChain, CHAIN_ROOTS, GATE_ONLY_EVENTS, GATE_ONLY_CHOICES } from './gates.mjs';
+import { gate3a, gate3b, gate4, blame, compareBaseline, gate3bTol, splitDeadChoices, MIN_EXPECTED_PICKS, heirChain, reachChain, CHAIN_ROOTS, CARD_MIN, CARD_MAX, GATE_ONLY_EVENTS, GATE_ONLY_CHOICES } from './gates.mjs';
 
 const args = process.argv.slice(2);
 const has = (name) => args.includes(`--${name}`);
@@ -199,6 +199,9 @@ for (const s of [seed, seed2]) {
   }
   if (g3b.fail) fails.push(`ด่าน 3b seed ${s}`);
   console.log(g4.line);
+  // ตัวนับ (tld 444) กับเพดาน (เดิม 190) เปลี่ยนพร้อมกัน — พิมพ์ไขว้ 4 เลขแยกว่าอะไรทำให้ผ่าน ไม่ตัดสิน
+  const inRange = (xs, max) => (xs.length ? f((xs.filter((c) => c >= CARD_MIN && c <= max).length / xs.length) * 100) : '-');
+  console.log(`  เทียบ % ในช่วง: ${[['ตัวนับเดิม', r.cardsRawOver60], ['ตัวนับใหม่', r.cardsOver60]].map(([label, xs]) => `${label} เพดาน 190 ${inRange(xs, 190)} · เพดาน ${CARD_MAX} ${inRange(xs, CARD_MAX)}`).join(' | ')}`);
   if (g4.fail) {
     fails.push(`ด่าน 4 seed ${s}`);
     const top = blame(r.lives.filter((l) => l[3] !== null).map(([, age, , out, idx, ats]) => [age, out, idx, ats]), IDS, 1);

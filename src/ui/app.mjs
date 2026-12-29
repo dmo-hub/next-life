@@ -3,6 +3,7 @@ import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, 
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
 import { UNTRIED_KEY, UNTRIED_TEXT, untriedRead, untriedWrite, untriedNote, untriedMarks } from './untried.mjs';
+import { mergedLines } from './merged.mjs';
 import { treeViewSvg, treeViewBranches, TREE_VIEW_BRANCH, treeViewNeed, treeViewNeedText } from './treeview.mjs';
 
 // APP_VERSION · APP_BUILD มาจาก src/version.json — build.mjs ประกาศไว้หัวสคริปต์ ไม่เขียนเลขในไฟล์นี้
@@ -2143,7 +2144,12 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
+    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => {
+      veil(card, i);
+      untriedPick(card, i);
+      if (card.kind === 'result') playOnResult(loanPick(i, o.kind), card.choices[i], b);
+      else play(loanPick(i, o.kind));
+    });
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     return b;
@@ -3039,7 +3045,9 @@ function render(card) {
           const b = numbered(button(c, fx, () => {
             veil(card, i);
             untriedPick(card, i);
-            play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
+            const tok = spendAt ? spendPick(spendAt(), i) : lifePick(i);
+            if (card.kind === 'result') playOnResult(tok, c, b);
+            else play(tok);
             if (card.kind === 'upgrade') upgradeFx(card, i);
           }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
@@ -4325,6 +4333,44 @@ function play(tok, times = 1) {
   }
   saveWrite(card);
   show(card);
+  return card;
+}
+
+// การ์ดผลมีปุ่ม (tld 444): บรรทัดผลต่อใต้ใบเดิมแทนการเปลี่ยนใบ · ผลเกม/เซฟเท่าเดิม โหลดเซฟกลางทางเห็นผลเป็นใบเดี่ยว
+function playOnResult(tok, label, btn) {
+  const before = [...st.queue];
+  const year = st.age;
+  const old = root.querySelector('.card .body');
+  const fx = btn.querySelector(':scope > .fx')?.cloneNode(true);
+  const next = play(tok);
+  const lines = mergedLines(next, st.queue, before, year);
+  if (!lines.length) return;
+  // ใบเดิมอยู่ต่อ จึงไม่พลิกเป็นใบใหม่
+  fxCur?.skip();
+  const box = root.querySelector('.card');
+  const result = el('div', 'res-under');
+  result.append(el('p', 'res-picked', `คุณเลือก: ${label}`));
+  if (fx) {
+    const chip = el('span', 'choice res-fx');
+    chip.append(fx);
+    result.append(chip);
+  }
+  for (const line of lines) {
+    result.append(el('h3', null, line.text));
+    if (line.story) result.append(el('p', null, line.story));
+    if (line.because) result.append(el('p', 'note', line.because));
+    if (line.illness) result.append(el('p', 'sub', line.illness.left ? `หมอว่าเหลือเวลาราว ${line.illness.left} ปี` : 'หมอว่านี่อาจเป็นปีสุดท้าย'));
+  }
+  old.querySelector('.whisper')?.remove();
+  old.append(result);
+  box.querySelector('.body').replaceWith(old);
+  box.classList.add('res-choice');
+  // .pin ไม่มี data-auto: settlePin ตอนหมุนจอจะไม่ถอดปุ่มนี้
+  const choices = box.querySelector('.choices');
+  delete choices.dataset.auto;
+  choices.classList.add('pin');
+  choices.replaceChildren(enter(button(BTN.next, null, () => play(T.next, lines.length))));
+  result.scrollIntoView({ block: 'nearest' });
 }
 
 // ข่าวญาติ/สัตว์ที่ต่อคิวติดกันในปีเดียวกัน (ui-redo ใบ 27) — จอรวมเป็นใบเดียว กดครั้งเดียวเดิน T.next ครบทุกใบ
