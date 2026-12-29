@@ -430,14 +430,18 @@ export function loadParties(d = json('data/parties.json')) {
   const regions = new Set(json('data/birthplace.json').population.regions.map((r) => r.name));
   const names = [...d.parties.map((p) => p.name), ...d.reserve];
   if (new Set(names).size !== names.length || new Set(d.parties.map((p) => p.id)).size !== d.parties.length) throw new Error('data/parties.json มีชื่อหรือ id ซ้ำ');
-  for (const p of d.parties) {
+  const { cost, bad, goods } = d.found ?? {};
+  if (!(cost > 0) || !goods?.length || new Set(goods.map((g) => g.id)).size !== goods.length) throw new Error('data/parties.json found ต้องมี cost มากกว่า 0 และ goods ที่ id ไม่ซ้ำ');
+  // พรรคตั้งเองตรวจด้วยกฎเดียวกับพรรคในทะเบียน · pending ไม่มีผล เลือกเป็นข้อดีไม่ได้
+  if (goods.some((g) => g.good?.pending)) throw new Error('data/parties.json found.goods ใช้ pending ไม่ได้');
+  for (const p of [...d.parties, ...goods.map((g) => ({ id: `found.${g.id}`, good: g.good, bad }))]) {
     for (const side of [p.good, p.bad]) {
       const keys = Object.keys(side ?? {});
       if (keys.length !== 1 || !PARTY_TRAITS.includes(keys[0])) throw new Error(`data/parties.json ${p.id} ต้องมีข้อดี 1 ข้อเสีย 1 จาก ${PARTY_TRAITS.join(' ')}`);
       for (const r of side.win?.regions ?? []) if (!regions.has(r)) throw new Error(`data/parties.json ${p.id} อ้างภาคที่ไม่มี: ${r}`);
     }
   }
-  return { list: d.parties.map(({ id, name, good, bad }) => ({ id, name, good, bad })), reserve: d.reserve };
+  return { list: d.parties.map(({ id, name, good, bad }) => ({ id, name, good, bad })), reserve: d.reserve, found: d.found };
 }
 
 // หมวด heir: ของทะเบียนธง = ชุดธงที่แกนส่งถึงทายาท — แกนต้องรู้ตอนเล่น ไม่ใช่แค่ lint

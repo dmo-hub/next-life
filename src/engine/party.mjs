@@ -3,7 +3,14 @@
 // terms = วาระระดับชาติที่เริ่มในพรรคนี้ · streak = วาระ ส.ส. ติดกันในพรรคนี้ (แพ้ เว้นวรรค ไปเป็นนายกฯ หรือย้ายพรรค = นับใหม่)
 import { makeRng } from './rng.mjs';
 
-export const partyOf = (st) => st.party && st.content.era.careers.office.parties.list.find((p) => p.id === st.party.id);
+// พรรคตั้งเอง (tld 36): เซฟเก็บแค่ชื่อกับ id ข้อดี คืน object รูปเดียวกับพรรคในทะเบียน
+export const OWN_PARTY = 'own';
+export function partyOf(st) {
+  if (!st.party) return undefined;
+  const reg = st.content.era.careers.office.parties;
+  if (st.party.id !== OWN_PARTY) return reg.list.find((p) => p.id === st.party.id);
+  return { id: OWN_PARTY, name: st.party.name, good: reg.found.goods.find((g) => g.id === st.party.good).good, bad: reg.found.bad };
+}
 // ข้อดีกับข้อเสียของพรรคเดียวกันอาจใช้คีย์เดียวกัน (term) จึงอ่านเป็นรายการ
 const traits = (st, k) => {
   const p = partyOf(st);
@@ -16,6 +23,17 @@ export const mpRank = (steps) => steps.findIndex((s) => s.full && !s.vacant);
 
 export function joinParty(st, id) {
   st.party = { id, terms: 0, streak: 0 };
+}
+// ตั้งพรรค = หัวหน้าทันที (ผลของการเป็นหัวหน้าเป็นของใบ tld 37)
+export function foundParty(st, { name, good }) {
+  st.party = { id: OWN_PARTY, name, good, leader: true, terms: 0, streak: 0 };
+}
+// 3 พรรคที่ให้เลือกตอนลง ส.ส. ขณะไม่มีพรรค · คีย์จาก seed + อายุ ไม่ดึง stream ของชีวิต
+const OFFER_SALT = 0x2b9e41c7;
+export function partyOffers(st, n = 3) {
+  const r = makeRng((st.seed ^ OFFER_SALT ^ Math.imul(st.age, 0x9e3779b1)) >>> 0);
+  const rest = [...st.content.era.careers.office.parties.list];
+  return Array.from({ length: n }, () => rest.splice(Math.floor(r.next() * rest.length), 1)[0]);
 }
 export function leaveParty(st) {
   delete st.party;

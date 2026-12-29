@@ -3683,6 +3683,98 @@ const f2 = (v) => v.toFixed(2);
 }
 
 
+// tld 36 เลือกพรรค: บังคับตำแหน่งแล้วเดินปีจริง · พรรคตั้งเองยังไม่มีใบ จึงเรียก foundParty ตรง
+{
+  const E = await import('../src/engine/index.mjs');
+  const { loadParties } = await import('../src/node/load.mjs');
+  const content = loadContent();
+  const reg = content.era.careers.office.parties;
+  const steps = content.era.careers.office.steps;
+  const top = steps.length - 1;
+  const mp = E.mpRank(steps);
+  const make = (rank = -1, seed = mixSeed(3601, 1), ses = 'rural') => {
+    const st = newLife(seed, content);
+    Object.assign(st, { ses, age: 40, region: 'กลาง', network: 50, relations: 50, happiness: 50 });
+    if (rank >= 0) E.setOffice(st, rank);
+    return st;
+  };
+  const inParty = (st) => { E.joinParty(st, 'pheuathaithai'); return st; };
+
+  const due = [[-1, 'rural'], [1, 'rural'], [mp, 'rural'], [-1, 'bkk']].map(([r, ses]) => E.partyPickDue(make(r, undefined, ses)));
+  check('tld 36 ถามพรรคเฉพาะตอนจะลง ส.ส. ขณะไม่มีพรรค (ขั้นแรกของชนบทไม่ถาม · คนกรุงเทพฯ ถาม)', due.join() === 'false,true,true,true' && !E.partyPickDue(inParty(make(mp))), due.join());
+
+  const a = make(1);
+  const rng = () => JSON.stringify([a.rng?.state, a.rankRng?.state]);
+  const before = rng();
+  const card = E.partyPickCard(a);
+  const ids = card.choices.map((c) => c.effects.party);
+  check('tld 36 ใบเลือกพรรค 3 พรรคไม่ซ้ำ ซ้ำ seed ได้ชุดเดิม ไม่ดึงเลขสุ่มของชีวิต · นับเป็นใบเลือกตั้ง', new Set(ids).size === 3 && ids.join() === E.partyPickCard(make(1)).choices.map((c) => c.effects.party).join() && rng() === before && E.isOfficeCard(card), ids.join(' '));
+
+  const drops = (st, fromPick) => E.officeCard(st, { fromPick }).choices.map((c) => [String(c.text), !!c.effects?.party_leave, !!c.outcomes]);
+  const back = () => Object.assign(make(), { officeBack: { rank: mp, at: 40 } });
+  const views = [make(1), make(mp), make(-1, undefined, 'bkk'), back()];
+  // ลงนายกฯ บนใบนี้รอเคาะ จึงยังไม่ assert · รักษาตำแหน่งท้องถิ่นไม่ใช่ลง ส.ส. จึงถอนพรรคด้วย
+  const local = `ลงรักษาตำแหน่ง${E.officeName(make(1))}`;
+  const wrong = views.flatMap((st) => drops(st, true).filter(([t, leave, runs]) => !t.includes(steps[top].name) && leave === (runs && t !== local)).map(([t]) => t));
+  check('tld 36 ใบต่อจากเลือกพรรค: ทางไม่ลงทุกทางถอนพรรค · ทางลง ส.ส. ไม่ถอน (decisions 930)', wrong.length === 0, wrong.join(' · '));
+  check('tld 36 ตัวควบคุม: ใบเลือกตั้งปกติไม่ถอนพรรคทางไหนเลย', views.every((st) => drops(st, false).every(([, leave]) => !leave)));
+
+  // เดินปีจริง: ใบเลือกพรรค → เลือก → ใบเลือกตั้งต่อท้าย → ไม่ลง → รอบหน้าถามใหม่ (decisions 929 930)
+  const walkTo = (st, re) => {
+    let c = st.pending ?? nextCard(st);
+    for (let k = 0; k < 400 && c.kind !== 'death'; k++) {
+      if (re.test(c.id ?? '')) return c;
+      if (st.pending) choose(st, c.choices?.length ? openChoices(c)[0] ?? 0 : 0);
+      c = nextCard(st);
+    }
+    return null;
+  };
+  let seen = null;
+  for (let i = 0; i < 60 && !seen; i++) {
+    const st = newLife(mixSeed(3602, i), content);
+    let c = nextCard(st);
+    for (let k = 0; k < 400 && st.age < 40 && c.kind !== 'death'; k++) { if (c.choices?.length) choose(st, openChoices(c)[0] ?? 0); c = nextCard(st); }
+    if (c.kind === 'death' || st.age < 40 || st.flags.caught_fraud) continue;
+    E.setOffice(st, 1);
+    st.office.next = st.age + 1;
+    const pickCard = walkTo(st, /^office_pick_/);
+    if (!pickCard) continue;
+    const saved = restore348(snapshot348({ st }, content), content).st;
+    const want = st.pending.choices[0].effects.party;
+    choose(st, 0);
+    const chosen = st.party?.id;
+    choose(saved, 0);
+    const vote = nextCard(st);
+    const no = st.pending?.choices?.findIndex((x) => x.effects?.party_leave);
+    if (!(no >= 0)) { seen = { chosen, vote: vote.id }; break; }
+    choose(st, no);
+    const left = !('party' in st);
+    if (!st.office) E.setOffice(st, 1);
+    st.office.next = st.age + 1;
+    const again = walkTo(st, /^office_pick_/);
+    seen = { want, chosen, loaded: saved.party?.id, vote: vote.id, left, again: again?.id };
+  }
+  check('tld 36 เดินปีจริง: เลือกพรรค → ใบเลือกตั้งต่อทันที → ไม่ลง = ไม่มีพรรค → รอบหน้าถามใหม่ · โหลดเซฟตอนถือใบเลือกพรรคได้ผลเดิม', !!seen?.again && seen.left && seen.chosen === seen.want && seen.loaded === seen.want && seen.vote === `office_${mp}`, JSON.stringify(seen));
+
+  const own = (rank, good = 'cheap') => { const st = make(rank); E.foundParty(st, { name: reg.reserve[0], good }); return st; };
+  const winW = (st, re) => E.officeCard(st).choices.find((c) => re.test(String(c.text))).outcomes.find((o) => o.ok).weight;
+  const RUN = /^ลงสมัคร.*ผลงาน/, KEEP = /^ลงรักษา/;
+  const ratio = (st, ctl, re) => winW(st, re) / winW(ctl, re);
+  const lost = own(1);
+  E.applyEffects(lost, { office: -1, rerun: mp });
+  const won = own(-1);
+  E.setOffice(won, mp);
+  const r = [ratio(own(1), make(1), RUN), ratio(lost, Object.assign(make(), { officeBack: { ...lost.officeBack } }), RUN), ratio(won, make(mp), KEEP)];
+  check('tld 36 พรรคตั้งเอง ชนะ ×0.3 · แพ้ลงใหม่ยังโดน · ชนะครั้งแรกแล้วหาย (decisions 927)', near(r[0], 0.3) && near(r[1], 0.3) && near(r[2], 1) && lost.party?.terms === 0, r.map((v) => v.toFixed(2)).join(' '));
+  const cost = (st) => E.officeCard(st).choices.find((c) => RUN.test(String(c.text))).requires.money.amount;
+  check('tld 36 ข้อดีพรรคตั้งเองมีผลจริง (ค่าหาเสียง ×0.5) · เป็นหัวหน้าทันที', near(cost(own(1)) / cost(make(1)), 0.5) && own(1).party.leader === true && E.partyOf(own(1)).name === reg.reserve[0]);
+
+  const raw = JSON.parse(readFileSync(new URL('../data/parties.json', import.meta.url), 'utf8'));
+  const falls = (edit) => { const x = structuredClone(raw); edit(x); try { loadParties(x); return false; } catch { return true; } };
+  const bad = [(x) => { delete x.found; }, (x) => { x.found.cost = 0; }, (x) => { x.found.goods[1].id = x.found.goods[0].id; }, (x) => { x.found.goods[0].good = { pending: {} }; }, (x) => { x.found.goods[0].good.win.regions[0] = 'อีสาน'; }];
+  check('tld 36 เงินตั้งพรรค 20 เท่า ข้อดี 7 · บล็อก found ผิด = ตกตอนโหลด (decisions 925)', reg.found.cost === 20 && reg.found.goods.length === 7 && !falls(() => {}) && bad.every(falls));
+}
+
 // นิทานวัยชรา (thai-life-deep ใบ 23 · B96): ยัดเคสเองที่อายุ TALE_AGE−1 แล้วเดินขึ้นปีจริง — ไม่พึ่งว่าบอทได้หลาน/บุญเรื่องไหน
 // ตัวควบคุม: บุญเท่ากันเอาเรื่องแรก · บาปหนักกว่าไม่ถูกเล่า · ไม่มีหลาน/มีแต่บาป/อายุไม่ถึง = ไม่มีการ์ด ไม่มีช่อง
 {
