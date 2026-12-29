@@ -14,7 +14,7 @@ import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.m
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch, treeTier } from './tree.mjs';
-import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeacherIs, craftTeacherOp } from './craft.mjs';
+import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeacherIs, craftTeacherOp, craftIn, craftExam } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
@@ -2866,6 +2866,8 @@ export function whenOk(st, when) {
   // มีวิชาถึงขั้นที่ส่งต่อได้ (tld 783)
   if (when.secret_skill && !(st.content.craft && craftSecret(st, st.content.craft, st.age))) return false;
   if (when.teacher && !craftTeacherIs(st, when.teacher)) return false;
+  if (when.craft && !(st.content.craft && craftIn(st, st.content.craft, when.craft, st.age))) return false;
+  if (when.craft_exam && !(st.content.craft && craftExam(st, st.content.craft, st.age) === when.craft_exam)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 

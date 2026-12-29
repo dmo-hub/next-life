@@ -40,7 +40,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher'],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -423,6 +423,8 @@ export const rules = [
       if (w.sex !== undefined && !nonEmptySubset(w.sex, SEXES)) r('.when.sex', `sex ต้องเป็นรายการจาก ${SEXES.join(' ')}`);
       if (w.identity !== undefined && !nonEmptySubset(w.identity, IDENTITIES)) r('.when.identity', `identity ต้องเป็นรายการจาก ${IDENTITIES.join(' ')}`);
       if (w.teacher !== undefined && !['none', 'has', 'cut'].includes(w.teacher)) r('.when.teacher', 'teacher ต้องเป็น none has cut');
+      if (w.craft !== undefined && !(isObj(w.craft) && (w.craft.skill === 'any' || ctx.craftSkills?.includes(w.craft.skill)) && Object.keys(w.craft).every((k) => ['skill', 'min', 'max'].includes(k)) && [w.craft.min, w.craft.max].some((n) => n !== undefined) && [w.craft.min, w.craft.max].every((n) => n === undefined || (Number.isInteger(n) && n >= 0)) && (w.craft.min ?? 0) <= (w.craft.max ?? Infinity))) r('.when.craft', `craft ต้องเป็น {skill: any|${ctx.craftSkills?.join('|')}, min, max} มี min หรือ max อย่างน้อยหนึ่งตัว`);
+      if (w.craft_exam !== undefined && !['pass', 'fail'].includes(w.craft_exam)) r('.when.craft_exam', 'craft_exam ต้องเป็น pass fail');
       if (w.secret_skill !== undefined && w.secret_skill !== true) r('.when.secret_skill', 'secret_skill ใส่ได้แค่ true');
       if (w.tree !== undefined && !(Array.isArray(w.tree) && w.tree.length && w.tree.every((id) => ctx.treeIds?.includes(id)))) r('.when.tree', 'tree ต้องเป็นรายการ id โหนดต้นไม้ที่มีในทะเบียน (content/rules/tree.yaml)');
       if (w.tree_tier !== undefined && !(isObj(w.tree_tier) && Object.keys(w.tree_tier).length && Object.entries(w.tree_tier).every(([b, n]) => ctx.treeBranches?.includes(b) && Number.isInteger(n) && n >= 1 && n <= TREE_TIER.length))) r('.when.tree_tier', `tree_tier ต้องเป็น {แขนง: ขั้น 1–${TREE_TIER.length}} แขนงจาก ${ctx.treeBranches?.join(' ')}`);
