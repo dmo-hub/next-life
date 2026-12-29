@@ -5950,6 +5950,61 @@ try {
   check('ใบ 204 เซฟกลางวงที่มีรายชื่อ: โหลดแล้วรายชื่อเท่าเดิม', JSON.stringify(saved.af.loop.known) === JSON.stringify(withRoster.af.loop.known) && saved.af.loop.known.length > 0);
 }
 
+// ใบ 431: การ์ดเลื่อนขั้นใบเดิมออกครบ PROMO_ASK ครั้งแล้วไม่ถามอีก แกนประเมินเงียบด้วยน้ำหนักปุ่มแรก
+{
+  const content = loadContent();
+  const R = await import('../src/engine/rank.mjs');
+  const L = await import('../src/engine/life.mjs');
+  const at = (seed, seen) => {
+    const x = Object.assign(newLife(seed, content), { age: 30, workFrom: 22, occupation: content.era.careers.ladders.gov.steps[0].occ, ladder: { id: 'gov', rank: 0, since: 22, prog: 0, from: 22 }, knowledge: 80, scheduled: [] });
+    x.occupationName = content.era.finance.occupations.find((o) => o.id === x.occupation).name;
+    if (seen) x.promoSeen = { promo_gov_0: seen };
+    x.ladder.prog = R.PROMO.gov[0].years;
+    return x;
+  };
+
+  const c = at(1, 0);
+  const none = c.promoSeen;
+  R.askPromo(c);
+  const one = R.promoQuiet(c);
+  R.promote(c, 0);
+  const missed = c.promoSeen.promo_gov_0;
+  const card = R.askPromo(c);
+  check('ใบ 431 นับครั้งที่การ์ดออก: ยังไม่ออกไม่มีช่อง · 1 ครั้งยังถาม · 2 ครั้งเงียบ · ผลพลาดไม่นับซ้ำ', none === undefined && !one && missed === 1 && card.id === 'promo_gov_0' && R.promoQuiet(c) && c.promoSeen.promo_gov_0 === 2, JSON.stringify(c.promoSeen));
+  R.promote(c, 1);
+  check('ใบ 431 ได้เลื่อนแล้วขั้นใหม่ถามใหม่', c.ladder.rank === 1 && !R.promoQuiet(c));
+  c.ladder.rank = 0;
+  check('ใบ 431 เคยผ่านขั้นแล้วกลับมาขั้นเดิมก็ยังนับต่อ', R.promoQuiet(c));
+
+  const year = (seed, seen) => {
+    const x = at(seed, seen);
+    L.stepYear(x);
+    return { x, card: x.due.filter((d) => d.ev?.id === 'promo_gov_0').length, lines: x.due.filter((d) => d.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว')) };
+  };
+  const asked = year(1, 1);
+  check('ใบ 431 ออกมาแล้ว 1 ครั้ง: ยังได้การ์ดและนับเป็น 2 ไม่มีบรรทัดประเมินเงียบ', asked.card === 1 && asked.lines.length === 0 && asked.x.promoSeen.promo_gov_0 === 2);
+  const quiet = Array.from({ length: 60 }, (_, i) => year(i + 1, 2));
+  const won = quiet.filter((q) => q.x.ladder?.rank === 1), lost = quiet.filter((q) => q.x.ladder?.rank === 0);
+  check('ใบ 431 ออกครบแล้วไม่ออกการ์ดอีก · รอบเงียบมีทั้งผ่านและไม่ผ่าน', quiet.every((q) => q.card === 0) && won.length > 0 && lost.length > 0, `ผ่าน ${won.length} ไม่ผ่าน ${lost.length}`);
+  check('ใบ 431 ผ่านเงียบ = การ์ดผลใบเดียว บอกชื่อขั้นใหม่', won.every((q) => q.lines.length === 1 && q.lines[0].text.includes(`ได้เลื่อนเป็น${content.era.careers.ladders.gov.steps[1].name}`) && q.lines[0].tag === 'good' && !q.lines[0].rc));
+  check('ใบ 431 ไม่ผ่านเงียบ = ไม่มีบรรทัด นับปีใหม่ทั้งรอบ', lost.every((q) => q.lines.length === 0 && q.x.ladder.prog === 0 && q.x.promoSeen.promo_gov_0 === 2));
+  const ranks = () => Array.from({ length: 60 }, (_, i) => year(i + 1, 2).x.ladder.rank).join('');
+  const l = lost[0].x.seed;
+  check('ใบ 431 ผลรอบเงียบซ้ำได้จาก seed+อายุ', ranks() === quiet.map((q) => q.x.ladder.rank).join(''));
+  check('ใบ 431 รอบเงียบไม่ดึง st.rng เทียบปีที่ยังถาม', year(l, 2).x.rng.next() === year(l, 1).x.rng.next());
+
+  // เล่นทั้งชีวิตด้วยบอทที่กดรอตามคิว (ไม่มีทางถูกไล่ออกจากซอง): ใบเดิมออกไม่เกิน PROMO_ASK
+  let most = 0, silent = 0;
+  for (let i = 0; i < 150; i++) {
+    const seen = {};
+    playLife(mixSeed(431, i), content, (card, rng) => (/^promo_/.test(card.id ?? '') ? 0 : random(card, rng)), (card) => {
+      if (card.kind !== 'result' && /^promo_/.test(card.id ?? '')) most = Math.max(most, seen[card.id] = (seen[card.id] ?? 0) + 1);
+      if (card.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว')) silent++;
+    });
+  }
+  check('ใบ 431 ทั้งชีวิต: ใบเลื่อนขั้นใบเดิมออกไม่เกิน 2 ครั้ง และมีชีวิตที่ได้เลื่อนเงียบจริง', most === R.PROMO_ASK && silent > 0, `สูงสุด ${most} · เลื่อนเงียบ ${silent}`);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
