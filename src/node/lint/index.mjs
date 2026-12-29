@@ -47,12 +47,14 @@ export function lintContext() {
   const treeDoc = parse(read('content/rules/tree.yaml'));
   const treeIds = Object.keys(treeDoc.nodes ?? {});
   const gateFocuses = treeDoc.gates ?? [];
-  const craftSkills = Object.keys(parse(read('content/rules/craft.yaml')).skills ?? {});
+  const craftDoc = parse(read('content/rules/craft.yaml'));
+  const craftSkills = Object.keys(craftDoc.skills ?? {});
+  const craftLevels = craftDoc.levels?.length ?? 0;
   // แขนงที่มีขั้นได้ = แขนงของโหนดที่ไม่ใช่โหนดกลาง (and)
   const treeBranches = [...new Set(Object.values(treeDoc.nodes ?? {}).filter((n) => !n.and).map((n) => n.branch))];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
   const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
-  return { awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills };
+  return { awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]
