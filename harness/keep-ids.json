@@ -1,5 +1,5 @@
 {
- "version": "v0.6.226",
+ "version": "v0.6.227",
  "snapV": 1,
  "titles": [
   "hard_worker",
@@ -1635,6 +1635,7 @@
   "dejavu_lane_01",
   "dejavu_smell_01",
   "dejavu_hands_01",
+  "past_recall_01",
   "treasure_garden_01",
   "treasure_field_01",
   "patient_smelling_salts_01",
