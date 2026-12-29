@@ -82,10 +82,18 @@ for (const t of table) fails.push(`merit-table: ${t}`);
     'ไม่มี work': { work: '' },
     'ไม่มีด้าน': { skills: {} },
     'ด้านไม่มีชื่อ': { skills: { x: {} } },
+    'เร่งไม่ครบทุกขั้น': { promo: { ...good.promo, gain: [0, 0.25] } },
+    'เร่งลดลงตามขั้น': { promo: { ...good.promo, gain: [0, 0.5, 0.25] } },
+    'เร่งด้านที่ไม่มี': { promo: { ...good.promo, skills: { gov: 'no_such' } } },
+    'อาชีพชี้ด้านที่ไม่มี': { promo: { ...good.promo, by_job: { trade: { service: 'no_such' } } } },
   };
   const okReal = checkCraft(good);
   if (okReal.length) fails.push(`content/rules/craft.yaml ไม่ผ่าน: ${okReal.join(' | ')}`);
   for (const [name, patch] of Object.entries(bad)) if (!checkCraft({ ...good, ...patch }).length) fails.push(`craft: ตัวควบคุม "${name}" ไม่ตก`);
+  const ladders = JSON.parse(readFileSync(new URL('data/careers.json', root), 'utf8')).ladders;
+  if (checkCraft(good, { ladders }).length) fails.push('craft: ของจริงไม่ผ่านเมื่อเทียบสายอาชีพ');
+  for (const [name, promo] of Object.entries({ 'สายที่ไม่มี': { ...good.promo, skills: { no_such: 'lang' } }, 'อาชีพนอกสาย': { ...good.promo, by_job: { trade: { clerk: 'cook' } } } }))
+    if (!checkCraft({ ...good, promo }, { ladders }).length) fails.push(`craft: ตัวควบคุม "${name}" ไม่ตก`);
   rows.push(['rules/craft.yaml', `ของจริงผ่าน · ตัวควบคุม ${Object.keys(bad).length} กรณี`]);
 }
 // ---- heir-unguarded ฝั่ง rules/cadet.yaml (ก่อน B4): ไม่กั้น = ล้ม · กั้นที่ชั้นการ์ด/บรรทัด = ผ่าน ----

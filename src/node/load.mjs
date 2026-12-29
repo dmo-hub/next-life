@@ -600,7 +600,7 @@ function loadNature() {
 // แกนทักษะไทย (tld 68): ทะเบียนผิดรูป = หยุด build
 function loadCraft() {
   const doc = parse(read('content/rules/craft.yaml'));
-  const bad = checkCraft(doc);
+  const bad = checkCraft(doc, { ladders: JSON.parse(read('data/careers.json')).ladders });
   if (bad.length) throw new Error(`content/rules/craft.yaml ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
 }
