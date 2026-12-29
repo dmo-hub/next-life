@@ -6014,6 +6014,9 @@ try {
   const st = E.newLife(72, content);
   const gain = E.famePoints({ ...st, flags: { national_champion: true } }, 0) - E.famePoints(st, 0);
   check('tld72 แชมป์ประเทศ: ชื่อเสียงตระกูล +1', gain === 1, String(gain));
+  const cards = content.events.filter((e) => e.id.startsWith('contest_'));
+  const open = cards.filter((e) => !['abroad', 'monk'].every((k) => e.away_block?.includes(k))).map((e) => e.id);
+  check('tld72 อยู่นอกบ้าน: คนบวชหรืออยู่ต่างแดนไม่ได้ใบแข่ง/สอบ', cards.length === 17 && !open.length, `${cards.length} ใบ ค้าง ${open}`);
 }
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
