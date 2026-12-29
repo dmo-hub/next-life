@@ -7015,13 +7015,30 @@ try {
   })());
   const picked = app.slice(app.indexOf("const b = numbered(button(c, fx, () => {"), app.indexOf("if (card.kind === 'upgrade' && card.desc"));
   check('tld371 app: ปุ่มปกติจดตอนกด + ป้ายข้ามปุ่มที่ล็อก', picked.includes('untriedPick(card, i)') && picked.includes('!why && untried.has(i) ? UNTRIED_TEXT : null'));
-  check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', app.includes('(veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind)))'));
+  const loan = app.slice(app.indexOf('function loanButtons('), app.indexOf('b.firstChild.append', app.indexOf('function loanButtons(')));
+  check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', loan.includes('untriedPick(card, i);') && loan.includes('loanPick(i, o.kind)'));
   const bld = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
   check('tld371 build.mjs ใส่ untried.mjs ก่อน app.mjs', bld.indexOf("'./src/ui/untried.mjs'") > 0 && bld.indexOf("'./src/ui/untried.mjs'") < bld.indexOf("'./src/ui/app.mjs'"));
   const tpl = readFileSync(new URL('../src/ui/template.html', import.meta.url), 'utf8');
   check('tld371 CSS ป้ายตามค่าเจ้าของเคาะ (ใต้ข้อความ 12px 600 #7A5C12 ไม่มีกรอบ)', /\.choice \.untried \{[^}]*display:block[^}]*calc\(12px[^}]*font-weight:600[^}]*color:#7A5C12/.test(tpl) && !/\.choice \.untried \{[^}]*border/.test(tpl));
 } catch (e) {
   check('tld371 เทสป้ายไม่โยน error', false, String(e.message).slice(0, 120));
+}
+// ใบ 444 บรรทัดผลต่อใต้ใบเดิม: จอกับตัวนับด่าน 4 ตัดสินจาก mergedLines ตัวเดียว
+try {
+  const { mergedLines } = await import('../src/ui/merged.mjs');
+  const res = (text, more) => ({ kind: 'result', age: 20, tag: 'good', text, ...more });
+  const got = (head, queue = [], before = []) => mergedLines(head, queue, before, 20).map((c) => c.text).join();
+  check('ใบ 444 บรรทัดผลของการกดรวมครบ', got(res('a'), [res('b')]) === 'a,b', got(res('a'), [res('b')]));
+  check('ใบ 444 ตายกลางการ์ดผล ใบตายแยก', got(res('a'), [{ kind: 'death', age: 20 }, res('b')]) === 'a');
+  check('ใบ 444 รอดตายกับคนอื่นจากไปออกใบแยก', got(res('s', { tag: 'survive' })) === '' && got(res('a'), [res('l', { tag: 'loss' })]) === 'a');
+  check('ใบ 444 บรรทัดที่อยู่ในคิวก่อนกดออกใบของตัวเอง (หัวคิวเป็นสำเนา)', got(res('a'), [{ ...res('old') }], [res('old')]) === 'a');
+  check('ใบ 444 ตัวเลือกไม่มีบรรทัดผล ข่าวปีถัดไปไม่รวมใต้ใบเก่า', got(res('next', { age: 21 }), [res('b', { age: 21 })]) === '');
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  const sweep = readFileSync(new URL('../harness/sweep-worker.mjs', import.meta.url), 'utf8');
+  check('ใบ 444 จอกับตัวนับส่งปีตอนกด ไม่ใช่อายุบนใบ', app.includes('const year = st.age;') && app.includes('mergedLines(next, st.queue, before, year)') && sweep.includes('year = h.age;') && sweep.includes('mergedLines(card, st.queue, before, year)'));
+} catch (e) {
+  check('ใบ 444 เทสรวมบรรทัดผลไม่โยน error', false, String(e.message).slice(0, 120));
 }
 // ใบ 411 แผงโหนดต้นไม้ต้องเปิดได้ทุกโหนด ทุกสถานะ (โหนด nolight ไม่มี light เคยโยน TypeError แผงไม่เปิด ทุ่มไม่ได้)
 // แผงอยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดช่วงโค้ดมารันกับ el ปลอมและชีวิตจริง
