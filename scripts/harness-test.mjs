@@ -5856,6 +5856,8 @@ try {
     const list = Array.from({ length: kids }, (_, i) => addMember(st, 'child', { born: year - E.HEIR_AGE[1] + i * 2 }));
     const disc = pupil ? addMember(st, 'disciple', { age: 18 }) : null;
     for (const m of [...list, ...(disc ? [disc] : [])]) m.bond = 70;
+    // ธง has_kids ต้องเท่ากันทั้งฝั่งที่สอนและฝั่งเทียบ ไม่งั้นการ์ดปรโลกใบแรกต่างกัน
+    applyFamily(st, { family: [] });
     return { st, list, disc };
   };
   const teach = (st, who) => applyFamily(st, { family: [{ teach: who }] });
