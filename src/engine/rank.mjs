@@ -135,12 +135,20 @@ function syncOcc(st) {
   st.occupationName = o.name;
 }
 
+// ใบ 431: พลาดขั้นเดิมครบจำนวนนี้แล้วไม่ถามอีก แกนประเมินเงียบแทน · นับต่อชีวิต ย้ายออกแล้วกลับเข้าสายเดิมก็ไม่เริ่มใหม่
+export const PROMO_ASK = 2;
+const promoKey = (st) => `promo_${st.ladder.id}_${st.ladder.rank}`;
+export const promoQuiet = (st) => (st.promoMiss?.[promoKey(st)] ?? 0) >= PROMO_ASK;
+
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ
 // (เดิมนับครึ่งรอบ การ์ดขั้นเดิมวนกลับมาทุก 2–4 ปี เจ้าของเห็นว่าซ้ำ)
 export function promote(st, n) {
   if (n > 0) {
     st.ladder.rank += 1;
     st.ladder.since = st.age;
+  } else {
+    const k = promoKey(st);
+    (st.promoMiss ??= {})[k] = (st.promoMiss[k] ?? 0) + 1;
   }
   st.ladder.prog = 0;
   if (n > 0) syncOcc(st);
@@ -204,7 +212,7 @@ export function promoCard(st) {
   const miss = (text, fx = {}) => ({ weight: 1, text, effects: { promote: 0, ...fx } });
   const k = 0.5 + st.ladder.rank * 0.5;
   return {
-    id: `promo_${st.ladder.id}_${st.ladder.rank}`,
+    id: promoKey(st),
     category: 'work_money',
     type: 'A',
     text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี รอบประเมินเลื่อนเป็น${next}มาถึงแล้ว`,
