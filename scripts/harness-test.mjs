@@ -8490,6 +8490,43 @@ try {
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
 }
 
+// ใบ 432: เลิกฝันเตรียมทหารแล้วการ์ดชักชวนไม่ตั้งฝันใหม่ · พ้นอายุสอบแล้วธงฝันที่ค้างไม่รั้งด่านจบ ม.6/การ์ดหางาน
+{
+  const content = loadContent();
+  const last = content.cadet.numbers.last_age;
+  const card = (id) => content.events.find((e) => e.id === id);
+  const IDS = ['cadet_scholar_flyers_01', 'cadet_navy_diver_tv_01', 'cadet_mekong_patrol_01', 'cadet_first_flight_01', 'cadet_checkpoint_01'];
+  const boy = (extra) => {
+    const st = newLife(4320, content);
+    Object.assign(st, { sex: 'ชาย', identity: 'ตามเพศกำเนิด', age: 16, school: 'upper', cls: 'ยากจน', region: 'เหนือ', flags: {} }, extra);
+    return st;
+  };
+  const open = (flags) => IDS.filter((id) => whenOk(boy({ flags }), card(id).when));
+  check('ใบ 432 คนเลิกฝันแล้วการ์ดชักชวน 5 ใบไม่ออก', open({ cadet_let_go: true }).length === 0, open({ cadet_let_go: true }).join(' '));
+  check('ใบ 432 ตัวควบคุม: ยังไม่เคยเลิก การ์ดครบ 5 ใบออกได้', open({}).length === 5, `${open({}).length}`);
+
+  // จำลองเซฟค้าง: ด่านจบ ม.6 ถูกเลื่อนไว้ ธงฝันยังอยู่ แล้วเลือกการ์ดอะไรก็ได้ 1 ใบ
+  const step = (age, extra) => {
+    const st = boy({ age, flags: { cadet_dream: true, cadet_let_go: true }, ...extra });
+    st.pending = { id: 'wait_test', type: 'A', stage: 'วัยรุ่น', category: 'work', text: 'ปีหนึ่ง', choices: [{ text: 'ต่อ' }] };
+    choose(st, 0);
+    return st;
+  };
+  const stuck = step(last + 1, { trackWait: true });
+  check('ใบ 432 พ้นอายุสอบ: ด่านจบ ม.6 ที่เลื่อนไว้ถูกปล่อย', stuck.trackWait === false, `trackWait ${stuck.trackWait}`);
+  const young = step(last, { trackWait: true });
+  check('ใบ 432 ตัวควบคุม: อายุยังสอบได้ ด่านยังรอ', young.trackWait === true, `trackWait ${young.trackWait}`);
+  const job = step(last + 1, { needJob: true, school: null });
+  check('ใบ 432 พ้นอายุสอบ: การ์ดหางานที่เลื่อนไว้ออก', job.needJob === false, `needJob ${job.needJob}`);
+  const jobYoung = step(last, { needJob: true, school: null });
+  check('ใบ 432 ตัวควบคุม: อายุยังสอบได้ การ์ดหางานยังรอ', jobYoung.needJob === true, `needJob ${jobYoung.needJob}`);
+  // ค้างอยู่ตอนทุนครูพาเข้าคณะ: ปล่อยด่านเก่าต้องไม่จบมหาวิทยาลัยที่เพิ่งเข้า
+  const kru = boy({ age: last + 1, flags: { cadet_dream: true, cadet_let_go: true, kru_aim: true, kru_local: true }, trackWait: true });
+  kru.pending = card('kru_admit_local_01');
+  choose(kru, 0);
+  check('ใบ 432 ทุนครูพาเข้าคณะระหว่างด่านค้าง: ยังเรียนอยู่ ด่านเก่าหลุด', kru.school === 'uni' && kru.trackWait === false, `school ${kru.school} trackWait ${kru.trackWait}`);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
