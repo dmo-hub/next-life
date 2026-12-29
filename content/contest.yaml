@@ -7,6 +7,7 @@ events:
     stage: เด็ก
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {age: [12, 12], school: [primary, lower], craft_exam: pass}
     title: "สอบชิงทุนอำเภอ"
     text: "ครูพาไปสอบชิงทุนที่อำเภอ ข้อสอบมีทั้งในตำราและให้ลงมือทำ ประกาศผลติดบอร์ดหน้าที่ว่าการ ชื่อคุณอยู่ในนั้น"
@@ -34,6 +35,7 @@ events:
     stage: เด็ก
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {age: [12, 12], school: [primary, lower], craft_exam: fail}
     title: "สอบชิงทุนอำเภอ"
     text: "ครูพาไปสอบชิงทุนที่อำเภอ ประกาศผลติดบอร์ดหน้าที่ว่าการ คุณไล่อ่านจากบนลงล่างสองรอบ ไม่มีชื่อตัวเอง"
@@ -61,6 +63,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {age: [15, 15], school: [lower, upper, voc], craft_exam: pass}
     title: "สนามวัดความสามารถ"
     text: "โรงเรียนส่งชื่อไปสนามวัดความสามารถของจังหวัด คนสอบเต็มหอประชุม สองเดือนต่อมามีใบประกาศส่งมาที่ห้องพักครู ชื่อคุณสะกดถูกด้วย"
@@ -88,6 +91,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {age: [15, 15], school: [lower, upper, voc], craft_exam: fail}
     title: "สนามวัดความสามารถ"
     text: "โรงเรียนส่งชื่อไปสนามวัดความสามารถของจังหวัด ผลออกมาขาดไปไม่กี่คะแนน เพื่อนโต๊ะข้าง ๆ ถือใบประกาศเดินผ่านหน้าคุณ"
@@ -115,6 +119,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: music, min: 2}}
     title: "ประกวดวงจังหวัด"
     text: "งานประจำจังหวัดปีนี้มีประกวดวงดนตรี ป้ายผ้าขึงหน้าศาลากลางบอกรางวัลเป็นซองเงินกับถ้วย คนในวงยังเถียงกันเรื่องเพลงที่จะเล่น"
@@ -146,6 +151,7 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: sport, min: 2}}
     title: "กีฬาจังหวัด"
     text: "อำเภอเรียกตัวไปแข่งกีฬาจังหวัด ได้เสื้อหนึ่งตัวกับเบอร์เย็บติดหลัง ลู่วิ่งเป็นดินแดง ฝั่งตรงข้ามใส่รองเท้าพื้นตะปู"
@@ -177,6 +183,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: cook, min: 2}}
     title: "แข่งตำรับพื้นบ้าน"
     text: "งานประจำจังหวัดรับสมัครแข่งตำรับพื้นบ้าน คนลงชื่อมีทั้งแม่ครัวงานบุญสามตำบล แต่ละคนหิ้วครกมาเอง"
@@ -209,6 +216,7 @@ events:
     stage: หนุ่มสาว
     years: [2532, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: lang, min: 2}}
     title: "สอบวัดระดับภาษา"
     text: "มีรอบสอบวัดระดับภาษาเปิดที่ตัวจังหวัด ใบสมัครต้องติดรูปสองใบ คนรู้จักบอกว่าบริษัทหลายแห่งเริ่มถามหาใบนี้"
@@ -217,7 +225,7 @@ events:
         text: "สมัครคอร์สติวก่อนสอบ"
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ผลสอบได้ระดับสูงกว่าที่หวัง มีคนจ้างแปลเอกสารตั้งแต่เดือนแรก", effects: {knowledge: 1, happiness: 2, network: 2, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "พาร์ตฟังเปิดเทปรอบเดียว คุณยังคิดข้อแรกอยู่ตอนเขาถึงข้อห้า", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "พาร์ตฟังเปิดให้รอบเดียว คุณยังคิดข้อแรกอยู่ตอนเขาถึงข้อห้า", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: easy
         text: "เข้าสอบเลยไม่ติว"
@@ -240,6 +248,7 @@ events:
     stage: หนุ่มสาว
     years: [2511, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: mech, min: 2}}
     title: "สอบมาตรฐานฝีมือ"
     text: "มีสอบมาตรฐานฝีมือช่างที่ตัวจังหวัด ผู้คุมสอบแจกแบบหนึ่งแผ่นกับเหล็กหนึ่งท่อน ผิดเกินที่แบบกำหนดคือตก"
@@ -271,6 +280,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: music, min: 3}}
     title: "เวทีทั้งประเทศ"
     text: "รายการประกวดดนตรีออกอากาศทั้งประเทศตอบรับใบสมัครของคุณ นัดซ้อมรอบแรกที่กรุงเทพฯ คนแถวบ้านเริ่มถามว่าจะออกวันไหน"
@@ -278,7 +288,7 @@ events:
       - id: all_in
         text: "เช่าห้องอยู่ใกล้ที่ซ้อม"
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {happiness: 1.3}}, text: "ประกาศชื่อคุณเป็นคนสุดท้าย คืนนั้นทั้งหมู่บ้านนั่งล้อมเครื่องรับเครื่องเดียว", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, multipliers: {stats: {happiness: 1.3}}, text: "ประกาศชื่อคุณเป็นคนสุดท้าย คืนนั้นทั้งหมู่บ้านรอดูพร้อมกัน", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
           - {weight: 1, text: "ตกรอบสอง ค่าเช่าห้องกินเงินเก็บไปหลายเดือน", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: easy
@@ -302,6 +312,7 @@ events:
     stage: หนุ่มสาว
     years: [2510, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: sport, min: 3}}
     title: "คัดตัวกีฬาแห่งชาติ"
     text: "โค้ชจากจังหวัดมาดูคุณซ้อม แล้วชวนไปคัดตัวกีฬาแห่งชาติ ต้องเข้าค่ายเก็บตัวสองเดือน เรื่องอื่นในชีวิตต้องพักไว้ก่อน"
@@ -333,6 +344,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: cook, min: 3}}
     title: "แข่งครัวระดับประเทศ"
     text: "มีจดหมายเชิญไปแข่งพ่อครัวแม่ครัวระดับประเทศ โจทย์ให้ทำสามสำรับจากของถิ่นตัวเอง บางอย่างต้องสั่งล่วงหน้าเป็นเดือน"
@@ -365,6 +377,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: lang, min: 3}}
     title: "ล่ามงานประชุมใหญ่"
     text: "งานประชุมใหญ่ระหว่างประเทศขาดล่าม มีคนส่งชื่อคุณไป ต้องทดสอบหน้าห้องก่อน คนนั่งฟังใส่สูทกันทั้งแถว"
@@ -396,6 +409,7 @@ events:
     stage: ทำงาน
     years: [2513, 2650]
     weight: 4
+    away_block: [abroad, monk]
     when: {craft: {skill: mech, min: 3}}
     title: "แข่งฝีมือแรงงาน"
     text: "ศูนย์ฝีมือแรงงานส่งหนังสือมาเรียกตัวไปแข่งระดับชาติ คนชนะได้เครื่องมือยกชุด โจทย์ปีนี้ยังปิดซองอยู่"
@@ -427,6 +441,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {craft: {skill: any, max: 1}}
     title: "ชักเย่องานประจำปี"
     text: "หมู่บ้านขาดคนชักเย่อหนึ่งคน ผู้ใหญ่บ้านเดินมาถึงหน้าบันได บอกว่าปีก่อนแพ้หมู่ข้าง ๆ จนเขายังล้อกันไม่จบ"
@@ -456,14 +471,15 @@ events:
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {craft: {skill: any, max: 1}}
-    title: "ตอบปัญหาทางวิทยุ"
-    text: "สถานีวิทยุจังหวัดเปิดให้ตอบปัญหาชิงรางวัล คำถามข้อใหญ่ค้างมาสามอาทิตย์แล้วยังไม่มีใครตอบถูก"
+    title: "ตอบปัญหาชิงรางวัล"
+    text: "รายการของจังหวัดเปิดให้ตอบปัญหาชิงรางวัล คำถามข้อใหญ่ค้างมาสามอาทิตย์แล้วยังไม่มีใครตอบถูก"
     choices:
       - id: research
         text: "ค้นหาคำตอบแล้วส่งไป"
         outcomes:
-          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "ผู้จัดรายการอ่านชื่อคุณออกอากาศ รางวัลเป็นวิทยุเครื่องเล็กกับผงซักฟอกหนึ่งลัง", effects: {happiness: 3, knowledge: 1, money: {unit: income_x, amount: 0.1}}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "ผู้จัดรายการประกาศชื่อคุณ รางวัลเป็นพัดลมตัวเล็กกับผงซักฟอกหนึ่งลัง", effects: {happiness: 3, knowledge: 1, money: {unit: income_x, amount: 0.1}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ตอบผิด แต่คำตอบจริงจำได้แม่นไปอีกนาน", effects: {knowledge: 2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: team
@@ -477,7 +493,7 @@ events:
           - {weight: 5, text: "ผู้จัดรายการอ่านคำตอบคุณแล้วหัวเราะอยู่นาน", effects: {happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: listen
-        text: "เปิดฟังเฉย ๆ"
+        text: "คอยฟังเฉลยเฉย ๆ"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
 
@@ -487,6 +503,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 1
+    away_block: [abroad, monk]
     when: {craft: {skill: any, max: 1}}
     title: "แข่งขายของงานกาชาด"
     text: "งานกาชาดจังหวัดให้แต่ละร้านแข่งยอดขายเข้าการกุศล คุณถูกขอให้ยืนหน้าร้านหนึ่งคืน ของบนโต๊ะมีทั้งสบู่ พัดสาน และตุ๊กตาตาเดียว"
