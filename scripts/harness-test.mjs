@@ -1460,7 +1460,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('วงปรโลก ตัวควบคุม: ไม่ลดเอง + เริ่มเต็ม ⇒ ด่านเห็นคนอยู่ครบ', hc?.end === 'served', hc ? `${hc.year}/${hc.years}` : '');
 
   const called = drive(begin(life(2, (st) => { st.flags.isekai_call = true; }))).af;
-  check('วงปรโลก: ถูกเรียกตัว (isekai_call) ไม่เข้าวง', called.loop === null && called.isekaiLives.length > 0 && called.steps.indexOf('loop') < 0, `ทาง ${called.path}`);
+  check('วงปรโลก: ถูกเรียกตัว (isekai_call) ไปต่างโลกก่อน ได้วงหลังกลับ (ใบ 120)', !!called.loop && called.isekaiLives.length > 0 && called.steps.indexOf('loop') === 1, `ทาง ${called.path}`);
 
   {
     // hold ฉากระหว่างชาติ (ds05): เซฟที่ค้างกลางวงต้องจบได้ · ถือธงโกงความตายตายตรงไม่ผ่านศาล
@@ -1534,6 +1534,40 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const ro = back(oldMid);
   const oldDone = drive(ro.af, { card: ro.card });
   check('วงปรโลก: เซฟเก่ากลางฉากระหว่างชาติโหลดแล้วเล่นแบบเดิมจนเกิด', oldDone.af.loop === null && oldDone.loop.length === 0 && heirOf(oldDone.af) === heirOf(a.af));
+
+  // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด · ชาติถูกเรียกตัวได้วงเฉพาะหลังกลับจากต่างโลก
+  const walk = (af, path, { stop, card: shown } = {}) => {
+    const seq = [];
+    let card = shown ?? E.nextAfterCard(af);
+    for (;;) {
+      seq.push({ kind: card.kind, loop: card.loop, id: card.id, from: af.from?.run });
+      if (stop?.(card, af)) return { af, card, seq };
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P(path(af)) : first(card));
+      if (card.done) return { af, card, seq };
+      card = E.nextAfterCard(af);
+    }
+  };
+  const summoned = () => E.startAfterlife(life(2, (st) => { st.flags.isekai_call = true; }));
+  const reborn = () => 'reborn';
+  const iv = walk(summoned(), reborn);
+  const after = iv.seq.filter((c) => c.from === 0).map((c) => (c.loop ? 'loop' : c.kind)).filter((k, n, all) => k !== all[n - 1] && k !== 'result');
+  const il = iv.af.loop;
+  check('ใบ 120 หลังต่างโลก: คำตัดสิน → วง → ปุ่มทางเกิด → ฉาก → ส่งต่อ', after.join(' ') === 'verdict loop path scene carry' && !!il && il.years === E.loopYears(iv.af.verdict.net), after.join(' '));
+  check('ใบ 120 ก่อนไปต่างโลกไม่มีวง (ชาติถูกเรียกตัว · ชาติไทยกดปุ่มต่างโลก)', iv.seq.every((c) => !c.loop || c.from !== undefined), '');
+  const chose = walk(E.startAfterlife(life(0)), (af) => (af.from ? 'reborn' : 'isekai'));
+  check('ใบ 120 ชาติไทยกดปุ่มต่างโลก: วงเปิดเฉพาะหลังกลับ', !!chose.af.from && chose.seq.some((c) => c.loop) && chose.seq.every((c) => !c.loop || c.from !== undefined), '');
+  const two = walk(E.startAfterlife(life(0)), (af) => (af.isekaiLives.length < 2 ? 'isekai' : 'reborn'));
+  const firstYear = (run) => two.seq.filter((c) => c.from === run && c.loop && c.kind === 'scene');
+  check('ใบ 120 ไปต่างโลกซ้ำ: เล่นวงทุกรอบ เริ่มปีที่ 1 ใหม่', two.af.isekaiLives.length === 2 && firstYear(0)[0]?.loop.year === 1 && firstYear(1)[0]?.loop.year === 1, `${two.af.isekaiLives.length} รอบ · ${firstYear(0).length}/${firstYear(1).length} การ์ด`);
+  const inLoop = walk(summoned(), reborn, { stop: (c) => !!c.loop && c.kind === 'scene' && c.loop.year === 2 });
+  const rl = back(inLoop);
+  const resumed = walk(rl.af, reborn, { card: rl.card });
+  check('ใบ 120 เซฟกลางวงหลังต่างโลก โหลดแล้วได้ทายาทเท่าเล่นรวด', inLoop.card.loop?.year === 2 && heirOf(resumed.af) === heirOf(iv.af), '');
+  const oldIsk = walk(summoned(), reborn, { stop: (c, af) => c.kind === 'verdict' && !!af.from });
+  oldIsk.af.steps = ['verdict', 'path', 'scene', 'carry'];
+  const oi = back(oldIsk);
+  const oiDone = walk(oi.af, reborn, { card: oi.card });
+  check('ใบ 120 เซฟเก่าค้างกลางปรโลกหลังต่างโลก โหลดแล้วเล่นจบแบบเดิม ไม่เข้าวง', oiDone.card.done && !!oiDone.af.heir && oiDone.af.loop === null && oiDone.seq.every((c) => !c.loop), '');
 }
 
 // ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4
