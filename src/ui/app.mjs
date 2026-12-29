@@ -3086,7 +3086,7 @@ function render(card) {
             untriedPick(card, i);
             play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
             if (card.kind === 'upgrade') upgradeFx(card, i);
-          }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
+          }, [card.uses?.[i], card.hints?.[i]].filter(Boolean).join(' · ') || null, !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
           if (why) b.disabled = true;
           return [b, ...loanButtons(card, i)];
