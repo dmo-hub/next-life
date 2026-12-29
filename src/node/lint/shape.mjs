@@ -49,7 +49,7 @@ const KEYS = {
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
-  requires: ['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'reason', 'reasons', 'reluctant'],
+  requires: ['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'craft', 'reason', 'reasons', 'reluctant'],
   belief: ['kind', 'tradition', 'outside_canon', 'vow', 'trigger', 'cap_per_life', 'prize_table', 'stake', 'odds_modifier'],
   vow: ['deadline_years', 'due_event', 'redeem_full_cost', 'redeem_light_cost', 'defer_once'],
   trigger: ['money_state'],
@@ -756,14 +756,16 @@ export const rules = [
   },
   {
     id: 'choice-lock',
-    desc: 'requires = {money?: เงินมีหน่วย amount > 0, stats?: {ค่า: {min, max}}, flags?: {has, not}, edu?: วุฒิขั้นต่ำ, family?: [{role: parent|spouse|child|grandchild, sex?, alive?, age?, count?}], age?: {min, max} 0–120 (เหตุผลแกนเขียนเอง), nature?: id นิสัย (เหตุผลแกนเขียนเอง), isekai_lineage?: true (ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยกลับจากต่างโลก), reason?, reluctant?: true} · ล็อกด้วยธง/isekai_lineage ต้องมี reason · reluctant (ฝืนใจ) ต้องมี stats.min และ reason · การ์ดต้องมีตัวเลือกไม่ล็อกอย่างน้อย 1 ตัว',
+    desc: 'requires = {money?: เงินมีหน่วย amount > 0, stats?: {ค่า: {min, max}}, flags?: {has, not}, edu?: วุฒิขั้นต่ำ, family?: [{role: parent|spouse|child|grandchild, sex?, alive?, age?, count?}], age?: {min, max} 0–120 (เหตุผลแกนเขียนเอง), nature?: id นิสัย (เหตุผลแกนเขียนเอง), isekai_lineage?: true (ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยกลับจากต่างโลก), craft?: {skill: ด้านใน content/rules/craft.yaml, min: ขั้น ≥ 1} (ไม่ถึง = ซ่อนปุ่ม ไม่ต้องมี reason), reason?, reluctant?: true} · ล็อกด้วยธง/isekai_lineage ต้องมี reason · reluctant (ฝืนใจ) ต้องมี stats.min และ reason · การ์ดต้องมีตัวเลือกไม่ล็อกอย่างน้อย 1 ตัว',
     event(e, ctx, r) {
       const cs = choicesOf(e);
       for (const { c, path } of cs) {
         const q = c.requires;
         if (q === undefined) continue;
         const at = `${path}.requires`;
-        if (!isObj(q) || !['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage'].some((k) => q[k] !== undefined)) { r(at, 'requires ต้องมี money stats flags edu family age nature หรือ isekai_lineage อย่างน้อยหนึ่งอย่าง'); continue; }
+        if (!isObj(q) || !['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'craft'].some((k) => q[k] !== undefined)) { r(at, 'requires ต้องมี money stats flags edu family age nature isekai_lineage หรือ craft อย่างน้อยหนึ่งอย่าง'); continue; }
+        // ป้ายบนปุ่มต้องบอกชื่อด้านเดียว จึงไม่รับ any/max แบบ when.craft
+        if (q.craft !== undefined && !(isObj(q.craft) && ctx.craftSkills?.includes(q.craft.skill) && Number.isInteger(q.craft.min) && q.craft.min >= 1 && Object.keys(q.craft).every((k) => k === 'skill' || k === 'min'))) r(`${at}.craft`, `craft ต้องเป็น {skill: ${ctx.craftSkills?.join('|')}, min: จำนวนเต็ม ≥ 1}`);
         // อายุตามกฎหมาย (เช่น พินัยกรรม 15 ปีขึ้นไป) — แกนเขียนเหตุผล "อายุยังไม่ถึง N ปี" เอง
         if (q.age !== undefined && !(isObj(q.age) && (q.age.min !== undefined || q.age.max !== undefined) && [q.age.min, q.age.max].every((v) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= 120)))) r(`${at}.age`, 'ต้องเป็น {min, max} จำนวนเต็ม 0–120');
         // ตัวเลือกที่พูดถึงคนในบ้านล็อกได้เมื่อไม่มีคนนั้น (เงื่อนไขชุดเดียวกับ when.family)
