@@ -1813,9 +1813,14 @@ export function isekaiWorldLore(rows = []) {
 // ตำนานข้ามชาติ (B68i): อ่านจากแถวผังตระกูลแบบเดียวกับโลกจำ · เรียงตามลำดับแถว คนท้ายสุดคือรุ่นล่าสุด
 export function isekaiWorldLegends(rows = []) {
   const out = {};
-  for (const l of rows.flatMap((r) => [r, ...(r.trips ?? [])])) if (l.legend) (out[l.legend.world] ??= []).push({ name: l.legend.name, ending: l.legend.ending, dark: l.legend.dark });
+  for (const l of rows.flatMap((r) => [r, ...(r.trips ?? [])])) if (l.legend) (out[l.legend.world] ??= []).push({ name: l.legend.name, ending: l.legend.ending, dark: l.legend.dark, ...(l.legend.region && { region: l.legend.region }) });
   return out;
 }
+
+// สภาพแคว้นอ่านจากตำนานที่มีอยู่ ไม่เก็บแยกและไม่ทอย — ตำนานใหม่ของแคว้นเดิมทับอันเก่า
+export const isekaiRealms = (legends = []) => Object.fromEntries(legends.filter((l) => l.region).map((l) => [l.region, l]));
+const realmLabel = (l) => (l ? (l.dark ? `คนแถบนี้ยังกลัวชื่อ${l.name}` : `คนแถบนี้ยังเล่าถึง${l.name}`) : '');
+const realmAbout = (realms, id) => [CONT_REGIONS[id].about, realmLabel(realms[id])].filter(Boolean).join(' · ');
 
 // เซฟแบบภาพถ่ายก่อน B68i ไม่มีช่องตำนาน
 const isekaiLegends = (isk) => isk.worldLegends ?? [];
@@ -2106,7 +2111,8 @@ export function nextIsekaiCard(isk) {
       text: `เทพธิดาผมสีเงินก้มหัวให้ "${isk.past ? `${isk.past} ` : ''}มาทางนี้ก่อน" แล้ววางแฟ้มชีวิตใหม่ไว้ตรงหน้า ${isk.worldOffers.length} แฟ้ม${isk.blessed ? ' วันนี้เธออารมณ์ดีเป็นพิเศษ เลยหยิบมาเพิ่มให้อีกแฟ้ม' : ''}${isk.vow ? ` ก่อนส่งไปเธอกระซิบว่า "${GODDESS_VOWS.find((v) => v.id === isk.vow).text}"` : ''}${isk.fated ? ' เธอบอกว่าคนที่ข้ามมาแบบในนิยายต่างโลกเป๊ะ ๆ ได้โชคแถมทุกคน' : ''}`,
       // แฟ้มบทบาท (ชาติเก่า/เส้นทดสอบ) เป็น id · แฟ้มเกิดในทวีปเป็น { region, race }
       choices: isk.worldOffers.map((r) => (typeof r === 'string' ? roleInfo(r).name : `${CONT_RACES[r.race].name} · ${CONT_REGIONS[r.region].name}`)),
-      desc: isk.worldOffers.map((r) => (typeof r === 'string' ? roleInfo(r).pitch : CONT_REGIONS[r.region].about)),
+      // โลกของชาติยังไม่ตั้งตอนอยู่ห้องสีขาว จึงอ่านถังตำนานของทวีปตรง ๆ
+      desc: isk.worldOffers.map((r) => (typeof r === 'string' ? roleInfo(r).pitch : realmAbout(isekaiRealms(isk.legendAll?.[CONT_LIFE.world]), r.region))),
       fx: isk.worldOffers.map(() => ''),
       // บารมีไม่ขึ้นจอ — ความทรงจำที่ติดมาเป็นบารมีจึงเล่าไม่บอกค่า
       ...(isk.memory && { note: isk.memory === 'cha' ? 'ความทรงจำจากชาติต่างโลกครั้งก่อนยังติดตัวมา' : `ความทรงจำจากชาติต่างโลกครั้งก่อนยังติดตัวมา · ${ISEKAI_STAT[isk.memory]} +${ISEKAI.memory}` }),
@@ -2152,11 +2158,12 @@ export function nextIsekaiCard(isk) {
   }
   if (isk.step === 'move') {
     const here = CONT_REGIONS[isk.region].name;
+    const realms = isekaiRealms(isekaiLegends(isk));
     return isekaiCard(isk, {
       step: 'move', title: 'ทางแยก', age: isk.age,
       text: `เดินสำรวจมาหลายปี จนรู้ทางออกจาก${here}ทุกเส้น ป้ายไม้ตรงทางแยกชี้ไปหลายแคว้น จะเก็บของย้ายไปตั้งหลักที่ใหม่ หรือกลับไปอยู่ที่เดิม`,
       choices: [...isk.moveOffers.map((r) => CONT_REGIONS[r].name), `อยู่${here}ต่อ`],
-      desc: [...isk.moveOffers.map((r) => CONT_REGIONS[r].about), ''],
+      desc: [...isk.moveOffers.map((r) => realmAbout(realms, r)), realmLabel(realms[isk.region])],
       fx: [...isk.moveOffers.map(() => ''), ''],
     });
   }
@@ -2169,7 +2176,7 @@ export function nextIsekaiCard(isk) {
     isk.step = 'over';
     vowSettle(isk);
     // ดังถึงเกณฑ์ = โลกนี้จำชื่อไว้ (B68i) · ชื่อเสียงที่ได้จากทางบาปเกินครึ่ง = ถูกจำเป็นคนร้าย
-    if (isk.st.fame >= ISEKAI_FAME.legend) isk.legend = { world: isk.world, name: isk.name, ending: isk.ending.title, dark: (isk.fameDark ?? 0) * 2 > isk.st.fame };
+    if (isk.st.fame >= ISEKAI_FAME.legend) isk.legend = { world: isk.world, name: isk.name, ending: isk.ending.title, dark: (isk.fameDark ?? 0) * 2 > isk.st.fame, ...(isk.region && { region: isk.region }) };
     return isekaiCard(isk, {
       // การ์ดปรโลกใบถัดไปเล่าเรื่องดวงวิญญาณถูกดึงกลับเอง ใบนี้จึงปิดแค่ชีวิตในโลกนี้ · ตอนจบแบบตายเล่าการตายไว้แล้ว
       step: 'end', title: isk.ending.title, text: isk.dead ? isk.ending.text : isk.home ? `${isk.ending.text} ${TRIP_HOME}` : `${isk.ending.text} แล้วจากไปอย่างสงบตอนอายุ ${isekaiShownAge(isk.age)}`, ending: isk.ending.id, age: isk.age,
