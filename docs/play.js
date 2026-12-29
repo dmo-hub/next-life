@@ -16373,22 +16373,20 @@ function pinLong(box) {
   choices.classList.add('pin');
   choices.dataset.auto = '1';
 }
-// ใบ 430: ปุ่มที่ติดล่างจอทับชื่อหรือเนื้อเรื่องไหม · คิดจากตำแหน่งบนสุดของหน้า ผลจึงไม่ขึ้นกับว่าเลื่อนอยู่ตรงไหน
+// ใบ 430/440: ปุ่มที่ติดล่างจอทับชื่อ เรื่อง รายการผลตอบแทน หรือแถวรายจ่ายไหม · คิดจากตำแหน่งบนสุดของหน้า ผลจึงไม่ขึ้นกับว่าเลื่อนอยู่ตรงไหน
 function pinCovers(box) {
   const choices = box.querySelector('.choices');
   if (!choices?.dataset.auto) return false;
-  const story = [...box.querySelectorAll('.body > h3, .body > p:not(.note)')].pop();
-  if (!story) return false;
+  const story = [...box.querySelectorAll('.body > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
   const top = innerHeight - parseFloat(getComputedStyle(choices).bottom) - choices.offsetHeight;
-  return story.getBoundingClientRect().bottom + scrollY > top;
+  return story.some((e) => e.getBoundingClientRect().bottom + scrollY > top);
 }
-// การ์ดที่มีกล่องยาย: ทับเรื่องเมื่อไรพับกล่องเหลือบรรทัดเดียว ยังติดล่างจออยู่ก็ปล่อยปุ่มไหลตามเนื้อ (เจ้าของเคาะแบบ A)
-// ตัดสินจากที่ทับจริง ไม่ใช่ขนาดจอ · การ์ดที่ไม่เคยมีกล่องยายได้ผลของ pinLong อย่างเดียวเหมือนเดิม
+// ปุ่มที่ติดล่างจอทับเรื่องเมื่อไรปล่อยให้ไหลตามเนื้อ · การ์ดที่มีกล่องยายลองพับกล่องเหลือบรรทัดเดียวก่อน (เจ้าของเคาะแบบ A ทั้งสองใบ)
+// ตัดสินจากที่ทับจริง ไม่ใช่ขนาดจอ
 function settlePin(box) {
-  const tip = box.querySelector('.whisper');
-  if (!box.dataset.tip) return pinLong(box);
   // พับการ์ดไปดูสถานะอยู่ (foldLater) วัดอะไรไม่ได้
-  if (box.querySelector('.body').hidden) return;
+  if (box.querySelector('.body')?.hidden) return;
+  const tip = box.querySelector('.whisper');
   tip?.classList.remove('shut');
   pinLong(box);
   if (!pinCovers(box)) return;
@@ -17071,10 +17069,7 @@ function render(card) {
       // การ์ดเล่าเรื่อง (choices: []) ไม่มีปุ่มให้เลือก — ต้องมีทางไปใบถัดไป
       if (!card.choices.length) choices.append(enter(button(BTN.next, null, next)));
       const tip = whisperFor(card, () => settlePin(box));
-      if (tip) {
-        body.append(tip);
-        box.dataset.tip = '1';
-      }
+      if (tip) body.append(tip);
       if (card.choices.length > 1) choices.append(foldLater(box, body, choices, card));
     }
   }
