@@ -2170,7 +2170,7 @@ function openResult(st, card) {
   const choices = st.workFrom !== null ? v.choices : v.choices.filter((c) => ![c, ...(c.outcomes ?? [])].some(pays));
   if (choices.length < 2) return card;
   const ev = { ...resultSource(st, card.rc, card.evId), choices };
-  st.pending = { res: { key: card.rc, ...(card.evId && { evId: card.evId }) }, choices };
+  st.pending = { res: { key: card.rc, ...(card.evId && { evId: card.evId }), ...(card.wound && { wound: card.wound }) }, choices };
   const locked = choices.map((c) => lockReason(st, c));
   if (locked.every(Boolean)) {
     st.pending = null;
@@ -2223,7 +2223,7 @@ function chooseResult(st, res, c, idx, loan) {
   } else if (c.result) tell(fill(c.result, st), fxTag(c.effects, c.hidden ?? []));
   after.push(...ousted);
   const doom = o?.effects?.die;
-  if (!st.dead && !st.court && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? healthCause(st), after);
+  if (!st.dead && !st.court && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? res.wound ?? healthCause(st), after);
   if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(humanWarnCard(st.age, stageOf(st.age)));
   st.queue.unshift(...after);
 }
@@ -3121,7 +3121,7 @@ export function choose(st, idx, loan) {
         doom = undefined;
       }
     }
-    // ตัวเลือกที่มีทางตาย (ห้องบอส): ชีวิตหมดจากบาดแผลทางอื่นของตัวเลือกเดียวกันก็ตายในดันเจียน ไม่ใช่ด้วยโรค
+    // ตัวเลือกที่มีทางตาย (ห้องบอส): ชีวิตหมดจากบาดแผลทางอื่นของตัวเลือกเดียวกันก็ตายในดันเจียน ไม่ใช่ด้วยโรค (การ์ดผลพกสาเหตุนี้ต่อไปด้วย)
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
     // ตายในการ์ด ญาติประคองไม่ได้ — ป้าย "หนักแค่ครึ่งเดียว" จะขัดกับมรณบัตรใบถัดไป
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
@@ -3134,7 +3134,7 @@ export function choose(st, idx, loan) {
     ousted.push(...applyChoice(st, ev, o, text));
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
 
-    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, doomHit ? { ...o.effects, health: DOOM_LEVEL } : o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
+    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, doomHit ? { ...o.effects, health: DOOM_LEVEL } : o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }), ...(wound && !ill && { wound }) });
     after.push(...ousted.splice(0));
     followNext(st, ev, o.next, after);
   } else if (c.result) {
