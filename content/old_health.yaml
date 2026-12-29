@@ -8,6 +8,7 @@ events:
     weight: 2
     repeat: {gap: 6, max: 2}
     multipliers: {flags: {smoker: 2, heavy_drinker: 1.5, sporty: 0.5}}
+    when: {not: {illness: {}}}
     title: "เช้าที่แขนขวาไม่ฟัง"
     text: "อายุ {อายุ} ตื่นมาแปรงฟันแล้วแปรงหลุดมือ ปากเบี้ยว พูดไม่ชัด หลานตะโกนว่า \"หน้าเบี้ยวแล้ว!\" นาฬิกาเดินไปทีละนาที"
     choices:
@@ -112,6 +113,7 @@ events:
     years: [2500, 2650]
     weight: 2
     multipliers: {flags: {smoker: 3, heavy_drinker: 1.5}}
+    when: {not: {illness: {}}}
     title: "ก้อนในฟิล์มเอกซเรย์"
     text: "ไปตรวจสุขภาพประจำปีแค่ไปเอาใบรับรอง หมอกลับเรียกเข้าห้องปิดประตู ชี้เงาก้อนหนึ่งในฟิล์ม แล้วถามว่า \"มากับใครครับ\""
     choices:
@@ -153,6 +155,7 @@ events:
     years: [2500, 2650]
     weight: 2
     multipliers: {flags: {heavy_drinker: 1.5, sporty: 0.7}}
+    when: {not: {illness: {}}}
     title: "ขาบวมจนใส่รองเท้าไม่ได้"
     text: "ขาบวมเป่ง ปัสสาวะเป็นฟอง หมอบอกไตเหลือทำงานไม่ถึงหนึ่งในห้า ต้องเลือกวันนี้ว่าจะใช้ชีวิตที่เหลือแบบไหน"
     choices:
@@ -221,7 +224,7 @@ events:
     stage: ชรา
     years: [2500, 2650]
     weight: 3
-    when: {flags: {has: [smoker]}}
+    when: {flags: {has: [smoker]}, not: {illness: {}}}
     multipliers: {occupation: {factory: 1.4, labor: 1.3, craft: 1.2}}
     title: "ขึ้นบันไดห้าขั้นก็หอบ"
     text: "บุหรี่ที่สูบมาครึ่งชีวิตทวงหนี้ หมอบอกว่าถุงลมโป่งพอง ปอดเสียไปแล้วครึ่งหนึ่ง ซองบุหรี่ยังวางอยู่ในกระเป๋าเสื้อ"
@@ -251,7 +254,7 @@ events:
     stage: ชรา
     years: [2500, 2650]
     weight: 3
-    when: {flags: {has: [heavy_drinker]}}
+    when: {flags: {has: [heavy_drinker]}, not: {illness: {}}}
     title: "ตาเหลืองเหมือนขมิ้น"
     text: "ท้องบวมเหมือนกลองยาว ตาเหลือง หมอบอกตับแข็งจากเหล้าที่ดื่มมาหลายสิบปี เพื่อนวงเหล้าเก่าโทรมาชวนไปงานเลี้ยงรุ่น"
     choices:
@@ -488,4 +491,366 @@ events:
       - id: keep_all
         text: "เก็บทุกอย่างไว้เองต่อ"
         effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # การ์ดของโรคที่นัด (tld 374) — แกนส่งเอง ไม่ลงกองสุ่ม · ออกได้ทุกวัยที่แจ้ง stage ในใบแกนไม่อ่าน
+  - id: ill_treat_heart_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [heart], left: [1, 2]}}
+    title: "ขึ้นบันไดแล้วต้องหยุด"
+    text: "บันไดบ้านมีอยู่ไม่กี่ขั้น วันนี้คุณต้องนั่งพักตรงกลาง มือข้างหนึ่งกุมหน้าอก ซองยาจากหมอยังอยู่บนโต๊ะ นับดูแล้วเหลือมากกว่าที่ควรเหลือ"
+    choices:
+      - id: ill_treat_heart_01_c1
+        text: "กินยาให้ครบตามหมอสั่ง"
+        result: "คุณแบ่งยาใส่ตลับตามวัน คืนไหนลืมก็ลุกมากินก่อนนอน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_heart_01_c2
+        text: "ใช้ชีวิตเหมือนเดิม"
+        result: "คุณเก็บซองยาเข้าลิ้นชัก แล้วออกไปรดน้ำต้นไม้อย่างทุกวัน"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_heart_01_c3
+        text: "ถามหมอให้รู้ว่าทำอะไรได้บ้าง"
+        result: "หมอวาดรูปหัวใจลงกระดาษให้ดู คุณพับเก็บไว้ในกระเป๋า"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_heart_01_c4
+        text: "ให้คนข้างบ้านช่วยเตือนเรื่องยา"
+        result: "ทุกมื้อมีคนตะโกนถามข้ามรั้ว คุณบ่นแต่ก็กิน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+  - id: ill_bye_heart_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [heart], left: [0, 0]}}
+    title: "คืนที่นอนราบไม่ได้"
+    text: "หมอนสองใบซ้อนกันยังไม่พอ คุณนั่งพิงหัวเตียงมองไฟถนนลอดม่าน หายใจได้ทีละครึ่ง มีเรื่องหนึ่งที่ค้างปากมานานแล้ว"
+    choices:
+      - id: ill_bye_heart_01_c1
+        text: "เรียกคนใกล้ตัวมาฟัง"
+        result: "คุณเล่าช้า ๆ หยุดพักหลายรอบ ไม่มีใครลุกไปไหนจนจบ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_heart_01_c2
+        text: "เก็บไว้ ไม่อยากให้ใครตื่น"
+        result: "คุณมองเพดานจนฟ้าสาง แล้วหลับไปทั้งที่ยังนั่ง"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_heart_01_c3
+        text: "ขอให้เปิดหน้าต่าง"
+        result: "ลมกลางคืนเข้ามาพร้อมเสียงกบ คุณหายใจตามเสียงนั้นไปเรื่อย ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_heart_01_c4
+        text: "ให้พาไปโรงพยาบาล"
+        result: "หมอต่อสายให้แล้วอกเบาลง คุณนอนนับหยดน้ำเกลือจนหลับ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: ill_treat_stroke_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [stroke], left: [1, 2]}}
+    title: "ช้อนที่หล่นซ้ำ"
+    text: "มือข้างนั้นกำช้อนได้ไม่กี่คำก็หลุด นักกายภาพให้บอลยางมาก้อนหนึ่ง บอกให้บีบทุกวัน ตอนนี้มันกลิ้งอยู่ใต้เตียง"
+    choices:
+      - id: ill_treat_stroke_01_c1
+        text: "เก็บขึ้นมาบีบทุกเช้า"
+        result: "ผ่านไปหลายเดือน คุณกินข้าวหมดจานโดยช้อนไม่หล่นสักครั้ง"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_stroke_01_c2
+        text: "ใช้มืออีกข้างแทนไปเลย"
+        result: "คุณหัดกินข้าวด้วยมือข้างที่เหลือจนคล่อง บอลยางยังอยู่ที่เดิม"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_stroke_01_c3
+        text: "ไปหานักกายภาพตามนัด"
+        result: "ท่าเดิมวันละหลายสิบรอบ คุณเหงื่อเต็มหลังกับการยกแก้วเปล่า"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_stroke_01_c4
+        text: "ให้คนข้างบ้านช่วยป้อน"
+        result: "คำข้าวมาถึงปากตรงเวลา คุณมองมือตัวเองที่วางอยู่บนตัก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+  - id: ill_bye_stroke_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [stroke], left: [0, 0]}}
+    title: "คำที่ออกมาไม่ครบ"
+    text: "คุณอยากเรียกชื่อคนที่นั่งข้างเตียง ปากขยับอยู่นานได้มาแค่พยางค์เดียว เขาโน้มหูเข้ามาใกล้แล้วรอ"
+    choices:
+      - id: ill_bye_stroke_01_c1
+        text: "บีบมือเขาแทนคำ"
+        result: "เขาบีบตอบ แล้วนั่งอยู่อย่างนั้นจนมือชาทั้งสองคน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_stroke_01_c2
+        text: "พยายามพูดให้จบ"
+        result: "ใช้เวลาเกือบทั้งบ่าย ประโยคนั้นออกมาครบทุกคำ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_stroke_01_c3
+        text: "ชี้ไปที่รูปบนฝา"
+        result: "เขาลุกไปปลดรูปลงมาวางบนอกคุณ แล้วเล่าแทนว่าถ่ายวันไหน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_stroke_01_c4
+        text: "หันหน้าเข้าฝา"
+        result: "เขานั่งรออยู่นาน แล้วห่มผ้าให้ถึงคาง"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+  - id: ill_treat_cancer_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [cancer], left: [1, 2]}}
+    title: "นัดรอบต่อไป"
+    text: "ใบนัดแปะอยู่ข้างตู้เย็น รอบที่แล้วกินข้าวไม่ได้อยู่หลายวัน เช้านี้รถที่จะพาไปโรงพยาบาลมาจอดรอหน้าบ้านแล้ว"
+    choices:
+      - id: ill_treat_cancer_01_c1
+        text: "ขึ้นรถไปตามนัด"
+        result: "คุณอาเจียนอีกหลายวันอย่างที่คิด แต่ผลเลือดรอบนี้หมอบอกว่าพอใช้ได้"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_cancer_01_c2
+        text: "ขอเลื่อน อยู่บ้านสักพัก"
+        result: "คุณได้กินของที่อยากกินครบทุกอย่าง โดยรู้รสมันจริง ๆ"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_cancer_01_c3
+        text: "ชวนคนข้างบ้านไปเป็นเพื่อน"
+        result: "เขาหอบหมอนกับกระติกน้ำไปนั่งรอทั้งวัน ขากลับหลับก่อนคุณ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_cancer_01_c4
+        text: "ถามหมอว่าเหลือทางไหนอีก"
+        result: "หมอเลื่อนเก้าอี้เข้ามาใกล้ แล้วอธิบายทีละข้อจนคุณจดทัน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+  - id: ill_bye_cancer_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [cancer], left: [0, 0]}}
+    title: "หมวกใบที่แขวนไว้"
+    text: "เสื้อที่เคยพอดีหลวมไปหมด พยาบาลถามเบา ๆ ว่าอยากอยู่ที่นี่ต่อหรือกลับบ้าน หมวกของคุณแขวนอยู่ที่หัวเตียง"
+    choices:
+      - id: ill_bye_cancer_01_c1
+        text: "กลับบ้าน"
+        result: "คุณได้นอนมองเพดานผืนเดิม ได้ยินเสียงแม่ค้าเรียกขายของตอนเช้า"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_cancer_01_c2
+        text: "อยู่ต่อ ใกล้หมอ"
+        result: "คืนไหนปวดก็มีคนมาทันที คุณหลับได้ยาวกว่าที่บ้าน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_cancer_01_c3
+        text: "แจกของที่เก็บไว้"
+        result: "คุณชี้ทีละชิ้นว่าของใครของมัน หมวกใบนั้นเก็บไว้ให้ตัวเอง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_cancer_01_c4
+        text: "ขอกินของที่อยากกิน"
+        result: "มีคนวิ่งไปซื้อมาทันที คุณกินได้สองคำแล้วยิ้ม"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+  - id: ill_treat_diabetes_kidney_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [diabetes_kidney], left: [1, 2]}}
+    title: "วันฟอกไต"
+    text: "สัปดาห์หนึ่งต้องนั่งให้เครื่องฟอกเลือดหลายรอบ รอบละครึ่งค่อนวัน คนเตียงข้าง ๆ พกข้าวเหนียวทุเรียนมาด้วย แล้วยื่นกล่องมาให้"
+    choices:
+      - id: ill_treat_diabetes_kidney_01_c1
+        text: "ส่ายหน้า กินข้าวที่เตรียมมา"
+        result: "คุณกินข้าวจืดของตัวเองจนหมด ค่าเลือดเดือนนี้นิ่งกว่าเดิม"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_diabetes_kidney_01_c2
+        text: "รับมาคำหนึ่ง"
+        result: "หวานจนหลับตา คืนนั้นขาบวมจนใส่รองเท้าแตะไม่เข้า"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_diabetes_kidney_01_c3
+        text: "ชวนคุยเรื่องอื่นแทน"
+        result: "คุยกันจนเครื่องร้องเตือนว่าครบเวลา กล่องนั้นปิดฝาไปตั้งแต่เมื่อไรก็ไม่รู้"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_diabetes_kidney_01_c4
+        text: "ถามพยาบาลว่ากินอะไรได้บ้าง"
+        result: "พยาบาลเขียนรายการให้แผ่นหนึ่ง คุณแปะไว้หน้าตู้กับข้าว"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+  - id: ill_bye_diabetes_kidney_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [diabetes_kidney], left: [0, 0]}}
+    title: "เช้าที่ไม่อยากไป"
+    text: "รถมารับไปฟอกไตตามเวลาเดิม แขนมีรอยเข็มจนหาที่ว่างยาก คุณนั่งอยู่ขอบเตียง ยังไม่ได้ใส่รองเท้า"
+    choices:
+      - id: ill_bye_diabetes_kidney_01_c1
+        text: "ไปอีกรอบ"
+        result: "คุณยื่นแขนให้พยาบาลเหมือนทุกครั้ง แล้วหลับไประหว่างเครื่องเดิน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_diabetes_kidney_01_c2
+        text: "บอกคนที่มารับว่าพอแล้ว"
+        result: "คนมารับนิ่งไปนาน แล้วถอดกุญแจรถวางลง"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_diabetes_kidney_01_c3
+        text: "ขอพักสักวัน"
+        result: "คุณนอนอยู่กับบ้านทั้งวัน ขาบวมขึ้นทีละนิดแต่ไม่มีใครปลุก"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_diabetes_kidney_01_c4
+        text: "ให้คนมารับช่วยใส่รองเท้า"
+        result: "เขาคุกเข่าลงสวมให้ทีละข้าง คุณจับหัวไหล่เขาไว้แล้วลุก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+  - id: ill_treat_liver_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [liver], left: [1, 2]}}
+    title: "ขวดที่ยังเหลือครึ่ง"
+    text: "หมอสั่งห้ามเด็ดขาด แต่ขวดเดิมยังอยู่หลังตู้ เย็นนี้มีคนตะโกนเรียกจากหน้าบ้าน ชวนนั่งด้วยกันสักแก้ว"
+    choices:
+      - id: ill_treat_liver_01_c1
+        text: "เทขวดทิ้งลงอ่าง"
+        result: "กลิ่นติดอ่างอยู่ทั้งคืน คุณล้างมันสองรอบแล้วเข้านอน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_liver_01_c2
+        text: "ออกไปนั่งด้วย ดื่มน้ำเปล่า"
+        result: "เขาแซวอยู่พักหนึ่งก็เลิกแซว แล้วคุยเรื่องอื่นกันจนมืด"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_liver_01_c3
+        text: "ขอแก้วเดียว"
+        result: "แก้วเดียวกลายเป็นหมดขวด เช้าต่อมาตาเหลืองกว่าเดิม"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_liver_01_c4
+        text: "ยกขวดให้เขาไปเลย"
+        result: "เขารับไปงง ๆ แล้วถามว่าเป็นอะไรหรือเปล่า คุณเล่าให้ฟังตรงรั้วนั้น"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+  - id: ill_bye_liver_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [liver], left: [0, 0]}}
+    title: "ท้องที่โตขึ้น"
+    text: "ผิวเหลืองจนเห็นชัดในกระจก กางเกงตัวเดิมติดกระดุมไม่ได้ เพื่อนเก่าที่เคยนั่งวงเดียวกันมายืนอยู่หน้าประตู ไม่กล้าถอดรองเท้า"
+    choices:
+      - id: ill_bye_liver_01_c1
+        text: "กวักมือให้เข้ามา"
+        result: "เขานั่งลงข้างฟูก เล่าเรื่องเก่า ๆ โดยไม่มีใครรินอะไร"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_liver_01_c2
+        text: "แกล้งหลับ"
+        result: "คุณได้ยินเขายืนอยู่อีกพักใหญ่ แล้วจึงมีเสียงมอเตอร์ไซค์ออกไป"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_liver_01_c3
+        text: "ขอโทษคนที่เคยทำให้เดือดร้อน"
+        result: "ไม่มีเสียงตอบ คุณดึงผ้ามาคลุมเท้าแล้วหลับตา"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_liver_01_c4
+        text: "ขอดูรูปสมัยยังแข็งแรง"
+        result: "คุณไล่ดูทีละรูปจนถึงรูปวงเหล้า แล้วหยุดอยู่ตรงนั้นนาน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+  - id: ill_treat_chronic_resp_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [chronic_resp], left: [1, 2]}}
+    title: "สายออกซิเจน"
+    text: "ถังออกซิเจนตั้งอยู่ข้างเก้าอี้ตัวโปรด สายยาวพอถึงแค่ประตูหลัง หมอสอนท่าเป่าปากไว้ให้ฝึกทุกวัน"
+    choices:
+      - id: ill_treat_chronic_resp_01_c1
+        text: "ฝึกหายใจตามที่หมอสอน"
+        result: "คุณนับจังหวะเป่าปากจนชิน เดินถึงหน้าบ้านได้โดยไม่ต้องหยุด"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_chronic_resp_01_c2
+        text: "ถอดสายออกไปนั่งนอกบ้าน"
+        result: "ลมเย็นดีอยู่ครู่เดียว ก่อนที่คุณต้องเกาะราวกลับเข้ามา"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_chronic_resp_01_c3
+        text: "เลิกจุดเตาถ่านในบ้าน"
+        result: "กับข้าวไม่หอมเหมือนเดิม แต่คืนนั้นคุณไม่ตื่นขึ้นมาไอ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ill_treat_chronic_resp_01_c4
+        text: "ย้ายเก้าอี้ไปริมหน้าต่าง"
+        result: "จากตรงนั้นเห็นถนนทั้งสาย คนผ่านไปผ่านมาแวะคุยกันข้ามหน้าต่าง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+  - id: ill_bye_chronic_resp_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2400, 2700]
+    ill_care: true
+    when: {illness: {causes: [chronic_resp], left: [0, 0]}}
+    title: "ประโยคละสองคำ"
+    text: "พูดได้ทีละสองคำก็ต้องพักหายใจ คนมาเยี่ยมนั่งรออยู่ข้างเตียง กระดาษกับปากกาวางอยู่ใกล้มือ"
+    choices:
+      - id: ill_bye_chronic_resp_01_c1
+        text: "เขียนลงกระดาษ"
+        result: "ลายมือเอียงลงทุกบรรทัด เขาพับมันใส่กระเป๋าเสื้อโดยยังไม่อ่าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_chronic_resp_01_c2
+        text: "นั่งเงียบด้วยกัน"
+        result: "มีแต่เสียงเครื่องช่วยหายใจ คุณไม่ต้องเหนื่อยอธิบายอะไรอีก"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_chronic_resp_01_c3
+        text: "ใช้มือชี้บอก"
+        result: "เขาเดาผิดสามรอบ รอบที่สี่ถูก คุณทั้งคู่หลุดยิ้ม"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: ill_bye_chronic_resp_01_c4
+        text: "หลับตาพัก"
+        result: "เขายังนั่งอยู่ตอนคุณตื่น และตอนคุณหลับไปอีกรอบ"
+        effects: {relations: 1}
         merit: [{cat: neutral}]
