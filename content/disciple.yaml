@@ -2,6 +2,172 @@
 # id ขึ้นต้น disciple_ ไม่ใส่ weight/at_age/repeat — แกนทอยรายปีเอง (discipleAsk ใน life.mjs · ค่าคงที่ DISCIPLE ใน family.mjs) ใบเดิมออกซ้ำได้จนรับครบเพดาน
 # when ไม่มี OR จึงแยกสองใบ · occupation สองใบไม่ทับกัน ใบไหนเข้าได้มีใบเดียว
 events:
+  # มาขอเรียนตามทักษะเด่น (tld 74 · เจ้าของเคาะ tld 921): ต้องอยู่เหนือใบอาชีพ — discipleAsk หยิบใบแรกที่เข้าเงื่อนไข
+  - id: disciple_music_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {craft: {skill: music, min: 3}}
+    title: "มีคนมาขอเรียนดนตรี"
+    text: "เด็กคนหนึ่งยืนฟังอยู่นอกรั้วทุกครั้งที่คุณเล่น วันนี้ถือเครื่องดนตรีเก่าสายขาดเข้ามา ยกมือไหว้ แล้วถามว่าสอนให้ได้ไหม"
+    choices:
+      - id: accept
+        text: "รับไว้เป็นศิษย์"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
+        result: "{ชื่อศิษย์}เปลี่ยนสายเครื่องเก่าแล้วนั่งไล่เสียงเดิมอยู่หน้าบ้านจนค่ำ"
+        merit: [{cat: help_others, level: 1}]
+      - id: sometimes
+        text: "สอนเป็นครั้งคราว"
+        effects: {happiness: 1}
+        result: "เด็กมาเฉพาะวันที่คุณว่าง จำได้สองเพลงแล้วก็ห่างไป"
+        merit: [{cat: neutral}]
+      - id: send_teacher
+        text: "แนะให้ไปหาครูดนตรี"
+        effects: {relations: 1}
+        result: "คุณเขียนชื่อครูให้บนซองเพลงเก่า เด็กพับเก็บใส่กระเป๋าเสื้อ"
+        merit: [{cat: help_others, level: 1}]
+      - id: refuse
+        text: "บอกว่าเล่นไว้ฟังเอง"
+        effects: {}
+        result: "เด็กพยักหน้า แล้วยืนฟังอยู่นอกรั้วต่ออีกพักหนึ่ง"
+        merit: [{cat: neutral}]
+
+  - id: disciple_sport_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {craft: {skill: sport, min: 3}}
+    title: "มีคนมาขอให้ฝึก"
+    text: "เด็กคนหนึ่งวิ่งตามคุณที่สนามมาหลายเช้า รองเท้าสึกจนเห็นถุงเท้า วันนี้หยุดหอบตรงหน้า แล้วถามว่าช่วยฝึกให้ได้ไหม"
+    choices:
+      - id: accept
+        text: "รับไว้ฝึกเป็นศิษย์"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
+        result: "{ชื่อศิษย์}มาถึงสนามก่อนคุณ กวาดเศษหินออกจากทางวิ่งรอ"
+        merit: [{cat: help_others, level: 1}]
+      - id: sometimes
+        text: "ให้มาซ้อมด้วยบางวัน"
+        effects: {happiness: 1}
+        result: "ซ้อมด้วยกันได้พักหนึ่ง แล้วเช้าหนึ่งเด็กก็ไม่โผล่มา"
+        merit: [{cat: neutral}]
+      - id: send_teacher
+        text: "แนะให้ไปหาโค้ช"
+        effects: {relations: 1}
+        result: "คุณบอกชื่อสนามที่มีโค้ช เด็กทวนสองรอบกันลืม"
+        merit: [{cat: help_others, level: 1}]
+      - id: refuse
+        text: "บอกว่าซ้อมแค่ของตัวเอง"
+        effects: {}
+        result: "เด็กยกมือไหว้ แล้ววิ่งต่อไปคนเดียวอีกรอบ"
+        merit: [{cat: neutral}]
+
+  - id: disciple_cook_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {craft: {skill: cook, min: 3}}
+    title: "มีคนมาขอเรียนทำกับข้าว"
+    text: "คนหนุ่มสาวแถวบ้านได้ชิมฝีมือคุณแล้วถามถึงอยู่หลายรอบ วันนี้หิ้วตะกร้าผักมาเอง บอกว่าอยากทำให้ได้อย่างนั้นบ้าง"
+    choices:
+      - id: accept
+        text: "รับไว้สอนในครัว"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
+        result: "{ชื่อศิษย์}หั่นหอมจนน้ำตาไหล แล้วขอหั่นใหม่ให้ชิ้นเท่ากัน"
+        merit: [{cat: help_others, level: 1}]
+      - id: sometimes
+        text: "สอนให้สองสามอย่าง"
+        effects: {happiness: 1}
+        result: "ได้ไปสองสามอย่าง นาน ๆ ทีก็ตักใส่ถ้วยมาให้ชิม"
+        merit: [{cat: neutral}]
+      - id: send_teacher
+        text: "แนะให้ไปเรียนกับครู"
+        effects: {relations: 1}
+        result: "คุณบอกที่สอนทำอาหารให้ คนฟังจดไว้บนหลังใบเสร็จ"
+        merit: [{cat: help_others, level: 1}]
+      - id: refuse
+        text: "บอกว่าสูตรไม่สอนใคร"
+        effects: {}
+        result: "คนฟังยิ้มเจื่อน ๆ วางผักไว้ให้ แล้วถือตะกร้าเปล่ากลับไป"
+        merit: [{cat: neutral}]
+
+  - id: disciple_lang_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {craft: {skill: lang, min: 3}}
+    title: "มีคนมาขอเรียนภาษา"
+    text: "เด็กคนหนึ่งถือหนังสือปกขาดมาถามคำแปลอยู่เรื่อย วันนี้ถามว่ามานั่งเรียนด้วยจริง ๆ จัง ๆ ได้ไหม ค่าสอนยังไม่มีให้"
+    choices:
+      - id: accept
+        text: "รับไว้เป็นศิษย์"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
+        result: "{ชื่อศิษย์}จดคำใหม่ลงสมุดจนเต็มหน้า แล้วพลิกมาเขียนที่ปกหลัง"
+        merit: [{cat: help_others, level: 1}]
+      - id: sometimes
+        text: "ตอบให้เวลาติดขัด"
+        effects: {happiness: 1}
+        result: "เด็กแวะมาถามเป็นคำ ๆ ก่อนสอบ พอสอบเสร็จก็หายไป"
+        merit: [{cat: neutral}]
+      - id: send_teacher
+        text: "แนะให้ไปเรียนกับครู"
+        effects: {relations: 1}
+        result: "คุณเขียนชื่อครูไว้ที่ปกในหนังสือ เด็กเปิดดูก่อนลุกไป"
+        merit: [{cat: help_others, level: 1}]
+      - id: refuse
+        text: "บอกว่าไม่ว่างสอน"
+        effects: {}
+        result: "เด็กปิดหนังสือ กอดไว้กับอก แล้วเดินกลับ"
+        merit: [{cat: neutral}]
+
+  - id: disciple_mech_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {craft: {skill: mech, min: 3}}
+    title: "มีคนมาขอเรียนงานช่าง"
+    text: "เด็กคนหนึ่งหิ้วพัดลมพังมาให้คุณดู แล้วนั่งจ้องมือคุณตลอดเวลาที่ซ่อม พอพัดลมหมุน ก็ถามว่าสอนแบบนี้ให้ได้ไหม"
+    choices:
+      - id: accept
+        text: "รับไว้เป็นลูกมือ"
+        effects: {happiness: 2, relations: 1}
+        family: [{add: disciple}, {bond: disciple, d: 8}]
+        schedules: [{event: pupil_visit_02, after_years: [12, 18]}]
+        result: "{ชื่อศิษย์}เรียงน็อตลงฝากระป๋องตามลำดับที่ถอด โดยไม่ต้องบอก"
+        merit: [{cat: help_others, level: 1}]
+      - id: sometimes
+        text: "ให้มาดูตอนซ่อม"
+        effects: {happiness: 1}
+        result: "เด็กมานั่งดูเป็นบางวัน ซ่อมปลั๊กเป็นแล้วก็ไม่ค่อยมา"
+        merit: [{cat: neutral}]
+      - id: send_teacher
+        text: "แนะให้ไปเรียนช่าง"
+        effects: {relations: 1}
+        result: "คุณบอกชื่อที่เรียนช่าง เด็กกอดพัดลมไว้แล้วพยักหน้า"
+        merit: [{cat: help_others, level: 1}]
+      - id: refuse
+        text: "บอกว่าซ่อมให้ได้ ไม่สอน"
+        effects: {}
+        result: "เด็กรับพัดลมคืน ยกมือไหว้ แล้วหิ้วกลับบ้าน"
+        merit: [{cat: neutral}]
+
   - id: disciple_trade_01
     away_block: [abroad, monk]
     type: A
