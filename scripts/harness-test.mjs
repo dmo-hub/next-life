@@ -554,6 +554,36 @@ const f2 = (v) => v.toFixed(2);
     I.CONT_DECK[k].fit = keepFit;
     check(`ใบ 06c-2 ตัวควบคุม: เปิดตัวกรอง ${k} ⇒ ผิดที่ > 0`, open.wrong > 0, `ผิดที่ ${open.wrong}`);
   }
+
+  // ใบ 88 ข่าวสงครามชิงบัลลังก์ 2 รุ่น · ตัดสินใกล้/ไกลจากแผนที่เอง ไม่เรียกตัวช่วยของ engine
+  const levy = I.ISEKAI_EVENTS.find((e) => e.id === 'cd_throne_war_levy');
+  const newsRun = () => {
+    let near = 0, far = 0, wrong = 0;
+    for (let s = 1; s <= 4000; s++) {
+      const isk = I.startIsekai({ seed: s });
+      if (isk.nation?.dispute !== 'throne_war') continue;
+      for (let g = 0; g < 400; g++) {
+        const c = I.nextIsekaiCard(isk);
+        if (c.step === 'end') break;
+        if (c.id === levy.id && c.step === 'event') {
+          const close = isk.nation.powers.falling.some((id) => id === isk.region || C.contNeighbors(isk.region).includes(id));
+          if (close) near++;
+          else far++;
+          if (c.text.includes('หอบที่นอน') !== close || c.text.includes('พ่อค้าเกลือ') === close || c.text.includes('{')) wrong++;
+          break;
+        }
+        if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+      }
+    }
+    return { near, far, wrong };
+  };
+  const news = newsRun();
+  check('ใบ 88 อยู่ในหรือติดแคว้นขาลงได้ข่าวรุ่นใกล้ · ที่เหลือรุ่นไกล', news.near > 0 && news.far > 0 && news.wrong === 0, `ใกล้ ${news.near} · ไกล ${news.far} · ผิด ${news.wrong}`);
+  const keepNear = levy.near;
+  delete levy.near;
+  const flat = newsRun();
+  levy.near = keepNear;
+  check('ใบ 88 ตัวควบคุม: ถอดรุ่นใกล้ ⇒ ผิด > 0', flat.wrong > 0, `ผิด ${flat.wrong}`);
 }
 
 // B41 ทายาทได้นิสัยเดียวกับพ่อแม่ ≤ 50% (ใบ: สืบทอดโอกาสเล็กน้อย ไม่ใช่ได้แน่) · นับเฉพาะทายาทที่พ่อแม่มีนิสัยและถึงอายุล็อก

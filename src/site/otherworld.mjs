@@ -67,8 +67,9 @@ const rolePick = () => pickCard('ห้องสีขาว (ชาติเก
 const skillItems = (desc) => Object.entries(ISEKAI_SKILLS).map(([id, s]) => `<li><b>${esc(s.name)}</b> — ${esc(s.desc)}${desc(id, s)}</li>`);
 const skillPick = () => pickCard('ของขวัญจากเทพธิดา', `เลือกสกิลโกง 1 อย่างจาก ${ISEKAI.skills} อย่างที่สุ่มมา`, skillItems(() => ''));
 
+const NEAR_LABEL = { major: 'มหาอำนาจ', falling: 'แคว้นขาลง', rising: 'แคว้นมาแรง' };
 function eventCard(e, back) {
-  return [`<article class="c x" id="isk-${esc(e.id)}">`, `<h4>${esc(e.title)}</h4>`, sinceTag(e.id), '<div class="sp-front">', tagLine(tags(e)), `<p>${text(e.text)}</p>`, `<ul>${e.choices.map((c) => `<li>${text(c.t)}</li>`).join('')}</ul>`, '</div>', spoilSlot(`isk-${e.id}`, back), '</article>'].join('');
+  return [`<article class="c x" id="isk-${esc(e.id)}">`, `<h4>${esc(e.title)}</h4>`, sinceTag(e.id), '<div class="sp-front">', tagLine(tags(e)), `<p>${text(e.text)}</p>`, e.near ? `<p><b>ถ้าอยู่ในหรือติด${NEAR_LABEL[e.near.power]}:</b> ${text(e.near.text)}</p>` : '', `<ul>${e.choices.map((c) => `<li>${text(c.t)}</li>`).join('')}</ul>`, '</div>', spoilSlot(`isk-${e.id}`, back), '</article>'].join('');
 }
 
 // meritTags = ตัววาดป้ายบุญบาปของเฉลยไทย — ส่งเข้ามาแทน import กลับ เพื่อให้ป้ายสองโลกหน้าตา/แต้มเดียวกัน
@@ -228,7 +229,7 @@ function rules(meritTags) {
     `ชาติใหม่เกิดในทวีป${esc(CONT_LIFE.name)}: เทพธิดายื่นแฟ้มเกิด ${CONT_LIFE.offers} ใบ (เผ่า + แคว้น ไม่ซ้ำคู่กัน) สุ่มตามระดับโอกาสเกิดของแคว้น กรรมไม่ทำให้แฟ้มเอียง · ไม่มีเป้าหมาย ฉากเปิด หรือฉากสุดท้าย · คนที่ข้ามมาทั้งตัวเป็น${esc(CONT_RACES[CONT_LIFE.tripRace].name)} ลงแคว้นสุ่มที่${esc(CONT_RACES[CONT_LIFE.tripRace].name)}เกิดได้`,
     `เผ่าแก่ไม่เท่ากัน: อายุเริ่มช่วงวัย วัยชรา และปีที่นับเป็นอาชีพ คูณด้วยตัวคูณอายุของเผ่า · ทุ่มเทสายต้นทางของอาชีพรวมครบ ${ISEKAI_CAREER_T.years} ปี ได้อาชีพนั้นติดตัวทั้งชาติ ได้หลายอาชีพพร้อมกันได้`,
     `ย้ายแคว้น: ทุ่มเทกับ${esc(ISEKAI_FOCUS[CONT_MOVE.focus].name)}ครบ ${CONT_MOVE.years} ปีเต็มนับจากเกิดหรือทางแยกครั้งก่อน = ใบทางแยกยื่นแคว้นที่มีถนนติดกันสุ่มไม่เกิน ${CONT_MOVE.offers} แคว้น + อยู่ที่เดิม · ย้ายแล้วตอนจบเล่าเป็นคนของแคว้นใหม่ · ไม่ย้ายก็นับปีใหม่ · ชาติเก่าที่มีบทบาทไม่มีทางแยก`,
-    `ทุกชาติทวีปสุ่มขั้วอำนาจ (มหาอำนาจ 1 · ขาลง 1–2 · มาแรง 1–2 จากแคว้นที่มีผู้ปกครอง) · ข้อพิพาทใหญ่ 1 จาก ${Object.keys(CONT_DISPUTES).length} เรื่อง · ดันเจียนลับ 3–4 จุด — ยังไม่มีการ์ดที่ใช้ จึงยังไม่มีผลกับชาตินั้น`,
+    `ทุกชาติทวีปสุ่มขั้วอำนาจ (มหาอำนาจ 1 · ขาลง 1–2 · มาแรง 1–2 จากแคว้นที่มีผู้ปกครอง) · ข้อพิพาทใหญ่ 1 จาก ${Object.keys(CONT_DISPUTES).length} เรื่อง · ดันเจียนลับ 3–4 จุด — ดันเจียนยังไม่มีการ์ดที่ใช้ จึงยังไม่มีผลกับชาตินั้น`,
     `ทางเกิดที่ 3 เปิดทุกชาติ · เทพธิดาอารมณ์ดีมายืนรอข้างทาง โอกาสตามกรรมจากปรโลก: บุญเต็ม ${at(1)} · กลาง ${at(0)} · บาปเต็ม ${at(-1)} (ไม่ต่ำกว่า ${pct(GODDESS.chanceMin)}) = ได้แฟ้มเกิดเพิ่ม 1 และสกิลเพิ่ม 1 (เฉพาะรอบแรกที่ไป) และฝากคำสัญญา 1 ข้อ`,
     `ชีวิตที่รับการ์ดชวนข้ามโลกระหว่างมีชีวิต (ตายหรือหายตัว) เจอเทพธิดาแน่นอน และได้โชคเพิ่ม ${GODDESS.fatedLuck}`,
     `คำสัญญา (ชีวิตละข้อเดียว เทพธิดาเลือกให้):${GODDESS_VOWS.map(vowRule).join(' · ')} — รักษาได้ ${keep} · ผิด ${broke} (เฉลยที่ปรโลก)`,

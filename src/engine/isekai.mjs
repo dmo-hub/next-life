@@ -2249,8 +2249,10 @@ function isekaiWarnCheck(isk) {
 const isekaiCheckName = (c) => (c.know ? 'ความรู้โลกเดิม' : ISEKAI_STAT[c.stat]);
 
 function isekaiEventCard(isk, ev) {
+  // ข่าวรุ่นใกล้ (ใบ 88): อยู่ในหรือติดแคว้นของขั้วที่การ์ดระบุ · อ่านจากสถานะล้วน ไม่ดึงเลขสุ่ม
+  const body = ev.near && contPowerAt(isk, ev.near.power) ? ev.near.text : ev.text;
   return isekaiCard(isk, {
-    step: 'event', id: ev.id, title: isekaiFill(isk, ev, ev.title), text: isekaiFill(isk, ev, ev.text), finale: !!ev.finale, age: isk.age,
+    step: 'event', id: ev.id, title: isekaiFill(isk, ev, ev.title), text: isekaiFill(isk, ev, body), finale: !!ev.finale, age: isk.age,
     choices: ev.choices.map((c) => isekaiFill(isk, ev, c.t)),
     fx: ev.choices.map((c) => {
       if (c.need && isk.st.gold < c.need.gold) return '';
