@@ -4630,6 +4630,40 @@ function meetIds(t, defs) {
 const treeMeetMul = (h, defs, mul, eventId) => (treeCtl.passive && h?.tree?.done && mul > 1 && meetIds(h.tree, defs).has(eventId) ? mul : 1);
 const treeTopCats = (h, defs) => (h?.tree?.done ? [...topCats(h.tree, defs)] : []);
 
+// แกนทักษะไทย (tld 68): ฝึกทักษะนอกงานในช่องเดียวกับต้นไม้โฟกัส + ฝีมืองานจากปีทำงาน
+// st.craft = { sel, yrs:{id:ปีที่ฝึกสะสม}, last:{id:อายุที่ฝึกครั้งล่าสุด} } — มีเมื่อเคยเลือกฝึก · ไม่เคยฝึก = ชีวิตเดินเท่าเดิม ไม่ดึงเลขสุ่ม
+// ขั้นคำกับสนิมคิดจากสถานะทุกครั้ง ไม่เก็บ · คีย์ st.skills เป็นของสกิลต่างโลก ห้ามใช้
+
+const craftOpen = (cfg, id, stage, age) => !!cfg?.skills[id] && cfg.stages.includes(stage) && age >= cfg.min_age;
+
+function craftTrain(h, cfg, id, stage, age) {
+  if (!craftOpen(cfg, id, stage, age)) throw new Error(`ฝึกทักษะนี้ตอนนี้ไม่ได้: ${id}`);
+  (h.craft ??= { sel: null, yrs: {}, last: {} }).sel = id;
+}
+
+function craftStop(h) {
+  if (h.craft) h.craft.sel = null;
+}
+
+// ปิดปีที่อายุ age: บวกปีให้ทักษะที่ฝึกอยู่
+function craftYearEnd(h, age) {
+  const c = h.craft;
+  if (!c?.sel) return;
+  c.yrs[c.sel] = (c.yrs[c.sel] ?? 0) + 1;
+  c.last[c.sel] = age;
+}
+
+// ขั้นจากปีสะสม: 0 = ยังไม่ถึงขั้นแรก
+const craftRank = (cfg, years) => cfg.levels.filter((l) => years >= l.years).length;
+
+// ขั้นตอนอายุ age หลังหักสนิม · ฝึกอีกปีเดียว = กลับขั้นเต็ม
+function craftLevel(h, cfg, id, age) {
+  const full = craftRank(cfg, h.craft?.yrs[id] ?? 0);
+  if (!full) return 0;
+  return Math.max(1, full - Math.floor((age - h.craft.last[id]) / cfg.rust_years));
+}
+const craftWord = (cfg, rank) => cfg.levels[rank - 1]?.word ?? null;
+
 // ตายสงบย้อนความทรงจำ (B168): ตายตอนขึ้นปีด้วยวัยชราหรือโรคเรื้อรังที่หมอบอกไว้ อายุ 60 ขึ้นไป → การ์ดย้อนชีวิตใบเดียวก่อนคำสั่งเสีย
 // คัดแบบกำหนดได้จาก log/ญาติของชีวิตนั้น ไม่ดึงเลขสุ่ม ไม่ตั้งธง ไม่ให้ผลค่า ⇒ บอทและผลเกมเดินเท่าเดิม ต่างแค่การ์ดหนึ่งใบกับบรรทัดบนมรณบัตร
 // ไม่ import life.mjs (life.mjs import ไฟล์นี้) — ผู้เรียกส่ง stageOf มาเอง
@@ -4877,6 +4911,7 @@ function resultVariant(data, key, evId, age, seed) {
 
 // ช่องบนการ์ดผลตอนสร้าง: มีชุดเท่านั้นถึงมีช่อง ⇒ เนื้อหาไม่มีชุด = state เท่าเดิม
 const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
+
 
 
 
@@ -7380,6 +7415,15 @@ const lifeTreeDefs = (st) => st.content.tree?.nodes ?? {};
 const treeInvestNode = (st, id, ack = false) => {
   if (lifeTreeDefs(st)[id]?.keystone && !ack) throw new Error(`โหนด ${id} เป็น keystone ต้องรับรู้ข้อเสียก่อนทุ่ม`);
   treeInvest(st, lifeTreeDefs(st), id, stageOf(st.age));
+  craftStop(st);
+};
+// ฝึกทักษะ (tld 68 · tld 754) ใช้ช่องเดียวกับทุ่มต้นไม้: เลือกฝึก = โหนดพัก (ไม่เลื่อนเองจนกว่าจะเลือกทุ่ม)
+const lifeCraftTrain = (st, id) => {
+  craftTrain(st, st.content.craft, id, stageOf(st.age), st.age);
+  if (st.tree) {
+    st.tree.cur = null;
+    st.tree.rest = true;
+  }
 };
 // จุดเกิดของชีวิต (ใบ 06): แขนงที่ถ่วงตามฐานะ > อาชีพ > แขนงพ่อแม่ + ต้นแขนง · ไม่เขียนสถานะ ผู้เล่น/บอทใช้เป็นค่าตั้งต้นของการทุ่ม
 function lifeTreeStart(st) {
@@ -7432,13 +7476,17 @@ const lifeTreeRespec = (st, id, card = null) => {
   treeRespec(st, lifeTreeDefs(st), id, st.age);
   relockCard(st, card);
 };
-const lifeTreeRest = (st) => treeRest(st);
+const lifeTreeRest = (st) => {
+  craftStop(st);
+  treeRest(st);
+};
 // หมดไฟอยู่ = แขนงที่หมดไฟ · ไม่หมดไฟ = null
 const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? st.tree.burn.b : null);
 const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 function lifeTreeYear(st) {
+  craftYearEnd(st, st.age);
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
@@ -8632,8 +8680,8 @@ const LINK = { div: 10, part: 5, age: 40, gold: 100, goldCap: 3, hpCut: 30, tick
 const ISEKAI = { stay: 4, chance: 0.2, skills: 3, worlds: 3, karmaStat: 3, karmaDc: 4, karmaSkill: 0.3, memory: 3, roleLean: 0.6 };
 // เวลาเดิน (B68b · เจ้าของเคาะ ตาละ 1 ปี วัยชราตาละ 5 ปี): ตัวเลขปีคูณ pace ของบทบาท (เอลฟ์แก่ช้า)
 // eventP = โอกาสมีเรื่องให้ตัดสินต่อตา · quiet = อายุก่อนหน้านี้ไม่มีเรื่องสุ่ม (เด็กเล็ก) · regen/decay = HP ต่อปีก่อนและหลังวัยชรา
-// gainK = ค่ายิ่งสูงยิ่งฝึกขึ้นช้า (ค่าที่ 20 ขึ้นครึ่งหนึ่งของค่าที่ 0) · later = เรื่องต่อมาถึงกี่ปีหลังเรื่องแรก · cap = อายุเกินวัยชราเท่านี้ร่างหมดแรงแน่
-const ISEKAI_TIME = { step: 1, oldStep: 5, eventP: 0.3, quiet: 6, regen: 2, decay: 2, decayGrow: 0.4, gainK: 20, joy: 60, wit: 10, later: 3, cap: 45 };
+// gainK = ค่ายิ่งสูงยิ่งฝึกขึ้นช้า (ค่าที่ 20 ขึ้นครึ่งหนึ่งของค่าที่ 0) · later = เรื่องต่อมาถึงกี่ปีหลังเรื่องแรก · cap = เพดานอายุเกินวัยชรา · ตัวเร่งเริ่ม capLead ตาก่อนเพดาน หัก HP ตาละ capRamp·(ลำดับตา) (194 · เจ้าของเคาะ)
+const ISEKAI_TIME = { step: 1, oldStep: 5, eventP: 0.3, quiet: 6, regen: 2, decay: 2, decayGrow: 0.4, gainK: 20, joy: 60, wit: 10, later: 3, cap: 45, capLead: 1, capRamp: 20, holdFrom: 30, holdHp: 10 };
 // เทพธิดาโผล่ถี่ตามกรรม (B68e · เจ้าของเคาะ): chance × (1 + ระดับกรรมสุทธิ) ไม่ต่ำกว่า chanceMin ⇒ บุญเต็ม 40% กลาง 20% บาปเต็ม 5%
 // ตายแบบต่างโลกได้โชคเพิ่ม fatedLuck · คำสัญญาที่ฝากไว้: รักษาได้ = บุญระดับ vowLevel · ผิด = ธงบนแล้วไม่แก้
 const GODDESS = { chanceMin: 0.05, fatedLuck: 10, vowLevel: 1 };
@@ -10513,12 +10561,13 @@ function isekaiFocusCount(isk, from, units) {
 
 // หนึ่งตา: HP ฟื้น (ก่อนชรา) หรือเสื่อมแรงขึ้นทุกปี (หลังชรา) → ทุ่มเท → ใจกลับเข้ากลาง → อายุเดิน
 // ฟื้นก่อนทุ่มเท ⇒ สิ่งที่ทุ่มเทที่กิน HP (เดินทางเสี่ยงโชค) ทำให้ตายได้จริง ไม่ถูกฟื้นกลบท้ายตา
-// เสื่อมคูณด้วยความสุข: สุขดีแก่ช้า · พ้นวัยชราเกิน cap ปี ร่างหมดแรงแน่ ชีวิตจึงจบเสมอ
+// เสื่อมคูณด้วยความสุข: สุขดีแก่ช้า · ใกล้ครบ cap ปีหลังวัยชรา ร่างทรุดเร่งทีละตาจนหมดแรง ชีวิตจึงจบเสมอ
 function isekaiYear(isk) {
   const T = ISEKAI_TIME;
   const p = isekaiPace(isk), oldAt = isekaiOldAge(isk);
   const units = isk.age >= oldAt ? T.oldStep : T.step;
   const before = isk.real && { ...isk.st };
+  const hp0 = isk.st.hp, held = !!isk.held;
   if (isk.age < oldAt) isk.st.hp = isekaiClamp(isk.st.hp + T.regen * units, 0, 100);
   else {
     let d = 0;
@@ -10527,12 +10576,23 @@ function isekaiYear(isk) {
   }
   const fd = isekaiFocusDef(isk, isk.focus);
   isekaiGrow(isk, fd.gain, units, fd.kc);
-  // ผลอาชีพ (05a) คิดพร้อมทุ่มเท ก่อนเพดานอายุ — คิดหลังเพดานแล้ว HP บวกชุบร่างที่หมดแรงให้อยู่ไม่จบ
+  // ผลอาชีพ (05a) คิดพร้อมทุ่มเท ก่อนตัวเร่งใกล้เพดาน — คิดหลังตัวเร่งแล้ว HP บวกชุบร่างที่หมดแรงให้อยู่ไม่จบ
   for (const c of isk.careers ?? []) isekaiGrow(isk, ISEKAI_CAREERS[c].gain, units);
   isk.inner.joy = isekaiClamp(isk.inner.joy + (50 - isk.inner.joy) * Math.min(1, 0.1 * units), 0, 100);
   isk.age += units * p;
-  if (isk.age >= oldAt + T.cap * p) isk.st.hp = 0;
-  // ปีที่ทุ่มเท (รวม HP ฟื้น/เสื่อม) สะท้อนกลับค่าจริงทางเดียวกับผลการ์ด แต่เบากว่า (B136) — ส่วนต่างหลังชนเพดานแล้วเท่านั้น
+  // ใกล้เพดานอายุ ร่างทรุดเร่งขึ้นทีละตาแทนดับวูบ (194) — หักหลังทุ่มเท/อาชีพ เพราะเสื่อมข้างบน clamp ที่ 0 ไปแล้ว HP บวกจะชุบกลับจนไม่จบ
+  // หักตาละ capRamp·(k+1) ⇒ ไม่เกิน 3 ตาก็หักเกิน 100 ชีวิตจึงจบเสมอ
+  const turn = T.oldStep * p, rampAt = oldAt + T.cap * p - T.capLead * turn;
+  if (isk.age >= rampAt) isk.st.hp = isekaiClamp(isk.st.hp - T.capRamp * (Math.floor((isk.age - rampAt) / turn + 1e-9) + 1), 0, 100);
+  // ตาวัยชราเดินทีละหลายปี เสื่อม+โฟกัสรวมก้อนเดียวพาหลอดที่ยังเหลือมากหมดวูบได้ (382) — ค้างไว้อีกตาให้เห็นหลอดลดก่อนจบ
+  // ตรวจท้ายตาหลังทุกอย่างที่กิน HP ⇒ กันได้ครบไม่ต้องคาดล่วงหน้า
+  // ค้างได้ตาเดียวแล้วจบตรง ๆ: เสื่อม clamp ที่ 0 ก่อนโฟกัส/อาชีพบวก HP ⇒ ปล่อยตามเสื่อมจะประคองต่อได้อีกหลายสิบปีจนถึงตัวเร่ง
+  if (held) isk.st.hp = 0;
+  else if (units === T.oldStep && hp0 > T.holdFrom && isk.st.hp <= 0) {
+    isk.st.hp = T.holdHp;
+    isk.held = true;
+  }
+  // ปีที่ทุ่มเท (รวม HP ฟื้น/เสื่อม) สะท้อนกลับค่าจริงทางเดียวกับผลการ์ด แต่เบากว่า (B136) — ส่วนต่างหลังตัวเร่งแล้วเท่านั้น
   if (before) for (const k of Object.keys(isk.st)) if (isk.st[k] !== before[k]) linkBack(isk, k, isk.st[k] - before[k], LINK.tick);
   // ทริปไม่กลับเองตามเวลาแล้ว (B154) — นับปีที่ตามหาทางกลับ ครบเมื่อไร isekaiDue ยื่นการ์ดทางกลับ
   if (isk.trip && isk.focus === TRIP_QUEST.id) isk.seek = (isk.seek ?? 0) + units * p;
@@ -10801,6 +10861,7 @@ function nextIsekaiCard(isk) {
     else if (isekaiHas(isk, 'rbd') && !isk.rbdUsed) {
       isk.rbdUsed = true;
       isk.st.hp = 40;
+      delete isk.held;
       isk.court = 'visit';
       revived = true;
     } else isk.dead = true;
@@ -11023,6 +11084,8 @@ function chooseIsekai(isk, idx) {
     if (isekaiHas(isk, 'rbd') && !isk.rbdUsed) {
       isk.rbdUsed = true;
       isk.st.hp = 40;
+      // ร่างที่ย้อนเวลากลับมาเริ่มนับใหม่ ไม่งั้นตาถัดไปดับจากหลอดเต็มครึ่งเพราะเคยถูกค้าง
+      delete isk.held;
       isk.court = 'visit';
       sys ='เสียงนาฬิกาดังในหัว เวลาย้อนกลับ · ย้อนเวลาเมื่อตาย ใช้ไปแล้ว';
     } else isk.dead = true;
@@ -14348,7 +14411,7 @@ function tvRespec(box, card, id, d, redraw) {
 function tvRestState() {
   const b = lifeTreeBurnt(st), cur = st.tree?.cur;
   if (b) return cur && lifeTreeDefs(st)[cur]?.branch === b ? 'burn' : 'heal';
-  return st.tree?.rest ? 'rest' : null;
+  return st.tree?.rest && !st.craft?.sel ? 'rest' : null;
 }
 const tvBurnTag = () => el('span', 'tv-burn', 'หมดไฟ');
 const tvBurnMenu = (b) => {
@@ -14512,7 +14575,58 @@ function focusPanel(card) {
     return wrap;
   }
   wrap.append(el('h3', null, 'ต้นไม้โฟกัส'), treeScreen(card));
+  if (st.content.craft && st.age >= st.content.craft.min_age) wrap.append(craftBox(card, wrap));
   return wrap;
+}
+// ฝึกทักษะ (tld 68) อยู่ใต้ต้นไม้เพราะใช้ช่องเดียวกัน · กดแล้ววาดทั้งแผงใหม่ ต้นไม้ต้องขึ้นสถานะตาม
+function craftBox(card, panel) {
+  const cfg = st.content.craft, box = el('div', 'cr');
+  const redraw = (id) => {
+    saveWrite(card);
+    tvBurnSync();
+    const next = focusPanel(card);
+    panel.replaceWith(next);
+    next.querySelector(`[data-cr="${id}"]`)?.focus();
+  };
+  box.append(el('h3', null, 'ฝึกทักษะ'), el('p', 'ft-note', 'ปีไหนฝึก ต้นไม้โฟกัสปีนั้นหยุดรอ'));
+  const row = el('div', 'cr-row');
+  for (const [id, s] of Object.entries(cfg.skills)) {
+    if (!craftOpen(cfg, id, stageOf(st.age), st.age)) continue;
+    const on = st.craft?.sel === id;
+    const word = craftWord(cfg, craftLevel(st, cfg, id, st.age));
+    const b = el('button', null, word ? `${s.name} · ${word}` : s.name);
+    b.type = 'button';
+    b.dataset.cr = id;
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => {
+      if (on) craftStop(st);
+      else lifeCraftTrain(st, id);
+      redraw(id);
+    };
+    row.append(b);
+  }
+  box.append(row);
+  const sel = cfg.skills[st.craft?.sel];
+  if (sel) box.append(el('p', 'ft-note', `กำลังฝึก${sel.name} · แตะอีกครั้งเพื่อหยุด`));
+  return box;
+}
+// แผ่นตัวละคร: ทักษะที่เคยฝึกจนได้ขั้น + ฝีมืองานของอาชีพที่ทำอยู่ · บอกเป็นคำ ไม่มีตัวเลข
+function craftList() {
+  const cfg = st.content.craft;
+  if (!cfg) return null;
+  const ul = el('ul', 'wh wh-me');
+  const add = (name, word) => {
+    if (!word) return;
+    const li = el('li');
+    li.append(el('span', null, name), el('b', null, word));
+    ul.append(li);
+  };
+  for (const [id, s] of Object.entries(cfg.skills)) add(s.name, craftWord(cfg, craftLevel(st, cfg, id, st.age)));
+  if (!st.dead && isWorking(st)) {
+    const job = st.content.era.finance.occupations.find((o) => o.id === st.occupation)?.name;
+    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, st.workYears?.[st.occupation] ?? 0)));
+  }
+  return ul.children.length ? ul : null;
 }
 // แถบเมนูล่าง (ui-redo ใบ 04): ทางเข้าระบบที่เดียว ค้างทุกฉากของชาติไทยและต่างโลก · กดแล้วแผงขึ้นทับการ์ด ไม่วาดการ์ดใหม่ ปิดแล้วการ์ดเดิมรออยู่
 // ไม่ใช่ตัวเลือกของเกม — ไม่มีเลขปุ่มลัด ไม่ลงเซฟ
@@ -14675,6 +14789,8 @@ function mePanel(card) {
   wrap.append(el('h3', null, 'ฐานะและงาน'), meta);
   const wh = workHistory();
   if (wh) wrap.append(el('h3', null, 'งานที่เคยทำ'), wh);
+  const cr = craftList();
+  if (cr) wrap.append(el('h3', null, 'ทักษะ'), cr);
   if (itemsVisible(st)) wrap.append(el('h3', null, 'ของติดตัว'), kitList());
   setOpen(meHelpOpen());
   return wrap;
