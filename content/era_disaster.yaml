@@ -1010,7 +1010,7 @@ events:
         next: era_dis_tsunami_shore_keep_01
         merit: [{cat: neutral}]
       - id: ask_tongue
-        text: "ถามชื่อคนในรูปเป็นภาษาเขา"
+        text: "ถามเรื่องคนในรูปเป็นภาษาเขา"
         requires: {craft: {skill: lang, min: 2}}
         effects: {relations: 2}
         result: "เขาหยุดพูดชื่อซ้ำ นั่งลง แล้วเล่าเรื่องคนในรูปให้ฟังทีละคำ"
