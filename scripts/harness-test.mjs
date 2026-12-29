@@ -8017,6 +8017,29 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('tld72 อยู่นอกบ้าน: คนบวชหรืออยู่ต่างแดนไม่ได้ใบแข่ง/สอบ', cards.length === 17 && !open.length, `${cards.length} ใบ ค้าง ${open}`);
 }
 
+// tld74 ทักษะตรงสายเร่งเลื่อนขั้น: ชำนาญ +0.25 · เชี่ยวชาญ +0.5 · ไม่ตรงสาย/ไม่ฝึก = 0
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const who = (id, occupation, yrs = {}, last = 30) => ({ ...E.newLife(74, content), age: 30, occupation, ladder: { id, rank: 0, since: 25, prog: 0 }, craft: { sel: null, yrs, last: Object.fromEntries(Object.keys(yrs).map((k) => [k, last])) } });
+  const gain = (h) => E.craftPromoGain(h, content.craft, h.age);
+  const got = [1, 3, 8].map((n) => gain(who('gov', 'officer', { lang: n })));
+  check('tld74 ขั้นฝีมือ: เริ่ม 0 · ชำนาญ 0.25 · เชี่ยวชาญ 0.5', got.join() === '0,0.25,0.5', got.join());
+  const table = [['gov', 'officer', 'lang'], ['private', 'clerk', 'lang'], ['army', 'officer', 'sport'], ['police', 'officer', 'sport'], ['hunter', 'service', 'sport'], ['trade', 'craft', 'mech'], ['trade', 'service', 'cook']];
+  const wrong = table.filter(([id, occ, skill]) => Object.keys(content.craft.skills).some((s) => gain(who(id, occ, { [s]: 8 })) !== (s === skill ? 0.5 : 0)));
+  check('tld74 สาย↔ด้าน: เร่งเฉพาะด้านตรงสาย ดนตรีไม่เร่งสายใด', !wrong.length, wrong.map((r) => r.join('/')).join(' '));
+  const rusty = gain(who('gov', 'officer', { lang: 8 }, 25));
+  check('tld74 สนิมลดขั้น ส่วนเร่งลดตาม', rusty === 0.25, String(rusty));
+  const prog = (h) => { E.ageRank(h, 1); return h.ladder.prog; };
+  const none = who('gov', 'officer'); delete none.craft;
+  check('tld74 ageRank: ไม่ฝึกนับเท่าตัวคูณความสุข · ฝึกแล้วบวกเพิ่ม', prog(none) === 1 && prog(who('gov', 'officer', { lang: 8 })) === 1.5);
+  const years = E.PROMO.gov[0].years;
+  const left = (h) => [E.promoText({ ...h, knowledge: 100 }, 1), E.nextGoal({ ...h, knowledge: 100, happiness: 50, workFrom: 25, school: null })];
+  const [slow, fast] = [left(who('gov', 'officer')), left(who('gov', 'officer', { lang: 8 }))];
+  const n = (t) => Number(/อีกราว ([0-9]+) ปี/.exec(t)?.[1]);
+  check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่ทั้งสองจุด', n(slow[0]) === years && n(fast[0]) === Math.ceil(years / 1.5) && n(fast[1]) < n(slow[1]), JSON.stringify([slow, fast]));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
