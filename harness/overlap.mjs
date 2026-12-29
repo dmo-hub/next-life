@@ -26,6 +26,7 @@ import { playLife, playAfterlife, nextLife, newLife, mixSeed, overlapOf, overlap
 import { MERIT_LEVELS, meritId } from '../src/engine/merit.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
+import { whenOk } from '../src/engine/life.mjs';
 
 // ล็อก DLC (NL_DLC=locked): ด่านนี้พาผู้เล่นเข้าต่างโลก/ซ้อนทับโดยตั้งใจ ล็อกแล้วทำไม่ได้ — รายงานแทนด้วยด่าน dlc (ชีวิตเข้าต่างโลก = 0 · ค่าซ้อนทับ = 0)
 if (process.env.NL_DLC === 'locked') {
@@ -376,6 +377,7 @@ for (const r of rows) for (const [k, p] of Object.entries(r.plan)) {
   t.fullOk += p.fullOk;
   for (const [c, v] of Object.entries(p.cards)) t.cards[c] = (t.cards[c] ?? 0) + v;
 }
+let planBlocked = 0;
 // ฝั่งข้ามรับชวนทริปทุกครั้ง ⇒ ชีวิตขั้น ≥ 1 ที่ไม่มีทริปไม่เกิดในตารางหลัก · รุ่นที่ข้ามจนตระกูลถึงขั้น 1 แล้ว ส่งทายาทให้บุคลิกไม่ข้ามเล่นต่อ
 for (const [name, base] of Object.entries(BOTS)) {
   const cross = crosser(base);
@@ -388,7 +390,15 @@ for (const [name, base] of Object.entries(BOTS)) {
     const stage = st ? overlapStageOf(st) : 0;
     if (!stage) continue;
     const due = st.scheduled.filter((x) => x.overlap);
-    const { state } = playLife(mixSeed(seed ^ 0x7a11, i * 7919 + gens), content, stayer(base), undefined, st);
+    // แกนนัดกรองแค่อายุ ใบที่ผูกสายงาน/ที่อยู่จึงออกไม่ได้เมื่อปีนั้นชีวิตไปทางอื่น — จดว่าใบไหนเคยเข้าเงื่อนไขในปีนัด
+    const could = new Set();
+    const watchDue = (card, s) => {
+      for (const d of due) {
+        const ev = d.age === s.age && evOf(d.event);
+        if (ev && whenOk(s, ev.when) && !(s.outside && ev.away_block?.includes(s.outside.kind))) could.add(d.event);
+      }
+    };
+    const { state } = playLife(mixSeed(seed ^ 0x7a11, i * 7919 + gens), content, stayer(base), watchDue, st);
     const oc = overlapCards(state);
     const t = (planBy[stage] ??= { lives: 0, cards: {}, full: 0, fullOk: 0 });
     t.lives++;
@@ -397,7 +407,10 @@ for (const [name, base] of Object.entries(BOTS)) {
     else if (oc > PLAN_QUOTA[stage][1]) fail(`${name}: ทายาทขั้น ${stage} ไม่มีทริปได้การ์ด ${oc} ใบ เกินโควตา`);
     if (!(state.trips ?? []).length && state.age > Math.max(PLAN_AGES[0], ...due.map((x) => x.age))) {
       t.full++;
-      if (oc === due.length && oc >= PLAN_QUOTA[stage][0]) t.fullOk++;
+      // ยกเว้นเฉพาะใบที่ไม่เคยเข้าเงื่อนไข · เข้าเงื่อนไขแล้วไม่ออกยังตก
+      const blocked = due.filter((d) => !state.fired[d.event] && !could.has(d.event)).length;
+      planBlocked += blocked;
+      if (oc + blocked === due.length && oc + blocked >= PLAN_QUOTA[stage][0]) t.fullOk++;
       else fail(`${name}: ทายาทขั้น ${stage} อยู่เลยนัดสุดท้าย ได้ ${oc} ใบ จากนัด ${due.length}`);
     }
   }
@@ -505,6 +518,7 @@ for (const k of Object.keys(planBy).sort()) {
   const p = planBy[k];
   console.log(`  ขั้น ${k} [${PLAN_QUOTA[k].join('–')}]: ${p.lives} ชีวิต · ${Object.keys(p.cards).sort().map((c) => `${c} ใบ ${pct(p.cards[c], p.lives)}`).join(' · ')} · ไม่มีทริปและอยู่เลยนัดสุดท้าย: ${p.fullOk}/${p.full} ออกครบตาราง`);
 }
+console.log(`  นัดที่ยกเว้นเพราะปีนั้นไม่เข้าเงื่อนไขของใบ: ${planBlocked}`);
 console.log(`  ทริปกลับบ้านแล้วตารางเปลี่ยน: ${sum('replanDiff')}/${sum('replan')} ครั้ง · เฉพาะขั้น ≥ 1 ทั้งก่อนและหลัง ${sum('replanSameDiff')}/${sum('replanSame')} · ตัวอย่าง ${cross.find((r) => r.replanShow)?.replanShow ?? '-'}`);
 console.log(`  แกนนัดบนการ์ดโพรบ 6 ใบ × 400: ${synth.join(' | ')}`);
 const deadGen = Array.from({ length: gens }, (_, g) => {
