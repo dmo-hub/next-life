@@ -746,9 +746,10 @@ const f2 = (v) => v.toFixed(2);
     st.pending = { entry: id, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
     E.choose(st, idx);
     // log ของใบที่พาไปจดปุ่มที่กด จึงต่างกันแค่ตรงนั้น
-    return JSON.stringify({ ...st, content: null, log: st.log.map(({ choice, text, ...e }) => e) });
+    const told = st.queue.filter((c) => c.tag === 'isekai_miss').map((c) => c.text).join();
+    return { told, state: JSON.stringify({ ...st, content: null, queue: st.queue.filter((c) => c.tag !== 'isekai_miss'), log: st.log.map(({ choice, text, ...e }) => e) }) };
   };
-  const bad = [];
+  const bad = [], said = [];
   let hit = 0, miss = 0;
   for (const id of Object.keys(E.ENTRY_EVENTS)) {
     for (let k = 0; k < 40; k++) {
@@ -757,11 +758,15 @@ const f2 = (v) => v.toFixed(2);
       goes ? hit++ : miss++;
       const no = run(s, id, age, E.ENTRY.decline);
       const yes = run(s, id, age, E.ENTRY.accept);
-      if (run(s, id, age, E.ENTRY.risk) !== (goes ? yes : no) || run(s, id, age, 3) !== no || yes === no) bad.push(`${id}:${k}`);
+      const risk = run(s, id, age, E.ENTRY.risk), other = run(s, id, age, 3);
+      if (risk.state !== (goes ? yes : no).state || other.state !== no.state || yes.state === no.state) bad.push(`${id}:${k}`);
+      const want = E.ENTRY_EVENTS[id].missed;
+      if (!want || risk.told !== (goes ? '' : want) || no.told || yes.told || other.told) said.push(`${id}:${k}`);
     }
   }
   const share = hit / (hit + miss);
   check('ใบ 200 ตัวเสี่ยง: ไม่โดนเท่าปฏิเสธ · โดนเท่ากดรับ', !bad.length, bad.slice(0, 5).join(' '));
+  check('tld 782 เสี่ยงไม่โดนบอกผลของใบนั้น · กดปุ่มอื่น/โดน ไม่มี', !said.length, said.slice(0, 5).join(' '));
   check('ใบ 200 ตัวเสี่ยง: โดนราวครึ่ง · ปฏิเสธไม่เคยไป', share > 0.4 && share < 0.6 && !E.entryGoes(1, 25, E.ENTRY.decline) && !E.entryGoes(1, 25, 3), `${hit}/${hit + miss}`);
 }
 
