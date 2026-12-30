@@ -2350,7 +2350,9 @@ function fitPic(box) {
 // ใบสืบทอดแรกเกิดตั้ง .pin เองตั้งแต่แรก — ไม่แตะ · ตัวที่นี่ติดป้าย data-auto เพื่อถอดแล้ววัดใหม่ได้เมื่อจอเปลี่ยนขนาด
 function pinLong(box) {
   const choices = box.querySelector('.choices');
-  if (!choices || (choices.classList.contains('pin') && !choices.dataset.auto)) return;
+  if (!choices) return;
+  choices.classList.toggle('many', choices.querySelectorAll(':scope > button.choice').length >= 8);
+  if (choices.classList.contains('pin') && !choices.dataset.auto) return;
   choices.classList.remove('pin');
   delete choices.dataset.auto;
   const first = [...choices.querySelectorAll('button')].find((b) => b.offsetParent);
