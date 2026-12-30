@@ -34,6 +34,22 @@ events:
         effects: {happiness: -2, relations: -1, knowledge: 1}
         family: [{breakup: partner}]
         merit: [{cat: neutral}]
+      - id: elope_her
+        text: "รับกุญแจ แล้วหนีไปอยู่ด้วยกัน"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "รับกุญแจ แล้วหนีไปอยู่ด้วยกัน"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
 
   - id: meet_ask_us_01
     away_block: [abroad, monk]
@@ -97,6 +113,22 @@ events:
       - id: meet_home_stay
         text: "บอกตรง ๆ ว่าอยู่กันแบบนี้พอแล้ว"
         effects: {happiness: 1, relations: -2}
+        merit: [{cat: neutral}]
+      - id: elope_her
+        text: "รับคำไว้ แล้วหนีกันไปคืนนั้น"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "รับคำไว้ แล้วหนีกันไปคืนนั้น"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
         merit: [{cat: neutral}]
 
   - id: meet_ask_paper_01

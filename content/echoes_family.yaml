@@ -321,3 +321,76 @@ events:
         effects: {relations: 1, happiness: -2, network: -1}
         clears_flags: [ex_bitter]
         merit: [{cat: neutral}]
+
+  # ← ตัวเลือกหนีตามกันในการ์ดขอแต่ง (tld 102) · หญิงกลับไปหาพ่อแม่ตัวเอง ชายไปหาบ้านของคู่
+  # together เริ่มเท่ากับปีนัดที่เร็วสุด: หย่าแล้วแต่งกับคนใหม่ก่อนถึงปีนัด การ์ดจะได้ไม่เรียกชื่อคนใหม่
+  - id: elope_own_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: parent, alive: true}, {role: spouse, alive: true}], spouse: {together: [4, 99]}}
+    title: "จดหมายบรรทัดเดียวจากบ้าน"
+    text: "ซองจดหมายจ่าหน้าด้วยลายมือคนที่บ้าน ตั้งแต่คืนที่หนีตาม{ชื่อคู่}มา ยังไม่มีใครเอ่ยเรื่องนั้นกับคุณเลย ข้างในเขียนไว้บรรทัดเดียวว่า \"มะม่วงหน้าบ้านสุกแล้ว\""
+    choices:
+      - id: kneel
+        text: "กลับไปคุกเข่าขอขมา"
+        outcomes:
+          - {weight: 2, ok: true, text: "มือหนึ่งวางลงบนหัวคุณอยู่นาน ไม่มีใครพูดถึงคืนนั้น แล้วก็มีคนถามว่าจะกินข้าวก่อนกลับไหม", effects: {happiness: 2}, family: [{bond: parent, d: 15}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ประตูเปิดแค่ครึ่งบาน ของฝากรับไว้ ส่วนคุณกับ{ชื่อคู่}ได้นั่งแค่ที่ม้าหินหน้าบ้าน", effects: {happiness: -1}, family: [{bond: parent, d: 5}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: dowry
+        text: "เอาเงินค่าสินสอดที่ค้างไปให้"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอค่าสินสอด"}
+        result: "ซองเงินถูกเปิดนับต่อหน้า แล้วแบ่งคืนใส่มือ{ชื่อคู่}ปึกหนึ่ง บอกว่าเอาไว้ซ่อมหลังคา"
+        effects: {happiness: 1, money: {unit: income_x, amount: -1}}
+        family: [{bond: parent, d: 12}]
+        merit: [{cat: neutral}]
+      - id: write_back
+        text: "เขียนตอบไปบรรทัดเดียวเหมือนกัน"
+        result: "คุณเขียนว่า \"เก็บไว้ให้บ้างนะ\" ไม่กี่วันต่อมามีลังกระดาษมาส่งถึงหน้าห้อง ข้างในรองหนังสือพิมพ์ไว้หลายชั้น"
+        effects: {happiness: 1}
+        family: [{bond: parent, d: 5}]
+        merit: [{cat: neutral}]
+      - id: drawer
+        text: "พับจดหมายเก็บใส่ลิ้นชัก"
+        result: "ลิ้นชักปิดไม่สนิทเพราะซองยื่นออกมามุมหนึ่ง {ชื่อคู่}เห็นแล้วไม่ถาม"
+        effects: {happiness: -2}
+        merit: [{cat: neutral}]
+
+  - id: elope_inlaw_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: spouse, alive: true}], spouse: {together: [4, 99]}}
+    title: "มะม่วงถุงหนึ่งจากบ้านนั้น"
+    text: "ญาติฝั่ง{ชื่อคู่}หิ้วถุงมะม่วงมาส่ง บอกว่าที่บ้านให้เอามา แล้วยืนรออยู่ว่าคุณจะฝากคำอะไรไปไหม ตั้งแต่คืนที่พา{ชื่อคู่}หนีมา นี่เป็นของชิ้นแรกจากบ้านนั้น"
+    choices:
+      - id: kneel
+        text: "ตามไปคุกเข่าขอขมาถึงบ้าน"
+        outcomes:
+          - {weight: 2, ok: true, text: "ผู้ใหญ่บ้านนั้นปล่อยให้คุณคุกเข่าจนยากันยุงหมดขด แล้วบอกให้ลุกมาปอกมะม่วง", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ผู้ใหญ่บ้านนั้นคุยกับ{ชื่อคู่}คนเดียวทั้งบ่าย แก้วน้ำที่ยกมาก็มีแค่แก้วเดียว", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: dowry
+        text: "ฝากเงินค่าสินสอดที่ค้างกลับไป"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอค่าสินสอด"}
+        result: "อาทิตย์ถัดมาซองเดิมกลับมาพร้อมเงินส่วนหนึ่ง หน้าซองเขียนว่า \"เอาไว้ซ่อมหลังคา\""
+        effects: {relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{bond: spouse, d: 5}]
+        merit: [{cat: neutral}]
+      - id: spouse_goes
+        text: "ให้คู่กลับไปเยี่ยมบ้านก่อน"
+        result: "{ชื่อคู่}ไปสามวัน กลับมาพร้อมกับข้าวเต็มปิ่นโต บอกว่าคราวหน้าให้ไปด้วยกัน"
+        effects: {relations: 1, happiness: -1}
+        family: [{bond: spouse, d: 3}]
+        merit: [{cat: neutral}]
+      - id: send_back
+        text: "ส่งถุงมะม่วงคืน"
+        result: "ญาติคนนั้นวางถุงไว้ข้างประตูแล้วเดินกลับ {ชื่อคู่}ออกไปหยิบเข้ามาเองตอนมืด"
+        effects: {relations: -1}
+        family: [{bond: spouse, d: -6}]
+        merit: [{cat: neutral}]
