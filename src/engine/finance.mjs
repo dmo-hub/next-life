@@ -37,6 +37,7 @@ export const DEBTS = [
   // แหล่งกู้มาจ่าย (B111) — ปีเริ่มของกองทุนอยู่ใน data/debt.json (from) ไม่ใช่ system: คำว่ากองทุนหมู่บ้านในการ์ดเก่าไม่ได้อ้างการกู้
   { id: 'bank_loan', name: 'สินเชื่อธนาคาร' },
   { id: 'coop', name: 'กองทุนหมู่บ้าน/สหกรณ์' },
+  { id: 'friend', name: 'ยืมคนรู้จัก' },
 ];
 const DEBT_BY_ID = new Map(DEBTS.map((d) => [d.id, d]));
 export const debtName = (id) => DEBT_BY_ID.get(id)?.name ?? id;
@@ -74,7 +75,7 @@ export function newDebt(era, seed, kind, amount, year) {
   const base = () => lendingRate(era, seed, year) + k.premium;
   let rate = k.rate;
   if (kind === 'car') rate = k.cap && year >= k.cap.from ? Math.min(base(), k.cap.v) : base();
-  else if (kind === 'bank_loan') rate = base();
+  else if (kind === 'bank_loan' || kind === 'friend') rate = base();
   return { kind, balance: amount, rate, float: kind === 'mortgage', premium: k.premium ?? 0, years: k.years ?? null, grace: k.grace ?? 0, simple: !!k.simple };
 }
 

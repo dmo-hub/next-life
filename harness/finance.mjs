@@ -135,7 +135,7 @@ console.log(`การ์ดเช็กชนชั้น ${CLASS_LIVES} ชี
 if (!classOk) fails++;
 
 // กู้มาจ่าย (B111): บอทเดิมไม่กู้ ผลข้างบนจึงเท่าก่อนมีระบบ · บอทกู้นับตัวเลือกที่ขาดเงินเป็นตัวเลือกด้วย แล้วกู้จากแหล่งที่สุ่มได้
-// ด่าน: กู้แล้วต้องกดได้ทุกครั้ง (choose ไม่ throw) · ธง informal_debt ตรงกับหนี้นอกระบบที่ค้างทุกการ์ด · ต้องมีการกู้จริงทั้ง 3 แหล่ง ไม่งั้นด่านไม่ได้วัดอะไร
+// ด่าน: กู้แล้วต้องกดได้ทุกครั้ง (choose ไม่ throw) · ธง informal_debt ตรงกับหนี้นอกระบบที่ค้างทุกการ์ด · ต้องมีการกู้จริงทุกแหล่ง ไม่งั้นด่านไม่ได้วัดอะไร
 // ตายพร้อมหนี้/ล้มละลายของคนกู้พิมพ์เทียบบอทเดิม ไม่ใช่ด่าน — กรอบของเจ้าของวัดกับบอทเดิม
 const LOAN_LIVES = Math.min(n, 5000);
 const bySource = {};
@@ -149,7 +149,7 @@ for (const r of await pool.run('loans', LOAN_LIVES)) {
   loanNeg += r.neg;
   loanBk += r.bk;
 }
-const SOURCES = ['bank_loan', 'coop', 'informal'];
+const SOURCES = ['bank_loan', 'coop', 'informal', 'friend'];
 const loanOk = loanErr === 0 && flagLeak === 0 && SOURCES.every((k) => bySource[k] > 0);
 console.log(`\nบอทกู้ ${LOAN_LIVES} ชีวิต: กู้อย่างน้อยครั้งหนึ่ง ${loanLives} ชีวิต · ` + SOURCES.map((k) => `${k} ${bySource[k] ?? 0}`).join(' · ') + ` · พัง ${loanErr} · ธงนอกระบบไม่ตรง ${flagLeak} → ${loanOk ? 'ผ่าน' : 'ตก'}`);
 console.log(`คนที่กู้: ตายพร้อมหนี้ ${f(loanLives ? (loanNeg / loanLives) * 100 : NaN)}% · ล้มละลาย ${f(loanLives ? (loanBk / loanLives) * 100 : NaN)}% (บอทเดิม ${f(negP)}% · ${f(bkP)}%)`);
