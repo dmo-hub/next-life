@@ -372,8 +372,8 @@ events:
       - id: kneel
         text: "ตามไปคุกเข่าขอขมาถึงบ้าน"
         outcomes:
-          - {weight: 2, ok: true, text: "ผู้ใหญ่บ้านนั้นปล่อยให้คุณคุกเข่าจนยากันยุงหมดขด แล้วบอกให้ลุกมาปอกมะม่วง", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ผู้ใหญ่บ้านนั้นคุยกับ{ชื่อคู่}คนเดียวทั้งบ่าย แก้วน้ำที่ยกมาก็มีแค่แก้วเดียว", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "คนบ้านนั้นปล่อยให้คุณคุกเข่าจนยากันยุงหมดขด แล้วบอกให้ลุกมาปอกมะม่วง", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนบ้านนั้นคุยกับ{ชื่อคู่}คนเดียวทั้งบ่าย แก้วน้ำที่ยกมาก็มีแค่แก้วเดียว", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: dowry
         text: "ฝากเงินค่าสินสอดที่ค้างกลับไป"
