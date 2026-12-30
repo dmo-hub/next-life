@@ -1,6 +1,6 @@
 // ทดสอบตัว harness เอง (ไม่ใช่เนื้อหา): ด่านต้องตกเมื่อควรตก · ตัวชี้ต้นเหตุคิดถูกบนตัวอย่างมือ · ตัวเทียบฐานจับของที่แย่ลง
 // · บอทอ่านป้ายถูก กดเฉพาะตัวที่เปิด และเล่นซ้ำได้ผลเดิม — ใครแก้ harness/gates.mjs หรือ bots.mjs จนด่านผ่านง่ายเกิน ไฟล์นี้ตก
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,7 +8,7 @@ import { childFates, focusBonded } from '../src/engine/family.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { householdCost } from '../src/engine/life.mjs';
 import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
-import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
+import { loadContent, loadEvents, loadSkillMap, loadChildFates, loadMarket } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
 import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, withHealth, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP, botMarket } from '../harness/bots.mjs';
@@ -5873,7 +5873,7 @@ try {
   marketExpire(gap);
   const back = eat(gap);
   check('ใบ 54 เว้นหนึ่งปีแล้วเริ่มนับใหม่', back.gain > 0 && back.chronic === 0, JSON.stringify(back));
-  const card = content.events.find((e) => e.id === 'milestone_third_cycle' || e.choices?.some((c) => c.effects?.market === 'herb'));
+  const card = content.events.find((e) => e.choices?.some((c) => c.effects?.market === 'herb'));
   const given = eater();
   applyEffects54(given, card.choices.find((c) => c.effects?.market === 'herb').effects);
   const once = given.health;
@@ -5894,6 +5894,41 @@ try {
   const avoid = ate(BOTS.สุ่ม), seek = ate(withHealth(random, 'seek'));
   check('ใบ 54 บอทเลี่ยงทางสุขภาพไม่กดยาจากการ์ด บอท seek ยังกด', avoid.reached > 0 && avoid.took === 0 && seek.took > 0, `avoid ${avoid.took}/${avoid.reached} · seek ${seek.took}/${seek.reached}`);
   check('ใบ 54 ยาจากการ์ดนับเป็นปีที่กิน ซื้อซ้ำปีเดียวกันไม่ได้', given.market.herb.end === 31 && once > 50 && twice === 'มีอยู่แล้ว', `${once} · ${twice}`);
+  const bought = eater();
+  shopBuy52(bought, 'herb');
+  const dosed = bought.health;
+  applyEffects54(bought, { market: 'herb' });
+  check('ใบ 54 ซื้อแล้วการ์ดให้ซ้ำปีเดียวกัน: หลอดไม่บวกสองรอบ', dosed > 50 && bought.health === dosed && bought.market.herb.end === 31, `${dosed} → ${bought.health}`);
+  const fifth = eater();
+  for (let i = 0; i < after - 1; i++) eat(fifth);
+  const was = { health: fifth.health, due: fifth.due.length };
+  applyEffects54(fifth, { market: 'herb' });
+  check('ใบ 54 การ์ดให้ยาปีที่ถึงเกณฑ์: ลงโทษและออกการ์ดเตือน หลอดไม่ขึ้น', fifth.chronic.health === -1 && fifth.health <= was.health && fifth.due.slice(was.due).map((c) => c.text).join() === content.market.items.herb.toll.text, JSON.stringify([was.health, fifth.health, fifth.chronic.health]));
+
+  const worn = eater();
+  shopBuy52(worn, 'herb');
+  const end = worn.market.herb.end;
+  let repairs = 0;
+  for (let k = 0; k < 200 && !worn.dead && worn.age <= end; k++) {
+    worn.health = 100;
+    const c = nextCard(worn);
+    if (worn.pending?.repair) repairs++;
+    if (c.kind === 'death') break;
+    if (c.choices?.length) choose(worn, openChoices(c)[0]);
+  }
+  check('ใบ 54 ยาไม่มีใบซ่อม (ของกินหมดใน 1 ปี)', worn.age > end && repairs === 0, `อายุ ${worn.age} · หมด ${end} · ใบซ่อม ${repairs}`);
+
+  // ตัวโหลดต้องตีกลับ toll ผิดรูป — เขียนสำเนาที่แก้ทีละข้อลง temp
+  const source = readFileSync(new URL('../content/rules/market.yaml', import.meta.url), 'utf8');
+  const tmp = join(tmpdir(), `market-toll-${process.pid}.yaml`);
+  const rejects = (from, to) => {
+    const broken = source.replace(from, to);
+    writeFileSync(tmp, broken);
+    try { loadMarket(pathToFileURL(tmp).href); return false; } catch (e) { return broken !== source && /herb\.toll/.test(e.message); }
+  };
+  const caught = [rejects(/after: \d+/, 'after: 1'), rejects('chronic: {health: -1}', 'chronic: {health: 1}'), rejects(/(\n\s+text: )"ต้มยา[^"]*"/, '$1""')];
+  unlinkSync(tmp);
+  check('ใบ 54 ตัวโหลดตีกลับ toll ผิดรูป (after · chronic · text)', caught.every(Boolean), JSON.stringify(caught));
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
