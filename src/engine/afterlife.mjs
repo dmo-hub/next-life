@@ -257,7 +257,7 @@ const bornCard = (af) => emitAfter(af, { kind: 'world', type: 'B', text: WORLD_P
 
 // คนที่เห็นโลกสิ้น (decisions 1117 1122): ตัวเองกับคนในบ้านที่ยังอยู่ ไม่รวมสัตว์ คนจีบ คนที่ออกจากบ้านหรือหย่าไปแล้ว — ใบหลังอ่านชุดเดียวกัน
 const NOT_HOUSEHOLD = ['pet', 'herd', 'courter'];
-const worldWitnesses = (st, gen) => [
+export const worldWitnesses = (st, gen) => [
   { gen, name: st.name, role: 'self' },
   ...st.parents.filter((p) => p.alive && p.name).map((p) => ({ gen, name: p.name, role: 'parent' })),
   ...(st.kin ?? []).filter((m) => m.alive && m.name && !m.left && !isDivorced(m) && !NOT_HOUSEHOLD.includes(m.role)).map((m) => ({ gen, name: m.name, role: m.role })),
