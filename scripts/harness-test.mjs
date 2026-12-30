@@ -4077,7 +4077,9 @@ const f2 = (v) => v.toFixed(2);
     check(`tld451 ${name}`, got.seen === want && got.who.join() === who.join(), JSON.stringify(got));
   }
   // นัดศิษย์แซงครูที่ค้างอยู่ตอนรับคนที่สอง ได้ชื่อคนแรกด้วย · ปรับอายุศิษย์ทั้งสองให้เข้าเงื่อนไขใบ ถ้าเงียบจึงเงียบเพราะชื่อในนัด
-  const passed = (before) => {
+  // plan = ลำดับการ์ดกับอายุ · born = อายุของครูตอนศิษย์แต่ละคนเกิด
+  const FIRST = [[accept.id, 45], ['pupil_pass_01', 52], [accept.id, 55]];
+  const passed = (before, plan = FIRST, born = [20, 25]) => {
     const st = newLife(7, content);
     Object.assign(st, { occupation: 'craft', workFrom: 25 });
     const play = (id, age) => {
@@ -4087,11 +4089,12 @@ const f2 = (v) => v.toFixed(2);
       E.choose(st, 0);
       return card.id;
     };
-    const played = [play(accept.id, 45)];
-    st.kin.find((m) => m.role === 'disciple').born = st.birthYear + 20;
-    played.push(play('pupil_pass_01', 52), play(accept.id, 55));
+    const played = plan.map(([id, age]) => {
+      const got = play(id, age);
+      st.kin.filter((m) => m.role === 'disciple').forEach((m, i) => { m.born = st.birthYear + born[i]; });
+      return got;
+    });
     const ds = st.kin.filter((m) => m.role === 'disciple');
-    ds[1].born = st.birthYear + 25;
     const noms = st.scheduled.filter((x) => x.event === 'pupil_pass_02');
     const own = noms.map((x) => ds.findIndex((m) => m.id === x.who));
     st.scheduled = noms;
@@ -4114,6 +4117,19 @@ const f2 = (v) => v.toFixed(2);
   ]) {
     const got = passed(before);
     check(`tld451 pupil_pass_02 ${name}`, got === `${setup} มา ${want}`, got);
+  }
+  // tld452 มีศิษย์สองคนอยู่แล้วตอนการ์ดแรกออก: นัดเป็นของคนที่การ์ดแรกเรียกชื่อ
+  const BOTH = [[accept.id, 45], [accept.id, 48], ['pupil_pass_01', 56]];
+  const both = `${accept.id},${accept.id},pupil_pass_01 นัดของ`;
+  for (const [name, before, plan, born, want] of [
+    ['สองคนยังอยู่: คนในตอนแรกมา', undefined, BOTH, [20, 25], `${both} 0 มา 0`],
+    ['คนในตอนแรกตายระหว่างรอ: เงียบ อีกคนไม่มาแทน', die(0), BOTH, [20, 25], `${both} 0 มา -`],
+    ['ตอนแรกเรียกคนที่สองเพราะคนแรกยังเด็ก: ตอนสองยังเป็นคนที่สอง', undefined, BOTH, [30, 20], `${both} 1 มา 1`],
+    ['เซฟเก่าที่นัดไม่มีชื่อคน คนแรกตาย: คนที่ยังอยู่มาแบบเดิม', strip(die(0)), BOTH, [20, 25], `${both} 0 มา 1`],
+    ['ศิษย์คนเดียว: นัดไม่มีช่องเพิ่ม', undefined, BOTH.slice(1), [20], `${accept.id},pupil_pass_01 นัดของ -1 มา 0`],
+  ]) {
+    const got = passed(before, plan, born);
+    check(`tld452 ${name}`, got === want, got);
   }
 }
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
