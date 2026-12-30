@@ -111,7 +111,18 @@ const skipIdx = (card, h) => {
   while (cs && i > 0 && cs[i]?.show_if?.tree) i--;
   return i;
 };
-const withHealth = (bot, health) => Object.assign((card, ...a) => (health === 'avoid' && card.id?.startsWith('h196_') ? skipIdx(card, a[1]) : bot(card, ...a)), bot, health && { health });
+// ตัวเลือกการ์ดเนื้อหาที่ให้ยาสมุนไพร (ใบ 54) เป็นทางสุขภาพ — ตัดแค่ตัวเลือก ไม่ใช่ทั้งการ์ด
+// กดตามปกติก่อนแล้วกดใหม่เฉพาะตอนได้ยา: ชีวิตที่ไม่ได้กดยาใช้เลขสุ่มเท่าเดิมทุกตัว
+const herbless = (bot, card, a) => {
+  const i = bot(card, ...a);
+  const cs = a[1]?.pending?.id === card.id ? a[1].pending.choices : null;
+  if (cs?.[i]?.effects?.market !== 'herb') return i;
+  return bot({ ...card, locked: card.choices.map((_, j) => card.locked?.[j] || cs[j]?.effects?.market === 'herb') }, ...a);
+};
+export const withHealth = (bot, health) => Object.assign((card, ...a) => {
+  if (health !== 'avoid') return bot(card, ...a);
+  return card.id?.startsWith('h196_') ? skipIdx(card, a[1]) : herbless(bot, card, a);
+}, bot, health && { health });
 
 const RAW_BOTS = {
   สุ่ม: random,

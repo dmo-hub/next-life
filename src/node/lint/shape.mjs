@@ -886,6 +886,17 @@ export const rules = [
     },
   },
   {
+    id: 'market-ref',
+    desc: 'effects.market = id ของใน content/rules/market.yaml ที่ไม่ใช่สัตว์เลี้ยง (engine ข้าม id ที่ไม่รู้จักเงียบ ๆ)',
+    event(e, ctx, r) {
+      for (const { node, path } of effectSites(e)) {
+        const id = isObj(node.effects) ? node.effects.market : undefined;
+        if (id === undefined) continue;
+        if (!ctx.marketIds.includes(id) || id === 'pet') r(`${path}.effects.market`, `ไม่มีของ ${JSON.stringify(id)} ให้รับใน content/rules/market.yaml`);
+      }
+    },
+  },
+  {
     id: 'loot-shape',
     desc: 'effects.loot = รายการ id ไม่ซ้ำใน content/rules/items.yaml (ได้ชิ้นแรกที่ยังไม่มี) — บนตัวเลือกที่ไม่มี outcomes หรือบนผลสุ่มที่มี text (ข้อความของที่ได้ต่อท้ายการ์ดผล)',
     event(e, ctx, r) {
