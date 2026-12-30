@@ -4183,6 +4183,18 @@ const f2 = (v) => v.toFixed(2);
     const got = visits(opt);
     check(`tld451 ${name}`, got.seen === want && got.who.join() === who.join(), JSON.stringify(got));
   }
+  // นัดรอได้ (ใบ 145) ผูกคนได้เฉพาะคู่กับ closed · รับศิษย์คนที่สองต้องไม่ใส่ชื่อให้ ไม่งั้นคนตายแล้วนัดสลับไปการ์ดที่ไม่มีอยู่
+  const waitEv = JSON.parse(JSON.stringify(accept).replaceAll('"event":"pupil_visit_02"', '"wait":true,"event":"pupil_visit_02"'));
+  const st = newLife(7, content);
+  Object.assign(st, { occupation: 'craft', workFrom: 25 });
+  for (const age of [45, 48]) {
+    Object.assign(st, { age, queue: [{ kind: 'eraEvent', ev: waitEv, age }], due: [], discAsk: age });
+    st.done[accept.id] = true;
+    E.nextCard(st);
+    E.choose(st, 0);
+  }
+  const waits = st.scheduled.filter((x) => x.event === 'pupil_visit_02');
+  check('tld451 × ใบ 145 นัดรอได้ไม่ถูกใส่ชื่อศิษย์', waits.length === 2 && waits.every((x) => x.wait && !('who' in x)), JSON.stringify(waits));
 }
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
