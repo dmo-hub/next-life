@@ -983,11 +983,13 @@ check('หน้าโฟกัสครบทุ่มเทต่างโล�
 
 // 12b) ต้นไม้โฟกัส: ป้ายชื่อโหนดไม่ถูกเส้น/โหนด/ป้ายอื่น/ป้ายแขนงทับ (ft12 เส้นทำบุญ→ถือศีลวิ่งผ่านป้าย "เข้าค่ายธรรมะ" · เส้นออกจากรากทับป้ายราก)
 // ตัวควบคุม: ต้นสามโหนดรากมีสองลูก บังคับป้ายใต้โหนดทุกตัว ⇒ ต้องจับได้ · เลือกเองแล้วต้องว่าง
+// ป้ายรากที่ถูกดันลงไประหว่างลูกสองตัว ⇒ ต้องจับได้ว่าอยู่ใกล้โหนดอื่นกว่าโหนดตัวเอง (stray)
 const tvDefs = content.tree?.nodes ?? {};
 const tvCtl = { a: { name: 'ราก', branch: 'occ', pre: [] }, b: { name: 'ซ้าย', branch: 'occ', pre: ['a'] }, c: { name: 'ขวา', branch: 'occ', pre: ['a'] } };
 const tvBad = treeViewLayout(tvDefs).overlaps;
-const tvCtlOk = treeViewLayout(tvCtl, { labelPos: 'below' }).overlaps.length > 0 && treeViewLayout(tvCtl).overlaps.length === 0;
-check('ต้นไม้โฟกัส ป้ายชื่อโหนดไม่ถูกเส้น/โหนด/ป้ายอื่นทับ (ตัวควบคุมจับป้ายใต้โหนดรากได้)', tvBad.length || !tvCtlOk, ` ชน ${tvBad.map((o) => `${o.id}↔${o.kind}:${o.with}`).join(' ')}${tvCtlOk ? '' : ' · ตัวควบคุมไม่ตก'}`);
+const tvCtlOk = treeViewLayout(tvCtl, { labelPos: 'below' }).overlaps.length > 0 && treeViewLayout(tvCtl).overlaps.length === 0
+  && treeViewLayout(tvCtl, { labelPos: 'p:90:76' }).overlaps.some((o) => o.id === 'a' && o.kind === 'stray');
+check('ต้นไม้โฟกัส ป้ายชื่อโหนดไม่ถูกเส้น/โหนด/ป้ายอื่นทับ และอยู่ใกล้โหนดตัวเองกว่าโหนดอื่น (ตัวควบคุมจับป้ายใต้โหนดรากกับป้ายหลงได้)', tvBad.length || !tvCtlOk, ` ชน ${tvBad.map((o) => `${o.id}↔${o.kind}:${o.with}`).join(' ')}${tvCtlOk ? '' : ' · ตัวควบคุมไม่ตก'}`);
 
 // 12c) แผงโหนดล็อก/ช่อง ? บอกชื่อต้นทางที่ต้องปลดก่อน (ft12b) · and = "และ" · ไม่ and = "หรือ" · ต้นทางที่ยังซ่อนอยู่ห้ามเผยชื่อ
 // ตัวควบคุม: โค้ดแอปที่ไม่ต่อสายคำกับแผง (คำเดิมล้วน) ⇒ ต้องตก
