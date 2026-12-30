@@ -855,9 +855,69 @@ const f2 = (v) => v.toFixed(2);
   check('wo32 ค่าขึ้นถึงขั้นสุดกลางชีวิต: ชุดออกในปีนั้นต่อเลย', mid.set.map((c) => c.id).join() === ids && mid.set[0].age >= 30 && mid.state.age === mid.set[0].age, `${mid.set[0]?.age} → ${mid.state.age}`);
   const below = run(mixSeed(7, 3200), { value: E.OVERLAP_STAGE_MIN[4] - 1 });
   check('wo32 ตัวควบคุม: ต่ำกว่าขั้นสุดหนึ่งแต้ม ไม่ออกชุด และไม่เพิ่มช่องใน state', !below.set.length && !('worldEnd' in below.state) && below.state.age > 13);
+  // รับทุกใบชวนไปต่างโลก: ปีที่ขึ้นเป็น 13 ใบชวนต้องไม่แทรกหน้าชุดจบโลก (decisions 1118)
+  const eager = Array.from({ length: 200 }, (_, i) => {
+    const born = newLife(mixSeed(i, 3201), content);
+    born.overlap = E.OVERLAP_STAGE_MIN[4];
+    const rng = makeRng(i);
+    // ธง isekai: playLife ปฏิเสธใบชวนแทนบอทที่ไม่ประกาศว่ารับ
+    const bot = Object.assign((card) => (card.entry ? E.ENTRY.accept : openChoices(card)[rng.int(0, openChoices(card).length - 1)]), { isekai: true });
+    return playLife(mixSeed(i, 3201), content, bot, undefined, born).state;
+  }).filter((st) => st.age >= 13);
+  const fled = eager.filter((st) => !st.worldEnded).length;
+  check('wo32 รับใบชวนต่างโลกก็หนีโลกสิ้นไม่ได้', eager.length >= 150 && fled === 0, `${fled}/${eager.length} ชีวิตหนีได้`);
   const hurt = content.events.find((e) => e.id === 'world_end_02').choices.findIndex((c) => (c.effects?.health ?? 0) < 0);
   const weak = run(mixSeed(3, 3200), { weak: true });
   check('wo32 หลอดหมดจากผลการ์ดกลางชุดก็ยังเล่นจนจบชุด', hurt === 1 && weak.set.length === 4 && weak.state.worldEnded && !weak.state.cause, `${weak.set.length} ใบ · ${weak.state.cause ?? '-'}`);
+}
+
+// world-overlap 33 รอบใหม่: ปรโลกย่อใบเดียว 2 ปุ่ม · ค่าซ้อน 0 ไม่พกญาติตาย มรดก สกิล · โลกใหม่ลืมว่าเคยกลับ · เก็บคนที่เห็น
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  E.setAfterlifeHold(true);
+  const ended = (seed) => {
+    const born = newLife(seed, content);
+    born.overlap = E.OVERLAP_STAGE_MIN[4] + 8;
+    born.lineage = [{ gen: 0, name: 'ก้อย', sex: 'หญิง', province: born.province, cls: born.cls, age: 71, cause: 'other', isekai: true }];
+    born.deadKin = [{ gen: 0, name: 'ก้อย', role: 'parent', bond: 50, cause: 'other' }];
+    const rng = makeRng(seed);
+    const { state } = playLife(seed, content, (card) => openChoices(card)[rng.int(0, openChoices(card).length - 1)], undefined, born);
+    Object.assign(state, { nature: { bold: 2 }, taboos: { probe: 0 }, tabooBroken: {} });
+    return state;
+  };
+  const go = (state, idx) => {
+    const af = E.startAfterlife(state);
+    const first = E.nextAfterCard(af);
+    E.chooseAfter(af, idx);
+    const done = E.nextAfterCard(af);
+    return { af, first, done, next: E.nextLife(af, ['sword'], { sword: 3 }) };
+  };
+  const lives = Array.from({ length: 30 }, (_, i) => mixSeed(i, 3300)).map((s) => ({ s, st: ended(s) })).filter((l) => l.st.worldEnded);
+  const got = lives.map((l) => ({ ...go(ended(l.s), 0), old: l.st }));
+  E.setAfterlifeHold(false);
+  check('wo33 ปรโลกย่อ: การ์ดเดียว 2 ปุ่ม เฉลยบัญชี แล้วเกิดได้เลย', got.length >= 20 && got.every((g) => g.first.kind === 'world' && g.first.choices.length === 2 && g.first.reckoning && g.done.done && g.af.cards === 2), `${got.length} ชีวิต`);
+  check('wo33 รอบใหม่: ค่าซ้อน 0 · ไม่มีรายชื่อญาติตาย มรดก ของตกทอด สกิล · ผังต่อท้าย เลขรุ่นนับต่อ', got.every((g) => !g.next.overlap && !g.next.deadKin && !g.next.items && !g.af.heir.legacy && !g.af.heir.house && !g.next.skills?.length && g.next.gen === (g.old.gen ?? 1) + 1 && g.next.lineage.length === 2 && g.next.lineage.at(-1).newWorld));
+  check('wo33 โลกใหม่ลืมว่าตระกูลเคยกลับจากต่างโลก (แถวต่างโลกก่อนโลกสิ้นไม่นับ)', got.every((g) => !E.overlapLeftIsekai(g.next) && E.overlapLeftIsekai({ lineage: g.next.lineage.map((l) => ({ ...l, newWorld: false })) })));
+  check('wo33 บัญชีส่งต่อ 30–70% สูตรเดิม', got.every((g) => g.af.heir.carried >= 0.3 && g.af.heir.carried <= 0.7));
+  check('wo33 คนที่เห็นโลกสิ้นถูกเก็บไว้ และติดไปรอบใหม่', got.every((g) => g.next.worldSeen?.some((w) => w.role === 'self' && w.name === g.old.name)), JSON.stringify(got[0]?.next.worldSeen?.slice(0, 3)));
+  const home = ended(lives[0].s);
+  home.kin = [{ id: 1, role: 'child', name: 'ลูก', alive: true }, { id: 2, role: 'pet', name: 'หมา', alive: true }, { id: 3, role: 'herd', name: 'ควาย', alive: true }, { id: 4, role: 'spouse', name: 'อดีต', alive: true, status: 'divorced' }, { id: 5, role: 'partner', name: 'คนที่ไป', alive: true, left: true }, { id: 6, role: 'child', name: 'จากไปแล้ว', alive: false }];
+  home.parents = [{ name: 'แม่', alive: true }, { name: 'พ่อ', alive: false }];
+  E.setAfterlifeHold(true);
+  const seen = go(home, 0).af.heir.worldSeen.map((w) => w.name);
+  E.setAfterlifeHold(false);
+  check('wo33 รายชื่อคนที่เห็น = ตัวเรากับคนในบ้านที่ยังอยู่ ไม่รวมสัตว์ คนหย่า คนที่ออกไป', seen.join() === [home.name, 'แม่', 'ลูก'].join(), seen.join());
+  const walk = E.playAfterlife(ended(lives[0].s), () => 0);
+  const stay = E.startAfterlife(ended(lives[0].s));
+  E.nextAfterCard(stay);
+  let refused = false;
+  try { E.chooseAfter(stay, E.PATHS.findIndex((p) => p.id === 'isekai')); } catch { refused = true; }
+  check('wo33 ชีวิตที่เห็นโลกสิ้นไปต่างโลกต่อไม่ได้', refused && !walk.isekaiLives.length && !walk.isekai && walk.path === 'kin', `${walk.path} · ${walk.isekaiLives.length}`);
+  E.setAfterlifeHold(true);
+  const other = go(ended(lives[0].s), 1);
+  E.setAfterlifeHold(false);
+  check('wo33 ปุ่มตระกูลได้นิสัยกับข้อห้าม · ปุ่มนอกตระกูลไม่ได้', got[0].af.heir.nature?.bold === 2 && 'probe' in got[0].af.heir.taboos && !other.af.heir.nature && !Object.keys(other.af.heir.taboos).length, JSON.stringify([got[0].af.heir.taboos, other.af.heir.taboos]));
 }
 
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
