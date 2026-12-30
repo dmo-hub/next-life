@@ -2338,8 +2338,9 @@ function artSvg(cls, w, h, parts) {
 const ART_AHEAD = 3;
 let cardArt = null;
 const artAsked = new Set();
-function askArt(age) {
-  for (const src of [ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]) {
+const askArt = (age) => askArtSrc([ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]);
+function askArtSrc(list) {
+  for (const src of list) {
     if (!src || artAsked.has(src)) continue;
     artAsked.add(src);
     const sc = document.createElement('script');
@@ -3986,6 +3987,8 @@ function renderIsekai(card) {
   }
   const body = el('div', 'body');
   const choices = el('div', 'choices');
+  const pic = card.step === 'event' && cardPic(card.id);
+  if (pic) body.append(pic);
   body.append(el('span', 'kicker', card.step === 'event' ? `${card.finale ? 'เหตุการณ์สุดท้าย' : 'เหตุการณ์'} · อายุ ${card.age}` : card.warn ? ISEKAI_KICKER.focus : ISEKAI_KICKER[card.step]));
   body.append(el('h3', null, card.title), el('p', null, card.text));
   if (card.step === 'result' && card.ok !== null) body.append(el('p', card.ok ? 'iok' : 'ibad', card.ok ? 'สำเร็จ' : 'พลาด'));
@@ -4035,8 +4038,11 @@ function renderIsekai(card) {
   if (!card.choices.length) choices.append(enter(button(BTN.next, null, () => play(nextTok))));
   box.append(head, body, choices);
   root.append(panels(box, false), lifeMenu(card, box));
+  fitPic(box);
   shelfDot();
   fxCard(box, card);
+  // ขอตั้งแต่ใบแรกที่ข้ามมา ใบเลือกร่าง/โฟกัสมาก่อนใบเหตุการณ์ ภาพจึงทันใบแรกที่ต้องใช้
+  askArtSrc([ART_SRC.isekai]);
 }
 
 // เซฟรุ่นเก่า (v1) = seed ต้นตระกูล + ลำดับปุ่มที่กด แล้วเล่นซ้ำตอนโหลด — เนื้อหาเปลี่ยนแล้วเล่นซ้ำได้คนละชีวิต
