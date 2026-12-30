@@ -4917,19 +4917,30 @@ function marketBuy(st, id, ctx) {
   if (row.short) throw new Error('เงินไม่พอ');
   const it = marketItems(st)[id];
   st.money -= row.price;
-  for (const [stat, level] of Object.entries(it.gives ?? {})) st[stat] = Math.max(0, Math.min(100, st[stat] + Math.sign(level) * ctx.step(Math.abs(level))));
   if (it.promo && st.ladder) st.ladder.prog += it.promo;
   if (it.pet) {
     const r = makeRng(mixSeed(st.seed ^ 0x4d4b, st.age));
     const kind = it.pet[r.int(0, it.pet.length - 1)];
     addMember(st, 'pet', { kind, maxAge: r.int(...PET_KINDS[kind].life), born: st.birthYear + st.age });
-    return;
+    return null;
   }
-  // since คงปีที่เริ่มถือ — ต่ออายุแล้วความคุ้มครองไม่ขาดช่วง
+  return marketDose(st, id, ctx);
+}
+
+// รับของหนึ่งรอบ ซื้อหรือได้จากการ์ด · คืนโทษที่แกนต้องลง (null = ไม่มี) · ปีเดียวกันรับซ้ำไม่นับ
+function marketDose(st, id, ctx) {
+  const it = marketItems(st)[id];
+  if (!it || st.market?.[id]?.end === st.age + it.years) return null;
+  // since คงปีที่เริ่มถือ — ต่ออายุแล้วความคุ้มครองไม่ขาดช่วง และนับปีกินติดกันได้
   const held = ((st.market ??= {})[id] ??= { since: st.age });
   held.end = st.age + it.years;
+  delete held.fixed;
   if (it.payout) held.sum = Math.round(it.payout * ctx.month);
+  const run = held.end - held.since;
+  const tolled = it.toll && run >= it.toll.after;
+  if (!tolled) for (const [stat, level] of Object.entries(it.gives ?? {})) st[stat] = Math.max(0, Math.min(100, st[stat] + Math.sign(level) * ctx.step(Math.abs(level))));
   marketRisks(st);
+  return tolled ? { chronic: it.toll.chronic, text: run === it.toll.after ? it.toll.text : null } : null;
 }
 
 // ปัจจัยเสี่ยงจากของที่ถือ — death.mjs อ่าน st.marketRisk ตรง ๆ
@@ -4954,6 +4965,45 @@ const marketCover = (st, kind) => marketOwned(st).find(([it, h]) => it.insurance
 const marketInsured = (st) => !!marketCover(st, 'health');
 const marketDoctorMult = (st) => marketCover(st, 'health')?.[0].doctor_mult ?? 1;
 const marketPayout = (st) => marketCover(st, 'life')?.[1].sum ?? 0;
+
+// ซ่อมของสึก (ใบ 55) — ไม่มีค่าสภาพ: ซ่อม = เลื่อน end กับนับครั้งใน st.market[id].fixed
+function marketRepairable(st, id) {
+  const rule = st.content.market?.repair;
+  const h = st.market?.[id];
+  return !!rule && !!h && marketItems(st)[id]?.years > 1 && st.age === h.end && (h.fixed ?? 0) < rule.max;
+}
+
+// การ์ดของปีนี้ · รูปเดียวกับการ์ดยศ (engine สร้างเอง) ราคาคิดตามรายได้ตอนใบขึ้น
+function marketRepairCards(st, ctx) {
+  if (!ctx.open) return [];
+  const rule = st.content.market?.repair;
+  return Object.keys(st.market ?? {}).filter((id) => marketRepairable(st, id)).map((id) => {
+    const it = marketItems(st)[id];
+    const text = rule.cards[id];
+    const price = marketPrice({ price: it.price / rule.price_div }, ctx.month);
+    return {
+      id: `repair_${id}`,
+      repair: id,
+      category: 'work_money',
+      type: 'A',
+      title: text.title,
+      text: text.text,
+      choices: [
+        { text: rule.choices.fix, hint: `${rule.choices.cost} ${price.toLocaleString('en-US')} บาท`, requires: { money: price, reason: 'เงินไม่พอซ่อม' }, effects: { market_repair: { id, price } }, result: text.fixed },
+        { text: rule.choices.keep, result: text.kept },
+      ],
+    };
+  });
+}
+
+// ซื้อใหม่จากแผงตลาดตอนใบค้างจออยู่ = ไม่เข้าเงื่อนไขแล้ว ไม่หักเงิน
+function marketRepair(st, { id, price }) {
+  if (!marketRepairable(st, id) || st.money < price) return;
+  const h = st.market[id];
+  st.money -= price;
+  h.end += Math.ceil(marketItems(st)[id].years / st.content.market.repair.years_div);
+  h.fixed = (h.fixed ?? 0) + 1;
+}
 
 
 
@@ -5273,7 +5323,13 @@ function marketCtx(st) {
   };
 }
 const shopList = (st) => marketList(st, marketCtx(st));
-const shopBuy = (st, id) => marketBuy(st, id, marketCtx(st));
+const shopBuy = (st, id) => marketToll(st, marketBuy(st, id, marketCtx(st)));
+// โทษของของที่ใช้ติดกันนาน (ใบ 54): ลงเป็นค่าเรื้อรังเดิม บอกด้วยการ์ดผลครั้งเดียวปีที่เริ่มเสีย
+function marketToll(st, toll) {
+  if (!toll) return;
+  applyEffects(st, { chronic: toll.chronic });
+  if (toll.text) st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: toll.text, tag: 'sick', ...resultSlot(st, 'sick') });
+}
 
 // ซื้อขณะการ์ดเปิดอยู่: เงิน/ค่าสถานะเปลี่ยน ช่องล็อกและช่องเงินบนการ์ดใบเดิมจึงต้องคิดใหม่ (แก้ในที่ ไม่สร้างการ์ดใหม่)
 function shopRefresh(st, card) {
@@ -6002,6 +6058,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     st.money += cut(up('money', moneyValue(st, fx.money) * s));
     homePays(st);
   }
+  if (fx.market_repair) marketRepair(st, fx.market_repair);
   if (fx.grey_seize) greySeize(st, fx.grey_seize);
   if (fx.grey_launder) greyLaunder(st, fx.grey_launder);
   // เงินชดเชยคิดจากงานเดิม — ต้องลงก่อนผลเปลี่ยนงานในก้อนเดียวกัน
@@ -6079,6 +6136,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.cond) addCond(st, fx.cond);
   if (fx.cond_end) endCond(st, fx.cond_end);
+  if (fx.market) marketToll(st, marketDose(st, fx.market, marketCtx(st)));
   return hit;
 }
 
@@ -6542,6 +6600,8 @@ function stepYear(st, catchUp = false) {
   condMoney(st, era, year);
   expireConds(st);
   marketExpire(st);
+  // ใบซ่อมไม่เรียก takeYearQuota (decisions 1035)
+  for (const ev of marketRepairCards(st, marketCtx(st))) st.due.push({ kind: 'eraEvent', ev, age: st.age });
   let paid = 0;
   for (const d of st.debts) {
     const p = payDebt(era, st.seed, d, year);
@@ -7251,6 +7311,8 @@ function drawCard(st) {
       }
       // ข้อเสนองานที่อื่นเข้าคิวต้นปี — การ์ดก่อนหน้าในปีเดียวกันอาจพาออกจากสายบำนาญไปแล้ว (ใบนี้ใช้สิทธิ์ครั้งเดียวต่อชีวิตไปแล้ว ไม่ทอยคืน)
       if (card.ev.id === 'job_offer' && !offerStillOpen(st)) return nextCard(st);
+      // ซื้อชิ้นใหม่หลังใบเข้าคิว = ไม่มีอะไรต้องซ่อม
+      if (card.ev.repair && !marketRepairable(st, card.ev.repair)) return nextCard(st);
       if (card.grief) st.grief = card.grief;
       return eventCard(st, card.ev);
     }

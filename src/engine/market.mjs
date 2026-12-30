@@ -39,20 +39,30 @@ export function marketBuy(st, id, ctx) {
   if (row.short) throw new Error('เงินไม่พอ');
   const it = marketItems(st)[id];
   st.money -= row.price;
-  for (const [stat, level] of Object.entries(it.gives ?? {})) st[stat] = Math.max(0, Math.min(100, st[stat] + Math.sign(level) * ctx.step(Math.abs(level))));
   if (it.promo && st.ladder) st.ladder.prog += it.promo;
   if (it.pet) {
     const r = makeRng(mixSeed(st.seed ^ 0x4d4b, st.age));
     const kind = it.pet[r.int(0, it.pet.length - 1)];
     addMember(st, 'pet', { kind, maxAge: r.int(...PET_KINDS[kind].life), born: st.birthYear + st.age });
-    return;
+    return null;
   }
-  // since คงปีที่เริ่มถือ — ต่ออายุแล้วความคุ้มครองไม่ขาดช่วง
+  return marketDose(st, id, ctx);
+}
+
+// รับของหนึ่งรอบ ซื้อหรือได้จากการ์ด · คืนโทษที่แกนต้องลง (null = ไม่มี) · ปีเดียวกันรับซ้ำไม่นับ
+export function marketDose(st, id, ctx) {
+  const it = marketItems(st)[id];
+  if (!it || st.market?.[id]?.end === st.age + it.years) return null;
+  // since คงปีที่เริ่มถือ — ต่ออายุแล้วความคุ้มครองไม่ขาดช่วง และนับปีกินติดกันได้
   const held = ((st.market ??= {})[id] ??= { since: st.age });
   held.end = st.age + it.years;
   delete held.fixed;
   if (it.payout) held.sum = Math.round(it.payout * ctx.month);
+  const run = held.end - held.since;
+  const tolled = it.toll && run >= it.toll.after;
+  if (!tolled) for (const [stat, level] of Object.entries(it.gives ?? {})) st[stat] = Math.max(0, Math.min(100, st[stat] + Math.sign(level) * ctx.step(Math.abs(level))));
   marketRisks(st);
+  return tolled ? { chronic: it.toll.chronic, text: run === it.toll.after ? it.toll.text : null } : null;
 }
 
 // ปัจจัยเสี่ยงจากของที่ถือ — death.mjs อ่าน st.marketRisk ตรง ๆ
