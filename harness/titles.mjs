@@ -128,6 +128,16 @@ for (const t of TITLES) {
 }
 console.log(tierFail ? `ด่าน (3) ตก ${tierFail} ตัวป้ายผิดชั้น` : `ด่าน (3) ผ่าน: ป้ายตรงอัตราทุกตัว · เตือน ${tierWarn} · ตัวอย่างน้อย ${tierThin}`);
 
+// ตารางด่าน (3) พิมพ์แค่ป้ายที่ผิดหรือเตือน จึงจัดลำดับฉายาหายากสุดจาก log ไม่ได้ · แสดงผลอย่างเดียว ไม่ตัดสิน
+// ฉายาตระกูลไม่มีเพดาน อัตราที่นับได้จึงเป็น raw อยู่แล้ว
+console.log('\nอัตรา raw ทุกป้าย (หายากสุดก่อน)');
+[
+  ...TITLES.map((t) => ({ name: t.name, tier: t.tier, c: rawCount.get(t.id) ?? 0 })),
+  ...FAMILY_TITLES.map((t) => ({ name: t.name, tier: 'ตระกูล', c: count.get(`f:${t.id}`) ?? 0 })),
+]
+  .sort((a, b) => a.c - b.c)
+  .forEach(({ name, tier, c }) => console.log(`  ${name.padEnd(28)} ${tier.padEnd(7)} ${String(c).padStart(6)} ${pct(c).padStart(7)}`));
+
 console.log(`\nผลของ titlesOf ไม่มีช่องบัญชีบุญบาป: ${leak ? `รั่ว ${leak} → ตก` : 'ผ่าน'}`);
 console.log(fail ? `ด่าน (1) ตก ${fail} ตัวต่ำกว่า ${MIN_RATE * 100}%` : `ด่าน (1) ผ่าน: ฉายา ${TITLES.length} + ตระกูล ${FAMILY_TITLES.length} ตัว ≥ ${MIN_RATE * 100}% ทุกตัว`);
 console.log(`ด่าน (2) ไม่มีชีวิตได้ฉายาเกิน 3 (ตระกูลไม่นับ): ${overCap ? `ตก ${overCap} ชีวิต → ตก` : 'ผ่าน'}`);
