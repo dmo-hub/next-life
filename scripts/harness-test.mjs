@@ -8490,6 +8490,54 @@ try {
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
 }
 
+// ใบ 343 ป้ายช่วงชุดวิกฤต: ครบ 32 ใบตามชื่อที่เจ้าของเคาะ · ใบเดี่ยว/กิ่งข้างไม่มี · การ์ดที่ออกจริงพก crisisStep
+{
+  const content = loadContent();
+  const STEPS = [
+    ['น้ำขึ้น', 'flood_kid_01 flood_adult_01 flood_factory_01'],
+    ['น้ำยังไม่ลด', 'flood_kid_02 flood_care_01'],
+    ['หลังน้ำลด', 'flood_keep_01'],
+    ['คลื่นเข้า', 'tsunami_kid_01 tsunami_shore_adult_01 tsunami_south_work_01'],
+    ['ศูนย์พักพิง', 'tsunami_kid_02 tsunami_shore_care_01'],
+    ['หาดหลังคลื่น', 'tsunami_shore_keep_01'],
+    ['ข่าวด่วน', 'tsunami_adult_01'],
+    ['รอข่าวคนรู้จัก', 'tsunami_news_care_01'],
+    ['ข่าวซา', 'tsunami_news_keep_01'],
+    ['เมืองปิด', 'covid_kid_01 covid_adult_01 covid_office_01'],
+    ['ปิดกันยาว', 'covid_kid_02 covid_care_01'],
+    ['เริ่มเปิดร้าน', 'covid_keep_01'],
+    ['พายุเข้า', 'typhoon_adult_01 typhoon_south_farm_01'],
+    ['หลังพายุ', 'typhoon_care_01'],
+    ['โรคใหม่มา', 'sars_adult_01'],
+    ['คนหากินไม่ได้', 'sars_care_01'],
+  ].flatMap(([step, ids]) => ids.split(' ').map((id) => [`era_dis_${id}`, step]))
+    .concat([
+      ['บาทลอยตัว', 'kid_01 adult_01 office_01'],
+      ['คนตกงาน', 'kid_02 care_01'],
+      ['ผ่านปีนั้น', 'keep_01'],
+    ].flatMap(([step, ids]) => ids.split(' ').map((id) => [`era_econ_tyk_${id}`, step])));
+  const want = new Map(STEPS);
+  const tagged = content.events.filter((e) => e.crisis_step);
+  const wrong = [...want].filter(([id, step]) => content.events.find((e) => e.id === id)?.crisis_step !== step).map(([id]) => id);
+  check('ใบ 343 ชื่อช่วงครบ 32 ใบตรงตามที่เคาะ', want.size === 32 && wrong.length === 0, `ตาราง ${want.size} · ผิด ${wrong.join(',') || 0}`);
+  const extra = tagged.filter((e) => !want.has(e.id)).map((e) => e.id);
+  check('ใบ 343 การ์ดเดี่ยว/กิ่งข้างไม่มีป้าย', extra.length === 0, extra.join(','));
+  // วางลงคิวเหตุบ้านเมืองแล้วอ่านการ์ดที่ engine ส่งออกจริง · ถอด when เพราะวัดแค่การส่งป้าย ไม่ใช่เงื่อนไขออกการ์ด
+  const shown = (id) => {
+    const { when, ...ev } = content.events.find((e) => e.id === id);
+    const st = newLife(mixSeed(343, 1), content);
+    st.age = 30;
+    st.queue = [{ kind: 'eraEvent', ev }];
+    return nextCard(st);
+  };
+  const lost = [];
+  for (const [id, step] of [...want, ['era_dis_flood_small_01', undefined], ['era_dis_covid_shop_boom_01', undefined]]) {
+    const card = shown(id);
+    if (card.id !== id || card.crisisStep !== step) lost.push(`${id}→${card.id}:${card.crisisStep}`);
+  }
+  check('ใบ 343 การ์ดที่ออกจริงพก crisisStep (ใบไม่มีป้าย = ไม่มีช่อง)', lost.length === 0, lost.slice(0, 4).join(' · '));
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
