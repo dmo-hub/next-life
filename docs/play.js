@@ -15384,6 +15384,7 @@ function lifeTitles(card) {
     const want = st.gen === 1 && TITLES.find((x) => x.id === save.ch);
     if (want) card.lifeTitles.ch = { name: want.name, met: challengeMet(st, want.id) };
     titleBookAdd(t);
+    if (st.worldEnded) worldsAdd(card.age);
     card.lifeTitles.clue = titleClue(`${st.seed}:${st.gen}`, t);
     picsAdd();
     deathAdd(card);
@@ -15827,12 +15828,70 @@ function deathAdd(card) {
   deathWrite(d);
 }
 
+// สมุดโลกที่จบ (world-overlap 35): หนึ่งแถวต่อหนึ่งรอบ · ฉายารอบอยู่นอก TITLES ตัวนับฉายาจึงไม่ขยับ
+// key แยกจากสมุดอนุสรณ์ เพราะ "ลบสมุดอนุสรณ์ทั้งเล่ม" ต้องไม่ล้างรอบที่จบ · n = แถวที่ยังไม่เปิดดู
+const WORLDS_KEY = 'next-life-worlds-v1';
+const WORLD_TITLE = { name: 'ผู้เห็นโลกสิ้น', say: 'เช้านั้นไก่ขันมาจากที่ที่ไม่เคยมีเล้า' };
+function worldsRead() {
+  try {
+    const w = JSON.parse(localStorage.getItem(WORLDS_KEY) ?? '{}');
+    return { l: Array.isArray(w.l) ? w.l : [], n: Array.isArray(w.n) ? w.n : [] };
+  } catch {
+    return { l: [], n: [] };
+  }
+}
+function worldsWrite(w) {
+  try {
+    localStorage.setItem(WORLDS_KEY, JSON.stringify(w));
+  } catch {
+    // ไม่มีที่เก็บ — หน้านี้ไม่จำ เกมเล่นต่อได้
+  }
+}
+function worldsAdd(age) {
+  const w = worldsRead();
+  const gen = st.gen ?? 1;
+  const k = `${save.seed}:${gen}`;
+  if (w.l.some((x) => x.k === k)) return;
+  // รอบเริ่มถัดจากรุ่นที่เห็นโลกสิ้นครั้งก่อน — อ่านจากรายชื่อที่ติดมากับเซฟ สมุดถูกล้างแล้วเลขยังถูก
+  const from = Math.max(0, ...(st.worldSeen ?? []).map((x) => x.gen)) + 1;
+  const seen = worldWitnesses(st, gen).filter((x) => x.role !== 'self').map(({ role, name }) => ({ role, name }));
+  w.l.push({ k, from, g: gen, n: st.name, a: age, w: seen });
+  w.n.push(k);
+  worldsWrite(w);
+}
+function worldShelf(body, fresh) {
+  const w = worldsRead();
+  const sec = el('section', 'bk-sec');
+  const h = el('div', 'h', 'โลกที่จบ');
+  h.append(el('small', null, `${w.l.length} รอบ`));
+  sec.append(h);
+  body.append(sec);
+  const title = el('ul', 'bk-list');
+  const li = el('li', 'got', WORLD_TITLE.name);
+  li.append(el('span', 'say', WORLD_TITLE.say));
+  title.append(li);
+  sec.append(el('div', 'bk-tier', 'ฉายารอบ'), title);
+  for (const x of [...w.l].reverse()) {
+    const head = el('div', 'bk-tier', x.from < x.g ? `รุ่นที่ ${x.from}–${x.g}` : `รุ่นที่ ${x.g}`);
+    if (fresh.includes(x.k)) head.append(newTag());
+    sec.append(head, el('p', 'bk-intro', `${x.n} เห็นเช้าสุดท้ายตอนอายุ ${x.a} ปี`));
+    if (!x.w.length) {
+      sec.append(el('p', 'bk-intro', 'เช้านั้นในบ้านมีคุณคนเดียว'));
+      continue;
+    }
+    const ul = el('ul', 'memo');
+    for (const p of x.w) ul.append(el('li', null, `${FAMILY_ROLE_NAMES[p.role] ?? p.role} · ${p.name}`));
+    sec.append(el('div', 'bk-tier', 'คนที่เห็นเช้านั้นด้วยกัน'), ul);
+  }
+  worldsWrite({ ...w, n: [] });
+}
+
 // จุดแดงที่ทางเข้าชั้นสมุด (B116 → B130): ชีวิตใหม่ในสมุดอนุสรณ์ · ฉายาใหม่ · ภาพใหม่ ที่ยังไม่เปิดดู
 // ลิงก์ท้ายหน้าซ่อนในฉากที่มีเมนู แต่ยังเป็นทางเข้าของต่างโลก/ปรโลก ⇒ ติดจุดทั้งสองที่ · หน้าเคยจากไปไม่มีจุด (d ว่างเสมอ)
-const shelfFresh = () => ({ m: memoUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [] });
+const shelfFresh = () => ({ m: memoUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [], w: worldsRead().n });
 function shelfDot() {
   const f = shelfFresh();
-  const n = f.m.length + f.t.length + f.p.length + f.k.length + f.d.length;
+  const n = f.m.length + f.t.length + f.p.length + f.k.length + f.d.length + f.w.length;
   for (const a of document.querySelectorAll('#shelfLink, .mnav [data-menu="shelf"]')) {
     a.querySelector('.new-dot')?.remove();
     if (n) a.append(newDot(`มีของใหม่ในชั้นสมุด ${n}`));
@@ -15870,6 +15929,7 @@ const SHELF_ICON = {
   t: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5-1.5-7.5"/>',
   k: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/>',
   p: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
+  w: '<circle cx="12" cy="12" r="8"/><path d="M4 12h5l2-3 2 6 2-3h5"/>',
   d: '<path d="M12 21v-7"/><path d="M12 14c-4 0-6-3-6-6 3 0 5 1 6 3 1-2 3-3 6-3 0 3-2 6-6 6z"/><path d="M9 21h6"/>',
 };
 // กลางชีวิตมีราวเมนู (.mnav) กับแผงค้าง (.sheet) อยู่ใน root — ชั้นสมุดแทนเฉพาะการ์ด ราวกับแผงไม่ถูกแตะ (ui-redo ใบ 82)
@@ -15878,7 +15938,7 @@ const shelfCardNodes = () => [...root.childNodes].filter((n) => !(n.matches?.('.
 let shelfBack = null;
 function openShelf(tab, prev = shelfCardNodes(), onBack, fresh = shelfFresh()) {
   // เปิดจากเมนู/ท้ายหน้า/หน้าเล่นต่อ: ไปแท็บที่มีของใหม่ก่อน
-  tab ??= SHELF_TABS.find(([k]) => fresh[k].length)?.[0] ?? 'm';
+  tab ??= (fresh.w.length ? 'w' : SHELF_TABS.find(([k]) => fresh[k].length)?.[0]) ?? 'm';
   const again = (t = tab) => openShelf(t, prev, onBack, fresh);
   const keep = shelfKeep();
   const shelfBtn = () => root.querySelector(':scope > .mnav [data-menu="shelf"]');
@@ -15912,7 +15972,8 @@ function openShelf(tab, prev = shelfCardNodes(), onBack, fresh = shelfFresh()) {
   const tabs = el('div', 'bk-tabs');
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', 'เล่มในชั้นสมุด');
-  for (const [k, label] of SHELF_TABS) {
+  // แท็บโลกที่จบโผล่หลังจบโลกครั้งแรก — ก่อนนั้นไม่บอกใบ้ว่าโลกจบได้
+  for (const [k, label] of worldsRead().l.length ? [...SHELF_TABS, ['w', 'โลกที่จบ']] : SHELF_TABS) {
     const x = el('button');
     x.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SHELF_ICON[k]}</svg>`;
     x.append(el('span', null, label));
@@ -15927,6 +15988,7 @@ function openShelf(tab, prev = shelfCardNodes(), onBack, fresh = shelfFresh()) {
   else if (tab === 'p') picShelf(body, fresh.p);
   else if (tab === 'k') skillShelf(body, fresh.k);
   else if (tab === 'd') deathShelf(body);
+  else if (tab === 'w') worldShelf(body, fresh.w);
   else memoShelf(body, choices, fresh.m, again);
   shelfDot();
   choices.prepend(enter(button('กลับ', null, back)));
@@ -17074,6 +17136,14 @@ function render(card) {
     if (gone && !world) body.append(el('p', 'call', LOST.call));
     const tl = titleLine(card);
     if (tl) body.append(tl);
+    if (world) {
+      const p = el('p', 'd-tl');
+      p.append(el('span', 'k', 'ฉายารอบ'), ` ${WORLD_TITLE.name}`);
+      const open = shelfButton('เปิดหน้าโลกที่จบ', 'w');
+      // ลิงก์แบบเดียวกับจุดเปลี่ยนบนใบมรณะ — คลาส more ไม่มีสไตล์นอกแผงพับ
+      open.className = 'turn-link';
+      body.append(p, open);
+    }
     const ch = challengeLine(card);
     if (ch) body.append(ch);
     const facts = el('dl', 'd-facts');
