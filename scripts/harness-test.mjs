@@ -5873,7 +5873,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 55 ใบซ่อมขึ้นปีสุดท้ายของของ', !!card && st.age === end && card.choices.length === 2, `อายุ ${st.age} · หมด ${end}`);
   const before = st.money;
   const price = st.pending.choices[0].requires.money;
+  check('ใบ 55 ปุ่มใบซ่อมผลแน่นอน ไม่ขึ้นป้ายโอกาส', !card.fx?.some(Boolean), JSON.stringify(card.fx));
+  const shownCost = card.hints?.[0];
   choose(st, 0);
+  check('ใบ 55 บรรทัดราคาบนปุ่มซ่อมเท่ากับที่หักจริง', shownCost === `ค่าซ่อม ${(before - st.money).toLocaleString('en-US')} บาท`, `${shownCost} · หัก ${before - st.money}`);
   const full = shopList52(st).find((r) => r.id === 'bike').price;
   check('ใบ 55 ซ่อม: หักหนึ่งในสามของราคาใหม่ · ต่ออายุครึ่งหนึ่ง · ไม่มีค่าสภาพ', before - st.money === price && price < full && st.market.bike.end === end + Math.ceil(content.market.items.bike.years / rule.years_div) && st.market.bike.fixed === 1 && Object.keys(st.market.bike).sort().join() === 'end,fixed,since', `${before - st.money} / ${full} · หมด ${st.market.bike.end}`);
   // ชีวิตเดียวกันตายก่อนถึงปีสุดท้ายรอบสองได้ — ยกชิ้นที่ซ่อมแล้วไปใส่ชีวิตใหม่ที่ปีสุดท้าย
