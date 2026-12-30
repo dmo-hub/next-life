@@ -6015,9 +6015,14 @@ try {
   let end;
   try { end = play(snap.af, { card: snap.card, pick: withMemo }); } catch (e) { threw = e.message; }
   check('ใบ 204 เซฟกลางวงไม่มีช่องรายชื่อ: โหลดแล้วไม่ throw · เล่นจนจบวงได้', !threw && end?.af.loop.end !== null, threw ?? '');
-  const withRoster = play(E.startAfterlife(life(3, true)), { pick: withMemo, stop: (c, af) => (af.loop?.known ?? []).length > 0 && c.kind === 'scene' && c.id !== MEET });
-  const saved = back(withRoster);
-  check('ใบ 204 เซฟกลางวงที่มีรายชื่อ: โหลดแล้วรายชื่อเท่าเดิม', JSON.stringify(saved.af.loop.known) === JSON.stringify(withRoster.af.loop.known) && saved.af.loop.known.length > 0);
+  // บางชีวิตจบวงโดยไม่จั่วใบ meet เลย จึงหาชีวิตแรกที่มีรายชื่อขณะวงยังไม่จบ
+  let withRoster = null;
+  for (let k = 3; k < 40 && !withRoster; k++) {
+    const r = play(E.startAfterlife(life(k, true)), { pick: withMemo, stop: (c, af) => (af.loop?.known ?? []).length > 0 && c.kind === 'scene' && c.id !== MEET });
+    if ((r.af.loop.known ?? []).length > 0 && !r.card.done) withRoster = r;
+  }
+  const saved = withRoster && back(withRoster);
+  check('ใบ 204 เซฟกลางวงที่มีรายชื่อ: โหลดแล้วรายชื่อเท่าเดิม', !!saved && JSON.stringify(saved.af.loop.known) === JSON.stringify(withRoster.af.loop.known) && saved.af.loop.known.length > 0);
 }
 
 // แกนทักษะไทย (tld 68 · tld 754): ฝึกใช้ช่องเดียวกับต้นไม้ · ตัวนับปีของต้นไม้ไม่ขยับ
