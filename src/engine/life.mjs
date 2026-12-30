@@ -24,7 +24,7 @@ import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
 import { resultKey, resultMoneyLevel, resultSlot, resultVariant } from './results.mjs';
-import { marketList, marketBuy, marketExpire, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
+import { marketList, marketBuy, marketDose, marketExpire, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
 
 export const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
@@ -328,7 +328,13 @@ function marketCtx(st) {
   };
 }
 export const shopList = (st) => marketList(st, marketCtx(st));
-export const shopBuy = (st, id) => marketBuy(st, id, marketCtx(st));
+export const shopBuy = (st, id) => marketToll(st, marketBuy(st, id, marketCtx(st)));
+// โทษของของที่ใช้ติดกันนาน (ใบ 54): ลงเป็นค่าเรื้อรังเดิม บอกด้วยการ์ดผลครั้งเดียวปีที่เริ่มเสีย
+function marketToll(st, toll) {
+  if (!toll) return;
+  applyEffects(st, { chronic: toll.chronic });
+  if (toll.text) st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: toll.text, tag: 'sick', ...resultSlot(st, 'sick') });
+}
 
 // ซื้อขณะการ์ดเปิดอยู่: เงิน/ค่าสถานะเปลี่ยน ช่องล็อกและช่องเงินบนการ์ดใบเดิมจึงต้องคิดใหม่ (แก้ในที่ ไม่สร้างการ์ดใหม่)
 export function shopRefresh(st, card) {
@@ -1222,6 +1228,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.cond) addCond(st, fx.cond);
   if (fx.cond_end) endCond(st, fx.cond_end);
+  if (fx.market) marketToll(st, marketDose(st, fx.market, marketCtx(st)));
   return hit;
 }
 

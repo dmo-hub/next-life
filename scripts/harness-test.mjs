@@ -32,6 +32,7 @@ import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
 import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52 } from '../src/engine/index.mjs';
+import { applyEffects as applyEffects54 } from '../src/engine/life.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
 
 const fails = [];
@@ -8312,6 +8313,45 @@ try {
     const bare = bases(name, false), owned = bases(name, true);
     check(`ใบ 52 เกษียณ: ของในตลาดไม่ขยับฐานรายได้ (${name ?? 'ไม่มีตำแหน่ง'})`, bare.every((v, i) => v !== 0 && Math.abs(owned[i] / v - 1) < 1e-9), `ไม่ถือ ${bare.map(Math.round)} · ถือ ${owned.map(Math.round)}`);
   }
+}
+
+// ใบ 54 ยาสมุนไพรบำรุง
+{
+  const content = loadContent();
+  const after = content.market.items.herb.toll.after;
+  const eater = () => {
+    const st = newLife(5400, content);
+    st.age = 30; st.money = 1e9; st.health = 50;
+    return st;
+  };
+  // กินหนึ่งปีแล้วข้ามไปปีถัดไปแบบที่ stepYear หมดอายุของ
+  const eat = (st) => {
+    const health = st.health, chronic = st.chronic.health ?? 0, due = st.due.length;
+    shopBuy52(st, 'herb');
+    const got = { gain: st.health - health, chronic: (st.chronic.health ?? 0) - chronic, lines: st.due.slice(due).map((c) => c.text) };
+    st.age += 1;
+    marketExpire(st);
+    return got;
+  };
+  const st = eater();
+  const years = Array.from({ length: after + 3 }, () => eat(st));
+  const well = years.slice(0, after - 1), sick = years.slice(after - 1);
+  check('ใบ 54 ก่อนถึงเกณฑ์: หลอดขึ้น ไม่มีค่าเรื้อรัง ไม่มีการ์ด', well.every((y) => y.gain > 0 && y.chronic === 0 && !y.lines.length), JSON.stringify(well));
+  check('ใบ 54 ถึงเกณฑ์: หลอดไม่ขึ้นอีก · ค่าเรื้อรังชีวิตลงปีละ 1 จนเพดาน', sick.every((y) => y.gain === 0) && sick.map((y) => y.chronic).join() === '-1,-1,-1,0' && st.chronic.health === -3, JSON.stringify(sick));
+  check('ใบ 54 การ์ดเตือนออกครั้งเดียว ปีที่เริ่มเสีย', sick[0].lines.join() === content.market.items.herb.toll.text && sick.slice(1).every((y) => !y.lines.length));
+  const gap = eater();
+  for (let i = 0; i < after - 1; i++) eat(gap);
+  gap.age += 1;
+  marketExpire(gap);
+  const back = eat(gap);
+  check('ใบ 54 เว้นหนึ่งปีแล้วเริ่มนับใหม่', back.gain > 0 && back.chronic === 0, JSON.stringify(back));
+  const card = content.events.find((e) => e.id === 'milestone_third_cycle' || e.choices?.some((c) => c.effects?.market === 'herb'));
+  const given = eater();
+  applyEffects54(given, card.choices.find((c) => c.effects?.market === 'herb').effects);
+  const once = given.health;
+  let twice = '';
+  try { shopBuy52(given, 'herb'); } catch (e) { twice = e.message; }
+  check('ใบ 54 ยาจากการ์ดนับเป็นปีที่กิน ซื้อซ้ำปีเดียวกันไม่ได้', given.market.herb.end === 31 && once > 50 && twice === 'มีอยู่แล้ว', `${once} · ${twice}`);
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
