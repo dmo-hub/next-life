@@ -173,6 +173,8 @@ export function addMember(st, role, extra = {}) {
   if (mate) m.since = st.age;
   // คนจีบ (ใบ 172 ขั้น 2): เจอ → จีบ → แฟน เดินด้วยนัดล่วงหน้า (ปีที่ครบกำหนดสุ่มจาก seed+id ไม่ดึง kinRng) · extra.after = [น้อย, มาก] ปีถึงขั้นถัดไป
   if (role === 'courter') { m.stage = 'met'; courtDue(st, m, extra.after); }
+  // คนที่ผู้ใหญ่พามา (ใบ 177 ข้อ 998): ใบวันแต่งต้องแต่งกับคนนี้ ไม่ใช่คนจีบคนล่าสุด
+  if (extra.arranged) m.arranged = true;
   // พ่อ/แม่แท้ของลูกติด = คู่ที่พาเข้าบ้าน (หย่ากันแล้วเด็กตามคู่คนนั้นไป)
   if (role === 'stepchild') m.by = spouseOf(st)?.id ?? null;
   if (role === 'child') {
@@ -351,6 +353,8 @@ function marryPartner(st, m) {
   delete m.endedBy;
   delete m.left;
   delete m.leftAge;
+  delete m.stage;
+  delete m.due;
 }
 // คู่ปัจจุบัน: อยู่ด้วยกัน > แยกทาง > ม่ายล่าสุด · ไม่รวมคู่ที่หย่า · ไม่มี = null
 export function spouseOf(st) {
@@ -375,7 +379,9 @@ export function pickFocus(st) {
 // การ์ดที่ระบุขั้นจีบ (when.family courter + stage) ต้องเรียกคนที่อยู่ขั้นนั้น · คนที่ pickFocus สุ่มได้ตรงขั้นอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
 export function focusCourter(st, conds) {
   const stages = conds.filter((f) => f.role === 'courter' && f.stage !== undefined).flatMap((f) => f.stage);
-  const fit = livingOf(st, 'courter').filter((m) => stages.includes(m.stage));
+  // การ์ดของคนที่ผู้ใหญ่พามา: ชื่อ/ผลต้องลงที่คนนั้น
+  const arranged = conds.some((f) => f.role === 'courter' && f.arranged);
+  const fit = livingOf(st, 'courter').filter((m) => (arranged ? m.arranged : stages.includes(m.stage)));
   if (fit.length && !fit.some((m) => m.id === st.kinFocus.courter)) st.kinFocus.courter = fit[0].id;
 }
 // การ์ดที่ระบุตัวลูก (when.family child) และเรียกชื่อลูก ต้องเรียกคนที่ตรงเงื่อนไข · คนที่สุ่มได้ตรงอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
@@ -460,7 +466,7 @@ export function applyFamily(st, c, care = 0) {
     // คู่ใจทีละ 1 ตัว — เนื้อหากั้นด้วย when อยู่แล้ว ตรงนี้กันเผื่อหลุด (ไม่เพิ่มตัวที่สอง)
     if (op.add === 'pet' && livingOf(st, 'pet').length) continue;
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
-    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
+    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, arranged: op.arranged, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
     if (op.teach) passSecret(st, op.teach);
     // ทางเรียนของลูกเป้า: ใส่ช่องเมื่อมีค่า · p3 บันทึกเฉพาะลูกอายุในช่วง p3_age (ไม่งั้นทางที่ทายาทไม่มีวันถึง)
@@ -487,7 +493,7 @@ export function applyFamily(st, c, care = 0) {
       m.endedBy = op.by === 'them' ? 'them' : 'us';
     }
     if (op.marry) {
-      const m = livingOf(st, op.marry).at(-1);
+      const m = op.marry === 'courter' ? livingOf(st, op.marry).find((x) => x.arranged) : livingOf(st, op.marry).at(-1);
       if (m) marryPartner(st, m);
     }
     // แยกทาง: ออกจากบ้านแต่ยังเป็นคู่ (ธง married ไม่หาย) · หย่า: จบความเป็นคู่ + ธง divorced ให้เนื้อหาแต่งใหม่/คืนดีอ่าน
@@ -785,10 +791,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, craft: m.craft, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, craft: m.craft, arranged: m.arranged, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.taught === undefined || !!m.craft === f.taught) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.taught === undefined || !!m.craft === f.taught) && (f.arranged === undefined || m.arranged === f.arranged) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
 export function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
