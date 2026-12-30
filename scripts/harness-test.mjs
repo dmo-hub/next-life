@@ -6837,7 +6837,9 @@ try {
 // ใบ 191 ปุ่มบนการ์ดผล (343) เป็นทางตายกลางปีอีกทาง — ปีนัดต้องรอตายขอบปีเหมือนปุ่มบนการ์ดปกติ ไม่งั้นข้ามการ์ดย้อนความทรงจำ
 {
   const content = loadContent();
-  const press = (ahead) => {
+  const resultCard = { res: { key: 'mid' }, choices: [{ text: 'ก', effects: { health: -3 } }, { text: 'ข' }] };
+  const plainCard = { id: 't191_plain', type: 'A', stage: 'ทำงาน', text: 't', choices: [{ id: 'a', text: 'ก', effects: { health: -3 }, merit: [{ cat: 'neutral' }] }, { id: 'b', text: 'ข', merit: [{ cat: 'neutral' }] }] };
+  const press = (ahead, pending = resultCard) => {
     const o = { lives: 0, mid: 0, edge: 0 };
     for (let i = 0; i < 60 && o.lives < 20; i++) {
       const st = newLife(mixSeed(1913, i), content);
@@ -6853,7 +6855,7 @@ try {
       const at = st.age;
       st.terminal = { cause: 'heart', age: at + ahead, told: true, toldAge: at, rate: 5 };
       st.health = 0.001;
-      st.pending = { res: { key: 'mid' }, choices: [{ text: 'ก', effects: { health: -3 } }, { text: 'ข' }] };
+      st.pending = pending;
       choose(st, 0);
       if (st.dead) { o.mid++; continue; }
       for (let g = 0; g < 60 && !st.dead; g++) {
@@ -6867,6 +6869,10 @@ try {
   const due = press(0), before = press(5);
   check('ใบ 191 ปุ่มการ์ดผลทำหลอดหมดในปีนัด = ไม่ตายกลางปี ตายขอบปีนัดด้วยโรคที่บอก', due.lives >= 10 && due.mid === 0 && due.edge === due.lives, JSON.stringify(due));
   check('ใบ 191 ตัวควบคุม: ปุ่มการ์ดผลทำหลอดหมดก่อนปีนัด = ตายทันที', before.lives >= 10 && before.mid === before.lives, JSON.stringify(before));
+  // การ์ดธรรมดาเดินอีกฟังก์ชันจากปุ่มการ์ดผล เงื่อนไขตายคนละบรรทัด
+  const plainDue = press(0, plainCard), plainBefore = press(5, plainCard);
+  check('ใบ 191 การ์ดธรรมดาทำหลอดหมดในปีนัด = ไม่ตายกลางปี ตายขอบปีนัดด้วยโรคที่บอก', plainDue.lives >= 10 && plainDue.mid === 0 && plainDue.edge === plainDue.lives, JSON.stringify(plainDue));
+  check('ใบ 191 ตัวควบคุม: การ์ดธรรมดาทำหลอดหมดก่อนปีนัด = ตายทันที', plainBefore.lives >= 10 && plainBefore.mid === plainBefore.lives, JSON.stringify(plainBefore));
 }
 
 // ใบ 355: การ์ดเจอแบบเป็นแฟนเลย (add: partner) ต้องได้แฟนที่ถึงเกณฑ์อายุ เท่าคนจีบ
