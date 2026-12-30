@@ -167,6 +167,19 @@ for (const [id, th] of [['kill_animal', 'ฆ่าสัตว์'], ['wrong_vie
   if (meritName(id) !== th || meritId(th) !== id) fails.push(`ใบ 202: ${id} ชื่อแสดง ${meritName(id)} ไม่ใช่ ${th}`);
 }
 rows.push(['ใบ 202 หมวดไตรภูมิ', 'kill_animal · wrong_view']);
+// ใบ 463: การ์ดทัณฑ์ในนรกเลือกตามหมวดบาป หมวดที่ไม่มีการ์ดชีวิตติดป้ายจึงเป็นใบที่ไม่มีใครเจอ · ปรโลกไม่นับเพราะเกิดหลังตัดสินแล้ว
+{
+  const reach = (events) => new Set(events.filter((e) => !e.id.startsWith('after_'))
+    .flatMap((e) => e.choices ?? []).flatMap((c) => [c, ...(c.outcomes ?? [])])
+    .flatMap((x) => x.merit ?? []).map((m) => meritId(m.cat)));
+  const gaps = (events) => { const got = reach(events); return SIN_CATS.filter((c) => !ISEKAI_CATS.includes(c) && c !== 'vow_broken' && !got.has(c)); };
+  const live = loadEvents();
+  const missing = gaps(live);
+  if (missing.length) fails.push(`ใบ 463: หมวดบาปที่ไม่มีการ์ดชีวิตติดป้าย: ${missing.join(' ')}`);
+  const without = gaps(live.filter((e) => !e.id.startsWith('deed_'))).sort().join();
+  if (without !== 'disturb_monk,kill_animal,love_charm,wrong_view') fails.push(`ใบ 463 ตัวควบคุม: ถอดการ์ด deed_ แล้วหมวดที่ขาด = ${without || 'ไม่มี'}`);
+  rows.push(['ใบ 463 ทุกหมวดบาปชาติไทยมีการ์ดชีวิต', missing.length ? `ขาด ${missing.join(' ')}` : 'ผ่าน']);
+}
 // ผลเบาชาติไทยของสกิล (06s): ของจริงผ่าน · ตัวควบคุมผิดทีละอย่างต้องตก
 const skThai = checkSkillThai(CATEGORIES);
 rows.push(['skill-thai', skThai.length ? `ตก ${skThai.length} ข้อ` : `ผ่าน (${Object.values(ISEKAI_SKILLS).filter((s) => s.thai).length} สกิล)`]);
