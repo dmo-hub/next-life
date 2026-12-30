@@ -16277,6 +16277,12 @@ function loanButtons(card, i) {
     const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
+    const payTag = [...b.querySelectorAll('.fx > span')].find((s) => s.textContent.includes('ปีละ '));
+    // ตัดด้วย indexOf ไม่ใช้ lookbehind — iOS Safari ก่อน 16.4 อ่าน regex แบบนั้นเป็น syntax error ทั้งไฟล์
+    const text = payTag.textContent;
+    const at = text.indexOf('ปีละ ') + 'ปีละ'.length;
+    payTag.className = 'pay';
+    payTag.replaceChildren(el('span', null, text.slice(0, at)), ' ', el('span', null, text.slice(at + 1)));
     return b;
   });
 }

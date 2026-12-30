@@ -407,6 +407,8 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .choice.loan { min-height:40px; margin:-4px 0 0 24px; padding:6px 12px; font-size:calc(13.5px * var(--ts, 1)); }
 /* ชื่อตัวเลือกบนปุ่มกู้ยาวได้ทั้งประโยค — บรรทัดเดียวตัดท้ายด้วย … ไม่งั้นปุ่มกู้สูงกว่าตัวเลือกเอง · min-width:0 ให้ก้อนข้อความหดในแถว flex ได้ */
 .choice.loan > span:first-child { min-width:0; }
+/* ก้อน "จ่ายดอกปีละ N บาท" ยาวเกินครึ่งปุ่มจอมือถือ ห้ามตัดแล้วล้นปุ่ม (ใบ 464) — ตัดได้จุดเดียวระหว่าง "…ปีละ" กับยอดเงิน (สองวลีข้างในยังห้ามตัด) */
+.choice.loan .fx .pay { white-space:normal; }
 .choice.loan .of { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .choice .hint { display:block; margin-top:3px; font-size:calc(12.5px * var(--ts, 1)); line-height:1.45; opacity:0.75; }
 /* ป้ายยังไม่เคยลอง (tld 371 · เจ้าของเคาะ: ใต้ข้อความ ตัว 12 หนา 600 สีน้ำตาลทอง ไม่มีกรอบ) · พื้นปุ่มกลับสีเข้มตอนชี้/โฟกัส ใช้ทองอ่อนแทน */
