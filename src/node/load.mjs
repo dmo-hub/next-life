@@ -655,6 +655,9 @@ export function loadMarket(p = 'content/rules/market.yaml') {
   const doc = parse(read(p));
   const bad = [];
   if (typeof doc?.from_stage !== 'string') bad.push('from_stage หาย');
+  for (const [id, { toll }] of Object.entries(doc?.items ?? {})) {
+    if (toll && !(Number.isInteger(toll.after) && toll.after >= 2 && typeof toll.text === 'string' && toll.text.trim() && Object.values(toll.chronic ?? {}).some((v) => v < 0))) bad.push(`${id}.toll ต้องมี after ≥ 2 · text · chronic ติดลบ`);
+  }
   for (const [id, it] of Object.entries(doc?.items ?? {})) {
     for (const k of ['name', 'fx']) if (typeof it[k] !== 'string' || !it[k].trim()) bad.push(`${id}.${k} ต้องเป็นข้อความไม่ว่าง`);
     if (!(it.price > 0)) bad.push(`${id}.price ต้องเป็นเลข > 0`);
@@ -666,7 +669,7 @@ export function loadMarket(p = 'content/rules/market.yaml') {
   if (!(Number.isInteger(rep?.max) && rep.max >= 1)) bad.push('repair.max ต้องเป็นจำนวนเต็ม ≥ 1');
   for (const k of ['fix', 'keep', 'cost']) if (typeof rep?.choices?.[k] !== 'string') bad.push(`repair.choices.${k} หาย`);
   for (const [id, it] of Object.entries(doc?.items ?? {})) if (it.years > 1) for (const k of ['title', 'text', 'fixed', 'kept']) if (typeof rep?.cards?.[id]?.[k] !== 'string') bad.push(`repair.cards.${id}.${k} หาย`);
-  if (Object.keys(doc?.items ?? {}).length !== 10) bad.push('items ต้องมี 10 ชิ้น');
+  if (Object.keys(doc?.items ?? {}).length !== 11) bad.push('items ต้องมี 11 ชิ้น');
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
 }

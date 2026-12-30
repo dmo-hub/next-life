@@ -67,7 +67,8 @@ events:
         effects: { money: { unit: income_x, amount: 1 }, health: -2 }
         merit: [{ cat: neutral }]
       - text: "ลองยาสมุนไพรที่คนแถวบ้านบอก"
-        effects: { happiness: 1, network: 1, money: { unit: income_x, amount: -0.1 } }
+        effects: { happiness: 1, network: 1, money: { unit: income_x, amount: -0.1 }, market: herb }
+        result: "คนแถวบ้านแบ่งมาให้หนึ่งโหล กำชับให้ต้มกินทั้งเช้าเย็น"
         merit: [{ cat: neutral }]
       - {text: "ลงแข่งกีฬาศิษย์เก่าในนามรุ่น", show_if: {tree: [m16]}, effects: {health: 1, network: 1, money: {unit: income_x, amount: -0.1}}, merit: [{cat: neutral}]}
   - id: milestone_fourth_cycle
