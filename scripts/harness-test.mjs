@@ -980,7 +980,10 @@ const f2 = (v) => v.toFixed(2);
   const other = [at(null), at({ id: 'trade', rank: 3, since: 30, prog: 0, from: 20 }), at(null, { rank: 'kamnan' })].map(mul);
   check('wo41 คนไม่ใช่นักล่า (สายอื่น · มีตำแหน่งการเมือง) ไม่ได้ตัวคูณเกต', other.every((x) => x === 1), other.join(' '));
   const boss = content.events.find((e) => e.id === 'dungeon_hunt_boss_01');
-  const fights = boss.choices.filter((c) => c.outcomes);
+  // ทางใช้ของครั้งเดียวไม่มีทางตาย จึงไม่เอียงตามขั้นนักล่า
+  const fights = boss.choices.filter((c) => c.outcomes && !c.use_item);
+  const potion = boss.choices.find((c) => c.id === 'potion');
+  check('wo41 ทางกระดกยา: ไม่เอียงตามขั้นนักล่า · ไม่มีทางตาย', potion?.outcomes?.length > 0 && potion.outcomes.every((o) => o.multipliers?.hunter_rank === undefined && !o.effects?.die), String(potion?.outcomes?.length));
   check('wo41 ห้องบอสทุกทางสู้: ทางตาย 1.3 · ชนะใหญ่ 1.2', fights.length === 3 && fights.every((c) => c.outcomes.every((o) => o.multipliers?.hunter_rank === (o.effects?.die ? 1.3 : o.ok ? 1.2 : undefined))), fights.map((c) => c.id).join(' '));
   const gates = content.events.filter((e) => e.id.startsWith('overlap_dungeon_'));
   check('wo41 ใบเข้าเกตทั้ง 4 ใบ: ทางถูกซุ่ม 1.3 · ทางอื่นไม่คูณ', gates.length === 4 && gates.every((e) => e.choices.every((c) => (c.outcomes ?? []).every((o) => o.multipliers?.hunter_rank === (c.id === 'hunt' && !o.ok ? 1.3 : undefined)))), String(gates.length));
