@@ -3569,6 +3569,10 @@ const f2 = (v) => v.toFixed(2);
   const money = (id) => cards.map((k) => at(k, id).effects.money.amount).join();
   const need = (id) => cards.map((k) => at(k, id).requires.money.amount).join();
   check('tld175 ค่างาน 1/2/3 ของเงินเก็บต่อปี (ฤกษ์ 1.1/2.1/3.1) · ต้องมีถึง', money('big_wedding') === '-1,-2,-3' && money('big_wedding_rite') === '-1.1,-2.1,-3.1' && need('big_wedding') === '1,2,3' && need('big_wedding_rite') === '1,2,3');
+  const back = cards.map((k) => at(k, 'wait').outcomes.flatMap((o) => o.schedules ?? []).map((x) => x.event).join());
+  check('tld175 ใบจน/กลาง/รวยนัดผลย้อนของตัวเองเท่านั้น', back.join(' ') === 'echo_fam_ring_back_poor_01 echo_fam_ring_back_01 echo_fam_ring_back_rich_01', back.join(' / '));
+  const echo = back.map((id) => content.events.find((e) => e.id === id));
+  check('tld175 ผลย้อน 3 ใบมีอยู่จริง ตัวเลือกและผลเท่ากัน', echo.every(Boolean) && echo.every((e) => JSON.stringify(e.choices) === JSON.stringify(echo[0].choices)));
   check('tld175 หญิงรับสินสอด 0.25/0.5/1', money('receive_dowry') === '0.25,0.5,1', money('receive_dowry'));
 }
 
