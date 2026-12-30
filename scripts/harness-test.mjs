@@ -2122,7 +2122,7 @@ const f2 = (v) => v.toFixed(2);
 // สถานะบนตัวคู่ (ใบ 89 B114 ข้อ 145 164): แยกทาง = ยังมีคู่ · หย่า = ไม่นับในงานศพ/จดหมาย/สูญเสีย · คู่ปัจจุบันตามสถานะ · เซฟเก่าไม่มีช่อง = อยู่ด้วยกัน
 {
   const content = loadContent();
-  const wedding = content.events.find((e) => e.id === 'young_wedding_01');
+  const weddings = ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01'].map((id) => content.events.find((e) => e.id === id));
   const fresh = () => {
     const st = newLife(7, content);
     st.age = 30;
@@ -2131,7 +2131,7 @@ const f2 = (v) => v.toFixed(2);
   };
   // การ์ดขอแต่งงานต้องมีแฟนคบ ≥1 ปี (ใบ 174) · แถวแฟนยืมจากชีวิตสำรองที่เพิ่งคบตอนอายุ 24
   const lover = (() => { const p = newLife(7, content); p.age = 24; applyFamily(p, { family: [{ add: 'partner' }] }); return p.kin.find((m) => m.role === 'partner'); })();
-  const wedOk = (st) => whenOk({ ...st, kin: [...st.kin, lover] }, wedding.when);
+  const wedOk = (st) => weddings.some((w) => whenOk({ ...st, kin: [...st.kin, lover] }, w.when));
   const a = fresh();
   const was = wedOk({ ...a, age: 25 });
   applyFamily(a, { family: [{ separate: 'spouse' }] });
@@ -2897,7 +2897,7 @@ const f2 = (v) => v.toFixed(2);
     st.kinLoss.push({ id: m.id, role: 'spouse', name: m.name, age: m.diedAge, year: st.birthYear + age });
     return st;
   };
-  const SEEK = ['young_wedding_01', 'tech_night_status_01', 'food_night_market_01', 'love_last_train_01', 'love_old_photo_date_01', 'love_dowry_rent_01'];
+  const SEEK = ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01', 'tech_night_status_01', 'food_night_market_01', 'love_last_train_01', 'love_old_photo_date_01', 'love_dowry_rent_01'];
   check('ใบ 96 การ์ดหาคู่เดิมติด when.love_free ครบ', SEEK.every((id) => ev(id)?.when?.love_free === true), SEEK.filter((id) => ev(id)?.when?.love_free !== true).join(' '));
   const st = split(wed(22), 24);
   const free = (age) => { st.age = age; return whenOk(st, { love_free: true }); };
@@ -2905,9 +2905,10 @@ const f2 = (v) => v.toFixed(2);
   st.age = 24;
   // แฟนใหม่ต้องคบ ≥1 ปีก่อนการ์ดขอแต่ง (ใบ 174) · เพิ่มตอนหย่าปี 24 ⇒ ปี 25 คบครบปี
   const withLover = (s) => { const q = newLife(7, content); q.age = 24; applyFamily(q, { family: [{ add: 'partner' }] }); return { ...s, kin: [...s.kin, q.kin.find((m) => m.role === 'partner')] }; };
-  const y0 = whenOk(withLover(st), ev('young_wedding_01').when);
+  const anyWed = (s) => ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01'].some((id) => whenOk(s, ev(id).when));
+  const y0 = anyWed(withLover(st));
   st.age = 25;
-  check('ใบ 96 young_wedding_01: หย่าปีนี้ไม่ขึ้น · ปีถัดไปขึ้น', !y0 && whenOk(withLover(st), ev('young_wedding_01').when));
+  check('ใบ 96 การ์ดขอแต่ง: หย่าปีนี้ไม่ขึ้น · ปีถัดไปขึ้น', !y0 && anyWed(withLover(st)));
   const single = newLife(9, content);
   single.age = 24;
   check('ใบ 96 คนไม่เคยหย่า: love_free ผ่าน · ไม่ใช่คนหย่า', whenOk(single, { love_free: true }) && !whenOk(single, { divorced: { after: 0, within: 60 } }));
@@ -3543,13 +3544,32 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 342 ตัวควบคุม: ทางอื่นได้ผลของทางนั้น (ต่างจากทางเดิม)', other > 0 && otherDiff > 0, JSON.stringify({ tries, other, otherDiff }));
   check('ใบ 342 ลองอีกทางไม่แตะชีวิตจริง: ภาพถ่ายก่อน/หลังเท่ากันทุกตัวอักษร', untouched === points, `${untouched}/${points}`);
   // แฟนที่เติมให้ทุกชีวิตข้างบนทำให้ชุดนั้นไม่เคยผ่านเคสโสด จึงเช็กตัวกั้นของการ์ดแต่งแยก
-  const wed = content.events.find((e) => e.id === 'young_wedding_01').when;
+  const weds = ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01'].map((id) => content.events.find((e) => e.id === id).when);
+  const wedAny = (st) => weds.some((w) => whenOk(st, w));
   const solo = newLife(7, content);
   solo.age = 25;
-  const blocked = !solo.kin.some((m) => m.role === 'partner' || m.role === 'spouse') && !whenOk(solo, wed);
+  const blocked = !solo.kin.some((m) => m.role === 'partner' || m.role === 'spouse') && !wedAny(solo);
   applyFamily(solo, { family: [{ add: 'partner' }] });
   solo.kin.find((m) => m.role === 'partner').since = 24;
-  check('ใบ 342 ตัวควบคุม: ไม่มีแฟน การ์ดแต่งถูกกั้น · คนเดิมมีแฟนคบ 1 ปีแล้วขึ้น', blocked && whenOk(solo, wed));
+  check('ใบ 342 ตัวควบคุม: ไม่มีแฟน การ์ดแต่งถูกกั้น · คนเดิมมีแฟนคบ 1 ปีแล้วขึ้น', blocked && wedAny(solo));
+}
+
+// tld175 งานแต่งตามฐานะ: ฐานะหนึ่งเข้าได้ใบเดียว · เงื่อนไขอื่นกับปุ่มเท่ากันทั้ง 3 ใบ · ค่างานและสินสอดต่างตามฐานะ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cards = ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01'].map((id) => content.events.find((e) => e.id === id));
+  const hits = E.CLASSES.map((c) => cards.map((k, i) => (k.when.class.includes(c) ? i : null)).filter((i) => i !== null).join());
+  check('tld175 ทุกฐานะเข้าได้ใบเดียว · จน 4 / กลาง 3 / รวย 3', hits.join('|') === '0|0|0|0|1|1|1|2|2|2', hits.join('|'));
+  const rest = cards.map((k) => JSON.stringify({ ...k.when, class: 0 }) + k.weight);
+  check('tld175 เงื่อนไขนอกจากฐานะและน้ำหนักเท่ากัน', rest.every((r) => r === rest[0]));
+  const ids = cards.map((k) => k.choices.map((c) => c.id).join());
+  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].endsWith('elope_her,elope_him'), ids.join(' / '));
+  const at = (k, id) => k.choices.find((c) => c.id === id);
+  const money = (id) => cards.map((k) => at(k, id).effects.money.amount).join();
+  const need = (id) => cards.map((k) => at(k, id).requires.money.amount).join();
+  check('tld175 ค่างาน 1/2/3 ของเงินเก็บต่อปี (ฤกษ์ 1.1/2.1/3.1) · ต้องมีถึง', money('big_wedding') === '-1,-2,-3' && money('big_wedding_rite') === '-1.1,-2.1,-3.1' && need('big_wedding') === '1,2,3' && need('big_wedding_rite') === '1,2,3');
+  check('tld175 หญิงรับสินสอด 0.25/0.5/1', money('receive_dowry') === '0.25,0.5,1', money('receive_dowry'));
 }
 
 // ใบ 18 RNG แยกสาย: ด่านตายรายปี + บอทใน playLife สุ่มจากคีย์ ไม่พันกับ st.rng ของการ์ด
@@ -6484,7 +6504,7 @@ try {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
-  const ASK = ['young_wedding_01', 'meet_ask_them_01', 'meet_ask_home_01', 'court_ask_them_ring_01'];
+  const ASK = ['young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01', 'meet_ask_them_01', 'meet_ask_home_01', 'court_ask_them_ring_01'];
   const play = (id, sex, { orphan = false, before, wait = 4 } = {}) => {
     const st = newLife(7, content);
     st.sex = sex;

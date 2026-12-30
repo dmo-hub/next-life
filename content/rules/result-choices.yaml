@@ -434,7 +434,7 @@ cards:
         outcomes:
           - {weight: 1, ok: true, text: "ได้พูดสิ่งที่อยากพูดมานาน", effects: {happiness: 1}}
           - {weight: 1, text: "พาดหัวหยิบประโยคที่ไม่ได้ตั้งใจ", effects: {happiness: -1}}
-  young_wedding_01:
+  young_wedding_*:
     - on: good
       choices:
       - {text: "นอนเต็มอิ่มก่อนอย่างอื่น", result: "หลับยาวจนสาย ตัวเบาขึ้นมาก โทรศัพท์ที่สั่นอยู่ข้างหมอนไม่มีใครรับ", effects: {health: 1, relations: -1}}
