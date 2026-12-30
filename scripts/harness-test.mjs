@@ -989,7 +989,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   st.flags.hunter = true;
   st.age = 30;
   const empty = E.itemsOf(st);
-  check('ไอเทม: ชีวิตที่ไม่เคยได้ของไม่มี state items · itemsOf ได้ 3 ช่องว่าง เป้ 0/6', !('items' in st) && Object.values(empty.wear).every((x) => x === null) && Object.keys(empty.wear).join() === 'charm,weapon,outfit' && empty.bag.length === 0 && empty.cap === 6);
+  check('ไอเทม: ชีวิตที่ไม่เคยได้ของไม่มี state items · itemsOf ได้ 4 ช่องว่าง เป้ 0/6', !('items' in st) && Object.values(empty.wear).every((x) => x === null) && Object.keys(empty.wear).join() === 'charm,weapon,outfit,care' && empty.bag.length === 0 && empty.cap === 6);
   const keepStage = E.OVERLAP_STAGE_MIN[3];
   E.OVERLAP_STAGE_MIN[3] = 3;
   const hidden = E.itemsVisible(st);
@@ -1168,6 +1168,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const worn = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: 'dg_knife', outfit: 'dg_vest' }, bag: ['dg_fang'], cap: 3 }; });
   const held = (x) => E.itemIds(x.st.items).join();
   check('ใบ 25 · wo24 ทายาทได้ชิ้นที่พก + อีกชิ้น: ของของบ้านก่อน ไม่มีธง = ชิ้นแรกที่สวมที่ไม่ได้พก · ที่เหลือหาย', held(both) === 'dg_takrut,heir_cloth' && both.st.items.bag.join() === 'heir_cloth' && held(worn) === 'dg_knife,dg_vest', `${held(both)} · ${held(worn)}`);
+  const care = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: null, outfit: null, care: 'care_book' }, bag: ['care_shoes'], cap: 3 }; });
+  const careAndVest = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: null, outfit: 'dg_vest', care: 'care_book' }, bag: [], cap: 3 }; });
+  check('ใบ 197 ของบำรุงไม่ตกทอด ทั้งที่สวมและในเป้ · ของชิ้นอื่นยังส่งตามเดิม', !('heirloom' in care.heir) && !('items' in care.st) && careAndVest.st.items.wear.outfit === 'dg_vest' && careAndVest.st.items.wear.care === null, `${JSON.stringify(care.heir.heirloom)} · ${JSON.stringify(careAndVest.st.items?.wear)}`);
   const tattoo = heirOf('child', (p) => { p.flags['has_amulet:yantra'] = true; });
   const reborn = heirOf('reborn', (p) => { p.flags['has_amulet:phra'] = true; });
   check('ใบ 25 ไม่มีของตกทอด (สักยันต์อย่างเดียว · เกิดใหม่ตามกรรม) = ไม่มีช่อง heirloom/items · ไม่มีบรรทัด', !('heirloom' in tattoo.heir) && !('items' in tattoo.st) && !tattoo.line && !('heirloom' in reborn.heir) && !('items' in reborn.st) && !reborn.line);
@@ -1215,6 +1218,19 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const saf = E.startAfterlife(ended((p) => { p.items = kit({}, ['dg_flare']); }));
     until(saf, 'isekai', watch(saf));
     check('wo24 มีชิ้นเดียวไม่ถาม ของข้ามไปเอง', !asked && E.itemIds(saf.isekai.items).join() === 'dg_flare');
+    // ใบ 197 × wo24: ของบำรุงไม่อยู่ในกติกาส่งของ (decisions 338) — ไม่ขึ้นให้พก และไม่ติดข้ามโลกไปเอง
+    const withCare = (bag) => {
+      const items = kit({}, bag);
+      items.wear.care = 'care_book';
+      return items;
+    };
+    const kaf = E.startAfterlife(ended((p) => { p.items = withCare(['dg_flare', 'care_shoes']); }));
+    asked = false;
+    until(kaf, 'isekai', watch(kaf));
+    check('ใบ 197 ไปต่างโลกมีของอื่นชิ้นเดียว: ไม่ถาม ของบำรุงไม่ติดไป', !asked && E.itemIds(kaf.isekai.items).join() === 'dg_flare', `ถาม ${asked} · ${E.itemIds(kaf.isekai.items).join()}`);
+    const haf = E.startAfterlife(ended((p) => { p.items = withCare(['dg_flare', 'care_shoes']); }));
+    const only = until(haf, 'reborn', (c) => !!c.done);
+    check('ใบ 197 ไปเกิดมีของอื่นชิ้นเดียว: พกชิ้นนั้น ไม่พกของบำรุง', !only.ask && haf.heir.keep?.id === 'dg_flare', `${only.ask ?? 'ไม่ถาม'} · ${haf.heir.keep?.id}`);
     const goneVia = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].gone);
     const waf = E.startAfterlife(ended((p) => { p.items = three(); p.flags.isekai_call = true; p.isekaiVia = goneVia; }));
     const whole = E.isGone(waf.st);
@@ -1530,6 +1546,55 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const sentGrown = sent.filter((h) => h.state.age >= 13);
   check('wo34 ปรโลกส่งเข้าต่างโลกจนถึงขั้นสุด: ชาติไทยถัดไปได้ชุดครบที่อายุ 13', sentGrown.length >= 10 && sawTop === sent.length && sent.every((h) => !h.before && h.value === TOP + 1) && sentGrown.every((h) => full(h) && h.set.every((c) => c.age === 13)), `${sentGrown.filter(full).length}/${sentGrown.length} ทายาท`);
   check('wo34 ไม่มีใบจบโลกในต่างโลก', trips.length > 0 && sawTop > 0 && abroad === 0, `${abroad} ใบ · ทริป ${trips.length} · ปรโลกส่ง ${sawTop}`);
+}
+
+// ใบ 197 ของบำรุง: การ์ดสุขภาพ 3 ปุ่มให้ของ · สวมแล้วหลอดบวกทุกปี · ชิ้นบวกมากกว่าสวมแทน · ไม่ตกทอด · ปีที่หายไปต่างโลกไม่บวก
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const pick = (st, card, choice) => {
+    const ev = content.events.find((e) => e.id === card);
+    st.queue = [];
+    st.pending = ev;
+    E.choose(st, ev.choices.findIndex((c) => c.id === choice));
+    return st.queue.find((x) => x.kind === 'result' && x.tag === 'loot')?.text ?? '';
+  };
+  const st = newLife(mixSeed(1, 1970), content);
+  st.age = 46;
+  const first = pick(st, 'h196_exercise_habit', 'park');
+  const shoes = st.items?.wear.care;
+  const second = pick(st, 'h196_checkup_mid', 'private_full');
+  const third = pick(st, 'h196_folk_doctor', 'village_herb');
+  check('ใบ 197 การ์ดสุขภาพ 3 ปุ่มให้ของ · สมุดนัดบวกมากกว่าสวมแทนรองเท้า · ลูกประคบเข้าเป้', shoes === 'care_shoes' && st.items.wear.care === 'care_book' && st.items.bag.join() === 'care_shoes,care_compress' && first.includes('ใส่ช่องของบำรุง') && second.includes(`แทน${content.items.list.care_shoes.name}`) && third.includes('เก็บเข้าเป้'), `${JSON.stringify(st.items)} · ${second.slice(-40)}`);
+  // เทียบกับชีวิตคู่ที่เป้ว่าง — เงินต่างกันเท่าราคาขายชิ้นเก่าพอดี
+  const swapWith = (bag) => {
+    const y = newLife(mixSeed(1, 1970), content);
+    y.age = 46;
+    y.items = { wear: { charm: null, weapon: null, outfit: null, care: 'care_shoes' }, bag, cap: 3 };
+    return { y, text: pick(y, 'h196_checkup_mid', 'private_full') };
+  };
+  const full = swapWith(['dg_takrut', 'dg_knife', 'dg_vest']);
+  const room = swapWith([]);
+  const sold = full.y.money - room.y.money;
+  check('ใบ 197 เป้เต็ม ชิ้นใหม่ยังขึ้นสวม ชิ้นเก่าขายได้เงิน', full.y.items.wear.care === 'care_book' && full.y.items.bag.length === 3 && full.text.includes('ขายต่อเพราะเป้เต็ม') && room.y.items.bag.join() === 'care_shoes' && sold > 0 && near(sold, E.moneyValue(full.y, content.items.list.care_shoes.sell)), `${sold} ${E.moneyValue(full.y, content.items.list.care_shoes.sell)}`);
+  const year = (care, catchUp, bag = []) => {
+    const y = newLife(mixSeed(1, 1971), content);
+    y.age = 30;
+    y.health = 50;
+    if (care !== undefined) y.items = { wear: { charm: null, weapon: null, outfit: null, care }, bag, cap: 3 };
+    E.stepYear(y, catchUp);
+    return y.health;
+  };
+  const gain = year('care_book', false) - year(undefined, false);
+  const low = year('care_shoes', false) - year(undefined, false);
+  const away = year('care_book', true) - year(undefined, true);
+  const bagged = year(null, false, ['care_book']) - year(undefined, false);
+  check('ใบ 197 ของที่สวมบวกหลอดทุกปี (+0.5 · +0.25) · ของในเป้ไม่บวก · ปีที่หายไปต่างโลกไม่บวก', near(gain, 0.5) && near(low, 0.25) && near(away, 0) && near(bagged, 0), `${gain} ${low} ${away} ${bagged}`);
+  const old = newLife(mixSeed(1, 1972), content);
+  old.items = { wear: { charm: null, weapon: null, outfit: null }, bag: [], cap: 3 };
+  old.age = 46;
+  pick(old, 'h196_checkup_mid', 'private_full');
+  check('ใบ 197 เซฟเก่าที่ไม่มีช่อง care ได้ของแล้วสวมได้', old.items.wear.care === 'care_book');
 }
 
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่

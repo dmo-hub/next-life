@@ -680,7 +680,8 @@ const bodyAge = (st) => st.age + (st.away ?? 0);
 
 // หลอดรายปี (ใบ 190 · decisions 324 328 337) หลังไหลตามวัย: แผลจากเหตุเฉียบพลันฟื้นคืนหาเส้น · ส่วนเกินเส้นจางช้า ส่วนขาดอื่นฟื้นช้าเท่ากัน
 // ความแก่ (สาเหตุ other) กดหลอดเงียบไม่ฟื้น ไม่มีการ์ด · เส้นที่ผู้เล่นเห็น = เส้นธรรมชาติ − ส่วนแก่ · ไม่ดึงเลขสุ่ม
-function barYear(st) {
+// ของบำรุงที่สวม (ใบ 197) บวกหลังจางส่วนเกิน · catchUp = ปีที่หายไปต่างโลก ไม่บวก (ยังไม่ได้เคาะว่านับ)
+function barYear(st, catchUp = false) {
   const line = st.healthNatural - (st.frail ?? 0);
   if (st.wound > 0) {
     const back = st.wound * HIT.heal;
@@ -690,6 +691,8 @@ function barYear(st) {
   if (st.health > line) st.health = clamp(st.health - (st.health - line) * HIT.excessFade);
   // โรคเรื้อรังที่ตรวจเจอแล้วไม่ฟื้นเข้าหาเส้น — ไม่งั้นหลอดที่ลดทีละปีถูกดึงกลับจนไม่หมดตามนัด
   else if (st.health < line && !st.terminal?.told) st.health = clamp(st.health + (line - st.health) * HIT.mend);
+  const care = st.items?.wear.care;
+  if (care && !catchUp) st.health = clamp(st.health + st.content.items.list[care].yearly.health);
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
@@ -1237,6 +1240,7 @@ export const itemsOf = (st) => st.items ?? emptyItems(st.content.items);
 export const itemsVisible = (st) => overlapStageOf(st) >= 3 || (st.items ? Object.values(st.items.wear).some(Boolean) || st.items.bag.length > 0 : false);
 
 // ไม่ดึงเลขสุ่ม: ได้ชิ้นแรกในลิสต์ที่ยังไม่มี ครบแล้วไม่ได้เพิ่ม · ลงช่องชนิดตรงถ้าว่าง ไม่งั้นเข้าเป้ · เป้เต็มขายทันที (ไม่มีปุ่มทิ้ง/ให้)
+// ของบำรุง (ใบ 197): ชิ้นที่บวกมากกว่าขึ้นสวมแทน ชิ้นเก่าลงเป้ (เป้เต็มขายชิ้นเก่า)
 // คืนข้อความที่ผู้เล่นเห็น หรือ null เมื่อไม่ได้อะไร
 function gainLoot(st, ids) {
   const reg = st.content.items;
@@ -1245,9 +1249,21 @@ function gainLoot(st, ids) {
   if (!id) return null;
   st.items = it;
   const item = reg.list[id];
-  const put = placeItem(reg, it, id);
-  if (!put) st.money += moneyValue(st, item.sell);
-  const where = put === 'wear' ? ` ใส่ช่อง${reg.slots[item.slot]}` : put ? ' เก็บเข้าเป้' : ' แต่เป้เต็ม เลยขายต่อได้เงินแทน';
+  // ของบำรุง (ใบ 197): ชิ้นที่บวกมากกว่าสวมแทน ชิ้นเก่าลงเป้ เป้เต็มขายต่อ
+  const worn = it.wear[item.slot];
+  let where;
+  if (worn && item.yearly && item.yearly.health > reg.list[worn].yearly.health) {
+    it.wear[item.slot] = id;
+    where = ` ใส่ช่อง${reg.slots[item.slot]}แทน${reg.list[worn].name}`;
+    if (!placeItem(reg, it, worn)) {
+      st.money += moneyValue(st, reg.list[worn].sell);
+      where += ' ของเดิมขายต่อเพราะเป้เต็ม';
+    }
+  } else {
+    const put = placeItem(reg, it, id);
+    if (!put) st.money += moneyValue(st, item.sell);
+    where = put === 'wear' ? ` ใส่ช่อง${reg.slots[item.slot]}` : put ? ' เก็บเข้าเป้' : ' แต่เป้เต็ม เลยขายต่อได้เงินแทน';
+  }
   return `${item.text} · ได้${item.name}${where}`;
 }
 
@@ -1592,7 +1608,7 @@ export function stepYear(st, catchUp = false) {
   const r = healthDecay(st.age);
   st.health = clamp(st.health * (1 - r));
   st.healthNatural *= 1 - r;
-  barYear(st);
+  barYear(st, catchUp);
   chronicDrain(st);
   st.happiness = clamp(st.happiness + (st.baseHappiness - st.happiness) * HAPPY_PULL);
   st.knowledge = clamp(st.knowledge + (knowledgeGain(st.age) * moodMul(st) * (100 - st.knowledge)) / 100);
