@@ -1,5 +1,5 @@
 // ตัวช่วยร่วมของกติกา — เดินหาจุดต่าง ๆ ในเหตุการณ์ด้วยวิธีเดียวกันทุกกติกา path ในข้อความจึงตรงกัน
-import { PLACEHOLDERS, LEDGER_PLACEHOLDER, COND_PLACEHOLDERS } from './vocab.mjs';
+import { PLACEHOLDERS, LEDGER_PLACEHOLDER, COND_PLACEHOLDERS, COND_EXACT } from './vocab.mjs';
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const isInt = (v) => Number.isInteger(v);
@@ -44,7 +44,8 @@ export const placeholdersIn = (s) => {
   const out = [];
   const rest = s.replace(COND_RE, (m, k, body) => {
     const n = condBranches(body).length;
-    out.push(k in COND_PLACEHOLDERS && n <= COND_PLACEHOLDERS[k] ? `${k}:` : `${k}:เกินทาง`);
+    const short = COND_EXACT.has(k) && n < COND_PLACEHOLDERS[k];
+    out.push(k in COND_PLACEHOLDERS && n <= COND_PLACEHOLDERS[k] && !short ? `${k}:` : `${k}:${short ? 'ทางไม่ครบ' : 'เกินทาง'}`);
     for (const b of condBranches(body)) out.push(...[...b.matchAll(/\{([^{}]*)\}/g)].map((x) => x[1]));
     return '';
   });
