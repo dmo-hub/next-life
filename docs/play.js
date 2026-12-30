@@ -7922,7 +7922,10 @@ function applyChoice(st, ev, c, text) {
   const pupils = c.family?.some((o) => o.add === 'disciple') ? st.kin.filter((m) => m.role === 'disciple') : [];
   const who = pupils.length > 1 ? pupils.at(-1).id : undefined;
   if (pupils.length === 2) for (const x of st.scheduled) if (x.who === undefined && forPupil(st, x.event)) x.who = pupils[0].id;
+  // การ์ดที่เรียกชื่อศิษย์อยู่แล้วนัดการ์ดศิษย์ต่อ = เรื่องของคนเดิม (tld 452)
+  const named = who === undefined && ev.when?.family?.some((f) => f.role === 'disciple') && st.kin.filter((m) => m.role === 'disciple').length > 1 ? st.kinFocus.disciple : undefined;
   for (const s of c.schedules ?? []) {
+    const nominee = who ?? (named !== undefined && forPupil(st, s.event) ? named : undefined);
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
     // ผลย้อนมีโอกาส (gameslash-2): ไม่ใส่ chance หรือ chance 1 = ไม่สุ่มเพิ่ม เลขสุ่มของชีวิตเดิมไม่ขยับ
     // ไม่ผ่าน = ไม่นัด แต่จดใน echoes ช่องเดียวกับคู่เหตุและผล (missed) — หน้าจบ/สมุดเล่าได้ว่ารอดผลย้อนมา
@@ -7930,7 +7933,7 @@ function applyChoice(st, ev, c, text) {
     if (chance < 1 && st.rng.next() >= chance) {
       const target = st.content.events.find((e) => e.id === s.event);
       (st.echoes ??= []).push({ from: st.age, age, pick: text, title: target?.title ? fill(target.title, st) : null, missed: true });
-    } else st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(who !== undefined && { who }) });
+    } else st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(nominee !== undefined && { who: nominee }) });
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้
   if (c.arc_end && ev.arc) st.arcs[ev.arc].end = true;
