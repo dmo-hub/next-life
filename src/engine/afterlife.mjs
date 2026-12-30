@@ -617,12 +617,12 @@ function kinGoneOf(st, blood) {
   return out.sort((a, b) => a.year - b.year).slice(-CHRONICLE_GONE).map((g) => ({ word: g.word, name: g.name, at: g.year - blood.born }));
 }
 
-// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง
+// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง · ของบำรุง (yearly) ไม่ตกทอด (decisions 338)
 // ไม่ดึงเลขสุ่ม ⇒ ทายาทที่รุ่นก่อนไม่มีของได้ทุกไบต์เท่าเดิม
 function heirloomOf(st) {
   const reg = st.content.items;
   const kept = Object.entries(reg.list).find(([, it]) => it.from_flag && st.flags[it.from_flag])?.[0];
-  return kept ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find(Boolean) ?? null;
+  return kept ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find((id) => id && !reg.list[id].yearly) ?? null;
 }
 
 // พ่อ/แม่ของรุ่นถัดไปที่ชะตารู้แล้ว (diesAt) พาสาเหตุไปด้วย (B110 ชิ้น 2) — ลูกได้ประวัติครอบครัวและการ์ดรู้ว่าป่วยปีเดียวกับที่ชาติก่อนรู้

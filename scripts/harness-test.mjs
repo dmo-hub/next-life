@@ -873,7 +873,7 @@ const f2 = (v) => v.toFixed(2);
   st.flags.hunter = true;
   st.age = 30;
   const empty = E.itemsOf(st);
-  check('ไอเทม: ชีวิตที่ไม่เคยได้ของไม่มี state items · itemsOf ได้ 3 ช่องว่าง เป้ 0/3', !('items' in st) && Object.values(empty.wear).every((x) => x === null) && Object.keys(empty.wear).join() === 'charm,weapon,outfit' && empty.bag.length === 0 && empty.cap === 3);
+  check('ไอเทม: ชีวิตที่ไม่เคยได้ของไม่มี state items · itemsOf ได้ 4 ช่องว่าง เป้ 0/3', !('items' in st) && Object.values(empty.wear).every((x) => x === null) && Object.keys(empty.wear).join() === 'charm,weapon,outfit,care' && empty.bag.length === 0 && empty.cap === 3);
   const keepStage = E.OVERLAP_STAGE_MIN[3];
   E.OVERLAP_STAGE_MIN[3] = 3;
   const hidden = E.itemsVisible(st);
@@ -1010,11 +1010,63 @@ const f2 = (v) => v.toFixed(2);
   const both = heirOf('child', (p) => { p.flags['has_amulet:cloth'] = true; p.items = { wear: { charm: 'dg_takrut', weapon: 'dg_knife', outfit: null }, bag: ['dg_fang'], cap: 3 }; });
   const worn = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: 'dg_knife', outfit: 'dg_vest' }, bag: ['dg_fang'], cap: 3 }; });
   check('ใบ 25 ของของบ้านก่อนของดันเจียน · ไม่มีธง = ชิ้นแรกที่สวมตามลำดับช่อง · ได้ชิ้นเดียว เป้ไม่ส่ง', both.st.items.wear.charm === 'heir_cloth' && Object.values(both.st.items.wear).filter(Boolean).length === 1 && worn.st.items.wear.weapon === 'dg_knife' && Object.values(worn.st.items.wear).filter(Boolean).length === 1 && worn.st.items.bag.length === 0, `${JSON.stringify(both.st.items.wear)} · ${JSON.stringify(worn.st.items.wear)}`);
+  const care = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: null, outfit: null, care: 'care_book' }, bag: ['care_shoes'], cap: 3 }; });
+  const careAndVest = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: null, outfit: 'dg_vest', care: 'care_book' }, bag: [], cap: 3 }; });
+  check('ใบ 197 ของบำรุงไม่ตกทอด ทั้งที่สวมและในเป้ · ของชิ้นอื่นยังส่งตามเดิม', !('heirloom' in care.heir) && !('items' in care.st) && careAndVest.st.items.wear.outfit === 'dg_vest' && careAndVest.st.items.wear.care === null, `${JSON.stringify(care.heir.heirloom)} · ${JSON.stringify(careAndVest.st.items?.wear)}`);
   const tattoo = heirOf('child', (p) => { p.flags['has_amulet:yantra'] = true; });
   const reborn = heirOf('reborn', (p) => { p.flags['has_amulet:phra'] = true; });
   check('ใบ 25 ไม่มีของตกทอด (สักยันต์อย่างเดียว · เกิดใหม่ตามกรรม) = ไม่มีช่อง heirloom/items · ไม่มีบรรทัด', !('heirloom' in tattoo.heir) && !('items' in tattoo.st) && !tattoo.line && !('heirloom' in reborn.heir) && !('items' in reborn.st) && !reborn.line);
   const back = E.restore(E.snapshot({ st: phra.st }, content), content).st;
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
+}
+
+// ใบ 197 ของบำรุง: การ์ดสุขภาพ 3 ปุ่มให้ของ · สวมแล้วหลอดบวกทุกปี · ชิ้นบวกมากกว่าสวมแทน · ไม่ตกทอด · ปีที่หายไปต่างโลกไม่บวก
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const pick = (st, card, choice) => {
+    const ev = content.events.find((e) => e.id === card);
+    st.queue = [];
+    st.pending = ev;
+    E.choose(st, ev.choices.findIndex((c) => c.id === choice));
+    return st.queue.find((x) => x.kind === 'result' && x.tag === 'loot')?.text ?? '';
+  };
+  const st = newLife(mixSeed(1, 1970), content);
+  st.age = 46;
+  const first = pick(st, 'h196_exercise_habit', 'park');
+  const shoes = st.items?.wear.care;
+  const second = pick(st, 'h196_checkup_mid', 'private_full');
+  const third = pick(st, 'h196_folk_doctor', 'village_herb');
+  check('ใบ 197 การ์ดสุขภาพ 3 ปุ่มให้ของ · สมุดนัดบวกมากกว่าสวมแทนรองเท้า · ลูกประคบเข้าเป้', shoes === 'care_shoes' && st.items.wear.care === 'care_book' && st.items.bag.join() === 'care_shoes,care_compress' && first.includes('ใส่ช่องของบำรุง') && second.includes(`แทน${content.items.list.care_shoes.name}`) && third.includes('เก็บเข้าเป้'), `${JSON.stringify(st.items)} · ${second.slice(-40)}`);
+  // เทียบกับชีวิตคู่ที่เป้ว่าง — เงินต่างกันเท่าราคาขายชิ้นเก่าพอดี
+  const swapWith = (bag) => {
+    const y = newLife(mixSeed(1, 1970), content);
+    y.age = 46;
+    y.items = { wear: { charm: null, weapon: null, outfit: null, care: 'care_shoes' }, bag, cap: 3 };
+    return { y, text: pick(y, 'h196_checkup_mid', 'private_full') };
+  };
+  const full = swapWith(['dg_takrut', 'dg_knife', 'dg_vest']);
+  const room = swapWith([]);
+  const sold = full.y.money - room.y.money;
+  check('ใบ 197 เป้เต็ม ชิ้นใหม่ยังขึ้นสวม ชิ้นเก่าขายได้เงิน', full.y.items.wear.care === 'care_book' && full.y.items.bag.length === 3 && full.text.includes('ขายต่อเพราะเป้เต็ม') && room.y.items.bag.join() === 'care_shoes' && sold > 0 && near(sold, E.moneyValue(full.y, content.items.list.care_shoes.sell)), `${sold} ${E.moneyValue(full.y, content.items.list.care_shoes.sell)}`);
+  const year = (care, catchUp, bag = []) => {
+    const y = newLife(mixSeed(1, 1971), content);
+    y.age = 30;
+    y.health = 50;
+    if (care !== undefined) y.items = { wear: { charm: null, weapon: null, outfit: null, care }, bag, cap: 3 };
+    E.stepYear(y, catchUp);
+    return y.health;
+  };
+  const gain = year('care_book', false) - year(undefined, false);
+  const low = year('care_shoes', false) - year(undefined, false);
+  const away = year('care_book', true) - year(undefined, true);
+  const bagged = year(null, false, ['care_book']) - year(undefined, false);
+  check('ใบ 197 ของที่สวมบวกหลอดทุกปี (+0.5 · +0.25) · ของในเป้ไม่บวก · ปีที่หายไปต่างโลกไม่บวก', near(gain, 0.5) && near(low, 0.25) && near(away, 0) && near(bagged, 0), `${gain} ${low} ${away} ${bagged}`);
+  const old = newLife(mixSeed(1, 1972), content);
+  old.items = { wear: { charm: null, weapon: null, outfit: null }, bag: [], cap: 3 };
+  old.age = 46;
+  pick(old, 'h196_checkup_mid', 'private_full');
+  check('ใบ 197 เซฟเก่าที่ไม่มีช่อง care ได้ของแล้วสวมได้', old.items.wear.care === 'care_book');
 }
 
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
