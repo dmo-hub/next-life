@@ -429,7 +429,7 @@ function bondTargets(st, role) {
   return m?.alive ? [m] : [];
 }
 
-function bondAdd(st, list, d) {
+export function bondAdd(st, list, d) {
   for (const m of list) {
     const b = m.bond ?? BOND_START[m.role ?? 'parent'];
     // ลดไม่ทะลุ BOND_FLOOR (การ์ดทะเลาะใบ 92) — ด่าน family ถือช่วงพื้น–100 · บวกยังตัดที่ 100
