@@ -4076,6 +4076,45 @@ const f2 = (v) => v.toFixed(2);
     const got = visits(opt);
     check(`tld451 ${name}`, got.seen === want && got.who.join() === who.join(), JSON.stringify(got));
   }
+  // นัดศิษย์แซงครูที่ค้างอยู่ตอนรับคนที่สอง ได้ชื่อคนแรกด้วย · ปรับอายุศิษย์ทั้งสองให้เข้าเงื่อนไขใบ ถ้าเงียบจึงเงียบเพราะชื่อในนัด
+  const passed = (before) => {
+    const st = newLife(7, content);
+    Object.assign(st, { occupation: 'craft', workFrom: 25 });
+    const play = (id, age) => {
+      Object.assign(st, { age, queue: [{ kind: 'eraEvent', ev: content.events.find((c) => c.id === id), age }], due: [], discAsk: age });
+      st.done[id] = true;
+      const card = E.nextCard(st);
+      E.choose(st, 0);
+      return card.id;
+    };
+    const played = [play(accept.id, 45)];
+    st.kin.find((m) => m.role === 'disciple').born = st.birthYear + 20;
+    played.push(play('pupil_pass_01', 52), play(accept.id, 55));
+    const ds = st.kin.filter((m) => m.role === 'disciple');
+    ds[1].born = st.birthYear + 25;
+    const noms = st.scheduled.filter((x) => x.event === 'pupil_pass_02');
+    const own = noms.map((x) => ds.findIndex((m) => m.id === x.who));
+    st.scheduled = noms;
+    noms[0].age = 68;
+    before?.(noms, ds);
+    Object.assign(st, { age: 68, queue: [], due: [], advance: false, poolAge: 68, poolLeft: 0 });
+    const seen = [];
+    for (let i = 0; i < 20 && st.age === 68; i++) {
+      const card = E.nextCard(st);
+      if (card.id === 'pupil_pass_02') seen.push(ds.findIndex((m) => card.text.includes(m.name)));
+      if (card.choices?.length) E.choose(st, 0);
+    }
+    return `${played.join()} นัดของ ${own.join()} มา ${seen.join() || '-'}`;
+  };
+  const setup = `${accept.id},pupil_pass_01,${accept.id} นัดของ 0`;
+  for (const [name, before, want] of [
+    ['ศิษย์คนแรกยังอยู่: มาตามนัด', undefined, '0'],
+    ['ศิษย์คนแรกตายก่อนนัด: เงียบ คนที่สองไม่มาแทน', die(0), '-'],
+    ['เซฟเก่าที่นัดไม่มีชื่อคน คนแรกตาย: คนที่ยังอยู่มาแบบเดิม', strip(die(0)), '1'],
+  ]) {
+    const got = passed(before);
+    check(`tld451 pupil_pass_02 ${name}`, got === `${setup} มา ${want}`, got);
+  }
 }
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
