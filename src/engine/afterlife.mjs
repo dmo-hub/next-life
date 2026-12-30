@@ -729,12 +729,14 @@ function makeHeir(af, r) {
   const death = deathStanding(st);
   // เป้าตระกูลที่เพิ่งสำเร็จรุ่นนี้ ได้ชื่อเสียง +1 ต่อข้อ (ครั้งเดียวต่อตระกูล)
   const goals = goalsMet(st, (st.estate?.money ?? 0) < 0);
-  const fame = st.worldEnded ? 0 : Math.min(FAME.names.length - 1, nextFame(st, death) + goals.length);
+  const fame = Math.min(FAME.names.length - 1, nextFame(st, death) + goals.length);
   // ทางสายเลือด (B76) = คนที่ผู้เล่นเลือก ชั้นตามบทบาท ไม่สุ่มชั้น/คน · ที่เหลือคิดแบบทางเป็นลูก (พ่อแม่ มรดก ธงรุ่นก่อน)
   const chosen = af.path === 'blood' ? st.kin.find((m) => m.id === af.blood) : null;
   // ศิษย์ (ใบ tld18) ไม่ใช่สายเลือด: ไม่มีชั้นญาติ บ้าน พ่อแม่ ธง ของตกทอด สัตว์ หรือชื่อเสียงตระกูลตามไป
   const pupil = chosen?.role === 'disciple' ? chosen : null;
   const blood = pupil ? null : chosen;
+  // ศิษย์กับบ้านที่ไม่มีใครรู้จักหลังโลกสิ้น (decisions 1126) ไม่ได้ชื่อเสียง · แถวผังยังจดค่าที่ตระกูลทำได้จริง
+  const heirFame = pupil || af.path === 'stranger' ? 0 : fame;
   if (pupil) {
     ({ sex, name, born: birthYear } = pupil);
     // บ้านของศิษย์เองตามน้ำหนักประชากรปีเกิด ไม่ผสมฐานะครู · จังหวัด/ศาสนา/พ่อแม่ให้ newLife สุ่มจาก seed
@@ -838,7 +840,7 @@ function makeHeir(af, r) {
   }
   const kin = (k) => (tier && (k === 'relations' || k === 'network') ? Math.max(-FATE.bonusCap, Math.min(FATE.bonusCap, (st[k] - 50) * FATE.kin * tier.kin)) : 0);
   const kidBonus = kidPathBonus(st.content.kidPath, blood?.path);
-  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' && !pupil ? fame * FAME.network : 0) + (kidBonus[k] ?? 0)]));
+  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' ? heirFame * FAME.network : 0) + (kidBonus[k] ?? 0)]));
   const gen = st.gen ?? 1;
   // broke = จากไปพร้อมหนี้ — ฉายาตระกูล (titles.mjs) นับรุ่นติดกัน · tier = กลับมาเกิดเป็นชั้นไหนของตัวเอง (ทางเป็นลูก)
   // ชีวิตต่างโลกต่อท้ายเป็นรุ่นของตัวเอง (B68) — แถวชาติไทยบันทึกทางว่าไปต่างโลกกับภูมิที่ปรโลกชี้ให้ชาติไทย แม้ขากลับจะเกิดใหม่ตามกรรมของชาติต่างโลก
@@ -902,7 +904,7 @@ function makeHeir(af, r) {
     ...(blood?.role === 'grandchild' && st.tale && { tale: { age: st.tale.age, text: st.tale.text } }),
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
-    fame: pupil ? 0 : fame,
+    fame: heirFame,
     ...(overlap && { overlap }),
     // newWorld = เกิดหลังโลกสิ้น: สกิลต่างโลกไม่ตามไป (decisions 88)
     ...(st.worldEnded && { newWorld: true }),
