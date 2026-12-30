@@ -2202,6 +2202,10 @@ function loanButtons(card, i) {
     const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
+    const payTag = [...b.querySelectorAll('.fx > span')].find((s) => s.textContent.includes('ปีละ '));
+    const [head, amount] = payTag.textContent.split(/(?<=ปีละ) /);
+    payTag.className = 'pay';
+    payTag.replaceChildren(el('span', null, head), ' ', el('span', null, amount));
     return b;
   });
 }
