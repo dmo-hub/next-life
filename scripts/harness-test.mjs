@@ -4135,43 +4135,54 @@ const f2 = (v) => v.toFixed(2);
     check(`ใบ tld392 ${id} ศิษย์อายุ ${ages.join('+')} เรียกและลง bond คนที่ ${want + 1}`, card.id === id && named.join() === ds.map((_, i) => i === want).join() && gain.join() === ds.map((_, i) => (i === want ? 8 : 0)).join(), JSON.stringify({ shown: card.id, named, gain }));
   }
 }
-// tld451 นัดของศิษย์คนไหน การ์ดเรียกชื่อและลง bond คนนั้น · เดินผ่านการรับศิษย์กับตารางนัดจริง ไม่ยัดการ์ดเข้าคิว
+// tld451 นัดของศิษย์คนไหน การ์ดเรียกชื่อและลง bond คนนั้น · คนนั้นตายก่อน = เงียบ (tld 983) · เดินผ่านการรับศิษย์กับตารางนัดจริง ไม่ยัดการ์ดเข้าคิว
 {
   const E = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
   const accept = content.events.find((c) => c.id === 'disciple_trade_01');
-  const visit = (older, before) => {
+  // ages = อายุที่รับศิษย์แต่ละคน · นัดถูกตั้งเป็นอายุ 62 กับ 65 ตามลำดับ · older = มีศิษย์ที่ไม่มีนัดอยู่ก่อน
+  const visits = ({ ages = [45], older = false, before }) => {
     const st = newLife(7, content);
-    Object.assign(st, { age: 45, queue: [{ kind: 'eraEvent', ev: accept, age: 45 }], discAsk: 45, occupation: 'craft', workFrom: 25 });
-    st.done[accept.id] = true;
+    Object.assign(st, { occupation: 'craft', workFrom: 25 });
     if (older) addMember(st, 'disciple', { born: st.birthYear + 20 });
-    E.nextCard(st);
-    E.choose(st, 0);
-    const nom = st.scheduled.find((x) => x.event === 'pupil_visit_02');
-    const ds = st.kin.filter((m) => m.role === 'disciple');
-    before?.(nom, ds);
-    const nomKeys = Object.keys(nom);
-    Object.assign(st, { age: nom.age, queue: [], due: [], advance: false, poolAge: nom.age, poolLeft: 0 });
-    for (let i = 0; i < 20 && st.age === nom.age; i++) {
-      const card = E.nextCard(st);
-      if (card.id === 'pupil_visit_02') {
-        const bond = ds.map((m) => m.bond);
-        E.choose(st, 0);
-        return { named: ds.findIndex((m) => card.text.includes(m.name)), gain: ds.map((m, k) => m.bond - bond[k]), nomKeys };
-      }
-      if (card.choices?.length) E.choose(st, 0);
+    for (const age of ages) {
+      Object.assign(st, { age, queue: [{ kind: 'eraEvent', ev: accept, age }], due: [], discAsk: age });
+      st.done[accept.id] = true;
+      E.nextCard(st);
+      E.choose(st, 0);
     }
-    return { named: null, nomKeys };
+    const noms = st.scheduled.filter((x) => x.event === 'pupil_visit_02').sort((a, b) => a.from - b.from);
+    noms.forEach((x, i) => { x.age = [62, 65][i]; });
+    const ds = st.kin.filter((m) => m.role === 'disciple');
+    before?.(noms, ds);
+    const who = noms.map((x) => 'who' in x);
+    const seen = [];
+    for (const { age } of noms) {
+      Object.assign(st, { age, queue: [], due: [], advance: false, poolAge: age, poolLeft: 0 });
+      for (let i = 0; i < 20 && st.age === age; i++) {
+        const card = E.nextCard(st);
+        const bond = ds.map((m) => m.bond);
+        if (card.choices?.length) E.choose(st, 0);
+        if (card.id === 'pupil_visit_02') seen.push([age, ds.findIndex((m) => card.text.includes(m.name)), ...ds.map((m, k) => m.bond - bond[k])].join());
+      }
+    }
+    return { seen: seen.join(' | '), who };
   };
-  const second = visit(true);
-  check('tld451 ศิษย์สองคน นัดของคนหลัง: เรียกชื่อและลง bond คนหลัง', second.named === 1 && second.gain?.join() === '0,8', JSON.stringify(second));
-  const old = visit(true, (nom) => { delete nom.who; });
-  check('tld451 นัดที่ไม่มีชื่อคน (เซฟเก่า): เรียกคนที่รับมาก่อนแบบเดิม', old.named === 0 && old.gain?.join() === '8,0', JSON.stringify(old));
-  const only = visit(false);
-  check('tld451 ศิษย์คนเดียว: นัดไม่มีช่องเพิ่ม ชีวิตเดิมไม่ขยับ', only.named === 0 && !only.nomKeys.includes('who'), JSON.stringify(only));
-  const gone = visit(true, (nom, ds) => { ds[1].alive = false; });
-  check('tld451 คนที่นัดตายก่อน: เรียกศิษย์ที่ยังอยู่แบบเดิม', gone.named === 0, JSON.stringify(gone));
+  const die = (k) => (noms, ds) => { ds[k].alive = false; };
+  const strip = (then) => (noms, ds) => { for (const x of noms) delete x.who; then?.(noms, ds); };
+  for (const [name, opt, want, who] of [
+    ['ศิษย์สองคน นัดของคนหลัง: เรียกชื่อและลง bond คนหลัง', { older: true }, '62,1,0,8', [true]],
+    ['คนที่นัดตายก่อน: เงียบ ไม่ให้คนอื่นมาแทน', { older: true, before: die(1) }, '', [true]],
+    ['คนแรกตาย: นัดของคนแรกเงียบ คนที่สองมาตามนัดของตัวเอง', { ages: [45, 48], before: die(0) }, '65,1,0,8', [true, true]],
+    ['ศิษย์สองคนยังอยู่: ออกครั้งเดียวตามนัดของคนแรก', { ages: [45, 48] }, '62,0,8,0', [true, true]],
+    ['ศิษย์คนเดียว: นัดไม่มีช่องเพิ่ม ชีวิตเดิมไม่ขยับ', {}, '62,0,8', [false]],
+    ['เซฟเก่าที่นัดไม่มีชื่อคน: เรียกคนที่รับมาก่อนแบบเดิม', { older: true, before: strip() }, '62,0,8,0', [false]],
+    ['เซฟเก่าที่นัดไม่มีชื่อคน คนแรกตาย: คนที่ยังอยู่มาแบบเดิม', { older: true, before: strip(die(0)) }, '62,1,0,8', [false]],
+  ]) {
+    const got = visits(opt);
+    check(`tld451 ${name}`, got.seen === want && got.who.join() === who.join(), JSON.stringify(got));
+  }
 }
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
