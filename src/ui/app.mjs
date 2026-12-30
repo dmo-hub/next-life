@@ -2378,8 +2378,9 @@ function fitPic(box) {
   const over = () => {
     const last = [...box.querySelectorAll('.choices button')].filter((b) => b.offsetParent).pop();
     if (!last) return 0;
-    const nav = document.querySelector('.mnav');
-    return last.getBoundingClientRect().bottom + scrollY - (nav ? nav.getBoundingClientRect().top : innerHeight);
+    // จอกว้างเมนูเป็นรางซ้าย ขอบบนอยู่หัวจอ — ขอบล่างจอแรกจึงเป็นขอบหน้าต่าง
+    const nav = document.querySelector('.mnav')?.getBoundingClientRect();
+    return last.getBoundingClientRect().bottom + scrollY - (nav && nav.top > innerHeight / 2 ? nav.top : innerHeight);
   };
   const cut = over();
   box.dataset.fit = 'full';
