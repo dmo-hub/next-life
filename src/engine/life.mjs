@@ -1898,13 +1898,13 @@ function goneSearchCard(st) {
 export const ERA_NEWS = { merge: true };
 
 // news = ข่าวบ้านเมืองที่รวมมาเป็นบรรทัดนำ (B58) — การ์ดยังเป็นของเหตุการณ์ ตัวเลือก/เซฟเดินเหมือนเดิม
-function eventCard(st, ev, news = null, echoFrom = undefined) {
+function eventCard(st, ev, news = null, echoFrom = undefined, who = undefined) {
   ev = awayCallCard(st, ev);
   pickFocus(st);
   if (ev.when?.child_far) focusChildFar(st, ev.when.child_far);
   if (ev.when?.child_not_mine) focusChildNotMine(st, ev.when.child_not_mine);
   if (ev.when?.ex_spouse) focusExSpouse(st, ev.when.ex_spouse);
-  if (ev.when?.family) { focusCourter(st, ev.when.family); focusBonded(st, ev.when.family); focusDisciple(st, ev.when.family); }
+  if (ev.when?.family) { focusCourter(st, ev.when.family); focusBonded(st, ev.when.family); focusDisciple(st, ev.when.family, who); }
   // เฉพาะใบที่เรียกชื่อลูก: ใบที่ไม่เอ่ยชื่อแต่ผลลงที่ลูกยังทอยตามเดิม
   if (ev.when?.family && JSON.stringify([ev.title, ev.text, ev.choices]).includes('{ชื่อลูก}')) focusChildFit(st, ev.when.family);
   if (ev.id.startsWith(SIB_FEUD)) focusFeudSib(st);
@@ -2374,7 +2374,7 @@ function drawCard(st) {
     if (ev) {
       // อายุนี้อาจมีเหตุการณ์อื่นรออยู่ (หลักไมล์ชนกับนัด) — ค้นอายุเดิมอีกรอบก่อนเดินปี
       st.advance = false;
-      return eventCard(st, ev, null, echoFrom);
+      return eventCard(st, ev, null, echoFrom, due?.who);
     }
   }
 }
@@ -2881,6 +2881,9 @@ function applyChoice(st, ev, c, text) {
   for (const f of c.clears_flags ?? []) delete st.flags[f];
   if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
+  // นัดที่เกิดตอนรับศิษย์เป็นเรื่องของคนนั้น (tld 451) — จดเฉพาะตอนมีศิษย์คนอื่นอยู่แล้ว คนเดียวไม่มีใครให้เรียกผิด
+  const pupils = c.family?.some((o) => o.add === 'disciple') ? st.kin.filter((m) => m.role === 'disciple') : [];
+  const who = pupils.length > 1 ? pupils.at(-1).id : undefined;
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
     // ผลย้อนมีโอกาส (gameslash-2): ไม่ใส่ chance หรือ chance 1 = ไม่สุ่มเพิ่ม เลขสุ่มของชีวิตเดิมไม่ขยับ
@@ -2889,7 +2892,7 @@ function applyChoice(st, ev, c, text) {
     if (chance < 1 && st.rng.next() >= chance) {
       const target = st.content.events.find((e) => e.id === s.event);
       (st.echoes ??= []).push({ from: st.age, age, pick: text, title: target?.title ? fill(target.title, st) : null, missed: true });
-    } else st.scheduled.push({ event: s.event, age, from: st.age, pick: text });
+    } else st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(who !== undefined && { who }) });
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้
   if (c.arc_end && ev.arc) st.arcs[ev.arc].end = true;
