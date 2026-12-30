@@ -8396,6 +8396,41 @@ try {
   check('ใบ 176 คนอื่นศาสนาเดียวกันยังเห็นนิกาห์/โบสถ์', others.every((r) => r.shown), JSON.stringify(others.filter((r) => !r.shown).slice(0, 3)));
 }
 
+// tld177 คลุมถุงชน: แต่งกับคนที่ผู้ใหญ่พามาเท่านั้น แม้มีคนจีบที่มาทีหลัง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const show = (st, id) => {
+    Object.assign(st, { queue: [{ kind: 'eraEvent', ev: ev(id), age: st.age }], due: [] });
+    st.done[id] = true;
+    return E.nextCard(st);
+  };
+  const pressed = (st, id, choice) => {
+    show(st, id);
+    E.choose(st, ev(id).choices.findIndex((c) => c.id === choice));
+  };
+  const met = () => {
+    const st = newLife(7, content);
+    st.age = 24;
+    pressed(st, 'wed_arr_meet_01', 'arr_yes');
+    const brought = st.kin.find((m) => m.role === 'courter');
+    st.age = 25;
+    applyFamily(st, { family: [{ add: 'courter' }] });
+    return { st, brought, other: st.kin.findLast((m) => m.role === 'courter') };
+  };
+  const day = ev('wed_arr_day_01');
+  const a = met();
+  check('tld177 ตอบรับ: ติดธงคนที่พามา + นัดวันแต่ง · คนจีบอื่นไม่ติดธง', a.brought.arranged === true && a.other !== a.brought && a.other.arranged === undefined && a.st.scheduled.some((x) => x.event === day.id));
+  check('tld177 ใบวันแต่งผ่านเงื่อนไขเมื่อคนนั้นยังอยู่', whenOk(a.st, day.when));
+  pressed(a.st, day.id, 'arr_small');
+  check('tld177 แต่งกับคนที่พามา ไม่ใช่คนจีบคนล่าสุด · ได้ธง married · ไม่ค้างขั้นจีบ', a.brought.role === 'spouse' && a.other.role === 'courter' && a.st.flags.married && a.brought.stage === undefined && a.brought.due === undefined);
+  const b = met();
+  pressed(b.st, day.id, 'arr_cancel');
+  check('tld177 ยกเลิก: หลุดเฉพาะคนที่พามา', b.brought.left === true && !b.other.left);
+  check('tld177 คนที่พามาหลุดแล้ว: เหลือคนจีบอื่นก็ไม่ผ่านเงื่อนไข', !whenOk(b.st, day.when));
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
