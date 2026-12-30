@@ -14783,6 +14783,9 @@ function mePanel(card) {
   };
   hh.append(el('h3', null, 'ค่าสถานะ'), fold);
   if (st.religion) wrap.append(el('p', 'me-rel', `ศาสนา · ${st.religion}`));
+  // คำชุดเดียวกับใต้ผังตระกูล · ขั้น 0 ไม่ขึ้น
+  const veil = overlapVeil(st);
+  if (veil) wrap.append(el('p', 'me-rel', veil));
   wrap.append(hh, ul, dl, el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
