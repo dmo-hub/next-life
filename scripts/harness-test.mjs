@@ -11,7 +11,7 @@ import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, tur
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
-import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP, botMarket } from '../harness/bots.mjs';
+import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, withHealth, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP, botMarket } from '../harness/bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
@@ -5879,6 +5879,20 @@ try {
   const once = given.health;
   let twice = '';
   try { shopBuy52(given, 'herb'); } catch (e) { twice = e.message; }
+  // บอทด่าน 3b เลี่ยงยา: เทียบชีวิตชุดเดียวกันกับบอทสุ่มที่ประกาศ seek
+  const isHerb = (id, i) => content.events.find((e) => e.id === id)?.choices[i]?.effects?.market === 'herb';
+  const ate = (bot) => {
+    let reached = 0, took = 0;
+    for (let i = 0; i < 200; i++) {
+      const { state } = playLife(mixSeed(54, i), content, bot);
+      const at = state.log.filter((l) => l.id === card.id);
+      reached += at.length;
+      took += at.filter((l) => isHerb(l.id, l.choice)).length;
+    }
+    return { reached, took };
+  };
+  const avoid = ate(BOTS.สุ่ม), seek = ate(withHealth(random, 'seek'));
+  check('ใบ 54 บอทเลี่ยงทางสุขภาพไม่กดยาจากการ์ด บอท seek ยังกด', avoid.reached > 0 && avoid.took === 0 && seek.took > 0, `avoid ${avoid.took}/${avoid.reached} · seek ${seek.took}/${seek.reached}`);
   check('ใบ 54 ยาจากการ์ดนับเป็นปีที่กิน ซื้อซ้ำปีเดียวกันไม่ได้', given.market.herb.end === 31 && once > 50 && twice === 'มีอยู่แล้ว', `${once} · ${twice}`);
 }
 
