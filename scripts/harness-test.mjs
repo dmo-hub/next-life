@@ -813,9 +813,10 @@ const f2 = (v) => v.toFixed(2);
     st.health = 100;
     const who = entry.who === 'spouse' ? addMember(st, 'spouse', { born: st.birthYear, sex: 'ชาย' }) : null;
     st.scheduled = [{ from: 30, pick: 'ทดสอบ', ...entry, age: 31 - skipped, ...(who && { who: who.id }) }];
+    // ธงขึ้นตามอายุจริงตอนการ์ดถูกตรวจ · ปีที่ไม่มีการ์ดทำให้อายุข้ามสองปีในครั้งเดียว ตั้งธงก่อนจั่วจึงช้าไปหนึ่งปีได้
+    if (readyAt !== null) Object.defineProperty(st.flags, 't145_ready', { enumerable: true, configurable: true, get: () => st.age >= readyAt });
     const seen = [];
     while (st.age < 30 + years) {
-      if (readyAt !== null && st.age >= readyAt - 1) st.flags.t145_ready = true;
       if (dieAt !== null && st.age >= dieAt - 1 && who) who.alive = false;
       st.health = 100;
       const c = nextCard(st);
