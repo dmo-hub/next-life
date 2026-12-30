@@ -1,0 +1,103 @@
+# ชุดจบโลกในชาติไทย (world-overlap 32): ค่าซ้อนทับถึงขั้นสุด = 4 ใบติดกันในปีเดียว แล้วชีวิตจบแบบหายตัว
+# ลำดับและการจบชีวิตอยู่ที่แกน (life.mjs WORLD_END) · ไม่ใส่ weight = ไม่ออกทางกองจั่ว
+events:
+  - id: world_end_01
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {overlap_stage: [4, 4], age: [13, 120]}
+    title: "นกบินกลับรังตอนเที่ยง"
+    text: "เที่ยงวันแดดจัด นกทั้งฝูงบินกลับรังเหมือนพลบค่ำ หมาในซอยหอนรับกันเป็นทอด ๆ บนฟ้ามีรอยยาวสีม่วงที่ไม่มีใครเอามือชี้"
+    choices:
+      - id: call_home
+        text: "โทรหาคนที่บ้าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: stock_up
+        text: "ออกไปซื้อข้าวสารกับถ่านไฟฉาย"
+        effects: {money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: watch_sky
+        text: "นั่งดูรอยบนฟ้าจนมืด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: carry_on
+        text: "ทำกับข้าวมื้อเย็นตามปกติ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: world_end_02
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {overlap_stage: [4, 4], age: [13, 120]}
+    title: "ประกาศที่อ่านไม่จบ"
+    text: "ผู้ประกาศข่าวอ่านรายชื่ออำเภอที่ติดต่อไม่ได้ อ่านไปได้ครึ่งแผ่นก็วางกระดาษลง แล้วบอกว่าขอกลับบ้านก่อน จอค้างอยู่ที่โต๊ะว่าง"
+    choices:
+      - id: take_in
+        text: "เปิดบ้านให้คนที่หนีมา"
+        merit: [{cat: dana, level: 2}]
+      - id: find_family
+        text: "ฝ่าถนนไปรับคนของตัวเอง"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: grab
+        text: "กวาดของในร้านที่ไม่มีคนเฝ้า"
+        effects: {money: {unit: income_x, amount: 0.2}}
+        merit: [{cat: greed_harm, level: 2}]
+      - id: shut_door
+        text: "ลงกลอน ปิดไฟ เงียบไว้"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: world_end_03
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {overlap_stage: [4, 4], age: [13, 120]}
+    title: "คืนที่ทุกบ้านจุดไฟ"
+    text: "ไฟฟ้าดับทั้งเมือง ทุกบ้านจุดเทียนกับตะเกียงออกมาวางหน้าประตู ในแสงนั้นมีคนเดินปนกันอยู่ บางคนคุณจำได้ว่าเผาไปแล้ว"
+    choices:
+      - id: share_rice
+        text: "หุงข้าวหม้อใหญ่แบ่งคนที่ผ่านมา"
+        merit: [{cat: dana, level: 2}]
+      - id: ask_forgive
+        text: "ขอโทษคนที่ค้างใจกันมานาน"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: pray
+        text: "ตั้งจิตนิ่ง ๆ อยู่หน้าเทียน"
+        merit: [{cat: bhavana, level: 2}]
+      - id: follow
+        text: "เดินตามคนที่คุณจำได้ไป"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: world_end_04
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {overlap_stage: [4, 4], age: [13, 120]}
+    title: "เช้าสุดท้าย"
+    text: "ฟ้าสว่างจากสองทิศพร้อมกัน เสียงไก่ขันดังมาจากที่ที่ไม่เคยมีเล้า ขอบถนนค่อย ๆ กลายเป็นหญ้าของที่อื่น ยังพอมีเวลาทำอะไรอีกอย่างเดียว"
+    choices:
+      - id: hold_hand
+        text: "จับมือคนข้าง ๆ ไว้"
+        result: "มือนั้นอุ่น จนถึงตอนที่คุณไม่รู้สึกอะไรอีก"
+        merit: [{cat: neutral}]
+      - id: sweep
+        text: "กวาดลานบ้านให้เสร็จ"
+        result: "กองใบไม้ยังกองอยู่ตรงนั้น ไม้กวาดพิงไว้ที่เดิม"
+        merit: [{cat: neutral}]
+      - id: walk_in
+        text: "เดินเข้าไปในทุ่งหญ้านั้น"
+        result: "หญ้าสูงถึงเอว ข้างหลังไม่มีถนนแล้ว คุณไม่ได้หันกลับ"
+        merit: [{cat: neutral}]
+      - id: sleep
+        text: "กลับไปนอนต่อ"
+        result: "หมอนยังอุ่น เสียงไก่ค่อย ๆ ไกลออกไป"
+        merit: [{cat: neutral}]

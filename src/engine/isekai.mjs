@@ -1530,8 +1530,10 @@ export const ENTRY_EVENTS = {
 export const TRIP = { salt: 0x7219b3, years: [3, 12], thai: [6, 3, 2, 1], back: 0.5, roles: ['hero', 'slowlife'], wit: 10, fame: 5, know: 15, cap: 10 };
 
 // ไปต่างโลกได้ 2 แบบ (เจ้าของเคาะ): ตาย กับหายตัว — ป้ายอายุตอนจบทุกจุดแยกตามแบบ · ไปกลับแล้วตายในต่างโลก = หายตัว
-export const lifeEndWord = (gone) => (gone ? 'หายตัวไปตอนอายุ' : 'ตายอายุ');
-export const isGone = (st) => !!ENTRY_EVENTS[st?.isekaiVia]?.gone || !!st?.tripLost;
+// 'world' = อยู่ถึงวันโลกสิ้น (world-overlap 32) — นับเป็นหายตัวทุกกติกา ต่างแค่คำบนจอ
+export const lifeEndWord = (gone) => (gone === 'world' ? 'อยู่ถึงวันโลกสิ้น อายุ' : gone ? 'หายตัวไปตอนอายุ' : 'ตายอายุ');
+export const isGone = (st) => !!ENTRY_EVENTS[st?.isekaiVia]?.gone || !!st?.tripLost || !!st?.worldEnded;
+export const goneKind = (st) => (st?.worldEnded ? 'world' : isGone(st));
 
 // หายตัวไม่มีศพ จึงไม่มีงานศพ/คำสั่งเสีย (B137 · เจ้าของเคาะทับ B68d) — แทนด้วยใบคนที่บ้านออกตามหา ให้ผู้เล่นตอบว่ารู้สึกอย่างไร
 // ตัวเลือกไม่มีผลกับค่าหรือบัญชี (ชีวิตจบแล้ว) · reply = การ์ดผลใบถัดไป ก่อนมรณบัตร
