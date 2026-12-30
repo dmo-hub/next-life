@@ -118,7 +118,7 @@ ${picCss}
 
 // ด้านหน้าอยู่ใน .sp-front ⇒ กดดูผลแล้วซ่อนทั้งก้อน เหลือชื่อการ์ดกับกล่องเฉลย (พลิกหลังการ์ด ข้อ 237)
 export function catalogCard(e, back) {
-  const tags = [e.era ? 'บ้านเมือง' : CATEGORY[e.category], e.belief ? 'ความเชื่อ' : null].filter((t, i, a) => t && a.indexOf(t) === i);
+  const tags = [e.era ? 'บ้านเมือง' : CATEGORY[e.category], e.belief ? 'ความเชื่อ' : null, e.crisis_step].filter((t, i, a) => t && a.indexOf(t) === i);
   const choices = (e.choices ?? []).filter((c) => !c.hidden).map((c) => `<li>${text(choiceText(c))}</li>`).join('');
   return [
     `<article class="c a" id="${esc(e.id)}">`,
