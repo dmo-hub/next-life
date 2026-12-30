@@ -7433,6 +7433,47 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld07 เพื่อนตาย: แผงไม่มีคำ', word(gone) === undefined);
   check('tld07 เซฟเก่าไม่มีเพื่อน: แผงไม่มีคำ การ์ดเว้นว่าง', word(none) === undefined && fillText(`[${mark}]`, none) === '[]');
 }
+// ใบ world-overlap 30 คนไทยแปลกหน้าหลงมิติ: ขั้น 0–1 ไม่เจอ · ขั้น 2 และ 4 เจอได้ทั้งสองใบ เฉพาะแคว้นเมืองใหญ่
+{
+  const I = await import('../src/engine/isekai.mjs');
+  loadContent();
+  const LOST = ['cp_lost_winrider', 'cp_lost_lottery'];
+  const BIG = ['helvard', 'verdani', 'marishaven', 'red_sands'];
+  const run = (overlapStage, n = 200) => {
+    const seen = Object.fromEntries(LOST.map((id) => [id, 0]));
+    let outside = 0;
+    for (let seed = 1; seed <= n; seed++) {
+      const isk = I.startIsekai({ seed, overlapStage });
+      for (let g = 0; g < 400; g++) {
+        const c = I.nextIsekaiCard(isk);
+        if (c.step === 'end') break;
+        if (c.step === 'event' && LOST.includes(c.id)) {
+          seen[c.id]++;
+          if (!BIG.includes(isk.region)) outside++;
+        }
+        if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+      }
+    }
+    return { seen, total: LOST.reduce((t, id) => t + seen[id], 0), outside };
+  };
+  for (const stage of [0, 1]) {
+    const r = run(stage);
+    check(`ใบ wo30 ขั้น ${stage} ไม่เจอคนหลงมิติ`, r.total === 0, `${r.total} ครั้ง`);
+  }
+  for (const stage of [2, 4]) {
+    const r = run(stage);
+    check(`ใบ wo30 ขั้น ${stage} เจอได้ทั้งสองใบ`, LOST.every((id) => r.seen[id] > 0), JSON.stringify(r.seen));
+    check(`ใบ wo30 ขั้น ${stage} ออกเฉพาะแคว้นเมืองใหญ่`, r.outside === 0, `นอกแคว้น ${r.outside}`);
+  }
+  // ตัวควบคุม: ถอดเกณฑ์ขั้นแล้วขั้น 0 ต้องเจอ — ไม่งั้น "ขั้น 0 = 0" ผ่านเพราะการ์ดไปไม่ถึงเอง
+  const cards = I.ISEKAI_EVENTS.filter((e) => LOST.includes(e.id));
+  const keep = cards.map((e) => e.overlap_stage);
+  for (const e of cards) delete e.overlap_stage;
+  const open = run(0);
+  cards.forEach((e, i) => { e.overlap_stage = keep[i]; });
+  check('ใบ wo30 ตัวควบคุม: ถอดเกณฑ์ขั้น ⇒ ขั้น 0 เจอ', cards.length === 2 && open.total > 0, `${open.total} ครั้ง`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
