@@ -4878,7 +4878,7 @@ function resultVariant(data, key, evId, age, seed) {
 const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
 
 // ตลาดในชีวิต (ใบ 52): ซื้อ / หมดอายุ / ผลของของที่ถืออยู่ — รายการอยู่ใน content/rules/market.yaml
-// st.market = { id: { since, end, sum? } } · ชีวิตที่ไม่เคยซื้อไม่มีช่องนี้ ทุกฟังก์ชันคืนค่ากลาง ไม่ดึง st.rng/kinRng
+// st.market = { id: { since, end, sum?, quiet? } } · ชีวิตที่ไม่เคยซื้อไม่มีช่องนี้ ทุกฟังก์ชันคืนค่ากลาง ไม่ดึง st.rng/kinRng
 // ผู้เรียกส่ง ctx = { month (รายได้ต่อเดือน บาท), open, working, step (ค่าของระดับผล ±1) } — ไม่ import life.mjs (import วน)
 
 
@@ -4936,7 +4936,8 @@ function marketDose(st, id, ctx) {
   held.end = st.age + it.years;
   delete held.fixed;
   if (it.payout) held.sum = Math.round(it.payout * ctx.month);
-  const run = held.end - held.since;
+  // ปีที่ของยืดเองไม่ได้รับของรอบใหม่ จึงไม่นับเป็นปีที่กิน แต่ไม่ทำให้ขาดช่วง
+  const run = held.end - held.since - (held.quiet ?? 0);
   const tolled = it.toll && run >= it.toll.after;
   if (!tolled) for (const [stat, level] of Object.entries(it.gives ?? {})) st[stat] = Math.max(0, Math.min(100, st[stat] + Math.sign(level) * ctx.step(Math.abs(level))));
   marketRisks(st);
@@ -4951,9 +4952,23 @@ function marketRisks(st) {
   else delete st.marketRisk;
 }
 
+// ปีล่าสุดที่ผู้เล่นมีการ์ดบนจอและเปิดตลาดได้ — ชีวิตที่ไม่เคยถือของไม่มีช่องนี้
+function marketSee(st) {
+  if (st.market) st.marketSeen = st.age;
+}
+
+// ปีสุดท้ายไม่มีการ์ดให้กดต่อ = ของยืดไปปีถัดไป ไม่คิดเงินและไม่ให้ผลครั้งเดียวซ้ำ
 function marketExpire(st) {
   if (!st.market) return;
-  for (const [id, h] of Object.entries(st.market)) if (st.age > h.end) delete st.market[id];
+  // เพิ่งซื้อ หรือเซฟเก่าที่ยังไม่มีช่องนี้: ปีที่เพิ่งจบมีการ์ดบนจอแน่ เพราะซื้อและบันทึกได้เฉพาะตอนนั้น
+  st.marketSeen ??= st.age - 1;
+  for (const [id, h] of Object.entries(st.market)) {
+    if (st.age <= h.end) continue;
+    if (st.marketSeen < h.end) {
+      h.end = st.age;
+      h.quiet = (h.quiet ?? 0) + 1;
+    } else delete st.market[id];
+  }
   marketRisks(st);
 }
 
@@ -7268,6 +7283,7 @@ function chooseResult(st, res, c, idx, loan) {
 // ป้าย "เพราะคุณเป็นคน…" ติดการ์ดใบถัดไปหลังตัวเลือกที่ตัวคูณนิสัยมีผล — ไม่เพิ่มการ์ด ชีวิตจึงยาวเท่าเดิม (เจ้าของเคาะ)
 function nextCard(st) {
   const card = drawCard(st);
+  if (st.market && marketCtx(st).open) marketSee(st);
   if (!st.because) return card;
   const text = st.because;
   delete st.because;
