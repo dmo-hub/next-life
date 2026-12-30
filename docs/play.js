@@ -2647,7 +2647,7 @@ const HIT_KILL = (HIT.hi - 1) / (HIT.hi - HIT.lo);
 // สาเหตุที่มาแบบเหตุครั้งเดียว · other (แก่) ไม่ทอยแล้ว เป็นหลอดลดเงียบแทน (frailOf) · โรคเรื้อรังนัดล่วงหน้าตามเดิม
 const isAcute = (key) => key !== 'other' && !CHRONIC.includes(key);
 // ส่วนของเส้นธรรมชาติที่หลอดหายไปกับความแก่ — ขนาดที่ทำให้เหตุเฉียบพลันฆ่าเพิ่มเท่าส่วน other ของตารางพอดี
-// เหตุที่ฆ่าเพราะส่วนนี้ (ถ้าไม่แก่จะรอด) นับสาเหตุเป็น other ⇒ ทั้งอัตราตายและสัดส่วนสาเหตุยังตรงข้อมูล
+// การตายจากเหตุเฉียบพลันแบ่งป้ายเป็น other ตามสัดส่วนของส่วนนี้บนเส้นธรรมชาติ (deathRoll · ใบ 448) ⇒ ทั้งอัตราตายและสัดส่วนสาเหตุยังตรงข้อมูล
 // คิดจากสัดส่วนของประชากร ไม่ผ่านปัจจัยเสี่ยงรายคน — หลอดส่วนแก่ไม่ฟื้น ถ้าใช้ค่ารายคน ปีที่เสี่ยงเฉียบพลันลดลงชั่วคราว
 // (เลิกงานเสี่ยง ฯลฯ) other/acute พุ่งแล้วค้างทั้งชีวิต ⇒ หลอดต่ำเกินเส้นตั้งแต่วัยกลางคน
 // สัดส่วนรายปีปฏิทินแกว่งแรง (ปีเดียวกระโดด 3–5 เท่า) — ค่าไม่ลดจึงต้องเฉลี่ยหน้าต่างย้อนหลังก่อน ไม่งั้นเก็บยอดแหลมไว้
@@ -5595,7 +5595,13 @@ function deathRoll(st) {
   if (u < cSum) return pickCause(st.causeRng, keys, chronic);
   if (u < cSum + event) {
     const hit = st.healthNatural * (HIT.lo + (HIT.hi - HIT.lo) * hitRng(st).next());
-    if (hit >= st.health) return hit < st.health + (st.frail ?? 0) ? 'other' : pickCause(st.causeRng, keys, acute);
+    if (hit >= st.health) {
+      // ป้ายสาเหตุ (ใบ 448): ช่วงที่ฆ่าได้แบ่งเป็น other ตามส่วนแก่ของคนบนเส้นธรรมชาติ — หลอดสูงกว่าเส้นไม่หักเฉพาะป้ายเฉียบพลัน
+      const top = HIT.hi * st.healthNatural;
+      const frail = st.frail ?? 0;
+      const aged = hit < st.health + (top - st.health) * frail / (frail + (HIT.hi - 1) * st.healthNatural);
+      return aged ? 'other' : pickCause(st.causeRng, keys, acute);
+    }
     st.health = clamp(st.health - hit);
     st.wound = (st.wound ?? 0) + hit;
   }

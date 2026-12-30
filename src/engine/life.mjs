@@ -682,7 +682,13 @@ export function deathRoll(st) {
   if (u < cSum) return pickCause(st.causeRng, keys, chronic);
   if (u < cSum + event) {
     const hit = st.healthNatural * (HIT.lo + (HIT.hi - HIT.lo) * hitRng(st).next());
-    if (hit >= st.health) return hit < st.health + (st.frail ?? 0) ? 'other' : pickCause(st.causeRng, keys, acute);
+    if (hit >= st.health) {
+      // ป้ายสาเหตุ (ใบ 448): ช่วงที่ฆ่าได้แบ่งเป็น other ตามส่วนแก่ของคนบนเส้นธรรมชาติ — หลอดสูงกว่าเส้นไม่หักเฉพาะป้ายเฉียบพลัน
+      const top = HIT.hi * st.healthNatural;
+      const frail = st.frail ?? 0;
+      const aged = hit < st.health + (top - st.health) * frail / (frail + (HIT.hi - 1) * st.healthNatural);
+      return aged ? 'other' : pickCause(st.causeRng, keys, acute);
+    }
     st.health = clamp(st.health - hit);
     st.wound = (st.wound ?? 0) + hit;
   }
