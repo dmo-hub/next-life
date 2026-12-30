@@ -5327,7 +5327,8 @@ function newLife(seed, content, heir = null) {
     ...(heir?.spare && { spare: heir.spare }),
     // ข้อห้ามตระกูล {ชนิด: ระยะรุ่น} (dynasty-3) — แยกจาก parentFlags เพราะถือได้ไกลกว่าเพดาน tier · เซฟเก่าไม่มีช่องนี้ อ่านแบบ ?.
     taboos: heir?.taboos ?? {},
-    scheduled: [],
+    // นัดรอได้ที่ค้างตอนรุ่นก่อนตาย (ใบ 145) ออกการ์ดฝั่งทายาทตั้งแต่ปีถัดจากที่เริ่มเล่น แล้วรอจนเงื่อนไขครบ
+    scheduled: (heir?.pending ?? []).map((event) => ({ event, age: (heir.start?.age ?? 0) + 1, wait: true })),
     baseHappiness: s.happiness,
     // ราคาปีนี้เป็นกี่เท่าของปีเกิด
     price: 1,
@@ -5386,6 +5387,8 @@ function newLife(seed, content, heir = null) {
   if (st.legacy && st.legacy.age <= st.age) receiveLegacy(st, birthYear + st.age, stageOf(st.age));
   if (st.age > 0 && st.letter && !st.letter.read && !st.legacy && st.age >= st.letter.age) receiveLetter(st);
   receiveSibFeud(st);
+  // นิทานที่เคยฟัง (ใบ 24) · คำเรียกตามฝั่งมากับ legacy.from · การ์ดไม่มีผล ไม่ดึงเลขสุ่ม
+  if (heir?.tale) st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: retoldTale(heir.legacy.from, heir.tale), tag: 'tale' });
   if (heir?.start) startSchool(st, birthYear + st.age, heir.kidPath);
   st.trail.push({ year: birthYear + st.age, money: Math.round(st.money) });
   st.statTrail.push(statPoint(st));
@@ -6229,6 +6232,7 @@ const TALE_AGE = 58;
 const TALE_LISTENER = 6;
 const bestTale = (deeds = []) => deeds.filter((d) => !d.bad).reduce((a, d) => (a && a.weight >= d.weight ? a : d), null);
 const taleText = (d) => `หลานมาขอฟังเรื่องสมัยก่อน คุณเล่าตอนอายุ ${d.age} ที่ “${d.text}” ซ้ำจนหลานจำได้ทุกคำ`;
+const retoldTale = (from, t) => `${from}เคยเล่าเรื่องตอนอายุ ${t.age} ที่ “${t.text}” ให้คุณฟังซ้ำจนจำได้ทุกคำ`;
 function tellTale(st, stage) {
   if (st.tale || st.age < TALE_AGE || !st.kin?.some((m) => m.role === 'grandchild' && m.alive && !m.left && st.birthYear + st.age - m.born >= TALE_LISTENER)) return;
   const d = bestTale(st.deeds);
@@ -7280,6 +7284,7 @@ function drawCard(st) {
     const year = st.birthYear + st.age;
     arcDefer(st);
     awayDefer(st);
+    waitDefer(st, year);
     let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e));
     // ผลย้อนที่นัดไว้ปีนี้กินโควตาแบบเรื่องต่อ — หลักไมล์ที่ออกจาก dueAt เหมือนกันไม่หัก
     if (ev && !quotaFree(st, ev) && st.scheduled.some((x) => x.event === ev.id && x.age === st.age && !x.milestone)) takeYearQuota(st, ev.id.startsWith('cadet_') ? 0.5 : 1);
@@ -7356,6 +7361,26 @@ function arcDefer(st) {
   for (const x of st.scheduled) {
     const e = x.age === st.age && ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
     if (e?.arc && !st.done[e.id]) x.age = Math.max(x.age, arcFrom(st, e.arc));
+  }
+}
+
+// นัดชนิดรอได้ (ใบ 145): ถึงปีแต่การ์ดยังออกไม่ได้ = เลื่อนทีละปีจนออกได้ ไม่ถูกกรองทิ้งเงียบ · ไม่ดึงเลขสุ่ม
+// คนในนัด (who) จากไปก่อน = สลับเป็นการ์ดปิดสาย ซึ่งรอเงื่อนไขของมันเองต่อ · นัดที่ไม่มี wait ไม่ถูกแตะ
+function waitDefer(st, year) {
+  if (!st.scheduled.length) return;
+  const ix = lifeEventIndex(st.content.events);
+  for (const x of st.scheduled) {
+    if (!x.wait || x.age > st.age) continue;
+    // ปีที่ข้ามโดยไม่จั่ว (ทริปต่างโลก · รอดตายจากผลการ์ด) ทิ้งนัดไว้ข้างหลัง — ดึงกลับมาปีนี้ ไม่งั้นตัวกรองนัดเก่าลบทิ้ง
+    x.age = st.age;
+    if (x.who !== undefined && !st.kin?.some((m) => m.id === x.who && m.alive)) {
+      x.event = x.closed;
+      delete x.who;
+      delete x.closed;
+      delete x.heir;
+    }
+    const e = ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
+    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
   }
 }
 
@@ -7813,7 +7838,11 @@ function applyChoice(st, ev, c, text) {
     if (chance < 1 && st.rng.next() >= chance) {
       const target = st.content.events.find((e) => e.id === s.event);
       (st.echoes ??= []).push({ from: st.age, age, pick: text, title: target?.title ? fill(target.title, st) : null, missed: true });
-    } else st.scheduled.push({ event: s.event, age, from: st.age, pick: text });
+    } else {
+      // คนในนัดจดเป็น id ของคนที่การ์ดใบนี้พูดถึง · บทนั้นยังไม่มีใคร = นัดไม่ผูกคน
+      const who = s.who && focusOf(st, s.who)?.id;
+      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(who !== undefined && who !== null && { who, closed: s.closed }), ...(s.heir && { heir: s.heir }) });
+    }
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้
   if (c.arc_end && ev.arc) st.arcs[ev.arc].end = true;
@@ -11916,6 +11945,8 @@ function makeHeir(af, r) {
   const kinGone = blood ? kinGoneOf(st, blood) : [];
   // ของตกทอดถึงเฉพาะทายาทในตระกูล (เฝ้าลูกหลาน · สายเลือด) — เกิดใหม่ตามกรรมไปเกิดบ้านอื่น ของไม่ตามไป
   const heirloom = tier && legacy ? heirloomOf(st) : null;
+  // นัดรอได้ที่ยังค้าง (ใบ 145) ตกถึงทายาทในตระกูลเป็นการ์ดฝั่งทายาท (heir) · นัดที่ไม่มีการ์ดฝั่งทายาทจบไปกับผู้ตาย
+  const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event]).map((x) => x.heir))] : [];
   return {
     seed: mixSeed(st.seed, 0x5eed + gen),
     gen: gen + 1 + af.isekaiLives.length,
@@ -11955,6 +11986,8 @@ function makeHeir(af, r) {
     ...(chosen && { start: { age: st.birthYear + st.age - chosen.born, kinId: chosen.id } }),
     // ทางเรียนที่พ่อแม่เลือกให้ลูกคนนี้ (ใบ 379) · ลูกที่ไม่เคยเจอจุดตัดสินใจไม่มีช่อง
     ...(blood?.path && { kidPath: blood.path }),
+    // นิทานที่หลานได้ฟังจากรุ่นก่อน (ใบ 24) · เฉพาะหลานสายเลือดที่เล่นต่อ รุ่นก่อนไม่ได้เล่า = ไม่มีช่อง
+    ...(blood?.role === 'grandchild' && st.tale && { tale: { age: st.tale.age, text: st.tale.text } }),
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
     fame: pupil ? 0 : fame,
@@ -11965,6 +11998,7 @@ function makeHeir(af, r) {
     past: pastOf(st, thai.realm.id, isGone(st)),
     ...(deadKin.length && { deadKin }),
     ...(heirloom && { heirloom: { id: heirloom, from: `${legacy.from}${st.name ?? ''}` } }),
+    ...(pending.length && { pending }),
   };
 }
 
