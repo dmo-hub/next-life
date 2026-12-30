@@ -7393,6 +7393,46 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 429 เล่นจริง: ศิษย์ตายก่อนนัด การ์ดไม่ออกและไม่นับว่าหาย', die?.fired === false && die.gone === true, JSON.stringify(die));
   check('ใบ 429 เล่นจริง: ศิษย์ยังอยู่แต่นัดหลุด ยังนับว่าหาย', drop?.fired === false && drop.gone === false, JSON.stringify(drop));
 }
+// tld 07: นิสัยเพื่อน 1 คำ — ลำดับคำกับตารางการ์ดเขียนตรง ๆ ไม่อ่านจาก yaml หรือ cohortNature เพราะสลับลำดับที่ต้นทางแล้วเทสต้องตก
+{
+  const content = loadContent();
+  const WORDS = ['เข้ากับคนง่าย', 'ใฝ่รู้', 'ขยันรับผิดชอบ', 'ใจกล้า', 'สงบใจ'];
+  const LINES = {
+    cohort_child: ['ชวนเด็กข้างบ้านมายืนเชียร์', 'วัดระยะด้วยนิ้วอยู่หลายรอบ', 'กวาดใบไม้ออกจากวงจนเกลี้ยง', 'ถอยไปยืนไกลกว่าเส้นอีกก้าว', 'รอจนลมหยุดแล้วค่อยย่อตัวเล็ง'],
+    cohort_young: ['ชวนคนทั้งแถวคุยอยู่', 'อ่านป้ายประกาศรออยู่', 'ถือเอกสารมาครบทุกใบ', 'ถามเจ้าหน้าที่เสียงดัง', 'ยืนรอเฉย ๆ ไม่ชะเง้อ'],
+    cohort_mid: ['ทักเข้าไปถึงคนในบ้าน', 'มองหนังสือบนชั้นในบ้าน', 'ชี้ว่ารางน้ำหน้าบ้านหลุด', 'ชะโงกข้ามประตูเข้ามาดู', 'ยืนมองต้นไม้หน้าบ้านนาน'],
+    cohort_old: ['เล่าทีละชื่อแล้วยื่นปากกา', 'ทวนปีเกิดแล้วยื่นปากกา', 'นับซ้ำแล้วยื่นปากกาให้', 'ดันปากกาใส่มือคุณ', 'วางปากกาลงข้างมือคุณ'],
+  };
+  const mark = '{นิสัยเพื่อน:0|1|2|3|4}';
+  const word = (st) => familyOf(st).find((m) => m.role === 'peer')?.nature;
+  const sts = Array.from({ length: 1000 }, (_, i) => newLife(mixSeed(7, i), content));
+  const count = WORDS.map((w) => sts.filter((st) => word(st) === w).length / sts.length);
+  check('tld07 นิสัย: ครบ 5 คำ คำละราว 20%', count.every((p) => Math.abs(p - 0.2) < 0.04), count.map((p) => p.toFixed(3)).join(' '));
+  check('tld07 แผง: เฉพาะเพื่อนรุ่นที่มีคำนิสัย', sts.every((st) => familyOf(st).every((m) => (m.role === 'peer' ? WORDS.includes(m.nature) : !Object.hasOwn(m, 'nature')))));
+  check('tld07 การ์ด: ลำดับทางตรงกับคำในแผง', sts.every((st) => WORDS[Number(fillText(mark, st))] === word(st)));
+  const cards = Object.keys(LINES).map((id) => content.events.find((e) => e.id === id));
+  const off = sts.slice(0, 100).flatMap((st) => cards.flatMap((e) => {
+    const text = fillText(e.text, st);
+    const hit = LINES[e.id].filter((l) => text.includes(l));
+    return hit.length === 1 && hit[0] === LINES[e.id][WORDS.indexOf(word(st))] ? [] : [`${e.id}/${word(st)}`];
+  }));
+  check('tld07 การ์ด: 4 ใบเล่าตรงนิสัยในแผง', !off.length, off.slice(0, 3).join(' '));
+  const moved = sts.slice(0, 60).filter((st) => {
+    const want = word(st), before = snapshot({ st }, content);
+    fillText(mark, st);
+    const same = snapshot({ st }, content) === before;
+    const back = restore(before, content).st;
+    back.age = 60;
+    return !same || word(back) !== want;
+  });
+  check('tld07 นิสัย: เท่าเดิมหลังเซฟ/โหลดและอายุมากขึ้น · อ่านแล้ว state ไม่เปลี่ยน', !moved.length, `ผิด ${moved.length}`);
+  const gone = sts[0];
+  cohortOf(gone).alive = false;
+  const none = sts[1];
+  none.kin = none.kin.filter((m) => !m.cohort);
+  check('tld07 เพื่อนตาย: แผงไม่มีคำ', word(gone) === undefined);
+  check('tld07 เซฟเก่าไม่มีเพื่อน: แผงไม่มีคำ การ์ดเว้นว่าง', word(none) === undefined && fillText(`[${mark}]`, none) === '[]');
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
