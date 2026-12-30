@@ -5950,6 +5950,78 @@ try {
   check('ใบ 204 เซฟกลางวงที่มีรายชื่อ: โหลดแล้วรายชื่อเท่าเดิม', JSON.stringify(saved.af.loop.known) === JSON.stringify(withRoster.af.loop.known) && saved.af.loop.known.length > 0);
 }
 
+// ใบ 447 (decisions 991): ข่าวการจากไปที่ยังรอคิวต้องออกก่อนเราตาย/หายไป ทุกทางออกจากชีวิต
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const fresh = () => { const st = newLife(mixSeed(1, 447), content); st.age = 25; return st; };
+  const gone = { role: 'parent', name: 'ทดสอบ', sex: 'ชาย', age: 60, year: 2550, atYou: 25 };
+  const line = () => ({ kind: 'result', type: 'A', age: 25, stage: stageOf(25), text: 'ข่าวการจากไป', loss: gone, tag: 'loss' });
+  const grief = () => ({ kind: 'eraEvent', ev: content.events.find((e) => e.id === 'grief_parent_01'), age: 25, grief: gone });
+  // เดินจนถึงมรณบัตร คืนลำดับการ์ด
+  const drain = (st) => {
+    const out = [];
+    for (let g = 0; g < 60 && out.at(-1)?.kind !== 'death'; g++) {
+      const c = nextCard(st);
+      out.push(c);
+      if (c.kind !== 'death' && c.choices?.length) choose(st, openChoices(c)[0]);
+    }
+    return out;
+  };
+  const told = (cards) => {
+    const news = cards.findIndex((c) => c.loss);
+    const end = cards.findIndex((c) => c.id === 'gone_search' || c.kind === 'death');
+    return news >= 0 && end >= 0 && news < end && cards.filter((c) => c.loss).length === 1;
+  };
+  const seen = (cards) => cards.map((c) => (c.loss ? 'ข่าว' : (c.id ?? c.kind))).join(' ');
+
+  for (const [name, item] of [['บรรทัดแจ้ง', line], ['การ์ดไว้อาลัย', grief]]) {
+    const st = fresh();
+    st.due = [item()];
+    dieMidYear(st, 'training');
+    const cards = drain(st);
+    check(`ใบ 447 ตายกลางปี: ${name}ที่รอใน due ยังออกก่อนมรณบัตร`, told(cards), seen(cards));
+  }
+
+  {
+    // ใบเนื้อหาที่ตัวเลือกแรกไม่แตะสุขภาพ: หลอดหมดอยู่แล้ว กดแล้วตายในการ์ด
+    const ev = content.events.find((e) => e.choices?.length > 1 && !e.when && !e.entry && e.choices.every((c) => !c.effects && !c.outcomes && !c.requires && !c.show_if && !c.cost));
+    const st = fresh();
+    st.queue = [{ kind: 'eraEvent', ev, age: 25 }, grief()];
+    const card = nextCard(st);
+    st.health = 0;
+    choose(st, openChoices(card)[0]);
+    const cards = drain(st);
+    check('ใบ 447 ตายในการ์ด: การ์ดไว้อาลัยที่รอคิวกลายเป็นบรรทัดแจ้งก่อนมรณบัตร', !!ev && st.dead && told(cards), `${ev?.id} · ${seen(cards)}`);
+  }
+
+  // ประตูบานเดียวกันออกได้ทั้งไปเลยและทริปตามการสุ่ม (tripRoll) จึงไล่ seed จนได้ทางที่จะวัด
+  const accept = (entry, wantTrip) => {
+    for (let s = 1; s <= 200; s++) {
+      const st = newLife(mixSeed(s, 447), content);
+      st.age = 25;
+      st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+      st.due = [line()];
+      E.choose(st, E.ENTRY.accept);
+      if (!!st.trip === wantTrip) return st;
+    }
+    throw new Error(`ไม่พบ seed ที่ ${entry} ให้ทริป=${wantTrip}`);
+  };
+  const away = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].gone && !E.ENTRY_EVENTS[k].trip);
+  const stays = Object.keys(E.ENTRY_EVENTS).find((k) => !E.ENTRY_EVENTS[k].gone && !E.ENTRY_EVENTS[k].trip);
+  for (const [name, entry] of [['หายตัว', away], ['มีงานศพ', stays]]) {
+    const cards = drain(accept(entry, false));
+    check(`ใบ 447 รับคำชวนต่างโลก (${name}): ข่าวออกก่อนการ์ดปิดชีวิต`, told(cards), `${entry} · ${seen(cards)}`);
+  }
+
+  {
+    const st = accept(Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].trip), true);
+    st.trip = { ...st.trip, step: 'over', home: false, ending: { id: 'lost', title: 'หลง' } };
+    const cards = drain(st);
+    check('ใบ 447 ไปต่างโลกแล้วไม่กลับ: ข่าวออกก่อนการ์ดประกาศคนหาย', st.tripLost === true && told(cards) && cards.some((c) => c.id === 'gone_search'), seen(cards));
+  }
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ

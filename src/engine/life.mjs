@@ -727,12 +727,22 @@ function faceDeath(st, cause, opts = {}) {
   return { fate: 'dead' };
 }
 
+// ข่าวคนในบ้านจากไปที่ยังรอคิวต้องออกก่อนเราตายหรือหายไป (ใบ 447 · decisions 991) · การ์ดไว้อาลัยที่เลือกไม่ทันเหลือเป็นบรรทัดแจ้ง
+const isLossNews = (x) => !!x.grief || (x.kind === 'result' && x.tag === 'loss');
+const asLossLine = (st) => (x) => (x.grief ? lossLine(st, x.grief) : x);
+function keepLossNews(st) {
+  st.queue = [...st.queue, ...st.due.filter(isLossNews)].map(asLossLine(st));
+  st.due = st.due.filter((x) => !isLossNews(x));
+}
 // ตายกลางปีจากฉากในเส้นที่เดินลำดับของตัวเอง (เฟส 3 ชีวิตในโรงเรียนเตรียมทหาร · เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16)
 // ใช้ด่านตายเดียวกับการ์ดปกติ สัญญารอดตายกับพิธีโกงความตายจึงยังทำงาน · การ์ดผลที่รอในคิว (ฉากสุดท้ายก่อนตาย) เล่าก่อนเสมอ
 // รอดเพราะสัญญา = เล่าการ์ดรอดต่อ แล้วชีวิตในโรงเรียนเดินต่อในปีเดิม (ไม่ข้ามปีแบบตายตอนขึ้นปี)
 export function dieMidYear(st, cause) {
   const d = faceDeath(st, cause, { afterQueue: true });
-  if (d.fate === 'dead') queueFuneral(st);
+  if (d.fate === 'dead') {
+    keepLossNews(st);
+    queueFuneral(st);
+  }
   if (d.fate === 'survive') st.queue.push(d.card);
   return d.fate;
 }
@@ -2972,6 +2982,7 @@ export function choose(st, idx, loan) {
       st.isekaiVia = ev.entry;
       st.log.push({ id: `isekai_${ev.entry}`, age: st.age, choice: idx, text: ev.choices[idx].text });
       st.dead = true;
+      keepLossNews(st);
       if (!isGone(st)) queueFuneral(st);
     }
     return;
@@ -3088,7 +3099,7 @@ function dieInCard(st, cause, after) {
   const d = faceDeath(st, cause, { afterQueue: true });
   // ตายก่อนถึงการ์ดไว้อาลัย: คนตายเลือกวิธีไว้อาลัยไม่ได้ แต่ข่าวการจากไปยังต้องเล่า
   // พ่อแม่สองคนจากไปปีเดียวกัน: ตายกลางการ์ดไว้อาลัยใบแรกแล้วบรรทัดแจ้งของอีกคนที่ยังรอคิวต้องไม่หาย
-  const pendingLoss = [...st.queue, ...st.due].filter((x) => x.kind === 'result' && x.tag === 'loss');
+  const pendingLoss = [...st.queue, ...st.due].filter(isLossNews).map(asLossLine(st));
   st.queue = [...pendingLoss, ...after.map((x) => (x.grief ? lossLine(st, x.grief) : x)).filter((x) => x.kind === 'result')].map(({ rc, ...x }) => x);
   st.due = [];
   if (d.fate === 'dead') queueFuneral(st);
@@ -3292,6 +3303,7 @@ function tripBack(st) {
   if (!isk.home) {
     st.tripLost = true;
     st.dead = true;
+    keepLossNews(st);
     return nextCard(st);
   }
   // กลับถึงบ้าน = กลับเข้าโลกที่เคยออกไป · ทริปหลงไม่ได้กลับ จึงไม่นับ
