@@ -943,6 +943,37 @@ const f2 = (v) => v.toFixed(2);
   check('wo41 ใบเข้าเกตทั้ง 4 ใบ: ทางถูกซุ่ม 1.3 · ทางอื่นไม่คูณ', gates.length === 4 && gates.every((e) => e.choices.every((c) => (c.outcomes ?? []).every((o) => o.multipliers?.hunter_rank === (c.id === 'hunt' && !o.ok ? 1.3 : undefined)))), String(gates.length));
 }
 
+// world-overlap 20 ร่างทรง: ใบรับธงออกขั้น 2 อย่างเดียว · อิสลาม/คริสต์ไม่มีปุ่มรับ · ธงต่อท้ายชื่องานทั้งตอนทำงานและเกษียณ · ลูกไม่สืบ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = content.events.find((e) => e.id === 'overlap_medium_01');
+  const planned = (stage) => Array.from({ length: 300 }, (_, i) => {
+    const st = newLife(mixSeed(i, 2000), content);
+    st.overlap = E.OVERLAP_STAGE_MIN[stage];
+    E.overlapPlan(st);
+    return st.scheduled.some((x) => x.event === ev.id);
+  }).filter(Boolean).length;
+  const got = [1, 2, 3, 4].map(planned);
+  check('wo20 ใบรับร่างทรงเข้าตารางนัดเฉพาะขั้น 2', got[1] > 0 && got[0] === 0 && got[2] === 0 && got[3] === 0, got.join(' '));
+  const ids = (religion) => {
+    const st = newLife(mixSeed(1, 2001), content);
+    Object.assign(st, { age: 30, religion, pending: ev });
+    const before = st.flags.medium;
+    return ev.choices.filter((c) => (c.id === 'accept' || c.id === 'send_temple') && whenOk(st, c.show_if ?? {}) && !(c.hide_if && whenOk(st, c.hide_if))).map((c) => c.id).join() + (before ? '!' : '');
+  };
+  check('wo20 พุทธได้ปุ่มรับ · อิสลามกับคริสต์ได้ปุ่มพาไปหาคนอื่นแทน', ids('พุทธ') === 'accept' && ids('อิสลาม') === 'send_temple' && ids('คริสต์') === 'send_temple', ['พุทธ', 'อิสลาม', 'คริสต์'].map(ids).join(' | '));
+  const st = newLife(mixSeed(1, 2002), content);
+  Object.assign(st, { age: 30, workFrom: 20 });
+  const plain = [E.jobText(st, 30), E.jobText(st, 70)];
+  st.pending = ev;
+  E.choose(st, ev.choices.findIndex((c) => c.id === 'accept'));
+  st.age = 30;
+  const marked = [E.jobText(st, 30), E.jobText(st, 70)];
+  check('wo20 กดรับแล้วชื่องานต่อท้าย "ร่างทรง" ทั้งตอนทำงานและเกษียณ · ก่อนรับเท่าเดิม', st.flags.medium && marked.every((t, i) => t === `${plain[i]} · ร่างทรง`) && plain[1].startsWith('เกษียณ ('), marked.join(' | '));
+  check('wo20 ลูกไม่สืบธง: ไม่อยู่ในทะเบียนธงทายาท', !Object.hasOwn(content.heir ?? {}, 'medium'));
+}
+
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
 // ตัวควบคุม: ถอด dark_gate จากใบเดียวกัน ⇒ ต้องออกกับคนที่ประตูปิดด้วย ไม่งั้นข้อ "ทุกครั้งประตูเปิด" ผ่านเพราะใบไม่ออกเลย
 {
