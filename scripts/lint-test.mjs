@@ -80,6 +80,16 @@ for (const t of table) fails.push(`merit-table: ${t}`);
   rows.push(['heir-unguarded rules/cadet.yaml', ok ? 'ผ่าน 4 กรณี' : 'ผิด']);
 }
 
+// ---- tld 07: {นิสัยเพื่อน:} ต้องครบ 5 ทางพอดี — ขาดหรือเกินต้องตกที่ด่านการ์ดจริง ----
+{
+  const card = (n) => ({ file: 'x.yaml', doc: { events: [{ id: 'fixture_tld07', type: 'A', category: 'society', stage: 'ทำงาน', years: [2501, 2650], text: `ก{นิสัยเพื่อน:${Array.from({ length: n }, () => 'ข').join('|')}}`, choices: ['ก', 'ข', 'ค', 'ง'].map((t) => ({ text: t, merit: [{ cat: 'neutral' }] })) }] } });
+  const slot = (n) => lintDocs([card(n)], ctx).filter((p) => formatProblem(p).includes('นิสัยเพื่อน')).length;
+  const got = [4, 5, 6].map(slot);
+  const ok = got[0] > 0 && got[1] === 0 && got[2] > 0;
+  if (!ok) fails.push(`tld07 {นิสัยเพื่อน:}: ข้อผิดที่ 4/5/6 ทาง = ${got.join('/')} ต้องเป็น >0/0/>0`);
+  rows.push(['tld07 นิสัยเพื่อนครบทาง', ok ? 'ผ่าน 3 กรณี' : 'ผิด']);
+}
+
 // ---- B1 เส้นเตรียมทหาร (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-09): ตัวแทนมีเงื่อนไข · show_if/hide_if · requires.reasons ----
 {
   const { placeholdersIn: phIn, fillLongest: longest } = await import('../src/node/lint/util.mjs');
