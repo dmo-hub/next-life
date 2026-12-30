@@ -50,6 +50,12 @@ events:
         result: "คุณนึกถึงเรื่องเล่าของคนที่เคยข้ามไป เรื่องแสงสีม่วงกับเสียงลมที่ดังก่อนเกตปิด แล้วเดินถอยไปยืนในจุดที่เรื่องเล่าบอกว่าปลอดภัย เกตปิดลงโดยไม่มีใครบาดเจ็บ"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
+      - id: flare
+        text: "จุดพลุเรียกกู้ภัยมาหน้าเกต"
+        use_item: dg_flare
+        result: "ควันแดงพุ่งขึ้นเหนือหลังคา รถกู้ภัยเลี้ยวตามมาทันก่อนเกตดูดแรงขึ้น คนแถวหน้าถูกดึงออกได้หมด"
+        effects: {relations: 1, network: 1}
+        merit: [{cat: help_others, level: 1}]
 
   - id: overlap_dungeon_02
     away_block: [abroad, monk]
@@ -106,7 +112,7 @@ events:
           - {weight: 1, text: "กับดักอีกตัวดีดเป้คุณขาด ของที่เก็บมาหล่นหายในเหว", effects: {happiness: -1}, next: dungeon_hunt_boss_01, merit: [{cat: neutral}]}
       - id: carry_out
         text: "แบกเพื่อนที่เจ็บออกไปก่อน"
-        effects: {network: 1, money: {unit: income_x, amount: 0.3}}
+        effects: {network: 1, money: {unit: income_x, amount: 0.3}, loot: [dg_potion]}
         merit: [{cat: help_others, level: 1}]
       - id: leave_behind
         text: "ทิ้งเพื่อนไว้ ไปต่อห้องบอส"
@@ -158,6 +164,13 @@ events:
         text: "ถอยออกก่อนบอสตื่น"
         effects: {money: {unit: income_x, amount: 0.6}, happiness: -1}
         merit: [{cat: neutral}]
+      - id: potion
+        text: "กระดกยาสกัดผลึกแล้วสู้"
+        use_item: dg_potion
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 3, ok: true, text: "ยาร้อนวาบลงคอ ความเจ็บหายไปหมด คุณยืนแลกกับบอสจนมันล้ม", effects: {money: {unit: income_x, amount: 1.5}, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ฤทธิ์ยาหมดก่อนบอสล้ม ทีมถอยออกมามือเปล่า แต่ครบทุกคน", effects: {happiness: -1}, merit: [{cat: neutral}]}
 
   # สายถูกดึง (ครั้งแรก): รอดเสมอ — ไม่มีผลลดสุขภาพ ไม่มี die · ใบกลางจบได้เลย 2 ทาง ไปทางออก 2 ทาง
   - id: dungeon_pull_mid_01
@@ -172,7 +185,7 @@ events:
     choices:
       - id: follow_light
         text: "ตามเสียงทีมกู้ภัยออกไป"
-        effects: {happiness: -1, relations: 1}
+        effects: {happiness: -1, relations: 1, loot: [dg_flare]}
         merit: [{cat: neutral}]
       - id: hide
         text: "หลบในซอกหินรอจนปลอดภัย"

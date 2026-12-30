@@ -906,6 +906,16 @@ try {
     if ((ps.length > 0) !== (want > 0)) fails.push(`rarity-shape "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['rarity-shape ตัวควบคุม', `${rarityCases.length} เคส`]);
+  // ของใช้ครั้งเดียว (world-overlap 37): use_item อ้างได้เฉพาะของ use: true · การ์ดต้องเหลือปุ่มที่ไม่ใช้ของ
+  const useCases = [
+    ['ของใช้ครั้งเดียว', ['dg_flare'], 0], ['ของสวมใส่', ['dg_takrut'], 1], ['ไม่มีในทะเบียน', ['zz_item'], 1], ['ทุกปุ่มใช้ของ', ['dg_flare', 'dg_flare', 'dg_flare', 'dg_flare'], 1],
+  ];
+  for (const [name, ids, want] of useCases) {
+    const extra = { choices: card().choices.map((c, i) => (ids[i] ? { ...c, use_item: ids[i] } : c)) };
+    const ps = lintDocs([{ file: `use-case:${name}`, doc: { events: [card(extra)] } }], ctx).filter((p) => p.rule === 'use-item-shape');
+    if ((ps.length > 0) !== (want > 0)) fails.push(`use-item-shape "${name}": ต้อง${want ? 'ตก' : 'ผ่าน'} ได้ [${ps.map((p) => p.msg).join(' | ') || 'ผ่าน'}]`);
+  }
+  rows.push(['use-item-shape ตัวควบคุม', `${useCases.length} เคส`]);
   // ตัวนับ: sad ข้าม · silly ผ่าน · ที่เหลือนับ · การ์ดไม่มีตัวเลือก (เล่าเรื่อง) ไม่นับ
   const g = sillyGaps([{ file: 'gap-case', doc: { events: [card({ id: 'a' }), card({ id: 'b' }, true), card({ id: 'c', heavy: ['sad'] }), card({ id: 'd', heavy: ['turning'] }), card({ id: 'e', choices: [] })] } }]);
   if (g.total !== 4 || g.missing.map((m) => m.id).join() !== 'a,d') fails.push(`silly-gaps: ต้องนับ 4 ขาด a,d ได้ total ${g.total} ขาด [${g.missing.map((m) => m.id)}]`);

@@ -28,7 +28,7 @@ const COND_MONEY_MAX = 1;
 
 const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
-  choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
+  choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'use_item'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
@@ -879,6 +879,18 @@ export const rules = [
         if (new Set(l).size !== l.length) r(p, 'id ซ้ำในรายการ');
         if (node === choice && choice.outcomes?.length) r(p, 'ตัวเลือกที่มี outcomes ใส่ loot ที่ผลสุ่มแทน');
         if (node !== choice && !node.text) r(p, 'ผลสุ่มที่ให้ของต้องมี text — ข้อความของที่ได้ต่อท้ายการ์ดผล');
+      }
+    },
+  },
+  {
+    id: 'use-item-shape',
+    desc: 'use_item = id ของใช้ครั้งเดียว (use: true ใน content/rules/items.yaml) · การ์ดต้องเหลือตัวเลือกที่ไม่ใช้ของอย่างน้อย 1 ข้อ เพราะคนไม่มีของไม่เห็นปุ่มนั้น',
+    event(e, ctx, r) {
+      const all = [...choicesOf(e)];
+      for (const { c, path } of all) {
+        if (c.use_item === undefined) continue;
+        if (!ctx.useItems.includes(c.use_item)) r(`${path}.use_item`, `ไม่มีของใช้ครั้งเดียว ${JSON.stringify(c.use_item)} ใน content/rules/items.yaml`);
+        if (all.every((x) => x.c.use_item !== undefined)) r(`${path}.use_item`, 'ต้องมีตัวเลือกที่ไม่ใช้ของอย่างน้อย 1 ข้อ');
       }
     },
   },
