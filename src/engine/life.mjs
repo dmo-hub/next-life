@@ -2142,6 +2142,8 @@ function eventCard(st, ev, news = null, echoFrom = undefined, who = undefined) {
     ...(echoFrom !== undefined && { echoFrom }),
     // สายเรื่องรายคน: ตอนที่เท่าไร ห่างตอนก่อนกี่ปี — ป้ายบนการ์ด · harness นับระยะจากช่องนี้
     ...(ev.arc && { arc: { key: ev.arc, n: st.arcs[ev.arc].n, ...(st.arcs[ev.arc].gap && { gap: st.arcs[ev.arc].gap }) } }),
+    // ป้ายช่วงของชุดวิกฤต (ใบ 343) — ข้อความบนจอเท่านั้น อ่านจากการ์ดทุกครั้ง ไม่เก็บลง state
+    ...(ev.crisis_step && { crisisStep: ev.crisis_step }),
     ...parentFrom(st, ev),
     ...homeFrom(st, ev),
     funeral: ev.id === FUNERAL.wishes || ev.id === FUNERAL.rite,
