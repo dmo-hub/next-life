@@ -2495,6 +2495,8 @@ function fitPic(box) {
 function pinLong(box) {
   const choices = box.querySelector('.choices');
   if (!choices) return;
+  choices.classList.toggle('many', choices.querySelectorAll(':scope > button.choice').length >= 8);
+  if (choices.classList.contains('pin') && !choices.dataset.auto) return;
   choices.classList.remove('pin');
   delete choices.dataset.auto;
   const first = [...choices.querySelectorAll('button')].find((b) => b.offsetParent);
