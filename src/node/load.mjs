@@ -601,6 +601,10 @@ export function loadItems(p = 'content/rules/items.yaml') {
     if (typeof it?.name !== 'string' || !it.name.trim() || it.name.length > MAX_LEN.title) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.title}`);
     if (typeof it?.text !== 'string' || !it.text.trim() || it.text.length > MAX_LEN.text) bad.push(`${id}: text ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.text}`);
     if (!isMoney(it?.sell)) bad.push(`${id}: sell ต้องเป็นเงิน {unit, amount}`);
+    // ของบำรุง (ใบ 197): แกนอ่าน yearly จากช่อง care ช่องเดียว และเทียบค่าตอนสลับชิ้น — สองอย่างต้องมาคู่กัน
+    if ((it?.slot === 'care') !== (it?.yearly !== undefined)) bad.push(`${id}: yearly ต้องมีคู่กับ slot: care`);
+    else if (it?.yearly !== undefined && !(isObj(it.yearly) && Object.keys(it.yearly).join() === 'health' && it.yearly.health > 0)) bad.push(`${id}: yearly ต้องเป็น {health: เลข > 0}`);
+    if (it?.yearly !== undefined && it?.from_flag !== undefined) bad.push(`${id}: ของบำรุงไม่ตกทอด ห้ามมี from_flag`);
     // ของตกทอด (ใบ 25): ตรวจรูปชื่อธงที่นี่ · ธงต้องมีการ์ดตั้งได้จริง ตรวจใน harness-test (ตัวโหลดไม่เห็นการ์ด)
     if (it?.from_flag !== undefined && !(typeof it.from_flag === 'string' && /^[a-z0-9_]+(:[a-z0-9_]+)?$/.test(it.from_flag))) bad.push(`${id}: from_flag ต้องเป็นชื่อธง a-z0-9_ (มี :ชนิด ได้) ได้ ${it.from_flag}`);
   }
