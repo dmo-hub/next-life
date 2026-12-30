@@ -1407,6 +1407,7 @@ const DEBTS = [
   // แหล่งกู้มาจ่าย (B111) — ปีเริ่มของกองทุนอยู่ใน data/debt.json (from) ไม่ใช่ system: คำว่ากองทุนหมู่บ้านในการ์ดเก่าไม่ได้อ้างการกู้
   { id: 'bank_loan', name: 'สินเชื่อธนาคาร' },
   { id: 'coop', name: 'กองทุนหมู่บ้าน/สหกรณ์' },
+  { id: 'friend', name: 'ยืมคนรู้จัก' },
 ];
 const DEBT_BY_ID = new Map(DEBTS.map((d) => [d.id, d]));
 const debtName = (id) => DEBT_BY_ID.get(id)?.name ?? id;
@@ -1444,7 +1445,7 @@ function newDebt(era, seed, kind, amount, year) {
   const base = () => lendingRate(era, seed, year) + k.premium;
   let rate = k.rate;
   if (kind === 'car') rate = k.cap && year >= k.cap.from ? Math.min(base(), k.cap.v) : base();
-  else if (kind === 'bank_loan') rate = base();
+  else if (kind === 'bank_loan' || kind === 'friend') rate = base();
   return { kind, balance: amount, rate, float: kind === 'mortgage', premium: k.premium ?? 0, years: k.years ?? null, grace: k.grace ?? 0, simple: !!k.simple };
 }
 
@@ -5497,7 +5498,7 @@ function markStage(st) {
 function stageRecap(st, lastAge) {
   const m = st.stageMark;
   // ไม่เล่าผลตอบแทนรายปีของสินทรัพย์ — ตัวเลขรายปีอ่านเหมือนคำแนะนำลงทุน · ผลรวมยังเห็นในเงินต้นช่วง → ตอนนี้
-  const items = st.debts.map((d) => `${debtName(d.kind)} ค้าง ${Math.round(d.balance).toLocaleString('en-US')} บาท`);
+  const items = st.debts.map((d) => `${debtLabel(st, d)} ค้าง ${Math.round(d.balance).toLocaleString('en-US')} บาท`);
   return {
     items,
     moneySeries: st.trail.filter((p) => p.year >= st.birthYear + m.age),
@@ -6506,6 +6507,7 @@ function stepYear(st, catchUp = false) {
     st.money -= p;
     paid += p;
   }
+  friendMissed(st);
   st.debts = st.debts.filter((d) => !debtDone(d));
   homePays(st);
   const stage = stageOf(st.age);
@@ -6806,7 +6808,36 @@ function informalFlag(st) {
 // ธนาคารต้องทำงานอยู่ · กองทุน/สหกรณ์ต้องมีรายได้ (ทำงานหรือบำนาญ) · นอกระบบให้ทุกคน · วงเงินนับหนี้ชนิดเดียวกันที่ค้างรวมก้อนใหม่
 // อายุต่ำกว่าบรรลุนิติภาวะกู้เองไม่ได้ · ตายแล้ว (การ์ดงานศพ) ไม่กู้ — หนี้หักจากกองมรดกอยู่แล้ว
 const LOAN_AGE = 20;
-const LOAN_KINDS = ['bank_loan', 'coop', 'informal'];
+const LOAN_KINDS = ['bank_loan', 'coop', 'informal', 'friend'];
+
+// ยืมเพื่อนรุ่น (ใบ 62 · decisions 1065–1068): วงเงินตามความผูกพันและรายได้ของเพื่อน · ผิดนัดหักผูกพันครั้งเดียวต่อก้อน
+const FRIEND_LOAN = { bond: 60, close: 80, share: 0.5, closeShare: 1, missed: 20 };
+// payRatio เทียบลูกจ้างจบประถม = ค่าแรงขั้นต่ำกรุงเทพฯ ทั้งปี · ไม่คูณภาค เพราะไม่รู้ว่าเพื่อนย้ายไปอยู่ไหน
+function friendCap(st, year = st.birthYear + st.age) {
+  const m = cohortOf(st);
+  const bond = m ? (m.bond ?? BOND_START.peer) : 0;
+  if (!m?.alive || bond < FRIEND_LOAN.bond) return 0;
+  const { payRatio } = cohortNow(st);
+  if (!payRatio) return 0;
+  const yearly = payRatio * minWage(st.content.era, st.seed, year) * st.content.era.finance.daysPerMonth * 12;
+  return yearly * (bond >= FRIEND_LOAN.close ? FRIEND_LOAN.closeShare : FRIEND_LOAN.share);
+}
+
+const lenderOf = (st, d) => st.kin.find((m) => m.id === d.lender);
+const debtLabel = (st, d) => (d.lender === undefined ? debtName(d.kind) : `ยืม${lenderOf(st, d).name}`);
+
+// เพื่อนตายแล้ว = ยังผ่อนให้บ้านเขาต่อ ไม่มีผลผูกพัน (1068)
+function friendMissed(st) {
+  if (st.money >= 0) return;
+  for (const d of st.debts) {
+    const m = d.lender === undefined || d.missed ? null : lenderOf(st, d);
+    if (!m?.alive) continue;
+    d.missed = true;
+    bondAdd(st, [m], -FRIEND_LOAN.missed);
+    // ข้อความตาม decisions 1093
+    st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: `ถึงงวดแล้วคุณมีเงินไม่ครบ ${m.name}บอกว่าไม่เป็นไร แล้ววางสายเร็วกว่าทุกที`, tag: 'bad' });
+  }
+}
 function loanOptions(st, gap) {
   if (st.dead || st.age < LOAN_AGE || !(gap > 0)) return [];
   const year = st.birthYear + st.age;
@@ -6815,10 +6846,11 @@ function loanOptions(st, gap) {
   const income = debtIncome(st, year);
   const owed = (kind) => st.debts.reduce((s, d) => s + (d.kind === kind ? d.balance : 0), 0);
   const fits = (kind) => income > 0 && owed(kind) + gap <= kinds[kind].limit * income;
-  const ok = { bank_loan: isWorking(st) && fits('bank_loan'), coop: debtOpen(era, 'coop', year) && fits('coop'), informal: true };
+  const cap = friendCap(st, year);
+  const ok = { bank_loan: isWorking(st) && fits('bank_loan'), coop: debtOpen(era, 'coop', year) && fits('coop'), informal: true, friend: cap > 0 && owed('friend') + gap <= cap };
   return LOAN_KINDS.filter((k) => ok[k]).map((kind) => {
     const d = newDebt(era, st.seed, kind, gap, year);
-    return { kind, name: debtName(kind), rate: d.rate, years: d.simple ? null : d.years, yearly: firstPay(d) };
+    return { kind, name: kind === 'friend' ? cohortOf(st).name : debtName(kind), rate: d.rate, years: d.simple ? null : d.years, yearly: firstPay(d) };
   });
 }
 
@@ -6839,7 +6871,7 @@ function borrowFor(st, c, kind) {
   if (!loanOptions(st, need).some((o) => o.kind === kind)) throw new Error(`กู้จาก${debtName(kind)}ไม่ได้`);
   const year = st.birthYear + st.age;
   st.money += need;
-  st.debts.push(newDebt(st.content.era, st.seed, kind, need, year));
+  st.debts.push({ ...newDebt(st.content.era, st.seed, kind, need, year), ...(kind === 'friend' && { lender: cohortOf(st).id }) });
   informalFlag(st);
 }
 
@@ -16258,7 +16290,7 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
+    const b = button(`${o.kind === 'friend' ? 'ยืม' : 'กู้'}${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     return b;
