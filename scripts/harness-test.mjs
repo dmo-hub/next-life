@@ -1035,6 +1035,53 @@ const f2 = (v) => v.toFixed(2);
   };
   const [held, freed] = [again(false), again(true)];
   check('ใบ 120 ปล่อยวางหลังต่างโลกแล้วไปต่างโลกอีก: บุญที่เหลือหาย (decisions 956)', held.end !== 'released' && freed.end === 'released' && held.ledger.merit > 0 && freed.ledger.merit < held.ledger.merit, `อยู่ครบ ${held.ledger.merit.toFixed(1)}/${held.ledger.sin.toFixed(1)} · ปล่อย ${freed.ledger.merit.toFixed(1)}/${freed.ledger.sin.toFixed(1)}`);
+
+  // ใบ 445 ค่าเริ่มวง (decisions 976): บังคับค่า real ให้ต่างจากชาติไทย ไม่ให้ผ่านเพราะบังเอิญเท่ากัน
+  const startOf = (run, edit) => {
+    const at = walk(summoned(), (af) => (af.isekaiLives.length <= run ? 'isekai' : 'reborn'), { stop: (c, af) => c.kind === 'verdict' && af.from?.run === run });
+    edit(at.af);
+    const card = E.nextAfterCard(at.af);
+    return { af: at.af, loop: card.loop, got: `${card.loop?.knowledge}/${card.loop?.relations}`, text: card.text };
+  };
+  const half = (s) => `${Math.round(s.knowledge * E.LOOP.inherit)}/${Math.round(s.relations * E.LOOP.inherit)}`;
+  const shift = (af) => { af.from.real.stats = { ...af.from.real.stats, knowledge: af.st.knowledge > 50 ? 20 : 80, relations: af.st.relations > 50 ? 10 : 90 }; };
+  for (const run of [0, 1]) {
+    const r = startOf(run, shift);
+    check(`ใบ 445 ค่าเริ่มวงหลังต่างโลกรอบ ${run + 1} มาจาก real ไม่ใช่ชาติไทย`, !!r.loop && r.got === half(r.af.from.real.stats) && r.got !== half(r.af.st), `ได้ ${r.got} · real ${half(r.af.from.real.stats)} · ไทย ${half(r.af.st)}`);
+  }
+  const bare = startOf(0, (af) => { af.from.real = null; });
+  check('ใบ 445 เซฟไม่มี real: ค่าเริ่มวงเป็นค่าชาติไทย', !!bare.loop && bare.got === half(bare.af.st), `ได้ ${bare.got} · ไทย ${half(bare.af.st)}`);
+
+  // ใบ 445 จำนวนปีทิพย์ (decisions 977-979): ชาติไทยไม่บอกบนคำตัดสิน บอกหน้าการ์ดปีแรกของวง
+  const thaiCards = (af, path) => {
+    const out = [];
+    let card = E.nextAfterCard(af);
+    while (!af.from && !af.isekai) {
+      out.push({ kind: card.kind, text: card.text ?? '', loop: card.loop });
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P(path) : first(card));
+      if (card.done || af.isekai) break;
+      card = E.nextAfterCard(af);
+    }
+    return out;
+  };
+  const yearCount = /\d+ ปี/;
+  const intro = /^(กำหนดในภูมิ\S+ครั้งนี้|ต้องรอเกิดเป็นมนุษย์อีก) (\d+) ปีทิพย์ /;
+  const short = /พญายมชี้ว่า(ไปภูมิ\S+|รอเกิดเป็นมนุษย์)$/;
+  const born = thaiCards(E.startAfterlife(life(0)), 'reborn');
+  const court = born.find((c) => c.kind === 'verdict');
+  const scenes = born.filter((c) => c.loop && c.kind === 'scene');
+  check('ใบ 445 คำตัดสินชาติไทยไม่มีจำนวนปี', !!court && short.test(court.text), court?.text);
+  check('ใบ 445 การ์ดปีแรกบอกจำนวนปีตรงกับวง · ใบถัดไปไม่บอกซ้ำ', scenes.length > 1 && Number(intro.exec(scenes[0].text)?.[2]) === scenes[0].loop.years && scenes.slice(1).every((c) => !intro.test(c.text)), scenes[0]?.text);
+  // คนถูกเรียกตัวต้องตกภูมิที่มีกำหนด — ภูมิมนุษย์ไม่มีตัวเลขอยู่แล้ว เทสจะผ่านเปล่า
+  const doomed = E.startAfterlife(life(2, (st) => { st.flags.isekai_call = true; st.ledger.sin += 300; }));
+  const doomedCards = thaiCards(doomed, 'reborn');
+  check('ใบ 445 ถูกเรียกตัว: คำตัดสินบอกภูมิที่มีกำหนด ไม่บอกจำนวนปี', doomed.thaiVerdict?.term > 0 && short.test(doomedCards.find((c) => c.kind === 'verdict')?.text ?? ''), `${doomed.thaiVerdict?.realm.id} ${doomed.thaiVerdict?.term}`);
+  for (const [name, seq] of [['เลือกต่างโลก', thaiCards(E.startAfterlife(life(0)), 'isekai')], ['ถูกเรียกตัว', doomedCards]]) {
+    const told = seq.filter((c) => c.kind !== 'carry' && yearCount.test(c.text));
+    check(`ใบ 445 ${name}: ชาติไทยไม่มีจำนวนปีบนการ์ด`, seq.some((c) => c.kind === 'verdict') && !told.length, told.map((c) => `${c.kind}: ${c.text}`).join(' | '));
+  }
+  const after445 = startOf(0, () => {});
+  check('ใบ 445 วงหลังต่างโลกไม่เติมบรรทัดจำนวนปีหน้าการ์ด', !!after445.loop && !intro.test(after445.text), after445.text);
 }
 
 // ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4
