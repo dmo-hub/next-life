@@ -781,7 +781,7 @@ const f2 = (v) => v.toFixed(2);
   st.flags.hunter = true;
   st.age = 30;
   const empty = E.itemsOf(st);
-  check('ไอเทม: ชีวิตที่ไม่เคยได้ของไม่มี state items · itemsOf ได้ 3 ช่องว่าง เป้ 0/3', !('items' in st) && Object.values(empty.wear).every((x) => x === null) && Object.keys(empty.wear).join() === 'charm,weapon,outfit' && empty.bag.length === 0 && empty.cap === 3);
+  check('ไอเทม: ชีวิตที่ไม่เคยได้ของไม่มี state items · itemsOf ได้ 3 ช่องว่าง เป้ 0/6', !('items' in st) && Object.values(empty.wear).every((x) => x === null) && Object.keys(empty.wear).join() === 'charm,weapon,outfit' && empty.bag.length === 0 && empty.cap === 6);
   const keepStage = E.OVERLAP_STAGE_MIN[3];
   E.OVERLAP_STAGE_MIN[3] = 3;
   const hidden = E.itemsVisible(st);
@@ -885,6 +885,47 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 145 ทายาทเจอการ์ดฝั่งทายาทจริง', first.length === 1, `อายุ ${first}`);
   const back = E.restore(E.snapshot({ st: pending.st }, content), content).st;
   check('ใบ 145 เซฟที่มีนัดค้างแล้วโหลด นัดยังรออยู่', back.scheduled.some((x) => x.event === 't145_due' && x.wait));
+}
+
+// ของใช้ครั้งเดียว (world-overlap 37): ปุ่มต่อท้ายลิสต์ เห็นเฉพาะตอนมีของ · กดแล้วหาย ได้ใหม่ได้ · เข้าเป้อย่างเดียว เป้เต็มขาย
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const byId = (id) => content.events.find((e) => e.id === id);
+  const at = (ev, id) => ev.choices.findIndex((c) => c.id === id);
+  const gates = [1, 2, 3, 4].map((i) => byId(`overlap_dungeon_0${i}`));
+  const boss = byId('dungeon_hunt_boss_01');
+  const mid = byId('dungeon_hunt_mid_01');
+  const pull = byId('dungeon_pull_mid_01');
+  check('ของใช้ครั้งเดียว: ปุ่มใช้ของอยู่ท้ายลิสต์ทุกใบ (เลขปุ่มเดิมไม่ขยับ)', gates.every((g) => at(g, 'flare') === g.choices.length - 1) && at(boss, 'potion') === boss.choices.length - 1);
+  const st = newLife(mixSeed(1, 3737), content);
+  st.flags.hunter = true;
+  st.age = 30;
+  const press = (ev, id) => {
+    st.health = 100;
+    st.queue = [];
+    st.pending = ev;
+    E.choose(st, at(ev, id));
+  };
+  const blocked = (ev, id) => {
+    try { press(ev, id); return false; } catch { st.pending = null; return true; }
+  };
+  check('ของใช้ครั้งเดียว: ไม่มีของ กดไม่ได้', blocked(gates[0], 'flare') && blocked(boss, 'potion'));
+  press(mid, 'carry_out');
+  press(pull, 'follow_light');
+  check('ของใช้ครั้งเดียว: ได้จากปุ่มต้นทาง เข้าเป้แม้ช่องสวมใส่ว่าง', st.items.bag.join() === 'dg_potion,dg_flare' && Object.values(st.items.wear).every((x) => x === null), JSON.stringify(st.items));
+  const loaded = E.restore(E.snapshot({ st }, content), content).st;
+  check('ของใช้ครั้งเดียว: เซฟแล้วโหลด ของยังอยู่ในเป้', loaded.items.bag.join() === 'dg_potion,dg_flare');
+  press(gates[0], 'flare');
+  check('ของใช้ครั้งเดียว: จุดพลุแล้วหาย เหลือยา · กดซ้ำไม่ได้', st.items.bag.join() === 'dg_potion' && blocked(gates[1], 'flare'), st.items.bag.join());
+  press(boss, 'potion');
+  check('ของใช้ครั้งเดียว: กระดกยาแล้วหาย · ปุ่มยาไม่มีทางตาย', st.items.bag.length === 0 && !boss.choices[at(boss, 'potion')].outcomes.some((o) => o.effects?.die));
+  press(pull, 'follow_light');
+  check('ของใช้ครั้งเดียว: ใช้แล้วได้ชิ้นใหม่ได้ในชาติเดียวกัน', st.items.bag.join() === 'dg_flare', st.items.bag.join());
+  st.items.cap = 1;
+  const money = st.money;
+  press(mid, 'carry_out');
+  check('ของใช้ครั้งเดียว: เป้เต็มขายทันที ไม่เข้าเป้', st.items.bag.join() === 'dg_flare' && st.money > money, `${st.items.bag.join()} · ${(st.money - money).toFixed(0)}`);
 }
 
 // ของตกทอด (ใบ 25): รุ่นก่อนถือธงพระ/ผ้ายันต์ หรือสวมของอยู่ → ทายาทในตระกูลได้ 1 ชิ้นในช่อง + บรรทัดที่มาในกล่องสืบทอด

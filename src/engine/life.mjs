@@ -1167,7 +1167,7 @@ function gainLoot(st, ids) {
   st.items = it;
   const item = reg.list[id];
   let where;
-  if (!it.wear[item.slot]) {
+  if (!item.use && !it.wear[item.slot]) {
     it.wear[item.slot] = id;
     where = ` ใส่ช่อง${reg.slots[item.slot]}`;
   } else if (it.bag.length < it.cap) {
@@ -1985,7 +1985,7 @@ function choiceLocks(st, ev) {
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
     // เพราะ harness/เซฟ/ผลย้อนจับตัวเลือกด้วยเลขลำดับในเนื้อหา · ใบที่ไม่มีป้ายไม่มีช่องนี้
-    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex || c.use_item) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c) || itemShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
   };
@@ -2080,6 +2080,7 @@ function lockReason(st, c, extra = 0) {
   if (gateShut(st, c)) return GATE_LOCK;
   if (choiceHidden(st, c)) return HIDE_LOCK;
   if (sexShut(st, c)) return SEX_LOCK;
+  if (itemShut(st, c)) return ITEM_LOCK;
   if (c.effects?.grey_launder) {
     const g = greyLaunderLock(st);
     if (g) return g;
@@ -2724,6 +2725,9 @@ const GATE_LOCK = 'ยังไม่เคยทุ่มเทกับทา�
 // ซ่อนจากเพศอื่น ไม่ใช่แค่ล็อก เพราะผู้เล่นทำให้เปิดไม่ได้ · เลขลำดับตัวเลือกยังคงเดิม
 const sexShut = (st, c) => !!c.only_sex && !c.only_sex.includes(st.sex);
 const SEX_LOCK = 'ไม่ใช่ทางของคุณ';
+// ของใช้ครั้งเดียว (world-overlap 37): ปุ่มมีเฉพาะตอนของอยู่ในเป้ ซ่อนแบบเดียวกับ only_sex
+const itemShut = (st, c) => !!c.use_item && !st.items?.bag.includes(c.use_item);
+const ITEM_LOCK = 'ไม่มีของชิ้นนี้';
 export function lifeFocusMul(st, e) {
   const T = st.tree && st.content.tree;
   if (!T) return 1;
@@ -3081,6 +3085,8 @@ export function choose(st, idx, loan) {
   const c = ev.choices[idx];
   markTaboo(st, ev);
   payReluctance(st, c);
+  // ใช้แล้วหายก่อนผลลง ได้ชิ้นเดิมใหม่ได้ในชาติเดียวกัน (decisions 1078)
+  if (c.use_item) st.items.bag.splice(st.items.bag.indexOf(c.use_item), 1);
   if (ev.id === FUNERAL.rite) {
     st.funeral = { id: c.id, text, cost: c.effects?.money ? -moneyValue(st, c.effects.money) : 0 };
     // คนมาส่งทำบุญอุทิศให้ — ลงบัญชีก่อนถึงปรโลก

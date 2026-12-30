@@ -597,7 +597,8 @@ export function loadItems(p = 'content/rules/items.yaml') {
   if (!Number.isInteger(doc?.cap) || doc.cap < 1) bad.push(`cap ต้องเป็นเลขเต็ม ≥ 1 ได้ ${doc?.cap}`);
   for (const [id, it] of Object.entries(doc?.items ?? {})) {
     if (!ID_RE.test(id)) bad.push(`${id}: id ต้องเป็น a-z0-9_`);
-    if (!Object.hasOwn(slots, it?.slot)) bad.push(`${id}: slot ต้องเป็น ${Object.keys(slots).join('|')} ได้ ${it?.slot}`);
+    if (it?.use !== undefined && (it.use !== true || it.slot !== undefined)) bad.push(`${id}: use เป็น true เท่านั้น และของใช้ครั้งเดียวไม่มี slot`);
+    if (it?.use !== true && !Object.hasOwn(slots, it?.slot)) bad.push(`${id}: slot ต้องเป็น ${Object.keys(slots).join('|')} ได้ ${it?.slot}`);
     if (typeof it?.name !== 'string' || !it.name.trim() || it.name.length > MAX_LEN.title) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.title}`);
     if (typeof it?.text !== 'string' || !it.text.trim() || it.text.length > MAX_LEN.text) bad.push(`${id}: text ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.text}`);
     if (!isMoney(it?.sell)) bad.push(`${id}: sell ต้องเป็นเงิน {unit, amount}`);
