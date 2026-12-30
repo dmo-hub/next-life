@@ -8685,10 +8685,10 @@ const ISEKAI_TIME = { step: 1, oldStep: 5, eventP: 0.3, quiet: 6, regen: 2, deca
 // เทพธิดาโผล่ถี่ตามกรรม (B68e · เจ้าของเคาะ): chance × (1 + ระดับกรรมสุทธิ) ไม่ต่ำกว่า chanceMin ⇒ บุญเต็ม 40% กลาง 20% บาปเต็ม 5%
 // ตายแบบต่างโลกได้โชคเพิ่ม fatedLuck · คำสัญญาที่ฝากไว้: รักษาได้ = บุญระดับ vowLevel · ผิด = ธงบนแล้วไม่แก้
 const GODDESS = { chanceMin: 0.05, fatedLuck: 10, vowLevel: 1 };
-// คำสัญญา 1 ข้อต่อรอบที่เทพธิดาโผล่ · เลือกจาก seed ไม่ดึงเลขสุ่มของรอบ · ผิด/รักษาวัดจากป้ายบุญบาปของตัวเลือกที่กด
+// คำสัญญา 1 ข้อต่อรอบที่เทพธิดาโผล่ · ผู้เล่นเลือกเอง ไม่ดึงเลขสุ่มของรอบ · ผิด/รักษาวัดจากป้ายบุญบาปของตัวเลือกที่กด
 const GODDESS_VOWS = [
-  { id: 'no_kill', text: 'สัญญากันข้อเดียวนะ อย่าฆ่าใครเพื่อเอาแต้มหรือของ', breaks: 'kill_for_gain' },
-  { id: 'help', text: 'สัญญากันข้อเดียวนะ ไปถึงแล้วช่วยใครสักคนด้วยมือตัวเองบ้าง', needs: 'help_others' },
+  { id: 'no_kill', pick: 'จะไม่ฆ่าใครเพื่อเอาแต้มหรือของ', text: 'สัญญากันข้อเดียวนะ อย่าฆ่าใครเพื่อเอาแต้มหรือของ', breaks: 'kill_for_gain' },
+  { id: 'help', pick: 'ไปถึงแล้วจะช่วยใครสักคนด้วยมือตัวเอง', text: 'สัญญากันข้อเดียวนะ ไปถึงแล้วช่วยใครสักคนด้วยมือตัวเองบ้าง', needs: 'help_others' },
 ];
 const ISEKAI_SALT = 0x15e4a1;
 
@@ -10272,9 +10272,8 @@ function entryCard(st, stage) {
 function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], overlapStage = 0, medic0 = 0 }) {
   const rng = makeRng(mixSeed(seed ^ ISEKAI_SALT, run));
   const sk = ISEKAI.skills + (karma >= ISEKAI.karmaSkill ? 1 : 0) - (karma <= -ISEKAI.karmaSkill ? 1 : 0) + (blessed ? 1 : 0);
-  const vow = blessed ? GODDESS_VOWS[(seed >>> 0) % GODDESS_VOWS.length].id : null;
   const isk = {
-    rng, karma, past, run, memory, blessed, fated, ledger, vow, vowKept: null, vowHit: false,
+    rng, karma, past, run, memory, blessed, fated, ledger, vow: null, vowKept: null, vowHit: false,
     real: real && { ...real, stats: { ...real.stats } },
     worldOffers: legacy ? isekaiRoleOffers(rng, karma, ISEKAI.worlds + (blessed ? 1 : 0)) : contOffers(rng, CONT_LIFE.offers + (blessed ? 1 : 0)),
     // สับทั้งรายการก่อนกรองของที่พกมา — เลขสุ่มที่ใช้เท่ากันไม่ว่าพกอะไร
@@ -10304,10 +10303,13 @@ function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, bless
     else contStart(isk, contBirth(isk.rng, CONT_LIFE.tripRace));
     isk.age = trip.age;
     isk.inner.wit += trip.wit ?? 0;
-    isk.step = 'skill';
+    isk.step = stepAfterWorld(isk);
   }
   return isk;
 }
+
+// เซฟเก่าได้คำสัญญาจาก seed ตั้งแต่เริ่มชาติ จึงไม่ถามซ้ำ
+const stepAfterWorld = (isk) => (isk.blessed && !isk.vow ? 'vow' : 'skill');
 
 // แฟ้มเกิด: แคว้น + เผ่าไม่ซ้ำคู่กัน ตามน้ำหนักระดับโอกาสเกิด · กรรมไม่เอียง (ค่าแนะนำ 06b)
 function contOffers(rng, n) {
@@ -10751,6 +10753,14 @@ function nextIsekaiCard(isk) {
       ...(isk.memory && { note: isk.memory === 'cha' ? 'ความทรงจำจากชาติต่างโลกครั้งก่อนยังติดตัวมา' : `ความทรงจำจากชาติต่างโลกครั้งก่อนยังติดตัวมา · ${ISEKAI_STAT[isk.memory]} +${ISEKAI.memory}` }),
     });
   }
+  if (isk.step === 'vow') {
+    return isekaiCard(isk, {
+      step: 'vow', title: 'คำสัญญากับเทพธิดา',
+      text: 'เทพธิดายังไม่ปล่อยมือจากแฟ้ม เธอชูนิ้วก้อยขึ้นมา "ก่อนไป สัญญากันข้อเดียวนะ จะเอาข้อไหน"',
+      choices: GODDESS_VOWS.map((v) => v.pick),
+      fx: GODDESS_VOWS.map(() => ''),
+    });
+  }
   if (isk.step === 'skill') {
     return isekaiCard(isk, {
       step: 'skill', title: 'ของขวัญจากเทพธิดา',
@@ -10959,6 +10969,13 @@ function chooseIsekai(isk, idx) {
     if (!r) throw new Error('ตัวเลือกไม่ถูกต้อง');
     if (typeof r === 'string') isekaiStart(isk, r);
     else contStart(isk, r);
+    isk.step = stepAfterWorld(isk);
+    return;
+  }
+  if (isk.step === 'vow') {
+    const v = GODDESS_VOWS[idx];
+    if (!v) throw new Error('ตัวเลือกไม่ถูกต้อง');
+    isk.vow = v.id;
     isk.step = 'skill';
     return;
   }
@@ -17871,7 +17888,7 @@ function heirPick(card, i, choices, back) {
 }
 
 // ต่างโลก (B68): การ์ดแนวหน้าต่างสถานะของเกม · ปุ่มเดินผ่าน afterPick/afterNext ชุดเดียวกับระหว่างชาติ เซฟจึงเล่นซ้ำได้
-const ISEKAI_KICKER = { world: 'ห้องสีขาว · เลือกชีวิตใหม่', skill: 'ของขวัญจากเทพธิดา · เลือกสกิล', focus: 'ใกล้ตาย · เลือกโฟกัส', tick: 'จดหมายเหตุ', event: 'เหตุการณ์', result: 'ผลลัพธ์', end: 'ตอนจบในต่างโลก', warn: 'ใกล้ตาย', move: 'ทางแยก · เลือกแคว้น', upgrade: 'สกิลที่ติดตัว · เลือกฝึก' };
+const ISEKAI_KICKER = { world: 'ห้องสีขาว · เลือกชีวิตใหม่', vow: 'ห้องสีขาว · เลือกคำสัญญา', skill: 'ของขวัญจากเทพธิดา · เลือกสกิล', focus: 'ใกล้ตาย · เลือกโฟกัส', tick: 'จดหมายเหตุ', event: 'เหตุการณ์', result: 'ผลลัพธ์', end: 'ตอนจบในต่างโลก', warn: 'ใกล้ตาย', move: 'ทางแยก · เลือกแคว้น', upgrade: 'สกิลที่ติดตัว · เลือกฝึก' };
 // จดหมายเหตุบนการ์ดจบ (B68b ชิ้น 3): แบ่งตามช่วงวัย เก่าอยู่บน ช่วงสุดท้ายเปิดค้าง (เจ้าของเคาะ)
 // บรรทัดรับได้ทั้งสตริง "อายุ N · …" ของเซฟเก่า และ { age, until?, stage, kind, text, deltas } ของ engine — มี deltas ถึงขึ้น chip
 // ตาหลายปีของ engine บอกปลายช่วงเป็น until · จอใช้ชื่อ to ชุดเดียวกับที่แยกจากสตริง
