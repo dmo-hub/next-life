@@ -3179,7 +3179,9 @@ const CADET = (() => {
     st.cadet.steps.push(['reprepCards'], ['e9r'], ['mornr'], ['exam']);
   }
   function requeue(st, e) {
-    delete st.done[e.id];
+    // จดว่าออกแล้วเอง: คิวไม่จดให้ นัดของปีเดียวกันจะหยิบใบเดิมออกซ้ำ (ใบ 449) · ปีสอบซ้ำครั้งหน้ายังดึงได้เพราะทางนี้ไม่อ่าน done
+    st.done[e.id] = true;
+    st.fired[e.id] = { n: (st.fired[e.id]?.n ?? 0) + 1, age: st.age };
     st.cadet.retake.push(e.id);
     st.queue.push({ kind: 'eraEvent', ev: e, age: st.age });
   }
@@ -3267,7 +3269,7 @@ const CADET = (() => {
   };
   // จับหลังเลือกวิธีติวแล้ว ธงวิธีติวใหม่จึงตัดใบค่าย/ใบบ้านที่ไม่ตรงทางออก · การ์ดในคิวต้องออกก่อนขั้นถัดไป จึง HOLD
   S.reprepCards = (st) => {
-    const pool = st.content.events.filter((e) => /^cadet_(slack|friends_call|chores|pt\d|train)/.test(e.id) && whenOk(st, e.when));
+    const pool = st.content.events.filter((e) => /^cadet_(slack|friends_call|chores|pt\d|train)/.test(e.id) && st.fired[e.id]?.age !== st.age && whenOk(st, e.when));
     const picks = shuffle(st, pool).slice(0, 4);
     for (const e of picks) requeue(st, e);
     return picks.length ? 'HOLD' : null;
