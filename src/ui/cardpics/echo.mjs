@@ -252,6 +252,15 @@ export default {
     n(body(160, 56, 108, 9)),
     f('M150 74l-16 4', 1.6),
   ],
+  echo_fam_behind_fence_01: [
+    GROUND,
+    ...door(16, 34, 50, 74),
+    gl('M72 44l8-6M72 56l10 0M72 68l8 6', 1.4),
+    n(small(104, 72)),
+    a(rect(96, 80, 16, 14)),
+    f('M126 76V108M138 76V108M150 76V108M120 84h36M120 96h36', 2),
+    s(body(176, 56, 108, 9)),
+  ],
   echo_fam_grandma_deed_01: [
     GROUND,
     ...tree(40, 24, 40),

@@ -34,6 +34,38 @@ events:
         effects: {relations: 1, happiness: 1, money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
 
+  # ← ใบเดียวกับข้างบน สำหรับคนที่ถึงปีนัดแล้วไม่มีคู่และลูก · สองใบนัดปีเดียวกันและเงื่อนไขไม่ทับกัน
+  - id: echo_fam_behind_fence_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: spouse, alive: true, count: [0, 0]}, {role: child, alive: true, count: [0, 0]}]}
+    title: "เสียงข้ามรั้ว"
+    text: "คืนนี้บ้านข้าง ๆ ทะเลาะกันดังจนได้ยินทุกคำ เด็กบ้านนั้นออกมานั่งกอดหมอนอยู่ริมรั้ว คุณรู้จักท่านั่งแบบนั้นดี ตอนเด็กคุณก็กอดหมอนฟังอยู่หลังประตู"
+    choices:
+      - id: call_in
+        text: "ชวนเด็กเข้ามานั่งในบ้าน"
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เด็กนั่งกินข้าวเย็นชืดจนหมดจาน ก่อนกลับถามว่า 'พรุ่งนี้มาอีกได้ไหม'", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "แม่เด็กมาตามกลางดึก ดึงแขนเด็กกลับไปโดยไม่มองหน้าคุณ", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: sit_fence
+        text: "นั่งเป็นเพื่อนอยู่อีกฝั่งรั้ว"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: shut_window
+        text: "ปิดหน้าต่าง เรื่องบ้านเขา"
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: knock_door
+        text: "ไปเคาะประตูบ้านนั้น"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เสียงเงียบไปตั้งแต่เคาะครั้งที่สอง พ่อเด็กเปิดประตูมาขอโทษเบา ๆ แล้วเรียกเด็กเข้าบ้าน", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ประตูไม่เปิด มีแต่เสียงตะโกนออกมาว่าอย่ายุ่ง", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
   # ← kid_move_01 "ร้องไห้ขอไม่ย้าย อยู่กับยายต่อ"
   - id: echo_fam_grandma_deed_01
     type: A
