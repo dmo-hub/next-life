@@ -175,3 +175,37 @@ events:
         text: "เล่าให้คนในบ้านฟัง"
         effects: {relations: -1}
         merit: [{cat: neutral}]
+
+  # ร่างทรง (world-overlap 20): ขั้น 2 อย่างเดียว — ยังเป็นความลับ และไม่แย่งช่องนัดกับใบเข้าดันเจียนของขั้น 3
+  - id: overlap_medium_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {overlap_stage: [2, 2], age: [20, 60]}
+    title: "เสียงที่ไม่ใช่ของคุณ"
+    text: "ค่ำวันหนึ่งคุณแวะไปบ้านข้าง ๆ นั่งได้ไม่นาน ปากก็พูดเองด้วยเสียงแหบของคนแก่ เรียกยายเจ้าของบ้านด้วยชื่อที่ไม่มีใครเรียกมาหลายปี พอรู้ตัว ยายนั่งน้ำตาคลออยู่ตรงหน้า บอกว่านั่นเสียงตา แล้วถามว่าพรุ่งนี้มาอีกได้ไหม"
+    choices:
+      - id: accept
+        text: "รับเป็นร่างให้คนที่มาถาม"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {network: 1, happiness: -1}
+        sets_flags: [medium]
+        merit: [{cat: neutral}]
+      - id: send_temple
+        text: "พาคนที่มาถามไปหาคนอื่นแทน"
+        show_if: {religion: [อิสลาม, คริสต์]}
+        effects: {relations: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: once_more
+        text: "ไปให้อีกคืนเดียว แล้วพอ"
+        effects: {relations: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: deny
+        text: "บอกว่าคงเพ้อไปเอง"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: see_doctor
+        text: "ไปให้หมอตรวจดู"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]

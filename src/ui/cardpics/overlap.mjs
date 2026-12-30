@@ -50,6 +50,16 @@ export default {
     k('M156 108V52h20V108z'),
     gl('M60 34l6 6M66 34l-6 6M110 34l6 6M116 34l-6 6', 1),
   ],
+  overlap_medium_01: [
+    GROUND,
+    s(house(14, 54, 38)),
+    moon,
+    f('M84 108h100', 3),
+    s(body(104, 72, 108, 10)),
+    n(stick(164, 108, 30)),
+    gl(swirl(104, 34, 12) + swirl(118, 26, 7), 1),
+    a(oval(130, 58, 7, 4)),
+  ],
   overlap_rumor_01: [
     GROUND,
     moon,
