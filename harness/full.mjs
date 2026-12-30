@@ -10,7 +10,7 @@ import { availableParallelism } from 'node:os';
 import { parse } from 'yaml';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, isekaiBot } from './bots.mjs';
-import { playLife, mixSeed, COURT_SCENES } from '../src/engine/index.mjs';
+import { playLife, mixSeed, COURT_SCENES, OVERLAP_PLAN } from '../src/engine/index.mjs';
 import { gate3a, gate3b, gate4, blame, compareBaseline, gate3bTol, splitDeadChoices, MIN_EXPECTED_PICKS, heirChain, reachChain, CHAIN_ROOTS, GATE_ONLY_EVENTS, GATE_ONLY_CHOICES } from './gates.mjs';
 
 const args = process.argv.slice(2);
@@ -37,6 +37,8 @@ const prev = stored?.n === n && stored?.seed === seed ? stored : null;
 // ---- งาน worker: บอท × seed ----
 const jobs = [];
 for (const s of [seed, seed2]) for (const bot of Object.keys(BOTS)) jobs.push({ bot, seed: s, n });
+// ชุดตระกูลค่าซ้อนทับสูง (โลกซ้อนทับ ใบ 12): บอทสุ่ม seed ตายตัว ขั้นละชุด — ใช้รายงานเท่านั้น ไม่เข้าด่านและฐานของชุดปกติ
+for (let stage = 1; stage < OVERLAP_PLAN.quota.length; stage++) jobs.push({ bot: 'สุ่ม', seed, n, stage });
 
 // ---- harness ข้าง ๆ: อ่านคำสั่งจาก package.json ให้ตรงกับ npm run <ชื่อ> เสมอ ----
 const scripts = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts;
@@ -71,7 +73,7 @@ const sideOut = await Promise.all(side);
 const wall = Date.now() - started;
 
 const IDS = content.events.map((e) => e.id);
-const main = results;
+const main = results.filter((r) => !r.stage);
 const of = (bot, s) => main.find((r) => r.bot === bot && r.seed === s);
 
 console.log(`harness เต็ม · ${n.toLocaleString('en-US')} ชีวิตต่อบอท${release ? ' (โหมดก่อนปล่อย)' : ''} · seed ${seed} + seed สุ่ม ${seed2} · บอท ${Object.keys(BOTS).join(' · ')} · เหตุการณ์ ${content.events.length}`);
@@ -267,6 +269,18 @@ for (const b of Object.keys(BOTS)) {
   const p = r.fantasyParts;
   const parts = ` · แยก: B (= เฉลี่ยแบบเดิม) ${f(p.b / n)} · ลางบัญชี ${f(p.omen / n)} · ลางภัยยุค ${f(p.herald / n)}`;
   console.log(`  ${b.padEnd(10)} เฉลี่ย ${f(mean)} ใบ · ในเป้า ${f((inBand / n) * 100, 1)}% ของชีวิต · หวยสายลี้ลับ ${f(numen)} ใบ${warn}${half}${parts}`);
+}
+
+// ---- รายงาน: การ์ดซ้อนทับต่อชีวิต (โควตาแยกจากเป้าแฟนตาซี) · ชุดตระกูลค่าซ้อนสูงเทียบชุดปกติ ----
+const meanOf = (m) => [...m].reduce((a, [k, c]) => a + k * c, 0) / n;
+const p50 = (r) => r.lives.map((l) => l[1]).sort((a, b) => a - b)[r.lives.length >> 1];
+console.log(`\nการ์ดซ้อนทับต่อชีวิต (โควตาแยก · ไม่นับในเป้าแฟนตาซี) · บอทสุ่ม seed ${seed}:`);
+for (const r of [of('สุ่ม', seed), ...results.filter((x) => x.stage).sort((a, b) => a.stage - b.stage)]) {
+  const [lo, hi] = OVERLAP_PLAN.quota[r.stage];
+  const inQuota = [...r.overlap].reduce((a, [k, c]) => a + (k >= lo && k <= hi ? c : 0), 0);
+  const head = r.stage ? `ค่าซ้อนสูง ขั้น ${r.stage} (ตารางนัด ${lo === hi ? lo : `${lo}–${hi}`})` : 'ชุดปกติ (ค่าเริ่ม 0)';
+  const quota = r.stage ? ` · ตามตาราง ${f((inQuota / n) * 100, 1)}% ของชีวิต` : '';
+  console.log(`  ${head}: ใบนัดซ้อนเฉลี่ย ${f(meanOf(r.overlap))}${quota} · แฟนตาซีเฉลี่ย ${f(meanOf(r.fantasy))} (ถ้านับการ์ดซ้อนรวมด้วย ${f(meanOf(r.fantasy) + r.fantasyOverlap / n)}) · อายุตาย p50 ${p50(r)}`);
 }
 
 // ---- จังหวะบังคับ: เทียบรอบก่อน (seed ตายตัวเท่านั้น — seed สุ่มเปลี่ยนทุกรอบ) ----
