@@ -34,7 +34,8 @@ function measure(quick) {
         if (card.kind === 'alloc') m.alloc++;
         const e = byId.get(card.id);
         // ใบกองที่ถูกนัดหรือเป็นเรื่องต่อของใบอื่นออกได้โดยไม่ผ่านกอง จึงนับแยกจาก engine ไม่ได้ — ตัดใบที่มีคนชี้ถึงออก
-        if (quick && card.kind === 'event' && isPool(e) && !quickTagged(e) && !pointed.has(e.id)) m.leak.set(e.id, (m.leak.get(e.id) ?? 0) + 1);
+        // ปีสอบซ้ำเตรียมทหารดึงใบติวกลับเองไม่ผ่านกอง = ใบระบบของสาย (cadet.retake)
+        if (quick && card.kind === 'event' && isPool(e) && !quickTagged(e) && !pointed.has(e.id) && !s.cadet?.retake?.includes(e.id)) m.leak.set(e.id, (m.leak.get(e.id) ?? 0) + 1);
         if (!card.choices?.length) return;
         count++;
         gap = Math.max(gap, card.age - prev);
