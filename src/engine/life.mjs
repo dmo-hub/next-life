@@ -20,7 +20,7 @@ import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
 import { resultKey, resultMoneyLevel, resultSlot, resultVariant } from './results.mjs';
-import { marketList, marketBuy, marketDose, marketExpire, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
+import { marketList, marketBuy, marketDose, marketExpire, marketSee, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
 
 export const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
@@ -2262,6 +2262,7 @@ function chooseResult(st, res, c, idx, loan) {
 // ป้าย "เพราะคุณเป็นคน…" ติดการ์ดใบถัดไปหลังตัวเลือกที่ตัวคูณนิสัยมีผล — ไม่เพิ่มการ์ด ชีวิตจึงยาวเท่าเดิม (เจ้าของเคาะ)
 export function nextCard(st) {
   const card = drawCard(st);
+  if (st.market && marketCtx(st).open) marketSee(st);
   if (!st.because) return card;
   const text = st.because;
   delete st.because;

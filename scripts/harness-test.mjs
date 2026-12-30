@@ -23,7 +23,7 @@ import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
 import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
-import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52 } from '../src/engine/index.mjs';
+import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52 } from '../src/engine/index.mjs';
 import { applyEffects as applyEffects54 } from '../src/engine/life.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
 
@@ -5735,7 +5735,7 @@ try {
   let twice = '';
   try { shopBuy52(st, 'fit'); } catch (e) { twice = e.message; }
   check('ใบ 52 ซื้อซ้ำก่อนปีสุดท้ายไม่ได้', twice === 'มีอยู่แล้ว', twice);
-  st.age = 31; marketExpire(st);
+  st.age = 31; marketExpire(st); marketSee(st);
   const lastYear = shopList52(st).find((r) => r.id === 'fit');
   st.age = 32; marketExpire(st);
   check('ใบ 52 หมดอายุ: ปีสุดท้ายยังถือและซื้อต่อได้ ปีถัดไปหาย', lastYear.have && lastYear.can && lastYear.left === 0 && !st.market.fit);
@@ -5763,6 +5763,7 @@ try {
   const road = riskOf52(rider, 'road');
   shopBuy52(rider, 'bike');
   check('ใบ 52 มอเตอร์ไซค์: เสี่ยงถนนและรายได้ตามค่าในรายการ', Math.abs(riskOf52(rider, 'road') / road - content.market.items.bike.risk.road) < 1e-9 && marketIncomeMult(rider) === content.market.items.bike.income);
+  rider.age = 38; marketExpire(rider); marketSee(rider);
   rider.age = 39; marketExpire(rider);
   check('ใบ 52 มอเตอร์ไซค์หมดอายุ: ความเสี่ยงหาย', riskOf52(rider, 'road') === road && !rider.marketRisk);
 
@@ -5859,6 +5860,7 @@ try {
     const got = { gain: st.health - health, chronic: (st.chronic.health ?? 0) - chronic, lines: st.due.slice(due).map((c) => c.text) };
     st.age += 1;
     marketExpire(st);
+    marketSee(st);
     return got;
   };
   const st = eater();
@@ -5929,6 +5931,91 @@ try {
   const caught = [rejects(/after: \d+/, 'after: 1'), rejects('chronic: {health: -1}', 'chronic: {health: 1}'), rejects(/(\n\s+text: )"ต้มยา[^"]*"/, '$1""')];
   unlinkSync(tmp);
   check('ใบ 54 ตัวโหลดตีกลับ toll ผิดรูป (after · chronic · text)', caught.every(Boolean), JSON.stringify(caught));
+}
+
+// ใบ 465 ปีที่ไม่มีการ์ดไม่นับว่าขาด
+{
+  const content = loadContent();
+  const holder = (id) => {
+    const st = newLife(6500, content);
+    st.age = 30; st.money = 1e9; st.health = 50;
+    shopBuy52(st, id);
+    return st;
+  };
+  const turn = (st, card) => { st.age += 1; marketExpire(st); if (card) marketSee(st); };
+
+  const st = holder('fit');
+  const was = [st.money, st.health];
+  for (let i = 0; i < 6; i++) turn(st, false);
+  const row = shopList52(st).find((r) => r.id === 'fit');
+  check('ใบ 465 ปีเงียบติดกัน: ของยังอยู่ ต่อได้ ไม่คิดเงิน ไม่ให้ผลซ้ำ', row.have && row.can && row.left === 0 && st.money === was[0] && st.health === was[1], JSON.stringify([row.left, st.money - was[0], st.health - was[1]]));
+  marketSee(st);
+  turn(st, true);
+  check('ใบ 465 ปีที่มีการ์ดแล้วไม่ต่อ: ของหมด', !st.market.fit);
+
+  const renew = holder('fit');
+  turn(renew, false); turn(renew, true);
+  shopBuy52(renew, 'fit');
+  check('ใบ 465 ต่อหลังปีเงียบ: อายุนับจากปีที่ต่อ', renew.market.fit.end === renew.age + content.market.items.fit.years, `${renew.age} → ${renew.market.fit.end}`);
+
+  const ins = holder('hins');
+  turn(ins, false); turn(ins, false);
+  check('ใบ 465 ประกันคุ้มครองต่อในปีที่ยืด', marketInsured(ins) && ins.age === 32);
+
+  // ปีเงียบคั่นทุกครั้งที่กิน: โทษมาครั้งที่ after พอดี ไม่ใช่ตามจำนวนปีที่ถือ
+  const after = content.market.items.herb.toll.after;
+  const herb = holder('herb');
+  const since = herb.market.herb.since;
+  const sick = [herb.chronic.health ?? 0];
+  for (let i = 1; i < after; i++) {
+    turn(herb, false); turn(herb, true);
+    shopBuy52(herb, 'herb');
+    sick.push(herb.chronic.health ?? 0);
+  }
+  check('ใบ 465 ยาข้ามปีเงียบ: ไม่ขาดช่วง และปีเงียบไม่นับเป็นปีที่กิน', herb.market.herb.since === since && sick.slice(0, -1).every((v) => v === 0) && sick.at(-1) === -1, sick.join());
+
+  // ปีที่หายไปต่างโลกเดินด้วย stepYear โดยไม่มีการ์ดของชาติไทย
+  const away = holder('fit');
+  for (let i = 0; i < 3; i++) { away.health = 100; stepYear(away, true); }
+  check('ใบ 465 ปีที่ไปต่างโลก: ของยังอยู่ตอนกลับ', away.age === 33 && away.market.fit?.end === 33, `${away.age} · ${away.market.fit?.end}`);
+  away.trip = { step: 'x' };
+  const tripSeen = away.marketSeen;
+  try { nextCard(away); } catch { /* ทริปจำลองไม่มีเนื้อหา สนแค่ช่องปีที่เห็นการ์ด */ }
+  check('ใบ 465 การ์ดต่างโลกไม่นับว่าได้โอกาสต่อ', away.marketSeen === tripSeen && away.marketSeen < away.age);
+
+  // เซฟเก่าไม่มีช่อง marketSeen และบันทึกตอนการ์ดค้างจอเสมอ
+  const old = holder('fit');
+  turn(old, true);
+  delete old.marketSeen;
+  turn(old, true);
+  const next = holder('fit');
+  delete next.marketSeen;
+  turn(next, false); turn(next, true);
+  check('ใบ 465 เซฟเก่า: ปีที่บันทึกนับว่ามีการ์ด ปีเงียบหลังจากนั้นยืด', !old.market.fit && !!next.market.fit);
+
+  // เดินปีจริง: ของที่หายไประหว่างการ์ดสองใบต้องเป็นของที่ใบก่อนหน้าอยู่ปีสุดท้ายแล้วเท่านั้น
+  let silent = 0, stretched = 0, err = '';
+  for (let seed = 1; seed <= 12 && !err; seed++) {
+    let held = {}, last = null;
+    const bot = (c, rng) => (c.choices ? random(c, rng) : 0);
+    bot.market = (s) => {
+      if (shopList52(s).length) { s.money = Math.max(s.money, 1e9); botMarket(s, 'all'); }
+      held = Object.fromEntries(Object.entries(s.market ?? {}).map(([id, h]) => [id, h.end]));
+    };
+    const see = (card, s) => {
+      if (s.dead || !shopList52(s).length) return;
+      for (const [id, end] of Object.entries(held)) {
+        if (last === null || end <= last || end >= s.age) continue;
+        if (s.market?.[id]) stretched++; else silent++;
+      }
+      last = s.age;
+    };
+    try { playLife(mixSeed(0x465, seed), content, bot, see); } catch (e) { err = `seed ${seed}: ${e.message}`; }
+  }
+  check('ใบ 465 เดินปีจริง: ไม่มีของหมดเองก่อนได้โอกาสต่อ', !err && silent === 0 && stretched > 0, err || `หมดเอง ${silent} · ยืด ${stretched}`);
+
+  const plain = playLife(6501, content, BOTS['สายสุขภาพ']).state;
+  check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
