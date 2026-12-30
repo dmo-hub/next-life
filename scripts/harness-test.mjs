@@ -5442,6 +5442,32 @@ try {
   let got = 0;
   for (let i = 0; i < N82; i++) got += year('mo3', 0.06, { seed: 1000 + i }).told;
   check('ใบ 82 โอกาสจริงใกล้ 6% ต่อปี', got / N82 > 0.04 && got / N82 < 0.08, `${got}/${N82}`);
+  // m7 ต้องครบสองสาย (r และ o) บอทที่ทุ่มแขนงเดียวไม่ถึง จึงเดินเองด้วยการทุ่มและปิดปีของจริง
+  const walk = (chance) => {
+    const st = newLife(82, withRisk(chance));
+    st.due = [];
+    st.workFrom = 20;
+    const told = () => st.due.filter((x) => x.text === N.m7.risk?.[0].text).length;
+    for (const [id, age] of [['o1', 7], ['r1', 9], ['r2', 16], ['o3', 19], ['r3', 22], ['o4', 25], ['r4', 29], ['m7', 50]]) {
+      st.age = age;
+      E.treeInvestNode(st, id);
+      if (id === 'm7') break;
+      // การ์ดของโหนดนับว่าตอบครบแล้ว · โหนดมีการ์ดด่านปลดตอนตอบ
+      // ปีจริงต่อโหนดขึ้นกับความเร็วตามวัยและฐานะ จึงเดินจนปลด
+      for (let y = 0; y < 20 && st.tree.done[id] === undefined; y++, st.age++) {
+        st.tree.cards[id] = N[id].cards;
+        E.lifeTreeYear(st);
+        if (st.tree.pend === id) { st.tree.done[id] = st.age; delete st.tree.pend; st.tree.cur = null; }
+      }
+      if (st.tree.done[id] === undefined) throw new Error(`เดินไม่ถึงปลด ${id}`);
+      st.due = [];
+    }
+    st.relations = 50;
+    E.lifeTreeYear(st);
+    return { cur: st.tree.cur, yrs: st.tree.yrs.m7, told: told(), relations: st.relations };
+  };
+  const on = walk(1), off = walk(undefined);
+  check('ใบ 82 m7: ทุ่มถึงได้จากสองสายจริง แล้วปีที่ทุ่มโดนเสี่ยง', on.cur === 'm7' && on.yrs > 0 && on.told === 1 && off.told === 0 && on.relations < off.relations, `${JSON.stringify(on)} · ไม่มีกติกา ${JSON.stringify(off)}`);
   check('ใบ 82 ไม่ดึงเลขสุ่มของโลก', year('mo3', 1).st.rng.next() === year('mo3', undefined).st.rng.next());
 }
 // หมดไฟ (ใบ 398): เดินปีผ่าน lifeTreeYear ของจริง · ต้นไม้ย่อ: long/other ยาวไม่มีการ์ด · short ปีเต็มแล้วรอการ์ด
