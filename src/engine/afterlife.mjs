@@ -34,6 +34,16 @@ export const realmOf = (x) => REALMS.find((r) => x <= r.upTo);
 // ฉากที่เนื้อหาเขียนได้ · realm/ancestor/loop แยกตามภูมิได้ด้วย field realm · loop = การ์ดปีละใบในวงปรโลก
 export const SCENES = ['transfer', 'devaduta', 'realm', 'ancestor', 'loop'];
 export const REALM_SCENES = ['realm', 'ancestor', 'loop'];
+// โลกซ้อนทับขั้นนี้ขึ้นไป เกตเป็นเรื่องปกติของทุกภูมิ: การ์ดฉากภูมิมีบรรทัดบอกสภาพโลก · การ์ดที่กั้นด้วยขั้นเล่าเกตเองอยู่แล้วจึงไม่ใส่ซ้ำ
+// ส่งเป็น note ไม่ต่อท้าย text เพราะเนื้อฉากเดิมใกล้เพดานความยาว
+export const REALM_WORLD_STAGE = 3;
+export const REALM_WORLD = {
+  hell: 'ข้างบัญชีเล่มใหญ่มีสมุดอีกเล่ม ไว้จดตัวที่หลงมาจากเกต',
+  peta: 'ไกลออกไปมีแสงเกตสีฟ้าค้างอยู่ ไม่มีใครหันไปดูแล้ว',
+  beast: 'หมาแถวนี้เลิกเห่าเกตกันหมดแล้ว',
+  human: 'แว่วเสียงวิทยุข้างนอกอ่านข่าวเกต ต่อด้วยข่าวฝน',
+  deva: 'ริมสวรรค์มีเวรเฝ้าเกต ผลัดกันคืนละสององค์',
+};
 
 // วงปรโลก (03a): หลังฉากภูมิปลายทาง อยู่ในภูมิปีละ 1 การ์ด จนครบปีหรือชีวิตทิพย์หมด แล้วไปการ์ดส่งต่อ
 // 4 ค่าบนจอใช้คีย์ค่าสถานะเดิม สเกล 0–100 แบบแถบชีวิต — การ์ดวงเขียน effects ชุดเดียวกับฉากอื่นได้ แต่ผลลงค่าวง ไม่ใช่ค่าเริ่มชาติหน้า
@@ -162,6 +172,7 @@ function emitAfter(af, card) {
 
 function sceneCard(af, ev) {
   af.pending = ev.choices.length ? ev : null;
+  const world = ev.scene === 'realm' && !ev.when?.overlap_stage && overlapStageOf(af.st) >= REALM_WORLD_STAGE && REALM_WORLD[af.verdict.realm.id];
   return emitAfter(af, {
     kind: 'scene',
     id: ev.id,
@@ -171,6 +182,7 @@ function sceneCard(af, ev) {
     text: fill(ev.text, af.st),
     choices: ev.choices.map((c) => fill(c.text, af.st)),
     ...choiceHints(ev, af.st),
+    ...(world && { note: world }),
     fx: ev.choices.map(afterFx),
   });
 }

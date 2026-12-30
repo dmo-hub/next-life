@@ -659,6 +659,29 @@ const f2 = (v) => v.toFixed(2);
   check('ขั้นค่าซ้อนทับ: เกณฑ์ใบ 16 [0,1,2,6,12] ขอบแต่ละขั้นถูก · ค่าสูงมาก = ขั้น 4', E.OVERLAP_STAGE_MIN.join() === '0,1,2,6,12' && edge.join() === '0,1,2,2,3,3,4' && E.overlapStageOf(st) === 4, `${edge.join()} · ${E.overlapStageOf(st)}`);
 }
 
+// โลกซ้อนทับ: การ์ดมอนสเตอร์หลงเข้าภูมิ + บรรทัดสภาพโลกบนการ์ดฉากภูมิ
+{
+  const E = await import('../src/engine/index.mjs');
+  const { REALM_WORLD, REALM_WORLD_STAGE, REALMS } = await import('../src/engine/afterlife.mjs');
+  const content = loadContent();
+  const RAID = /_raid_/;
+  const scene = (realm, stage, i, path = 'reborn') => {
+    const st = newLife(mixSeed(1, 5200 + i), content);
+    Object.assign(st, { age: 60, dead: true, overlap: E.OVERLAP_STAGE_MIN[stage] });
+    const af = E.startAfterlife(st);
+    Object.assign(af, { verdict: { realm: REALMS.find((r) => r.id === realm), net: 0, x: 0 }, path, i: af.steps.indexOf('scene') });
+    return E.nextAfterCard(af);
+  };
+  const many = (realm, stage, path) => Array.from({ length: 60 }, (_, i) => scene(realm, stage, i, path));
+  const RAIDED = ['hell', 'peta', 'beast', 'deva'];
+  const by = RAIDED.map((r) => [1, 2, 3, 4].map((k) => many(r, k).filter((c) => RAID.test(c.id)).length));
+  check('บุกภูมิ: ขั้น 1 ไม่ออก · ขั้น 2 ขึ้นไปออกครบสี่ภูมิและยังเหลือฉากเดิม · ขั้น 4 ถี่กว่าขั้น 2', by.every(([a, b, c, d]) => a === 0 && b > 0 && c > 0 && b < 60 && d < 60 && d > b), JSON.stringify(by));
+  check('บุกภูมิ: ภูมิมนุษย์กับทางเกิดเป็นลูกหลานไม่มี', [...many('human', 4), ...many('hell', 4, 'child')].every((c) => !RAID.test(c.id)));
+  const all = [...RAIDED, 'human'].flatMap((r) => [0, 2, 3, 4].flatMap((k) => many(r, k).map((c) => ({ r, k, c }))));
+  const bad = all.filter(({ r, k, c }) => c.note !== (k >= REALM_WORLD_STAGE && !RAID.test(c.id) ? REALM_WORLD[r] : undefined));
+  check('สภาพโลกปรโลก: ขั้น 3 ขึ้นไปทุกฉากภูมิมีบรรทัดของภูมินั้น · ขั้นต่ำกว่าและการ์ดบุกไม่มี', !bad.length && all.some((x) => x.c.note), JSON.stringify(bad[0] ?? ''));
+  check('สภาพโลกปรโลก: ทางเกิดเป็นลูกหลานไม่มีบรรทัดนี้', many('hell', 4, 'child').every((c) => c.note === undefined));
+}
 // ใบตามเกตที่ปล่อยไว้: นัดจากทาง pass ไม่ติดป้ายตารางซ้อน ⇒ ทอยตารางใหม่ไม่ล้าง ไม่กินโควตาซ้อน · ถึงคิวกินโควตาปี 1 · ขั้นไม่ใช่ 3–4 ตอนถึงคิว = ไม่ออก
 {
   const E = await import('../src/engine/index.mjs');
