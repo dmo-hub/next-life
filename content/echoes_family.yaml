@@ -93,6 +93,68 @@ events:
         effects: {happiness: -1}
         merit: [{cat: neutral}]
 
+  # ← young_wedding_poor_01 "ขอเวลาคิดก่อนนะ"
+  - id: echo_fam_ring_back_poor_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "โต๊ะข้าง ๆ ที่ร้านลาบ"
+    text: "เย็นวันหนึ่งที่ร้านลาบริมทาง โต๊ะข้าง ๆ คือคนที่เคยควักแหวนวงเล็กให้คุณบนแคร่หน้าบ้าน วันที่คุณขอเวลาคิด แล้วเขาเก็บแหวนเดินกลับไป เขาจำคุณได้ก่อนและยกแก้วให้"
+    choices:
+      - id: say_sorry
+        text: "เดินไปขอโทษเรื่องวันนั้น"
+        outcomes:
+          - {weight: 2, ok: true, text: "เขาหัวเราะ บอกว่าวันนั้นก็เร็วไปจริง ๆ คุยกันจนร้านปิด", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขาฟังแล้วบอกว่าไม่ต้องขอโทษ แต่ไม่ได้ชวนให้นั่งด้วย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: raise_glass
+        text: "ยกแก้วตอบ แล้วกินต่อเงียบ ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: swap_number
+        text: "ขอเบอร์ไว้ ชวนไปกินข้าววันหลัง"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กลายเป็นเพื่อนที่โทรหากันได้ทุกเรื่อง ไม่มีใครพูดถึงแหวนวงนั้นอีก", effects: {relations: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนที่มากับเขาหันมามองหน้าคุณนานเกินไป คืนนั้นจบแค่ทักทาย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: leave_early
+        text: "รีบเช็กบิลกลับบ้าน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ← young_wedding_rich_01 "ขอเวลาคิดก่อนนะ"
+  - id: echo_fam_ring_back_rich_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ร้านอาหารโรงแรมเดิม"
+    text: "ร้านอาหารของโรงแรมเดิมยังเปิดอยู่ โต๊ะข้าง ๆ คือคนที่เคยเลื่อนกล่องแหวนมาข้างจานคุณ วันที่คุณขอเวลาคิด แล้วเขาปิดกล่องลุกออกไป เขาจำคุณได้ก่อนและยกแก้วให้"
+    choices:
+      - id: say_sorry
+        text: "เดินไปขอโทษเรื่องวันนั้น"
+        outcomes:
+          - {weight: 2, ok: true, text: "เขาหัวเราะ บอกว่าวันนั้นก็เร็วไปจริง ๆ คุยกันจนร้านปิด", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขาฟังแล้วบอกว่าไม่ต้องขอโทษ แต่ไม่ได้ชวนให้นั่งด้วย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: raise_glass
+        text: "ยกแก้วตอบ แล้วกินต่อเงียบ ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: swap_number
+        text: "ขอเบอร์ไว้ ชวนไปกินข้าววันหลัง"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กลายเป็นเพื่อนที่โทรหากันได้ทุกเรื่อง ไม่มีใครพูดถึงแหวนวงนั้นอีก", effects: {relations: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนที่มากับเขาหันมามองหน้าคุณนานเกินไป คืนนั้นจบแค่ทักทาย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: leave_early
+        text: "รีบเช็กบิลกลับบ้าน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
   # ← mid_parent_care_01 "ส่งเงินอย่างเดียว ไม่มีเวลา"
   - id: echo_fam_money_only_01
     type: A
