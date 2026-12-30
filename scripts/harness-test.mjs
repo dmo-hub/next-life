@@ -2105,7 +2105,7 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 174 speech: when.speech ตรงตาม speechSex ไม่ใช่ sex', E.whenOk(trans, { speech: ['หญิง'] }) && E.whenOk(woman, { speech: ['หญิง'] }) && !E.whenOk(man, { speech: ['หญิง'] }) && E.whenOk(man, { speech: ['ชาย'] }) && !E.whenOk(trans, { speech: ['ชาย'] }));
   check('ใบ 174 speech: ผู้ชายปกติเห็นกู้จ่ายสินสอด ไม่เห็นรับสินสอด', shown(man, 'borrow_dowry') && !shown(man, 'receive_dowry'));
   check('ใบ 174 speech: หญิง/หญิงข้ามเพศเห็นรับสินสอด ไม่เห็นกู้จ่าย', [woman, trans].every((s) => !shown(s, 'borrow_dowry') && shown(s, 'receive_dowry')));
-  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.at(-1).id === 'receive_dowry' && card.choices.findIndex((c) => c.id === 'borrow_dowry') < card.choices.length - 1);
+  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join() === 'big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him');
 
   // หม้ายที่มีแฟนอยู่แล้ว: การ์ดแม่ remarry_love_* ต้องไม่ขึ้น (ไม่งั้น add partner ทำแฟนซ้อน 2 คน การ์ดแต่งปิด)
   const widow = (withPartner, age = 40) => {
@@ -5881,6 +5881,57 @@ try {
   alone.age = 48;
   applyFamily(alone, { family: [{ marry: 'partner' }] });
   check('ใบ 174 op marry ตอนไม่มีแฟน: ไม่สร้างคู่ลอย ไม่ได้ธง married', !alone.kin.some((m) => m.role === 'spouse') && !alone.flags.married);
+}
+// tld102 หนีตามกัน: ปุ่มตามเพศที่ใช้พูด · ผลสองฝั่ง · การ์ดขอขมาตามนัด 4–7 ปี เงียบเมื่อคู่หรือพ่อแม่ไม่อยู่ หรือเป็นคู่คนใหม่
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const ASK = ['young_wedding_01', 'meet_ask_them_01', 'meet_ask_home_01', 'court_ask_them_ring_01'];
+  const play = (id, sex, { orphan = false, before, wait = 4 } = {}) => {
+    const st = newLife(7, content);
+    st.sex = sex;
+    st.identity = 'ตามเพศกำเนิด';
+    st.age = 24;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    st.age = 26;
+    for (const p of st.parents) Object.assign(p, { alive: !orphan, bond: 60 });
+    Object.assign(st, { queue: [{ kind: 'eraEvent', ev: ev(id), age: 26 }], due: [] });
+    st.done[id] = true;
+    const card = E.nextCard(st);
+    const show = ['elope_her', 'elope_him'].map((k) => !card.hidden?.[ev(id).choices.findIndex((c) => c.id === k)]);
+    const i = ev(id).choices.findIndex((c) => c.id === (sex === 'หญิง' ? 'elope_her' : 'elope_him'));
+    if (!show.some(Boolean)) return { card: card.id, show: show.join() };
+    const was = { rel: st.relations, hap: st.happiness, mate: st.kin.find((m) => m.role === 'partner').bond, money: st.money };
+    E.choose(st, i);
+    const mate = st.kin.find((m) => m.role === 'spouse');
+    const nom = st.scheduled.filter((x) => x.event.startsWith('elope_'));
+    const got = { card: card.id, show: show.join(), wed: !!mate && !!st.flags.married, parent: st.parents.map((p) => p.bond - 60), mate: mate?.bond - was.mate, rel: Math.sign(st.relations - was.rel), money: st.money - was.money, nom: nom.map((x) => x.event).join(), gap: nom[0]?.age - 26 };
+    st.scheduled = nom;
+    nom[0].age = 26 + wait;
+    before?.(st, mate);
+    Object.assign(st, { age: 26 + wait, queue: [], due: [], advance: false, poolAge: 26 + wait, poolLeft: 0 });
+    got.back = '';
+    for (let k = 0; k < 20 && st.age === 26 + wait; k++) {
+      const c = E.nextCard(st);
+      if (c.id?.startsWith('elope_')) got.back = c.id;
+      if (c.choices?.length) E.choose(st, 0);
+    }
+    return got;
+  };
+  const her = ASK.map((id) => play(id, 'หญิง'));
+  const him = ASK.map((id) => play(id, 'ชาย'));
+  check('tld102 ปุ่มท้ายลิสต์ เห็นเฉพาะของเพศตัวเอง ครบ 4 ใบ', ASK.every((id, i) => her[i].card === id && her[i].show === 'true,false' && him[i].show === 'false,true' && ev(id).choices.slice(-2).map((c) => c.id).join() === 'elope_her,elope_him'), JSON.stringify([her, him].map((r) => r.map((x) => x.show))));
+  check('tld102 หญิง: ได้แต่ง ไม่เสียเงิน ผูกพันพ่อแม่ −10 คู่ +8', her.every((r) => r.wed && r.money === 0 && r.parent.every((d) => d === -10) && r.mate === 8), JSON.stringify(her[0]));
+  check('tld102 ชาย: ได้แต่ง ไม่เสียเงิน ความสัมพันธ์ลด พ่อแม่ไม่ขยับ', him.every((r) => r.wed && r.money === 0 && r.rel === -1 && r.parent.every((d) => d === 0)), JSON.stringify(him[0]));
+  check('tld102 นัดขอขมา 4–7 ปี แล้วออกจริง คนละใบตามเพศ', her.every((r) => r.nom === 'elope_own_01' && r.back === r.nom) && him.every((r) => r.nom === 'elope_inlaw_01' && r.back === r.nom) && [...her, ...him].every((r) => r.gap >= 4 && r.gap <= 7), JSON.stringify([...her, ...him].map((r) => [r.gap, r.back])));
+  check('tld102 หญิงที่พ่อแม่ไม่อยู่แล้ว: ไม่เห็นปุ่ม', ASK.every((id) => play(id, 'หญิง', { orphan: true }).show === 'false,false'));
+  const orphaned = (st) => { for (const p of st.parents) p.alive = false; };
+  const widowed = (st, m) => { m.alive = false; };
+  const divorced = (st, m) => Object.assign(m, { status: 'divorced', left: true, leftAge: 27 });
+  const remarried = (st, m) => { divorced(st, m); st.age = 29; applyFamily(st, { family: [{ add: 'spouse' }] }); };
+  check('tld102 พ่อแม่ตายหมดก่อนถึงปีนัด: ใบของหญิงเงียบ ใบของชายยังออก', play(ASK[0], 'หญิง', { before: orphaned }).back === '' && play(ASK[0], 'ชาย', { before: orphaned }).back === 'elope_inlaw_01');
+  check('tld102 คู่ตาย หย่า หรือแต่งใหม่ก่อนถึงปีนัด: เงียบทั้งสองเพศ', ['หญิง', 'ชาย'].every((s) => [widowed, divorced, remarried].every((f) => play(ASK[1], s, { before: f }).back === '')));
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
