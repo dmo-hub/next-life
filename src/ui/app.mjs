@@ -708,6 +708,9 @@ function mePanel(card) {
   };
   hh.append(el('h3', null, 'ค่าสถานะ'), fold);
   if (st.religion) wrap.append(el('p', 'me-rel', `ศาสนา · ${st.religion}`));
+  // คำชุดเดียวกับใต้ผังตระกูล · ขั้น 0 ไม่ขึ้น
+  const veil = overlapVeil(st);
+  if (veil) wrap.append(el('p', 'me-rel', veil));
   wrap.append(hh, ul, dl, el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
@@ -2199,6 +2202,12 @@ function loanButtons(card, i) {
     const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
+    const payTag = [...b.querySelectorAll('.fx > span')].find((s) => s.textContent.includes('ปีละ '));
+    // ตัดด้วย indexOf ไม่ใช้ lookbehind — iOS Safari ก่อน 16.4 อ่าน regex แบบนั้นเป็น syntax error ทั้งไฟล์
+    const text = payTag.textContent;
+    const at = text.indexOf('ปีละ ') + 'ปีละ'.length;
+    payTag.className = 'pay';
+    payTag.replaceChildren(el('span', null, text.slice(0, at)), ' ', el('span', null, text.slice(at + 1)));
     return b;
   });
 }
