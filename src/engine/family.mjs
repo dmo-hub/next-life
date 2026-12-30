@@ -802,10 +802,12 @@ export function focusBonded(st, conds) {
   }
 }
 // การ์ดที่มี when.family ศิษย์ เรียกคนที่รับมาก่อนสุดซึ่งผ่านทุกเงื่อนไข · ไม่อยู่ใน pickFocus เพราะใบรับศิษย์ต้องให้ bond ลงคนที่เพิ่งเพิ่ม · ไม่ดึงเลขสุ่ม
-export function focusDisciple(st, conds) {
+// who = คนที่นัดการ์ดนี้ไว้ ได้ก่อนถ้ายังผ่านเงื่อนไข
+export function focusDisciple(st, conds, who) {
   const need = conds.filter((f) => f.role === 'disciple');
   if (!need.length) return;
-  const m = famPool(st, need[0]).find((x) => need.every((f) => famFit(x, f)));
+  const fit = famPool(st, need[0]).filter((x) => need.every((f) => famFit(x, f)));
+  const m = fit.find((x) => x.id === who) ?? fit[0];
   if (m) st.kinFocus.disciple = m.id;
 }
 
