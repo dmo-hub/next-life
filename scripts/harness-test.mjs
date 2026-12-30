@@ -723,7 +723,9 @@ const f2 = (v) => v.toFixed(2);
       return { id: card.id, owed: (st.poolOwed ?? 0) - owed, done: Boolean(st.done[BREACH]) };
     };
     const at = [1, 2, 3, 4].map(due);
-    check('ใบตามเกต: ถึงคิวขั้น 3–4 ออก กินโควตาปี 1', at.slice(2).every((x) => x.id === BREACH && x.owed === 1), JSON.stringify(at.slice(2)));
+    // ขั้นสุด ชุดจบโลกมาก่อนเรื่องนัดทุกอย่าง (world-overlap 32) ⇒ ใบตามเกตออกได้แค่ขั้น 3
+    check('ใบตามเกต: ถึงคิวขั้น 3 ออก กินโควตาปี 1', at[2].id === BREACH && at[2].owed === 1, JSON.stringify(at));
+    check('ใบตามเกต: ขั้นสุดชุดจบโลกมาก่อน ไม่กินโควตา', at[3].id === E.WORLD_END.ids[0] && at[3].owed === 0 && !at[3].done, JSON.stringify(at[3]));
     check('ใบตามเกต: ถึงคิวขั้น 1–2 ไม่ออก ไม่กินโควตา', at.slice(0, 2).every((x) => x.id !== BREACH && x.owed === 0 && !x.done), JSON.stringify(at.slice(0, 2)));
   } finally {
     keep.forEach((v, i) => { E.OVERLAP_STAGE_MIN[i] = v; });
@@ -1013,6 +1015,39 @@ const f2 = (v) => v.toFixed(2);
   const marked = [E.jobText(st, 30), E.jobText(st, 70)];
   check('wo20 กดรับแล้วชื่องานต่อท้าย "ร่างทรง" ทั้งตอนทำงานและเกษียณ · ก่อนรับเท่าเดิม', st.flags.medium && marked.every((t, i) => t === `${plain[i]} · ร่างทรง`) && plain[1].startsWith('เกษียณ ('), marked.join(' | '));
   check('wo20 ลูกไม่สืบธง: ไม่อยู่ในทะเบียนธงทายาท', !Object.hasOwn(content.heir ?? {}, 'medium'));
+}
+
+// world-overlap 32 ชุดจบโลก: ค่าถึงขั้นสุดออก 4 ใบติดกันปีเดียว ไม่ก่อนอายุ 13 · ผลการ์ดฆ่ากลางชุดไม่ได้ · จบแบบหายตัว ไม่มีใบตามหา ไม่มีสาเหตุตาย
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const run = (seed, { value = E.OVERLAP_STAGE_MIN[4], raiseAt = 0, weak = false } = {}) => {
+    const born = newLife(seed, content);
+    if (!raiseAt) born.overlap = value;
+    const rng = makeRng(seed);
+    const seen = [];
+    const { state } = playLife(seed, content, (card) => {
+      const open = openChoices(card);
+      const hurt = weak && card.id === 'world_end_02' ? 1 : -1;
+      return hurt >= 0 ? hurt : open[rng.int(0, open.length - 1)];
+    }, (card, st) => {
+      if (raiseAt && st.age >= raiseAt && !st.overlap) st.overlap = value;
+      if (weak && card.id === 'world_end_02') st.health = 1;
+      seen.push({ kind: card.kind, id: card.id, age: card.age, search: !!card.search });
+    }, born);
+    return { seen, state, set: seen.filter((c) => c.id?.startsWith('world_end_')) };
+  };
+  const lives = Array.from({ length: 40 }, (_, i) => run(mixSeed(i, 3200))).filter((l) => l.state.age >= 13);
+  const ids = E.WORLD_END.ids.join();
+  check('wo32 เกิดมาขั้นสุด: ชุด 4 ใบตามลำดับในปีเดียว ที่อายุ 13 พอดี แล้วชีวิตจบ', lives.length >= 30 && lives.every((l) => l.set.map((c) => c.id).join() === ids && l.set.every((c) => c.age === 13) && l.state.age === 13 && l.state.worldEnded), `${lives.length} ชีวิต · อายุเริ่ม ${[...new Set(lives.map((l) => l.set[0]?.age))].join()}`);
+  check('wo32 จบแบบหายตัว: ไม่มีใบตามหาคนหาย ไม่มีงานศพ ไม่มีสาเหตุตาย', lives.every((l) => E.isGone(l.state) && E.goneKind(l.state) === 'world' && !l.state.cause && !l.seen.some((c) => c.search || c.id?.startsWith('funeral_'))) && E.lifeEndWord('world') === 'อยู่ถึงวันโลกสิ้น อายุ');
+  const mid = run(mixSeed(7, 3200), { raiseAt: 30 });
+  check('wo32 ค่าขึ้นถึงขั้นสุดกลางชีวิต: ชุดออกในปีนั้นต่อเลย', mid.set.map((c) => c.id).join() === ids && mid.set[0].age >= 30 && mid.state.age === mid.set[0].age, `${mid.set[0]?.age} → ${mid.state.age}`);
+  const below = run(mixSeed(7, 3200), { value: E.OVERLAP_STAGE_MIN[4] - 1 });
+  check('wo32 ตัวควบคุม: ต่ำกว่าขั้นสุดหนึ่งแต้ม ไม่ออกชุด และไม่เพิ่มช่องใน state', !below.set.length && !('worldEnd' in below.state) && below.state.age > 13);
+  const hurt = content.events.find((e) => e.id === 'world_end_02').choices.findIndex((c) => (c.effects?.health ?? 0) < 0);
+  const weak = run(mixSeed(3, 3200), { weak: true });
+  check('wo32 หลอดหมดจากผลการ์ดกลางชุดก็ยังเล่นจนจบชุด', hurt === 1 && weak.set.length === 4 && weak.state.worldEnded && !weak.state.cause, `${weak.set.length} ใบ · ${weak.state.cause ?? '-'}`);
 }
 
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่

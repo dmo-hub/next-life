@@ -15,7 +15,7 @@ import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
 import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
-import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
+import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
@@ -2243,6 +2243,29 @@ export function nextCard(st) {
   delete st.because;
   return { ...card, because: text };
 }
+// ชุดจบโลก (world-overlap 32): ออกตามลำดับในปีเดียว ระหว่างชุดไม่เดินปีและผลการ์ดฆ่าไม่ได้ จบใบสุดท้าย = หายไปพร้อมโลก
+// st.worldEnd = ใบที่ออกไปแล้ว · ชีวิตที่ไม่ถึงขั้นสุดไม่มีช่องนี้ ⇒ เดินเท่าเดิมทุกไบต์
+export const WORLD_END = { ids: ['world_end_01', 'world_end_02', 'world_end_03', 'world_end_04'], stage: 4, from: 13 };
+const worldEnding = (st) => st.worldEnd !== undefined;
+function worldEndCard(st) {
+  if (!worldEnding(st) && (st.age < WORLD_END.from || overlapStageOf(st) < WORLD_END.stage)) return null;
+  const k = st.worldEnd ?? 0;
+  st.advance = false;
+  if (k >= WORLD_END.ids.length) {
+    st.dead = true;
+    st.worldEnded = true;
+    // ไม่มีใครเหลือตามหา และไม่มีปีถัดไปให้เรื่องนัด
+    st.searched = true;
+    st.due = [];
+    st.scheduled = [];
+    return deathCard(st);
+  }
+  st.worldEnd = k + 1;
+  const ev = st.content.events.find((e) => e.id === WORLD_END.ids[k]);
+  st.done[ev.id] = true;
+  st.fired[ev.id] = { n: 1, age: st.age };
+  return eventCard(st, ev);
+}
 function drawCard(st) {
   // ทริปศาล (B153) ช่องแยกจาก st.trip — st.trip ผูกก้อนต่างโลกทั้งก้อน
   if (st.court && !(st.court.afterQueue && st.queue.length)) {
@@ -2330,6 +2353,9 @@ function drawCard(st) {
     if (st.queue.length) return nextCard(st);
   }
   for (;;) {
+    // ก่อนทอยตาย: ชุดที่เริ่มแล้วต้องจบ และปีที่ถึงขั้นสุดไม่เดินต่อ
+    const last = !st.dead && worldEndCard(st);
+    if (last) return last;
     if (st.advance) {
       // สุ่มตายของปีที่อายุ st.age ก่อนขึ้นปีใหม่ — ทารกจึงตายได้ตั้งแต่ขวบปีแรกตามอัตราตายทารกจริง และอายุบนการ์ดตายเป็นปีเต็ม
       // สุขภาพหมดตัว = ตายด้วยสาเหตุตามสัดส่วนของอายุนั้น ไม่มีช่วงป่วย
@@ -3182,14 +3208,14 @@ export function choose(st, idx, loan) {
   // ผลที่สั่งตาย (ดันเจียนของนักล่า) เดินทางเดียวกัน แต่สาเหตุมาจากการ์ด ไม่ใช่โรคตามสุขภาพ
   // โรคที่ถึงคิวกลางรอบรอให้รอบจบก่อน (ตัดกลางรอบ = ผู้เล่นไม่รู้ว่าออกจากเกตหรือไม่) แล้วตายด้วยโรคที่ใบสุดท้าย — บาดแผลของห้องบอสไม่ใช่เหตุ
   const runOn = ill && !doom && after.some((x) => x.kind === 'eraEvent' && x.ev.run === ev.run);
-  if (!st.dead && !st.court && !runOn && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), after);
+  if (!st.dead && !st.court && !runOn && !worldEnding(st) && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), after);
   // ผลที่ให้อัปเกรด (06s) → การ์ดอัปเกรดต่อจากการ์ดผล ก่อนเรื่องต่อ · ไม่ได้พกสกิลมา = ไม่มีการ์ด
   if (st.skills?.length && (c.upgrade || o?.upgrade)) {
     const at = after.findIndex((x) => x.kind !== 'result');
     after.splice(at < 0 ? after.length : at, 0, { kind: 'upgrade', age: st.age, stage: stageOf(st.age) });
   }
   // เตือนต่อท้ายการ์ดผลของตัวเลือกนี้ ก่อนเรื่องต่อ — เรื่องต่อที่ทำชีวิตหมดล้างคิว การ์ดเตือนที่อยู่หลังจะไม่เคยออก
-  if (!st.dead && crossedLow(st, st.health, WARN.human)) {
+  if (!st.dead && !worldEnding(st) && crossedLow(st, st.health, WARN.human)) {
     const at = after.findIndex((x) => x.kind !== 'result');
     after.splice(at < 0 ? after.length : at, 0, humanWarnCard(st.age, stageOf(st.age)));
   }
@@ -3220,7 +3246,7 @@ function deathCard(st) {
   const card = {
     kind: 'death',
     age: st.age,
-    text: `${lifeEndWord(isGone(st))} ${st.age}`,
+    text: `${lifeEndWord(goneKind(st))} ${st.age}`,
     cause: st.cause ?? 'other',
     ...(careHelp(st.cause) && { help: careHelp(st.cause) }),
     // money = ทรัพย์สุทธิหลังหักหนี้รายก้อน · debt = ยอดหนี้รายก้อนที่ค้าง (ระหว่างชาติ B06 อ่านแยก)
