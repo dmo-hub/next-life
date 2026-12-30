@@ -101,8 +101,8 @@ export function marketRepairCards(st, ctx) {
       title: text.title,
       text: text.text,
       choices: [
-        { text: rule.choices.fix, requires: { money: price, reason: 'เงินไม่พอซ่อม' }, outcomes: [{ weight: 1, ok: true, text: text.fixed, effects: { market_repair: { id, price } } }] },
-        { text: rule.choices.keep, outcomes: [{ weight: 1, ok: true, text: text.kept }] },
+        { text: rule.choices.fix, hint: `${rule.choices.cost} ${price.toLocaleString('en-US')} บาท`, requires: { money: price, reason: 'เงินไม่พอซ่อม' }, effects: { market_repair: { id, price } }, result: text.fixed },
+        { text: rule.choices.keep, result: text.kept },
       ],
     };
   });

@@ -10,7 +10,7 @@ repair:
   price_div: 3
   years_div: 2
   max: 1
-  choices: {fix: เอาไปซ่อม, keep: ใช้ไปจนพัง}
+  choices: {fix: เอาไปซ่อม, keep: ใช้ไปจนพัง, cost: ค่าซ่อม}
   cards:
     tool:
       title: เครื่องมือเริ่มหลวม
