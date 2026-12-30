@@ -31,7 +31,7 @@ const KEYS = {
   event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
-  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft'],
+  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
@@ -45,7 +45,7 @@ const KEYS = {
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
-  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'health', 'relations', 'taught'],
+  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'health', 'relations', 'taught', 'arranged'],
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
@@ -55,6 +55,9 @@ const KEYS = {
   trigger: ['money_state'],
   odds: ['source', 'formula', 'max_mult', 'prize_scope', 'direction', 'ref_scale'],
 };
+
+// การ์ดวันแต่งของคนที่ผู้ใหญ่พามา (ใบ 177): เงื่อนไขรับประกันว่ามีคนนั้นอยู่
+const needsArranged = (e) => isObj(e.when) && Array.isArray(e.when.family) && e.when.family.some((f) => isObj(f) && f.role === 'courter' && f.alive === true && f.arranged === true && !(f.count && f.count[0] === 0));
 
 // ตรวจเงื่อนไขใน when.not ด้วยกติกาเดียวกับ when แล้วชี้ path ไปที่ .when.not
 const notPath = (r) => (p, m) => r(p.replace(/^\.when/, '.when.not'), m);
@@ -966,7 +969,10 @@ export const rules = [
           if (o.bond === undefined && o.d !== undefined) r(`${p}.d`, 'd ใช้กับ bond เท่านั้น');
           if (o.n !== undefined && (o.add === undefined || !isInt(o.n) || o.n < 1 || o.n > 3)) r(`${p}.n`, 'n ใช้กับ add เป็น 1–3');
           if (o.leave !== undefined && !['spouse', 'pet', 'herd'].includes(o.leave)) r(`${p}.leave`, 'leave ใช้ได้กับ spouse pet herd');
-          for (const k of ['breakup', 'marry']) if (o[k] !== undefined && o[k] !== 'partner') r(`${p}.${k}`, `${k} ใช้ได้กับ partner`);
+          if (o.breakup !== undefined && o.breakup !== 'partner') r(`${p}.breakup`, 'breakup ใช้ได้กับ partner');
+          if (o.marry !== undefined && !['partner', 'courter'].includes(o.marry)) r(`${p}.marry`, 'marry ใช้ได้กับ partner courter');
+          if (o.marry === 'courter' && !needsArranged(e)) r(`${p}.marry`, 'marry: courter ต้องมี when.family {role: courter, alive: true, arranged: true}');
+          if (o.arranged !== undefined && (o.add !== 'courter' || o.arranged !== true)) r(`${p}.arranged`, 'arranged: true ใช้กับ add: courter');
           if (o.drop !== undefined && o.drop !== 'courter') r(`${p}.drop`, 'drop ใช้ได้กับ courter');
           if (o.by !== undefined && (o.breakup === undefined || !['us', 'them'].includes(o.by))) r(`${p}.by`, 'by ใช้กับ breakup เป็น us หรือ them');
           for (const k of ['separate', 'divorce', 'reconcile', 'remarry']) if (o[k] !== undefined && o[k] !== 'spouse') r(`${p}.${k}`, `${k} ใช้ได้กับ spouse`);
@@ -1088,7 +1094,7 @@ export const rules = [
       if (!makes) return;
       const fam = isObj(e.when) && Array.isArray(e.when.family) ? e.when.family : [];
       const gated = fam.some((f) => isObj(f) && f.role === 'partner' && f.alive === true && Array.isArray(f.years) && f.years[0] >= 1 && !(f.count && f.count[0] === 0));
-      if (!gated) r('.when.family', 'การ์ดที่ทำให้แต่งต้องมี family: [{role: partner, alive: true, years: [1, ...]}] (แฟนคบ ≥ 1 ปี)');
+      if (!gated && !needsArranged(e)) r('.when.family', 'การ์ดที่ทำให้แต่งต้องมี family: [{role: partner, alive: true, years: [1, ...]}] (แฟนคบ ≥ 1 ปี)');
     },
   },
   {
