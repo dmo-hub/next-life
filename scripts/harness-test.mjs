@@ -925,6 +925,24 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
 }
 
+// world-overlap 41 ขั้นนักล่า: เกตแรงตามขั้นนักล่าเท่านั้น · ตำแหน่งการเมืองไม่นับ · ขั้นแรกและคนไม่ใช่นักล่าน้ำหนักเท่าเดิม
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const at = (ladder, office) => Object.assign(newLife(mixSeed(1, 4100), content), { ladder, office });
+  const mul = (st) => E.poolMultiplier(st, { hunter_rank: 1.3 });
+  const hunter = (rank) => at({ id: 'hunter', rank, since: 30, prog: 0, from: 20 });
+  const got = [0, 1, 2, 3].map((r) => mul(hunter(r)));
+  check('wo41 ตัวคูณขั้นนักล่า 0–3 = 1.3 ยกกำลังขั้น', got.every((x, r) => near(x, 1.3 ** r)), got.map(f2).join(' '));
+  const other = [at(null), at({ id: 'trade', rank: 3, since: 30, prog: 0, from: 20 }), at(null, { rank: 'kamnan' })].map(mul);
+  check('wo41 คนไม่ใช่นักล่า (สายอื่น · มีตำแหน่งการเมือง) ไม่ได้ตัวคูณเกต', other.every((x) => x === 1), other.join(' '));
+  const boss = content.events.find((e) => e.id === 'dungeon_hunt_boss_01');
+  const fights = boss.choices.filter((c) => c.outcomes);
+  check('wo41 ห้องบอสทุกทางสู้: ทางตาย 1.3 · ชนะใหญ่ 1.2', fights.length === 3 && fights.every((c) => c.outcomes.every((o) => o.multipliers?.hunter_rank === (o.effects?.die ? 1.3 : o.ok ? 1.2 : undefined))), fights.map((c) => c.id).join(' '));
+  const gates = content.events.filter((e) => e.id.startsWith('overlap_dungeon_'));
+  check('wo41 ใบเข้าเกตทั้ง 4 ใบ: ทางถูกซุ่ม 1.3 · ทางอื่นไม่คูณ', gates.length === 4 && gates.every((e) => e.choices.every((c) => (c.outcomes ?? []).every((o) => o.multipliers?.hunter_rank === (c.id === 'hunt' && !o.ok ? 1.3 : undefined)))), String(gates.length));
+}
+
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
 // ตัวควบคุม: ถอด dark_gate จากใบเดียวกัน ⇒ ต้องออกกับคนที่ประตูปิดด้วย ไม่งั้นข้อ "ทุกครั้งประตูเปิด" ผ่านเพราะใบไม่ออกเลย
 {
