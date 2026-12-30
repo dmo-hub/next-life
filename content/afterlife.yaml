@@ -617,6 +617,148 @@ events:
         merit: [{cat: neutral}]
         effects: {happiness: 1, knowledge: -1}
 
+  # ---- มอนสเตอร์หลงเข้าภูมิ (โลกซ้อนทับขั้น 2 ขึ้นไป) ----
+  # แทนการ์ดฉากภูมิ ไม่เพิ่มใบ · ภูมิมนุษย์และทางเกิดเป็นลูกหลานไม่มี · น้ำหนักคูณตามขั้น ออกถี่ขึ้นเอง
+  - id: after_realm_raid_hell_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#1
+    weight: 0.6
+    multipliers: {overlap_stage: 2}
+    when: {overlap_stage: [2, 4]}
+    title: "ตัวที่ไม่มีในบัญชี"
+    text: "กลางลานนรกมีแสงสีฟ้าผุดขึ้นมา หมาป่าขนเทาสามตัวก้าวออกมาดมพื้น แล้วสะดุ้งยกเท้าหนีความร้อน ยมบาลพลิกบัญชีหาอยู่สองรอบ ก่อนหันมาถามคนในแถวว่ามีใครรู้จักตัวพวกนี้ไหม"
+    choices:
+      - text: "ช่วยยมบาลต้อนกลับเข้าแสง"
+        merit: [{cat: help_others, level: 1}]
+        effects: {relations: 1}
+      - text: "พาคนที่ลุกไม่ไหวหลบก่อน"
+        merit: [{cat: help_others, level: 1}]
+        effects: {network: 1}
+      - text: "หลบหลังเสาจนเสียงเงียบ"
+        merit: [{cat: neutral}]
+        effects: {health: 1, relations: -1}
+      - text: "วิ่งหนีไปทางประตู"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "ประตูเปิดออกไปเจอลานเดิม ยมบาลยืนรออยู่แล้ว ในมือยังถือบัญชีหน้าเดิม", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "วิ่งจนหอบแล้วหันกลับไป หมาป่าสามตัววิ่งตามมาข้างหลัง มันก็หนีเหมือนกัน", effects: {happiness: 1}, merit: [{cat: neutral}]}
+
+  - id: after_realm_raid_peta_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [peta]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 1
+    multipliers: {overlap_stage: 2}
+    when: {overlap_stage: [2, 4]}
+    title: "คนแปลกหน้าข้างรั้ว"
+    text: "ตัวเขียวเตี้ยสี่ห้าตัวคุ้ยห่อข้าวที่ใครวางไว้โคนต้นไม้ คนในบ้านเดินผ่านไปโดยไม่เห็นอะไร แต่พวกมันเห็นคุณ เปรตตนอื่นถอยไปอยู่หลังกอกล้วยกันหมด ตัวหนึ่งยื่นข้าวที่กัดแล้วครึ่งห่อมาให้"
+    choices:
+      - text: "ยืนขวางไม่ให้เข้าใกล้เรือน"
+        merit: [{cat: help_others, level: 1}]
+        effects: {relations: 1}
+      - text: "พาเปรตที่ตัวสั่นออกไปก่อน"
+        merit: [{cat: help_others, level: 1}]
+        effects: {happiness: 1}
+      - text: "รับข้าวมาแล้วรีบเดินหนี"
+        merit: [{cat: neutral}]
+        effects: {happiness: 1}
+      - text: "ปีนไปหลบบนยอดตาล"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "จากบนนั้นเห็นแสงสีฟ้าดวงเล็กอยู่กลางนา พวกมันเดินเรียงแถวกลับเข้าไปก่อนไก่ขัน", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "บนยอดตาลมีเปรตอีกตนเกาะอยู่ก่อนแล้ว ขยับที่ให้โดยไม่ถามอะไร", effects: {relations: 1}, merit: [{cat: neutral}]}
+
+  - id: after_realm_raid_beast_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [beast]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    weight: 0.6
+    multipliers: {overlap_stage: 2}
+    when: {overlap_stage: [2, 4]}
+    title: "กลิ่นเหล็กเปียกฝน"
+    text: "คุณเป็นหมาในวัดมาได้พักหนึ่งแล้ว คืนนี้หมาทุกตัวเห่าไปทางลานหลังศาลาพร้อมกัน ตรงนั้นมีตัวใหญ่กว่าควายยืนดมกองใบไม้ กลิ่นเหมือนเหล็กเปียกฝน คนในศาลายังคุยกันต่อ บ่นว่าหมาเห่าอะไรกันนักหนา"
+    choices:
+      - text: "เห่าล่อมันออกไปทางทุ่ง"
+        merit: [{cat: help_others, level: 1}]
+        effects: {network: 1}
+      - text: "ยืนขวางบันไดศาลาทั้งคืน"
+        merit: [{cat: help_others, level: 1}]
+        effects: {relations: 1}
+      - text: "มุดใต้ถุนนอนนิ่ง"
+        merit: [{cat: neutral}]
+        effects: {happiness: -1}
+      - text: "รอมันไป แล้วตามดมรอยเท้า"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "รอยเท้าหายไปกลางลาน ดินตรงนั้นยังอุ่นอยู่", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เจอกระดูกท่อนโตที่มันทำตกไว้ แทะได้ถึงเช้า", effects: {happiness: 1}, merit: [{cat: neutral}]}
+
+  - id: after_realm_raid_deva_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [deva]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    weight: 0.3
+    multipliers: {overlap_stage: 2}
+    when: {overlap_stage: [2, 4]}
+    title: "แขกที่ไม่ได้มาด้วยบุญ"
+    text: "ตัวปีกหนังใหญ่เท่าเรือนบินชนยอดวิมาน แล้วร่วงลงกลางสวนทิพย์ ดอกไม้หักไปทั้งแถบ ดนตรีที่เล่นเองเงียบไปอึดใจหนึ่งแล้วขึ้นเพลงใหม่ เทวดารุ่นพี่ยกชายผ้าหลบน้ำลายมัน ถามกันว่าตัวแบบนี้ทำบุญอะไรมา"
+    choices:
+      - text: "ช่วยกันพยุงมันกลับไปที่แสง"
+        merit: [{cat: help_others, level: 1}]
+        effects: {relations: 1}
+      - text: "กันเทวดาองค์อื่นให้พ้นปีก"
+        merit: [{cat: help_others, level: 1}]
+        effects: {network: 1}
+      - text: "ย้ายไปนั่งวิมานฝั่งโน้น"
+        merit: [{cat: neutral}]
+        effects: {happiness: 1}
+      - text: "ยืนดูอยู่หลังเสา"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "มันเคี้ยวดอกไม้ทิพย์จนหมดแปลง แล้วหลับไปตรงนั้น ตื่นมาก็บินกลับไปเอง", effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใต้ปีกมันมีเชือกผูกอยู่ ปลายเชือกขาด เหมือนเคยเป็นของใคร", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+
+  - id: after_realm_raid_deva_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [deva]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    weight: 0.3
+    multipliers: {overlap_stage: 2}
+    when: {overlap_stage: [2, 4]}
+    title: "ผู้ฟังแถวหน้าสุด"
+    text: "เทวดานั่งฟังธรรมกันเต็มศาลากลางสวรรค์ แสงสีฟ้าผุดขึ้นข้างเสา ตัวใสเป็นก้อนเท่าโอ่งกลิ้งออกมาแผ่อยู่แถวหน้าสุด องค์ที่นั่งใกล้ขยับหนีทีละองค์จนที่ว่างเป็นวง องค์ที่เทศน์หยุดมองมันครู่หนึ่งแล้วเทศน์ต่อ"
+    choices:
+      - text: "อุ้มมันไปส่งที่แสง"
+        merit: [{cat: help_others, level: 1}]
+        effects: {relations: 1}
+      - text: "นั่งกั้นไว้ให้เทวดาองค์เล็ก"
+        merit: [{cat: help_others, level: 1}]
+        effects: {network: 1}
+      - text: "ลุกออกไปฟังนอกศาลา"
+        merit: [{cat: neutral}]
+        effects: {happiness: 1}
+      - text: "นั่งที่เดิม แค่ดึงชายผ้าหลบ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "มันนิ่งอยู่จนเทศน์จบ แล้วกลิ้งกลับเข้าแสงไปเอง", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "มันไหลมาทับชายผ้าจนได้ เย็นเหมือนน้ำในตุ่ม ไม่มีรอยเปื้อนสักนิด", effects: {happiness: 1}, merit: [{cat: neutral}]}
+
   # ---- scene ancestor ----
   - id: after_ancestor_watch_01
     type: B
