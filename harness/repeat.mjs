@@ -21,6 +21,7 @@ const FAMILIES = [
   ['cadet_senior_neighbor_01', 'cadet_senior_visit_01'],
   ['fam_second_baby_30_01', 'fam_second_baby_35_01', 'fam_second_baby_40_01'],
   ['fam_divorce_01', 'fam_divorce_kids_01'],
+  ['echo_fam_behind_door_01', 'echo_fam_behind_fence_01'],
 ];
 const famOf = new Map(FAMILIES.flatMap((ids) => ids.map((id) => [id, ids])));
 const content = loadContent();
