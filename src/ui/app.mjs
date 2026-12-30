@@ -2143,7 +2143,7 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
+    const b = button(`${o.kind === 'friend' ? 'ยืม' : 'กู้'}${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     return b;

@@ -5998,6 +5998,42 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const badEnd = plays.filter((p) => p.end !== (p.id === 'cohort_old'));
   check('tld06 ค่าเคาะ: ใบวัย 60 ปิดสายทุกตัวเลือก ใบก่อนหน้าไม่ปิด', !badEnd.length, JSON.stringify(badEnd));
 }
+import { friendCap as friendCap62, loanOptions as loanOptions62, debtLabel as debtLabel62, friendMissed as friendMissed62 } from '../src/engine/life.mjs';
+import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engine/finance.mjs';
+// tld 62: ยืมเพื่อนรุ่น (decisions 1065–1068)
+{
+  const content = loadContent();
+  const life = (bond) => {
+    const st = newLife(mixSeed(62, 1), content);
+    st.age = 35;
+    cohortOf(st).bond = bond;
+    return st;
+  };
+  const cap = (bond) => friendCap62(life(bond));
+  check('tld62 วงเงิน: ผูกพันต่ำกว่า 60 ยืมไม่ได้', cap(59) === 0);
+  check('tld62 วงเงิน: 60–79 ครึ่งปีรายได้เพื่อน · 80+ หนึ่งปี', cap(60) > 0 && cap(79) === cap(60) && near(cap(80), cap(60) * 2), `${cap(60)} ${cap(80)}`);
+  const offer = (st, gap) => loanOptions62(st, gap).find((o) => o.kind === 'friend');
+  const st = life(80), max = cap(80);
+  check('tld62 ปุ่ม: ยอดพอดีวงเงินมีทางยืม ชื่อเพื่อน ผ่อน 3 ปี', offer(st, max)?.name === cohortOf(st).name && offer(st, max).years === 3);
+  check('tld62 ปุ่ม: ยอดเกินวงเงินไม่มีทางยืม', !offer(st, max + 1));
+  const year = st.birthYear + st.age;
+  check('tld62 ดอก: เท่าดอกเงินกู้ปีนั้น', near(offer(st, 1).rate, lendingRate62(content.era, st.seed, year)));
+  const dead = life(80);
+  cohortOf(dead).alive = false;
+  check('tld62 ปุ่ม: เพื่อนตายแล้วไม่มีทางยืม', !offer(dead, 1));
+  const owing = life(80);
+  const loan = () => ({ ...newDebt62(content.era, owing.seed, 'friend', max, year), lender: cohortOf(owing).id });
+  owing.debts.push(loan());
+  check('tld62 วงเงิน: หนี้เพื่อนที่ค้างนับรวมก้อนใหม่', !offer(owing, 1));
+  check('tld62 ชื่อหนี้: ก้อนยืมเพื่อนใช้ชื่อเพื่อน · ก้อนเก่าชื่อเดิม', debtLabel62(owing, owing.debts[0]) === `ยืม${cohortOf(owing).name}` && debtLabel62(owing, { kind: 'coop' }) === 'กองทุนหมู่บ้าน/สหกรณ์');
+  const tick = (money) => { owing.money = money; friendMissed62(owing); return cohortOf(owing).bond; };
+  check('tld62 ผิดนัด: เงินไม่ติดลบ ผูกพันไม่ตก', tick(0) === 80 && !('missed' in owing.debts[0]));
+  check('tld62 ผิดนัด: ติดลบครั้งแรกตก 20 พร้อมการ์ด', tick(-1) === 60 && owing.due.some((c) => c.text.includes(cohortOf(owing).name)));
+  check('tld62 ผิดนัด: ก้อนเดิมไม่หักซ้ำ', tick(-1) === 60);
+  cohortOf(owing).alive = false;
+  owing.debts.push(loan());
+  check('tld62 ผิดนัด: เพื่อนตายแล้วไม่มีผลผูกพัน หนี้ยังอยู่', tick(-1) === 60 && owing.debts.length === 2);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
