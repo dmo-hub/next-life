@@ -1,7 +1,7 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
 import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, memberAge } from './family.mjs';
-import { cohortAt, cohortJobText, cohortHomeText } from './cohort.mjs';
+import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
@@ -901,6 +901,8 @@ export const FILL_COND = {
   ลับ: (st) => (st.flags.cadet_family_secret ? 0 : 1),
   // ค่าย: เด็กค่ายติว (cadet_prep_camp) | คนอื่น (มักเว้นว่าง)
   ค่าย: (st) => (st.flags.cadet_prep_camp ? 0 : 1),
+  // นิสัยเพื่อนรุ่น (tld 07): 5 ทางเรียงตาม natures · ไม่มีเพื่อน = ว่าง
+  นิสัยเพื่อน: (st) => (cohortOf(st) && st.content?.nature ? cohortNature(st.content.nature.natures, st.seed, cohortOf(st).id) : -1),
 };
 const COND_RE = /\{([^{}:|]+):((?:[^{}]|\{[^{}]*\})*)\}/g;
 export function fill(text, st) {
