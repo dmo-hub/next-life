@@ -927,6 +927,69 @@ const f2 = (v) => v.toFixed(2);
   check('wo33 ปุ่มตระกูลได้นิสัยกับข้อห้าม · ปุ่มนอกตระกูลไม่ได้', got[0].af.heir.nature?.bold === 2 && 'probe' in got[0].af.heir.taboos && !other.af.heir.nature && !Object.keys(other.af.heir.taboos).length, JSON.stringify([got[0].af.heir.taboos, other.af.heir.taboos]));
 }
 
+// world-overlap 34 ค่าถึงขั้นสุดตอนอยู่ต่างโลก: ที่นั่นไม่มีใบจบโลก · กลับบ้าน = โลกสิ้นในชีวิตเดิม · หลงทริปหรือปรโลกส่งข้าม = โลกสิ้นในชาติไทยถัดไป
+// ค่าเริ่มต่ำกว่าขั้นสุดหนึ่งแต้มในตระกูลที่เคยออกจากต่างโลก ⇒ เข้าซ้ำครั้งแรกถึงขั้นสุดตั้งแต่อยู่ที่นั่น
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const TOP = E.OVERLAP_STAGE_MIN[4];
+  const P = (id) => E.PATHS.findIndex((p) => p.id === id);
+  const bot = (accept, cross) => {
+    const any = (card, rng) => openChoices(card)[rng.int(0, openChoices(card).length - 1)];
+    return Object.assign((card, rng, h) => {
+      if (card.entry) return accept ? E.ENTRY.accept : E.ENTRY.decline;
+      if (card.kind === 'path') {
+        const want = cross && !h?.from ? P('isekai') : P('reborn');
+        return openChoices(card).includes(want) ? want : any(card, rng);
+      }
+      return any(card, rng);
+    }, { isekai: true, trip: any });
+  };
+  const isEnd = (card) => !!card.id?.startsWith('world_end_');
+  let abroad = 0;
+  const live = (seed, b, born) => {
+    const set = [];
+    let top = false;
+    const { state } = playLife(seed, content, b, (card, st) => {
+      if (st.trip) {
+        if (isEnd(card)) abroad++;
+        if (st.trip.overlapStage === 4) top = true;
+      } else if (isEnd(card)) set.push({ id: card.id, age: card.age });
+    }, born);
+    return { state, set, top };
+  };
+  const near = (seed) => Object.assign(newLife(seed, content), { overlap: TOP - 1, lineage: [{ gen: 0, isekai: true, name: 'ก้อย', world: 'x', ending: 'x' }] });
+  const ids = E.WORLD_END.ids.join();
+  const full = (l) => l.set.map((c) => c.id).join() === ids && !!l.state.worldEnded;
+  const heirOf = (af) => {
+    const st = E.nextLife(af);
+    return { value: E.overlapOf(st), stage: E.overlapStageOf(st), ...live(st.seed, bot(false, false), st) };
+  };
+  E.setAfterlifeHold(false);
+  const trips = Array.from({ length: 60 }, (_, i) => mixSeed(i, 3400)).map((s) => live(s, bot(true, false), near(s))).filter((l) => l.top);
+  const home = trips.filter((l) => !l.state.tripLost);
+  const lost = trips.filter((l) => l.state.tripLost);
+  check('wo34 ถึงขั้นสุดระหว่างทริปแล้วกลับบ้าน: ชุดจบโลกครบในชีวิตเดิม', home.length >= 5 && home.every(full), `${home.filter(full).length}/${home.length} ชีวิต`);
+  const lostHeirs = lost.map((l) => heirOf(E.playAfterlife(l.state, bot(false, false))));
+  const grown = lostHeirs.filter((h) => h.state.age >= 13);
+  check('wo34 หลงทริปตอนขั้นสุด: ชีวิตนั้นไม่มีใบจบโลก ทายาทเกิดมาขั้นสุดและได้ชุดครบที่อายุ 13', grown.length >= 5 && lost.every((l) => !l.set.length) && lostHeirs.every((h) => h.stage === 4) && grown.every((h) => full(h) && h.set.every((c) => c.age === 13)), `${grown.filter(full).length}/${grown.length} ทายาท`);
+  let sawTop = 0;
+  const sent = Array.from({ length: 20 }, (_, i) => mixSeed(i, 3401)).map((s) => {
+    const l = live(s, bot(false, false), near(s));
+    let top = false;
+    const af = E.playAfterlife(l.state, bot(false, true), (card, a) => {
+      if (!a.isekai) return;
+      if (isEnd(card)) abroad++;
+      if (a.isekai.overlapStage === 4) top = true;
+    });
+    if (top) sawTop++;
+    return af.isekaiLives.length ? { before: l.set.length, ...heirOf(af) } : null;
+  }).filter(Boolean);
+  const sentGrown = sent.filter((h) => h.state.age >= 13);
+  check('wo34 ปรโลกส่งเข้าต่างโลกจนถึงขั้นสุด: ชาติไทยถัดไปได้ชุดครบที่อายุ 13', sentGrown.length >= 10 && sawTop === sent.length && sent.every((h) => !h.before && h.value === TOP + 1) && sentGrown.every((h) => full(h) && h.set.every((c) => c.age === 13)), `${sentGrown.filter(full).length}/${sentGrown.length} ทายาท`);
+  check('wo34 ไม่มีใบจบโลกในต่างโลก', trips.length > 0 && sawTop > 0 && abroad === 0, `${abroad} ใบ · ทริป ${trips.length} · ปรโลกส่ง ${sawTop}`);
+}
+
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
 // ตัวควบคุม: ถอด dark_gate จากใบเดียวกัน ⇒ ต้องออกกับคนที่ประตูปิดด้วย ไม่งั้นข้อ "ทุกครั้งประตูเปิด" ผ่านเพราะใบไม่ออกเลย
 {
