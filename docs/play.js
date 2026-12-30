@@ -4702,7 +4702,8 @@ function flagsRead(content) {
 
 function memoryEligible(st, isGone) {
   if (!st.dead || st.age < MEMORY.from || isGone(st)) return false;
-  return st.cause === 'other' || (!!st.terminal && CHRONIC.includes(st.cause) && st.terminal.cause === st.cause && st.age >= st.terminal.age);
+  // โรคที่บอกแล้วลดหลอดทีละปี หมดก่อนนัดได้ — ตายก่อนนัดยังเป็นตายด้วยโรคนั้น
+  return st.cause === 'other' || (!!st.terminal && CHRONIC.includes(st.cause) && st.terminal.cause === st.cause && st.terminal.told);
 }
 
 function weight(st, c, read) {
@@ -5534,7 +5535,8 @@ function barYear(st) {
     if (st.health < line) st.health = clamp(Math.min(line, st.health + back));
   }
   if (st.health > line) st.health = clamp(st.health - (st.health - line) * HIT.excessFade);
-  else if (st.health < line) st.health = clamp(st.health + (line - st.health) * HIT.mend);
+  // โรคเรื้อรังที่ตรวจเจอแล้วไม่ฟื้นเข้าหาเส้น — ไม่งั้นหลอดที่ลดทีละปีถูกดึงกลับจนไม่หมดตามนัด
+  else if (st.health < line && !st.terminal?.told) st.health = clamp(st.health + (line - st.health) * HIT.mend);
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
@@ -5586,7 +5588,6 @@ function deathChance(st) {
 // เหตุเฉียบพลัน (ใบ 190): กดหลอด เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล (st.wound ฟื้นใน stepYear)
 function deathRoll(st) {
   const u = deathU(st.seed, st.gen ?? 1, st.age);
-  if (st.terminal && st.age >= st.terminal.age) return st.terminal.cause;
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
@@ -5605,6 +5606,27 @@ function deathRoll(st) {
   if (!st.terminal) scheduleIllness(st);
   return null;
 }
+
+// โรคเรื้อรังที่ตรวจเจอแล้วกินหลอดเท่ากันทุกปี = หลอดวันตรวจเจอ ÷ ปีที่เหลือถึงนัด · ไม่ดูแลหมดราวปีนัด
+// หลอดที่การ์ดดูแลบวกเข้ามาจึงยืดชีวิตได้เอง · เซฟเก่าที่ป่วยค้างอยู่ตั้งอัตราตอนโหลดครั้งแรกจากหลอดตอนนั้น
+// ไม่ลดลงถึง 0 (เหลือพื้นเล็ก ๆ) — หลอด 0 กลางปีสั่งตายกลางปีซึ่งข้ามการ์ดย้อนความทรงจำ · ตัดตอนขอบปีผ่าน chronicSpent
+const CHRONIC_FLOOR = 0.01;
+function chronicDrain(st) {
+  const t = st.terminal;
+  if (!t?.told) return;
+  t.rate ??= st.health / Math.max(1, t.age - st.age);
+  st.health = clamp(Math.max(st.health - t.rate, Math.min(st.health, CHRONIC_FLOOR)));
+}
+
+/// ปีนัดขึ้นไปตายตอนขอบปีผ่าน chronicSpent — หลอดหมดกลางปีไม่สั่งตายกลางปี (ข้ามการ์ดย้อนความทรงจำ)
+const chronicDue = (st) => !!st.terminal?.told && st.age >= st.terminal.age;
+
+// ปีนัดขึ้นไป หลอดที่การ์ดดูแลบวกกลับมาต้องพอกินอีกหนึ่งปีเต็ม (≥ อัตราลด) ถึงจะยืดได้ — บวกน้อยกว่านั้นตายปีนัด
+// ปีที่ยืดได้จึง = หลอดที่บวก ÷ อัตราลด · เซฟเก่าที่ยังไม่มีอัตราตัดเฉพาะหลอดหมด
+const chronicSpent = (st) => {
+  const t = st.terminal;
+  return !!t?.told && st.age >= t.age && (st.health <= CHRONIC_FLOOR || st.health < (t.rate ?? 0));
+};
 
 function scheduleIllness(st) {
   const era = st.content.era;
@@ -5652,6 +5674,7 @@ function dieMidYear(st, cause) {
 }
 
 function healthCause(st) {
+  if (st.terminal?.told) return st.terminal.cause;
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   return pickCause(st.causeRng, era.causes.keys, causeShares(era, st.sex, py, bodyAge(st)));
@@ -5945,6 +5968,11 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   }
   if (fx.away_enter !== undefined) st.outside = { kind: fx.away_enter, from: st.age };
   if (fx.away_leave) delete st.outside;
+  // ไปทั้งปี (ใบ 439): ปีนี้ไม่จั่วกองสุ่มต่อ · นัดกับหลักไมล์ยังออก · ตั้ง poolAge ด้วย ไม่งั้น poolTurn เติมรอบคืน
+  if (fx.pool_stop) {
+    st.poolAge = st.age;
+    st.poolLeft = 0;
+  }
   if (fx.office !== undefined) setOffice(st, fx.office);
   // การ์ดเนื้อหาถอดตำแหน่ง: คนพ้นตำแหน่งแล้วไม่แตะ state — setOffice จะล้างคิวลงใหม่/เปิดสายที่ปิดไปแล้วคืน (การ์ดเลือกตั้งของแกนตั้งใจล้าง จึงใช้คนละคีย์)
   if (fx.office_out && st.office) setOffice(st, -1);
@@ -6354,10 +6382,17 @@ function inheritHouse(st) {
   raiseFlag(st, 'home_inherited');
 }
 
+const omenGapOf = (st) => {
+  const c = st.content.tree?.omen;
+  return c?.nodes.includes(st.tree?.cur) ? c.gap : OMEN.gap;
+};
+
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 function stepYear(st, catchUp = false) {
   const prevStage = stageOf(st.age);
+  // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
+  const omenGap = omenGapOf(st);
   lifeTreeYear(st);
   natureLock(st);
   // ปีสุดท้ายที่ทำงานต้องวัดก่อนขึ้นอายุ — ขึ้นแล้ว isWorking เป็นเท็จ
@@ -6387,6 +6422,7 @@ function stepYear(st, catchUp = false) {
   st.health = clamp(st.health * (1 - r));
   st.healthNatural *= 1 - r;
   barYear(st);
+  chronicDrain(st);
   st.happiness = clamp(st.happiness + (st.baseHappiness - st.happiness) * HAPPY_PULL);
   st.knowledge = clamp(st.knowledge + (knowledgeGain(st.age) * moodMul(st) * (100 - st.knowledge)) / 100);
   st.relations = clamp(st.relations * (1 - RELATION_FADE));
@@ -6400,6 +6436,9 @@ function stepYear(st, catchUp = false) {
   if (st.terminal && !st.terminal.told) {
     st.terminal.told = true;
     st.terminal.toldAge = st.age;
+    // ตรวจเจอปีเดียวกับนัด = ไม่มีปีเหลือให้ drain ก่อนด่านตายของอายุนัด ⇒ หลอดหมดทันที ไม่งั้นตายเลยนัดไป 1 ปี
+    st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
+    if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
@@ -6436,7 +6475,7 @@ function stepYear(st, catchUp = false) {
   informalFlag(st);
   const tone = omenTone(st.ledger);
   if (!tone) st.omenTone = null;
-  else if (tone !== st.omenTone && (st.omenAge === null || st.age - st.omenAge >= OMEN.gap)) {
+  else if (tone !== st.omenTone && (st.omenAge === null || st.age - st.omenAge >= omenGap)) {
     st.omenTone = tone;
     st.omenAge = st.age;
     st.due.push({ kind: 'omen', tone, age: st.age, stage, text: omenText(tone, st.seed, st.age) });
@@ -7089,7 +7128,7 @@ function chooseResult(st, res, c, idx, loan) {
   } else if (c.result) tell(fill(c.result, st), fxTag(c.effects, c.hidden ?? []));
   after.push(...ousted);
   const doom = o?.effects?.die;
-  if (!st.dead && !st.court && (doom || st.health <= 0)) return dieInCard(st, doom ?? healthCause(st), after);
+  if (!st.dead && !st.court && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? healthCause(st), after);
   if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(humanWarnCard(st.age, stageOf(st.age)));
   st.queue.unshift(...after);
 }
@@ -7193,7 +7232,7 @@ function drawCard(st) {
     if (st.advance) {
       // สุ่มตายของปีที่อายุ st.age ก่อนขึ้นปีใหม่ — ทารกจึงตายได้ตั้งแต่ขวบปีแรกตามอัตราตายทารกจริง และอายุบนการ์ดตายเป็นปีเต็ม
       // สุขภาพหมดตัว = ตายด้วยสาเหตุตามสัดส่วนของอายุนั้น ไม่มีช่วงป่วย
-      const cause = st.health <= 0 ? healthCause(st) : deathRoll(st);
+      const cause = st.health <= 0 || chronicSpent(st) ? healthCause(st) : deathRoll(st);
       const d = cause && faceDeath(st, cause);
       if (d?.fate === 'survive') {
         st.queue.push(d.card);
@@ -7995,7 +8034,7 @@ function choose(st, idx, loan) {
   // ผลที่สั่งตาย (ดันเจียนของนักล่า) เดินทางเดียวกัน แต่สาเหตุมาจากการ์ด ไม่ใช่โรคตามสุขภาพ
   // โรคที่ถึงคิวกลางรอบรอให้รอบจบก่อน (ตัดกลางรอบ = ผู้เล่นไม่รู้ว่าออกจากเกตหรือไม่) แล้วตายด้วยโรคที่ใบสุดท้าย — บาดแผลของห้องบอสไม่ใช่เหตุ
   const runOn = ill && !doom && after.some((x) => x.kind === 'eraEvent' && x.ev.run === ev.run);
-  if (!st.dead && !st.court && !runOn && (doom || st.health <= 0)) return dieInCard(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), after);
+  if (!st.dead && !st.court && !runOn && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), after);
   // ผลที่ให้อัปเกรด (06s) → การ์ดอัปเกรดต่อจากการ์ดผล ก่อนเรื่องต่อ · ไม่ได้พกสกิลมา = ไม่มีการ์ด
   if (st.skills?.length && (c.upgrade || o?.upgrade)) {
     const at = after.findIndex((x) => x.kind !== 'result');
