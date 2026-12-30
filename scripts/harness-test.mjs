@@ -5844,6 +5844,89 @@ try {
 
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
+// ใบ 55 ซ่อมของสึก — เดินปีจริงด้วย nextCard ไม่เรียกตัวสร้างการ์ดเอง
+{
+  const content = loadContent();
+  const own = (id, seed = 5500) => {
+    const st = newLife(seed, content);
+    st.age = 30; st.money = 1e9;
+    shopBuy52(st, id);
+    return st;
+  };
+  // เดินจนจอมีใบซ่อมของ id หรืออายุเกิน until · other = จำนวนใบอื่นที่มีตัวเลือกในปีเดียวกับใบซ่อม
+  const walk = (st, id, until) => {
+    const byAge = {};
+    for (let k = 0; k < 800 && !st.dead; k++) {
+      st.health = 100;
+      const card = nextCard(st);
+      if (st.age > until || card.kind === 'death') return null;
+      if (st.pending?.repair === id) return card;
+      if (card.choices?.length) { byAge[st.age] = (byAge[st.age] ?? 0) + 1; choose(st, openChoices(card)[0]); }
+    }
+    return null;
+  };
+
+  const st = own('bike');
+  const end = st.market.bike.end;
+  const card = walk(st, 'bike', end);
+  const rule = content.market.repair;
+  check('ใบ 55 ใบซ่อมขึ้นปีสุดท้ายของของ', !!card && st.age === end && card.choices.length === 2, `อายุ ${st.age} · หมด ${end}`);
+  const before = st.money;
+  const price = st.pending.choices[0].requires.money;
+  choose(st, 0);
+  const full = shopList52(st).find((r) => r.id === 'bike').price;
+  check('ใบ 55 ซ่อม: หักหนึ่งในสามของราคาใหม่ · ต่ออายุครึ่งหนึ่ง · ไม่มีค่าสภาพ', before - st.money === price && price < full && st.market.bike.end === end + Math.ceil(content.market.items.bike.years / rule.years_div) && st.market.bike.fixed === 1 && Object.keys(st.market.bike).sort().join() === 'end,fixed,since', `${before - st.money} / ${full} · หมด ${st.market.bike.end}`);
+  // ชีวิตเดียวกันตายก่อนถึงปีสุดท้ายรอบสองได้ — ยกชิ้นที่ซ่อมแล้วไปใส่ชีวิตใหม่ที่ปีสุดท้าย
+  const twice = own('bike');
+  twice.market.bike.fixed = 1;
+  const last = twice.market.bike.end;
+  const again = walk(twice, 'bike', last);
+  check('ใบ 55 ซ่อมได้ครั้งเดียว', !again && !twice.dead && twice.age > last, `อายุ ${twice.age} · หมด ${last}`);
+
+  // tool ซื้อได้เมื่อมีงานเท่านั้น — ตั้งงานเองก่อนซื้อ
+  const fresh = newLife(5501, content);
+  fresh.age = 30; fresh.money = 1e9; fresh.workFrom = 20; fresh.occupation = 'labor';
+  shopBuy52(fresh, 'tool');
+  fresh.market.tool.fixed = 1;
+  fresh.age = fresh.market.tool.end;
+  shopBuy52(fresh, 'tool');
+  check('ใบ 55 ซื้อใหม่นับครั้งใหม่', fresh.market.tool.fixed === undefined);
+
+  const short = own('fit');
+  check('ใบ 55 ของอายุ 1 ปีไม่มีใบซ่อม', !walk(short, 'fit', short.market.fit.end) && !short.dead);
+
+  const keep = own('bike');
+  const keepEnd = keep.market.bike.end;
+  walk(keep, 'bike', keepEnd);
+  choose(keep, 1);
+  const unchanged = keep.market.bike.end === keepEnd;
+  walk(keep, 'bike', keepEnd + 1);
+  check('ใบ 55 ไม่ซ่อม: ของหมดอายุตามเดิม', unchanged && !keep.market?.bike);
+
+  const rebought = own('bike');
+  walk(rebought, 'bike', rebought.market.bike.end);
+  shopBuy52(rebought, 'bike');
+  const paid = rebought.money, newEnd = rebought.market.bike.end;
+  choose(rebought, 0);
+  check('ใบ 55 ซื้อใหม่ตอนใบค้างจอ: กดซ่อมไม่หักเงิน', rebought.money === paid && rebought.market.bike.end === newEnd, `${paid - rebought.money}`);
+
+  // ไม่กินโควตา: ปีที่มีใบซ่อมยังมีใบอื่นออกได้ · นับข้ามหลาย seed เพราะบางปีไม่มีใบอยู่แล้ว
+  let shared = 0, shown = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = own('bike', seed);
+    const at = s.market.bike.end;
+    if (!walk(s, 'bike', at)) continue;
+    shown++;
+    choose(s, 1);
+    for (let k = 0; k < 10 && !s.dead; k++) {
+      const next = nextCard(s);
+      if (s.age !== at) break;
+      if (next.choices?.length) { shared++; break; }
+    }
+  }
+  check('ใบ 55 ใบซ่อมไม่กินโควตาการ์ดของปี', shown > 0 && shared > 0, `${shared}/${shown}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
