@@ -201,7 +201,9 @@ function verdictCard(af) {
   const term = loops ? loopYears(netLedger(ledger)) : realm.id === 'human' ? 0 : Math.max(1, Math.round(Math.abs(netLedger(ledger)) * 10));
   af.verdict = { x, net: netLedger(ledger), realm, term };
   af.thaiVerdict ??= af.verdict;
-  const where = loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`;
+  // ชาติไทยตอนปรโลกเปิดยังไม่บอกจำนวนปี (decisions 977 978): คนที่ไม่เข้าวงต้องไม่เห็นตัวเลข · รวมคนถูกเรียกตัว
+  const untold = !af.from && af.steps.includes('loop') && dlcOpen(af.st, 'afterlife') && (loops || term > 0);
+  const where = untold ? (realm.id === 'human' ? 'รอเกิดเป็นมนุษย์' : `ไปภูมิ${realm.name}`) : loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`;
   const back = af.from ? `ดวงวิญญาณของ${af.from.name}ถูกดึงกลับจากต่างโลกมายืนหน้าปรโลกอีกครั้ง ` : '';
   // ชาติต่างโลกให้สกิลบนการ์ดจบของมันแล้ว — ตอนกลับมาปรโลกจึงไม่ให้ซ้ำจากชีวิตไทยเดิม
   const earn = af.from ? [] : thaiEarn(af.st);
@@ -383,7 +385,9 @@ const clamp100 = (v) => Math.max(0, Math.min(100, v));
 function startLoop(af) {
   const st = af.st;
   const realm = af.verdict.realm.id;
-  const half = (k) => Math.round(clamp100(st[k] ?? 50) * LOOP.inherit);
+  // หลังต่างโลกเริ่มจากค่าที่ชาติต่างโลกสะท้อนกลับมา (decisions 976) · เซฟไม่มี real ใช้ค่าชาติไทย
+  const from = af.from?.real?.stats ?? st;
+  const half = (k) => Math.round(clamp100(from[k] ?? 50) * LOOP.inherit);
   // วงหลังต่างโลกผสมเลขรอบ ไม่ให้การ์ดเรียงซ้ำทุกรอบ · วงชาติไทยใช้คีย์เดิม
   const key = st.seed ^ 0x3c6ef372;
   return { rng: makeRng(af.from ? mixSeed(key, af.from.run + 1) : key), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
@@ -405,6 +409,14 @@ function loopFx(c) {
   return out.join(' · ');
 }
 
+// ชาติไทยรู้จำนวนปีตอนเข้าวง (decisions 979) · วงหลังต่างโลกการ์ดคำตัดสินบอกไปแล้ว
+function loopIntro(af) {
+  const l = af.loop;
+  if (af.from || l.year > 0) return '';
+  const { realm } = af.verdict;
+  return realm.id === 'human' ? `ต้องรอเกิดเป็นมนุษย์อีก ${l.years} ปีทิพย์ ` : `กำหนดในภูมิ${realm.name}ครั้งนี้ ${l.years} ปีทิพย์ `;
+}
+
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
@@ -414,7 +426,7 @@ function loopCard(af) {
     type: 'B',
     scene: 'loop',
     title: ev.title ? fill(ev.title, af.st) : null,
-    text: fill(ev.text, af.st),
+    text: loopIntro(af) + fill(ev.text, af.st),
     choices: ev.choices.map((c) => fill(c.text, af.st)),
     ...choiceHints(ev, af.st),
     fx: ev.choices.map(loopFx),
