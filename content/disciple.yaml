@@ -390,7 +390,7 @@ events:
     category: work_money
     stage: กลางคน
     years: [2500, 2650]
-    weight: 2
+    weight: 6
     when: {family: [{role: disciple, alive: true, taught: true, age: [25, 40]}]}
     title: "วิชาที่สอนไปได้ใช้"
     text: "{ชื่อศิษย์}ส่งข่าวมาว่าวิชาที่เรียนไปจากคุณ ตอนนี้ใช้หาเลี้ยงตัวได้แล้ว มีคนเรียกหาถึงต่างอำเภอ และเวลาใครถามว่าเรียนมาจากไหน ก็บอกชื่อคุณ"
@@ -492,24 +492,24 @@ events:
     category: work_money
     stage: กลางคน
     years: [2500, 2650]
-    weight: 2
+    weight: 1
     when: {craft: {skill: any, min: 3}, age: [46, 59]}
     title: "คนมาขอวัดฝีมือ"
     text: "คนรุ่นลูกคนหนึ่งนั่งรอคุณอยู่ตั้งแต่เช้า บอกว่าได้ยินคนพูดถึงฝีมือคุณมาหลายปาก เลยอยากรู้ว่าจริงแค่ไหน ขอลองทำเรื่องเดียวกันต่อหน้าคนแถวนี้"
     choices:
       - id: take
         text: "รับคำท้า"
-        effects: {happiness: 2, relations: 1}
+        effects: {happiness: 2, network: 1}
         result: "ทำกันจนคนที่มุงดูเริ่มทยอยกลับไปกินข้าว ก่อนลากลับ เขาบอกว่าปีหน้าจะมาใหม่"
         merit: [{cat: neutral}]
       - id: show
         text: "ทำให้ดูโดยไม่แข่ง"
-        effects: {happiness: 1, relations: 2}
+        effects: {happiness: 1, relations: 1}
         result: "เขายืนดูจนจบ ถามกลับอยู่ข้อเดียว แล้วจดคำตอบลงบนหลังมือ"
         merit: [{cat: help_others, level: 1}]
       - id: yield
         text: "ยกให้เขาเก่งกว่า"
-        effects: {relations: 1}
+        effects: {happiness: 1}
         result: "เขาทำหน้าเหมือนเตรียมตัวมาเก้อ นั่งต่ออีกพักใหญ่จนน้ำแข็งในแก้วละลายหมด"
         merit: [{cat: neutral}]
       - id: refuse
