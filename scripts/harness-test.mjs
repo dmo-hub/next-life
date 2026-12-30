@@ -2160,6 +2160,59 @@ const f2 = (v) => v.toFixed(2);
   check('เฟส 3 ชื่อผู้เล่นชนชื่อเพื่อน = เพื่อนใช้ชื่อสำรอง', Object.keys(fn).length > 0 && bad.length === 0, bad.join(' ') || `${Object.keys(fn).length} ชื่อ`);
 }
 
+// ใบ 449: ปีสอบซ้ำดึงการ์ดเข้าคิวโดยไม่จดว่าออกแล้ว — ใบเดียวกันออกสองครั้งในปีเดียว ได้ทั้งคิวก่อนนัด และนัดก่อนคิว
+{
+  const content = loadContent();
+  const RE = /^cadet_(slack|friends_call|chores|pt\d|train)/;
+  const pool = content.events.filter((e) => RE.test(e.id)).map((e) => e.id);
+  const reprep = () => ({ steps: [['reprepCards']], cur: null, retake: [], afterQueue: true });
+  const make = (seed, flag) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { age: 17, sex: 'ชาย', school: 'upper', edu: 'upper', advance: false, queue: [], due: [], scheduled: pool.map((event) => ({ event, age: 17 })) });
+    Object.assign(st.flags, { cadet_dream: true, [flag]: true });
+    return st;
+  };
+  // เล่นจนจบอายุนี้ หรือจนได้การ์ดครบ stop ใบ
+  const play = (st, stop = Infinity) => {
+    const age = st.age, shown = [];
+    for (let g = 0; g < 80 && st.age === age && !st.dead && shown.length < stop; g++) {
+      const c = nextCard(st);
+      if (st.age === age && c.kind === 'event' && RE.test(c.id)) shown.push(c.id);
+      if (c.choices?.length) choose(st, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return shown;
+  };
+  const dups = (ids) => ids.length - new Set(ids).size;
+  const seen = { queueFirst: [0, 0], dueFirst: [0, 0], next: [0, 0], saved: [0, 0] };
+  const add = (k, n, bad) => { seen[k][0] += n; seen[k][1] += bad; };
+  for (const flag of ['cadet_prep_camp', 'cadet_prep_self']) for (let seed = 1; seed <= 6; seed++) {
+    const a = make(seed, flag);
+    a.cadet = reprep();
+    const first = play(a);
+    add('queueFirst', first.length, dups(first));
+    // ปีสอบซ้ำครั้งถัดไป: ใบที่เคยออกต้องดึงกลับมาได้อีก และไม่ซ้ำในปีนั้น
+    Object.assign(a, { age: 18, advance: false, queue: [], due: [], scheduled: [], cadet: reprep() });
+    const later = play(a);
+    add('next', later.filter((id) => first.includes(id)).length, dups(later));
+    const b = make(seed, flag);
+    const before = play(b, 1);
+    b.cadet = reprep();
+    const all = [...before, ...play(b)];
+    add('dueFirst', before.length, dups(all));
+    const c = make(seed, flag);
+    c.cadet = reprep();
+    const half = play(c, 1);
+    const back = restore348(snapshot348({ st: c }, content), content).st;
+    const whole = [...half, ...play(back)];
+    add('saved', whole.length, dups(whole));
+  }
+  const ok = ([n, bad]) => n > 0 && bad === 0;
+  check('ใบ 449 สอบซ้ำดึงการ์ดเข้าคิวก่อนนัดปีเดียวกัน: ออกครั้งเดียว', ok(seen.queueFirst), seen.queueFirst.join('/'));
+  check('ใบ 449 การ์ดที่ออกจากนัดแล้ว สอบซ้ำปีเดียวกันไม่ดึงอีก', ok(seen.dueFirst), seen.dueFirst.join('/'));
+  check('ใบ 449 ปีสอบซ้ำครั้งถัดไปยังดึงการ์ดเดิมกลับมาได้', ok(seen.next), seen.next.join('/'));
+  check('ใบ 449 เซฟกลางปีสอบซ้ำ โหลดแล้วเล่นต่อได้ ไม่ซ้ำ', ok(seen.saved), seen.saved.join('/'));
+}
+
 // คนจบโรงเรียนเตรียมทหาร (เฟส 3) ต้องไม่เจอการ์ดบวชเรียนต่อ ม.ปลาย (pali_late_01) — เดิมขึ้น ~17% ของคนจบ แล้วเลือกบวชจะค้าง นตท. ไม่ได้ติดยศ (S3 g-64 เจอ · ฮับ g-f3 เคาะ 2026-11-26)
 // เดินลูปปีจริงจากการ์ดรายงานตัวตอนอายุ 15 จนจบเฟส 3 (17) แล้วเล่นต่อถึงพ้นอายุของการ์ด (18)
 {
