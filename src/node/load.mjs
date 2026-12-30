@@ -751,6 +751,11 @@ export function loadMarket(p = 'content/rules/market.yaml') {
     if (!it.pet && !(Number.isInteger(it.years) && it.years >= 1)) bad.push(`${id}.years ต้องเป็นจำนวนเต็ม ≥ 1`);
     for (const [k, v] of Object.entries(it.gives ?? {})) if (!['health', 'knowledge', 'network', 'happiness'].includes(k) || !Number.isInteger(v)) bad.push(`${id}.gives.${k} ไม่ถูกต้อง`);
   }
+  const rep = doc?.repair;
+  for (const k of ['price_div', 'years_div']) if (!(rep?.[k] > 1)) bad.push(`repair.${k} ต้องเป็นเลข > 1`);
+  if (!(Number.isInteger(rep?.max) && rep.max >= 1)) bad.push('repair.max ต้องเป็นจำนวนเต็ม ≥ 1');
+  for (const k of ['fix', 'keep']) if (typeof rep?.choices?.[k] !== 'string') bad.push(`repair.choices.${k} หาย`);
+  for (const [id, it] of Object.entries(doc?.items ?? {})) if (it.years > 1) for (const k of ['title', 'text', 'fixed', 'kept']) if (typeof rep?.cards?.[id]?.[k] !== 'string') bad.push(`repair.cards.${id}.${k} หาย`);
   if (Object.keys(doc?.items ?? {}).length !== 10) bad.push('items ต้องมี 10 ชิ้น');
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
