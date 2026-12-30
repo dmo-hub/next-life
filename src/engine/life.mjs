@@ -21,7 +21,7 @@ import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
 import { resultKey, resultMoneyLevel, resultSlot, resultVariant } from './results.mjs';
-import { marketList, marketBuy, marketExpire, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout } from './market.mjs';
+import { marketList, marketBuy, marketExpire, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
 
 export const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
@@ -1089,6 +1089,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     st.money += cut(up('money', moneyValue(st, fx.money) * s));
     homePays(st);
   }
+  if (fx.market_repair) marketRepair(st, fx.market_repair);
   if (fx.grey_seize) greySeize(st, fx.grey_seize);
   if (fx.grey_launder) greyLaunder(st, fx.grey_launder);
   // เงินชดเชยคิดจากงานเดิม — ต้องลงก่อนผลเปลี่ยนงานในก้อนเดียวกัน
@@ -1646,6 +1647,8 @@ export function stepYear(st, catchUp = false) {
   condMoney(st, era, year);
   expireConds(st);
   marketExpire(st);
+  // ใบซ่อมไม่เรียก takeYearQuota (decisions 1035)
+  for (const ev of marketRepairCards(st, marketCtx(st))) st.due.push({ kind: 'eraEvent', ev, age: st.age });
   let paid = 0;
   for (const d of st.debts) {
     const p = payDebt(era, st.seed, d, year);
@@ -2374,6 +2377,8 @@ function drawCard(st) {
       }
       // ข้อเสนองานที่อื่นเข้าคิวต้นปี — การ์ดก่อนหน้าในปีเดียวกันอาจพาออกจากสายบำนาญไปแล้ว (ใบนี้ใช้สิทธิ์ครั้งเดียวต่อชีวิตไปแล้ว ไม่ทอยคืน)
       if (card.ev.id === 'job_offer' && !offerStillOpen(st)) return nextCard(st);
+      // ซื้อชิ้นใหม่หลังใบเข้าคิว = ไม่มีอะไรต้องซ่อม
+      if (card.ev.repair && !marketRepairable(st, card.ev.repair)) return nextCard(st);
       if (card.grief) st.grief = card.grief;
       return eventCard(st, card.ev);
     }
