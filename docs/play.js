@@ -330,6 +330,7 @@ const pickRealName = (seed, sex, birthYear, names) => makeRng(seed ^ 0x2c4e1a77)
 
 
 
+
 const KIN_ROLES = ['partner', 'spouse', 'child', 'grandchild'];
 const FAMILY_ROLE_NAMES = { parent: 'พ่อแม่', partner: 'แฟน', spouse: 'คู่ครอง', child: 'ลูก', grandchild: 'หลาน', pet: 'สัตว์คู่ใจ', sibling: 'พี่น้อง', herd: 'ฝูงสัตว์', peer: 'เพื่อนรุ่น', courter: 'คนจีบ', stepchild: 'ลูกติด', disciple: 'ศิษย์' };
 // ธงเดิมที่เนื้อหาอ่านอยู่ ↔ บทบาทที่ธงนั้นหมายถึง · ตั้งธงจากตัวเลือก = มีสมาชิกคนนั้นเพิ่มขึ้นจริง
@@ -1363,9 +1364,11 @@ function familyOf(st) {
   const diedOf = (p) => (p.alive ? null : (p.diedAge ?? p.diesAt ?? null));
   // สาเหตุตาย (B110) ให้ผังตระกูลแสดง — มีเฉพาะคนที่จากไปแล้ว · เซฟก่อนมีสาเหตุไม่มีช่องนี้
   const causeOf = (m) => (!m.alive && m.cause ? { cause: m.cause } : {});
+  const natures = st.content.nature?.natures;
+  const natureOf = (m) => (m.role === 'peer' && m.alive && natures ? { nature: Object.values(natures)[cohortNature(natures, st.seed, m.id)].name } : {});
   const parents = st.parents.map((p) => ({ role: 'parent', name: p.name ?? null, sex: p.sex, age: p.alive ? p.age : diedOf(p), alive: p.alive, diedAge: diedOf(p), ...causeOf(p), ...bondOf(p) }));
   // คนจีบที่ยังอยู่ (ไม่หลุด) ส่งพร้อม stage ให้จอวาดหัวแยก "กำลังจีบ" นอกคนในบ้าน · ไม่ส่ง bond · แฟนที่ยังคบส่ง together (ปีที่คบ)
-  const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.path && { path: kidPathText(st.content.kidPath, m.path) }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }) }));
+  const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...natureOf(m), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.path && { path: kidPathText(st.content.kidPath, m.path) }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }) }));
   return [...parents, ...kin];
 }
 
@@ -2707,6 +2710,7 @@ function pickCause(rng, keys, w, allow = null) {
 // การตายไม่อยู่ที่นี่: เขาเป็นคนใน st.kin ตายตามตารางชีพแบบญาติ ผู้เรียกส่งอายุที่ตัดที่วันตายมาเอง
 
 const COHORT_SALT = 0x0c0407;
+const NATURE_SALT = 0x0c0707;
 
 // ทศวรรษเกิดของตารางรุ่น · นอกช่วงข้อมูลใช้รุ่นขอบ
 const cohortKey = (table, born) => String(Math.max(table.from, Math.min(table.to, Math.floor(born / 10) * 10)));
@@ -2762,6 +2766,10 @@ function cohortLife(era, seed, friend) {
   }
   return { level, edu: t.eduGroup[level], job, wed, divorced, kids };
 }
+
+// นิสัยเพื่อน 1 คำ (tld 07): โอกาสเท่ากันทุกนิสัย (เจ้าของเคาะ) · สายสุ่มแยกจากชีวิตเพื่อน และไม่เก็บใน state — เซฟเก่าได้ค่าเดิมทุกครั้ง
+// คืนลำดับใน natures (content/rules/nature.yaml) ซึ่งเป็นลำดับทางของ {นิสัยเพื่อน:…} บนการ์ดด้วย
+const cohortNature = (natures, seed, id) => Math.floor(makeRng(mixSeed(seed ^ NATURE_SALT, id)).next() * Object.keys(natures).length);
 
 // ภาพของเพื่อนตอนอายุ age (ใช้ทั้งการ์ดนัดเจอและตารางหน้าจบ)
 function cohortAt(era, seed, friend, age) {
@@ -5861,6 +5869,8 @@ const FILL_COND = {
   ลับ: (st) => (st.flags.cadet_family_secret ? 0 : 1),
   // ค่าย: เด็กค่ายติว (cadet_prep_camp) | คนอื่น (มักเว้นว่าง)
   ค่าย: (st) => (st.flags.cadet_prep_camp ? 0 : 1),
+  // นิสัยเพื่อนรุ่น (tld 07): 5 ทางเรียงตาม natures · ไม่มีเพื่อน = ว่าง
+  นิสัยเพื่อน: (st) => (cohortOf(st) && st.content?.nature ? cohortNature(st.content.nature.natures, st.seed, cohortOf(st).id) : -1),
 };
 const COND_RE = /\{([^{}:|]+):((?:[^{}]|\{[^{}]*\})*)\}/g;
 function fill(text, st) {
@@ -17677,7 +17687,7 @@ function kinList(members, mateName = null) {
       if (m.role === 'partner' && m.status === 'ex') return row([who, m.age != null && `อายุ ${m.age}`, 'เลิกกันแล้ว'].filter(Boolean).join(' · '), false);
       // พี่น้องที่ออกจากบ้านเดิมไปก่อนไม่ใช่การแยกทางแบบคู่
       const leftWord = m.role === 'sibling' ? 'ย้ายออกไปแล้ว' : `${m.status === 'apart' ? 'แยกกันอยู่' : m.status === 'divorced' ? 'หย่าแล้ว' : 'แยกทางแล้ว'}${togetherText(m)}`;
-      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`, m.path].filter(Boolean).join(' · '), false);
+      row([who, m.age != null && `อายุ ${m.age}`, adopted, withMate(m), m.left ? leftWord : m.bondLevel, m.role === 'partner' && m.together && `คบกัน ${m.together} ปี`, m.path, m.nature].filter(Boolean).join(' · '), false);
     });
   return ul;
 }
