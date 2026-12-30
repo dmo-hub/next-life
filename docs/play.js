@@ -7366,7 +7366,7 @@ function drawCard(st) {
     const year = st.birthYear + st.age;
     arcDefer(st);
     awayDefer(st);
-    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e));
+    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
     // ผลย้อนที่นัดไว้ปีนี้กินโควตาแบบเรื่องต่อ — หลักไมล์ที่ออกจาก dueAt เหมือนกันไม่หัก
     if (ev && !quotaFree(st, ev) && st.scheduled.some((x) => x.event === ev.id && x.age === st.age && !x.milestone)) takeYearQuota(st, ev.id.startsWith('cadet_') ? 0.5 : 1);
     // กองสุ่มจับได้ปีละ poolRounds รอบ หลังหลักไมล์/นัดของปีนั้นหมดแล้ว · การ์ดที่จับได้อาจนัดตอนต่อปีเดียวกัน — ค้นนัดก่อนรอบถัดไป
@@ -7387,7 +7387,7 @@ function drawCard(st) {
     }
     // ผลย้อนพกอายุตอนเลือกไปให้หน้าจอบอกที่มา — อ่านก่อนกรองนัดที่ใช้แล้วทิ้ง · นัดจากเซฟเก่าไม่มี from = ไม่มีป้าย
     // นัดปีเดียวกัน (after_years [0, 0]) ไม่ส่ง — ป้ายจะบอกอายุเดียวกับการ์ดเอง
-    const due = ev ? st.scheduled.find((x) => x.event === ev.id && x.age === st.age) : undefined;
+    const due = ev ? st.scheduled.find((x) => x.event === ev.id && x.age === st.age && whoHere(st, x)) : undefined;
     const from = due?.from;
     const echoFrom = from < st.age ? from : undefined;
     // คู่เหตุและผลให้หน้าจบ (gameslash-4) — ข้อความตัวเลือกกับชื่อการ์ดที่ผู้เล่นเห็นมาแล้ว · นัดจากเซฟเก่าไม่มี pick = ไม่เก็บ
@@ -7716,6 +7716,17 @@ function lifeEventIndex(events) {
   return ix;
 }
 
+// นัดที่จดชื่อศิษย์ไว้ (tld 451): คนนั้นไม่อยู่แล้ว = นัดนั้นเงียบ ไม่ให้คนอื่นมาแทน (tld 983) · นัดไม่มีชื่อผ่านเสมอ
+const whoHere = (st, x) => x.who === undefined || st.kin.some((m) => m.id === x.who && m.alive && !m.left);
+const nomOk = (st, e) => {
+  const noms = st.scheduled.filter((x) => x.event === e.id && x.age === st.age);
+  return !noms.length || noms.some((x) => whoHere(st, x));
+};
+function forPupil(st, id) {
+  const e = st.content.events[lifeEventIndex(st.content.events).pos.get(id)];
+  return !!e?.when?.family?.some((f) => f.role === 'disciple');
+}
+
 // เหตุการณ์ที่ถึงกำหนดอายุนี้: หลักไมล์ของอายุนี้ + ใบที่นัดไว้ปีนี้ เรียงตามลำดับในเนื้อหา
 function dueAt(st) {
   const events = st.content.events;
@@ -7903,9 +7914,11 @@ function applyChoice(st, ev, c, text) {
   for (const f of c.clears_flags ?? []) delete st.flags[f];
   if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
-  // นัดที่เกิดตอนรับศิษย์เป็นเรื่องของคนนั้น (tld 451) — จดเฉพาะตอนมีศิษย์คนอื่นอยู่แล้ว คนเดียวไม่มีใครให้เรียกผิด
+  // นัดที่เกิดตอนรับศิษย์เป็นเรื่องของคนนั้น (tld 451) — คนเดียวไม่มีใครให้เรียกผิด จึงเริ่มจดเมื่อรับคนที่สอง พร้อมเติมชื่อให้นัดที่ค้างของคนแรก
+  // นัดไม่มีชื่อทั้งที่มีศิษย์หลายคน = เซฟก่อนมีช่องนี้ ไม่รู้ว่าของใคร
   const pupils = c.family?.some((o) => o.add === 'disciple') ? st.kin.filter((m) => m.role === 'disciple') : [];
   const who = pupils.length > 1 ? pupils.at(-1).id : undefined;
+  if (pupils.length === 2) for (const x of st.scheduled) if (x.who === undefined && forPupil(st, x.event)) x.who = pupils[0].id;
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
     // ผลย้อนมีโอกาส (gameslash-2): ไม่ใส่ chance หรือ chance 1 = ไม่สุ่มเพิ่ม เลขสุ่มของชีวิตเดิมไม่ขยับ
