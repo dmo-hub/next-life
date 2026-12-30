@@ -4,6 +4,7 @@
 import { makeRng, mixSeed } from './rng.mjs';
 
 const COHORT_SALT = 0x0c0407;
+const NATURE_SALT = 0x0c0707;
 
 // ทศวรรษเกิดของตารางรุ่น · นอกช่วงข้อมูลใช้รุ่นขอบ
 export const cohortKey = (table, born) => String(Math.max(table.from, Math.min(table.to, Math.floor(born / 10) * 10)));
@@ -59,6 +60,10 @@ export function cohortLife(era, seed, friend) {
   }
   return { level, edu: t.eduGroup[level], job, wed, divorced, kids };
 }
+
+// นิสัยเพื่อน 1 คำ (tld 07): โอกาสเท่ากันทุกนิสัย (เจ้าของเคาะ) · สายสุ่มแยกจากชีวิตเพื่อน และไม่เก็บใน state — เซฟเก่าได้ค่าเดิมทุกครั้ง
+// คืนลำดับใน natures (content/rules/nature.yaml) ซึ่งเป็นลำดับทางของ {นิสัยเพื่อน:…} บนการ์ดด้วย
+export const cohortNature = (natures, seed, id) => Math.floor(makeRng(mixSeed(seed ^ NATURE_SALT, id)).next() * Object.keys(natures).length);
 
 // ภาพของเพื่อนตอนอายุ age (ใช้ทั้งการ์ดนัดเจอและตารางหน้าจบ)
 export function cohortAt(era, seed, friend, age) {
