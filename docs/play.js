@@ -5526,7 +5526,8 @@ const bodyAge = (st) => st.age + (st.away ?? 0);
 
 // หลอดรายปี (ใบ 190 · decisions 324 328 337) หลังไหลตามวัย: แผลจากเหตุเฉียบพลันฟื้นคืนหาเส้น · ส่วนเกินเส้นจางช้า ส่วนขาดอื่นฟื้นช้าเท่ากัน
 // ความแก่ (สาเหตุ other) กดหลอดเงียบไม่ฟื้น ไม่มีการ์ด · เส้นที่ผู้เล่นเห็น = เส้นธรรมชาติ − ส่วนแก่ · ไม่ดึงเลขสุ่ม
-function barYear(st) {
+// ของบำรุงที่สวม (ใบ 197) บวกหลังจางส่วนเกิน · catchUp = ปีที่หายไปต่างโลก ไม่บวก (ยังไม่ได้เคาะว่านับ)
+function barYear(st, catchUp = false) {
   const line = st.healthNatural - (st.frail ?? 0);
   if (st.wound > 0) {
     const back = st.wound * HIT.heal;
@@ -5535,6 +5536,8 @@ function barYear(st) {
   }
   if (st.health > line) st.health = clamp(st.health - (st.health - line) * HIT.excessFade);
   else if (st.health < line) st.health = clamp(st.health + (line - st.health) * HIT.mend);
+  const care = st.items?.wear.care;
+  if (care && !catchUp) st.health = clamp(st.health + st.content.items.list[care].yearly.health);
   const era = st.content.era;
   const py = protoYear(era, st.seed, st.birthYear + st.age);
   const age = bodyAge(st);
@@ -6031,6 +6034,7 @@ function heirItems(reg, id) {
 const itemsVisible = (st) => overlapStageOf(st) >= 3 || (st.items ? Object.values(st.items.wear).some(Boolean) || st.items.bag.length > 0 : false);
 
 // ไม่ดึงเลขสุ่ม: ได้ชิ้นแรกในลิสต์ที่ยังไม่มี ครบแล้วไม่ได้เพิ่ม · ลงช่องชนิดตรงถ้าว่าง ไม่งั้นเข้าเป้ · เป้เต็มขายทันที (ไม่มีปุ่มทิ้ง/ให้)
+// ของบำรุง (ใบ 197): ชิ้นที่บวกมากกว่าขึ้นสวมแทน ชิ้นเก่าลงเป้ (เป้เต็มขายชิ้นเก่า)
 // คืนข้อความที่ผู้เล่นเห็น หรือ null เมื่อไม่ได้อะไร
 function gainLoot(st, ids) {
   const reg = st.content.items;
@@ -6043,6 +6047,15 @@ function gainLoot(st, ids) {
   if (!it.wear[item.slot]) {
     it.wear[item.slot] = id;
     where = ` ใส่ช่อง${reg.slots[item.slot]}`;
+  } else if (item.yearly && item.yearly.health > reg.list[it.wear[item.slot]].yearly.health) {
+    const old = it.wear[item.slot];
+    it.wear[item.slot] = id;
+    where = ` ใส่ช่อง${reg.slots[item.slot]}แทน${reg.list[old].name}`;
+    if (it.bag.length < it.cap) it.bag.push(old);
+    else {
+      st.money += moneyValue(st, reg.list[old].sell);
+      where += ' ของเดิมขายต่อเพราะเป้เต็ม';
+    }
   } else if (it.bag.length < it.cap) {
     it.bag.push(id);
     where = ' เก็บเข้าเป้';
@@ -6386,7 +6399,7 @@ function stepYear(st, catchUp = false) {
   const r = healthDecay(st.age);
   st.health = clamp(st.health * (1 - r));
   st.healthNatural *= 1 - r;
-  barYear(st);
+  barYear(st, catchUp);
   st.happiness = clamp(st.happiness + (st.baseHappiness - st.happiness) * HAPPY_PULL);
   st.knowledge = clamp(st.knowledge + (knowledgeGain(st.age) * moodMul(st) * (100 - st.knowledge)) / 100);
   st.relations = clamp(st.relations * (1 - RELATION_FADE));
@@ -11709,12 +11722,12 @@ function kinGoneOf(st, blood) {
   return out.sort((a, b) => a.year - b.year).slice(-CHRONICLE_GONE).map((g) => ({ word: g.word, name: g.name, at: g.year - blood.born }));
 }
 
-// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง
+// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง · ของบำรุง (yearly) ไม่ตกทอด (decisions 338)
 // ไม่ดึงเลขสุ่ม ⇒ ทายาทที่รุ่นก่อนไม่มีของได้ทุกไบต์เท่าเดิม
 function heirloomOf(st) {
   const reg = st.content.items;
   const kept = Object.entries(reg.list).find(([, it]) => it.from_flag && st.flags[it.from_flag])?.[0];
-  return kept ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find(Boolean) ?? null;
+  return kept ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find((id) => id && !reg.list[id].yearly) ?? null;
 }
 
 // พ่อ/แม่ของรุ่นถัดไปที่ชะตารู้แล้ว (diesAt) พาสาเหตุไปด้วย (B110 ชิ้น 2) — ลูกได้ประวัติครอบครัวและการ์ดรู้ว่าป่วยปีเดียวกับที่ชาติก่อนรู้
@@ -14847,7 +14860,8 @@ function kitList() {
   const name = (id) => reg.list[id].name;
   const dl = el('dl', 'kit');
   // ช่องอาวุธเป็นของดันเจียน — ซ่อนจนปลดก้อนนั้น (ช่องเครื่องราง/เครื่องแต่งกายอยู่เกมหลัก)
-  for (const [k, label] of Object.entries(reg.slots)) if (k !== 'weapon' || dlcOpen(st, 'dungeon')) dl.append(el('dt', null, label), el('dd', null, it.wear[k] ? name(it.wear[k]) : 'ว่าง'));
+  const worn = (id) => (reg.list[id].yearly ? `${name(id)} · ฟื้นหลอดทีละปี` : name(id));
+  for (const [k, label] of Object.entries(reg.slots)) if (k !== 'weapon' || dlcOpen(st, 'dungeon')) dl.append(el('dt', null, label), el('dd', null, it.wear[k] ? worn(it.wear[k]) : 'ว่าง'));
   dl.append(el('dt', null, `กระเป๋า ${it.bag.length}/${it.cap}`), el('dd', null, it.bag.map(name).join(' · ') || 'ว่าง'));
   return dl;
 }
