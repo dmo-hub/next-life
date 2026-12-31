@@ -6161,11 +6161,36 @@ try {
   const card = content.events.find((e) => e.id === 'sex_tudong_01');
   const [year] = card.choices;
   const fatal = { ...card, choices: [{ ...year, outcomes: year.outcomes.filter((o) => o.effects?.die) }] };
-  const st = newLife(mixSeed(1, 117), content);
-  st.age = 35;
-  st.pending = fatal;
-  E.choose(st, 0);
-  check('ใบ 117 ธุดงค์ผลตาย = ตายจริงด้วยอุบัติเหตุ', st.dead === true && st.cause === 'accident', ` ${st.cause}`);
+  // ผลตายกดหลอดแบบเหตุเฉียบพลัน (ใบ 192 · decisions 1131): เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล
+  const go = (seed, health, stop = true) => {
+    const st = newLife(mixSeed(seed, 117), content);
+    const c = { ...fatal.choices[0], effects: { ...fatal.choices[0].effects, pool_stop: stop || undefined } };
+    // healthNatural = 100 ให้หลอดเต็มแปลว่าเต็มเส้น ไม่งั้นแรงกระแทกไม่มีทางถึงหลอด
+    Object.assign(st, { sex: 'ชาย', age: 35, poolAge: 35, poolLeft: 2, health, healthNatural: 100, pending: { ...card, choices: [c] } });
+    E.choose(st, 0);
+    return st;
+  };
+  const low = go(1, 1);
+  check('ใบ 117 ธุดงค์ผลตายตอนหลอดต่ำ = ตายจริงด้วยอุบัติเหตุ', low.dead === true && low.cause === 'accident', ` ${low.cause}`);
+  const full = Array.from({ length: 60 }, (_, i) => go(i + 1, 100));
+  const lived = full.filter((s) => !s.dead);
+  const told = lived.map((s) => s.queue.find((x) => x.kind === 'result')?.text ?? '');
+  check('ใบ 117 ธุดงค์หลอดเต็ม: มีทั้งรอดและตาย · คนรอดได้ข้อความรอด ไม่ใช่ข้อความตายของใบ', lived.length > 0 && lived.length < full.length && told.every((t) => t.includes('รอดมาได้') && !t.includes('บาตรกับย่าม')), `รอด ${lived.length}/${full.length}`);
+  // ใบ 439: คนรอดแบบบาดเจ็บยังอยู่ธุดงค์ทั้งปี · ตัวควบคุมถอด pool_stop แล้วต้องมีใบกองตาม
+  const inPool = new Set(content.events.filter((e) => e.weight !== undefined).map((e) => e.id));
+  const drawn = (stop) => Array.from({ length: 60 }, (_, i) => go(i + 1, 100, stop)).filter((s) => !s.dead).reduce((sum, st) => {
+    for (let i = 0; i < 20 && !st.dead && st.age === 35; i++) {
+      const next = E.nextCard(st);
+      if (!next || st.age !== 35) break;
+      if (inPool.has(next.id) && !st.scheduled.some((x) => x.event === next.id)) sum++;
+      for (let k = 0; st.pending; k++) {
+        try { E.choose(st, k); break; } catch (err) { if (k >= 8) throw err; }
+      }
+    }
+    return sum;
+  }, 0);
+  const on = drawn(true), off = drawn(false);
+  check('ใบ 439 ธุดงค์รอดแบบบาดเจ็บ: ปีนั้นยังไม่จั่วกองสุ่ม · ตัวควบคุมมี', on === 0 && off > 0, ` on ${on} off ${off}`);
   const rule = RULES.find((r) => r.id === 'dungeon-die');
   const hits = (when, die) => { let n = 0; rule.event({ when, choices: [{ id: 'a', outcomes: [{ weight: 1, effects: { die } }] }] }, {}, () => n++); return n; };
   check('ใบ 117 lint: o5 + accident ผ่าน · ไม่มี o5/hunter หรือสาเหตุอื่นตก', hits({ tree: ['o5'] }, 'accident') === 0 && hits({}, 'accident') === 1 && hits({ tree: ['o2'] }, 'accident') === 1 && hits({ tree: ['o5'] }, 'assault') === 1);
