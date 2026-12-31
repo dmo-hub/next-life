@@ -6538,7 +6538,8 @@ try {
   };
   let pairs = 0, same = 0, rated = 0, dead = 0;
   const hist = {};
-  for (let k = 0; k < 400 && pairs < 30; k++) {
+  // 200 คู่: ค่าจริงอยู่ราว 93% เหนือเกณฑ์ 90% นิดเดียว ตัวอย่างหลักสิบจึงตกตามการจัดลำดับเลขสุ่ม
+  for (let k = 0; k < 4000 && pairs < 200; k++) {
     const s = mixSeed(1912, k);
     const a = play(s, false);
     if (!a.snapped || a.stuck || a.st.cause !== 'heart') continue;
