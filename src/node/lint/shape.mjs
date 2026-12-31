@@ -437,7 +437,7 @@ export const rules = [
       if (w.overlap_stage !== undefined && !isRange(w.overlap_stage, 0, top)) r('.when.overlap_stage', `overlap_stage ต้องเป็น [จาก, ถึง] ขั้น 0–${top} จำนวนเต็ม`);
       if (w.ancestor !== undefined && w.ancestor !== true) r('.when.ancestor', 'ancestor ต้องเป็น true (มีแถวชาติไทยในผังตระกูล)');
       if (w.blood_heir !== undefined && w.blood_heir !== true) r('.when.blood_heir', 'blood_heir ต้องเป็น true (เล่นต่อเป็นผู้สืบสายเลือด)');
-      if (w.in_office !== undefined && w.in_office !== true) r('.when.in_office', 'in_office ต้องเป็น true (ตอนนี้ถือตำแหน่งการเมือง)');
+      if (w.in_office !== undefined && typeof w.in_office !== 'boolean') r('.when.in_office', 'in_office ต้องเป็น true/false (ตอนนี้ถือตำแหน่งการเมืองหรือไม่)');
       if (w.party !== undefined && !nonEmptySubset(w.party, ctx.partyIds)) r('.when.party', `party ต้องเป็นรายการจาก ${ctx.partyIds.join(' ')} (id ใน data/parties.json · own = พรรคที่ผู้เล่นตั้งเอง)`);
       if (w.working !== undefined && typeof w.working !== 'boolean') r('.when.working', 'working ต้องเป็น true/false (ทำงานอยู่ปีนี้)');
       if (w.not !== undefined) {

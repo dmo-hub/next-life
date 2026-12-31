@@ -4576,6 +4576,21 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   };
   const seen = [pair(false, false), pair(true, false), pair(false, true), pair(true, true)].join();
   check('ใบ 490 not สองคีย์กันเฉพาะคนที่มีทั้งตำแหน่งและพรรค', seen === 'true,true,true,false', seen);
+  // เซฟที่ไม่มีช่อง office = ไม่ถือตำแหน่ง · mutant: คืนบรรทัด in_office เป็นรูปเดิม (ดูแค่ true) ต้องตก
+  const bare = newLife(mixSeed(490, 3), content);
+  delete bare.office;
+  const free = [E.whenOk(bare, { in_office: false }), E.whenOk(bare, { in_office: true })].join();
+  E.setOffice(bare, 0);
+  const held = [E.whenOk(bare, { in_office: false }), E.whenOk(bare, { in_office: true })].join();
+  check('ใบ 490 in_office false = ไม่ถือตำแหน่ง · ไม่มีช่อง office นับว่าไม่ถือ', free === 'true,false' && held === 'false,true', `${free} · ${held}`);
+  const neither = { in_office: false, not: is };
+  const four = [[false, false], [true, false], [false, true], [true, true]].map(([office, party]) => {
+    const x = newLife(mixSeed(490, 4), content);
+    if (office) E.setOffice(x, 0);
+    if (party) E.joinParty(x, 'chaonakaona');
+    return E.whenOk(x, neither);
+  }).join();
+  check('ใบ 490 in_office false + not.party เจอการ์ดเฉพาะคนไม่มีทั้งตำแหน่งและพรรค', four === 'true,false,false,false', four);
 }
 
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง

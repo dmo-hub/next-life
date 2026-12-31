@@ -3088,7 +3088,8 @@ export function whenOk(st, when) {
   // ผีญาติ: ขั้นซ้อนทับ ≥ 1 ถึงจะมีผีญาติ · สีหน้าของคนที่ถูกเลือกต้องตรงกับที่การ์ดขอ (haunt | warn)
   if (when.kin_ghost && !(overlapStageOf(st) >= 1 && when.kin_ghost.includes(pickKinGhost(st)?.mood))) return false;
   if (when.ancestor && !ancestorOf(st)) return false;
-  if (when.in_office && !st.office) return false;
+  // false = ต้องไม่ถือตำแหน่ง (ใบ 490) · คู่กับ not.party ได้ความหมาย "ถือตำแหน่ง หรือ สังกัดพรรคนี้ = ไม่ออก"
+  if (when.in_office !== undefined && !!st.office !== when.in_office) return false;
   // สังกัดพรรคใดพรรคหนึ่งในรายการ (ใบ 490) · ไม่มี st.party = ไม่สังกัดพรรคใด · "ไม่ได้สังกัด" เขียนผ่าน not
   if (when.party && !when.party.includes(st.party?.id)) return false;
   // ทายาทปุ่มสายเลือด (B76) อ่านทางของแถวผังล่าสุด — ไม่เพิ่มช่อง state ใหม่ ชีวิตทางอื่นจึงเท่าเดิมทุกไบต์
