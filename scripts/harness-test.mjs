@@ -9626,6 +9626,40 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('ใบ 55 ใบซ่อมไม่กินโควตาการ์ดของปี', shown > 0 && shared > 0, `${shared}/${shown}`);
 }
 
+// ใบ 426 + 52: monthlyIncome(st, year, mult, market) สองตัวคูณคนละเรื่อง สลับกันแล้วไม่มี error
+// mult = รายได้ถาวรจากเหตุการณ์ · market = ของในตลาด ใช้กับค่าจ้างงานเท่านั้น
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const gain = content.market.items.tool.income;
+  // mult ต้องห่างจาก gain มาก ไม่งั้นสลับกันแล้วเลขใกล้กันจนผ่าน
+  const MULT = 2;
+  const life = (age, held, mult = MULT) => Object.assign(newLife(mixSeed(426, 52), content), { age, workFrom: 22, incomeMult: mult, market: held ? { tool: { since: age - 1 } } : {} });
+  const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-9;
+  const wage = (age) => E.monthlyIncome(life(age, false, 1));
+  check('ใบ 52 ตัวควบคุม: ของในตลาดมีตัวคูณรายได้ และคนทำงานอยู่มีค่าจ้าง', gain > 1 && gain !== MULT && wage(35) > 0, `${gain} · ${wage(35)}`);
+  const both = E.monthlyIncome(life(35, true));
+  check('ใบ 52 คนทำงาน: รายได้ได้ทั้งตัวคูณเหตุการณ์และตลาด', near(both, wage(35) * MULT * gain), `${f2(both)} · คาด ${f2(wage(35) * MULT * gain)}`);
+  const saving = E.yearlySaving(life(35, true)), bare = E.yearlySaving(life(35, false));
+  check('ใบ 52 ตัวควบคุม: คนทำงาน เงินเก็บขยับตามของในตลาด', near(saving, bare * gain), `${f2(saving)} / ${f2(bare)}`);
+
+  // ฐานหลังเกษียณ: เก็บตัวคูณเหตุการณ์ไว้ ตัดตลาดออก · สองทางที่ตั้ง retireBase
+  const early = life(50, true);
+  E.applyEffects(early, { retire: true });
+  const wantEarly = (wage(50) * MULT * 12) / early.price;
+  check('ใบ 52 เกษียณก่อนกำหนด: retireBase มี mult ไม่มีตลาด', near(early.retireBase, wantEarly), `${f2(early.retireBase)} · คาด ${f2(wantEarly)}`);
+  const last = life(59, true);
+  const wantLast = (wage(59) * MULT * 12) / last.price;
+  stepYear(last);
+  check('ใบ 52 ปีทำงานสุดท้าย: retireBase มี mult ไม่มีตลาด', near(last.retireBase, wantLast), `${f2(last.retireBase)} · คาด ${f2(wantLast)}`);
+
+  for (const [label, patch] of [['เกษียณ 65', {}], ['เกษียณก่อนกำหนด 50', { age: 50, retiredAt: 45 }]]) {
+    const has = E.yearlySaving(Object.assign(life(65, true), patch));
+    const none = E.yearlySaving(Object.assign(life(65, false, 1), patch));
+    check(`ใบ 426 ${label}: ของในตลาดและตัวคูณเหตุการณ์ไม่เพิ่มเงินเก็บ`, none > 0 && near(has, none), `${f2(has)} · คาด ${f2(none)}`);
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

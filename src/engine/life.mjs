@@ -227,7 +227,7 @@ export function yearlySaving(st, year = st.birthYear + st.age) {
   const era = st.content.era;
   // ตัวคูณรายได้เป็นเรื่องของงาน คนที่เลิกทำงานแล้วหรือพ้นวัยทำงานจึงไม่โดน · คนก่อน 60 ที่ยังไม่เคยทำงานยังโดน
   const stopped = !isWorking(st) && (st.age >= RETIRE_AGE || (st.workFrom !== null && st.age >= st.workFrom));
-  return monthlyIncome(st, year, stopped ? 1 : st.incomeMult) * 12 * era.birth.saveRate;
+  return monthlyIncome(st, year, stopped ? 1 : st.incomeMult, stopped ? 1 : undefined) * 12 * era.birth.saveRate;
 }
 
 // ตัวคูณระดับการใช้จ่าย (B29 · ใบ 52): คูณเฉพาะเงินเก็บที่เข้ากระเป๋าแต่ละปี — ไม่แตะ yearlySaving
