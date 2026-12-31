@@ -6,6 +6,7 @@ import { startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocus
 import { CONT_LIFE, CONT_REGIONS, CONT_RACES, CONT_END, CONT_MOVE, contNeighbors } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, isekaiBot } from './bots.mjs';
+import { leakKey } from './leak.mjs';
 import { GODDESS_VOWS } from '../src/engine/index.mjs';
 import { contDeckWrong } from './continent.mjs';
 
@@ -29,7 +30,7 @@ const CARD_CAP = 240;
 // กติกาเดียวกับ harness/merit.mjs: key ของบัญชีห้ามออกไปกับการ์ด · เพิ่มฝั่งข้อความ = คำบุญ/บาปติดตัวเลข
 // สุข/รู้ของต่างโลก (joy · wit · inner) เป็นค่าซ่อน (เจ้าของเคาะ) — ห้ามออกไปกับการ์ดเหมือนบัญชี
 // ความรู้โลกเดิม (B68h · know · knowLast) เป็นค่าซ่อนเหมือนกัน
-const LEAK = /ledger|merit|sin|karma|byCat|broken|omenTone|omenAge|^joy$|^wit$|^inner$|^know$|^knowLast$/i;
+const LEAK = leakKey(/^joy$|^wit$|^inner$|^know$|^knowLast$/i);
 const LEAK_TEXT = /(บุญ|บาป)\s*[+\-−]?\s*\d/;
 function* keys(v) {
   if (Array.isArray(v)) for (const x of v) yield* keys(x);

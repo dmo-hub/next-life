@@ -6,6 +6,8 @@
 import { playLife, playAfterlife, nextLife, newLife, openChoices, mixSeed, CARRY, FULL_CARRY, PACT } from '../src/engine/index.mjs';
 import { loadContent, loadEvents } from '../src/node/load.mjs';
 import { random } from './bots.mjs';
+import { setAfterlifeHold, afterlifeHeld } from '../src/engine/dlc.mjs';
+import { leakKey } from './leak.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -33,7 +35,7 @@ const botOf = (offer) => (card, rng, h) => {
 };
 const OK_TEXT = 'งานออกมาดีเกินคาด', FAIL_TEXT = 'งานไม่เป็นอย่างที่หวัง';
 
-const LEAK = /ledger|merit|sin|karma|byCat|broken|omenTone|omenAge|pact/i;
+const LEAK = leakKey(/pact/i);
 const LEAK_TEXT = /(บุญ|บาป)\s*[+\-−]?\s*\d/;
 function* keys(v) {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) {
@@ -85,11 +87,17 @@ for (const offer of Object.keys(OFFER_PICK)) {
   lives[offer] = o;
 }
 
-// 2) ข้ามชาติ: เซ็นชาติแรก (ใบเสนอเงิน = บาปล้วน) แล้วชาติถัดไปปฏิเสธ · เทียบยอดเกิดชาติถัดไปกับสูตรที่คิดแยกจาก carryLedger
+// 2) ข้ามชาติ (สองรอบ: ตามเกมตอนนี้ แล้วปลดฉากระหว่างชาติ): เซ็นชาติแรก (ใบเสนอเงิน = บาปล้วน) แล้วชาติถัดไปปฏิเสธ · เทียบยอดเกิดชาติถัดไปกับสูตรที่คิดแยกจาก carryLedger
 // สายหนีศาล = เซ็นทุกชาติ รายงานยอดสูงสุด (บาปสะสมไม่มีเพดาน — ticket 07)
 const cats = (st) => st.ledger.byCat.mara_pact ?? 0;
-let checks = 0, wrong = 0, paid = 0, unpaid = 0, unpaidMoved = 0, skippedIsekai = 0, lifeMoved = 0, maxEvery = 0;
 const EPS = 1e-9;
+function cross() {
+let checks = 0, wrong = 0, paid = 0, unpaid = 0, unpaidMoved = 0, skippedIsekai = 0, lifeMoved = 0, maxEvery = 0;
+const scenes = { story: 0, loop: 0 };
+const see = (card) => {
+  leaks += leakOf(card);
+  if (card.kind === 'scene') scenes[card.scene === 'loop' ? 'loop' : 'story']++;
+};
 for (const every of [false, true]) {
   for (let i = 0; i < n; i++) {
     let st = newLife(mixSeed(seed, 0x9a37 + i), content);
@@ -98,7 +106,7 @@ for (const every of [false, true]) {
       const r = life(st.seed, every || g === 0 ? 'money' : 'decline', st);
       const dead = cats(r.state);
       if (!every && g > 0 && Math.abs(dead - born) > EPS) lifeMoved++;
-      const af = playAfterlife(r.state, random);
+      const af = playAfterlife(r.state, random, see);
       if (every) maxEvery = Math.max(maxEvery, cats(af.st));
       if (g === GENS - 1) break;
       const next = nextLife(af);
@@ -118,6 +126,14 @@ for (const every of [false, true]) {
     }
   }
 }
+return { checks, wrong, paid, unpaid, unpaidMoved, skippedIsekai, lifeMoved, maxEvery, scenes };
+}
+const held = afterlifeHeld();
+const now = cross();
+setAfterlifeHold(false);
+const open = cross();
+setAfterlifeHold(held);
+const ROUNDS = [['', now], [' (ปลด)', open]];
 
 const pct = (a, b) => (100 * a) / Math.max(1, b);
 const rate = (p) => pct(p[0], p[0] + p[1]);
@@ -136,14 +152,17 @@ check('รอดตาย: ใช้สิทธิ์ได้จริง', S.
 check('รอดตาย ≤1 ครั้งต่อชีวิต', Object.values(lives).every((o) => o.twice === 0), `เกิน ${Object.values(lives).reduce((a, o) => a + o.twice, 0)}`);
 check('รอดตาย: ตายทีหลังอายุที่ใช้สิทธิ์', S.diedAtUse === 0, `ตายปีเดียวกัน/ก่อน ${S.diedAtUse}`);
 check('ไม่เซ็นรอดตาย = ไม่มีใบรอดตาย', ['luck', 'money', 'decline'].every((k) => lives[k].survivedLives === 0), ['luck', 'money', 'decline'].map((k) => `${k} ${lives[k].survivedLives}`).join(' · '));
-check('mara_pact ข้ามชาติ = ยอดตาย × ส่วนหลังชดใช้ (ไม่คูณ r)', checks > 0 && wrong === 0, `ผิด ${wrong}/${checks} รอยต่อ · ชดใช้ ${paid} · ไม่ชดใช้ ${unpaid} (ยอดขยับ ${unpaidMoved}) · ข้ามชาติต่างโลก ${skippedIsekai}`);
-check('ชาติที่ไม่เซ็น ยอด mara_pact ไม่ขยับระหว่างชีวิต', lifeMoved === 0, `ขยับ ${lifeMoved}`);
+for (const [tag, c] of ROUNDS) {
+  check(`mara_pact ข้ามชาติ = ยอดตาย × ส่วนหลังชดใช้ (ไม่คูณ r)${tag}`, c.checks > 0 && c.wrong === 0, `ผิด ${c.wrong}/${c.checks} รอยต่อ · ชดใช้ ${c.paid} · ไม่ชดใช้ ${c.unpaid} (ยอดขยับ ${c.unpaidMoved}) · ข้ามชาติต่างโลก ${c.skippedIsekai}`);
+  check(`ชาติที่ไม่เซ็น ยอด mara_pact ไม่ขยับระหว่างชีวิต${tag}`, c.lifeMoved === 0, `ขยับ ${c.lifeMoved}`);
+}
+check('ตัวควบคุมการ์ดฉาก (ปลด)', open.scenes.story > 0 && open.scenes.loop > 0, `เรื่องเล่า ${open.scenes.story} · วง ${open.scenes.loop}`);
 check('การ์ดไม่เผยบัญชี', leaks === 0, `${leaks} จุด`);
-console.log(`สายหนีศาล (เซ็นทุกชาติ ${GENS} ชาติ) ยอด mara_pact สูงสุด ${maxEvery.toFixed(2)}`);
+console.log(`สายหนีศาล (เซ็นทุกชาติ ${GENS} ชาติ) ยอด mara_pact สูงสุด ${now.maxEvery.toFixed(2)} · ปลด ${open.maxEvery.toFixed(2)}`);
 if (ctl) {
   // ตัวควบคุมต้องตกที่ด่านข้ามชาติ ไม่งั้นด่านจับการคูณ r ไม่ได้
-  const caught = wrong > 0;
-  console.log(`ตัวควบคุม: ด่านข้ามชาติ ${caught ? 'จับได้' : 'จับไม่ได้'} (ผิด ${wrong}/${checks})`);
+  const caught = now.wrong > 0 && open.wrong > 0;
+  console.log(`ตัวควบคุม: ด่านข้ามชาติ ${caught ? 'จับได้' : 'จับไม่ได้'} (ผิด ${now.wrong}/${now.checks} · ปลด ${open.wrong}/${open.checks})`);
   process.exit(caught ? 0 : 1);
 }
 console.log(fail ? `ตก ${fail} ข้อ` : 'ผ่านทั้งหมด');

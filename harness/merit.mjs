@@ -3,6 +3,11 @@
 // --no-karma = ตัวควบคุม: ปิดตัวคูณกรรม ส่วนต่างอายุระหว่างบอทต้องหดเหลือแค่ผลจากค่าสถานะ
 import { playLife, playAfterlife, openChoices, mixSeed, expectedDeathAge, statsOf, netLedger, karmaMultiplier, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, KARMA } from '../src/engine/index.mjs';
 import { loadContent, loadEvents } from '../src/node/load.mjs';
+import { setAfterlifeHold } from '../src/engine/dlc.mjs';
+import { leakKey } from './leak.mjs';
+
+// ปลดฉากระหว่างชาติ (AFTERLIFE_HOLD) — ไม่ปลดแล้วการ์ดฉากไม่ออกเลย ด่านรั่วจะผ่านโดยไม่ได้ตรวจการ์ดกลุ่มนั้น
+setAfterlifeHold(false);
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -46,14 +51,7 @@ const BOTS = {
 };
 
 // ค่าบัญชีห้ามออกไปกับการ์ดหรือค่าที่หน้าจอวาด — ตรวจทุก key ทุกชั้น
-// "sin" เป็นคำเต็มเท่านั้น (sin · sins · totalSin · total_sin) — substring จะจับ `since` ของสมาชิกครอบครัวผิด
-const LEAK_SUBSTR = /ledger|merit|karma|byCat|broken|omenTone|omenAge/i;
-const LEAK_SIN = /(?<![A-Za-z])sins?(?![a-z])|(?<![A-Z])Sins?(?![a-z])|(?<![A-Za-z])SINS?(?![A-Za-z])/;
-const LEAK = { test: (k) => LEAK_SUBSTR.test(k) || LEAK_SIN.test(k) };
-// ตัวควบคุมของ regex เอง: คีย์ปลอมต้องจับ · since ต้องไม่จับ
-for (const [k, want] of [['sin', true], ['sins', true], ['sinTotal', true], ['totalSin', true], ['total_sin', true], ['SIN', true], ['merit', true], ['since', false], ['sinceYear', false], ['Since', false]]) {
-  if (LEAK.test(k) !== want) { console.error(`LEAK regex ผิด: ${k} ควรได้ ${want}`); process.exit(1); }
-}
+const LEAK = leakKey();
 const STAT_SHOWN = ['health', 'happiness', 'knowledge', 'relations', 'network', 'money'];
 // ข้อยกเว้นช่องเดียว: เฉลยบัญชีบนการ์ดปรโลกในระหว่างชาติ (ใบ 09) · โผล่บนการ์ดอื่นรวมการ์ดตาย = รั่ว
 const REVEAL = 'reckoning';
@@ -66,12 +64,14 @@ const f = (v, d = 2) => v.toFixed(d);
 const q = (xs, p) => xs[Math.min(xs.length - 1, Math.floor(p * xs.length))];
 const out = {};
 let leaks = 0, cardsSeen = 0, reveals = 0, verdicts = 0;
+const scenes = { story: 0, loop: 0 };
 for (const [name, pick] of Object.entries(BOTS)) {
   const r = { nets: [], ageDiff: 0, age: 0, vow: 0, omen: { good: 0, bad: 0 }, omenLives: 0, mult: 0 };
   for (let i = 0; i < n; i++) {
     let omens = 0;
     const onCard = (card, st) => {
       cardsSeen++;
+      if (card.kind === 'scene') scenes[card.scene === 'loop' ? 'loop' : 'story']++;
       const { [REVEAL]: reveal, ...rest } = card;
       for (const k of keys(rest)) if (LEAK.test(k)) leaks++;
       if (card.kind === 'verdict') {
@@ -120,6 +120,10 @@ console.log(`ด่าน 5: vow_broken ตั้งได้จริง ${vowS
 if (!(out['สุ่ม'].vow > 0)) fail++;
 console.log(`ค่าบัญชีไม่ออกไปกับการ์ด/ค่าที่หน้าจอวาด: ตรวจ ${cardsSeen.toLocaleString('en-US')} การ์ด รั่ว ${leaks} → ${leaks ? 'ตก' : 'ผ่าน'}`);
 if (leaks) fail++;
+// ตัวควบคุม: การ์ดฉากต้องออกจริงทั้งสองกลุ่ม ไม่งั้นรั่ว 0 ไม่ได้แปลว่าตรวจแล้ว
+const sceneOk = scenes.story > 0 && scenes.loop > 0;
+console.log(`ตัวควบคุมการ์ดฉาก: เรื่องเล่า ${scenes.story} · วง ${scenes.loop} (ต้อง > 0 ทั้งคู่) → ${sceneOk ? 'ผ่าน' : 'ตก'}`);
+if (!sceneOk) fail++;
 // ข้อยกเว้นต้องไม่ว่าง — ทุกชีวิตต้องมีเฉลยที่ปรโลก ไม่งั้นด่านรั่วผ่านเพราะไม่มีอะไรให้ยกเว้น
 // ทุกชีวิตผ่านปรโลกอย่างน้อยครั้งเดียว · ชาติต่างโลก (B68) ได้การ์ดปรโลกเพิ่ม ทุกใบต้องเฉลย
 const lives = n * Object.keys(BOTS).length;

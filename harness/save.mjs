@@ -6,10 +6,13 @@ import { RESULT_STATS } from '../src/engine/results.mjs';
 import { loadContent, loadResultChoices } from '../src/node/load.mjs';
 import { isResultKey } from '../src/node/lint/results.mjs';
 import { BOTS } from './bots.mjs';
+import { setAfterlifeHold, afterlifeHeld } from '../src/engine/dlc.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const n = arg('--n', 120), seed = arg('--seed', 1);
 const content = loadContent();
+// การ์ดฉากระหว่างชาติที่โหลดคืนจากเซฟ (ไม่นับรอบตัวควบคุม)
+const scenes = { story: 0, loop: 0 };
 
 // เล่นทั้งชีวิตต่อด้วยระหว่างชาติ · cut = ลำดับการ์ดที่จะ snapshot/restore ก่อนกด · nudge = ตัวควบคุมเลื่อนตัวสุ่มหลัง restore
 // ct = เนื้อหาที่เล่น · rcAt = ลำดับการ์ดผลมีตัวเลือกใบแรก (343) · rcKept = โหลดตรงการ์ดนั้นแล้วตัวเลือกยังอยู่
@@ -26,6 +29,7 @@ function run(s, bot, cut = -1, nudge = false, sizes = null, ct = content) {
     const stale = !back.af && repairLife(back.st, back.card);
     if (back.card.kind === 'result' && back.card.choices?.length) rcKept = !stale && !!back.st.pending?.res;
     if (nudge) (back.af ? back.af.rng : back.st.rng).next();
+    else if (back.card.kind === 'scene') scenes[back.card.scene === 'loop' ? 'loop' : 'story']++;
     root = { st: back.st, af: back.af };
     return back.card;
   };
@@ -49,6 +53,10 @@ function run(s, bot, cut = -1, nudge = false, sizes = null, ct = content) {
 const fail = [];
 const sizes = [];
 let pairs = 0, ctlCaught = 0, ctlRuns = 0;
+// สองรอบ: ตามค่าที่เกมตั้งไว้ (ผู้เล่นเจอตอนนี้) แล้วปลดฉากระหว่างชาติ — การ์ดฉากต้องเซฟ/โหลดได้ก่อนเปิดคืน
+const held = afterlifeHeld();
+for (const lifted of [false, true]) {
+if (lifted) setAfterlifeHold(false);
 for (const [name, bot] of Object.entries(BOTS)) {
   for (let k = 0; k < n / Object.keys(BOTS).length; k++) {
     const s = mixSeed(seed, k);
@@ -57,7 +65,7 @@ for (const [name, bot] of Object.entries(BOTS)) {
     for (const cut of [5, Math.floor(base.cards / 2), base.cards - 3]) {
       const got = run(s, bot, cut, false, sizes);
       pairs++;
-      if (got.hash !== base.hash) fail.push(`${name} seed ${s} ตัดที่การ์ด ${cut}/${base.cards}`);
+      if (got.hash !== base.hash) fail.push(`${lifted ? 'ปลด · ' : ''}${name} seed ${s} ตัดที่การ์ด ${cut}/${base.cards}`);
     }
     if (k < 3) {
       ctlRuns++;
@@ -66,6 +74,12 @@ for (const [name, bot] of Object.entries(BOTS)) {
     }
   }
 }
+console.log(`การ์ดฉากที่โหลดคืน (${lifted ? 'ปลด' : 'ตามเกมตอนนี้'}): เรื่องเล่า ${scenes.story} · วง ${scenes.loop}`);
+}
+setAfterlifeHold(held);
+// ตัวควบคุม: รอบปลดต้องตัดโดนการ์ดฉากทั้งสองกลุ่ม ไม่งั้นรอบนั้นไม่ได้วัดอะไร
+if (!(scenes.story > 0)) fail.push('ไม่มีการ์ดฉากเรื่องเล่าที่โหลดคืน');
+if (!(scenes.loop > 0)) fail.push('ไม่มีการ์ดฉากวงที่โหลดคืน');
 // เนื้อหาเปลี่ยนระหว่างเซฟกับโหลด (จำลอง bump): ตัดการ์ดที่ค้างอยู่ออกจากเนื้อหา + ตัวเลือกการ์ดอื่นถูกลบหนึ่งทาง → ต้องเล่นต่อจนตายได้ ไม่พัง
 let bumped = 0, bumpFail = 0, hadPending = 0;
 for (let k = 0; k < 30; k++) {
