@@ -2039,6 +2039,7 @@ function netAid(st, ev, o) {
 
 // พรรคการเมือง (tld 35): ค่าพรรคอยู่ data/parties.json ที่นี่แค่อ่านแล้วคืนตัวคูณ/ผล
 // st.party = { id, terms, streak } เกิดเมื่อสังกัดพรรคเท่านั้น · ไม่มีช่อง = ทุกตัวคูณเป็น 1 ชีวิตเท่าเดิมทุกไบต์
+// leader/leaderAt = เป็นหัวหน้าพรรค กับอายุตอนได้รับเลือกครั้งล่าสุด (มีเมื่อเป็นหัวหน้าเท่านั้น)
 // terms = วาระระดับชาติที่เริ่มในพรรคนี้ · streak = วาระ ส.ส. ติดกันในพรรคนี้ (แพ้ เว้นวรรค ไปเป็นนายกฯ หรือย้ายพรรค = นับใหม่)
 
 // พรรคตั้งเอง (tld 36): เซฟเก็บแค่ชื่อกับ id ข้อดี คืน object รูปเดียวกับพรรคในทะเบียน
@@ -2059,12 +2060,28 @@ const product = (xs) => xs.reduce((a, b) => a * b, 1);
 // สนาม ส.ส. = ขั้นเต็มเวลาขั้นแรกที่มีคนชิงได้
 const mpRank = (steps) => steps.findIndex((s) => s.full && !s.vacant);
 
+// หัวหน้าพรรค (tld 37): voteStreak/autoStreak = วาระ ส.ส. ติดกันในพรรคที่เริ่มแล้ว (2 = ครบ 1 สมัย) · pm = ตัวคูณชิงและรักษานายกฯ
+const LEADER = { voteStreak: 2, autoStreak: 3, odds: 1, pm: 2 };
+function setLeader(st, on) {
+  if (!st.party) return;
+  if (!on) {
+    delete st.party.leader;
+    delete st.party.leaderAt;
+    return;
+  }
+  st.party.leader = true;
+  st.party.leaderAt = st.age;
+  // ขั้นหัวหน้าพรรคคือช่องถัดจาก ส.ส. — ชื่อเสียงตระกูลอ่านจากตำแหน่งสูงสุด
+  st.officeTop = Math.max(st.officeTop ?? -1, mpRank(st.content.era.careers.office.steps) + 1);
+}
+
 function joinParty(st, id) {
   st.party = { id, terms: 0, streak: 0 };
 }
-// ตั้งพรรค = หัวหน้าทันที (ผลของการเป็นหัวหน้าเป็นของใบ tld 37)
+// ตั้งพรรค = หัวหน้าทันที
 function foundParty(st, { name, good }) {
-  st.party = { id: OWN_PARTY, name, good, leader: true, terms: 0, streak: 0 };
+  st.party = { id: OWN_PARTY, name, good, terms: 0, streak: 0 };
+  setLeader(st, true);
 }
 // 3 พรรคที่ให้เลือกตอนลง ส.ส. ขณะไม่มีพรรค · คีย์จาก seed + อายุ ไม่ดึง stream ของชีวิต
 const OFFER_SALT = 0x2b9e41c7;
@@ -2084,9 +2101,11 @@ function leaveParty(st) {
   delete st.party;
 }
 
-// ตัวคูณน้ำหนักชนะ: เฉพาะสนาม ส.ส. (สนามนายกฯ เป็นของใบ 37)
+// ตัวคูณน้ำหนักชนะ: ค่าพรรคมีผลเฉพาะสนาม ส.ส. · สนามนายกฯ หัวหน้าพรรคได้เปรียบ
 function partyWin(st, rank) {
-  if (!st.party || rank !== mpRank(st.content.era.careers.office.steps)) return 1;
+  const steps = st.content.era.careers.office.steps;
+  if (rank === steps.length - 1) return st.party?.leader ? LEADER.pm : 1;
+  if (!st.party || rank !== mpRank(steps)) return 1;
   return product([
     ...traits(st, 'win').map((w) => (w.regions.includes(st.region) ? w.mul : 1)),
     ...traits(st, 'win_terms').map((v) => v[Math.min(st.party.terms, v.length - 1)]),
@@ -2105,14 +2124,19 @@ function partyCount(st, prev, rank) {
   const mp = mpRank(steps);
   if (steps[rank]?.full) st.party.terms += 1;
   st.party.streak = rank !== mp ? 0 : prev === mp ? st.party.streak + 1 : 1;
+  // พ้นจาก ส.ส. โดยไม่ได้ขึ้นนายกฯ = หลุดจากหัวหน้า
+  if (rank !== mp && rank !== steps.length - 1) setLeader(st, false);
+  // ทางอัตโนมัติออกครั้งเดียวตอนครบ 2 สมัย — แพ้โหวตภายหลังแล้วไม่ได้คืนเองทุกวาระ
+  else if (rank === mp && st.party.streak === LEADER.autoStreak && !st.party.leader) setLeader(st, true);
 }
 
 // ยุบพรรค: ทอยครั้งเดียวต่อวาระจาก seed + ปีเริ่มวาระ ไม่ดึง stream ของชีวิต · ออกปีที่ 1–3 ของวาระ ไม่ทับปีเลือกตั้ง
-// เฉพาะ ส.ส. (decisions 794) · นายกฯ ถูกยุบพรรคแล้วเกิดอะไรขึ้นเป็นของใบ 37
+// ส.ส. กับนายกฯ · นายกฯ เสียพรรคแต่ยังเป็นนายกฯ ต่อ
 const DISSOLVE_SALT = 0x7c3a51d9;
 function partyDissolveDue(st, term) {
   const [chance] = traits(st, 'dissolve');
-  if (!chance || st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return false;
+  const steps = st.content.era.careers.office.steps;
+  if (!chance || ![mpRank(steps), steps.length - 1].includes(st.office?.rank)) return false;
   const r = makeRng((st.seed ^ DISSOLVE_SALT ^ Math.imul(st.office.since, 0x9e3779b1)) >>> 0);
   return r.next() < chance && st.age === st.office.since + 1 + Math.floor(r.next() * (term - 1));
 }
@@ -2232,7 +2256,10 @@ const stepName = (st, rank) => {
 function rankName(st) {
   const job = st.ladder ? stepName(st, st.ladder.rank) : st.occupationName;
   if (!st.office) return job;
-  return officeFull(st) ? officeName(st) : `${job} · ${officeName(st)}`;
+  if (!officeFull(st)) return `${job} · ${officeName(st)}`;
+  const steps = st.content.era.careers.office.steps;
+  const mp = mpRank(steps);
+  return st.office.rank === mp && st.party?.leader ? `${officeName(st)} · ${steps[mp + 1].name}` : officeName(st);
 }
 
 // B5 (เจ้าของเคาะ Q3 2026-11-10): เข้าสายยศทหาร/ตำรวจ = ตั้งธงทายาทให้ลูก (army_family / police_family · flags.yaml heir: tier 1)
@@ -2323,6 +2350,7 @@ const officeCapDue = (st) => !!st.office && st.office.rank === st.content.era.ca
 function officeCapEnd(st) {
   st.office = null;
   st.officeBack = { rank: -1, at: st.age };
+  if (st.party?.leader) setLeader(st, false);
 }
 
 // สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา · ฝีมือตรงสายบวกเพิ่ม (tld 74)
@@ -2431,7 +2459,7 @@ const partyPickCard = (st) => ({
   choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
 });
 
-// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36): ตั้งพรรคปีแรกของวาระ · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
+// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36 37): ตั้งพรรคปีแรกของวาระ · โหวตหัวหน้าพรรคปีที่สอง · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
 const POACH_PAY = 3;
 const foundPrice = (st) => rankCash(st.content.era.careers.office.parties.found.cost);
 const needFound = (st) => ({ money: foundPrice(st), reason: 'เงินไม่พอตั้งพรรค' });
@@ -2439,10 +2467,42 @@ function partyCardDue(st, money) {
   if (st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return null;
   const year = st.age - st.office.since;
   if (year === 1 && st.party?.id !== OWN_PARTY && st.money >= money(foundPrice(st))) return foundCard(st);
+  if (year === 2 && leadVoteDue(st)) return leadCard(st);
   if (year !== OFFICE.term - 1) return null;
   if (!st.party) return inviteCard(st);
-  return st.party.id !== OWN_PARTY && !st.poached ? poachCard(st) : null;
+  return st.party.id !== OWN_PARTY && !st.party.leader && !st.poached ? poachCard(st) : null;
 }
+// พรรคที่ตั้งเองไม่โหวต · หัวหน้าโหวตใหม่เมื่อครบ 4 ปีนับจากได้รับเลือก · คนอื่นลงชิงได้เมื่อครบ 1 สมัย
+function leadVoteDue(st) {
+  const p = st.party;
+  if (!p || p.id === OWN_PARTY) return false;
+  return p.leader ? st.age - p.leaderAt >= OFFICE.term : p.streak >= LEADER.voteStreak;
+}
+const leadCard = (st) => {
+  const sitting = !!st.party.leader;
+  const name = partyOf(st).name;
+  // น้ำหนักชนะ: เส้นสายกับชื่อเสียงตระกูล (แบบเดียวกันทั้งตอนขึ้นและตอนป้องกัน)
+  const run = (win) => [
+    { weight: LEADER.odds * (1 + OFFICE.fame * (st.fame ?? 0)), ok: true, multipliers: { stats: { network: 1.6 } }, text: win, effects: { party_lead: true } },
+    { weight: 1, text: 'นับคะแนนแล้วเป็นของอีกคน คุณยังเป็น ส.ส. ของพรรคต่อ', effects: { happiness: -1, ...(sitting && { party_lead: false }) } },
+  ];
+  return {
+    id: `office_lead_${st.age}`,
+    category: 'society',
+    text: sitting
+      ? `ครบวาระหัวหน้าพรรค${name}แล้ว ที่ประชุมใหญ่จะโหวตกันใหม่ และมีคนยกมือขอลงแข่งกับคุณ`
+      : `พรรค${name}นัดประชุมใหญ่เลือกหัวหน้าคนใหม่ มีคนกระซิบว่าชื่อคุณอยู่ในวง`,
+    choices: sitting
+      ? [
+        { text: 'ลงป้องกันเก้าอี้หัวหน้า', outcomes: run('ที่ประชุมเลือกคุณกลับมานั่งหัวโต๊ะอีกวาระ') },
+        { text: 'วางมือจากหัวหน้าพรรค', effects: { party_lead: false } },
+      ]
+      : [
+        { text: 'ลงชิงหัวหน้าพรรค', outcomes: run('ที่ประชุมยกคุณขึ้นเป็นหัวหน้าพรรค') },
+        { text: 'ไม่ลง ยกมือให้คนอื่น' },
+      ],
+  };
+};
 const foundCard = (st) => ({
   id: `office_found_${st.age}`,
   category: 'society',
@@ -6740,6 +6800,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.party) joinParty(st, fx.party);
   if (fx.party_leave) leaveParty(st);
   if (fx.party_found) foundParty(st, fx.party_found);
+  if (fx.party_lead !== undefined) setLeader(st, fx.party_lead);
   if (fx.office !== undefined) {
     setOffice(st, fx.office);
     // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
@@ -8680,7 +8741,7 @@ function raiseFlag(st, f) {
 }
 
 // การ์ดเลือกตั้ง/งบ/พรรคที่แกนสร้าง (officeCard · budgetCard · partyCardDue)
-const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_)?\d+$/.test(ev?.id ?? '');
+const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_|lead_)?\d+$/.test(ev?.id ?? '');
 
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ
