@@ -6237,7 +6237,10 @@ try {
 {
   const content = loadContent();
   const bare = { ...content, events: content.events.filter((e) => !e.illness_plan) };
-  const PLAN = content.events.find((e) => e.illness_plan).id;
+  const card = content.events.find((e) => e.illness_plan);
+  const PLAN = card.id;
+  const fx = card.choices.map((c) => JSON.stringify(c.effects ?? null));
+  check('ใบ 60 ปุ่มคู่จ่าย/คู่ฟรีได้ผลเท่ากัน ไม่แตะความผูกพัน', fx.length === 4 && fx[0] === fx[1] && fx[2] === fx[3] && !fx.join().includes('relations'), fx.join(' | '));
   // ช่องตัวเลือกบนการ์ดค่ายา: 0 = จ่ายเอง · 2 = ชุดฟรี · เงินถูกตั้งทับทุกใบหลังนัด ให้สองฝั่งต่างกันแค่เรื่องจ่าย
   const play = (seed, pick, money, c = content) => {
     const st = newLife(seed, c);

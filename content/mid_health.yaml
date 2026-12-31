@@ -469,17 +469,16 @@ events:
         result: "คุณพับใบเสร็จใบแรกเก็บใส่กระเป๋า"
         effects: {care_plan: {fee: 1, slow: 0.5}}
         merit: [{cat: neutral}]
-      - id: pay_tell_home
-        text: "จ่ายเอง ให้ที่บ้านช่วยเตือนยา"
-        result: "คืนนั้นที่บ้านเขียนเวลากินยาแปะไว้ข้างตู้กับข้าว"
-        effects: {care_plan: {fee: 1, slow: 0.5}, relations: 1}
+      - id: pay_cut_other
+        text: "จ่ายเอง ตัดค่าอย่างอื่นแทน"
+        result: "คุณขีดฆ่ารายจ่ายไปสองบรรทัด แล้วยื่นเงินให้ห้องยา"
+        effects: {care_plan: {fee: 1, slow: 0.5}}
         merit: [{cat: neutral}]
       - id: free_set
         text: "รับชุดที่ไม่ต้องจ่าย"
         result: "ถุงยาเบากว่าที่คิด คุณหิ้วกลับบ้าน"
         merit: [{cat: neutral}]
-      - id: keep_for_home
-        text: "เก็บเงินไว้ให้ที่บ้าน รับยาฟรี"
-        result: "คุณไม่ได้เล่าให้ใครฟังว่ามียาอีกชุด"
-        effects: {relations: 1}
+      - id: free_ask_how
+        text: "รับชุดฟรี ถามวิธีกินให้ละเอียด"
+        result: "เจ้าหน้าที่เขียนเวลากินไว้บนซองให้ทุกซอง"
         merit: [{cat: neutral}]
