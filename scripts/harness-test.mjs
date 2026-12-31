@@ -9290,6 +9290,32 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('ใบ 426 ตำแหน่งเต็มเวลา 65: ตัวคูณสูงยังดันเงินเก็บขึ้น', money(officer, 100)[0] > money(officer, 1)[0]);
 }
 
+// ขบวน 23: การ์ดดูแลโรค (374) · อัตราลดของโรคที่นัด (191) · ของบำรุง (197) อยู่ด้วยกัน — บวกกันตรง ๆ ไม่ตัวไหนลบล้างหรือคูณอีกตัว
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const card = content.events.find((e) => e.id === 'ill_treat_heart_01');
+  const rate = 4;
+  const run = (item, treated) => {
+    const st = newLife(mixSeed(1, 2300), content);
+    Object.assign(st, { age: 70, health: 30, terminal: { cause: 'heart', age: 72, told: true, toldAge: 69, rate } });
+    if (item) st.items = { wear: { ...E.itemsOf(st).wear, care: 'care_book' }, bag: [], cap: content.items.cap };
+    if (treated) {
+      st.queue = [];
+      st.pending = card;
+      E.choose(st, card.choices.findIndex((c) => c.id === 'ill_treat_heart_01_c1'));
+    }
+    const before = st.health;
+    E.stepYear(st);
+    return { before, after: st.health, terminal: st.terminal };
+  };
+  const plain = run(false, false), worn = run(true, false), treated = run(false, true), both = run(true, true);
+  const gain = treated.before - plain.before;
+  check('ขบวน 23 การ์ดดูแลโรคบวกหลอดจริง', gain > 0, f2(gain));
+  check('ขบวน 23 ของบำรุงบวก +0.5 ต่อปีให้คนที่แจ้งโรคแล้ว (decisions 1133) · อัตราลดยังหักปีละครั้ง', near(worn.after - plain.after, 0.5) && plain.before - plain.after >= rate, `${f2(worn.after - plain.after)} · ลด ${f2(plain.before - plain.after)}`);
+  check('ขบวน 23 สามอย่างรวมกัน = ผลของการ์ดบวกของบำรุง', near(both.after - plain.after, (treated.after - plain.after) + 0.5), `${f2(both.after - plain.after)} = ${f2(treated.after - plain.after)} + 0.5`);
+  check('ขบวน 23 การ์ดกับของบำรุงไม่เลื่อนปีนัดและไม่เปลี่ยนอัตรา', [plain, worn, treated, both].every((r) => r.terminal.age === 72 && r.terminal.rate === rate));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
