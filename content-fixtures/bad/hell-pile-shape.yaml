@@ -1,0 +1,78 @@
+# ผิดกติกาเดียว: punish/tags นอกกองนรก หรือค่าไม่อยู่ในรายการ (tld113)
+events:
+  - id: bad_case_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    punish: [greed_harm]
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    punish: [no_such_sin]
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_03
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    punish: []
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_04
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [อื่น]
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_05
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [peta]
+    tags: [กลาง]
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_case_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
