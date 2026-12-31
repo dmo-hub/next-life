@@ -6933,6 +6933,14 @@ function relockCard(st, card) {
   Object.assign(card, choiceLocks(st, ev));
 }
 
+// โหลดเซฟบนเนื้อหาใหม่: การ์ดที่ค้างเก็บคำปุ่มชุดเก่าไว้ วาดปุ่มใหม่จากเนื้อหาให้คำบนจอตรงกับผลที่กดได้ · ช่องเดิมแทนที่ในที่
+function redrawCard(st, card) {
+  const ev = st.pending;
+  const next = { choices: ev.choices.map((c) => fill(c.text, st)), ...choiceHints(ev, st), fx: ev.choices.map((c) => choiceFx(st, ev, c)), ...choiceLocks(st, ev) };
+  for (const k of ['hints', 'hidden', 'moneyGap', 'loans', 'reluctant', 'uses']) if (!(k in next)) delete card[k];
+  Object.assign(card, next);
+}
+
 // ทายาทชั้นลูก (B167): การ์ดดูแลพ่อแม่ที่พ่อ/แม่เป็นผู้เล่นรุ่นก่อนบอกว่าเป็นเราเอง — การ์ดที่ระบุเพศพ่อแม่คนละเพศกับรุ่นก่อนไม่บอก (พูดถึงอีกคน)
 function pastSelfLine(st, ev) {
   const p = st.parents.find((x) => x.ancestor && x.alive);
@@ -7179,8 +7187,9 @@ function nextCard(st) {
 // st.worldEnd = ใบที่ออกไปแล้ว · ชีวิตที่ไม่ถึงขั้นสุดไม่มีช่องนี้ ⇒ เดินเท่าเดิมทุกไบต์
 const WORLD_END = { ids: ['world_end_01', 'world_end_02', 'world_end_03', 'world_end_04'], stage: 4, from: 13 };
 const worldEnding = (st) => st.worldEnd !== undefined;
+const worldDue = (st) => overlapStageOf(st) >= WORLD_END.stage;
 function worldEndCard(st) {
-  if (!worldEnding(st) && (st.age < WORLD_END.from || overlapStageOf(st) < WORLD_END.stage)) return null;
+  if (!worldEnding(st) && (st.worldHold || st.age < WORLD_END.from || !worldDue(st))) return null;
   const k = st.worldEnd ?? 0;
   st.advance = false;
   if (k >= WORLD_END.ids.length) {
@@ -11579,8 +11588,17 @@ const pathLocked = (af, id) => {
   if (id === 'isekai' && !dlcOpen(af.st, 'isekai')) return 'ยังไม่ปลดภาคเสริมต่างโลก';
   if (id === 'isekai' && af.from && af.from.run >= ISEKAI.stay) return 'เทพธิดาบอกว่าวิญญาณนี้อยู่ต่างโลกนานพอแล้ว';
   if (id === 'blood' && !pathHeirs(af).length) return 'ไม่มีลูกหลานวัยที่เล่นต่อได้';
+  // ทายาทที่โตแล้วเจอชุดจบโลกตั้งแต่ปีแรก = เลือกแล้วจบทันที · เกิดใหม่ยังได้เล่นถึงอายุเริ่มชุด
+  if (id === 'blood' && worldDue({ ...af.st, overlap: heirOverlap(af) })) return 'โลกใกล้สิ้นแล้ว สืบต่อไม่ทัน';
   return null;
 };
+// ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0) · ชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
+const heirOverlap = (af) => (af.st.worldEnded ? 0 : overlapOf(af.st) + (af.isekaiLives.length && dlcOpen(af.st, 'overlap') ? 1 : 0));
+// การ์ดเลือกทางที่ค้างในเซฟเก่าคำนวณช่องล็อกไว้ก่อนมีกติกา
+function relockPaths(af, card) {
+  const i = PATHS.findIndex((p) => p.id === 'blood');
+  if (card.locked && i < card.choices.length) card.locked[i] = pathLocked(af, 'blood');
+}
 // กลับจากต่างโลก = ลูกหลานห่างไปหลายรุ่นแล้ว ไม่มีรายชื่อ
 const pathHeirs = (af) => (af.from ? [] : heirCandidates(af.st));
 function pathCard(af) {
@@ -12129,9 +12147,8 @@ function makeHeir(af, r) {
   const lineage = [...(st.lineage ?? []), { gen, name: st.name, sex: speechSex(st), province: st.province, cls: st.cls, age: st.age, ...(isGone(st) ? { gone: goneKind(st) } : { cause: st.cause ?? 'other' }), realm: thai.realm.name, path: af.isekaiLives.length ? 'isekai' : pupil ? 'disciple' : af.path, ...(tier && { tier: tier.tier }), broke: (st.estate?.money ?? 0) < 0, standing: [...(st.standing ?? []), { age: st.age, cls: death }], fame, ...(st.worldEnded && { newWorld: true }), ...(goals.length && { goals }), ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }), ...(st.trips?.length && { trips: st.trips }), ...(st.tale && { tale: { age: st.tale.age, text: st.tale.text } }) }, ...af.isekaiLives];
   const carried = r * (tier?.carry ?? 1);
   const ledger = carryLedger(af.st.ledger, net, carried, unservedShare(af.loop));
-  // ทายาทเกิดในโลกปกติเสมอ — รอบนี้มีชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ชาติต่างโลกติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
-  // ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0)
-  const overlap = st.worldEnded ? 0 : overlapOf(st) + (af.isekaiLives.length && dlcOpen(st, 'overlap') ? 1 : 0);
+  // ทายาทเกิดในโลกปกติเสมอ
+  const overlap = heirOverlap(af);
   // ค่าซ้อนทับขึ้นขั้นแรก = ดันเจียนปลด
   if (OVERLAP_STAGE_MIN.findLastIndex((m) => overlap >= m) >= 1) dlcEarn(st, 'dungeon');
   // ตระกูลเริ่มจำคนตายตั้งแต่ชาติที่ทำให้ค่าซ้อนขึ้นจาก 0 · ค่า 0 ไม่มีช่อง ⇒ ทายาทเท่าเดิมทุกไบต์ · ไม่จำกัดจำนวน (ล้างตอนรอบใหม่)
@@ -12823,6 +12840,7 @@ const challengeMet = (st, id) => !!TITLES.find((t) => t.id === id)?.test(lifeFac
 
 
 
+
 const SNAP_V = 1;
 // o = รุ่นเลขขั้นการเมืองในภาพถ่าย · ภาพถ่ายไม่มี o = เลขขั้นก่อนรวบผู้ใหญ่บ้าน/กำนัน (05a) — แปลงตอนโหลด ไม่ขึ้น SNAP_V เพราะโครงภาพถ่ายเหมือนเดิม
 const OFFICE_SCHEME = 2;
@@ -12830,6 +12848,9 @@ const isRng = (v) => typeof v.next === 'function' && typeof v.int === 'function'
 
 function snapshot(root, content) {
   const events = new Set(content.events);
+  // id ของปุ่มติดไปกับการ์ดที่ค้าง: การ์ดเก็บแค่คำปุ่ม ซึ่งเกลาได้ระหว่างรุ่น
+  const ev = root.st?.pending;
+  if (root.card?.kind === 'event' && ev?.id === root.card.id && events.has(ev)) root = { ...root, card: { ...root.card, ids: ev.choices.map((c) => c.id ?? null) } };
   const seen = new Map();
   const count = (v) => {
     if (v === null || typeof v !== 'object' || v === content || events.has(v) || isRng(v)) return;
@@ -12851,7 +12872,7 @@ function snapshot(root, content) {
     const body = Array.isArray(v) ? v.map(enc) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)]));
     return shared ? { $id: ids.get(v), $v: body } : body;
   };
-  return JSON.stringify({ v: SNAP_V, o: OFFICE_SCHEME, root: enc(root) });
+  return JSON.stringify({ v: SNAP_V, o: OFFICE_SCHEME, w: WORLD_SCHEME, root: enc(root) });
 }
 
 // การ์ดเนื้อหาที่ id หายจากเนื้อหาใหม่ = null (ผู้เรียกทิ้งแล้วจั่วใหม่) · ตัวสุ่มคืนเป็นตัวใหม่ที่เดินต่อจากเลขเดิม
@@ -12879,7 +12900,17 @@ function restore(text, content) {
   };
   const root = dec(snap.root);
   if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
+  if (snap.w === undefined) holdWorldEnd(root.st);
+  if (root.af?.pending?.path && root.card?.kind === 'path') relockPaths(root.af, root.card);
   return root;
+}
+
+// w = ภาพถ่ายจากรุ่นที่มีชุดจบโลกแล้ว · ไม่มี w = ถ่ายก่อนหน้านั้น: ชีวิตไทยที่เล่นค้างอยู่ขั้นสุดแล้ว (หรือทริปที่ค้างกลับมาจะถึง) เล่นต่อจนจบปกติ
+// ชุดจบโลกเริ่มที่ชีวิตถัดไป · st.worldHold มีเฉพาะชีวิตที่ถูกเลื่อน และไม่สืบไปทายาท
+const WORLD_SCHEME = 1;
+function holdWorldEnd(st) {
+  if (!st || st.dead || st.worldEnd !== undefined) return;
+  if (overlapOf(st) + (st.trip ? 1 : 0) >= OVERLAP_STAGE_MIN[WORLD_END.stage]) st.worldHold = true;
 }
 
 // เลขขั้นการเมืองของเซฟเก่าอยู่ 3 ที่: ตำแหน่งตอนนี้ (office.rank) · ตำแหน่งสูงสุด (officeTop) · ผังตระกูล/ผลการ์ดเลือกตั้งที่ค้าง (office เป็นเลข)
@@ -12904,16 +12935,59 @@ function officeV1(root, content) {
   walk(root);
 }
 
+// ปุ่มเดิมต้องยังอยู่ตำแหน่งเดิม (ปุ่มใหม่ต่อท้ายได้) · มี id เทียบ id · เซฟเก่าไม่มี id เทียบคำ: คำเดิมไปโผล่ตำแหน่งอื่น = ถูกแทรก/สลับ · หายไปเฉย ๆ = เกลาคำ
+function choicesMoved(st, card, ev) {
+  if (ev.choices.length < card.choices.length) return true;
+  const texts = ev.choices.map((c) => fill(c.text, st));
+  return card.choices.some((t, i) => (card.ids?.[i] != null && ev.choices[i].id !== card.ids[i]) || (texts[i] !== t && texts.includes(t)));
+}
+
+// คนที่การ์ดต้องใช้ (when.family) ไม่มีแล้ว กดต่อจะเสียเงินฟรี · ไม่ดู years ซึ่งกั้นแค่ตอนออกการ์ด
+// ช่องอื่นของ when ไม่ตรวจ: การ์ดนัดบางใบออกจอทั้งที่ธงหายไปแล้ว จะโดนทิ้งแม้โหลดรุ่นเดิม
+const familyGone = (st, when) => !(when?.family ?? []).every(({ years, ...f }) => familyOk(st, f));
+// ใบแต่งจากเซฟรุ่นก่อน (ขึ้นจอโดยยังไม่มีคนรัก แล้วคู่เกิดตอนกด): ถ้าขาดแค่คนรัก เติมให้หนึ่งคนแล้วใช้ใบต่อ · เพศ ปีเกิด ชื่อ สุ่มจาก seed+id ไม่ดึงลำดับสุ่มของชีวิต
+const isWedding = (ev) => (ev.choices ?? []).some((c) => [c, ...(c.outcomes ?? [])].some((x) => x.sets_flags?.includes('married')));
+// ใบขอแต่ง = มีทั้งทางแต่งและทางเลิก · แฟนที่เติมไม่ได้ผ่านการ์ดช่วงคบจึงไม่มีใครนัดให้ กดไม่แต่งแล้วจะค้างเป็นแฟนตลอดชีวิต
+const isAsk = (ev) => ['marry', 'breakup'].every((k) => (ev.choices ?? []).some((c) => [c, ...(c.outcomes ?? [])].some((x) => (x.family ?? []).some((f) => f[k]))));
+// แฟนที่เติมอายุ 18 ได้ แต่ใบขอแต่งตั้งอายุแฟนขั้นต่ำไว้สูงกว่า: นัดก่อนถึงอายุ = when ไม่ผ่านแล้วนัดหายถาวร จึงเลื่อนไปปีที่ถึง
+function scheduleAsk(st, lover) {
+  for (const e of st.content.events) {
+    if (st.done[e.id] || !e.when?.age || !isAsk(e)) continue;
+    const min = e.when.family?.find((f) => f.role === 'partner')?.age?.[0] ?? 0;
+    const age = Math.max(st.age + 1, st.age + min - memberAge(st, lover), e.when.age[0]);
+    if (age > e.when.age[1]) continue;
+    (st.scheduled ??= []).push({ event: e.id, age });
+    return;
+  }
+}
+function giveLover(st, ev) {
+  // มีแฟน หรือมีคู่ที่ยังไม่หย่า (รวมที่แยกทาง ซึ่ง when.family มองไม่เห็นเพราะออกจากบ้านแล้ว) = ไม่เติม
+  if (st.kin.some((m) => m.alive && ((m.role === 'spouse' && m.status !== 'divorced') || (m.role === 'partner' && !m.left)))) return;
+  const unmet = (ev?.when?.family ?? []).map(({ years, ...f }) => f).filter((f) => !familyOk(st, f));
+  if (unmet.length && isWedding(ev) && unmet.every((f) => f.role === 'partner' && f.alive && f.count?.[0] === 1)) {
+    scheduleAsk(st, addMember(st, 'partner'));
+  }
+}
+// repairLife กับ turningOk ใช้ตัวเดียวกัน
+const cardGone = (st, card, ev) => choicesMoved(st, card, ev) || familyGone(st, ev.when);
+
 // ซ่อมสถานะชีวิตหลังโหลดบนเนื้อหาใหม่: ของที่อ้าง id แล้ว id หาย ให้ทางปลอดภัยแทนการพัง
 // card = การ์ดที่ค้างบนจอตอนเซฟ · คืน true = การ์ดนั้นใช้ไม่ได้แล้ว (การ์ดเนื้อหาหาย/จำนวนตัวเลือกเปลี่ยน) ผู้เรียกจั่วใบถัดไปใหม่
 function repairLife(st, card) {
   const ev = st.pending && !st.pending.alloc ? st.pending : null;
   // การ์ดทริปต่างโลก (B68m) ไม่ผ่าน st.pending — สถานะทั้งชาติอยู่ใน st.trip ที่ภาพถ่ายเก็บไว้แล้ว จั่วใหม่ = นับใบซ้ำ + ดึงเลขสุ่มเกิน
   // ทริปศาล (B153) เหมือนกัน: ใบที่รอเลือกอยู่ใน st.court · เส้นเตรียมทหารอยู่ใน st.cadet.cur
-  let stale = !st.trip && !st.court && !st.cadet?.cur && !!card?.choices?.length && (!st.pending || (ev && ev.choices.length !== card.choices.length));
+  let stale = !st.trip && !st.court && !st.cadet?.cur && !!card?.choices?.length && (!st.pending || (ev && !(card.kind === 'event' && card.id === ev.id) && ev.choices.length !== card.choices.length));
   if (stale) st.pending = null;
   const q = st.queue ?? [];
-  st.queue = q.filter((c) => !('ev' in c) || c.ev);
+  // ใบที่รอคิวออกจอโดยไม่ตรวจ when ซ้ำ (next: ของรุ่นก่อนต่อคิวไว้): คนที่ต้องใช้ไม่มี = ตัดตอนโหลด และคืน done ให้เรื่องนั้นกลับมาได้
+  st.queue = q.filter((c) => {
+    if (!('ev' in c)) return true;
+    giveLover(st, c.ev);
+    if (c.ev && !familyGone(st, c.ev.when)) return true;
+    if (c.ev) delete st.done[c.ev.id];
+    return false;
+  });
   // เซฟก่อนมีกติกาถูกจับแล้วพ้นตำแหน่ง: ธงติดแล้วจึงไม่ผ่านจุดติดธงอีก ปลดตอนโหลด · การ์ดเลือกตั้ง/งบที่ค้างบนจอใช้ไม่ได้
   if (st.flags?.caught_fraud) {
     if (isOfficeCard(st.pending)) {
@@ -12947,6 +13021,18 @@ function repairLife(st, card) {
   lifeGatesMigrate(st);
   // เซฟก่อน ft15: กลไกโฟกัสรายปีถูกตัดแล้ว — ล้างสถานะค้าง (focusYears แปลงเป็น st.gates ใน lifeGatesMigrate แล้วตัด)
   for (const k of ['focus', 'focusAt', 'focusMet', 'focusDoom', 'focusBorn', 'focusHeir', 'focusWarn']) delete st[k];
+  // การ์ดเหตุการณ์ตัดสินหลังย้ายสถานะเก่าครบ: ข้อความและล็อกของตัวเลือกอ่านสถานะที่เพิ่งแปลง
+  if (!stale && card?.kind === 'event' && card.choices?.length && st.pending?.id === card.id) {
+    // ปุ่มขยับ = การ์ดจะถูกทิ้งอยู่แล้ว ไม่เติมคนค้างไว้
+    if (!choicesMoved(st, card, st.pending)) giveLover(st, st.pending);
+    if (cardGone(st, card, st.pending)) {
+      st.pending = null;
+      stale = true;
+    } else redrawCard(st, card);
+  }
+  if (card) {
+    delete card.ids;
+  }
   return stale;
 }
 
@@ -12960,15 +13046,17 @@ function turningPoint(st, card, content) {
   if (!isTurning(ev) || card.id !== ev.id || !card.choices?.length) return null;
   return {
     id: ev.id, age: card.age, stage: card.stage, title: card.title ?? null, text: card.text,
-    choices: card.choices.map((label, i) => ({ label, fx: card.fx?.[i] ?? null, hint: card.hints?.[i] ?? null, locked: !!card.locked?.[i], hidden: !!card.hidden?.[i] })),
+    choices: card.choices.map((label, i) => ({ label, id: ev.choices[i]?.id ?? null, fx: card.fx?.[i] ?? null, hint: card.hints?.[i] ?? null, locked: !!card.locked?.[i], hidden: !!card.hidden?.[i] })),
     snap: snapshot({ st }, content),
   };
 }
 
-// สถานะคืนใหม่ทุกครั้ง ชีวิตจริงจึงไม่ถูกแตะ · เนื้อหาเปลี่ยนจนการ์ดหรือจำนวนข้อไม่ตรง = null
+// สถานะคืนใหม่ทุกครั้ง ชีวิตจริงจึงไม่ถูกแตะ · การ์ดที่ใช้ต่อบนเนื้อหานี้ไม่ได้ = null
 function turningState(point, content) {
   const { st } = restore(point.snap, content);
-  return st.pending?.id === point.id && st.pending.choices.length === point.choices.length ? st : null;
+  if (st.pending?.id !== point.id) return null;
+  const card = { choices: point.choices.map((c) => c.label), ids: point.choices.map((c) => c.id) };
+  return cardGone(st, card, st.pending) ? null : st;
 }
 const turningOk = (point, content) => !!turningState(point, content);
 
