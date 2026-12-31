@@ -2898,7 +2898,7 @@ const HIT_KILL = (HIT.hi - 1) / (HIT.hi - HIT.lo);
 // สาเหตุที่มาแบบเหตุครั้งเดียว · other (แก่) ไม่ทอยแล้ว เป็นหลอดลดเงียบแทน (frailOf) · โรคเรื้อรังนัดล่วงหน้าตามเดิม
 const isAcute = (key) => key !== 'other' && !CHRONIC.includes(key);
 // ส่วนของเส้นธรรมชาติที่หลอดหายไปกับความแก่ — ขนาดที่ทำให้เหตุเฉียบพลันฆ่าเพิ่มเท่าส่วน other ของตารางพอดี
-// เหตุที่ฆ่าเพราะส่วนนี้ (ถ้าไม่แก่จะรอด) นับสาเหตุเป็น other ⇒ ทั้งอัตราตายและสัดส่วนสาเหตุยังตรงข้อมูล
+// การตายจากเหตุเฉียบพลันแบ่งป้ายเป็น other ตามสัดส่วนของส่วนนี้บนเส้นธรรมชาติ (deathRoll · ใบ 448) ⇒ ทั้งอัตราตายและสัดส่วนสาเหตุยังตรงข้อมูล
 // คิดจากสัดส่วนของประชากร ไม่ผ่านปัจจัยเสี่ยงรายคน — หลอดส่วนแก่ไม่ฟื้น ถ้าใช้ค่ารายคน ปีที่เสี่ยงเฉียบพลันลดลงชั่วคราว
 // (เลิกงานเสี่ยง ฯลฯ) other/acute พุ่งแล้วค้างทั้งชีวิต ⇒ หลอดต่ำเกินเส้นตั้งแต่วัยกลางคน
 // สัดส่วนรายปีปฏิทินแกว่งแรง (ปีเดียวกระโดด 3–5 เท่า) — ค่าไม่ลดจึงต้องเฉลี่ยหน้าต่างย้อนหลังก่อน ไม่งั้นเก็บยอดแหลมไว้
@@ -6138,7 +6138,13 @@ function deathRoll(st) {
   if (u < cSum) return pickCause(st.causeRng, keys, chronic);
   if (u < cSum + event) {
     const hit = st.healthNatural * (HIT.lo + (HIT.hi - HIT.lo) * hitRng(st).next());
-    if (hit >= st.health) return hit < st.health + (st.frail ?? 0) ? 'other' : pickCause(st.causeRng, keys, acute);
+    if (hit >= st.health) {
+      // ป้ายสาเหตุ (ใบ 448): ช่วงที่ฆ่าได้แบ่งเป็น other ตามส่วนแก่ของคนบนเส้นธรรมชาติ — หลอดสูงกว่าเส้นไม่หักเฉพาะป้ายเฉียบพลัน
+      const top = HIT.hi * st.healthNatural;
+      const frail = st.frail ?? 0;
+      const aged = hit < st.health + (top - st.health) * frail / (frail + (HIT.hi - 1) * st.healthNatural);
+      return aged ? 'other' : pickCause(st.causeRng, keys, acute);
+    }
     st.health = clamp(st.health - hit);
     st.wound = (st.wound ?? 0) + hit;
   }
@@ -7007,6 +7013,16 @@ function stepYear(st, catchUp = false) {
     st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
     if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
+  }
+  // การ์ดของโรคที่นัด (tld 374) แกนส่งเองปีละไม่เกินใบเดียว — เหลือเวลา 1–3 ปี กองสุ่มออกให้ไม่ทัน
+  // ปีที่วนชดเชยระหว่างทริปต่างโลกไม่มีใครเห็นการ์ด จึงไม่จดว่าใช้ไปแล้ว
+  if (st.terminal?.told && !catchUp) {
+    const care = st.content.events.find((e) => e.ill_care && !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
+    if (care) {
+      st.done[care.id] = true;
+      st.due.push({ kind: 'eraEvent', ev: care, age: st.age });
+      takeYearQuota(st);
+    }
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
   const era = st.content.era;
@@ -15228,6 +15244,22 @@ function treeViewSvg(defs, { info = () => ({ st: 'plain', g: 0 }), only = null, 
   return { svg: `<svg class="tv-svg" viewBox="${vb}" role="group" aria-label="ต้นไม้โฟกัส">${s}</svg>`, w: tvR(box.x1 - box.x0), h: tvR(box.y1 - box.y0) };
 }
 
+// บรรทัดผลที่รวมใต้การ์ดใบเดิมหลังกดปุ่ม (tld 444) — หน้าจอกับตัวนับด่าน 4 ต้องตัดสินจากฟังก์ชันเดียวกัน
+// เทียบกับคิวก่อนกดด้วยเนื้อความ ไม่ใช่ตัว object: nextCard/openResult คืนหัวคิวเป็นสำเนาได้
+// ใบที่มีตัวเลือก (344) ต้องออกใบของตัวเอง ไม่งั้นปุ่มหายและ T.next โยน error
+// loss/survive เป็นเรื่องของคนอื่นหรือความตายเฉียดผ่าน ต้องออกใบแยก
+// year = st.age ตอนกด (ไม่ใช่อายุบนใบ: ใบรอดตายประทับก่อนขึ้นปี) · ตัวเลือกที่ไม่มีบรรทัดผลพาไปปีใหม่ ข่าวปีนั้นต้องออกใบของตัวเอง
+function mergedLines(head, queue, before, year) {
+  const lines = [];
+  for (const c of [head, ...queue]) {
+    if (c.kind !== 'result' || c.choices?.length || c.age !== year || c.tag === 'loss' || c.tag === 'survive') break;
+    if (before.some((b) => b.kind === c.kind && b.age === c.age && b.text === c.text)) break;
+    lines.push(c);
+  }
+  return lines;
+}
+
+
 
 
 
@@ -17501,7 +17533,12 @@ function loanButtons(card, i) {
   return (card.loans?.[i] ?? []).map((o) => {
     // ระยะเป็นก้อนแยก — ป้ายผลไม่ตัดกลางก้อน ก้อนยาวรวดเดียวล้นปุ่มจอมือถือ
     const pay = o.years ? `ผ่อนปีละ ${baht(o.yearly)} · นาน ${o.years} ปี` : `จ่ายดอกปีละ ${baht(o.yearly)} · ต้นค้าง`;
-    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
+    const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => {
+      veil(card, i);
+      untriedPick(card, i);
+      if (card.kind === 'result') playOnResult(loanPick(i, o.kind), card.choices[i], b);
+      else play(loanPick(i, o.kind));
+    });
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
     const payTag = [...b.querySelectorAll('.fx > span')].find((s) => s.textContent.includes('ปีละ '));
@@ -17727,12 +17764,39 @@ function pinLong(box) {
   choices.classList.add('pin');
   choices.dataset.auto = '1';
 }
+// ใบ 430/440: ปุ่มที่ติดล่างจอทับชื่อ เรื่อง รายการผลตอบแทน หรือแถวรายจ่ายไหม · คิดจากตำแหน่งบนสุดของหน้า ผลจึงไม่ขึ้นกับว่าเลื่อนอยู่ตรงไหน
+function pinCovers(box) {
+  const choices = box.querySelector('.choices');
+  // การ์ดตาย (มี .d-rest) ตรึงปุ่มไปต่อไว้เสมอ: เรื่องจบแล้ว ปุ่มหลุดจอเสียกว่าฉายาถูกบัง
+  if (!choices?.dataset.auto || box.querySelector('.d-rest')) return false;
+  const story = [...box.querySelectorAll('.body > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
+  const top = innerHeight - parseFloat(getComputedStyle(choices).bottom) - choices.offsetHeight;
+  return story.some((e) => e.getBoundingClientRect().bottom + scrollY > top);
+}
+// ปุ่มที่ติดล่างจอทับเรื่องเมื่อไรปล่อยให้ไหลตามเนื้อ · การ์ดที่มีกล่องยายลองพับกล่องเหลือบรรทัดเดียวก่อน (เจ้าของเคาะแบบ A ทั้งสองใบ)
+// ตัดสินจากที่ทับจริง ไม่ใช่ขนาดจอ
+function settlePin(box) {
+  // พับการ์ดไปดูสถานะอยู่ (foldLater) วัดอะไรไม่ได้
+  if (box.querySelector('.body')?.hidden) return;
+  const tip = box.querySelector('.whisper');
+  tip?.classList.remove('shut');
+  pinLong(box);
+  if (!pinCovers(box)) return;
+  if (tip && !tip.dataset.read) {
+    tip.classList.add('shut');
+    pinLong(box);
+  }
+  const choices = box.querySelector('.choices');
+  if (!choices.dataset.auto) return;
+  choices.classList.remove('pin');
+  delete choices.dataset.auto;
+}
 let pinTimer = 0;
 addEventListener('resize', () => {
   clearTimeout(pinTimer);
   pinTimer = setTimeout(() => {
     const box = root.querySelector('.card');
-    if (box) pinLong(box);
+    if (box) settlePin(box);
   }, 150);
 });
 function artDraw(ctx, parts, x, y, size) {
@@ -18393,7 +18457,9 @@ function render(card) {
           const b = numbered(button(c, fx, () => {
             veil(card, i);
             untriedPick(card, i);
-            play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
+            const tok = spendAt ? spendPick(spendAt(), i) : lifePick(i);
+            if (card.kind === 'result') playOnResult(tok, c, b);
+            else play(tok);
             if (card.kind === 'upgrade') upgradeFx(card, i);
           }, [card.uses?.[i], card.hints?.[i]].filter(Boolean).join(' · ') || null, !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
@@ -18411,7 +18477,7 @@ function render(card) {
       };
       // การ์ดเล่าเรื่อง (choices: []) ไม่มีปุ่มให้เลือก — ต้องมีทางไปใบถัดไป
       if (!card.choices.length) choices.append(enter(button(BTN.next, null, next)));
-      const tip = whisperFor(card);
+      const tip = whisperFor(card, () => settlePin(box));
       if (tip) body.append(tip);
       if (card.choices.length > 1) choices.append(foldLater(box, body, choices, card));
     }
@@ -18419,7 +18485,7 @@ function render(card) {
   box.append(body, choices, ...after);
   root.append(panels(box, false), lifeMenu(card, box));
   fitPic(box);
-  pinLong(box);
+  settlePin(box);
   shelfDot();
   fxCard(box, card);
   askArt(st.age);
@@ -18456,7 +18522,7 @@ function whisperWrite(w) {
 // เก็บชาติที่ปิดไว้แค่ไม่กี่ชาติล่าสุด — ชาติเก่ากว่านั้นไม่มีทางกลับไปเล่นแล้ว
 const WHISPER_OFF_KEEP = 8;
 const lifeKey = () => `${save?.seed}:${st.gen}`;
-function whisperFor(card) {
+function whisperFor(card, closed) {
   const w = whisperRead();
   if (w.off.includes(lifeKey())) return null;
   const hit = WHISPERS.find(([id, when]) => !w.seen.includes(id) && when(card));
@@ -18466,16 +18532,29 @@ function whisperFor(card) {
   whisperWrite(w);
   const box = el('aside', 'whisper');
   box.setAttribute('aria-label', 'ยายกระซิบ');
-  box.append(el('div', 'h', 'ยายกระซิบ'), el('p', null, hit[2]));
+  // บรรทัดเดียวตอนพับ (ใบ 430) โชว์เฉพาะเมื่อ settlePin ใส่ .shut
+  const line = el('button', 'whisper-line');
+  line.setAttribute('aria-expanded', 'false');
+  line.append(el('span', null, 'ยายกระซิบ'), el('span', 'go', 'แตะเพื่ออ่าน'));
+  box.append(line, el('div', 'h', 'ยายกระซิบ'), el('p', null, hit[2]));
   const row = el('div', 'whisper-row');
   const ok = el('button', 'more', 'รู้แล้ว');
-  ok.onclick = () => box.remove();
+  const close = () => {
+    box.remove();
+    closed();
+  };
+  ok.onclick = close;
+  line.onclick = () => {
+    box.dataset.read = '1';
+    box.classList.remove('shut');
+    ok.focus({ preventScroll: true });
+  };
   const mute = el('button', 'more', 'ชาตินี้ไม่ต้องแนะนำแล้ว');
   mute.onclick = () => {
     const now = whisperRead();
     now.off = [...now.off.filter((k) => k !== lifeKey()), lifeKey()].slice(-WHISPER_OFF_KEEP);
     whisperWrite(now);
-    box.remove();
+    close();
   };
   row.append(ok, mute);
   box.append(row);
@@ -18497,6 +18576,8 @@ function foldLater(box, body, choices, card) {
       folds.forEach((d, i) => (d.open = was[i]));
       bar.remove();
       body.hidden = choices.hidden = false;
+      // จอหมุนตอนพับอยู่ วัดไม่ได้จึงข้ามไป — คิดใหม่ตอนคืนการ์ด
+      settlePin(box);
       choices.querySelector('button.choice:not(:disabled)')?.focus();
     }));
     bar.append(back);
@@ -19687,6 +19768,44 @@ function play(tok, times = 1) {
   }
   saveWrite(card);
   show(card);
+  return card;
+}
+
+// การ์ดผลมีปุ่ม (tld 444): บรรทัดผลต่อใต้ใบเดิมแทนการเปลี่ยนใบ · ผลเกม/เซฟเท่าเดิม โหลดเซฟกลางทางเห็นผลเป็นใบเดี่ยว
+function playOnResult(tok, label, btn) {
+  const before = [...st.queue];
+  const year = st.age;
+  const old = root.querySelector('.card .body');
+  const fx = btn.querySelector(':scope > .fx')?.cloneNode(true);
+  const next = play(tok);
+  const lines = mergedLines(next, st.queue, before, year);
+  if (!lines.length) return;
+  // ใบเดิมอยู่ต่อ จึงไม่พลิกเป็นใบใหม่
+  fxCur?.skip();
+  const box = root.querySelector('.card');
+  const result = el('div', 'res-under');
+  result.append(el('p', 'res-picked', `คุณเลือก: ${label}`));
+  if (fx) {
+    const chip = el('span', 'choice res-fx');
+    chip.append(fx);
+    result.append(chip);
+  }
+  for (const line of lines) {
+    result.append(el('h3', null, line.text));
+    if (line.story) result.append(el('p', null, line.story));
+    if (line.because) result.append(el('p', 'note', line.because));
+    if (line.illness) result.append(el('p', 'sub', line.illness.left ? `หมอว่าเหลือเวลาราว ${line.illness.left} ปี` : 'หมอว่านี่อาจเป็นปีสุดท้าย'));
+  }
+  old.querySelector('.whisper')?.remove();
+  old.append(result);
+  box.querySelector('.body').replaceWith(old);
+  box.classList.add('res-choice');
+  // .pin ไม่มี data-auto: settlePin ตอนหมุนจอจะไม่ถอดปุ่มนี้
+  const choices = box.querySelector('.choices');
+  delete choices.dataset.auto;
+  choices.classList.add('pin');
+  choices.replaceChildren(enter(button(BTN.next, null, () => play(T.next, lines.length))));
+  result.scrollIntoView({ block: 'nearest' });
 }
 
 // ข่าวญาติ/สัตว์ที่ต่อคิวติดกันในปีเดียวกัน (ui-redo ใบ 27) — จอรวมเป็นใบเดียว กดครั้งเดียวเดิน T.next ครบทุกใบ
