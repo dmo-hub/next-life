@@ -1765,7 +1765,7 @@ function soulShelf(body, fresh) {
   const sec = el('section', 'bk-sec');
   sec.append(el('div', 'h', 'รายชาติ'));
   const ul = el('ul', 'soul-lives');
-  for (const [i, x] of [...s.l.entries()].reverse()) ul.append(el('li', null, [`ชาติที่ ${i + 1}`, x.n, x.a !== undefined && `อายุ ${x.a} ปี`, x.j, x.r && `ไป${x.r}`].filter(Boolean).join(' · ')));
+  for (const [i, x] of [...s.l.entries()].reverse()) ul.append(el('li', null, [`ชาติที่ ${i + 1}`, x.n, x.a !== undefined && `อายุ ${x.a} ปี`, x.j, x.r && (x.r === SOUL_AWAY ? SOUL_AWAY : `ไปภูมิ${x.r}`)].filter(Boolean).join(' · ')));
   sec.append(ul);
   body.append(dl, sec);
 }
