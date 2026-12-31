@@ -173,6 +173,28 @@ events:
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         sets_flags: [married]
         merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ตกลง ถ่ายพรีเวดดิ้งแล้วแต่ง"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.5}, reason: "เงินเก็บยังไม่พอ"}
+        result: "ชุดยืมมาจากร้านในตลาด ต้องคืนก่อนเย็น รูปที่{ชื่อแฟน}เลือกคือใบที่นั่งบนแคร่ตัวเดิม ตอนช่างยังไม่ทันบอกให้ยิ้ม"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ตกลง จัดงานแล้วเปิดไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "{ชื่อแฟน}พิงมือถือไว้กับกระติกน้ำ ญาติที่ไปทำงานไกลดูผ่านจอ ถามว่าแกงในครัวยังเหลือไหม"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ตกลง จัดเล็กใส่หน้ากาก"
+        show_if: {year: [2563, 2564]}
+        result: "หม้อข้าวที่ผู้ใหญ่นับไว้ใช้จริงใบเดียว กับข้าวตักใส่ถุงแขวนไว้ที่รั้ว ญาติแวะมารับกันทีละบ้าน"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.4}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: young_wedding_01
     away_block: [abroad, monk]
@@ -272,6 +294,28 @@ events:
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         sets_flags: [married]
         merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ตกลง ถ่ายพรีเวดดิ้งแล้วแต่ง"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.5}, reason: "เงินเก็บยังไม่พอ"}
+        result: "หน้างานมีรูปทุ่งดอกไม้ ข้าง ๆ เป็นรูปคีบหมูสามชั้นให้กัน แขกยืนดูรูปหลังนานกว่า"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ตกลง จัดงานแล้วเปิดไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "คนที่อยู่ไกลดูผ่านจอ พิมพ์คำว่าดีใจด้วยผิดอยู่สามรอบ เพื่อนอ่านออกไมค์ให้ทั้งงานฟัง"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ตกลง จัดเล็กใส่หน้ากาก"
+        show_if: {year: [2563, 2564]}
+        result: "รูปหมู่วันนั้นไม่เห็นปากใครเลย มีคนบอกว่าดูจากตาก็รู้ว่ายิ้มกันหมด"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.4}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: young_wedding_rich_01
     away_block: [abroad, monk]
@@ -370,6 +414,28 @@ events:
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ตกลง ถ่ายพรีเวดดิ้งแล้วแต่ง"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.5}, reason: "เงินเก็บยังไม่พอ"}
+        result: "ช่างพาไปถ่ายสามที่ในวันเดียว {ชื่อแฟน}เปลี่ยนชุดในรถ รูปที่ขยายตั้งหน้าห้องจัดเลี้ยงสูงเกือบเท่าคนจริง"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ตกลง จัดงานแล้วเปิดไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "ทีมงานตั้งกล้องไว้สามมุม ญาติที่อยู่เมืองนอกตื่นมาดูตอนตีสาม พิมพ์ถามว่าพานบนเวทีมีกี่พานกันแน่"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ตกลง จัดเล็กใส่หน้ากาก"
+        show_if: {year: [2563, 2564]}
+        result: "ห้องจัดเลี้ยงที่ถามราคาไว้งดรับงาน เหลือโต๊ะยาวในสนามหน้าบ้าน ญาติถอดหน้ากากถ่ายรูปได้ทีละคน"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.4}}
+        family: [{marry: partner}]
         merit: [{cat: neutral}]
 
   - id: young_baby_01
