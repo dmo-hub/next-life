@@ -5281,6 +5281,17 @@ try {
     }
     return JSON.parse(ui.store.s[key]).c.ev_a.p.join() === '1';
   })());
+  // ใบ 468: ตัวแปร localStorage เองโยน error ตอนอ่าน (เบราว์เซอร์ปิดที่เก็บ) — ต้องจับก่อนถึงตัวอ่าน/เขียน
+  const closed = Object.defineProperty({ lifeKey: () => 'S:1', ...U }, 'localStorage', { get() { throw new Error('off'); } });
+  check('tld468 อ่านตัวแปร localStorage แล้วโยน error ⇒ ไม่พัง ไม่มีป้าย', (() => {
+    try {
+      const off = new Function('env', `with (env) {\n${code}\nreturn { untriedFor, untriedPick };\n}`)(closed);
+      off.untriedPick(ev, 1);
+      return off.untriedFor(ev).size === 0;
+    } catch {
+      return false;
+    }
+  })());
   const picked = app.slice(app.indexOf("const b = numbered(button(c, fx, () => {"), app.indexOf("if (card.kind === 'upgrade' && card.desc"));
   check('tld371 app: ปุ่มปกติจดตอนกด + ป้ายข้ามปุ่มที่ล็อก', picked.includes('untriedPick(card, i)') && picked.includes('!why && untried.has(i) ? UNTRIED_TEXT : null'));
   check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', app.includes('(veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind)))'));
