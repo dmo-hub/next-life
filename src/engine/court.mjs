@@ -6,7 +6,7 @@ import { dlcOpen } from './dlc.mjs';
 import { makeRng } from './rng.mjs';
 import { recordMerit, netLedger } from './merit.mjs';
 import { AFTERLIFE_STAGE } from './life.mjs';
-import { VERDICT_REF, segmentsOf } from './afterlife.mjs';
+import { VERDICT_REF, segmentsOf, brahmaBound } from './afterlife.mjs';
 
 // band = แถบเกือบตายเป็นสัดส่วนของโอกาสตายจากอุบัติเหตุของปีนั้น (ค่าตั้งของเกม วัดเป้าใน harness/near-death)
 // minAge = ต่ำกว่านี้ไม่มีทริป (การ์ดเล่าเหตุแบบผู้ใหญ่) · salt = stream เลือกใบศาล แยกจากทุก stream ของโลก
@@ -24,8 +24,8 @@ export const NEAR_HINT_LEVELS = [
   { id: 'bright1', upTo: 2 / 3 },
   { id: 'bright2', upTo: Infinity },
 ];
-export const hintLevel = (ledger) => {
-  const [first] = segmentsOf(ledger);
+export const hintLevel = (ledger, brahma = false) => {
+  const [first] = segmentsOf(ledger, brahma);
   if (first.book === 'sin') return first.realm === 'hell' ? 'dark2' : 'dark1';
   if (first.book === 'merit') return 'bright2';
   return netLedger(ledger) / VERDICT_REF <= NEAR_HINT_LEVELS[2].upTo ? 'even' : 'bright1';
@@ -65,7 +65,7 @@ export function courtCard(st) {
   while (c.i < c.steps.length) {
     const step = c.steps[c.i];
     if (step === 'hint') {
-      const lines = st.content.nearHints?.[hintLevel(st.ledger)];
+      const lines = st.content.nearHints?.[hintLevel(st.ledger, brahmaBound(st))];
       if (!lines?.length) {
         c.i++;
         continue;

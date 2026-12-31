@@ -1,6 +1,6 @@
 // กติกาฉากช่วงที่ 7 (B06): ฉากระหว่างชาติอ่านโดย afterlife.mjs ไม่ใช่ลูปชีวิต — ฟิลด์ที่ลูปชีวิตใช้จึงไม่มีผลที่นี่
 import { AFTERLIFE_STAGE, STAT_KEYS } from './vocab.mjs';
-import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS } from '../../engine/afterlife.mjs';
+import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS, BRAHMA } from '../../engine/afterlife.mjs';
 import { COURT_SCENES, NEAR_DEATH } from '../../engine/court.mjs';
 import { meritId } from '../../engine/merit.mjs';
 import { isObj, list, choicesOf, effectSites } from './util.mjs';
@@ -51,8 +51,11 @@ export const rules = [
         const open = xs.filter((x) => x.e.when === undefined);
         const need = REALM_SCENES.includes(scene) && xs.some((x) => x.e.realm !== undefined) ? REALM_IDS : [null];
         for (const realm of need) {
-          const ok = open.some((x) => realm === null || x.e.realm === undefined || list(x.e.realm).includes(realm));
-          if (!ok) r(xs[0], '', `scene ${scene}${realm ? ` ภูมิ ${realm}` : ''} ไม่มีใบที่ไม่มี when`);
+          // พรหมไม่รับใบกลางในฉาก realm/loop (pickScene) และวงห้ามออกซ้ำ จึงต้องมีใบของตัวเองครบทั้งวง
+          const own = realm === 'brahma' && (scene === 'realm' || scene === 'loop');
+          const fit = open.filter((x) => (realm === null || x.e.realm === undefined ? !own : list(x.e.realm).includes(realm)));
+          const min = own && scene === 'loop' ? BRAHMA.years / BRAHMA.step : 1;
+          if (fit.length < min) r(xs[0], '', `scene ${scene}${realm ? ` ภูมิ ${realm}` : ''} ${min > 1 ? `ต้องมีใบที่ไม่มี when อย่างน้อย ${min} ใบ มี ${fit.length}` : 'ไม่มีใบที่ไม่มี when'}`);
         }
       }
     },
