@@ -88,17 +88,19 @@ function labels(content, flags, systems) {
     const cap = max === undefined ? '' : max === 0 ? 'ยังไม่เคยฝึก' : `ไม่เกินขั้น${word(max)}`;
     return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
   };
-  return { craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const spend = (id) => content.spending?.levels?.[id]?.name ?? id;
+  return { spend, craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
 function money(m) {
   if (typeof m === 'number') return `เงิน ${sgn(num(m))} บาท`;
   if (m.unit === 'income_x') return `เงิน ${sgn(num(m.amount))} เท่าของเงินเก็บต่อปี`;
+  if (m.unit === 'owed') return `เงิน ${sgn(num(m.amount))} เท่าของหนี้${debtName(m.kind)}ที่ค้าง`;
   if (m.unit === 'fixed_baht') return `เงิน ${sgn(num(m.amount))} บาท (ค่าเงินปี ${m.ref_year} ปรับตามเงินเฟ้อ)`;
   return `เงิน ${esc(JSON.stringify(m))}`;
 }
-const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.unit === 'income_x' ? `${num(m.amount)} เท่าของเงินเก็บต่อปี` : `${num(m.amount)} บาท (ค่าเงินปี ${m.ref_year})`);
+const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.unit === 'income_x' ? `${num(m.amount)} เท่าของเงินเก็บต่อปี` : m.unit === 'owed' ? `${num(m.amount)} เท่าของหนี้${debtName(m.kind)}ที่ค้าง` : `${num(m.amount)} บาท (ค่าเงินปี ${m.ref_year})`);
 
 function family(f, L) {
   const who = FAMILY_ROLE_NAMES[f.add ?? f.bond ?? f.die ?? f.leave] ?? f.add ?? f.bond ?? f.die ?? f.leave;
@@ -161,6 +163,7 @@ function mults(m, L) {
   for (const [o, v] of Object.entries(m.occupation ?? {})) out.push(`×${v} ถ้าทำงาน${esc(L.occ(o))}`);
   for (const [c, v] of Object.entries(m.class ?? {})) out.push(`×${v} ถ้าฐานะ${esc(c)}`);
   for (const [s, v] of Object.entries(m.sex ?? {})) out.push(`×${v} ถ้าเพศ${esc(s)}`);
+  for (const [k, v] of Object.entries(m.spend ?? {})) out.push(`×${v} ถ้าใช้จ่ายแบบ${esc(L.spend(k))}`);
   if (m.karma) out.push(`×${m.karma} เมื่อบุญมากกว่าบาป (÷${m.karma} เมื่อบาปมากกว่า)`);
   if (m.wish) out.push(`ยกกำลังตามระดับบัญชีบุญบาป (ฐาน ${m.wish})`);
   if (m.rank) out.push(`×${m.rank} ต่อขั้นตำแหน่งที่ไต่ขึ้น (ทบกัน)`);
@@ -237,6 +240,7 @@ function conditions(e, L) {
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
   if (w.working !== undefined) out.push(w.working ? 'ทำงานอยู่ปีนี้' : 'ไม่ได้ทำงานปีนี้');
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
+  if (w.owes) out.push(`ยังค้างหนี้${any(w.owes.map(debtName))}`);
   if (w.edu) out.push(`วุฒิ${any(w.edu.map(esc))}`);
   if (w.school) out.push(`เรียน${any(w.school.map((s) => esc(TRACKS[s]?.name ?? (s === 'none' ? 'ไม่ได้เรียน' : s))))}`);
   for (const [k, b] of Object.entries(w.stats ?? {})) out.push(bound(k, b));

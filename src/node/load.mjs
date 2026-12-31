@@ -1,5 +1,5 @@
 // โหลด content/*.yaml + data/*.json เป็นก้อนเดียวที่แกนเกมใช้ — build กับ harness เรียกตัวเดียวกัน ข้อมูลจึงไม่แตกเป็นสองชุด
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { brassLx, e0FromLx, stdFor, MAX_AGE } from '../engine/era.mjs';
 import { normCdf, DEFAULT_RELIGION } from '../engine/birth.mjs';
@@ -18,6 +18,7 @@ import { checkCraft } from './lint/craft.mjs';
 import { checkTree, checkTreePace } from './lint/tree.mjs';
 import { lintIsekai, formatIsekaiProblem } from './lint/isekai.mjs';
 import { useIsekaiCards, ISEKAI_SKILLS } from '../engine/isekai.mjs';
+import { LIFE_SCORE } from '../engine/results.mjs';
 import { TITLES, FAMILY_GOALS } from '../engine/titles.mjs';
 import { setDlcDefault, setDlcFrozen, DLC_LOCKED } from '../engine/dlc.mjs';
 
@@ -824,10 +825,46 @@ export function checkCadetHeirText(cadet) {
   if (bad.length) throw new Error(`content/rules/cadet.yaml heir-unguarded ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
 }
 
+// ตารางคะแนนชีวิต (ใบ 84): ไฟล์ผลจาก npm run percentile · ไม่มีไฟล์ = null
+export const LIFE_PCT_FILE = 'data/life-pct.json';
+export const readLifePct = (p = LIFE_PCT_FILE) => (existsSync(new URL(p, root)) ? json(p) : null);
+
+// เทียบน้ำหนักด้วย ไม่พึ่ง version อย่างเดียว: แก้น้ำหนักแล้วลืมขยับ version ตารางเก่าจะถูกใช้ต่อเงียบ ๆ
+export function lifePctStale(table) {
+  const { version, weights } = LIFE_SCORE;
+  const keys = Object.keys(weights);
+  return table.scoreVersion !== version || Object.keys(table.weights ?? {}).length !== keys.length || keys.some((k) => table.weights[k] !== weights[k]);
+}
+
+// ตารางจากสูตรรุ่นอื่นให้ % ผิดโดยไม่มีอะไรฟ้องตอนเล่น จึงไม่ฝัง (null เหมือนไม่มีไฟล์) แล้วให้ site:check เตือน
+// ฝังเฉพาะที่เกมอ่าน (กลุ่มฐานะ + ช่วงปี + จุดตัด) · จุดตัดขาดหรือไม่เรียง = ค้นตำแหน่งผิดเงียบ จึงหยุดตอนโหลด
+export function loadLifePct(table = readLifePct()) {
+  if (!table || lifePctStale(table)) return null;
+  const bad = [];
+  const keys = [...Object.keys(LIFE_SCORE.weights), 'total'];
+  const groups = Array.isArray(table.groups) ? table.groups : [];
+  if (groups.map((g) => g.cls).join() !== LIFE_SCORE.groups.join()) bad.push(`groups ต้องเป็นฐานะ ${LIFE_SCORE.groups.join(' ')} ตามลำดับ`);
+  for (const g of groups) {
+    if (!Array.isArray(g.rows) || !g.rows.length) bad.push(`กลุ่ม ${g.cls} rows ต้องมีอย่างน้อย 1 แถว`);
+    else g.rows.forEach((row, i, rows) => {
+      const at = `กลุ่ม ${g.cls} แถว ${i}`;
+      if (!(Number.isInteger(row.from) && Number.isInteger(row.to) && row.from <= row.to)) bad.push(`${at} from/to ต้องเป็นปีจำนวนเต็ม`);
+      if (i && row.from !== rows[i - 1].to + 1) bad.push(`${at} เริ่มปี ${row.from} ไม่ต่อจากปี ${rows[i - 1].to}`);
+      for (const k of keys) {
+        const c = row.cuts?.[k];
+        if (!(Array.isArray(c) && c.length === 101 && c.every((v, j) => Number.isFinite(v) && (!j || v >= c[j - 1])))) bad.push(`${at} จุดตัด ${k} ต้องเป็นเลข 101 ค่าเรียงจากน้อยไปมาก`);
+      }
+    });
+  }
+  if (bad.length) throw new Error(`${LIFE_PCT_FILE} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  const slim = ({ from, to, cuts }) => ({ from, to, cuts: Object.fromEntries(keys.map((k) => [k, cuts[k]])) });
+  return { groups: groups.map(({ cls, rows }) => ({ cls, rows: rows.map(slim) })) };
+}
+
 export function loadContent() {
   const events = loadEvents();
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), market: loadMarket(), resultChoices: loadResultChoices(events), conds: loadConds() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), market: loadMarket(), resultChoices: loadResultChoices(events), conds: loadConds(), lifePct: loadLifePct() };
 }

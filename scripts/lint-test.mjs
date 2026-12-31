@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { RULES, DOC_SHAPE, lintContext, lintDocs, formatProblem } from '../src/node/lint/index.mjs';
 import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/results.mjs';
 import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
-import { strings, isObj } from '../src/node/lint/util.mjs';
+import { strings, isObj, isMoney } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
 import { loadEvents, loadEra, loadContent, loadItems, checkNames } from '../src/node/load.mjs';
 import { allocOptions, DISCLAIMER } from '../src/engine/finance.mjs';
@@ -937,6 +937,31 @@ try {
   for (const { flag, sites } of unread) console.log(`  ${flag} · ตั้ง ${sites.length} จุด · เช่น ${sites[0].file} ${sites[0].id}`);
 }
 
+// ใบ 61: หน่วยเงิน owed ต้องบอกชนิดหนี้ที่มีจริง · หน่วยอื่นห้ามมี kind
+for (const [m, want] of [
+  [{ unit: 'owed', kind: 'credit_card', amount: 1 }, true],
+  [{ unit: 'owed', amount: 1 }, false],
+  [{ unit: 'owed', kind: 'no_such_debt', amount: 1 }, false],
+  [{ unit: 'income_x', kind: 'credit_card', amount: 1 }, false],
+]) if (isMoney(m) !== want) fails.push(`หน่วยเงิน ${JSON.stringify(m)} ต้อง${want ? 'ผ่าน' : 'ไม่ผ่าน'}`);
+// ใบ 61: when.owes เป็นลิสต์ไม่ว่างของชนิดหนี้ที่มีจริง ทั้งตรง ๆ และใน not
+{
+  const card = { id: 'owes_case_01', type: 'A', stage: 'ทำงาน', years: [2515, 2650], text: 'ข้อความการ์ด', choices: ['ตกลง', 'ทางอื่น 2', 'ทางอื่น 3', 'ทางอื่น 4'].map((text) => ({ text, merit: [{ cat: 'neutral' }] })) };
+  const cases = [
+    [['credit_card'], true],
+    [['credit_card', 'bank_loan'], true],
+    [['credit_crad'], false],
+    [['credit_card', 'no_such_debt'], false],
+    [[], false],
+    ['credit_card', false],
+    [true, false],
+  ];
+  for (const [owes, want] of cases) for (const [at, when] of [['when.owes', { owes }], ['when.not.owes', { not: { owes } }]]) {
+    const ps = lintDocs([{ file: 'owes-case', doc: { events: [{ ...card, when }] } }], ctx).filter((p) => JSON.stringify(p).includes(at));
+    if ((ps.length === 0) !== want) fails.push(`${at} ${JSON.stringify(owes)} ต้อง${want ? 'ผ่าน' : 'ไม่ผ่าน'} ได้ ${JSON.stringify(ps)}`);
+  }
+  rows.push(['when.owes ชนิดหนี้ถูก/ผิดรูป', `${cases.length * 2} เคส`]);
+}
 // ชุดตัวเลือกการ์ดผล: ด่านของชุด + กติกาการ์ดเดิมต้องเห็นการ์ดเทียม
 {
   const choice = (extra) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...extra });

@@ -28,7 +28,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
@@ -38,16 +38,16 @@ const KEYS = {
   cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
   debt: ['kind', 'amount'],
-  money: ['unit', 'amount', 'ref_year', 'grey'],
+  money: ['unit', 'amount', 'ref_year', 'kind', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'owes', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
   family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'health', 'relations', 'taught', 'arranged'],
-  multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', ...MONEY_KEYS],
+  multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', 'spend', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
   requires: ['money', 'stats', 'flags', 'edu', 'family', 'age', 'nature', 'isekai_lineage', 'craft', 'reason', 'reasons', 'reluctant'],
@@ -63,6 +63,20 @@ const needsArranged = (e) => isObj(e.when) && Array.isArray(e.when.family) && e.
 // ตรวจเงื่อนไขใน when.not ด้วยกติกาเดียวกับ when แล้วชี้ path ไปที่ .when.not
 const notPath = (r) => (p, m) => r(p.replace(/^\.when/, '.when.not'), m);
 
+// คีย์เงื่อนไขธง — แกนอ่านเฉพาะ has/not ค่ารูปอื่น (array/สตริง) จึงเป็นจริงเสมอ
+const FLAG_CONDS = ['flags', 'parent_flags', 'home_flags'];
+// เงื่อนไขธงนอก when ชั้นบน (ชั้นบนมีกติกาของแต่ละชนิดอยู่แล้ว) · ไล่ลง not เพราะ whenOk เรียกตัวเองซ้ำ
+function* condsUnder(cond, at, keys = FLAG_CONDS) {
+  if (!isObj(cond)) return;
+  for (const k of keys) if (cond[k] !== undefined) yield [k, cond[k], `${at}.${k}`];
+  yield* condsUnder(cond.not, `${at}.not`);
+}
+function* nestedFlagConds(e) {
+  // when.not.flags: when-shape ตรวจอยู่แล้ว
+  yield* condsUnder(e.when?.not, '.when.not', ['parent_flags', 'home_flags']);
+  for (const { c, path } of choicesOf(e)) for (const k of ['show_if', 'hide_if']) yield* condsUnder(c[k], `${path}.${k}`);
+}
+
 // เดินทุก object ที่รู้จักรูปร่าง แล้วส่ง (ชนิด, node, path) ให้ผู้เรียก — กติกา unknown-key ใช้ตัวนี้ตัวเดียว
 function* shaped(e) {
   yield ['event', e, ''];
@@ -72,7 +86,7 @@ function* shaped(e) {
     // ยกเว้นทั้งก้อน (ใบ 381) ใช้ key ชุดเดียวกับ when
     if (isObj(w.not)) {
       yield ['when', w.not, '.when.not'];
-      if (isObj(w.not.flags)) yield ['whenFlags', w.not.flags, '.when.not.flags'];
+      for (const k of FLAG_CONDS) if (isObj(w.not[k])) yield ['whenFlags', w.not[k], `.when.not.${k}`];
     }
     if (isObj(w.stats)) {
       yield ['stats', w.stats, '.when.stats'];
@@ -111,7 +125,7 @@ function* shaped(e) {
     // ตัวเลือกที่แทนกัน (B1): show_if / hide_if ใช้ key ชุดเดียวกับ when
     for (const k of ['show_if', 'hide_if']) if (isObj(c[k])) {
       yield ['when', c[k], `${path}.${k}`];
-      if (isObj(c[k].flags)) yield ['whenFlags', c[k].flags, `${path}.${k}.flags`];
+      for (const [, v, at] of condsUnder(c[k], `${path}.${k}`)) if (isObj(v)) yield ['whenFlags', v, at];
       for (const [i, f] of list(c[k].family).entries()) if (isObj(f)) yield ['family', f, `${path}.${k}.family[${i}]`];
     }
     const q = c.requires;
@@ -186,7 +200,7 @@ const ratioBound = (b) => isObj(b) && (b.min !== undefined || b.max !== undefine
 function checkMultipliers(m, at, r) {
   if (m === undefined) return;
   if (!isObj(m)) return r(at, 'multipliers ต้องเป็น object');
-  for (const [k, of] of [['class', CLASSES], ['sex', SEXES], ['stats', STAT_KEYS]]) {
+  for (const [k, of] of [['class', CLASSES], ['sex', SEXES], ['stats', STAT_KEYS], ['spend', ['frugal', 'normal', 'luxury']]]) {
     if (m[k] === undefined) continue;
     if (!isObj(m[k]) || Object.entries(m[k]).some(([kk, v]) => !of.includes(kk) || !positive(v))) r(`${at}.${k}`, `ต้องเป็น {${of.join('|')}: เลขบวก}`);
   }
@@ -413,6 +427,15 @@ export const rules = [
     },
   },
   {
+    id: 'cond-flag-shape',
+    desc: 'ธงใน show_if · hide_if · when.not ต้องเป็น {has: [...], not: [...]} — เขียนเป็นรายการตรง ๆ เงื่อนไขจะเป็นจริงเสมอ',
+    event(e, ctx, r) {
+      for (const [k, v, at] of nestedFlagConds(e)) {
+        if (!isObj(v) || ['has', 'not'].some((x) => v[x] !== undefined && !Array.isArray(v[x]))) r(at, `${k} ต้องเป็น {has: [...], not: [...]} เช่น {has: [ชื่อธง]}`);
+      }
+    },
+  },
+  {
     id: 'when-shape',
     desc: 'เงื่อนไขเกิดแบบประกาศ: ช่วงอายุ/ปี · ฐานะ · ภาค · เพศ · ค่าสถานะ min/max · ธง has/not · สมาชิกครอบครัว — ค่าต้องอยู่ในรายการ',
     event(e, ctx, r) {
@@ -444,6 +467,7 @@ export const rules = [
       if (w.blood_heir !== undefined && w.blood_heir !== true) r('.when.blood_heir', 'blood_heir ต้องเป็น true (เล่นต่อเป็นผู้สืบสายเลือด)');
       if (w.in_office !== undefined && w.in_office !== true) r('.when.in_office', 'in_office ต้องเป็น true (ตอนนี้ถือตำแหน่งการเมือง)');
       if (w.working !== undefined && typeof w.working !== 'boolean') r('.when.working', 'working ต้องเป็น true/false (ทำงานอยู่ปีนี้)');
+      if (w.owes !== undefined && !nonEmptySubset(w.owes, DEBTS.map((d) => d.id))) r('.when.owes', `owes ต้องเป็นรายการชนิดหนี้จาก ${DEBTS.map((d) => d.id).join(' ')} (ค้างอยู่อย่างน้อยหนึ่งชนิด)`);
       if (w.not !== undefined) {
         if (!isObj(w.not) || !Object.keys(w.not).length) r('.when.not', 'not ต้องเป็นเงื่อนไขย่อยอย่างน้อย 1 ข้อ (ไม่ออกเมื่อผ่านครบทุกข้อ)');
         else if (w.not.not !== undefined) r('.when.not.not', 'not ซ้อน not ไม่ได้ — เขียนเงื่อนไขตรง ๆ');
@@ -528,11 +552,11 @@ export const rules = [
   },
   {
     id: 'money-unit',
-    desc: 'เงินต้องระบุหน่วย {unit: income_x | fixed_baht, amount, ref_year?} · cost เป็นจำนวนบวก (จ่ายออก) · ห้ามมีทั้ง cost และ effects.money',
+    desc: 'เงินต้องระบุหน่วย {unit: income_x | fixed_baht | owed, amount, ref_year?, kind?} (owed ต้องมี kind = ชนิดหนี้) · cost เป็นจำนวนบวก (จ่ายออก) · ห้ามมีทั้ง cost และ effects.money',
     event(e, ctx, r) {
       for (const { node, path } of effectSites(e)) {
         const m = isObj(node.effects) ? node.effects.money : undefined;
-        if (m !== undefined && !isMoney(m)) r(`${path}.effects.money`, `เงินต้องเป็น {unit: income_x|fixed_baht, amount} ได้ ${JSON.stringify(m)}`);
+        if (m !== undefined && !isMoney(m)) r(`${path}.effects.money`, `เงินต้องเป็น {unit: income_x|fixed_baht, amount} หรือ {unit: owed, kind, amount} ได้ ${JSON.stringify(m)}`);
         if (node.cost !== undefined && !(isMoney(node.cost) && node.cost.amount > 0)) r(`${path}.cost`, 'cost ต้องเป็นเงินมีหน่วย amount > 0');
         if (node.cost !== undefined && m !== undefined) r(path, 'มีทั้ง cost และ effects.money — เลือกอย่างเดียว');
       }
@@ -753,6 +777,15 @@ export const rules = [
           if (fx.pool_stop !== undefined && fx.pool_stop !== true) r(`${p}.effects.pool_stop`, 'ต้องเป็น true');
         }
       }
+    },
+  },
+  {
+    id: 'crisis-step-shape',
+    desc: 'crisis_step = ชื่อช่วงของชุดวิกฤตบนการ์ด (ใบ 343) — ข้อความบรรทัดเดียว ห้ามว่าง ห้ามมีตัวเลข (ไม่บอกลำดับหรือจำนวนช่วง)',
+    event(e, ctx, r) {
+      const s = e.crisis_step;
+      if (s === undefined) return;
+      if (typeof s !== 'string' || !s.trim() || /[\n0-9๐-๙]/.test(s)) r('.crisis_step', `ต้องเป็นข้อความบรรทัดเดียว ไม่มีตัวเลข ได้ ${JSON.stringify(s)}`);
     },
   },
   {
