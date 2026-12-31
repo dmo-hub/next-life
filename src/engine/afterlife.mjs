@@ -192,12 +192,21 @@ function pickScene(af, scene, rng = af.rng) {
   // พรหมรับเฉพาะการ์ดที่เขียนให้พรหม: ใบกลางมีสุข/ทุกข์และเสียงคนซึ่งที่นั่นไม่มี
   // ancestor ใช้ใบกลาง: ไม่มีใบของพรหม ฉากนั้นเล่าเรื่องลูกหลานบนโลก ไม่ใช่ชีวิตในภูมิ
   if (realm === 'brahma' && (scene === 'realm' || scene === 'loop')) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
+  if (scene === 'loop') pool = omenPick(af.loop, pool);
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
-  if (scene === 'loop' && realm === 'hell') pool = hellPile(af, pool);
+  if (scene === 'loop' && (realm === 'hell' || realm === 'deva')) pool = hellPile(af, pool);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
 }
 
-// กองนรก (tld113): ใบทัณฑ์ออกเฉพาะคนที่แบกบาปหมวดนั้น · ปีแรกเป็นหมวดหนักสุดที่มีใบ (1038) · ไม่ซ้ำจนหมดกอง (1041)
+// นิมิตก่อนจุติ (tld114 · decisions 960): ใบ omen ไม่เข้ากองสุ่ม · สวรรค์ 2 ปีท้ายบังคับออกปีละใบ (1 แล้ว 2)
+// ชีวิตทิพย์หมดหรือปล่อยวางก่อนถึง = ไม่เห็น (961)
+function omenPick(l, all) {
+  const due = l.realm === 'deva' ? { 2: 1, 1: 2 }[l.years - l.year] : undefined;
+  const omen = due ? all.filter((e) => e.omen === due) : [];
+  return omen.length ? omen : all.filter((e) => !e.omen);
+}
+
+// กองนรก (tld113) · กองสวรรค์ใช้กันซ้ำร่วม (tld114 · decisions 962 · การ์ดสวรรค์ไม่มี punish): ใบทัณฑ์ออกเฉพาะคนที่แบกบาปหมวดนั้น · ปีแรกเป็นหมวดหนักสุดที่มีใบ (1038) · ไม่ซ้ำจนหมดกอง (1041)
 // ใบ again คุมจำนวนรอบด้วย ACQ_MAX อยู่แล้ว จึงไม่นับในกองกันซ้ำ
 function hellPile(af, all) {
   const l = af.loop;
@@ -637,7 +646,7 @@ function loopIntro(af) {
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
-  if (af.loop.realm === 'brahma' || af.loop.realm === 'hell') (af.loop.seen ??= []).push(ev.id);
+  if (['brahma', 'hell', 'deva'].includes(af.loop.realm)) (af.loop.seen ??= []).push(ev.id);
   return withAcq(af, acqMeet(af, ev), () => loopEmit(af, {
     kind: 'scene',
     id: ev.id,

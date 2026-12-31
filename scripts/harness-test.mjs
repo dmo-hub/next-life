@@ -2157,6 +2157,40 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const after445 = startOf(0, () => {});
   check('ใบ 445 วงหลังต่างโลกไม่เติมบรรทัดจำนวนปีหน้าการ์ด', !!after445.loop && !intro.test(after445.text), after445.text);
+  // ใบ 114 กองสวรรค์: บุญล้วน = วงเทวดาช่วงเดียว · ปิดการลดชีวิตทิพย์ให้อยู่ครบ แล้วเปิดกลับ
+  {
+    const deva = (k, merit) => life(k, (st) => { Object.assign(st.ledger, { sin: 0, merit }); st.ledger.byCat = {}; });
+    const scenesOf = (r) => r.loop.filter((c) => c.kind === 'scene');
+    const isOmen = (c) => c.id.startsWith('after_loop_deva_omen_');
+    const endsRight = (xs) => xs.length > 2 && xs.at(-2).id === 'after_loop_deva_omen_01' && xs.at(-1).id === 'after_loop_deva_omen_02' && !xs.slice(0, -2).some(isOmen);
+    const drain = E.LOOP.drain;
+    E.LOOP.drain = 0;
+    const runs = [0, 1, 2, 3, 4, 5].map((k) => drive(begin(deva(k, 25 + 3 * 40))));
+    const short = drive(begin(deva(0, 25)));
+    const mid = drive(begin(deva(0, 25 + 3 * 40)), { stop: (c) => c.loop?.year === 12 && c.kind === 'scene' });
+    const loaded = back(mid);
+    const resumed = drive(loaded.af, { card: loaded.card });
+    E.LOOP.drain = drain;
+    check('ใบ 114 วงสวรรค์อยู่ครบ: นิมิต 2 ใบออกปีละใบใน 2 ปีท้าย ไม่ออกก่อน (วง 30 ปีและ 3 ปี)',
+      runs.every((r) => r.af.loop.realm === 'deva' && r.af.loop.years === 30 && endsRight(scenesOf(r))) && short.af.loop.years === 3 && endsRight(scenesOf(short)),
+      `${runs.map((r) => scenesOf(r).slice(-3).map((c) => c.id.slice(11)).join('>'))[0]} · 3 ปี ${scenesOf(short).map((c) => c.id.slice(11)).join('>')}`);
+    // คลังของชีวิตหนึ่ง = ใบที่ออกได้จริง (ใบกลางบางใบมี when) · นับจากทั้งวงแทนเลขตายตัว 18
+    const pile = (r) => scenesOf(r).filter((c) => !isOmen(c)).map((c) => c.id);
+    const round = (r) => pile(r).slice(0, new Set(pile(r)).size);
+    check('ใบ 114 ไม่ซ้ำจนหมดกอง: รอบแรกไม่ซ้ำและมีกองสวรรค์ครบ 8 · หลังจากนั้นไม่ติดกัน',
+      runs.every((r) => round(r).length >= 16 && new Set(round(r)).size === round(r).length && round(r).filter((id) => id.startsWith('after_loop_deva_')).length === 8 && pile(r).every((id, j, xs) => !j || xs[j - 1] !== id)),
+      runs.map((r) => `${new Set(round(r)).size}/${round(r).length}`).join(','));
+    const ids = (r) => scenesOf(r).map((c) => c.id);
+    check('ใบ 114 เซฟกลางวงสวรรค์ (ปีที่ 12): โหลดแล้วได้ลำดับการ์ดเดิมจนจบ',
+      mid.card.loop?.year === 12 && JSON.stringify([...ids(mid), ...ids(resumed).slice(1)]) === JSON.stringify(ids(runs[0])),
+      `${ids(mid).length}+${ids(resumed).length - 1}/${ids(runs[0]).length}`);
+    E.LOOP.drain = 5;
+    const spent = drive(begin(deva(0, 25 + 3 * 40)));
+    E.LOOP.drain = drain;
+    check('ใบ 114 ชีวิตทิพย์หมดก่อน 2 ปีท้าย = ไม่เห็นนิมิต',
+      spent.af.loop.end === 'spent' && spent.af.loop.year < spent.af.loop.years - 2 && !scenesOf(spent).some(isOmen),
+      `${spent.af.loop.end} ปี ${spent.af.loop.year}/${spent.af.loop.years}`);
+  }
 }
 
 // ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4

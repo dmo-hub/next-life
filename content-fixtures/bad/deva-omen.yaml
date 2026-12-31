@@ -1,0 +1,185 @@
+# ผิดกติกาเดียว: omen นอกวงสวรรค์ · ค่าผิด · มี when (tld114)
+events:
+  - id: bad_case_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    omen: 1
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    omen: 3
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_03
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    omen: 2
+    when: {age: [20, 30]}
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: bad_case_04
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    omen: 1
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_any
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_03
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_04
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_05
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_06
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_07
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_08
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_09
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: ok_brahma_10
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "มีคนนั่งรออยู่ริมทาง"
+    choices:
+      - {text: ทางเลือกอื่น 1, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
