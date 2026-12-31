@@ -4297,6 +4297,58 @@ const snapShow = snapXor;
 // จุดเปลี่ยนของชาตินี้ เก็บคนละคีย์กับเซฟชีวิต — เขียนไม่ได้หรืออ่านไม่ออกก็แค่ไม่มีให้ลองอีกทาง
 const TURN_KEY = 'next-life-turning-v1';
 const TURN_MAX = 12;
+// สองแท็บ (ใบ 478): ทุกครั้งที่เขียนเซฟจะประทับเลขรุ่นใหม่ · เลขในที่เก็บไม่ตรงกับที่แท็บนี้ถืออยู่
+// = แท็บอื่นเล่นต่อไปแล้ว แท็บนี้ห้ามเขียนอีกจนกว่าจะโหลดหน้าใหม่ · เซฟเดิมไม่มีเลข = ตรงกัน
+const REV_KEY = 'next-life-save-rev-v1';
+let myRev = null, tabStopped = false;
+function revRead() {
+  try {
+    return localStorage.getItem(REV_KEY);
+  } catch {
+    return myRev;
+  }
+}
+function revStamp() {
+  const rev = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  try {
+    localStorage.setItem(REV_KEY, rev);
+    myRev = rev;
+  } catch {
+    // ที่เก็บเขียนไม่ได้: แท็บอื่นก็เขียนเซฟไม่ได้เหมือนกัน
+  }
+}
+function staleTab() {
+  if (!tabStopped && revRead() !== myRev) tabStop();
+  return tabStopped;
+}
+function tabStop() {
+  tabStopped = true;
+  const dlg = el('dialog', 'turn-dlg stale-dlg');
+  dlg.setAttribute('aria-label', 'เกมนี้ถูกเล่นต่อในแท็บอื่น');
+  const box = el('article', 'card a');
+  const body = el('div', 'body');
+  body.append(el('h3', null, 'เกมนี้ถูกเล่นต่อในแท็บอื่น'), el('p', 'sub', 'แท็บนี้หยุดไว้ จะได้ไม่บันทึกทับความคืบหน้าใหม่ โหลดหน้านี้ใหม่เพื่อเล่นต่อจากจุดล่าสุด'));
+  const choices = el('div', 'choices');
+  choices.append(button('โหลดหน้าใหม่', null, () => location.reload()));
+  box.append(body, choices);
+  dlg.append(box);
+  // Esc ปิด dialog ได้แม้ยกเลิกไม่ได้บางครั้ง — เปิดกลับ ไม่งั้นจอค้างกดไม่ได้โดยไม่บอกเหตุ
+  dlg.oncancel = (e) => e.preventDefault();
+  dlg.onclose = () => dlg.showModal();
+  document.body.append(dlg);
+  dlg.showModal();
+}
+// event จากแท็บอื่นมาช้าได้ (แท็บถูกพัก) จึงเช็กตอนกดและตอนกลับมาด้วย ก่อนเกมจะขยับ
+const staleGate = (e) => {
+  if (!staleTab() || e.target.closest?.('.stale-dlg')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+};
+window.addEventListener('click', staleGate, true);
+window.addEventListener('keydown', staleGate, true);
+window.addEventListener('storage', () => staleTab());
+window.addEventListener('pageshow', () => staleTab());
+document.addEventListener('visibilitychange', () => document.hidden || staleTab());
 // การ์ดจุดเปลี่ยนที่ค้างบนจอ — ลงที่เก็บเมื่อเลือกจริง
 let turnSeen = null;
 const turnLife = () => `${st.seed}:${st.gen}`;
@@ -4310,6 +4362,7 @@ function turnRead() {
   return { life: turnLife(), list: [], used: null };
 }
 function turnClear() {
+  if (staleTab()) return;
   try {
     localStorage.removeItem(TURN_KEY);
   } catch {
@@ -4317,8 +4370,10 @@ function turnClear() {
   }
 }
 function turnWrite(d) {
+  if (staleTab()) return;
   try {
     localStorage.setItem(TURN_KEY, snapHide(JSON.stringify(d)));
+    revStamp();
   } catch {
     // ที่เก็บเต็ม: เซฟชีวิตสำคัญกว่า ทิ้งของเสริมนี้
     turnClear();
@@ -4505,9 +4560,11 @@ function fingerprint(card) {
 // สถานะหน้าจอที่การ์ดถัดไปอ่านต่อ (อายุใบก่อน · บันทึกชีวิต · สมุดชีวิต) — เดิมได้จากการเล่นซ้ำ ตอนนี้เก็บไปกับภาพถ่าย
 const uiState = () => ({ save, prevAge, curAge, eraSeen, picSeen, bookIntro });
 function saveWrite(card) {
+  if (staleTab()) return;
   try {
     localStorage.setItem(SNAP_KEY, snapHide(JSON.stringify({ v: APP_VERSION, snap: snapshot({ st, af, card, ui: uiState() }, CONTENT) })));
     localStorage.removeItem(SAVE_KEY);
+    revStamp();
     savedMark(true);
     askPersist();
   } catch {
@@ -4572,6 +4629,7 @@ function saveClear() {
   try {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(SNAP_KEY);
+    revStamp();
   } catch {
     // ไม่มีที่เก็บ ก็ไม่มีเซฟให้ลบ
   }
@@ -4826,7 +4884,7 @@ function backupKeys() {
   const keys = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k?.startsWith(BACKUP_PREFIX)) keys[k] = localStorage.getItem(k);
+    if (k?.startsWith(BACKUP_PREFIX) && k !== REV_KEY) keys[k] = localStorage.getItem(k);
   }
   return keys;
 }
@@ -4849,6 +4907,8 @@ function backupApply(keys) {
   try {
     wipe();
     for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v);
+    // นำเข้าเซฟ = เขียนเซฟใหม่ แท็บอื่นต้องหยุด
+    revStamp();
     return true;
   } catch {
     try {
@@ -4942,6 +5002,7 @@ function boot() {
   setDlcDefault(dlcDevice());
   const seed = linkSeed();
   dropLinkSeed();
+  myRev = revRead();
   let card = snapRead();
   if (!card) {
     const s = saveRead();
