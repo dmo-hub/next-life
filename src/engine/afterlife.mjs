@@ -155,9 +155,26 @@ export const DISCIPLE_HEIR = { age: [16, 35], legacy: 0.2 };
 // ฉากของช่วงที่ 7: เนื้อหาที่ตรงเงื่อนไขของผู้ตาย สุ่มตามน้ำหนัก · ด่าน afterlife-coverage รับประกันว่ามีใบไม่มีเงื่อนไขเสมอ
 function pickScene(af, scene, rng = af.rng) {
   const realm = af.verdict?.realm.id;
-  const pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
+  let pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
+  if (scene === 'loop' && realm === 'hell') pool = hellPile(af, pool);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
+}
+
+// กองนรก (tld113): ใบทัณฑ์ออกเฉพาะคนที่แบกบาปหมวดนั้น · ปีแรกเป็นหมวดหนักสุดที่มีใบ (1038) · ไม่ซ้ำจนหมดกอง (1041)
+// ใบ again คุมจำนวนรอบด้วย ACQ_MAX อยู่แล้ว จึงไม่นับในกองกันซ้ำ
+function hellPile(af, all) {
+  const l = af.loop;
+  const byCat = af.st.ledger.byCat;
+  const pool = all.filter((e) => !e.punish || e.punish.some((c) => byCat[c] > 0));
+  if (l.year === 0) {
+    const weight = (e) => Math.max(0, ...(e.punish ?? []).map((c) => byCat[c] ?? 0));
+    const top = Math.max(0, ...pool.map(weight));
+    if (top > 0) return pool.filter((e) => weight(e) === top);
+  }
+  const seen = (l.seen ??= []);
+  if (!pool.some((e) => !e.again && !seen.includes(e.id))) seen.splice(0, seen.length - 1); // เหลือใบล่าสุดไว้ ไม่ให้ออกติดกัน
+  return pool.filter((e) => e.again || !seen.includes(e.id));
 }
 
 // ผลของฉากระหว่างชาติต่อค่าสถานะ = ค่าเริ่มของชาติหน้า · บุญบาปไม่ขึ้นป้ายเหมือนการ์ดชีวิต
@@ -513,7 +530,7 @@ const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <=
 function loopEmit(af, card) {
   const l = af.loop;
   l.cards++;
-  const { rng, cards, ...view } = l;
+  const { rng, cards, seen, ...view } = l;
   return { stage: AFTERLIFE_STAGE, ...card, loop: { ...view, year: card.kind === 'scene' ? l.year + 1 : l.year } };
 }
 
@@ -534,6 +551,7 @@ function loopIntro(af) {
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
+  if (af.loop.realm === 'hell') (af.loop.seen ??= []).push(ev.id);
   return withAcq(af, acqMeet(af, ev), () => loopEmit(af, {
     kind: 'scene',
     id: ev.id,
