@@ -9811,6 +9811,7 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
 
 // ใบ 109: คำใบ้เฉียดตายอ่าน 2 เล่ม
 {
+  const E = await import('../src/engine/index.mjs');
   const at = (sin, merit) => E.hintLevel({ sin, merit, byCat: {} });
   check('ใบ 109 บุญหนาบาปหนา = both (เดิมได้ฝั่งบาปอย่างเดียว)', at(40, 40) === 'both' && at(8, 25) === 'both', `${at(40, 40)} ${at(8, 25)}`);
   const one = [at(30, 24), at(7, 40), at(7, 24)];
