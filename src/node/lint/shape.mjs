@@ -28,7 +28,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'punish', 'tags', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'punish', 'tags', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step', 'proto_year'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
@@ -397,6 +397,17 @@ export const rules = [
     desc: `years = [จาก, ถึง] ปี พ.ศ. จำนวนเต็ม ${YEAR_MIN}–${YEAR_MAX} จาก ≤ ถึง`,
     event(e, ctx, r) {
       if (e.years !== undefined && !isRange(e.years, YEAR_MIN, YEAR_MAX)) r('.years', `years ผิดรูป: ${JSON.stringify(e.years)}`);
+    },
+  },
+  {
+    id: 'proto-year',
+    desc: 'การ์ดเหตุแต่ง (drift_) ต้องมี proto_year = ปีวิกฤตจริงที่ยืมตัวเลข อยู่ในช่วงข้อมูลปีต้นแบบ · การ์ดอื่นห้ามมี',
+    event(e, ctx, r) {
+      const drift = typeof e.id === 'string' && e.id.startsWith('drift_');
+      if (e.proto_year === undefined) { if (drift) r('', 'ขาดฟิลด์ proto_year (เหตุแต่งทุกใบยืมปีวิกฤตจริง)'); return; }
+      const { from, to } = ctx.protoYears;
+      if (!drift) r('.proto_year', 'proto_year ใส่ได้เฉพาะการ์ด drift_');
+      else if (!(isInt(e.proto_year) && e.proto_year >= from && e.proto_year <= to)) r('.proto_year', `proto_year ต้องเป็นปี พ.ศ. จำนวนเต็ม ${from}–${to} ได้ ${JSON.stringify(e.proto_year)}`);
     },
   },
   {

@@ -5,7 +5,7 @@
 // B36a2: คนในบ้านจากไปเองมีการ์ดแจ้งครบ · คนเป้าของการ์ดสุ่ม · bond อยู่ใน floor–100 ทุกการ์ด (เนื้อหายังไม่มี op ลด bond) · การ์ดดูแลพา bond ขึ้นเกินค่าเริ่มได้จริง · ญาติช่วยเกิดได้จริง
 // · สัตว์เลี้ยงตายตรงอายุขัย · เพื่อนรุ่นเกิดปีเดียวกับเรา · สองบทบาทนี้ไม่ตั้งธง
 // #9: %เคยแต่ง (อยู่ถึง 45) ต่างกันระหว่างช่วงปีเกิดไม่เกิน 3 pp · อายุแต่งครั้งแรกเฉลี่ย 24–28
-import { funeralWho, FUNERAL_WHO, playLife, playAfterlife, nextLife, mixSeed, lifeQx, focusOf, memberAge, newLife, addMember, ageKin, BOND_START, BOND_FLOOR, FILIAL, openChoices, meritId, MERIT_LEVELS } from '../src/engine/index.mjs';
+import { funeralWho, FUNERAL_WHO, playLife, playAfterlife, nextLife, mixSeed, lifeQx, focusOf, memberAge, newLife, addMember, ageKin, BOND_START, BOND_FLOOR, FILIAL, openChoices, meritId, MERIT_LEVELS, yearKey } from '../src/engine/index.mjs';
 import { NOT_MINE } from '../src/engine/family.mjs';
 import { readFileSync } from 'node:fs';
 import { loadContent } from '../src/node/load.mjs';
@@ -162,8 +162,8 @@ for (const [bot, pick] of Object.entries(BOTS)) {
       const entry = m.role === 'spouse' || m.role === 'partner' ? (joined.get(m.id) ?? end) : m.born;
       for (let y = Math.max(m.born, st.birthYear, entry) + 1; y <= end; y++) {
         const a = y - m.born - 1;
-        expected += lifeQx(era, st.seed, m.sex, y, a);
-        expectedShift += lifeQx(era, st.seed, m.sex, y, Math.min(110, a + 20));
+        expected += lifeQx(era, yearKey(st), m.sex, y, a);
+        expectedShift += lifeQx(era, yearKey(st), m.sex, y, Math.min(110, a + 20));
       }
       if (!m.alive) died++;
     }

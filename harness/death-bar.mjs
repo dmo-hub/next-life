@@ -3,7 +3,7 @@
 //       (3) ทุกชีวิตที่ตายมีสาเหตุ (st.cause ไม่ว่าง) — การเลิกทอยตรงต้องไม่ทำให้สาเหตุหาย
 // ตัวควบคุม: --ctl ⇒ คาดหลอดตอนตาย = 1 แทน 0 ต้องตกทุกชีวิต (พิสูจน์ว่าด่าน (1) จับได้จริง)
 // ไม่รันตัวเกมจนจบชาติ — เล่นชีวิตเดียวต่อ seed ด้วยบอทสุ่ม
-import { playLife, mixSeed, qx, protoYear } from '../src/engine/index.mjs';
+import { playLife, mixSeed, qx, protoYear, yearKey } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { random } from './bots.mjs';
 
@@ -32,7 +32,7 @@ for (let i = 0; i < n; i++) {
   });
   const st = r.state;
   // เกมยืมปีต้นแบบ (protoYear) ของแต่ละชีวิตมาอ่านตาราง ไม่ใช่ปีเกิดจริง — ค่าคาดต้องอ่านปีเดียวกับที่เกมใช้ตัดสินตาย
-  const p = qx(content.era, st.sex, protoYear(content.era, st.seed, st.birthYear), 0);
+  const p = qx(content.era, st.sex, protoYear(content.era, yearKey(st), st.birthYear), 0);
   expectInfants += p;
   varInfants += p * (1 - p);
   if (r.age < 1) infants++;

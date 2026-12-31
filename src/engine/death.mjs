@@ -1,7 +1,7 @@
 // สาเหตุการตาย (B110): ตารางชีพบอกว่าตายเมื่อไร ตารางสาเหตุ (WHO GHE) บอกว่าตายด้วยอะไร
 // ปัจจัยเสี่ยงคูณเฉพาะสาเหตุที่เกี่ยว แล้วหารด้วยค่าเฉลี่ยของทั้งประชากร (norm) — คนทั้งรุ่นยังตายตามตารางชีพ
 // คนไม่มีปัจจัยเสี่ยงจึงอยู่ยืนกว่าค่าเฉลี่ย ส่วนคนมีปัจจัยเสี่ยงสั้นกว่า
-import { qx, protoYear, MAX_AGE } from './era.mjs';
+import { qx, protoYear, MAX_AGE, yearKey } from './era.mjs';
 
 // โรคเรื้อรังมีช่วงป่วยก่อนตาย (ตรวจเจอ → ดูแล → บอกลา) · ที่เหลือมาไม่บอกล่วงหน้า
 export const CHRONIC = ['heart', 'stroke', 'cancer', 'diabetes_kidney', 'liver', 'chronic_resp'];
@@ -153,7 +153,7 @@ export function frailOf(st, year, age) {
   let acute = 0;
   let other = 0;
   for (let k = 0; k < FRAIL_WINDOW && age - k >= 0; k++) {
-    const s = causeShares(era, st.sex, protoYear(era, st.seed, year - k), age - k);
+    const s = causeShares(era, st.sex, protoYear(era, yearKey(st), year - k), age - k);
     acute += s.reduce((sum, x, j) => sum + (isAcute(keys[j]) ? x : 0), 0);
     other += s[oj] ?? 0;
   }

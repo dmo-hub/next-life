@@ -1,7 +1,7 @@
 // harness ของบัญชีบุญบาป (B05): เนื้อหาจริง + เนื้อหาทดสอบใน content-fixtures/harness/ · บอท 3 บุคลิกเล่นชีวิตชุดเดียวกัน
 // ด่าน: บอทสายบุญกับสายบาปได้บัญชีแยกกันชัด · ธง vow_broken ตั้งได้จริง (ด่าน 5 ใบ 12) · การ์ด/ค่าที่หน้าจอใช้ไม่มีค่าบัญชี
 // --no-karma = ตัวควบคุม: ปิดตัวคูณกรรม ส่วนต่างอายุระหว่างบอทต้องหดเหลือแค่ผลจากค่าสถานะ
-import { playLife, playAfterlife, openChoices, mixSeed, expectedDeathAge, statsOf, netLedger, karmaMultiplier, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, KARMA } from '../src/engine/index.mjs';
+import { playLife, playAfterlife, openChoices, mixSeed, expectedDeathAge, statsOf, netLedger, karmaMultiplier, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, KARMA, yearKey } from '../src/engine/index.mjs';
 import { loadContent, loadEvents } from '../src/node/load.mjs';
 
 const args = process.argv.slice(2);
@@ -94,7 +94,7 @@ for (const [name, pick] of Object.entries(BOTS)) {
     r.nets.push(nets);
     r.mult += mult;
     r.age += age;
-    r.ageDiff += age - expectedDeathAge(content.era, state.sex, state.birthYear, state.seed);
+    r.ageDiff += age - expectedDeathAge(content.era, state.sex, state.birthYear, yearKey(state));
     if (state.flags.vow_broken) r.vow++;
     if (omens) r.omenLives++;
   }
