@@ -2516,6 +2516,10 @@ const inviteCard = (st) => {
   };
 };
 
+// ก่อนปีนี้การ์ดไม่เอ่ยชื่อ กกต. ป.ป.ช. (decisions 1000 1001) · ดูปีในเกมของการ์ด
+const AGENCY_YEAR = 2543;
+const agenciesExist = (st) => st.birthYear + st.age >= AGENCY_YEAR;
+
 // การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 function officeCard(st, { fromPick = false } = {}) {
   const { steps, cur, back, next, canUp } = officeTarget(st);
@@ -2548,7 +2552,8 @@ function officeCard(st, { fromPick = false } = {}) {
       merit: VOTE_BUY,
       outcomes: [
         { weight: odds(up) * 2.5, ok: true, text: `ชนะ ได้เป็น${won(up)}`, effects: { office: up } },
-        { weight: 1, text: 'กกต. แจกใบแดง ถูกตัดสิทธิ์ลงสมัครไปอีกหลายปี', effects: { office: -1, happiness: -2, relations: -1 }, sets_flags: ['caught_fraud'] },
+        // ชิงขั้นท้องถิ่น (ต่ำกว่า ส.ส.) ไม่เอ่ยใบแดงทุกปี (decisions 1002)
+        { weight: 1, text: agenciesExist(st) && up >= mpRank(steps) ? 'กกต. แจกใบแดง ถูกตัดสิทธิ์ลงสมัครไปอีกหลายปี' : 'มีคนมาสอบเรื่องแจกเงิน แล้วมีคำสั่งตัดสิทธิ์ ลงสมัครไม่ได้ไปอีกหลายปี', effects: { office: -1, happiness: -2, relations: -1 }, sets_flags: ['caught_fraud'] },
       ],
     });
     choices.push({ text: `ไหว้ขอพรก่อนลงสมัคร${steps[up].name}`, outcomes: run(up, odds(up), { ...lift, wish: RANK_WISH }) });
@@ -2745,7 +2750,8 @@ function budgetCard(st) {
   const p = projectOf(st);
   const back = (end) => p && { schedules: [{ event: `proj_${p}_${end}`, after_years: PROJECT.back }] };
   const build = p && { project: p, honest: true };
-  const caught = { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
+  const caughtText = agenciesExist(st) ? 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว' : 'ถนนพังก่อนหน้าฝน มีคนมาสอบ มีคำสั่งให้พ้นจากตำแหน่งพร้อมคดีติดตัว';
+  const caught = { weight: 1, text: caughtText, effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
   const skim = p
     ? { effects: { money: rankCash(k), project: p }, ...back('crack') }
     : { outcomes: [{ weight: 3, ok: true, text: 'ถนนเสร็จทันวาระ เงินส่วนต่างเข้ากระเป๋าเงียบ ๆ', effects: { money: rankCash(k) } }, caught] };
