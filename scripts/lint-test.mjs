@@ -619,6 +619,20 @@ try {
     if (!ok) fails.push(`isekai overlap_stage "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกด้วย isekai-overlap'} ได้ [${ps.map(formatIsekaiProblem).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['isekai overlap_stage ตก/ผ่าน', `${iskOverlapCases.length} เคส`]);
+  // การ์ดญาติหลงมิติ (world-overlap 27): {kin} บนการ์ดที่ไม่กรองรายชื่อคนตาย = พังตอนแทนชื่อ
+  const iskKinCases = [
+    ['kin: true ใช้ {kin} {kinrole}', { kin: true, text: '{kinrole}{kin}' }, null],
+    ['kin: false', { kin: false }, 'isekai-shape'],
+    ['kin ข้อความ', { kin: 'yes' }, 'isekai-shape'],
+    ['ไม่มี kin แต่ใช้ {kin}', { text: '{kin}' }, 'isekai-fill'],
+    ['ไม่มี kin แต่ใช้ {kinrole}', { text: '{kinrole}' }, 'isekai-fill'],
+  ];
+  for (const [name, patch, rule] of iskKinCases) {
+    const ps = lintIsekai([{ file: `isekai-kin-case:${name}`, doc: { cards: [{ ...iskOverlapCard(), ...patch }] } }]);
+    const ok = rule ? ps.length > 0 && ps.every((p) => p.rule === rule) : !ps.length;
+    if (!ok) fails.push(`isekai kin "${name}": ต้อง${rule ? `ตกด้วย ${rule}` : 'ผ่าน'} ได้ [${ps.map(formatIsekaiProblem).join(' | ') || 'ผ่าน'}]`);
+  }
+  rows.push(['isekai kin ตก/ผ่าน', `${iskKinCases.length} เคส`]);
   // หมวดทรยศ (isekai ใบ 09): ไฟล์ตัวควบคุม isekai-merit เปลี่ยนเฉพาะหมวด — betrayal ต้องผ่าน หมวดที่ไม่มียังต้องตก
   const bm = load(badDir, 'isekai-merit.yaml');
   const withCat = (cat) => lintIsekai([{ ...bm, doc: { ...bm.doc, cards: bm.doc.cards.map((c) => ({ ...c, choices: c.choices.map((x) => (x.merit ? { ...x, merit: [{ cat, level: 2 }] } : x)) })) } }]).map((p) => p.rule);
