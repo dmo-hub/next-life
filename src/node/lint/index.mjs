@@ -15,6 +15,7 @@ import { rules as office } from './office.mjs';
 import { rules as religion } from './religion.mjs';
 import { rules as infant } from './infant.mjs';
 import { rules as party } from './party.mjs';
+import { OWN_PARTY } from '../../engine/party.mjs';
 import { isObj } from './util.mjs';
 import { loadEra } from '../load.mjs';
 
@@ -40,6 +41,8 @@ export function lintContext() {
   const ladders = Object.keys(JSON.parse(read('data/careers.json')).ladders);
   const partyDoc = JSON.parse(read('data/parties.json'));
   const parties = [...partyDoc.parties.map((p) => p.name), ...partyDoc.reserve];
+  // own = พรรคตั้งเอง (engine OWN_PARTY) ไม่อยู่ในทะเบียน
+  const partyIds = [...partyDoc.parties.map((p) => p.id), OWN_PARTY];
   const reg = parse(read('content/rules/flags.yaml'));
   const heir = Object.entries(reg.heir ?? {});
   const flags = { flags: new Set(Object.keys(reg.flags)), prefixes: new Set(Object.keys(reg.prefixes)), taboo: new Set(Object.keys(reg.taboo ?? {})), heir: new Set(heir.map(([k]) => k)), heirFrom: new Map(heir.map(([k, v]) => [k, v?.from_age ?? 0])), home: new Set(Object.keys(reg.home ?? {})) };
@@ -59,7 +62,7 @@ export function lintContext() {
   const treeBranches = [...new Set(Object.values(treeDoc.nodes ?? {}).filter((n) => !n.and).map((n) => n.branch))];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
   const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
-  return { protoYears: loadEra().future, parties, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, marketIds, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
+  return { protoYears: loadEra().future, parties, partyIds, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, marketIds, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]
