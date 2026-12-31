@@ -86,6 +86,9 @@ export const PLACEHOLDERS = {
   ชื่อคนจีบอีกคน: 'ก'.repeat(20),
   ชื่อลูกติด: 'ก'.repeat(20),
   ชื่อศิษย์: 'ก'.repeat(20),
+  ชื่อเพื่อนรุ่น: 'ก'.repeat(20),
+  งานเพื่อนรุ่น: 'เคยเป็นช่างเทคนิค',
+  บ้านเพื่อนรุ่น: 'แต่งงานแล้ว มีลูก 9 คน',
   ชื่อหลาน: 'ก'.repeat(20),
   ผีญาติ: 'ก'.repeat(20),
   ผีญาติบทบาท: 'ญาติผู้ใหญ่',   // พ่อ · แม่ · คู่ชีวิต · ลูก · หลาน · เพื่อน · บรรพบุรุษ · ญาติผู้ใหญ่ · ญาติ
@@ -117,7 +120,9 @@ export const PLACEHOLDERS = {
   อายุตายบรรพบุรุษ: 'ไม่รู้',
 };
 // ตัวแทนมีเงื่อนไข {key:ทาง1|ทาง2|…} (life.mjs FILL_COND) กับจำนวนทางสูงสุด · ทางที่ไม่เขียน = ว่าง · ด่านความยาววัดที่ทางยาวสุด
-export const COND_PLACEHOLDERS = { ทายาท: 3, มือถือ: 2, ลับ: 2, ค่าย: 2 };
+export const COND_PLACEHOLDERS = { ทายาท: 3, มือถือ: 2, ลับ: 2, ค่าย: 2, นิสัยเพื่อน: 5 };
+// ช่องที่ต้องเขียนครบทุกทาง — ขาดทางเดียว เพื่อนนิสัยนั้นได้ประโยคโหว่
+export const COND_EXACT = new Set(['นิสัยเพื่อน']);
 // ช่องที่ชื่อบอกว่าอ่านบัญชีบุญบาป/ตัวคูณหวย — ใบ 12 ข้อ (ฉ) แยกเป็นกติกาของตัวเอง
 export const LEDGER_PLACEHOLDER = /บุญ|บาป|บัญชี|กรรม|ledger|merit|mult|odds/i;
 
@@ -136,6 +141,8 @@ export const ENGINE_CARD = /^(promo_|office_|recruit_gov$|early_retire$|job_offe
 export const HEAVY_TAGS = ['turning', 'sad'];
 export const INTENTS = ['sincere', 'wish_for_gain'];
 export const REDEEM = ['full', 'light', 'defer', 'none'];
+// คีย์ belief_shift บนตัวเลือก (ใบ 153): ขยับค่าความเชื่อซ่อน · ใช้ได้เฉพาะเหตุการณ์ที่มี belief
+export const BELIEF_SHIFT = ['believe', 'doubt', 'defile'];
 // ผลที่กิจกรรมสายลี้ลับให้ได้ (ใบ 12 ข้อ ข) — เงินต้องเป็นจ่ายออกเท่านั้น
 export const BELIEF_EFFECTS = ['happiness', 'relations', 'money'];
 export const LOTTERY = { maxMult: 4, cap: 5, prizeTable: 'finance.lottery', prizeTextBefore: 2560 };

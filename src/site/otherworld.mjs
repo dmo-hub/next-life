@@ -4,11 +4,12 @@
 import { ISEKAI, ISEKAI_TIME, ISEKAI_STAGES, ISEKAI_STAT, ISEKAI_FX, ISEKAI_SKILLS, ISEKAI_WORLDS, ISEKAI_ROLES, ISEKAI_DEATH, ISEKAI_EVENTS, ISEKAI_MERIT, ISEKAI_KNOW, ISEKAI_KNOW_T, ISEKAI_LORE, ISEKAI_FAME, ISEKAI_POTION, ISEKAI_FOCUS, ISEKAI_CAREERS, ISEKAI_CAREER_T, GODDESS, GODDESS_VOWS, PATHS, CONT_LIFE, CONT_END, CONT_REGIONS, CONT_RACES, CONT_TIER, CONT_DISPUTES, CONT_MOVE, contRaceStart, meritName, roleInfo } from '../engine/index.mjs';
 import { esc, text as rawText, spoilSlot } from './catalog.mjs';
 import { sinceTag } from './card-since.mjs';
+import { loadItems } from '../node/load.mjs';
 
 // เหตุการณ์ตำนาน (B68i) เรียกชื่อคนต่างโลกรุ่นก่อนตอนเล่น — หน้าเว็บแสดงเป็นช่องชื่อแบบเดียวกับ {ชื่อชาติก่อน}
 // site-check เทียบหน้ารวมการ์ดด้วยตัวนี้ตัวเดียวกัน ข้อความที่มีช่องชื่อจึงตรงกับที่หน้าแสดง
 // ตัวแทนของกองทวีป (06c-2) เป็นชื่อแคว้น/ข้อพิพาทที่สุ่มต่อชาติ — หน้าเว็บบอกว่าช่องนี้คืออะไร
-const CONT_PH = { land: 'แคว้นที่อยู่', major: 'มหาอำนาจ', falling: 'แคว้นขาลง', rising: 'แคว้นมาแรง', dispute: 'ข้อพิพาทของยุค' };
+const CONT_PH = { land: 'แคว้นที่อยู่', major: 'มหาอำนาจ', falling: 'แคว้นขาลง', rising: 'แคว้นมาแรง', dispute: 'ข้อพิพาทของยุค', kin: 'ชื่อคนรู้จัก', kinrole: 'คำเรียกญาติ' };
 export const text = (s) => rawText(Object.entries(CONT_PH).reduce((t, [k, v]) => t.replaceAll(`{${k}}`, `{${v}}`), s.replaceAll('{legend}', '{ชื่อคนในตำนาน}')));
 
 export const ISEKAI_SECTION = 'ต่างโลก';
@@ -101,11 +102,13 @@ function fxLine(fx, goalName) {
 // เงื่อนไขของเรื่องความรู้โลกเดิม (B68h) — หน้ารวมการ์ดไม่บอก เพราะจอไม่บอก
 const knowTags = (e) => [e.know && `ความรู้${ISEKAI_KNOW[e.know.cat].name}${e.know.min ? ` ถึง ${e.know.min}` : ''}`, e.adult && 'วัยผู้ใหญ่ขึ้นไป', e.loreOf && `ไม่มาในโลกที่จำ${ISEKAI_LORE[e.loreOf]}แล้ว`, e.legend && `มาเฉพาะโลกที่จำคนต่างโลกรุ่นก่อนเป็น${e.legend === 'dark' ? 'คนร้าย' : 'วีรบุรุษ'}`, e.bless && 'มาเฉพาะคนที่กรรมเป็นบวกหรือเทพธิดาอารมณ์ดี', e.trip === 'quest' && 'มาเมื่อตามหาทางกลับบ้านครบปี (เฉพาะคนที่ข้ามมาทั้งตัว)', e.trip === 'event' && 'มาเฉพาะคนที่ข้ามมาทั้งตัว หลังอยู่ครบปีที่บ้านผ่านไป'].filter(Boolean);
 
+const ITEMS = loadItems().list;
 function resultLine(kind, o, goalName) {
   const ex = [...fxLine(o.fx, goalName)];
   if (o.lore) ex.push(esc(`โลกจำ${ISEKAI_LORE[o.lore]}ถ้าชื่อเสียงถึง ${ISEKAI_KNOW_T.loreFame}`));
   for (const f of [o.flag, o.flag2]) if (f) ex.push(f === 'won' ? 'ชนะฉากสุดท้าย' : `ติด${flag(f)}`);
   if (o.skill) ex.push('ได้สกิลสุ่ม 1 อย่างที่ยังไม่มี');
+  if (o.loot) ex.push(`ได้${o.loot.map((id) => esc(ITEMS[id].name)).join(' หรือ ')}เข้ากระเป๋า`);
   if (o.home) ex.push('กลับบ้าน ชีวิตเดิมเดินต่อ');
   if (o.potion) ex.push(esc(`ดื่มยาต่ออายุทันที อายุขัย +${ISEKAI_POTION.years} ปี (รวมไม่เกิน ${ISEKAI_POTION.cap} ปีต่อชาติ) · ขวดที่ ${ISEKAI_POTION.free + 1} ขึ้นไปลงบาป${meritName('against_nature')}`));
   return `<li><p><b class="rk">${kind}</b> ${text(o.text)}</p>${ex.length ? `<p class="fx">${ex.join(' · ')}</p>` : ''}</li>`;
@@ -231,7 +234,7 @@ function rules(meritTags) {
     `ทุกชาติทวีปสุ่มขั้วอำนาจ (มหาอำนาจ 1 · ขาลง 1–2 · มาแรง 1–2 จากแคว้นที่มีผู้ปกครอง) · ข้อพิพาทใหญ่ 1 จาก ${Object.keys(CONT_DISPUTES).length} เรื่อง · ดันเจียนลับ 3–4 จุด — ยังไม่มีการ์ดที่ใช้ จึงยังไม่มีผลกับชาตินั้น`,
     `ทางเกิดที่ 3 เปิดทุกชาติ · เทพธิดาอารมณ์ดีมายืนรอข้างทาง โอกาสตามกรรมจากปรโลก: บุญเต็ม ${at(1)} · กลาง ${at(0)} · บาปเต็ม ${at(-1)} (ไม่ต่ำกว่า ${pct(GODDESS.chanceMin)}) = ได้แฟ้มเกิดเพิ่ม 1 และสกิลเพิ่ม 1 (เฉพาะรอบแรกที่ไป) และฝากคำสัญญา 1 ข้อ`,
     `ชีวิตที่รับการ์ดชวนข้ามโลกระหว่างมีชีวิต (ตายหรือหายตัว) เจอเทพธิดาแน่นอน และได้โชคเพิ่ม ${GODDESS.fatedLuck}`,
-    `คำสัญญา (ชีวิตละข้อเดียว เทพธิดาเลือกให้):${GODDESS_VOWS.map(vowRule).join(' · ')} — รักษาได้ ${keep} · ผิด ${broke} (เฉลยที่ปรโลก)`,
+    `คำสัญญา (ชีวิตละข้อเดียว เลือกเองที่ห้องสีขาว):${GODDESS_VOWS.map(vowRule).join(' · ')} — รักษาได้ ${keep} · ผิด ${broke} (เฉลยที่ปรโลก)`,
     `อยู่ต่างโลกต่อติดกันได้ ${k.stay} รอบ แล้วต้องกลับโลกเดิมตามกรรม`,
     `กรรมจากปรโลก (−1 ถึง 1): ค่าเริ่มทุกตัวขยับ กรรม × ${k.karmaStat} (ปัดเศษ) · กรรม ≥ ${k.karmaSkill} ได้สกิลให้เลือกเพิ่ม 1 · ≤ −${k.karmaSkill} ลดลง 1 · บาปทำให้ทุกด่านยากขึ้นสูงสุด ${k.karmaDc}`,
     'โอกาสสำเร็จ = 50 + (ค่าที่ทอย − ความยาก) × 4 + สกิลตรงสาย + ธงที่ปูไว้ แล้วตัดให้อยู่ระหว่าง 5% ถึง 95%',

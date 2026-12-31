@@ -74,6 +74,78 @@ events:
         effects: {health: 1, relations: 2}
         merit: [{cat: neutral}]
 
+  # แบบงานแต่งตามฐานะ (tld 175) · 3 ใบ 01 = ฐานะกลาง (เซฟเก่าอ้าง id นี้) · แก้ปุ่มใบหนึ่งให้ดูอีกสองใบด้วย
+  - id: young_wedding_poor_01
+    away_block: [abroad, monk]
+    type: A
+    heavy: [turning]
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 40
+    when: {class: [ยากไร้, ยากจนมาก, ยากจน, ค่อนข้างจน], love_free: true, age: [20, 40], flags: {not: [married]}, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "คำขอบนแคร่หน้าบ้าน"
+    text: "คนรักนั่งลงข้างคุณบนแคร่หน้าบ้าน ควักแหวนวงเล็กจากกระเป๋าเสื้อ 'แต่งกับเรานะ {ชื่อ}' เสียงตำน้ำพริกในครัวเงียบไป แล้วผู้ใหญ่ฝั่งโน้นก็เริ่มนับว่าญาติมีกี่คน จะต้องหุงข้าวกี่หม้อ"
+    choices:
+      - id: big_wedding
+        text: "ตกลง เลี้ยงญาติที่บ้าน"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
+        effects: {relations: 2, happiness: 2, money: {unit: income_x, amount: -1}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: quiet_wedding
+        text: "ตกลง จดทะเบียนเงียบ ๆ"
+        effects: {happiness: 1, relations: 1}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: borrow_dowry
+        text: "ตกลง แล้วกู้มาจ่ายสินสอด"
+        hide_if: {speech: [หญิง]}
+        sets_flags: [married]
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ช่วยกันผ่อนจนปิดหนี้ได้ งานใหญ่สมหน้าทั้งสองบ้าน", effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ดอกบานทุกเดือน ทะเลาะกันเรื่องเงินตั้งแต่ยังไม่ครบปี", effects: {happiness: 1, relations: -1, debt: {kind: bank_loan, amount: {unit: income_x, amount: 1}}, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}], next: young_dowry_debt_01}
+        merit: [{cat: neutral}]
+      - id: wait
+        text: "ขอเวลาคิดก่อนนะ"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขายิ้มแล้วบอกว่ารอได้ ความรักแน่นกว่าเดิม", multipliers: {stats: {relations: 2}}, effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "เขาเก็บแหวนใส่กระเป๋าเสื้อ ลุกจากแคร่ แล้วเดินกลับบ้านไปเลย", effects: {happiness: -2, relations: -1}, schedules: [{event: echo_fam_ring_back_poor_01, after_years: [10, 20]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "ปฏิเสธ ขอไปตามฝันก่อน"
+        effects: {happiness: -1, knowledge: 1, relations: -1}
+        sets_flags: [ex_bitter]
+        merit: [{cat: neutral}]
+      - id: big_wedding_rite
+        text: "ดูฤกษ์ แล้วเลี้ยงที่ลานบ้าน"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
+        effects: {relations: 3, happiness: 3, money: {unit: income_x, amount: -1.1}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: receive_dowry
+        text: "ตกลง ให้ทางบ้านรับสินสอด"
+        show_if: {speech: [หญิง]}
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: 0.25}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: elope_her
+        text: "ตกลง แล้วหนีตามกันไปคืนนี้"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "ตกลง แล้วหนีตามกันไปคืนนี้"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+
   - id: young_wedding_01
     away_block: [abroad, monk]
     type: A
@@ -81,13 +153,13 @@ events:
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
-    weight: 2
-    when: {love_free: true, age: [22, 30], flags: {not: [married]}}
+    weight: 40
+    when: {class: [ชนชั้นกลางล่าง, ชนชั้นกลาง, ชนชั้นกลางบน], love_free: true, age: [20, 40], flags: {not: [married]}, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
     title: "ขอแต่งงานกลางร้านหมูกระทะ"
     text: "คนรักคุกเข่ายื่นแหวนกลางร้านหมูกระทะ 'แต่งกับเรานะ {ชื่อ}' ทั้งร้านวางตะเกียบปรบมือรอคำตอบ ส่วนญาติฝั่งโน้นกระซิบเรื่องสินสอดก้อนโตไว้ตั้งแต่เมื่อวาน"
     choices:
       - id: big_wedding
-        text: "ตกลง จัดงานใหญ่ให้สมหน้า"
+        text: "ตกลง ตั้งขันหมาก กางเต็นท์"
         requires: {money: {unit: income_x, amount: 2}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
         effects: {relations: 2, happiness: 2, money: {unit: income_x, amount: -2}}
         sets_flags: [married]
@@ -99,6 +171,7 @@ events:
         merit: [{cat: neutral}]
       - id: borrow_dowry
         text: "ตกลง แล้วกู้มาจ่ายสินสอด"
+        hide_if: {speech: [หญิง]}
         sets_flags: [married]
         outcomes:
           - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ช่วยกันผ่อนจนปิดหนี้ได้ งานใหญ่สมหน้าทั้งสองบ้าน", effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
@@ -116,10 +189,103 @@ events:
         sets_flags: [ex_bitter]
         merit: [{cat: neutral}]
       - id: big_wedding_rite
-        text: "ดูฤกษ์แต่งก่อน แล้วจัดใหญ่"
+        text: "ดูฤกษ์ แล้วแห่ขันหมาก"
         requires: {money: {unit: income_x, amount: 2}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
         effects: {relations: 3, happiness: 3, money: {unit: income_x, amount: -2.1}}
         sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: receive_dowry
+        text: "ตกลง ให้ทางบ้านรับสินสอด"
+        show_if: {speech: [หญิง]}
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: 0.5}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: elope_her
+        text: "ตกลง แล้วหนีตามกันไปคืนนี้"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "ตกลง แล้วหนีตามกันไปคืนนี้"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+
+  - id: young_wedding_rich_01
+    away_block: [abroad, monk]
+    type: A
+    heavy: [turning]
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 40
+    when: {class: [มีอันจะกิน, ร่ำรวย, มั่งคั่ง], love_free: true, age: [20, 40], flags: {not: [married]}, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "แหวนบนโต๊ะอาหารโรงแรม"
+    text: "บนโต๊ะริมหน้าต่างของโรงแรม คนรักเลื่อนกล่องกำมะหยี่มาข้างจาน 'แต่งกับเรานะ {ชื่อ}' ญาติฝั่งโน้นถามราคาห้องจัดเลี้ยงไว้แล้ว และถามต่อว่าสินสอดจะตั้งโชว์กี่พาน"
+    choices:
+      - id: big_wedding
+        text: "ตกลง จัดโรงแรม โชว์สินสอด"
+        requires: {money: {unit: income_x, amount: 3}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
+        effects: {relations: 2, happiness: 2, money: {unit: income_x, amount: -3}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: quiet_wedding
+        text: "ตกลง จดทะเบียนเงียบ ๆ"
+        effects: {happiness: 1, relations: 1}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: borrow_dowry
+        text: "ตกลง แล้วกู้มาจ่ายสินสอด"
+        hide_if: {speech: [หญิง]}
+        sets_flags: [married]
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ช่วยกันผ่อนจนปิดหนี้ได้ งานใหญ่สมหน้าทั้งสองบ้าน", effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "ดอกบานทุกเดือน ทะเลาะกันเรื่องเงินตั้งแต่ยังไม่ครบปี", effects: {happiness: 1, relations: -1, debt: {kind: bank_loan, amount: {unit: income_x, amount: 1}}, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}], next: young_dowry_debt_01}
+        merit: [{cat: neutral}]
+      - id: wait
+        text: "ขอเวลาคิดก่อนนะ"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขายิ้มแล้วบอกว่ารอได้ ความรักแน่นกว่าเดิม", multipliers: {stats: {relations: 2}}, effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 2, text: "เขาปิดกล่องกำมะหยี่ เรียกเก็บเงิน แล้วลุกจากโต๊ะไปเลย", effects: {happiness: -2, relations: -1}, schedules: [{event: echo_fam_ring_back_rich_01, after_years: [10, 20]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "ปฏิเสธ ขอไปตามฝันก่อน"
+        effects: {happiness: -1, knowledge: 1, relations: -1}
+        sets_flags: [ex_bitter]
+        merit: [{cat: neutral}]
+      - id: big_wedding_rite
+        text: "ดูฤกษ์ แล้วจองห้องบอลรูม"
+        requires: {money: {unit: income_x, amount: 3}, reason: "เงินเก็บยังไม่พอจัดงานใหญ่"}
+        effects: {relations: 3, happiness: 3, money: {unit: income_x, amount: -3.1}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: receive_dowry
+        text: "ตกลง ให้ทางบ้านรับสินสอด"
+        show_if: {speech: [หญิง]}
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: 1}}
+        sets_flags: [married]
+        merit: [{cat: neutral}]
+      - id: elope_her
+        text: "ตกลง แล้วหนีตามกันไปคืนนี้"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "ตกลง แล้วหนีตามกันไปคืนนี้"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
         merit: [{cat: neutral}]
 
   - id: young_baby_01

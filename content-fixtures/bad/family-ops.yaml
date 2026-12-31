@@ -24,7 +24,7 @@ events:
   - id: ok_case_partner
     type: A
     stage: ทำงาน
-    when: {love_free: true}
+    when: {love_free: true, family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}]}
     years: [2500, 2650]
     text: "ข้อความการ์ด"
     choices:
@@ -89,7 +89,7 @@ events:
     type: A
     stage: ทำงาน
     years: [2500, 2650]
-    when: {love_free: true, age: [30, 50]}
+    when: {love_free: true, age: [30, 50], family: [{role: partner, alive: true, count: [1, 1], years: [1, 99]}]}
     text: "ข้อความการ์ด"
     choices:
       - {text: "ทางที่หนึ่ง", family: [{add: child, adopted: true}], merit: [{cat: neutral}]}
@@ -128,4 +128,24 @@ events:
       - {text: "ทางที่หนึ่ง", family: [{path: p1, pick: far}], merit: [{cat: neutral}]}
       - {text: "ทางที่สอง", family: [{path: p2, pick: voc}], merit: [{cat: neutral}]}
       - {text: "ทางที่สาม", family: [{path: p3, pick: work}, {bond: child, d: -4}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: bad_case_tie
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{tie: friend}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: ok_case_tie
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ทางที่หนึ่ง", family: [{tie: rival}], merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
       - {text: "ทางที่สี่", merit: [{cat: neutral}]}

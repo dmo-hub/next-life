@@ -92,6 +92,14 @@ events:
         nature: duty
         effects: {relations: 2, happiness: -1}
         merit: [{cat: help_others, level: 1}]
+      - text: "เลี้ยงลูกหลบหมาให้โค้ชดู"
+        requires: {craft: {skill: sport, min: 2}}
+        nature: bold
+        effects: {health: 1, happiness: 2, knowledge: -1}
+        sets_flags: [sporty]
+        result: "โค้ชจดชื่อคุณลงสมุดก่อนใคร แล้วบอกให้มาหกโมงเย็น"
+        next: kid_sport_school_01
+        merit: [{cat: neutral}]
 
   - id: kid_bullied_01
     away_block: [monk]
@@ -185,7 +193,7 @@ events:
       - text: "ทำเป็นไม่ได้ยิน เก็บไว้คนเดียว"
         effects: {happiness: -2, health: -1, relations: -1}
         sets_flags: [broken_home]
-        schedules: [{event: echo_fam_behind_door_01, after_years: [22, 30]}]
+        schedules: [{event: echo_fam_behind_door_01, after_years: [26, 26]}, {event: echo_fam_behind_fence_01, after_years: [26, 26]}]
         merit: [{cat: neutral}]
       - text: "ขอไปนอนบ้านตายายสักพัก"
         effects: {relations: 1, happiness: 1, health: 1}

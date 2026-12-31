@@ -4,6 +4,8 @@
 import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
 import { DRAFT_EVADED } from './career.mjs';
+import { craftPromoGain } from './craft.mjs';
+import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers, partySuitor, OWN_PARTY } from './party.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -34,6 +36,8 @@ export const PROMO = {
   trade: [
     { years: 5, need: { knowledge: 35 }, odds: 2 },
     { years: 7, need: { relations: 50 }, odds: 1 },
+    // ช่วงที่ 3 ใช้เฉพาะอาชีพที่มี byOcc (ชาวนา/ค้าขาย) — promoOf ตัดช่วงนี้ให้แรงงาน/โรงงาน/ช่าง · ค้าขายไม่พึ่งความรู้ จึงวัดเส้นสายตัวเดียว (ใบ 30)
+    { years: 12, need: { network: 70 }, odds: 0.4 },
   ],
   // นักล่า (โลกซ้อนทับขั้น 3): ขั้นล่างวัดร่างกาย ขั้นบนวัดเส้นสาย
   hunter: [
@@ -41,6 +45,10 @@ export const PROMO = {
     { years: 4, need: { health: 55, knowledge: 50 }, odds: 2 },
     { years: 5, need: { network: 60 }, odds: 1 },
   ],
+};
+// ช่วงเลื่อนเฉพาะอาชีพ (ทับ PROMO ตามเลขขั้น) · ชาวนากับค้าขายใช้สายเดียวกันแต่เป้าถึงขั้น 4 ต่างกัน (ค้าขาย 10–15% ชาวนา 5–8% · วัดจากคนไม่ฝึกทักษะ คนฝึกตรงสายสูงกว่านี้ได้) จึงจูนแยก
+export const PROMO_OCC = {
+  trade: { farmer: { 2: { years: 12, need: { network: 70 }, odds: 0.25 } } },
 };
 // ตำรวจไต่ช้ากว่าทหาร — คนเข้าสายตำรวจมากกว่า (เปิดรับกลางทาง) ยอดสองสายจึงหายากใกล้กัน
 PROMO.police = [
@@ -64,7 +72,11 @@ export const OFFICE = { net: -0.25, campaign: 1.5, term: 4, entry: 0.2, minNet: 
 export const OFFICE_V1 = [0, 0, 1, 2, 4];
 
 export const ladderOf = (st) => st.ladder && st.content.era.careers.ladders[st.ladder.id];
-const stepOf = (st) => ladderOf(st).steps[st.ladder.rank];
+// ขั้นของสายตามอาชีพ: สายที่มี byOcc (สายอาชีพ: ชาวนา/ค้าขายไต่ 4 ขั้น) ใช้ขั้นเฉพาะอาชีพ · อาชีพอื่นในสายเดิมคง 3 ขั้น
+export const stepsOf = (st) => { const l = ladderOf(st); return l.byOcc?.[st.occupation] ?? l.steps; };
+const stepOf = (st) => stepsOf(st)[st.ladder.rank];
+// ช่วงเลื่อนขั้นถัดไป: ไม่มีขั้นถัดไปในขั้นของอาชีพนี้ = ไม่มีช่วง (สายอาชีพขั้น 3 ของแรงงาน/โรงงาน/ช่างจบที่ขั้นบนสุดเดิม)
+export const promoOf = (st) => (st.ladder && st.ladder.rank + 1 < stepsOf(st).length ? PROMO_OCC[st.ladder.id]?.[st.occupation]?.[st.ladder.rank] ?? PROMO[st.ladder.id]?.[st.ladder.rank] : undefined);
 export const officeStep = (st) => st.office && st.content.era.careers.office.steps[st.office.rank];
 export const officeFull = (st) => !!officeStep(st)?.full;
 // ขั้นผู้นำท้องถิ่นชนะแล้วเป็นผู้ใหญ่บ้านหรือกำนัน: ทอยจาก seed + อายุ ไม่ดึง stream ใด ๆ — ชีวิตที่ไม่ชนะเลขสุ่มไม่ขยับ · การ์ดกับผลได้ชื่อเดียวกัน
@@ -88,12 +100,14 @@ export function jobWage(st, year) {
 }
 
 // ค่าตอบแทนตำแหน่งการเมือง/เดือน: ขั้นท้องถิ่นบวกเพิ่มจากงาน · ขั้นเต็มเวลาผู้เรียกใช้แทนงาน
-export const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? 1 : OFFICE.net) : 0);
+export const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
+// name เป็นตารางได้: คีย์ภาคที่เกิด แล้วซ้อนคีย์เพศ (ชาย/หญิง) ถ้าคำต่างตามเพศ
 export const stepName = (st, rank) => {
-  const s = ladderOf(st).steps[rank];
-  return s.name ?? `${st.occupationName}${s.suffix ?? ''}`;
+  const s = stepsOf(st)[rank];
+  const n = s.name && typeof s.name === 'object' ? s.name[st.region] : s.name;
+  return (n && typeof n === 'object' ? n[st.sex] : n) ?? `${st.occupationName}${s.suffix ?? ''}`;
 };
 
 // ชื่อบนจอ: ขั้นในสาย · ตำแหน่งการเมืองต่อท้าย
@@ -135,6 +149,26 @@ function syncOcc(st) {
   st.occupationName = o.name;
 }
 
+// ใบ 431: การ์ดเลื่อนขั้นใบเดิมออกครบจำนวนนี้แล้วไม่ถามอีก แกนประเมินเงียบแทน
+// นับทุกครั้งที่ออกไม่ว่าผ่านหรือพลาด เพราะออกจากสายแล้วกลับเข้าใหม่จะเจอใบเดิมอีก
+export const PROMO_ASK = 2;
+const promoKey = (st) => `promo_${st.ladder.id}_${st.ladder.rank}`;
+export const promoQuiet = (st) => (st.promoSeen?.[promoKey(st)] ?? 0) >= PROMO_ASK;
+export function askPromo(st) {
+  const k = promoKey(st);
+  (st.promoSeen ??= {})[k] = (st.promoSeen[k] ?? 0) + 1;
+  return promoCard(st);
+}
+// ปีชดเชยหลังทริปเดินรวดโดยใบยังไม่ตอบ — รอบใหม่แทนใบค้างด้วยใบที่สร้างจากปีนี้ ยังถือเป็นการออกครั้งเดียว
+// ต่อท้ายแถวเหมือนใบใหม่ ลำดับการ์ดหลังกลับจึงไม่ขยับ
+export function refreshPromo(st) {
+  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st));
+  if (i < 0) return false;
+  st.due.splice(i, 1);
+  st.due.push({ kind: 'eraEvent', ev: promoCard(st), age: st.age });
+  return true;
+}
+
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ
 // (เดิมนับครึ่งรอบ การ์ดขั้นเดิมวนกลับมาทุก 2–4 ปี เจ้าของเห็นว่าซ้ำ)
 export function promote(st, n) {
@@ -156,6 +190,7 @@ export function setOffice(st, rank) {
   // ชนะรักษาตำแหน่งเดิม = ชื่อย่อยเดิม · ชนะเข้าขั้นใหม่ = ทอยชื่อย่อย (ผลเดียวกับที่การ์ดบอก)
   const step = officeStep(st);
   if (step?.subs) st.office.sub = prev?.rank === rank && prev.sub ? prev.sub : subOf(step, st).name;
+  partyCount(st, prev?.rank ?? -1, rank);
   // ตำแหน่งสูงสุดที่เคยได้ — ชื่อเสียงตระกูล/เป้าตระกูลการเมืองอ่านตอนตาย (ตำแหน่งปัจจุบันหายเมื่อแพ้)
   if (rank >= 0) st.officeTop = Math.max(st.officeTop ?? -1, rank);
 }
@@ -172,23 +207,24 @@ export function officeCapEnd(st) {
   st.officeBack = { rank: -1, at: st.age };
 }
 
-// สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
+// สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา · ฝีมือตรงสายบวกเพิ่ม (tld 74)
+export const promoRate = (st, mood) => mood + craftPromoGain(st, st.content.craft, st.age);
 export function ageRank(st, mood) {
-  if (st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank]) st.ladder.prog += mood;
+  if (promoOf(st)) st.ladder.prog += promoRate(st, mood);
 }
 
 // ปีนี้ถึงคิวการ์ดเลื่อนขั้นไหม (ไม่ดึงเลขสุ่ม)
 export const promoDue = (st) => {
-  const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = promoOf(st);
   return !!p && st.ladder.prog >= p.years;
 };
 
 // "อีกราว N ปีจะเลื่อนขั้น" — บอกทิศ ไม่บอกสูตร · ค่าไม่ถึง = บอกว่าต้องเก่งขึ้นก่อน
 export function promoText(st, mood) {
-  const p = st.ladder && PROMO[st.ladder.id]?.[st.ladder.rank];
+  const p = promoOf(st);
   if (!p) return null;
   const short = Object.entries(p.need).some(([k, v]) => st[k] < v);
-  const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / mood));
+  const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / promoRate(st, mood)));
   return short ? `ต้องเก่งขึ้นอีกหน่อยถึงจะมีลุ้นเลื่อนขั้น` : `อีกราว ${n} ปีมีลุ้นเลื่อนขั้น`;
 }
 
@@ -197,14 +233,17 @@ const needText = (need) => `${Object.keys(need).map((k) => STAT_TH[k]).join('/')
 
 // การ์ดเลื่อนขั้น: รอตามคิว (ไม่ล็อก การ์ดจึงไม่ค้าง) · ทำผลงาน (ค่าถึงเกณฑ์) · วิ่งเต้น (บาป) · ขอพร
 export function promoCard(st) {
-  const p = PROMO[st.ladder.id][st.ladder.rank];
+  const p = promoOf(st);
   const next = stepName(st, st.ladder.rank + 1);
   const lift = { stats: Object.fromEntries(Object.keys(p.need).map((k) => [k, 1.5])) };
-  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1 } });
+  // ถึงขั้นบนสุดของสายที่มีขั้นเฉพาะอาชีพ = ได้การ์ดเงินก้อนของอาชีพนั้นอีกครั้งเดียว (เลื่อนขั้นบนสุดได้ครั้งเดียวต่อชีวิต)
+  const top = ladderOf(st).byOcc?.[st.occupation] && st.ladder.rank + 2 === stepsOf(st).length;
+  const cash = top ? { schedules: [{ event: `rank_cash_${st.occupation}`, after_years: [0, 1] }] } : {};
+  const win = (w, multipliers = lift) => ({ weight: w, ok: true, multipliers, text: `ได้เลื่อนเป็น${next}`, effects: { promote: 1, happiness: 1 }, ...cash });
   const miss = (text, fx = {}) => ({ weight: 1, text, effects: { promote: 0, ...fx } });
   const k = 0.5 + st.ladder.rank * 0.5;
   return {
-    id: `promo_${st.ladder.id}_${st.ladder.rank}`,
+    id: promoKey(st),
     category: 'work_money',
     type: 'A',
     text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี รอบประเมินเลื่อนเป็น${next}มาถึงแล้ว`,
@@ -247,7 +286,8 @@ export function officeDue(st) {
 
 // การ์ดเลือกตั้ง: ชิงขั้นถัดไป · รักษาตำแหน่งเดิม · ซื้อเสียง (บาปหนัก โดนใบแดงหลุดตำแหน่ง) · ขอพร · วางมือ
 // คนกรุงเทพฯ ไม่มีหมู่บ้าน เริ่มที่ขั้นแรกที่เป็นงานเต็มเวลา
-export function officeCard(st) {
+// ขั้นที่ใบเลือกตั้งปีนี้จะชิง · canUp = มีขั้นบนให้ลง
+function officeTarget(st) {
   const steps = st.content.era.careers.office.steps;
   const first = st.ses === 'bkk' ? steps.findIndex((s) => s.full && !s.vacant) : 0;
   const cur = st.office ? st.office.rank : -1;
@@ -256,6 +296,86 @@ export function officeCard(st) {
   const next = back >= 0 ? back : cur < 0 ? first : officeNext(steps, cur);
   // ขั้นบนสุดที่ใช้ปีครบเพดานแล้วชิงอีกไม่ได้ (ทางชวนใหม่จากขั้นล่างก็ไม่ทะลุ)
   const canUp = next >= 0 && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
+  return { steps, cur, back, next, canUp };
+}
+
+// ลง ส.ส. ขณะไม่มีพรรค = เลือกพรรคก่อนสร้างใบเลือกตั้ง (น้ำหนักชนะกับค่าหาเสียงคิดตอนสร้างใบ)
+export function partyPickDue(st) {
+  if (st.party) return false;
+  const { steps, cur, next, canUp } = officeTarget(st);
+  const mp = mpRank(steps);
+  return (canUp && next === mp) || cur === mp;
+}
+export const partyPickCard = (st) => ({
+  id: `office_pick_${st.age}`,
+  category: 'society',
+  text: 'ใกล้วันรับสมัคร ส.ส. มีสามพรรคส่งคนมาทาบทาม ถ้าจะลงก็ต้องเลือกเสื้อสักตัว',
+  choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
+});
+
+// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36): ตั้งพรรคปีแรกของวาระ · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
+export const POACH_PAY = 3;
+const foundPrice = (st) => rankCash(st.content.era.careers.office.parties.found.cost);
+const needFound = (st) => ({ money: foundPrice(st), reason: 'เงินไม่พอตั้งพรรค' });
+export function partyCardDue(st, money) {
+  if (st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return null;
+  const year = st.age - st.office.since;
+  if (year === 1 && st.party?.id !== OWN_PARTY && st.money >= money(foundPrice(st))) return foundCard(st);
+  if (year !== OFFICE.term - 1) return null;
+  if (!st.party) return inviteCard(st);
+  return st.party.id !== OWN_PARTY && !st.poached ? poachCard(st) : null;
+}
+const foundCard = (st) => ({
+  id: `office_found_${st.age}`,
+  category: 'society',
+  text: 'หัวคะแนนรุ่นเก่ายุให้ตั้งพรรคเอง บอกว่าหัวหน้าต้องเป็นคุณ แล้วเลื่อนกระดาษจดยอดเงินตั้งต้นมาให้ดู ตัวเลขยาวอยู่',
+  choices: [
+    ...st.content.era.careers.office.parties.reserve.map((name) => ({ text: `ตั้งพรรค${name}`, requires: needFound(st), effects: { found_name: name } })),
+    { text: 'ยังไม่ตั้งพรรค' },
+  ],
+});
+export const foundGoodCard = (st, name) => {
+  const price = foundPrice(st);
+  return {
+    id: `office_good_${st.age}`,
+    category: 'society',
+    text: `ป้ายพรรค${name}ร่างเสร็จแล้ว เหลือแต่ว่าอยากให้คนจำพรรคนี้เรื่องอะไร`,
+    choices: st.content.era.careers.office.parties.found.goods.map((g) => ({
+      text: g.label,
+      requires: needFound(st),
+      effects: { money: { ...price, amount: -price.amount }, party_found: { name, good: g.id } },
+    })),
+  };
+};
+const poachCard = (st) => {
+  const to = partySuitor(st);
+  return {
+    id: `office_poach_${st.age}`,
+    category: 'society',
+    text: `ใกล้เลือกตั้ง คนของพรรค${to.name}หิ้วกระเป๋ามาถึงบ้าน วางไว้ข้างแก้วน้ำ แล้วชวนย้ายไปลงในนามพรรคเขา`,
+    choices: [
+      { text: 'รับกระเป๋าแล้วย้ายพรรค', effects: { money: rankCash(POACH_PAY), party: to.id, relations: -1 } },
+      { text: 'ส่งแขกกลับ อยู่พรรคเดิม' },
+    ],
+  };
+};
+const inviteCard = (st) => {
+  const by = partySuitor(st);
+  return {
+    id: `office_join_${st.age}`,
+    category: 'society',
+    text: `ใกล้เลือกตั้ง คนของพรรค${by.name}มานั่งรอหน้าบ้าน บอกว่าเสื้อพรรคยังเหลือให้ ส.ส. ที่ไม่มีสังกัดอีกตัว`,
+    choices: [
+      { text: `เข้าพรรค${by.name}`, effects: { party: by.id } },
+      { text: 'อยู่ไม่สังกัดต่อ' },
+    ],
+  };
+};
+
+// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
+export function officeCard(st, { fromPick = false } = {}) {
+  const { steps, cur, back, next, canUp } = officeTarget(st);
+  const top = steps.length - 1;
   const stay = cur === OFFICE.stay;
   // ยอดบันได: id คงเลขท้ายบันไดแบบเดิม
   const up = canUp ? next : steps.length;
@@ -264,7 +384,8 @@ export function officeCard(st) {
   const curName = cur >= 0 && officeName(st);
   // การ์ดของขั้นท้องถิ่นเรียกตามชื่อย่อย (ผู้ใหญ่บ้าน/กำนัน) — ชื่อเต็มมีวงเล็บ อ่านติดเมื่ออยู่กลางประโยค
   const localName = stay && (st.office.sub ?? curName);
-  const odds = (r) => OFFICE.odds[r] ?? OFFICE.odds.at(-1);
+  const odds = (r) => (OFFICE.odds[r] ?? OFFICE.odds.at(-1)) * partyWin(st, r);
+  const keep = OFFICE.keep * partyWin(st, cur);
   const lift = { stats: { network: 1.6, relations: 1.4 } };
   // แพ้ตอนมีตำแหน่ง/ตอนลงใหม่รอบหน้า = ได้คิวลงสนามที่แพ้อีกรอบ (rerun) — แพ้ตอนลาออกชิงขั้นบนก็กลับมาชิงขั้นบนนั้น · แพ้ตอนรักษาตำแหน่ง = ลงขั้นเดิม
   const lose = cur < 0 && back < 0 ? 'แพ้เลือกตั้ง คะแนนห่างคนที่ชนะไม่มาก' : cur < 0 ? 'แพ้อีกรอบ คะแนนตามหลังไม่มาก' : stay ? `แพ้ ต้องพ้นจากตำแหน่ง${localName}ที่ลาออกมาลงสมัคร` : `แพ้ หลุดจากตำแหน่ง${curName}`;
@@ -274,7 +395,7 @@ export function officeCard(st) {
   ];
   const choices = [];
   if (canUp) {
-    const cost = rankCash(OFFICE.campaign * OFFICE.tier[up]);
+    const cost = rankCash(OFFICE.campaign * OFFICE.tier[up] * (steps[up].full ? partyCampaign(st) : 1));
     choices.push({ text: `ลงสมัคร${steps[up].name} หาเสียงด้วยผลงาน`, requires: { money: cost, reason: 'เงินไม่พอค่าหาเสียง' }, effects: { money: { ...cost, amount: -cost.amount } }, outcomes: run(up, odds(up)) });
     choices.push({
       text: `ลงสมัคร${steps[up].name} แจกเงินซื้อเสียง`,
@@ -290,13 +411,18 @@ export function officeCard(st) {
   }
   // ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ: ไม่ลงชิงขั้นถัดไป = อยู่ต่ออีกรอบ (ตั้งตำแหน่งเดิมใหม่ ชื่อย่อยเดิม การ์ดงบกลางรอบยังออก)
   if (stay) choices.push({ text: `อยู่เป็น${localName}ต่อ ไม่ลงสมัคร`, effects: { office: cur } });
-  else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+  else if (cur >= 0) choices.push({ text: `ลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, lift, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
   // ไม่ลงบนใบลงใหม่ = ปิดสายการเมืองทั้งชีวิต (rerun -1) ไม่กลับเข้ากองชวนสุ่ม
   choices.push(cur < 0 ? (back >= 0 ? { text: 'ไม่ลงแล้ว พอแค่นี้', effects: { office: -1, rerun: -1 } } : { text: 'ขอบคุณ แต่ไม่ลงสมัคร', effects: { office: -1 } }) : { text: 'วางมือ ไม่ลงอีกแล้ว', effects: { office: -1, happiness: 1 } });
   // ตำแหน่งบนสุดไม่มีขั้นให้ลงต่อ เหลือแค่ลงรักษากับวางมือ ทางที่เติมจึงแยกเป็นเส้นขอพรกับส่งไม้ต่อ
   if (!canUp && cur >= 0) {
-    choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, OFFICE.keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
+    choices.push({ text: `ไหว้ขอพรก่อนลงรักษาตำแหน่ง${curName}`, outcomes: run(cur, keep, { ...lift, wish: RANK_WISH }, `ชาวบ้านเลือกกลับมาอีกสมัย`) });
     choices.push({ text: 'ดันคนสนิทลงแทน คุมอยู่เบื้องหลัง', effects: { office: -1, network: 1 } });
+  }
+  // ดูจากขั้นที่ชนะแล้วได้: ลงรักษาตำแหน่งท้องถิ่นก็มีผลแพ้ชนะ แต่ไม่ใช่สนามของพรรค
+  if (fromPick) {
+    const partyRace = [mpRank(steps), top];
+    for (const c of choices) if (!c.outcomes?.some((o) => partyRace.includes(o.effects.office))) c.effects = { ...c.effects, party_leave: true };
   }
   return {
     id: `office_${up}`,

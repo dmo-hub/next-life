@@ -14,9 +14,10 @@ import { rules as natureRules } from './nature.mjs';
 import { rules as office } from './office.mjs';
 import { rules as religion } from './religion.mjs';
 import { rules as infant } from './infant.mjs';
+import { rules as party } from './party.mjs';
 import { isObj } from './util.mjs';
 
-export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant];
+export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant, ...party];
 const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
@@ -36,18 +37,28 @@ export function lintContext() {
   const eraFrom = new Map(JSON.parse(read('data/era-events.json')).events.map((x) => [x.id, x.from]));
   const occupations = JSON.parse(read('data/finance.json')).occupations.list.map((o) => o.id);
   const ladders = Object.keys(JSON.parse(read('data/careers.json')).ladders);
+  const partyDoc = JSON.parse(read('data/parties.json'));
+  const parties = [...partyDoc.parties.map((p) => p.name), ...partyDoc.reserve];
   const reg = parse(read('content/rules/flags.yaml'));
   const heir = Object.entries(reg.heir ?? {});
   const flags = { flags: new Set(Object.keys(reg.flags)), prefixes: new Set(Object.keys(reg.prefixes)), taboo: new Set(Object.keys(reg.taboo ?? {})), heir: new Set(heir.map(([k]) => k)), heirFrom: new Map(heir.map(([k, v]) => [k, v?.from_age ?? 0])), home: new Set(Object.keys(reg.home ?? {})) };
   const causes = Object.keys(JSON.parse(read('data/death-causes.json')).groups);
   const natureDoc = parse(read('content/rules/nature.yaml'));
-  const items = Object.keys(parse(read('content/rules/items.yaml')).items ?? {});
+  const itemList = parse(read('content/rules/items.yaml')).items ?? {};
+  const items = Object.keys(itemList);
+  const useItems = items.filter((id) => itemList[id]?.use);
+  const marketIds = Object.keys(parse(read('content/rules/market.yaml')).items ?? {});
   const treeDoc = parse(read('content/rules/tree.yaml'));
   const treeIds = Object.keys(treeDoc.nodes ?? {});
   const gateFocuses = treeDoc.gates ?? [];
+  const craftDoc = parse(read('content/rules/craft.yaml'));
+  const craftSkills = Object.keys(craftDoc.skills ?? {});
+  const craftLevels = craftDoc.levels?.length ?? 0;
+  // แขนงที่มีขั้นได้ = แขนงของโหนดที่ไม่ใช่โหนดกลาง (and)
+  const treeBranches = [...new Set(Object.values(treeDoc.nodes ?? {}).filter((n) => !n.and).map((n) => n.branch))];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
   const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
-  return { awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age };
+  return { parties, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, marketIds, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]

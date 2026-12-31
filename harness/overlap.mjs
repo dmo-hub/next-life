@@ -8,7 +8,7 @@
 //       ⇒ ทริปหลงไม่นับว่ากลับ · เกิดในโลกปกติต่อกัน · ปรโลกคั่นชาติ ไม่เพิ่ม · ชาติต่างโลกติดกันหลายรอบกลับครั้งเดียว +1
 //   (2) ฝั่งข้ามโลกมีตระกูลที่ค่า > 0 · มีตัวอย่างเกิดกลับ · ทริปกลับบ้าน · เข้าต่างโลกซ้ำ ทั้งทางทริปและทางเกิด — ไม่มี = ตัววัดไม่ได้วัดอะไร
 //   (3) ตัวควบคุมไม่ข้ามโลก = 0 ทุกรุ่น
-//   (4) ค่าไม่ลดระหว่างรุ่นในทุกบอท
+//   (4) ค่าไม่ลดระหว่างรุ่นในทุกบอท ยกเว้นหลังโลกสิ้น (ใบ 33) ที่ต้องกลับเป็น 0
 //   (5) เริ่มตระกูลใหม่ (newLife ไม่มี heir) = 0 แม้ตระกูลก่อนหน้าค่าสูง
 //   (9) ผีบรรพบุรุษขั้น 2 (ใบ 18): ชีวิตจริงขั้นอื่นออก 0 (ขั้น ณ ใบนั้น) · ขั้น 2 ข้อความตรงแถวชาติไทยล่าสุดในผัง · ต้องออก > 0
 //   (6) การ์ดข่าวลือขั้น 1 (ใบ 09): ฝั่งข้ามโลกออก > 0 · ตัวควบคุมไม่ข้ามโลกออก 0 — นับจากบันทึกการ์ดที่ออกของแต่ละชีวิต
@@ -21,10 +21,12 @@
 //        พิมพ์จำนวนเฉลี่ยต่อรุ่น + ขนาดเซฟรุ่นสุดท้าย (วัดเพดาน localStorage ที่ --gens สูง)
 //   (14)ผีทั่วไป (ใบ 25): ฝั่งข้ามโลกออก > 0 · ไม่ออกในชีวิตขั้น 0 · ตัวควบคุมออก 0 · ตัวเลือกทานดันบัญชีทานขึ้นอย่างน้อยระดับ 1 ก่อนการ์ดถัดไป
 //        ต้องมีคนเลือกทานจริง > 0 ครั้ง ไม่งั้นตัววัดบัญชีไม่ได้วัดอะไร · ออกทางตารางนัด (ข้อ 8) จึงนับรวมโควตาขั้นด้วย
+//   (15)ถึงขั้นสุดในต่างโลก (ใบ 34): ที่นั่นไม่มีใบจบโลก · กลับบ้านได้ชุดครบในชีวิตเดิม · หลงทริป/ปรโลกส่งข้ามได้ชุดครบในชาติไทยถัดไป · ทุกทางต้องมีตัวอย่าง
 import { playLife, playAfterlife, nextLife, newLife, mixSeed, overlapOf, overlapStageOf, overlapPlan, snapshot, PATHS, ENTRY, ISEKAI_EVENTS } from '../src/engine/index.mjs';
 import { MERIT_LEVELS, meritId } from '../src/engine/merit.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
+import { whenOk } from '../src/engine/life.mjs';
 
 // ล็อก DLC (NL_DLC=locked): ด่านนี้พาผู้เล่นเข้าต่างโลก/ซ้อนทับโดยตั้งใจ ล็อกแล้วทำไม่ได้ — รายงานแทนด้วยด่าน dlc (ชีวิตเข้าต่างโลก = 0 · ค่าซ้อนทับ = 0)
 if (process.env.NL_DLC === 'locked') {
@@ -61,6 +63,9 @@ if (MUT === 'die') for (const c of evOf('dungeon_hunt_boss_01').choices) for (co
   const { die, ...rest } = o.effects;
   o.effects = { ...rest, health: -3 };
 }
+// never = ใบยังถูกนัดแต่ when ไม่มีวันเข้า (ด่านราย id ต้องตก) · drop = ใบเข้าเงื่อนไขได้แต่นัดหาย (ด่านรายชีวิตต้องตก)
+const MUT_PLAN = 'overlap_ghost_01';
+if (MUT === 'never') evOf(MUT_PLAN).when = { ...evOf(MUT_PLAN).when, region: [] };
 const RUMOR = 'overlap_rumor_';
 const rumorsOf = (state) => Object.entries(state.fired ?? {}).reduce((s, [id, f]) => s + (id.startsWith(RUMOR) ? f.n : 0), 0);
 // (8) ตารางนัดการ์ดซ้อนทับ (ใบ 14): โควตาต่อชีวิตตามขั้นเขียนจากสเปก (decisions 34 · 41) ไม่อ่านค่าคงที่ของ engine
@@ -207,7 +212,7 @@ const fail = (msg) => fails.push(msg);
 let resetChecked = 0;
 for (const [name, base] of Object.entries(BOTS)) {
   for (const [mode, bot] of [['ข้าม', crosser(base)], ['ไม่ข้าม', stayer(base)]]) {
-    const r = { name, mode, byGen: Array.from({ length: gens }, () => []), born: 0, trip: 0, lost: 0, reTrip: 0, reBorn: 0, chain: 0, rumor: 0, bad: 0, drop: 0, families: 0, top: 0, iskLives: 0, iskStage: {}, iskBad: 0, iskCard: 0, iskCardBad: 0, iskById: {}, plan: {}, planBad: 0, replan: 0, replanDiff: 0, replanSame: 0, replanSameDiff: 0, replanShow: '', deadByGen: Array.from({ length: gens }, () => []), deadBad: 0, deadMax: 0, kidAncestor: 0, saveBytes: [], deadBytes: [], ghost: 0, ghostBad: 0, ghostDana: 0, ghostDanaBad: 0 };
+    const r = { name, mode, byGen: Array.from({ length: gens }, () => []), born: 0, trip: 0, lost: 0, reTrip: 0, reBorn: 0, chain: 0, ended: 0, rumor: 0, bad: 0, drop: 0, families: 0, top: 0, iskLives: 0, iskStage: {}, iskBad: 0, iskCard: 0, iskCardBad: 0, iskById: {}, plan: {}, planBad: 0, replan: 0, replanDiff: 0, replanSame: 0, replanSameDiff: 0, replanShow: '', deadByGen: Array.from({ length: gens }, () => []), deadBad: 0, deadMax: 0, kidAncestor: 0, saveBytes: [], deadBytes: [], ghost: 0, ghostBad: 0, ghostDana: 0, ghostDanaBad: 0 };
     rows.push(r);
     const watch = watchIsekai(r);
     const ghost = watchGhost(r);
@@ -284,12 +289,19 @@ for (const [name, base] of Object.entries(BOTS)) {
         }
         const af = playAfterlife(state, bot, (card, a) => watch(card, a.isekai, a.st));
         const back = af.isekaiLives.length ? 1 : 0;
+        // โลกสิ้น (ใบ 33): รอบใหม่เริ่มค่า 0 และลืมว่าเคยออกจากต่างโลก
+        const ended = Boolean(state.worldEnded);
+        if (ended) {
+          r.ended++;
+          prev = 0;
+          left = false;
+        }
         const reBorn = back && left ? 1 : 0;
         if (back) left = true;
         r.born += back;
         r.reBorn += reBorn;
         if (af.isekaiLives.length > 1) r.chain++;
-        if (overlapOf(af.heir) - v !== back + reBorn) r.bad++;
+        if (overlapOf(af.heir) !== (ended ? 0 : v + back + reBorn)) r.bad++;
         const want = overlapOf(af.heir) ? deadOf(state) + deadHere(state) : 0;
         const list = af.heir.deadKin ?? [];
         if (list.length !== want || (!want && 'deadKin' in af.heir)) r.deadBad++;
@@ -307,7 +319,7 @@ for (const [name, base] of Object.entries(BOTS)) {
         resetChecked++;
         if (overlapOf(fresh) !== 0 || 'overlap' in fresh) fail(`${name}: เริ่มตระกูลใหม่ได้ค่า ${overlapOf(fresh)}`);
         // ฝั่งข้ามไม่เคยเลือกทางเป็นลูก ⇒ ต่ออีกไม่เกิน 3 รุ่นทางเป็นลูก ให้มีพ่อ/แม่ที่เป็นผู้เล่นรุ่นก่อนตายอยู่ในชาติที่ค่า > 0 (ต้องไม่ถูกจำ)
-        if (mode === 'ข้าม') {
+        if (mode === 'ข้าม' && !last.worldEnded) {
           let s = last;
           for (let k = 0; k < 3; k++) {
             const af = playAfterlife(s, kidPath(base));
@@ -315,6 +327,7 @@ for (const [name, base] of Object.entries(BOTS)) {
             if ((af.heir.deadKin?.length ?? 0) !== deadOf(s) + deadHere(s)) r.deadBad++;
             if (af.path !== 'child') break;
             ({ state: s } = playLife(mixSeed(seed, i * 7919 + gens + k), content, base, undefined, nextLife(af)));
+            if (s.worldEnded) break;
           }
         }
       }
@@ -367,6 +380,10 @@ for (const r of rows) for (const [k, p] of Object.entries(r.plan)) {
   t.fullOk += p.fullOk;
   for (const [c, v] of Object.entries(p.cards)) t.cards[c] = (t.cards[c] ?? 0) + v;
 }
+// ใบที่นัดน้อยกว่านี้ถูกยกเว้นครบทุกครั้งโดยบังเอิญได้ จึงเตือนแทนตก (โอกาสยกเว้นครึ่งต่อครั้ง ครบ 10 ครั้งราว 0.1%)
+const PLAN_MIN_SCHED = 10;
+const planId = Object.fromEntries(content.events.filter((e) => e.id.startsWith(PLAN_PREFIX)).map((e) => [e.id, { sched: 0, excused: 0 }]));
+let planBlocked = 0, planSilent = 0, planZero = 0, planZeroOf = 0;
 // ฝั่งข้ามรับชวนทริปทุกครั้ง ⇒ ชีวิตขั้น ≥ 1 ที่ไม่มีทริปไม่เกิดในตารางหลัก · รุ่นที่ข้ามจนตระกูลถึงขั้น 1 แล้ว ส่งทายาทให้บุคลิกไม่ข้ามเล่นต่อ
 for (const [name, base] of Object.entries(BOTS)) {
   const cross = crosser(base);
@@ -379,7 +396,19 @@ for (const [name, base] of Object.entries(BOTS)) {
     const stage = st ? overlapStageOf(st) : 0;
     if (!stage) continue;
     const due = st.scheduled.filter((x) => x.overlap);
-    const { state } = playLife(mixSeed(seed ^ 0x7a11, i * 7919 + gens), content, stayer(base), undefined, st);
+    // แกนนัดกรองแค่อายุ ใบที่ผูกสายงาน/ที่อยู่จึงออกไม่ได้เมื่อปีนั้นชีวิตไปทางอื่น — จดว่าใบไหนเคยเข้าเงื่อนไขในปีนัด
+    const could = new Set();
+    // ปีที่ไม่มีการ์ดเลยไม่เรียก watchDue จึงตัดสินไม่ได้ว่าเข้าเงื่อนไขไหม — ไม่นับเป็นยกเว้น
+    const seenAge = new Set();
+    if (MUT === 'drop') st.scheduled = st.scheduled.filter((x) => !(x.overlap && x.event === MUT_PLAN));
+    const watchDue = (card, s) => {
+      seenAge.add(s.age);
+      for (const d of due) {
+        const ev = d.age === s.age && evOf(d.event);
+        if (ev && whenOk(s, ev.when) && !(s.outside && ev.away_block?.includes(s.outside.kind))) could.add(d.event);
+      }
+    };
+    const { state } = playLife(mixSeed(seed ^ 0x7a11, i * 7919 + gens), content, stayer(base), watchDue, st);
     const oc = overlapCards(state);
     const t = (planBy[stage] ??= { lives: 0, cards: {}, full: 0, fullOk: 0 });
     t.lives++;
@@ -388,11 +417,33 @@ for (const [name, base] of Object.entries(BOTS)) {
     else if (oc > PLAN_QUOTA[stage][1]) fail(`${name}: ทายาทขั้น ${stage} ไม่มีทริปได้การ์ด ${oc} ใบ เกินโควตา`);
     if (!(state.trips ?? []).length && state.age > Math.max(PLAN_AGES[0], ...due.map((x) => x.age))) {
       t.full++;
-      if (oc === due.length && oc >= PLAN_QUOTA[stage][0]) t.fullOk++;
+      // ยกเว้นเฉพาะใบที่ไม่เคยเข้าเงื่อนไข · เข้าเงื่อนไขแล้วไม่ออกยังตก
+      let blocked = 0;
+      for (const d of due) {
+        const row = (planId[d.event] ??= { sched: 0, excused: 0 });
+        // ปีที่ตัดสินไม่ได้ไม่นับเป็นนัดของใบ ไม่งั้นยกเว้นไม่มีวันครบนัด
+        if (!state.fired[d.event] && !seenAge.has(d.age)) {
+          planSilent++;
+          continue;
+        }
+        row.sched++;
+        if (state.fired[d.event]) continue;
+        if (!could.has(d.event)) {
+          row.excused++;
+          blocked++;
+        }
+      }
+      planBlocked += blocked;
+      if (stage === 1) {
+        planZeroOf++;
+        if (!oc && blocked) planZero++;
+      }
+      if (oc + blocked === due.length && oc + blocked >= PLAN_QUOTA[stage][0]) t.fullOk++;
       else fail(`${name}: ทายาทขั้น ${stage} อยู่เลยนัดสุดท้าย ได้ ${oc} ใบ จากนัด ${due.length}`);
     }
   }
 }
+for (const [id, r] of Object.entries(planId)) if (r.sched >= PLAN_MIN_SCHED && r.excused === r.sched) fail(`${id}: นัด ${r.sched} ครั้ง ยกเว้นทุกครั้ง — when ไม่เคยเข้าเงื่อนไขในปีนัด`);
 if (!planBy[1]?.full) fail('ไม่มีชีวิตขั้น 1 ที่ไม่มีทริปและอยู่เลยนัดสุดท้าย — ตัววัดโควตาล่างไม่ได้วัดอะไร');
 if (!sum('replanSame')) fail('ไม่มีชีวิตที่ทริปกลับบ้านตอนขั้น ≥ 1 แล้ว — ตัววัดสุ่มตารางใหม่ไม่ได้วัดอะไร');
 else if (!sum('replanSameDiff')) fail(`ทริปกลับบ้าน ${sum('replanSame')} ครั้งตารางไม่เปลี่ยนเลย`);
@@ -487,7 +538,7 @@ for (const v of last) dist.set(Math.min(v, 10), (dist.get(Math.min(v, 10)) ?? 0)
 console.log(`\nค่าตอนจบรุ่น ${gens} (ฝั่งข้ามโลก ${last.length} ตระกูล): ${[...dist.keys()].sort((a, b) => a - b).map((k) => `${k === 10 ? '10+' : k} = ${pct(dist.get(k), last.length)}`).join(' · ')}`);
 
 console.log(`\nตัวควบคุมไม่ข้ามโลก: ${rows.filter((r) => r.mode === 'ไม่ข้าม').every((r) => r.byGen.every((vs) => vs.every((v) => v === 0))) ? '0 ทุกรุ่นทุกบอท ผ่าน' : 'มีค่า > 0 ตก'}`);
-console.log(`เริ่มตระกูลใหม่ตรวจ ${resetChecked} ครั้ง`);
+console.log(`เริ่มตระกูลใหม่ตรวจ ${resetChecked} ครั้ง · โลกสิ้นแล้วเริ่มรอบใหม่ (ฝั่งข้ามโลก) ${sum('ended')} ครั้ง`);
 console.log(`การ์ดข่าวลือ (${RUMOR}*): ข้าม ${sum('rumor')} ครั้ง · ไม่ข้าม ${rows.filter((r) => r.mode === 'ไม่ข้าม').reduce((s, r) => s + r.rumor, 0)} ครั้ง`);
 console.log(`ขั้นที่ชาติต่างโลกเห็น (ฝั่งข้ามโลก ${sum('iskLives')} ชาติ): ${Object.keys(iskStage).sort().map((k) => `ขั้น ${k} = ${iskStage[k]}`).join(' · ')} · ไม่ตรงขั้นตระกูลตอนข้าม ${rows.reduce((s, r) => s + r.iskBad, 0)}`);
 console.log(`การ์ดต่างโลก (${ISK_CARD}*): ข้าม ${sum('iskCard')} ครั้ง · ออกในชาติขั้น 0 ${rows.reduce((s, r) => s + r.iskCardBad, 0)} · ไม่ข้าม ${rows.filter((r) => r.mode === 'ไม่ข้าม').reduce((s, r) => s + r.iskCard, 0)} · รายใบขั้น ≥ 1 ${ISK_STAGED.map((e) => `${e.id} ${iskById(e.id)}`).join(' · ')}`);
@@ -496,6 +547,10 @@ for (const k of Object.keys(planBy).sort()) {
   const p = planBy[k];
   console.log(`  ขั้น ${k} [${PLAN_QUOTA[k].join('–')}]: ${p.lives} ชีวิต · ${Object.keys(p.cards).sort().map((c) => `${c} ใบ ${pct(p.cards[c], p.lives)}`).join(' · ')} · ไม่มีทริปและอยู่เลยนัดสุดท้าย: ${p.fullOk}/${p.full} ออกครบตาราง`);
 }
+console.log(`  นัดที่ยกเว้นเพราะปีนั้นไม่เข้าเงื่อนไขของใบ: ${planBlocked} · ปีนัดที่ไม่มีการ์ดเลย (ไม่นับยกเว้น): ${planSilent}`);
+console.log(`  ชีวิตขั้น 1 ไม่มีทริปและอยู่เลยนัดสุดท้าย ได้ซ้อนทับ 0 ใบเพราะยกเว้น: ${planZero}/${planZeroOf}`);
+console.log(`  ยกเว้น/นัด รายใบ: ${Object.entries(planId).map(([id, r]) => `${id} ${r.excused}/${r.sched}`).join(' · ')}`);
+for (const [id, r] of Object.entries(planId)) if (r.sched < PLAN_MIN_SCHED) console.log(`  ⚠ ${id} นัด ${r.sched} ครั้ง (ต่ำกว่า ${PLAN_MIN_SCHED}) สรุปเรื่องยกเว้นไม่ได้`);
 console.log(`  ทริปกลับบ้านแล้วตารางเปลี่ยน: ${sum('replanDiff')}/${sum('replan')} ครั้ง · เฉพาะขั้น ≥ 1 ทั้งก่อนและหลัง ${sum('replanSameDiff')}/${sum('replanSame')} · ตัวอย่าง ${cross.find((r) => r.replanShow)?.replanShow ?? '-'}`);
 console.log(`  แกนนัดบนการ์ดโพรบ 6 ใบ × 400: ${synth.join(' | ')}`);
 const deadGen = Array.from({ length: gens }, (_, g) => {
@@ -853,4 +908,77 @@ if (fails.length) {
     console.log(`✗ โซ่ซ้อนทับมีของที่ไม่เคยถึง ${miss.length} ตัว`);
     process.exitCode = 1;
   } else console.log('ด่านโซ่ซ้อนทับผ่าน');
+}
+
+// (15) ถึงขั้นสุดในต่างโลก (ใบ 34): เริ่มที่ค่าต่ำกว่าขั้นสุดหนึ่งแต้มในตระกูลที่เคยออกจากต่างโลก ⇒ เข้าซ้ำครั้งแรกถึงขั้นสุดระหว่างอยู่ที่นั่น
+// เดินเองจากค่า 0 ถึงขั้นนี้ราวรุ่น 5–7 ด่านที่ --gens 4 จึงแทบไม่เจอ · กลับบ้าน = ชุดครบในชีวิตเดิม · หลงทริป/ปรโลกส่งข้าม = ชุดครบในชาติไทยถัดไป
+// OVERLAP_MUT=end ตัวควบคุม: ปิดชุดจบโลก ⇒ ด่านนี้ต้องตก
+{
+  const { OVERLAP_STAGE_MIN, WORLD_END } = await import('../src/engine/index.mjs');
+  const keep = WORLD_END.stage;
+  if (MUT === 'end') WORLD_END.stage = 9;
+  const top = OVERLAP_STAGE_MIN.length - 1;
+  const isEnd = (card) => WORLD_END.ids.includes(card.id);
+  const full = (l) => l.set.join() === WORLD_END.ids.join() && Boolean(l.state.worldEnded);
+  const ROUTES = { home: 'ทริปกลับบ้าน (ชีวิตเดิม)', lost: 'หลงทริป (ทายาท)', sent: 'ปรโลกส่งข้าม (ทายาท)' };
+  const t = Object.fromEntries(Object.keys(ROUTES).map((k) => [k, { cases: 0, young: 0, ok: 0 }]));
+  let abroad = 0;
+  let lives = 0;
+  const live = (sd, bot, born) => {
+    const l = { set: [], top: false };
+    lives++;
+    l.state = playLife(sd, content, bot, (card, s) => {
+      if (s.trip) {
+        if (isEnd(card)) abroad++;
+        if (s.trip.overlapStage === top) l.top = true;
+      } else if (isEnd(card)) l.set.push(card.id);
+    }, born).state;
+    return l;
+  };
+  // เพดานต่อบุคลิก: ด่านนี้ตัดสินแบบต้องครบทุกราย ไม่ใช่อัตรา จึงไม่ต้องโตตาม --n
+  const per = Math.min(n, 60);
+  let b = 0;
+  for (const base of Object.values(BOTS)) {
+    const cross = crosser(base);
+    for (let i = 0; i < per; i++) {
+      const sd = mixSeed(seed ^ 0x0e34, b * 7919 + i);
+      const born = newLife(sd, content);
+      born.overlap = OVERLAP_STAGE_MIN[top] - 1;
+      born.lineage = [{ gen: 0, isekai: true, name: 'ก้อย', world: 'x', ending: 'x' }];
+      const l = live(sd, cross, born);
+      if (l.top && !l.state.tripLost) {
+        t.home.cases++;
+        if (full(l)) t.home.ok++;
+        continue;
+      }
+      let seen = false;
+      const af = playAfterlife(l.state, cross, (card, a) => {
+        if (!a.isekai) return;
+        if (isEnd(card)) abroad++;
+        if (a.isekai.overlapStage === top) seen = true;
+      });
+      if (!l.top && !seen) continue;
+      const r = t[l.top ? 'lost' : 'sent'];
+      r.cases++;
+      const heir = nextLife(af);
+      const h = live(heir.seed, stayer(base), heir);
+      if (!l.set.length && full(h)) r.ok++;
+      else if (!l.set.length && !h.set.length && h.state.age < WORLD_END.from) r.young++;
+    }
+    b++;
+  }
+  WORLD_END.stage = keep;
+  const endFails = [];
+  console.log(`\nถึงขั้น ${top} ในต่างโลก (ใบ 34 · เริ่มค่า ${OVERLAP_STAGE_MIN[top] - 1} · ${lives} ชีวิต): ใบจบโลกในต่างโลก ${abroad}`);
+  for (const [k, r] of Object.entries(t)) {
+    console.log(`  ${ROUTES[k]}: ${r.cases} ราย · ได้ชุดครบ ${r.ok} · ตายก่อน ${WORLD_END.from} ${r.young}`);
+    if (!(r.cases - r.young)) endFails.push(`${ROUTES[k]}: ไม่มีตัวอย่างให้วัด`);
+    else if (r.ok + r.young !== r.cases) endFails.push(`${ROUTES[k]}: ไม่ได้ชุดจบโลกครบ ${r.cases - r.young - r.ok} ราย`);
+  }
+  if (abroad) endFails.push(`ใบจบโลกออกในต่างโลก ${abroad} ใบ`);
+  if (endFails.length) {
+    for (const f of endFails) console.log(`✗ ${f}`);
+    console.log(`ด่านถึงขั้นสุดในต่างโลกตก ${endFails.length} ข้อ`);
+    process.exitCode = 1;
+  } else console.log('ด่านถึงขั้นสุดในต่างโลกผ่าน');
 }

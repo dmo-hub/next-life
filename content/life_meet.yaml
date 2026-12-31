@@ -1,0 +1,352 @@
+# ทางเจอแบบเป็นแฟนเลย (ใบ 355) — การ์ดเจอเพิ่มแฟนด้วย add: partner แล้วนัดการ์ดขอแต่งในไฟล์นี้ ไม่ผ่านขั้นจีบ
+# การ์ดขอแต่งไม่มี weight (ออกจากนัดเท่านั้น) · การ์ดกองสุ่มออกได้ใบละครั้งต่อชีวิต จึงมีหลายใบให้แฟนคนถัดไปยังมีใบขอเหลือ
+# ใบขอวัยหนุ่มสาวกับใบขอวัยดึกแยกช่วงอายุกัน · การ์ดเจอต้องนัดใบที่ช่วงอายุไปถึง ไม่งั้นนัดหายเงียบ · ข้อความไม่อ้างวัยหรือพ่อแม่
+events:
+  - id: meet_ask_them_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "กุญแจดอกที่สอง"
+    text: "{ชื่อแฟน}ไปปั๊มกุญแจบ้านมาอีกดอก วางลงบนฝ่ามือคุณแล้วไม่ยอมปล่อยมือ บอกว่ากุญแจดอกนี้ให้ได้เฉพาะคนที่จะแต่งงานด้วย"
+    choices:
+      - id: meet_them_yes
+        text: "รับกุญแจ แล้วจัดงานเลี้ยงเล็ก ๆ"
+        result: "งานเลี้ยงมีโต๊ะไม่กี่โต๊ะ ช่างปั๊มกุญแจก็ได้การ์ดเชิญกับเขาด้วย"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_them_register
+        text: "รับกุญแจ แล้วชวนไปจดทะเบียน"
+        effects: {happiness: 3, relations: 1}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_them_wait
+        text: "รับกุญแจ แต่ขอคิดเรื่องแต่ง"
+        outcomes:
+          - {weight: 2, ok: true, text: "{ชื่อแฟน}ปล่อยมือช้า ๆ บอกว่ากุญแจให้ยืมได้ แต่คำถามยังไม่ถอน", effects: {relations: -1}, schedules: [{event: meet_ask_us_01, after_years: [2, 2]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อแฟน}ดึงกุญแจคืน บอกว่าไม่อยากรอคำตอบอีกแล้ว", effects: {happiness: -3}, family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: meet_them_no
+        text: "คืนกุญแจ แล้วขอแยกทาง"
+        effects: {happiness: -2, relations: -1, knowledge: 1}
+        family: [{breakup: partner}]
+        merit: [{cat: neutral}]
+      - id: elope_her
+        text: "รับกุญแจ แล้วหนีไปอยู่ด้วยกัน"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "รับกุญแจ แล้วหนีไปอยู่ด้วยกัน"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+
+  - id: meet_ask_us_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "ไฟดับพอดีตอนจะพูด"
+    text: "คุณตั้งใจว่าคืนนี้จะถาม{ชื่อแฟน}เรื่องแต่งงาน พออ้าปากไฟก็ดับทั้งซอย {ชื่อแฟน}จุดเทียนแล้วถามว่าเมื่อกี้จะพูดอะไร"
+    choices:
+      - id: meet_us_ask
+        text: "ขอแต่งงานข้างแสงเทียน"
+        outcomes:
+          - {weight: 4, ok: true, text: "{ชื่อแฟน}ตอบตกลงก่อนไฟจะมา แล้วบอกว่าห้ามถอนคำตอนเห็นหน้าชัด ๆ", effects: {happiness: 3, relations: 2}, family: [{marry: partner}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อแฟน}เงียบจนเทียนสั้นลงครึ่งเล่ม แล้วบอกว่ายังไม่พร้อมจะแต่ง", effects: {happiness: -2}, schedules: [{event: meet_ask_paper_01, after_years: [2, 2]}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: meet_us_party
+        text: "ขอ พร้อมสัญญาว่าจะจัดงานให้"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.7}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_us_later
+        text: "บอกว่าจะถามว่ากินอะไรกันดี"
+        effects: {happiness: 1, relations: -1}
+        schedules: [{event: meet_ask_home_01, after_years: [2, 2]}]
+        merit: [{cat: neutral}]
+      - id: meet_us_end
+        text: "บอกความจริงว่าอยากเลิก"
+        effects: {happiness: -3, knowledge: 1}
+        family: [{breakup: partner}]
+        merit: [{cat: neutral}]
+
+  - id: meet_ask_home_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "คำถามกลางวงข้าว"
+    text: "ญาติผู้ใหญ่ของสองบ้านนั่งล้อมวงข้าว คุยเรื่องฝนฟ้าอยู่ดี ๆ ก็หันมาถามคุณกับ{ชื่อแฟน}พร้อมกันว่าคบกันมานานแล้ว จะเอายังไงต่อ"
+    choices:
+      - id: meet_home_party
+        text: "ตอบพร้อมกันว่าจะแต่ง"
+        result: "ช้อนยังไม่ทันวาง ผู้ใหญ่ก็เริ่มเถียงกันเรื่องฤกษ์และจำนวนโต๊ะแล้ว"
+        effects: {happiness: 2, relations: 3, money: {unit: income_x, amount: -0.6}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_home_register
+        text: "ตกลงแต่ง แต่ขอไม่จัดงาน"
+        effects: {happiness: 2, relations: -1}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_home_dodge
+        text: "ตักกับข้าวให้ แล้วเปลี่ยนเรื่อง"
+        outcomes:
+          - {weight: 2, ok: true, text: "วงข้าวยอมกลับไปคุยเรื่องฝน {ชื่อแฟน}เตะขาคุณใต้โต๊ะหนึ่งที", effects: {happiness: 1, relations: -1}, schedules: [{event: meet_ask_paper_01, after_years: [2, 2]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "คืนนั้น{ชื่อแฟน}บอกว่าถ้าตอบเรื่องนี้ไม่ได้ ก็ไม่รู้จะคบต่อไปทำไม แล้วก็จบกันตรงนั้น", effects: {happiness: -3, relations: -1}, family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: meet_home_stay
+        text: "บอกตรง ๆ ว่าอยู่กันแบบนี้พอแล้ว"
+        effects: {happiness: 1, relations: -2}
+        merit: [{cat: neutral}]
+      - id: elope_her
+        text: "รับคำไว้ แล้วหนีกันไปคืนนั้น"
+        show_if: {speech: [หญิง], family: [{role: parent, alive: true}]}
+        result: "คุณสอดกระดาษโน้ตไว้ใต้ฝาชีที่บ้าน แล้วขึ้นรถเที่ยวสุดท้ายไปกับ{ชื่อแฟน} กว่าจะมีคนเปิดฝาชีตักข้าว รถก็ข้ามจังหวัดไปแล้ว"
+        effects: {happiness: 1}
+        family: [{marry: partner}, {bond: parent, d: -10}, {bond: spouse, d: 8}]
+        schedules: [{event: elope_own_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+      - id: elope_him
+        text: "รับคำไว้ แล้วหนีกันไปคืนนั้น"
+        hide_if: {speech: [หญิง]}
+        result: "{ชื่อแฟน}มายืนรอที่ปากซอยพร้อมกระเป๋าใบเดียว เดือนแรกบ้านนั้นส่งคนมาตามถึงห้องเช่าสองหน ทุกครั้งที่มีเสียงเคาะประตู ไม่มีใครในห้องพูดอะไร"
+        effects: {relations: -2, happiness: -1}
+        family: [{marry: partner}]
+        schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
+        merit: [{cat: neutral}]
+
+  - id: meet_ask_paper_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {love_free: true, age: [20, 37], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "ช่องสถานภาพในใบกรอก"
+    text: "กรอกเอกสารมาถึงช่องสถานภาพ {ชื่อแฟน}จ่อปากกาค้างไว้ แล้วหันมาถามว่าช่องนี้จะได้เปลี่ยนไปติ๊กว่าสมรสกับเขาบ้างไหม"
+    choices:
+      - id: meet_paper_go
+        text: "ชวนไปอำเภอวันนี้เลย"
+        effects: {happiness: 3, relations: 2}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_paper_party
+        text: "ตกลง แล้วเลี้ยงเพื่อนฝูงด้วย"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.4}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_paper_skip
+        text: "บอกว่ากรอกช่องเดิมไปก่อน"
+        outcomes:
+          - {weight: 1, ok: true, text: "{ชื่อแฟน}ติ๊กช่องโสดแรงจนกระดาษทะลุ แล้วก็ไม่พูดเรื่องนี้อีก", effects: {relations: -2}, schedules: [{event: meet_ask_them_01, after_years: [3, 3]}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ไม่นานหลังจากนั้น {ชื่อแฟน}บอกว่าอยากได้คนที่กล้าเปลี่ยนช่องด้วยกัน แล้วย้ายของออกไป", effects: {happiness: -3}, family: [{breakup: partner, by: them}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: meet_paper_end
+        text: "ขอเลิกกันตรงนั้น"
+        effects: {happiness: -2, knowledge: 1}
+        family: [{breakup: partner}]
+        merit: [{cat: neutral}]
+
+  - id: meet_fair_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {love_free: true, age: [18, 22], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "คูปองชิงช้าสวรรค์ใบสุดท้าย"
+    text: "งานวัดคนแน่น คุณกับคนข้างหน้าเอื้อมซื้อคูปองชิงช้าสวรรค์ใบสุดท้ายพร้อมกัน คนขายบอกว่ากระเช้าหนึ่งนั่งได้สองคน จะทะเลาะกันหรือจะหารกัน"
+    choices:
+      - id: meet_fair_share
+        text: "หารกัน แล้วขึ้นกระเช้าเดียวกัน"
+        result: "ชิงช้าค้างอยู่บนยอดเกือบครึ่งชั่วโมง ลงมาถึงพื้นก็ตกลงคบกับ{ชื่อแฟน}แล้ว"
+        effects: {happiness: 3, money: {unit: income_x, amount: -0.02}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_them_01, after_years: [1, 2]}, {event: meet_ask_paper_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_fair_treat
+        text: "ยกคูปองให้ แล้วชวนกินสายไหม"
+        result: "สายไหมหมดไม้ คนรับคูปองขอบคุณสามรอบ แล้ววิ่งไปขึ้นชิงช้ากับเพื่อนที่เพิ่งมาถึง"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}
+        merit: [{cat: neutral}]
+      - id: meet_fair_grab
+        text: "ชิงจ่ายก่อน ขึ้นคนเดียว"
+        effects: {happiness: 1, relations: -1, money: {unit: income_x, amount: -0.02}}
+        merit: [{cat: neutral}]
+      - id: meet_fair_game
+        text: "ถอยไปปาเป้าเอาตุ๊กตา"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.03}}
+        merit: [{cat: neutral}]
+
+  - id: meet_bus_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {love_free: true, age: [20, 24], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "ที่นั่งข้างหน้าต่างบานเสีย"
+    text: "ฝนสาดเข้าหน้าต่างรถที่ปิดไม่สนิท คนที่นั่งข้างคุณกางร่มในรถหน้าตาเฉย แล้วเอียงร่มมาให้ครึ่งคันโดยไม่ถามสักคำ"
+    choices:
+      - id: meet_bus_talk
+        text: "ช่วยถือร่ม แล้วชวนคุย"
+        result: "คุยกันจนนั่งเลยป้ายไปไกล ขากลับ{ชื่อแฟน}บอกว่าพรุ่งนี้จะจองที่ข้างหน้าต่างบานเดิม"
+        effects: {happiness: 3, health: -1}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_us_01, after_years: [1, 2]}, {event: meet_ask_paper_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_bus_return
+        text: "ซื้อน้ำขิงที่ท่ารถตอบแทน"
+        result: "น้ำขิงยังไม่หมดถุง รถอีกสายก็เข้าท่า คนกางร่มชูถุงน้ำขิงแทนคำลา แล้วขึ้นรถไป"
+        effects: {happiness: 2, health: 1, money: {unit: income_x, amount: -0.02}}
+        merit: [{cat: neutral}]
+      - id: meet_bus_move
+        text: "ลุกไปยืนที่แห้ง ๆ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: meet_bus_window
+        text: "ลุกขึ้นซ่อมหน้าต่างเอง"
+        effects: {knowledge: 1, network: 1}
+        merit: [{cat: neutral}]
+
+  - id: meet_wedding_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {love_free: true, age: [21, 25], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "โต๊ะที่เจ็ดมีแต่คนมาเดี่ยว"
+    text: "งานแต่งเพื่อน คุณถูกจัดไปนั่งโต๊ะรวมคนมาเดี่ยว คนข้าง ๆ แกะกุ้งเก่งมาก แกะเสร็จก็วางลงจานคุณแล้วบอกว่าแกะเพลินมือ"
+    choices:
+      - id: meet_wed_peel
+        text: "แกะปูตอบแทน แล้วนั่งจนงานเลิก"
+        result: "พนักงานเก็บโต๊ะแล้วก็ยังคุยไม่จบ เจ้าสาวเดินมาถามว่าคุณกับ{ชื่อแฟน}คบกันตั้งแต่เมื่อไร คำตอบคือเมื่อกี้"
+        effects: {happiness: 3, relations: 1}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_paper_01, after_years: [1, 2]}, {event: meet_ask_us_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_wed_bouquet
+        text: "ลุกไปแย่งช่อดอกไม้เป็นทีม"
+        result: "ได้ช่อดอกไม้มาครองแบบทุลักทุเล คู่หูขอแบ่งไปครึ่งช่อ จับมือกันอย่างนักกีฬา แล้วต่างคนต่างกลับ"
+        effects: {happiness: 3, health: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: meet_wed_eat
+        text: "กินกุ้งเงียบ ๆ แล้วกลับ"
+        effects: {health: 1, money: {unit: income_x, amount: -0.04}}
+        merit: [{cat: neutral}]
+      - id: meet_wed_table
+        text: "ย้ายไปนั่งโต๊ะเพื่อนเก่า"
+        effects: {relations: 2, money: {unit: income_x, amount: -0.04}}
+        merit: [{cat: neutral}]
+
+  - id: meet_market_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 6
+    when: {love_free: true, age: [19, 23], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "ข้าวไข่เจียวจานที่สลับกัน"
+    text: "ร้านข้าวหน้าตลาดยกจานมาผิดโต๊ะ กว่าจะรู้ตัวคุณก็ตักกินไปครึ่งจาน เจ้าของจานตัวจริงยืนมองอยู่ แล้วนั่งลงตรงข้ามบอกว่างั้นแบ่งกัน"
+    choices:
+      - id: meet_market_pay
+        text: "เลี้ยงคืนทั้งสองจาน"
+        result: "วันรุ่งขึ้นก็จานผิดอีก คราวนี้ตั้งใจ ป้าเจ้าของร้านเลิกถามแล้วว่าคุณกับ{ชื่อแฟน}เป็นอะไรกัน"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.03}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_home_01, after_years: [1, 2]}, {event: meet_ask_us_01, after_years: [3, 3]}]
+        merit: [{cat: neutral}]
+      - id: meet_market_split
+        text: "แบ่งกันกิน แล้วหารค่าข้าว"
+        result: "หารกันถึงเหรียญสุดท้าย อีกฝ่ายชมว่าคิดเลขละเอียดดี ทอนเงินครบแล้วก็แยกกันหน้าร้าน"
+        effects: {happiness: 2, knowledge: 1, money: {unit: income_x, amount: -0.01}}
+        merit: [{cat: neutral}]
+      - id: meet_market_sorry
+        text: "ขอโทษ แล้วสั่งจานใหม่ให้"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.02}}
+        merit: [{cat: neutral}]
+      - id: meet_market_finish
+        text: "ทำเนียนกินจนหมดจาน"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: meet_ask_late_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {love_free: true, age: [47, 62], family: [{role: partner, alive: true, count: [1, 1], age: [20, 99], years: [1, 99]}, {role: spouse, alive: true, count: [0, 0]}]}
+    title: "ชื่อคนติดต่อฉุกเฉิน"
+    text: "ใบประวัติคนไข้มีช่องให้กรอกชื่อคนติดต่อฉุกเฉิน {ชื่อแฟน}เขียนชื่อคุณ แล้วชะงักตรงช่องความสัมพันธ์ ถามว่าจะให้เขียนว่าอะไรดี"
+    choices:
+      - id: meet_late_register
+        text: "เขียนคู่สมรส แล้วไปจดทะเบียน"
+        effects: {happiness: 3, relations: 2}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: meet_late_partner
+        text: "เขียนคนในบ้านก็พอ ไม่ต้องจด"
+        effects: {happiness: 2, relations: 1}
+        merit: [{cat: neutral}]
+      - id: meet_late_kin
+        text: "บอกให้เขียนเบอร์ญาติไปก่อน"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: meet_late_pen
+        text: "ยื่นปากกาให้เลือกคำเอง"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: meet_late_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    when: {love_free: true, age: [46, 60], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "บัตรคิวเลขติดกัน"
+    text: "นั่งรอตรวจสุขภาพมาตั้งแต่เช้า คนถือบัตรคิวเลขถัดจากคุณยื่นยาดมมาให้ แล้วบอกว่ารอคนเดียวมันนาน รอสองคนอย่างน้อยมีคนเฝ้าคิว"
+    choices:
+      - id: meet_late_wait
+        text: "ผลัดกันเฝ้าคิว แล้วกินข้าวต่อ"
+        result: "ผลตรวจออกบ่าย ข้าวกินกันถึงเย็น นัดหมอรอบหน้า{ชื่อแฟน}ขอเลื่อนให้ตรงวันกัน"
+        effects: {happiness: 3, health: 1, money: {unit: income_x, amount: -0.02}}
+        family: [{add: partner}]
+        schedules: [{event: meet_ask_late_01, after_years: [1, 2]}]
+        merit: [{cat: neutral}]
+      - id: meet_late_walk
+        text: "ชวนไปเดินออกกำลังตอนเช้า"
+        result: "เดินด้วยกันได้สามเช้า เช้าที่สี่อีกฝ่ายย้ายไปรำกระบองอีกฝั่งสวน ยังโบกกระบองทักกันอยู่"
+        effects: {happiness: 2, health: 2, relations: -1}
+        merit: [{cat: neutral}]
+      - id: meet_late_thanks
+        text: "รับยาดม แล้วหลับตารอคิว"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: meet_late_swap
+        text: "ขอแลกบัตรคิวให้ได้ตรวจก่อน"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]

@@ -8,13 +8,15 @@ import { pickBirthYear } from './era.mjs';
 import { pickRegion, placeName, nationalIncome, regionRatio, classOdds } from './birth.mjs';
 import { newLedger, recordMerit, netLedger, SIN_CATS } from './merit.mjs';
 import { goalsMet, titlesOf } from './titles.mjs';
-import { heirPets, heirSibs, letterTo, deadKinOf, speechSex, spouseOf, parentSpouseOf, kidPathBonus } from './family.mjs';
+import { heirPets, heirSibs, isDivorced, letterTo, deadKinOf, pickKinGhost, speechSex, spouseOf, parentSpouseOf, kidPathBonus } from './family.mjs';
 import { CHRONIC } from './death.mjs';
 import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenOk, poolMultiplier, fill, reckoning, weighted, AFTERLIFE_STAGE, disputes, choiceHints, noteDeed, standingOf, funeralGuests, realAt, netWorth, lifeTreeMain, lifeGatesOpen, overlapOf, overlapStep, overlapLeftIsekai, overlapStageOf, OVERLAP_STAGE_MIN, TABOO } from './life.mjs';
-import { ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
+import { goneKind, ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
+import { itemIds, packItems } from './items.mjs';
 import { ladderOf } from './rank.mjs';
 import { warnPick } from './warn.mjs';
 import { pastOf } from './past.mjs';
+import { secretStat } from './craft.mjs';
 
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
 // จุดอิ่มของตัวคูณการตายมาก — ใช้ ref เดียวกันแล้วเกือบทุกคนชนเพดาน ภูมิกับฐานะชาติหน้าจะไม่แยกคน
@@ -34,11 +36,21 @@ export const realmOf = (x) => REALMS.find((r) => x <= r.upTo);
 // ฉากที่เนื้อหาเขียนได้ · realm/ancestor/loop แยกตามภูมิได้ด้วย field realm · loop = การ์ดปีละใบในวงปรโลก
 export const SCENES = ['transfer', 'devaduta', 'realm', 'ancestor', 'loop'];
 export const REALM_SCENES = ['realm', 'ancestor', 'loop'];
+// โลกซ้อนทับขั้นนี้ขึ้นไป เกตเป็นเรื่องปกติของทุกภูมิ: การ์ดฉากภูมิมีบรรทัดบอกสภาพโลก · การ์ดที่กั้นด้วยขั้นเล่าเกตเองอยู่แล้วจึงไม่ใส่ซ้ำ
+// ส่งเป็น note ไม่ต่อท้าย text เพราะเนื้อฉากเดิมใกล้เพดานความยาว
+export const REALM_WORLD_STAGE = 3;
+export const REALM_WORLD = {
+  hell: 'ข้างบัญชีเล่มใหญ่มีสมุดอีกเล่ม ไว้จดตัวที่หลงมาจากเกต',
+  peta: 'ไกลออกไปมีแสงเกตสีฟ้าค้างอยู่ ไม่มีใครหันไปดูแล้ว',
+  beast: 'หมาแถวนี้เลิกเห่าเกตกันหมดแล้ว',
+  human: 'แว่วเสียงวิทยุข้างนอกอ่านข่าวเกต ต่อด้วยข่าวฝน',
+  deva: 'ริมสวรรค์มีเวรเฝ้าเกต ผลัดกันคืนละสององค์',
+};
 
 // วงปรโลก (03a): หลังฉากภูมิปลายทาง อยู่ในภูมิปีละ 1 การ์ด จนครบปีหรือชีวิตทิพย์หมด แล้วไปการ์ดส่งต่อ
 // 4 ค่าบนจอใช้คีย์ค่าสถานะเดิม สเกล 0–100 แบบแถบชีวิต — การ์ดวงเขียน effects ชุดเดียวกับฉากอื่นได้ แต่ผลลงค่าวง ไม่ใช่ค่าเริ่มชาติหน้า
 // ปีทิพย์ = base + |สุทธิ| ÷ div เพดาน cap · ชีวิตทิพย์ลดเองปีละ drain + ผลการ์ด · ปัญญาธรรม/ความผูกพันเริ่มที่ inherit × ความรู้/ความสัมพันธ์ตอนตาย
-// เข้าวงเฉพาะทางเป็นลูก/เกิดใหม่ — คนถูกเรียกตัวและทางต่างโลกไปเล่นชาติต่างโลกแทน
+// ชาติไทยเข้าวงเฉพาะทางเป็นลูก/เกิดใหม่ — คนถูกเรียกตัวและทางต่างโลกไปเล่นชาติต่างโลกแทน · จบชาติต่างโลกแล้วเข้าวงทุกครั้งก่อนเลือกทาง (ใบ 120)
 // วงใช้ stream สุ่มของตัวเองและไม่แตะบัญชี/ค่าเริ่มชาติหน้า ⇒ ทายาทเกิดเหมือนก่อนมีวงทุกไบต์
 export const LOOP = {
   base: 3,
@@ -51,6 +63,8 @@ export const LOOP = {
 };
 export const LOOP_LABELS = { health: 'ชีวิตทิพย์', happiness: 'สุข/ทุกข์', knowledge: 'ปัญญาธรรม', relations: 'ความผูกพัน' };
 export const LOOP_KEYS = Object.keys(LOOP_LABELS);
+// ศาลยมต้นวง (tld 112): คำตอบต่อเทวทูตขยับค่าเริ่มวงปีทิพย์ · เฉย (ไม่มี plea) ไม่ขยับ
+export const PLEA = { confess: { happiness: 10, knowledge: 10 }, deny: { happiness: -10 } };
 // ปุ่มปล่อยวาง (tld 110 · decisions 765) — บอทกดในสัดส่วน rate ปีสุ่มของวง · stream ของตัวเอง ชีวิตที่ไม่กดจึงเท่าเดิม
 export const LETGO = { rate: 0.25, seed: 0x1f83d9ab };
 export const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math.abs(net) / LOOP.div));
@@ -69,7 +83,7 @@ const deathStanding = (st) => ((st.estate?.money ?? 0) < 0 ? 0 : standingOf(st))
 // ชื่อเสียงตระกูล (B95b · เจ้าของเคาะ 4 ขั้น) — แต้มของรุ่นที่เพิ่งจบ บวกกับครึ่งหนึ่งของขั้นเดิม ปัดครึ่งลง (ปัดขึ้นแล้วขั้น 1 ไม่จางเลย) ⇒ ไม่ทำอะไรต่อสองสามรุ่นก็จางเอง
 // office = แต้มตามตำแหน่งสูงสุดที่เคยได้ (ผู้นำท้องถิ่น นายก อบต. ส.ส. หัวหน้าพรรค นายกฯ) · rich = ฐานะตอนตายตั้งแต่ระดับ 8 (index 7) · guests = แขกงานศพที่นับว่างานใหญ่ · network = คอนเน็คชั่นตั้งต้นของทายาทต่อขั้น
 export const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ผู้มีบารมีในถิ่น', 'ตระกูลใหญ่'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
-export const famePoints = (st, death) => (FAME.office[st.officeTop ?? -1] ?? 0) - (st.flags?.caught_fraud ? 1 : 0) + (death >= FAME.rich ? 1 : 0) + (funeralGuests(st) >= FAME.guests ? 1 : 0) - (st.bankruptcies > 0 ? 1 : 0) - ((st.estate?.money ?? 0) < 0 ? 1 : 0);
+export const famePoints = (st, death) => (FAME.office[st.officeTop ?? -1] ?? 0) - (st.flags?.caught_fraud ? 1 : 0) + (st.flags?.national_champion ? 1 : 0) + (death >= FAME.rich ? 1 : 0) + (funeralGuests(st) >= FAME.guests ? 1 : 0) - (st.bankruptcies > 0 ? 1 : 0) - ((st.estate?.money ?? 0) < 0 ? 1 : 0);
 export const nextFame = (st, death) => Math.max(0, Math.min(FAME.names.length - 1, Math.ceil((st.fame ?? 0) * FAME.decay + famePoints(st, death) - 0.5)));
 const mixStanding = (death, fate) => clampIdx(Math.round(STAND_MIX * death + (1 - STAND_MIX) * fate));
 // มรดก (ใบ 05 · lore-finance-belief): แบ่งตามจำนวนลูก · ภาษีการรับมรดก 5% ส่วนที่เกิน 100 ล้าน ตั้งแต่ปีที่กฎหมายมีผล
@@ -98,7 +112,8 @@ export function startAfterlife(st) {
     rng: makeRng(st.seed ^ 0x1b873593),
     botRng: makeRng(st.seed ^ 0x2545f491),
     // เซฟก่อนมีวงเก็บ steps ชุดเดิม (ไม่มี loop) ⇒ โหลดแล้วเล่นแบบเดิมจนเกิด
-    steps: ['transfer', 'devaduta', 'verdict', 'path', 'scene', 'loop', 'carry'],
+    // โลกสิ้น (world-overlap 33): ปรโลกย่อใบเดียวแล้วเกิดเลย
+    steps: st.worldEnded ? ['world', 'born'] : ['transfer', 'devaduta', 'verdict', 'path', 'scene', 'loop', 'carry'],
     i: 0,
     loop: null,
     queue: [],
@@ -160,6 +175,7 @@ function emitAfter(af, card) {
 
 function sceneCard(af, ev) {
   af.pending = ev.choices.length ? ev : null;
+  const world = ev.scene === 'realm' && !ev.when?.overlap_stage && overlapStageOf(af.st) >= REALM_WORLD_STAGE && REALM_WORLD[af.verdict.realm.id];
   return emitAfter(af, {
     kind: 'scene',
     id: ev.id,
@@ -169,6 +185,7 @@ function sceneCard(af, ev) {
     text: fill(ev.text, af.st),
     choices: ev.choices.map((c) => fill(c.text, af.st)),
     ...choiceHints(ev, af.st),
+    ...(world && { note: world }),
     fx: ev.choices.map(afterFx),
   });
 }
@@ -196,11 +213,13 @@ function verdictCard(af) {
   const realm = realmOf(x);
   // กำหนดเวลาในภูมิ (ใบ 02: โทษมีกำหนดเวลา) เป็นสีสันของการ์ด — เวลานรกเทียบเวลามนุษย์ไม่ได้ จึงไม่ผูกปีเกิดชาติหน้า
   // รอบที่มีวงต่อ (steps มี loop) กำหนดเท่าปีทิพย์ที่จะเล่นจริง — คำบนการ์ดกับจำนวนปีในวงต้องตรงกัน
-  const loops = af.steps.includes('loop') && !af.st.flags?.isekai_call && dlcOpen(af.st, 'afterlife');
+  const loops = af.steps.includes('loop') && (af.from || !af.st.flags?.isekai_call) && dlcOpen(af.st, 'afterlife');
   const term = loops ? loopYears(netLedger(ledger)) : realm.id === 'human' ? 0 : Math.max(1, Math.round(Math.abs(netLedger(ledger)) * 10));
   af.verdict = { x, net: netLedger(ledger), realm, term };
   af.thaiVerdict ??= af.verdict;
-  const where = loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`;
+  // ชาติไทยตอนปรโลกเปิดยังไม่บอกจำนวนปี (decisions 977 978): คนที่ไม่เข้าวงต้องไม่เห็นตัวเลข · รวมคนถูกเรียกตัว
+  const untold = !af.from && af.steps.includes('loop') && dlcOpen(af.st, 'afterlife') && (loops || term > 0);
+  const where = untold ? (realm.id === 'human' ? 'รอเกิดเป็นมนุษย์' : `ไปภูมิ${realm.name}`) : loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`;
   const back = af.from ? `ดวงวิญญาณของ${af.from.name}ถูกดึงกลับจากต่างโลกมายืนหน้าปรโลกอีกครั้ง ` : '';
   // ชาติต่างโลกให้สกิลบนการ์ดจบของมันแล้ว — ตอนกลับมาปรโลกจึงไม่ให้ซ้ำจากชีวิตไทยเดิม
   const earn = af.from ? [] : thaiEarn(af.st);
@@ -217,6 +236,50 @@ function verdictCard(af) {
     choices: [],
   });
 }
+
+// ปรโลกย่อหลังโลกสิ้น (world-overlap 33): ไม่มีศาล ไม่มีภูมิให้ไป เฉลยบัญชีแล้วเลือกว่าจะเกิดในตระกูลเดิมไหม
+export const WORLD_PATHS = [
+  { id: 'kin', text: 'กลับไปเกิดในตระกูลเดิม' },
+  { id: 'stranger', text: 'ไปเกิดบ้านที่ไม่มีใครรู้จักคุณ' },
+];
+const WORLD_CARD = {
+  title: 'ระหว่างโลกที่จบกับโลกที่ยังไม่เริ่ม',
+  text: 'ไม่มีศาลา ไม่มีใครมารับ มีแค่บัญชีเล่มเดิมวางอยู่บนพื้นที่ยังไม่เป็นดิน คุณเปิดดูเองจนถึงหน้าสุดท้าย',
+  more: 'หน้าสุดท้ายเขียนว่าบุญยังเหลือ หมึกยังไม่แห้ง',
+  less: 'หน้าสุดท้ายเขียนว่าบาปยังค้าง ปิดเล่มแล้วรอยยังซึมถึงปก',
+  even: 'หน้าสุดท้ายว่างครึ่งหน้า สองฝั่งหนักเท่ากัน',
+};
+function worldCard(af) {
+  const ledger = af.st.ledger;
+  const x = verdictLevel(ledger);
+  const net = netLedger(ledger);
+  af.verdict = { x, net, realm: realmOf(x), term: 0 };
+  af.thaiVerdict = af.verdict;
+  af.pending = { world: true, choices: WORLD_PATHS.map(() => ({ merit: [] })) };
+  return emitAfter(af, {
+    kind: 'world',
+    type: 'B',
+    title: WORLD_CARD.title,
+    text: `${WORLD_CARD.text} ${net > 0 ? WORLD_CARD.more : net < 0 ? WORLD_CARD.less : WORLD_CARD.even}`,
+    reckoning: reckoning(ledger),
+    choices: WORLD_PATHS.map((p) => p.text),
+  });
+}
+function chooseWorld(af, idx) {
+  if (!WORLD_PATHS[idx]) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  af.pending = null;
+  af.path = WORLD_PATHS[idx].id;
+  af.heir = makeHeir(af, CARRY.min + af.rng.next() * (CARRY.max - CARRY.min));
+}
+const bornCard = (af) => emitAfter(af, { kind: 'world', type: 'B', text: WORLD_PATHS.find((p) => p.id === af.path).text, choices: [], done: true });
+
+// คนที่เห็นโลกสิ้น (decisions 1117 1122): ตัวเองกับคนในบ้านที่ยังอยู่ ไม่รวมสัตว์ คนจีบ คนที่ออกจากบ้านหรือหย่าไปแล้ว — ใบหลังอ่านชุดเดียวกัน
+const NOT_HOUSEHOLD = ['pet', 'herd', 'courter'];
+export const worldWitnesses = (st, gen) => [
+  { gen, name: st.name, role: 'self' },
+  ...st.parents.filter((p) => p.alive && p.name).map((p) => ({ gen, name: p.name, role: 'parent' })),
+  ...(st.kin ?? []).filter((m) => m.alive && m.name && !m.left && !isDivorced(m) && !NOT_HOUSEHOLD.includes(m.role)).map((m) => ({ gen, name: m.name, role: m.role })),
+];
 
 // ทางเกิด (ใบ 05): เป็นลูก (รับมรดกต่อ · ผีบรรพบุรุษเฝ้า) หรือเกิดใหม่ตามกรรม · ไม่มีลูกยังเล่นต่อได้ทางเกิดใหม่
 // การ์ดนี้เป็นทางแยกของเกม ไม่ใช่เหตุการณ์ จึงไม่ต้องมี 4 ตัวเลือกตามกติกาเนื้อหา · ทางที่ 3 ต่างโลก (B68) เลือกได้เสมอ
@@ -277,19 +340,56 @@ function carryCard(af) {
   const h = af.heir;
   const amount = carryAmount(h);
   const who = af.path === 'blood' ? `เล่นต่อเป็น${h.name} ${h.tier ? kinTier(h.tier).name : 'ศิษย์'}อายุ ${h.start.age} ปี` : af.path === 'child' ? `กลับมาเกิดเป็น${kinTier(h.tier).name}ของตัวเอง` : af.from ? 'กลับจากต่างโลกมาเกิดใหม่' : 'ไปเกิดใหม่';
-  return emitAfter(af, {
+  const card = {
     kind: 'carry',
     type: 'B',
     text: `ก่อนดื่มน้ำลืมชาติ พญายมแจ้งว่ากรรมที่ติดตัวไปครั้งนี้${amount} · ${who} เป็น${h.sex} ฐานะ${h.cls}`,
     lineage: lineageText(h.lineage),
     note: 'กติกาแฟนตาซีของเกม ได้แรงบันดาลใจจากไตรภูมิพระร่วงและคติไทย',
     choices: [],
-    done: true,
-  });
+  };
+  // ศิษย์ไม่รับของบ้านครู (ใบ tld18) จึงไม่ถาม
+  const ids = af.path === 'blood' && !h.tier ? [] : sendable(af.st);
+  if (ids.length > 1) {
+    af.pending = { keep: 'heir', ids, card, choices: ids.map(() => ({ merit: [] })) };
+    // ใบเดียวกับใบจบใน packHeir: ถามก่อน แล้วขึ้นซ้ำพร้อมปุ่มไปเกิด (decisions 95) จึงนับใน af.cards ครั้งเดียว
+    return { stage: AFTERLIFE_STAGE, ...card, ask: KEEP_ASK, choices: keepNames(af, ids) };
+  }
+  return packHeir(af, card, ids[0]);
+}
+
+// พกข้ามชาติ/ข้ามโลกได้ชิ้นเดียวทุกทิศ (world-overlap 24 · decisions 93–95): มีชิ้นเดียวไม่ถาม · ที่เหลือหาย
+// ของบำรุงไม่อยู่ในกติกาส่งของข้ามชาติ/ข้ามโลก (decisions 338) จึงไม่ขึ้นเป็นตัวเลือกให้พก
+const sendable = (st) => itemIds(st.items).filter((id) => !st.content.items.list[id].yearly);
+export const KEEP_ASK = 'ของติดตัวพกไปได้ชิ้นเดียว จะเอาชิ้นไหนไป';
+const keepNames = (af, ids) => ids.map((id) => af.st.content.items.list[id].name);
+function keepCard(af) {
+  const ids = sendable(af.st);
+  af.pending = { keep: 'isekai', ids, choices: ids.map(() => ({ merit: [] })) };
+  return emitAfter(af, { kind: 'keep', type: 'B', text: KEEP_ASK, choices: keepNames(af, ids) });
+}
+function chooseKeep(af, p, idx) {
+  const id = p.ids[idx];
+  if (!id) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  af.pending = null;
+  if (p.keep === 'heir') af.packed = { card: p.card, id };
+  else {
+    af.st.items = packItems(af.st.content.items, [id]);
+    sendToIsekai(af);
+  }
+}
+// ทายาทในตระกูลได้ชิ้นที่พกกับของตกทอดอีกชิ้น (decisions 94) · เกิดบ้านอื่นได้แค่ชิ้นที่พก
+function packHeir(af, card, keep) {
+  const { heir: h, st } = af;
+  const from = h.tier && h.legacy ? `${h.legacy.from}${st.name ?? ''}` : null;
+  const loom = from ? heirloomOf(st, keep) : null;
+  if (keep) h.keep = { id: keep, ...(from && { from }) };
+  if (loom) h.heirloom = { id: loom, from };
+  return emitAfter(af, { ...card, ...(keep && { keep: st.content.items.list[keep].name }), done: true });
 }
 
 // ผังตระกูล (ใบ 05: เลิกเมื่อไรก็ดูได้) — หน้าจอวาดระหว่างชีวิตจาก st.lineage และบนการ์ดส่งต่อ
-export const lineageText = (lineage) => lineage.map((l) => l.isekai ? `รุ่นที่ ${l.gen} · ${l.name} · ต่างโลก (${l.world}) · ${l.ending}` : `รุ่นที่ ${l.gen} · ${l.name ? `${l.name} · ` : ''}${l.sex} · ${l.province ? `${placeName(l.province)} · ` : ''}ฐานะ${l.cls} · ${lifeEndWord(l.gone)} ${l.age} · ไปภูมิ${l.realm}${l.path === 'child' ? ` · กลับมาเกิดเป็น${kinTier(l.tier).name}` : l.path === 'blood' ? ` · เล่นต่อเป็น${kinTier(l.tier).name}` : l.path === 'disciple' ? ' · เล่นต่อเป็นศิษย์' : ''}${l.trips?.some((t) => t.home) ? ` · เคยไปต่างโลกแล้วกลับมา ${l.trips.filter((t) => t.home).length} ครั้ง` : ''}`);
+export const lineageText = (lineage) => lineage.map((l) => l.isekai ? `รุ่นที่ ${l.gen} · ${l.name} · ต่างโลก (${l.world}) · ${l.ending}` : `รุ่นที่ ${l.gen} · ${l.name ? `${l.name} · ` : ''}${l.sex} · ${l.province ? `${placeName(l.province)} · ` : ''}ฐานะ${l.cls} · ${lifeEndWord(l.gone)} ${l.age}${l.newWorld ? '' : ` · ไปภูมิ${l.realm}`}${l.path === 'child' ? ` · กลับมาเกิดเป็น${kinTier(l.tier).name}` : l.path === 'blood' ? ` · เล่นต่อเป็น${kinTier(l.tier).name}` : l.path === 'disciple' ? ' · เล่นต่อเป็นศิษย์' : ''}${l.trips?.some((t) => t.home) ? ` · เคยไปต่างโลกแล้วกลับมา ${l.trips.filter((t) => t.home).length} ครั้ง` : ''}`);
 
 // ชาติต่างโลกจบ (การ์ดตอนจบออกไปแล้ว): ลงผังตระกูลเป็นรุ่นของตัวเอง แล้วเปิดปรโลกรอบใหม่ให้ชาตินั้น
 // ยมทูต/เทวทูตเป็นฉากของชีวิตไทย (เนื้อหาอ่านค่าชาติไทย) จึงเริ่มที่คำตัดสิน
@@ -302,11 +402,26 @@ function closeIsekai(af) {
   af.st.ledger = isk.ledger;
   // ขั้นที่อัปในชาตินี้ติดไปชาติต่างโลกถัดไป (sendToIsekai อ่าน af.st.skills)
   if (af.st.skills) af.st.skills = skillsBack(af.st.skills, isk);
+  if (isk.items) af.st.items = isk.items;
   af.from = { name: isk.name, run: isk.run, memory: isekaiMemory(isk), real: isk.real };
   af.isekai = null;
   af.path = null;
-  af.steps = ['verdict', 'path', 'scene', 'carry'];
+  // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด (เจ้าของเคาะ) · ดวงวิญญาณจากเซฟก่อนมีวงไม่มีขั้น loop ติดมา จึงเล่นแบบเดิมจนเกิด
+  af.steps = ['verdict', ...(af.steps.includes('loop') ? ['loop'] : []), 'path', 'scene', 'carry'];
+  af.loop = null;
   af.i = 0;
+}
+
+// หายตัวไปทั้งร่าง = กระเป๋าไปทั้งใบ ไม่ถาม · ทางอื่นมีของหลายชิ้นต้องเลือกชิ้นที่พกก่อน (ขั้น keep)
+// ชาติต่างโลกที่จบแล้ว (af.from) ตายจริงในโลกนั้น — ธงของชาติไทยยังติดอยู่ จึงต้องกันไว้ ไม่ให้รอบถัดไปพกทั้งก้อนด้วย
+const wholeBody = (af) => !af.from && !!af.st.flags?.isekai_call && isGone(af.st);
+function goIsekai(af) {
+  if (wholeBody(af)) return sendToIsekai(af);
+  const ids = sendable(af.st);
+  if (ids.length > 1) return af.steps.splice(af.i, 0, 'keep');
+  // ของบำรุงไม่ติดข้ามโลกไปด้วย แม้ไม่มีอะไรให้เลือก
+  if (ids.length < itemIds(af.st.items).length) af.st.items = packItems(af.st.content.items, ids);
+  sendToIsekai(af);
 }
 
 // ส่งดวงวิญญาณไปต่างโลก: กรรมที่ติดตัวไปคิดแบบเดียวกับการเกิดใหม่ (หักฝั่งที่ชี้ปลายทาง แล้วสุ่มสัดส่วน) — ไปต่างโลกไม่ใช่ทางลบบาป
@@ -316,13 +431,13 @@ function sendToIsekai(af) {
   const prev = af.from;
   // เข้าต่างโลกครั้งแรกของรอบปรโลกนี้ (เกิด/ถูกเรียก) ขณะตระกูลเคยออกจากต่างโลกมาแล้ว = กลับเข้าโลกเดิม · รอบต่อเนื่อง (prev) ยังไม่ได้ออก
   if (!prev && overlapLeftIsekai(af.st)) overlapStep(af.st);
-  // ชาติต่างโลกที่จบแล้ว (prev) ตายจริงในโลกนั้น — ธงของชาติไทยยังติดอยู่ จึงต้องกันไว้ ไม่ให้รอบถัดไปพกทั้งก้อนด้วย
-  const whole = !prev && !!af.st.flags?.isekai_call && isGone(af.st);
+  const whole = wholeBody(af);
   af.isekai = startIsekai({
     seed: af.st.seed,
     karma: af.verdict.x,
     past: af.st.name,
-    ledger: whole ? af.st.ledger : carryLedger(af.st.ledger, af.verdict.net, r),
+    // ปล่อยวางมีผลทุกวง (decisions 956): บาปที่ค้างตามไป บุญที่เหลือหาย แบบเดียวกับตอนเกิดใหม่
+    ledger: whole ? af.st.ledger : carryLedger(af.st.ledger, af.verdict.net, r, unservedShare(af.loop)),
     blessed: !prev && af.blessed,
     fated: !prev && !!af.st.flags?.isekai_call,
     run: prev ? prev.run + 1 : 0,
@@ -332,6 +447,7 @@ function sendToIsekai(af) {
     hints: af.st.content.nearHints,
     // ชุดที่พกตอนเกิดชีวิตไทยนี้ ใช้ต่อทุกชาติต่างโลกที่ตามมาจนเกิดใหม่ (06s)
     carry: af.st.skills ?? [],
+    items: af.st.items,
     medic0: isekaiThaiMedic(af.st.flags),
     // โลกจำของที่ชาติต่างโลกก่อน ๆ ทั้งเซฟสร้างไว้ (B68h) — รวมชาติที่เพิ่งจบในช่วงนี้ซึ่งยังไม่ลงผังของชาติไทย
     // ทริปไปกลับของชาตินี้ (B68m) ยังไม่ลงผัง — ส่งเป็นแถวชั่วคราว
@@ -339,6 +455,7 @@ function sendToIsekai(af) {
     // คนต่างโลกรุ่นก่อนที่ดังพอให้โลกจำชื่อ (B68i) — อ่านแถวชุดเดียวกับโลกจำ
     legends: isekaiWorldLegends([...(af.st.lineage ?? []), { trips: af.st.trips }, ...af.isekaiLives]),
     overlapStage: overlapStageOf(af.st),
+    kin: pickKinGhost(af.st),
   });
 }
 
@@ -379,8 +496,15 @@ const clamp100 = (v) => Math.max(0, Math.min(100, v));
 function startLoop(af) {
   const st = af.st;
   const realm = af.verdict.realm.id;
-  const half = (k) => Math.round(clamp100(st[k] ?? 50) * LOOP.inherit);
-  return { rng: makeRng(st.seed ^ 0x3c6ef372), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
+  // หลังต่างโลกเริ่มจากค่าที่ชาติต่างโลกสะท้อนกลับมา (decisions 976) · เซฟไม่มี real ใช้ค่าชาติไทย
+  const from = af.from?.real?.stats ?? st;
+  const half = (k) => Math.round(clamp100(from[k] ?? 50) * LOOP.inherit);
+  // วงหลังต่างโลกผสมเลขรอบ ไม่ให้การ์ดเรียงซ้ำทุกรอบ · วงชาติไทยใช้คีย์เดิม
+  const key = st.seed ^ 0x3c6ef372;
+  const l = { rng: makeRng(af.from ? mixSeed(key, af.from.run + 1) : key), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
+  // คำให้การเป็นของศาลชาติไทย (tld112) · หลังต่างโลกไม่มีศาลถามใหม่ ไม่กันไว้จะบวกคำตอบเดิมซ้ำทุกวง
+  if (!af.from) for (const [k, v] of Object.entries(af.court ?? {})) l[k] = clamp100(l[k] + v);
+  return l;
 }
 const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <= 0;
 
@@ -399,6 +523,14 @@ function loopFx(c) {
   return out.join(' · ');
 }
 
+// ชาติไทยรู้จำนวนปีตอนเข้าวง (decisions 979) · วงหลังต่างโลกการ์ดคำตัดสินบอกไปแล้ว
+function loopIntro(af) {
+  const l = af.loop;
+  if (af.from || l.year > 0) return '';
+  const { realm } = af.verdict;
+  return realm.id === 'human' ? `ต้องรอเกิดเป็นมนุษย์อีก ${l.years} ปีทิพย์ ` : `กำหนดในภูมิ${realm.name}ครั้งนี้ ${l.years} ปีทิพย์ `;
+}
+
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
@@ -408,7 +540,7 @@ function loopCard(af) {
     type: 'B',
     scene: 'loop',
     title: ev.title ? fill(ev.title, af.st) : null,
-    text: fill(ev.text, af.st),
+    text: loopIntro(af) + fill(ev.text, af.st),
     choices: ev.choices.map((c) => fill(c.text, af.st)),
     ...choiceHints(ev, af.st),
     fx: ev.choices.map(loopFx),
@@ -468,11 +600,17 @@ export function nextAfterCard(af) {
     const q = af.queue.shift();
     return q.loop ? loopEmit(af, q) : emitAfter(af, q);
   }
+  if (af.packed) {
+    const { card, id } = af.packed;
+    delete af.packed;
+    return packHeir(af, card, id);
+  }
   const step = af.steps[af.i++];
   // ปรโลกล็อก = ข้ามฉากเรื่องเล่า · ไม่ตัดออกจาก steps ให้เซฟที่ค้างกลางฉากโหลดได้
   if (AFTER_STORY.includes(step) && !dlcOpen(af.st, 'afterlife')) return nextAfterCard(af);
   if (step === 'loop') {
-    if (!LOOP.paths.includes(af.path)) return nextAfterCard(af);
+    // หลังต่างโลกยังไม่ได้เลือกทาง (path ว่าง) เข้าวงเลย · ชาติไทยเข้าเฉพาะทางใน LOOP.paths
+    if (!LOOP.paths.includes(af.path) && !(af.from && !af.path)) return nextAfterCard(af);
     af.loop ??= startLoop(af);
     if (loopOver(af.loop)) return loopEndCard(af);
     // ค้างที่ขั้นวงจนจบวง — เซฟกลางวงเก็บ i ชี้ขั้นนี้
@@ -481,16 +619,34 @@ export function nextAfterCard(af) {
   }
   if (step === 'transfer' || step === 'devaduta') return sceneCard(af, pickScene(af, step));
   if (step === 'verdict') return verdictCard(af);
+  if (step === 'world') return worldCard(af);
+  if (step === 'born') return bornCard(af);
   // กดรับการ์ดชวนในชีวิต (B68d) = ถูกเรียกไปแล้ว ไม่มีการ์ดเลือกทางเกิด
   if (step === 'path' && af.st.flags?.isekai_call && !af.from) {
     af.path = 'isekai';
-    sendToIsekai(af);
+    goIsekai(af);
     return nextAfterCard(af);
   }
   if (step === 'path') return pathCard(af);
   if (step === 'scene') return sceneCard(af, pickScene(af, af.path === 'child' ? 'ancestor' : 'realm'));
+  if (step === 'keep') return keepCard(af);
   if (step === 'carry') return carryCard(af);
   throw new Error('ระหว่างชาติจบแล้ว — ต่อด้วย nextLife');
+}
+
+// สะสมไว้จนเข้าวง · ช่องเกิดเฉพาะเมื่อมีค่า ชีวิตที่ไม่ขยับจึงเท่าเดิม
+function addCourt(af, fx = {}) {
+  for (const [k, v] of Object.entries(fx)) {
+    af.court ??= {};
+    af.court[k] = (af.court[k] ?? 0) + v;
+  }
+}
+
+// พญายมค้านด้วยบาปหนักสุดตอนยังมีชีวิต (เสมอ = อันแรก) · อายุ null = ทำหลังตาย ไม่นับ
+function courtTruth(st) {
+  let worst = null;
+  for (const d of st.deeds) if (d.bad && d.age !== null && !(worst?.weight >= d.weight)) worst = d;
+  return worst ? `ปฏิเสธหรือ ตอนอายุ ${worst.age} เจ้า${worst.text}` : 'พญายมพลิกสมุดอยู่นาน ไม่เจอเรื่องที่จะค้าน';
 }
 
 function addBonus(af, fx = {}) {
@@ -499,8 +655,10 @@ function addBonus(af, fx = {}) {
 
 // heirId = คนที่เลือกจากรายชื่อ card.heirs (เฉพาะปุ่มสายเลือด)
 export function chooseAfter(af, idx, heirId = null) {
-  if (af.isekai) return chooseIsekai(af.isekai, idx);
+  if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
+  if (p?.keep) return chooseKeep(af, p, idx);
+  if (p?.world) return chooseWorld(af, idx);
   if (p?.path) {
     const path = idx < p.choices.length ? PATHS[idx] : null;
     if (!path || pathLocked(af, path.id)) throw new Error('ตัวเลือกไม่ถูกต้อง');
@@ -510,23 +668,28 @@ export function chooseAfter(af, idx, heirId = null) {
     }
     af.pending = null;
     af.path = path.id;
-    if (path.id === 'isekai') sendToIsekai(af);
+    if (path.id === 'isekai') goIsekai(af);
     return;
   }
   if (p?.scene === 'loop') return chooseLoop(af, p, idx);
   const c = p?.choices[idx];
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
-  // บุญบาปในช่วงที่ 7 เข้าบัญชีเดิม: ก่อนปรโลก = เปลี่ยนคำตัดสิน · หลังปรโลก = เปลี่ยนส่วนที่ส่งต่อ (ใบ 09 แก้เพิ่ม)
+  // บุญบาปในช่วงที่ 7 เข้าบัญชีเดิม: ฉากก่อนศาลเป็น neutral ล้วน ไม่เปลี่ยนคำตัดสิน (ใบ tld112) · หลังปรโลก = เปลี่ยนส่วนที่ส่งต่อ (ใบ 09 แก้เพิ่ม)
   // อายุ null = ทำหลังตาย หน้าจอเรียกตามนั้น
   const text = fill(c.text, af.st);
   noteDeed(af.st, text, () => recordMerit(af.st.ledger, c.merit, p.id), null);
   addBonus(af, c.effects);
-  if (!c.outcomes?.length) return;
-  const o = weighted(af.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers)));
-  noteDeed(af.st, text, () => recordMerit(af.st.ledger, o.merit, p.id), null);
-  addBonus(af, o.effects);
-  if (o.text) af.queue.push({ kind: 'result', type: 'B', text: fill(o.text, af.st), choices: [], tag: 'afterlife', evId: p.id });
+  addCourt(af, c.court);
+  addCourt(af, PLEA[c.plea]);
+  const o = c.outcomes?.length ? weighted(af.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
+  if (o) {
+    noteDeed(af.st, text, () => recordMerit(af.st.ledger, o.merit, p.id), null);
+    addBonus(af, o.effects);
+    addCourt(af, o.court);
+  }
+  const said = [o?.text && fill(o.text, af.st), c.plea === 'deny' && courtTruth(af.st)].filter(Boolean).join(' ');
+  if (said) af.queue.push({ kind: 'result', type: 'B', text: said, choices: [], tag: 'afterlife', evId: p.id });
 }
 
 // ส่งต่อบัญชี: ฝั่งที่ชี้ปลายทางถูกหัก spend × |สุทธิที่ปรโลก| (ไม่ติดลบ) แล้วคูณ r ทั้งสองฝั่งและทุกหมวด
@@ -598,12 +761,12 @@ function kinGoneOf(st, blood) {
   return out.sort((a, b) => a.year - b.year).slice(-CHRONICLE_GONE).map((g) => ({ word: g.word, name: g.name, at: g.year - blood.born }));
 }
 
-// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง
+// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง · ของบำรุง (yearly) ไม่ตกทอด (decisions 338) · ข้ามชิ้นที่พกไปแล้ว (keep)
 // ไม่ดึงเลขสุ่ม ⇒ ทายาทที่รุ่นก่อนไม่มีของได้ทุกไบต์เท่าเดิม
-function heirloomOf(st) {
+function heirloomOf(st, keep) {
   const reg = st.content.items;
-  const kept = Object.entries(reg.list).find(([, it]) => it.from_flag && st.flags[it.from_flag])?.[0];
-  return kept ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find(Boolean) ?? null;
+  const house = Object.entries(reg.list).find(([id, it]) => id !== keep && it.from_flag && st.flags[it.from_flag])?.[0];
+  return house ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find((id) => id && id !== keep && !reg.list[id].yearly) ?? null;
 }
 
 // พ่อ/แม่ของรุ่นถัดไปที่ชะตารู้แล้ว (diesAt) พาสาเหตุไปด้วย (B110 ชิ้น 2) — ลูกได้ประวัติครอบครัวและการ์ดรู้ว่าป่วยปีเดียวกับที่ชาติก่อนรู้
@@ -650,7 +813,11 @@ function makeHeir(af, r) {
   const chosen = af.path === 'blood' ? st.kin.find((m) => m.id === af.blood) : null;
   // ศิษย์ (ใบ tld18) ไม่ใช่สายเลือด: ไม่มีชั้นญาติ บ้าน พ่อแม่ ธง ของตกทอด สัตว์ หรือชื่อเสียงตระกูลตามไป
   const pupil = chosen?.role === 'disciple' ? chosen : null;
+  // วิชาลับ (tld 783) ตามตัวคน: ได้เล่นเป็นคนที่เรียนไว้ทางไหนก็ติดตัว
+  let secret = pupil?.secret ?? null;
   const blood = pupil ? null : chosen;
+  // ศิษย์กับบ้านที่ไม่มีใครรู้จักหลังโลกสิ้น (decisions 1126) ไม่ได้ชื่อเสียง · แถวผังยังจดค่าที่ตระกูลทำได้จริง
+  const heirFame = pupil || af.path === 'stranger' ? 0 : fame;
   if (pupil) {
     ({ sex, name, born: birthYear } = pupil);
     // บ้านของศิษย์เองตามน้ำหนักประชากรปีเกิด ไม่ผสมฐานะครู · จังหวัด/ศาสนา/พ่อแม่ให้ newLife สุ่มจาก seed
@@ -671,6 +838,7 @@ function makeHeir(af, r) {
     const link = me?.role === 'grandchild' ? st.kin.find((m) => m.id === me.of) ?? null : tier.tier > 1 ? pickOne(kids) : null;
     const spouse = me?.role === 'child' ? parentSpouseOf(st, me) : spouseOf(st);
     if (me) ({ sex, name } = me);
+    secret = me?.secret ?? null;
     parentFlags = heirFlags(st, tier.tier);
     homeFlags = heirHome(st, tier.tier);
     taboos = heirTaboos(st, tier.tier);
@@ -740,6 +908,13 @@ function makeHeir(af, r) {
     // ปีเกมไม่เกินปีเกิดสุดท้ายในข้อมูล — เนื้อหา/ข้อมูลยุคครอบถึงช่วงนั้น · หน้าจอไม่แสดงปีอยู่แล้ว
     // สายเลือดเกิดจริงแล้ว — ตัดปีเกิดทำให้อายุตอนเริ่มเพี้ยนจากอายุจริง
     birthYear = blood ? blood.born : Math.min(lastBirth, year);
+  } else if (st.worldEnded) {
+    // โลกใหม่ (decisions 1115): ปีเกิดสุ่มแบบชีวิตแรก ฐานะตามกรรมล้วน — ฐานะบ้านของโลกเดิมไม่เหลือให้อิง
+    birthYear = pickBirthYear(rng, era);
+    region = pickRegion(rng, era.birth);
+    cls = CLASSES[clampIdx(Math.round(4.5 + 4.5 * x + gauss(rng) * FATE.sd))];
+    // ปุ่มตระกูล (decisions 1114): ข้อห้ามตามไปเหมือนลูก · นิสัยอยู่ท้ายฟังก์ชัน
+    if (af.path === 'kin') taboos = heirTaboos(st, 1);
   } else {
     birthYear = pickBirthYear(rng, era);
     region = pickRegion(rng, era.birth);
@@ -747,25 +922,24 @@ function makeHeir(af, r) {
   }
   const kin = (k) => (tier && (k === 'relations' || k === 'network') ? Math.max(-FATE.bonusCap, Math.min(FATE.bonusCap, (st[k] - 50) * FATE.kin * tier.kin)) : 0);
   const kidBonus = kidPathBonus(st.content.kidPath, blood?.path);
-  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' && !pupil ? fame * FAME.network : 0) + (kidBonus[k] ?? 0)]));
+  const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, x * FATE.stat + (af.bonus[k] ?? 0) + kin(k) + (k === 'network' ? heirFame * FAME.network : 0) + (kidBonus[k] ?? 0)
+    + (secret && k === secretStat(st.content.craft, secret) ? st.content.craft.secret.stat_bonus : 0)]));
   const gen = st.gen ?? 1;
   // broke = จากไปพร้อมหนี้ — ฉายาตระกูล (titles.mjs) นับรุ่นติดกัน · tier = กลับมาเกิดเป็นชั้นไหนของตัวเอง (ทางเป็นลูก)
   // ชีวิตต่างโลกต่อท้ายเป็นรุ่นของตัวเอง (B68) — แถวชาติไทยบันทึกทางว่าไปต่างโลกกับภูมิที่ปรโลกชี้ให้ชาติไทย แม้ขากลับจะเกิดใหม่ตามกรรมของชาติต่างโลก
   // tale = นิทานที่เล่าให้หลานฟัง (ใบ 23 · หลานที่เล่นต่อเล่าซ้ำได้ตรงเรื่อง) · ไม่ได้เล่า = ไม่มีช่อง เพราะ lineage ถูก hash
   const thai = af.thaiVerdict ?? af.verdict;
-  const lineage = [...(st.lineage ?? []), { gen, name: st.name, sex: speechSex(st), province: st.province, cls: st.cls, age: st.age, ...(isGone(st) ? { gone: true } : { cause: st.cause ?? 'other' }), realm: thai.realm.name, path: af.isekaiLives.length ? 'isekai' : pupil ? 'disciple' : af.path, ...(tier && { tier: tier.tier }), broke: (st.estate?.money ?? 0) < 0, standing: [...(st.standing ?? []), { age: st.age, cls: death }], fame, ...(goals.length && { goals }), ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }), ...(st.trips?.length && { trips: st.trips }), ...(st.tale && { tale: { age: st.tale.age, text: st.tale.text } }) }, ...af.isekaiLives];
+  const lineage = [...(st.lineage ?? []), { gen, name: st.name, sex: speechSex(st), province: st.province, cls: st.cls, age: st.age, ...(isGone(st) ? { gone: goneKind(st) } : { cause: st.cause ?? 'other' }), realm: thai.realm.name, path: af.isekaiLives.length ? 'isekai' : pupil ? 'disciple' : af.path, ...(tier && { tier: tier.tier }), broke: (st.estate?.money ?? 0) < 0, standing: [...(st.standing ?? []), { age: st.age, cls: death }], fame, ...(st.worldEnded && { newWorld: true }), ...(goals.length && { goals }), ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }), ...(st.trips?.length && { trips: st.trips }), ...(st.tale && { tale: { age: st.tale.age, text: st.tale.text } }) }, ...af.isekaiLives];
   const carried = r * (tier?.carry ?? 1);
   const ledger = carryLedger(af.st.ledger, net, carried, unservedShare(af.loop));
   // ทายาทเกิดในโลกปกติเสมอ — รอบนี้มีชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ชาติต่างโลกติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
   // ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0)
-  const overlap = overlapOf(st) + (af.isekaiLives.length && dlcOpen(st, 'overlap') ? 1 : 0);
+  const overlap = st.worldEnded ? 0 : overlapOf(st) + (af.isekaiLives.length && dlcOpen(st, 'overlap') ? 1 : 0);
   // ค่าซ้อนทับขึ้นขั้นแรก = ดันเจียนปลด
   if (OVERLAP_STAGE_MIN.findLastIndex((m) => overlap >= m) >= 1) dlcEarn(st, 'dungeon');
   // ตระกูลเริ่มจำคนตายตั้งแต่ชาติที่ทำให้ค่าซ้อนขึ้นจาก 0 · ค่า 0 ไม่มีช่อง ⇒ ทายาทเท่าเดิมทุกไบต์ · ไม่จำกัดจำนวน (ล้างตอนรอบใหม่)
   const deadKin = overlap && !pupil ? [...(st.deadKin ?? []), ...deadKinOf(st)] : [];
   const kinGone = blood ? kinGoneOf(st, blood) : [];
-  // ของตกทอดถึงเฉพาะทายาทในตระกูล (เฝ้าลูกหลาน · สายเลือด) — เกิดใหม่ตามกรรมไปเกิดบ้านอื่น ของไม่ตามไป
-  const heirloom = tier && legacy ? heirloomOf(st) : null;
   // นัดรอได้ที่ยังค้าง (ใบ 145) ตกถึงทายาทในตระกูลเป็นการ์ดฝั่งทายาท (heir) · นัดที่ไม่มีการ์ดฝั่งทายาทจบไปกับผู้ตาย
   const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event]).map((x) => x.heir))] : [];
   return {
@@ -783,6 +957,7 @@ function makeHeir(af, r) {
     occupation,
     ...(familyLadder && { familyLadder }),
     bonus,
+    ...(secret && { secret }),
     ledger,
     carried,
     kept: ledger.merit + ledger.sin,
@@ -800,7 +975,7 @@ function makeHeir(af, r) {
     // แขนงหลักของพ่อแม่ → ทายาทได้ต้นแขนงนั้นฟรี (ข้อ 38 99) · พ่อแม่ไม่เคยแตะต้นไม้ = ไม่มีช่อง
     ...(tier && lifeTreeMain(st) && { treeParent: lifeTreeMain(st) }),
     // นิสัยพ่อแม่ → แต้มตอนเกิดของทายาท (ft15 · heir_nature) · การ์ดเปิดชีวิตโชว์เป็นคำระดับ ไม่โชว์เลข · พ่อแม่ไม่มีนิสัย = ไม่ส่ง
-    ...(tier && st.nature && { nature: st.nature }),
+    ...((tier || af.path === 'kin') && st.nature && { nature: st.nature }),
     // ประตูเข้าสายที่รุ่นก่อนเปิดไว้ ส่งต่อเฉพาะทายาทในตระกูล
     ...(tier && lifeGatesOpen(st).length && { gates: lifeGatesOpen(st) }),
     // เริ่มกลางวัย (B76): อายุจริงปีที่รุ่นก่อนตาย · newLife อ่านแล้วข้ามวัยเด็ก
@@ -811,14 +986,16 @@ function makeHeir(af, r) {
     ...(blood?.role === 'grandchild' && st.tale && { tale: { age: st.tale.age, text: st.tale.text } }),
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
-    fame: pupil ? 0 : fame,
+    fame: heirFame,
     ...(overlap && { overlap }),
+    // newWorld = เกิดหลังโลกสิ้น: สกิลต่างโลกไม่ตามไป (decisions 88)
+    ...(st.worldEnded && { newWorld: true }),
+    ...((st.worldSeen || st.worldEnded) && { worldSeen: [...(st.worldSeen ?? []), ...(st.worldEnded ? worldWitnesses(st, gen) : [])] }),
     // ก้อน DLC ของตระกูลไปกับทายาททุกทาง · ตระกูลที่ไม่มีช่อง = ปลดครบ ต้องส่ง DLC_OPEN ตรง ๆ ไม่งั้น newLife ใช้ค่าเริ่มของเครื่อง
     dlc: dlcNext(st),
     // ความจำข้ามชาติไปกับทุกทางเกิด · ภูมิ = ภูมิที่ปรโลกชี้ให้ชาติไทย (แบบแถวผังตระกูล)
     past: pastOf(st, thai.realm.id, isGone(st)),
     ...(deadKin.length && { deadKin }),
-    ...(heirloom && { heirloom: { id: heirloom, from: `${legacy.from}${st.name ?? ''}` } }),
     ...(pending.length && { pending }),
   };
 }
@@ -828,7 +1005,7 @@ function makeHeir(af, r) {
 export function nextLife(af, carry = [], book = {}, offered = false) {
   if (!af.heir) throw new Error('ยังไม่ถึงการ์ดส่งต่อ');
   // บัญชีบุญบาปถูกชีวิตใหม่เขียนทับในที่ — คัดลอกก่อน ไม่งั้นเรียกซ้ำบน af เดิมได้ชีวิตที่เริ่มจากบัญชีของรอบก่อน
-  const heir = { ...af.heir, skills: carryPick(carry, book), ...(af.heir.ledger && { ledger: structuredClone(af.heir.ledger) }) };
+  const heir = { ...af.heir, skills: af.heir.newWorld ? [] : carryPick(carry, book), ...(af.heir.ledger && { ledger: structuredClone(af.heir.ledger) }) };
   const spare = offered ? SKILL.carry - carry.length : 0;
   if (!spare) return newLife(heir.seed, af.st.content, heir);
   // ค่าเข้าเกณฑ์ดูจากค่าเริ่มสุดท้ายของชีวิตเดียวกันที่ยังไม่ได้ค่าเพิ่ม (ฐาน+jitter+bonus หลัง clamp)

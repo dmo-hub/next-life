@@ -94,6 +94,11 @@ events:
           - {weight: 1, ok: true, text: "ขาฟาดโดนลูกจริงหนึ่งครั้งในชีวิต เพื่อนเล่าเกินจริงไปอีกหลายเทอม", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
           - {weight: 2, text: "ขาเกี่ยวตาข่ายเสาล้มทั้งแถบ ครูให้คุณขึงใหม่จนหมดคาบ", effects: {health: -1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: set_ball
+        text: "ตั้งลูกให้เพื่อนฟาดทีละคน"
+        requires: {craft: {skill: sport, min: 2}}
+        effects: {relations: 2, happiness: 1}
+        merit: [{cat: neutral}]
 
   - id: sport_class_bet_01
     type: A

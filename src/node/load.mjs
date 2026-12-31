@@ -297,6 +297,69 @@ export function checkNames(names, from, to) {
   return out;
 }
 
+// เพื่อนรุ่น (tld 06): ตัวเลขรุ่นจาก data/cohort-life.json + อายุแต่งแรก/อัตราหย่าชุดเดียวกับที่ด่าน family อ่าน
+export function loadCohort() {
+  const c = json('data/cohort-life.json');
+  const wedAge = json('data/first-marriage-age.json').bands.map((b) => ({ from: b.from, ชาย: b.male, หญิง: b.female }));
+  const divorce = json('data/divorce-rate.json').bands.map(({ from, target }) => ({ from, target }));
+  const keys = Object.keys(c.education.cohorts).map(Number).sort((a, b) => a - b);
+  const SIDE = { ชาย: 'M', หญิง: 'F' };
+  const bySex = (f) => Object.fromEntries(SEXES.map((s) => [s, f(SIDE[s])]));
+  const num = (v, what) => {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) throw new Error(`data/cohort-life.json ${what} ต้องเป็นตัวเลข ≥ 0 ได้ ${v}`);
+    return v;
+  };
+  const weights = (list, n, what) => {
+    if (list?.length !== n || !(list.reduce((s, v) => s + num(v, what), 0) > 0)) throw new Error(`data/cohort-life.json ${what} ต้องมีน้ำหนัก ${n} ช่องและรวม > 0`);
+    return list;
+  };
+  const levels = c.edu_levels;
+  const eduGroup = Object.fromEntries(Object.entries(c.edu_groups).flatMap(([g, ls]) => ls.map((l) => [l, g])));
+  for (const l of levels) if (!eduGroup[l]) throw new Error(`data/cohort-life.json edu_groups ไม่มีระดับ ${l}`);
+  const occ = c.occupation_by_edu;
+  const kept = occ.columns.map((id, i) => i).filter((i) => !occ.skip_columns.includes(occ.columns[i]));
+  const occIds = new Set(loadFinance().era.occupations.map((o) => o.id));
+  const jobs = kept.map((i) => {
+    if (!occIds.has(occ.columns[i])) throw new Error(`data/cohort-life.json อ้างอาชีพที่ไม่มี: ${occ.columns[i]}`);
+    return occ.columns[i];
+  });
+  const ratios = (year) => bySex((s) => levels.map((l) => c.income_ratio.edu_column[l]).reduce((row, col) => {
+    row[col] = num(c.income_ratio[year][s][col], `income_ratio ${year} ${s} ช่อง ${col}`);
+    return row;
+  }, []));
+  const rules = c.rules;
+  const childless = c.childless_ever_married_pct;
+  // รุ่นที่สำรวจตอนอายุยังน้อยยังแต่งเพิ่มได้ แต่เกมใช้เป็นค่าตลอดชีวิต จึงไม่ให้ต่ำกว่ารุ่นที่ floor_from ชี้
+  const everMarried = (k, s) => {
+    const row = c.ever_married_pct.cohorts[k];
+    const own = num(row[s], `ever_married ${k} ${s}`);
+    if (row.floor_from === undefined) return own;
+    return Math.max(own, num(c.ever_married_pct.cohorts[row.floor_from]?.[s], `ever_married ${k} floor_from ${row.floor_from} ${s}`));
+  };
+  return {
+    from: keys[0],
+    to: keys.at(-1),
+    eduLevels: levels,
+    eduGroup,
+    eduColumn: c.income_ratio.edu_column,
+    education: Object.fromEntries(keys.map((k) => [k, bySex((s) => weights(c.education.cohorts[k][s], levels.length, `education ${k} ${s}`))])),
+    jobs,
+    occupation: bySex((s) => Object.fromEntries(levels.map((l) => [l, weights(kept.map((i) => occ[s][l]?.[i]), kept.length, `occupation ${s} ${l}`)]))),
+    income: { early: ratios('2007'), late: ratios('2024') },
+    incomeSwitch: num(c.income_ratio.switch.year_be, 'income_ratio.switch'),
+    everMarried: Object.fromEntries(keys.map((k) => [k, bySex((s) => everMarried(k, s))])),
+    childrenMean: Object.fromEntries(keys.map((k) => [k, num(c.children_mean.cohorts[k], `children_mean ${k}`)])),
+    childless: Object.fromEntries(keys.map((k) => [k, num(k === keys[0] ? childless[k] : childless[`${keys[1]}_up`], `childless ${k}`)])),
+    workFrom: Object.fromEntries(levels.map((l) => [l, num(rules.work_from[l], `work_from ${l}`)])),
+    retireAt: num(rules.retire.at, 'retire'),
+    wedSpread: { years: num(rules.wed_spread.years, 'wed_spread.years'), min: num(rules.wed_spread.min, 'wed_spread.min') },
+    divorceAfter: { min: num(rules.divorce_after.min, 'divorce_after.min'), max: num(rules.divorce_after.max, 'divorce_after.max') },
+    birthGap: { first: num(rules.birth_gap.first, 'birth_gap.first'), next: num(rules.birth_gap.next, 'birth_gap.next') },
+    wedAge,
+    divorce,
+  };
+}
+
 export function loadEra() {
   const births = json('data/births.json');
   const pop = new Map(births.population.rows.map((x) => [x.y, x.v]));
@@ -374,6 +437,7 @@ export function loadEra() {
     future,
     finance: { ...finance.era, debt: loadDebt() },
     careers: loadCareers(finance.era),
+    cohort: loadCohort(),
     systems: json('data/system-starts.json').systems.map(({ id, status, from, to }) => ({ id, status, from, to })),
     mort: {
       from: m.e0.ชาย[0].y,
@@ -417,9 +481,31 @@ export function loadCareers(fin) {
   };
   const ladders = Object.fromEntries(Object.entries(c.ladders).map(([id, l]) => {
     for (const o of l.occs ?? []) if (!occIds.has(o)) throw new Error(`สาย ${id} อ้างอาชีพที่ไม่มี: ${o}`);
-    return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step) }];
+    for (const o of Object.keys(l.byOcc ?? {})) if (!l.occs?.includes(o)) throw new Error(`สาย ${id} มีขั้นเฉพาะอาชีพ ${o} ที่ไม่อยู่ใน occs`);
+    const byOcc = l.byOcc && Object.fromEntries(Object.entries(l.byOcc).map(([o, steps]) => [o, steps.map(step)]));
+    return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step), ...(byOcc && { byOcc }) }];
   }));
-  return { ladders, office: { steps: c.office.steps.map(step) }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
+  return { ladders, office: { steps: c.office.steps.map(step), parties: loadParties() }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
+}
+
+// ทะเบียนพรรค (tld 35): ภาคสะกดผิดหรือคีย์ที่แกนไม่อ่านจะเงียบเป็นตัวคูณ 1 จึงตกตั้งแต่โหลด
+const PARTY_TRAITS = ['win', 'win_terms', 'win_streak', 'campaign', 'pay', 'term', 'dissolve', 'pending'];
+export function loadParties(d = json('data/parties.json')) {
+  const regions = new Set(json('data/birthplace.json').population.regions.map((r) => r.name));
+  const names = [...d.parties.map((p) => p.name), ...d.reserve];
+  if (new Set(names).size !== names.length || new Set(d.parties.map((p) => p.id)).size !== d.parties.length) throw new Error('data/parties.json มีชื่อหรือ id ซ้ำ');
+  const { cost, bad, goods } = d.found ?? {};
+  if (!(cost > 0) || !goods?.length || new Set(goods.map((g) => g.id)).size !== goods.length) throw new Error('data/parties.json found ต้องมี cost มากกว่า 0 และ goods ที่ id ไม่ซ้ำ');
+  // พรรคตั้งเองตรวจด้วยกฎเดียวกับพรรคในทะเบียน · pending ไม่มีผล เลือกเป็นข้อดีไม่ได้
+  if (goods.some((g) => g.good?.pending)) throw new Error('data/parties.json found.goods ใช้ pending ไม่ได้');
+  for (const p of [...d.parties, ...goods.map((g) => ({ id: `found.${g.id}`, good: g.good, bad }))]) {
+    for (const side of [p.good, p.bad]) {
+      const keys = Object.keys(side ?? {});
+      if (keys.length !== 1 || !PARTY_TRAITS.includes(keys[0])) throw new Error(`data/parties.json ${p.id} ต้องมีข้อดี 1 ข้อเสีย 1 จาก ${PARTY_TRAITS.join(' ')}`);
+      for (const r of side.win?.regions ?? []) if (!regions.has(r)) throw new Error(`data/parties.json ${p.id} อ้างภาคที่ไม่มี: ${r}`);
+    }
+  }
+  return { list: d.parties.map(({ id, name, good, bad }) => ({ id, name, good, bad })), reserve: d.reserve, found: d.found };
 }
 
 // หมวด heir: ของทะเบียนธง = ชุดธงที่แกนส่งถึงทายาท — แกนต้องรู้ตอนเล่น ไม่ใช่แค่ lint
@@ -534,7 +620,7 @@ function loadNature() {
 // แกนทักษะไทย (tld 68): ทะเบียนผิดรูป = หยุด build
 function loadCraft() {
   const doc = parse(read('content/rules/craft.yaml'));
-  const bad = checkCraft(doc);
+  const bad = checkCraft(doc, { ladders: JSON.parse(read('data/careers.json')).ladders });
   if (bad.length) throw new Error(`content/rules/craft.yaml ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
   return doc;
 }
@@ -581,7 +667,7 @@ export function loadSkillMap(p = 'content/rules/skill-map.yaml') {
 // โหลดแล้วต่อเข้ากองของแกนทันที ⇒ harness/site ที่เรียก loadContent ได้กองเดียวกับหน้าเกม (หน้าเกมต่อจาก CONTENT.isekai)
 export function loadIsekaiCards(dir = 'content/isekai/') {
   const docs = readdirSync(new URL(dir, root)).filter((n) => n.endsWith('.yaml')).sort().map((f) => ({ file: `${dir}${f}`, doc: parse(read(`${dir}${f}`)) }));
-  const problems = lintIsekai(docs);
+  const problems = lintIsekai(docs, Object.keys(parse(read('content/rules/items.yaml')).items ?? {}));
   if (problems.length) throw new Error(`การ์ดทวีปไม่ผ่านด่าน ${problems.length} ข้อ\n${problems.map(formatIsekaiProblem).join('\n')}`);
   const cards = docs.flatMap(({ doc }) => doc.cards);
   useIsekaiCards(cards);
@@ -597,10 +683,16 @@ export function loadItems(p = 'content/rules/items.yaml') {
   if (!Number.isInteger(doc?.cap) || doc.cap < 1) bad.push(`cap ต้องเป็นเลขเต็ม ≥ 1 ได้ ${doc?.cap}`);
   for (const [id, it] of Object.entries(doc?.items ?? {})) {
     if (!ID_RE.test(id)) bad.push(`${id}: id ต้องเป็น a-z0-9_`);
-    if (!Object.hasOwn(slots, it?.slot)) bad.push(`${id}: slot ต้องเป็น ${Object.keys(slots).join('|')} ได้ ${it?.slot}`);
+    if (it?.use !== undefined && (it.use !== true || it.slot !== undefined)) bad.push(`${id}: use เป็น true เท่านั้น และของใช้ครั้งเดียวไม่มี slot`);
+    if (it?.bag !== undefined && (it.bag !== true || it.slot !== undefined || it.use !== undefined)) bad.push(`${id}: bag เป็น true เท่านั้น และไม่มี slot กับ use`);
+    if (it?.use !== true && it?.bag !== true && !Object.hasOwn(slots, it?.slot)) bad.push(`${id}: slot ต้องเป็น ${Object.keys(slots).join('|')} ได้ ${it?.slot}`);
     if (typeof it?.name !== 'string' || !it.name.trim() || it.name.length > MAX_LEN.title) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.title}`);
     if (typeof it?.text !== 'string' || !it.text.trim() || it.text.length > MAX_LEN.text) bad.push(`${id}: text ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.text}`);
     if (!isMoney(it?.sell)) bad.push(`${id}: sell ต้องเป็นเงิน {unit, amount}`);
+    // ของบำรุง (ใบ 197): แกนอ่าน yearly จากช่อง care ช่องเดียว และเทียบค่าตอนสลับชิ้น — สองอย่างต้องมาคู่กัน
+    if ((it?.slot === 'care') !== (it?.yearly !== undefined)) bad.push(`${id}: yearly ต้องมีคู่กับ slot: care`);
+    else if (it?.yearly !== undefined && !(isObj(it.yearly) && Object.keys(it.yearly).join() === 'health' && it.yearly.health > 0)) bad.push(`${id}: yearly ต้องเป็น {health: เลข > 0}`);
+    if (it?.yearly !== undefined && it?.from_flag !== undefined) bad.push(`${id}: ของบำรุงไม่ตกทอด ห้ามมี from_flag`);
     // ของตกทอด (ใบ 25): ตรวจรูปชื่อธงที่นี่ · ธงต้องมีการ์ดตั้งได้จริง ตรวจใน harness-test (ตัวโหลดไม่เห็นการ์ด)
     if (it?.from_flag !== undefined && !(typeof it.from_flag === 'string' && /^[a-z0-9_]+(:[a-z0-9_]+)?$/.test(it.from_flag))) bad.push(`${id}: from_flag ต้องเป็นชื่อธง a-z0-9_ (มี :ชนิด ได้) ได้ ${it.from_flag}`);
   }
@@ -627,8 +719,49 @@ export function loadSpending(p = 'content/rules/spending.yaml') {
   if (normal && normal.save_mult !== 1) bad.push('levels.normal.save_mult ต้องเป็น 1 (ค่าเดิมของ main)');
   if (normal && normal.happy !== 0) bad.push('levels.normal.happy ต้องเป็น 0 (ค่าเดิมของ main)');
   if (typeof doc?.luxury_decay !== 'number' || doc.luxury_decay < 0 || doc.luxury_decay > 1) bad.push('luxury_decay ต้องเป็นเลข 0–1');
+  const h = doc?.habit;
+  if (!h) bad.push('habit หาย');
+  else {
+    for (const k of ['rich_from', 'poor_to', 'step_at']) if (!Number.isInteger(h[k])) bad.push(`habit.${k} ต้องเป็นจำนวนเต็ม`);
+    if (Number.isInteger(h.rich_from) && Number.isInteger(h.poor_to) && h.poor_to >= h.rich_from) bad.push('habit.poor_to ต้องต่ำกว่า habit.rich_from');
+    if (Number.isInteger(h.step_at) && h.step_at < 1) bad.push('habit.step_at ต้อง ≥ 1');
+    for (const id of ['frugal', 'luxury']) if (typeof h.text?.[id] !== 'string' || !h.text[id].trim()) bad.push(`habit.text.${id} ต้องเป็นข้อความไม่ว่าง`);
+    for (const [k, v] of Object.entries(h.nature ?? {})) if (!Number.isInteger(v)) bad.push(`habit.nature.${k} ต้องเป็นจำนวนเต็ม`);
+  }
+  const hh = doc?.household;
+  if (!hh) bad.push('household หาย');
+  else {
+    for (const k of ['base_heads', 'child_cap', 'child_until', 'short_health_every']) if (!Number.isInteger(hh[k]) || hh[k] < 1) bad.push(`household.${k} ต้องเป็นจำนวนเต็ม ≥ 1`);
+    for (const k of ['per_head', 'spouse_share']) if (typeof hh[k] !== 'number' || hh[k] < 0 || hh[k] > 1) bad.push(`household.${k} ต้องเป็นเลข 0–1`);
+    for (const k of ['short_happy', 'short_health']) if (typeof hh[k] !== 'number' || hh[k] < 0) bad.push(`household.${k} ต้องเป็นเลข ≥ 0`);
+    if (!Array.isArray(hh.spouse_work) || hh.spouse_work.length !== 2 || hh.spouse_work[0] > hh.spouse_work[1]) bad.push('household.spouse_work ต้องเป็น [จาก, ถึง]');
+  }
   if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
-  return { levels: doc.levels, luxury_decay: doc.luxury_decay };
+  return { levels: doc.levels, luxury_decay: doc.luxury_decay, habit: h, household: hh };
+}
+
+// ตลาดในชีวิต (ใบ 52): engine อ่านจาก st.content.market
+export function loadMarket(p = 'content/rules/market.yaml') {
+  const doc = parse(read(p));
+  const bad = [];
+  if (typeof doc?.from_stage !== 'string') bad.push('from_stage หาย');
+  for (const [id, { toll }] of Object.entries(doc?.items ?? {})) {
+    if (toll && !(Number.isInteger(toll.after) && toll.after >= 2 && typeof toll.text === 'string' && toll.text.trim() && Object.values(toll.chronic ?? {}).some((v) => v < 0))) bad.push(`${id}.toll ต้องมี after ≥ 2 · text · chronic ติดลบ`);
+  }
+  for (const [id, it] of Object.entries(doc?.items ?? {})) {
+    for (const k of ['name', 'fx']) if (typeof it[k] !== 'string' || !it[k].trim()) bad.push(`${id}.${k} ต้องเป็นข้อความไม่ว่าง`);
+    if (!(it.price > 0)) bad.push(`${id}.price ต้องเป็นเลข > 0`);
+    if (!it.pet && !(Number.isInteger(it.years) && it.years >= 1)) bad.push(`${id}.years ต้องเป็นจำนวนเต็ม ≥ 1`);
+    for (const [k, v] of Object.entries(it.gives ?? {})) if (!['health', 'knowledge', 'network', 'happiness'].includes(k) || !Number.isInteger(v)) bad.push(`${id}.gives.${k} ไม่ถูกต้อง`);
+  }
+  const rep = doc?.repair;
+  for (const k of ['price_div', 'years_div']) if (!(rep?.[k] > 1)) bad.push(`repair.${k} ต้องเป็นเลข > 1`);
+  if (!(Number.isInteger(rep?.max) && rep.max >= 1)) bad.push('repair.max ต้องเป็นจำนวนเต็ม ≥ 1');
+  for (const k of ['fix', 'keep', 'cost']) if (typeof rep?.choices?.[k] !== 'string') bad.push(`repair.choices.${k} หาย`);
+  for (const [id, it] of Object.entries(doc?.items ?? {})) if (it.years > 1) for (const k of ['title', 'text', 'fixed', 'kept']) if (typeof rep?.cards?.[id]?.[k] !== 'string') bad.push(`repair.cards.${id}.${k} หาย`);
+  if (Object.keys(doc?.items ?? {}).length !== 11) bad.push('items ต้องมี 11 ชิ้น');
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return doc;
 }
 
 // ทะเบียนสายเรื่องรายคน (krung-1): ทุกคีย์ arc บนการ์ดต้องมีชื่อ — หน้าจบใช้บอกสถานะสาย · harness ส่งทะเบียนของ fixture เองได้
@@ -685,5 +818,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events), conds: loadConds() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), market: loadMarket(), resultChoices: loadResultChoices(events), conds: loadConds() };
 }

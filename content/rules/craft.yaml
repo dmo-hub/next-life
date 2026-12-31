@@ -10,9 +10,29 @@ levels:
   - {word: เชี่ยวชาญ, years: 8}
 rust_years: 5
 work: ฝีมืองาน
+# เร่งเลื่อนขั้น (tld 74 · เจ้าของเคาะ tld 920): ฝีมือตรงสายบวกปีนับเลื่อนขั้นเพิ่มต่อปีที่ทำงาน ไม่ฝึก = 0 · gain = ตามขั้นใน levels
+# skills = ด้านของแต่ละสาย · by_job = อาชีพที่ใช้ด้านต่างจากสายของตัว (ผูกกับสาย — นักล่าก็เป็นอาชีพ service)
+promo:
+  gain: [0, 0.25, 0.5]
+  skills: {gov: lang, private: lang, army: sport, police: sport, hunter: sport, trade: mech}
+  by_job: {trade: {service: cook}}
+# ส่งวิชาลับก่อนตาย (tld 783): rank = ขั้นต่ำที่ส่งได้และที่คนรับได้ · stat_bonus = ค่าตรงสายที่คนรับได้ตอนเล่นต่อ
+# others_bond = ความผูกพันของลูก/ศิษย์คนอื่น · work_stat = ค่าตรงสายของฝีมืองาน
+secret: {rank: 2, stat_bonus: 8, others_bond: -6, work_stat: knowledge}
+# สอบวัยเรียน (tld 907): คะแนน = ความรู้ + rank_points × ผลรวมขั้นทุกด้าน · bars = เกณฑ์ผ่านของอายุสอบ
+exam:
+  rank_points: 10
+  bars:
+    - {age: 12, score: 75}
+    - {age: 15, score: 85}
+# ครู (tld 877-881): months = ค่าครูต่อปีที่ฝึก เทียบรายได้บ้านต่อเดือน · เงินไม่พอ = ปีนั้นฝึกเอง
+# every = ฝึกกับครูครบกี่ปีได้ปีสะสมเพิ่ม 1 ปี (คูณกับพรสวรรค์ตอนอ่านขั้น)
+teachers:
+  plain: {name: ครู, months: 1, every: 2}
+  master: {name: ครูมือเก่า, months: 2, every: 1}
 skills:
-  music: {name: ดนตรี}
-  sport: {name: กีฬา}
-  cook: {name: ทำอาหาร}
-  lang: {name: ภาษา}
-  mech: {name: ช่าง}
+  music: {name: ดนตรี, stat: happiness}
+  sport: {name: กีฬา, stat: health}
+  cook: {name: ทำอาหาร, stat: relations}
+  lang: {name: ภาษา, stat: network}
+  mech: {name: ช่าง, stat: knowledge}

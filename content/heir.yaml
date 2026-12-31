@@ -509,6 +509,7 @@ events:
       - {id: look, text: "นั่งดูคนขึ้นมุงหลังคา", merit: [{cat: neutral}]}
       - {id: labor, text: "ไม่มีเงินลงขัน ขอลงแรงแทน", effects: {relations: 1}, merit: [{cat: help_others, level: 1}]}
       - {id: pass, text: "ไม่ได้แวะเข้าไป", merit: [{cat: neutral}]}
+      - {id: self_roof, text: "ปีนขึ้นซ่อมโครงหลังคาเอง", requires: {craft: {skill: mech, min: 2}}, effects: {relations: 2}, merit: [{cat: help_others, level: 1}]}
 
   # built_pond — ของถาวรที่รุ่นก่อนร่วมสร้าง (ใบ 335) · ซ่อมแล้วตั้ง built_pond ของตัวเอง สร้างต่อกันหลายรุ่น
   - id: built_pond_repair_01

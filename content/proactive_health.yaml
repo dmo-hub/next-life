@@ -12,7 +12,7 @@ events:
     choices:
       - id: private_full
         text: "ตรวจเต็มชุด นั่งคุยกับหมอนาน ๆ"
-        effects: {health: 3, money: {unit: income_x, amount: -0.6}, chronic: {health: 1}}
+        effects: {health: 3, money: {unit: income_x, amount: -0.6}, chronic: {health: 1}, loot: [care_book]}
         merit: [{cat: neutral}]
       - id: state_basic
         text: "ตรวจฟรีของรัฐตามขั้นพื้นฐาน"
@@ -130,7 +130,7 @@ events:
         merit: [{cat: neutral}]
       - id: park
         text: "วิ่งสวนสาธารณะ เต้นแอโรบิกกับป้า"
-        effects: {health: 1, happiness: -1}
+        effects: {health: 1, happiness: -1, loot: [care_shoes]}
         sets_flags: [sporty]
         merit: [{cat: neutral}]
       - id: football
@@ -161,7 +161,7 @@ events:
         merit: [{cat: neutral}]
       - id: village_herb
         text: "ไปหาหมอสมุนไพรในหมู่บ้าน"
-        effects: {health: 1, money: {unit: income_x, amount: -0.05}}
+        effects: {health: 1, money: {unit: income_x, amount: -0.05}, loot: [care_compress]}
         merit: [{cat: neutral}]
       - id: hospital
         text: "ไปโรงพยาบาลให้หมอตรวจให้รู้แน่"

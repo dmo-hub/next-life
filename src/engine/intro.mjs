@@ -2,7 +2,7 @@
 // ไม่มีค่าบัญชีบุญบาป: กรรมที่ติดมาเล่าเป็นปริมาณคำเดียวกับการ์ดส่งต่อ ฐานะ/ญาติบอกแค่ทิศ ↑/↓
 import { infantMortality, protoYear } from './era.mjs';
 import { makeRng } from './rng.mjs';
-import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf } from './life.mjs';
+import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf, overlapStageOf } from './life.mjs';
 import { LEGACY, lineageText, carryAmount, kinTier, HEIR_AGE } from './afterlife.mjs';
 
 // สัดส่วนจำนวนเกิดปีนั้นเทียบปีที่เกิดมากที่สุดในข้อมูล — แบ่งบรรยากาศรุ่นเป็น 3 ขั้น (ค่าตั้งของเกม)
@@ -42,6 +42,9 @@ function eraText(st) {
   return `${cohortText(st.content.era, st.birthYear)} · ยุคนั้นทารก${st.sex}ไทยราว ${Math.round(imr)} คนในทุก 1,000 คน ไม่รอดถึงขวบปีแรก`;
 }
 
+// บรรทัดสภาพโลกบนการ์ดเปิดชีวิต (โลกซ้อนทับขั้น 3 ขึ้นไป) — ขั้นต่ำกว่านั้นไม่มีบรรทัด
+const WORLD_BIRTH = 'ข่าวเกตเปิดเป็นเรื่องปกติแล้ว เสียงหวอดังเมื่อไร คนทั้งซอยก็แค่เก็บผ้าที่ตากไว้เข้าบ้าน';
+
 function legacyText(legacy, who) {
   if (legacy.units > 0) {
     const size = legacy.units >= LEGACY.richUnits[1] ? 'ก้อนมหาศาล' : legacy.units >= LEGACY.richUnits[0] ? 'ก้อนใหญ่' : legacy.units >= 1 ? 'พอประมาณ' : 'ก้อนเล็ก';
@@ -58,6 +61,12 @@ function kinText(k, v, who) {
     ? (up ? 'บ้านนี้ญาติมิตรใกล้ชิดกัน' : 'บ้านนี้ญาติห่างเหินกัน')
     : (up ? `คนรู้จักของ${who}เปิดทางให้` : `${who}แทบไม่มีคนรู้จักให้พึ่ง`);
   return `${STAT_LABELS[k]} ${up ? '↑' : '↓'} — ${why}`;
+}
+
+function itemLine(st, { id, from }) {
+  const { list, slots } = st.content.items;
+  const { name, slot, text } = list[id];
+  return `${name}${from ? `ของ${from}` : ''} อยู่ใน${slot && st.items?.wear[slot] === id ? `ช่อง${slots[slot]}` : 'กระเป๋า'}ของคุณ · ${text}`;
 }
 
 // สิ่งที่สืบทอด (รุ่นที่ 2 ขึ้นไป) อ่านจาก heir ที่การ์ดส่งต่อสร้าง — เลือกช่องเองทีละช่อง ไม่ส่ง heir ทั้งก้อน (มีบัญชีที่ส่งต่อ)
@@ -82,14 +91,16 @@ function inheritText(st, heir) {
   else out.push(d ? `ฐานะ ${d > 0 ? '↑' : '↓'} — เกิดในบ้านที่ฐานะ${d > 0 ? 'ดีกว่า' : 'ด้อยกว่า'}ชาติก่อน (ชาติก่อนฐานะ${prev.cls})` : `ฐานะ — ใกล้เคียงชาติก่อน (ฐานะ${prev.cls})`);
   if (who && heir.legacy) {
     out.push(legacyText(heir.legacy, who));
-    // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน
-    const loom = heir.heirloom && st.content.items.list[heir.heirloom.id];
-    if (loom) out.push(`ของตกทอด — ${loom.name}ของ${heir.heirloom.from} อยู่ในช่อง${st.content.items.slots[loom.slot]}ของคุณ · ${loom.text}`);
+    // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน · ชิ้นที่รุ่นก่อนเลือกพกขึ้นก่อน (world-overlap 24)
+    for (const x of [heir.keep, heir.heirloom]) if (x) out.push(`ของตกทอด — ${itemLine(st, x)}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);
     }
-  } else out.push('ไม่ได้รับมรดกหรือคนรู้จักจากบ้านเก่า มีแต่กรรมที่ติดมา');
+  } else {
+    out.push(`ไม่ได้รับมรดกหรือคนรู้จักจากบ้านเก่า มีแต่กรรม${heir.keep ? 'กับของชิ้นเดียว' : ''}ที่ติดมา`);
+    if (heir.keep) out.push(`ของที่พกมา — ${itemLine(st, heir.keep)}`);
+  }
   return out;
 }
 
@@ -203,7 +214,7 @@ export function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
+    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),

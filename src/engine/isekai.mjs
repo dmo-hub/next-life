@@ -5,6 +5,7 @@
 // ใช้ stream สุ่มของตัวเองจาก seed ของชีวิต — ไม่กินเลขของ af.rng ฉากระหว่างชาติกับการส่งต่อจึงสุ่มได้เหมือนไม่มีต่างโลก
 // กรรมจากปรโลก (ระดับ −1..1) เป็นตัวตั้งของโลก: บุญมากได้สกิลให้เลือกมากขึ้นและค่าเริ่มดีขึ้น · บาปหนักได้น้อยลงและโลกโหดขึ้น · ไม่มีตัวเลขบัญชีบนการ์ด
 // บัญชีบุญบาปเป็นของดวงวิญญาณ (ส่วนที่ส่งต่อจากชาติก่อน) — ชาติต่างโลกบันทึกต่อลงบัญชีนั้น แล้วปรโลกตัดสินตอนจบชาติ
+import { emptyItems, itemIds, placeItem } from './items.mjs';
 import { makeRng, mixSeed } from './rng.mjs';
 import { dlcOpen } from './dlc.mjs';
 import { newLedger, recordMerit, ledgerLevel, meritId, SIN_CATS } from './merit.mjs';
@@ -32,10 +33,10 @@ export const ISEKAI_TIME = { step: 1, oldStep: 5, eventP: 0.3, quiet: 6, regen: 
 // เทพธิดาโผล่ถี่ตามกรรม (B68e · เจ้าของเคาะ): chance × (1 + ระดับกรรมสุทธิ) ไม่ต่ำกว่า chanceMin ⇒ บุญเต็ม 40% กลาง 20% บาปเต็ม 5%
 // ตายแบบต่างโลกได้โชคเพิ่ม fatedLuck · คำสัญญาที่ฝากไว้: รักษาได้ = บุญระดับ vowLevel · ผิด = ธงบนแล้วไม่แก้
 export const GODDESS = { chanceMin: 0.05, fatedLuck: 10, vowLevel: 1 };
-// คำสัญญา 1 ข้อต่อรอบที่เทพธิดาโผล่ · เลือกจาก seed ไม่ดึงเลขสุ่มของรอบ · ผิด/รักษาวัดจากป้ายบุญบาปของตัวเลือกที่กด
+// คำสัญญา 1 ข้อต่อรอบที่เทพธิดาโผล่ · ผู้เล่นเลือกเอง ไม่ดึงเลขสุ่มของรอบ · ผิด/รักษาวัดจากป้ายบุญบาปของตัวเลือกที่กด
 export const GODDESS_VOWS = [
-  { id: 'no_kill', text: 'สัญญากันข้อเดียวนะ อย่าฆ่าใครเพื่อเอาแต้มหรือของ', breaks: 'kill_for_gain' },
-  { id: 'help', text: 'สัญญากันข้อเดียวนะ ไปถึงแล้วช่วยใครสักคนด้วยมือตัวเองบ้าง', needs: 'help_others' },
+  { id: 'no_kill', pick: 'จะไม่ฆ่าใครเพื่อเอาแต้มหรือของ', text: 'สัญญากันข้อเดียวนะ อย่าฆ่าใครเพื่อเอาแต้มหรือของ', breaks: 'kill_for_gain' },
+  { id: 'help', pick: 'ไปถึงแล้วจะช่วยใครสักคนด้วยมือตัวเอง', text: 'สัญญากันข้อเดียวนะ ไปถึงแล้วช่วยใครสักคนด้วยมือตัวเองบ้าง', needs: 'help_others' },
 ];
 const ISEKAI_SALT = 0x15e4a1;
 
@@ -1540,42 +1541,69 @@ export function isekaiCalled(st) {
 // ทางเข้าจากเหตุการณ์ในชีวิต (B68d · เจ้าของเคาะ): ชีวิตละ 1–3 ครั้งต่างช่วงวัย ปฏิเสธได้ · กดรับ = ชีวิตจบ (ตาย = มีงานศพ · หายตัว = ใบตามหา) แล้ววาร์ปข้ามโลก
 // ตารางนัดสุ่มจาก stream แยกตอนเกิด ดึงเลขครบทุกช่วงแม้ไม่ได้นัด ⇒ ชีวิตที่ปฏิเสธเดินเท่าเดิมทุกหลัก
 // ช่วงแรกเริ่มวัยรุ่น เพราะงานศพมีตั้งแต่ช่วงวัยรุ่น · gone = หายตัวไปทั้งที่ยังไม่ตาย
-export const ENTRY = { salt: 0x6a7e5d1, accept: 0, decline: 1, bands: [{ from: 13, to: 18, p: 1 }, { from: 25, to: 45, p: 0.5 }, { from: 50, to: 75, p: 0.5 }] };
+export const ENTRY = { salt: 0x6a7e5d1, accept: 0, decline: 1, risk: 2, riskP: 0.5, riskSalt: 0x52d9a3, bands: [{ from: 15, to: 18, p: 1 }, { from: 25, to: 45, p: 0.5 }, { from: 50, to: 75, p: 0.5 }] };
+// ปุ่มพาไป = ตัวแน่ (accept) กับตัวเสี่ยง (risk) · ตัวเสี่ยงทอยจาก stream แยกตามอายุที่ใบออก ไม่โดน = เหมือนปฏิเสธ
+export const entryGoes = (seed, age, idx) => idx === ENTRY.accept || (idx === ENTRY.risk && makeRng(mixSeed(seed ^ ENTRY.riskSalt, age)).next() < ENTRY.riskP);
+// ลางก่อนใบชวน: เรื่องแปลกคนละปีใน lead ปีก่อนถึงนัด ไม่ก่อนอายุ from · ไม่บอกว่าต่างโลก ไม่มีตัวเลือก ไม่มีผลกับค่า
+export const ENTRY_OMEN = { salt: 0x3c91b7, from: 13, lead: 3, count: [2, 3], phoneYear: 2550 };
+export const ENTRY_OMENS = [
+  { id: 'dream', title: 'ฝันเดิมอีกแล้ว', text: 'คืนนี้ฝันถึงทางเดินดินสายเดิมอีก คราวนี้เดินไปได้ไกลกว่าครั้งก่อน ตื่นมาแล้วยังจำกลิ่นหญ้าได้' },
+  { id: 'voice', title: 'ใครเรียก', text: 'มีคนเรียกชื่อคุณชัด ๆ จากข้างหลัง หันไปก็ไม่เจอใคร คนที่อยู่แถวนั้นบอกว่าไม่ได้ยินอะไรเลย' },
+  { id: 'icon', title: 'ไอคอนที่ไม่รู้จัก', text: 'ในมือถือมีไอคอนรูปดวงจันทร์โผล่มาโดยที่คุณไม่ได้โหลด กดแล้วจอขึ้นชื่อคุณแวบเดียวก็ดับ พอเปิดใหม่ก็หาไม่เจอแล้ว' },
+];
+// ปีก่อนมีสมาร์ตโฟน ช่องของลางไอคอนออกเป็นใบทีวีแทน
+export const ENTRY_OMEN_TV = { id: 'tv', title: 'จอที่ปิดไปแล้ว', text: 'ปิดทีวีไปแล้ว แต่บนจอยังมีรูปดวงจันทร์ค้างอยู่ พอเดินเข้าไปใกล้ก็ดับไปเอง ถามคนในบ้าน ไม่มีใครเห็น' };
 export const ENTRY_EVENTS = {
   circle: {
     bands: [0, 1, 2], gone: true,
-    text: 'เดินกลับบ้านตอนค่ำ จู่ ๆ ใต้เท้าก็มีวงกลมเรืองแสงสีฟ้าขึ้นมา มีเสียงผู้หญิงเรียกชื่อคุณอยู่ในวง',
-    choices: ['ก้าวเข้าไปในวง', 'ถอยออกมาแล้วรีบเดินกลับบ้าน', 'ยกมือถือถ่ายวงไว้เป็นหลักฐาน', 'ตะโกนถามว่าใครเรียก'],
+    title: 'แสงที่พื้น',
+    text: 'เดินกลับบ้านตอนค่ำ ใต้เท้ามีเส้นแสงสีฟ้าค่อย ๆ ลากมาบรรจบกันเป็นวง มีเสียงผู้หญิงเรียกชื่อคุณแผ่ว ๆ เหมือนดังมาจากใต้ดิน',
+    choices: ['ก้าวไปกลางวง', 'กระโดดข้ามเส้นกลับบ้าน', 'ย่อตัวลงเอามือแตะแสง', 'ตะโกนถามว่าใครเรียก'],
+    missed: 'ปลายนิ้วแตะโดนแค่พื้นเย็น ๆ เส้นแสงหดหายไปก่อนจะครบวง',
   },
   puzzle: {
     bands: [0], gone: true,
-    text: 'เกมมือถือที่ไม่เคยโหลดโผล่ขึ้นมาในเครื่อง ด่านสุดท้ายถามว่าถ้าแก้ปริศนาข้อนี้ได้ จะยอมไปช่วยโลกอื่นไหม',
-    choices: ['พิมพ์คำตอบแล้วกดยอม', 'ลบแอปทิ้ง', 'แคปหน้าจอส่งให้เพื่อนดู', 'ปิดเครื่องแล้ววางไว้ห่างตัว'],
+    title: 'ข้อสุดท้าย',
+    text: 'มีเกมที่คุณไม่เคยโหลดโผล่มาในมือถือ เล่นแก้เบื่อจนถึงข้อสุดท้าย จอถามว่า "ถ้าตอบได้ จะมาช่วยเราไหม" ช่องลงชื่อมีชื่อคุณจาง ๆ อยู่แล้ว',
+    // ก่อนยุคสมาร์ตโฟน (ปีเดียวกับที่ลางไอคอนใช้) เล่าเป็นสมุด
+    textOld: 'ในกระเป๋ามีสมุดเกมปริศนาที่จำไม่ได้ว่าซื้อมา ทำเล่นจนถึงข้อสุดท้าย ท้ายหน้าเขียนว่า "ถ้าตอบได้ จะมาช่วยเราไหม" ช่องลงชื่อมีชื่อคุณจาง ๆ อยู่แล้ว',
+    choices: ['ตอบ แล้วเขียนชื่อทับลงไป', 'ลบชื่อตัวเองออกจากช่อง', 'ตอบมั่ว ๆ ดูว่าจะเป็นอะไร', 'เก็บไว้ถามเพื่อนพรุ่งนี้'],
+    missed: 'จบข้อด้วยคำตอบที่เดามั่ว ไม่มีอะไรต่อจากนั้น ชื่อในช่องจางจนอ่านไม่ออก',
   },
   rescue: {
     bands: [0, 1, 2],
-    text: 'เด็กคนหนึ่งวิ่งตามลูกบอลลงไปกลางถนน รถกำลังมา ไม่มีใครอยู่ใกล้กว่าคุณ',
-    choices: ['วิ่งเข้าไปผลักเด็กออก', 'ตะโกนเรียก เด็กหันมาทันพอดี', 'โบกมือสุดแขนให้รถชะลอ', 'กดแตรรถที่จอดอยู่ข้างทาง'],
+    title: 'ลูกบอลกลางถนน',
+    text: 'ลูกบอลกลิ้งลงถนน เด็กตัวเล็กวิ่งตามไปโดยไม่มองซ้ายขวา เสียงเครื่องยนต์ดังใกล้เข้ามา คนที่อยู่ใกล้ที่สุดคือคุณ',
+    choices: ['วิ่งเข้าไปผลักเด็กออก', 'ตะโกนสุดเสียงให้เด็กหยุด', 'ก้าวลงไปโบกให้รถหยุด', 'เอื้อมไปกดแตรรถที่จอดอยู่'],
+    missed: 'รถเบรกหยุดห่างคุณไม่ถึงคืบ คนขับชะโงกหน้าออกมาถามว่าเป็นอะไรไหม',
   },
   overwork: {
     bands: [1],
-    text: 'ทำงานติดกันมาเป็นเดือน คืนนี้ง่วงจนตาจะปิด รู้สึกแปลก ๆ ว่าถ้าหลับตอนนี้คงไม่ได้ตื่นที่เดิม',
-    choices: ['ปล่อยให้หลับไป', 'ลุกไปล้างหน้า พรุ่งนี้ขอลาพัก', 'ชงกาแฟแก้วใหญ่แล้วลุยงานต่อ', 'โทรหาเพื่อนให้คุยเป็นเพื่อน'],
+    title: 'สมุดบนโต๊ะ',
+    text: 'งานติดกันมาเป็นเดือน คืนนี้กำลังจะเข้านอน กลับเจอสมุดเล่มหนึ่งบนโต๊ะ ลายมือในนั้นเหมือนของคุณ แต่จดชื่อเมืองที่ไม่เคยได้ยิน หน้าสุดท้ายยังว่างอยู่',
+    choices: ['หยิบปากกาเขียนหน้าสุดท้าย', 'ฉีกหน้าสุดท้ายทิ้ง', 'พลิกอ่านตั้งแต่หน้าแรก', 'เอาสมุดไปวางไว้นอกห้อง'],
+    missed: 'อ่านไปได้ไม่กี่หน้าก็ฟุบหลับ ตื่นมาบนโต๊ะไม่มีสมุดเล่มนั้นแล้ว',
   },
   dream: {
     bands: [2],
-    text: 'คืนนี้หลับสบายเป็นพิเศษ ในฝันมีประตูไม้บานหนึ่งแง้มอยู่ แสงอุ่น ๆ ลอดออกมา',
-    choices: ['เดินเข้าประตู', 'หันหลังกลับ ตื่นมาตอนเช้าตามปกติ', 'ยืนมองอยู่ตรงนั้นจนฝันจบ', 'จำทางไปประตูไว้ในหัว'],
+    title: 'ประตูในฝัน',
+    text: 'คืนนี้หลับสบายอย่างไม่ได้หลับมานาน ในฝันมีประตูไม้แง้มอยู่ แสงอุ่น ๆ ลอดออกมา พร้อมกลิ่นหญ้าที่คุ้นเหมือนเคยได้กลิ่นที่ไหน',
+    choices: ['ผลักประตูแล้วเดินเข้าไป', 'ดึงประตูให้ปิดสนิท', 'ชะโงกหน้าเข้าไปดู', 'หันไปตามเสียงไก่ขัน'],
+    missed: 'ชะโงกเข้าไปเห็นแต่ทุ่งหญ้าไกลลิบ แล้วเสียงไก่ก็ปลุกคุณ',
   },
   truck: {
     bands: [1, 2],
-    text: 'รถบรรทุกคันหนึ่งพุ่งมาทางม้าลาย ในหัวแวบขึ้นมาว่า แบบนี้ในนิยายเขาได้ไปต่างโลกกันนี่นา',
-    choices: ['ยืนนิ่ง ลองดูสักตั้ง', 'กระโดดหลบตามสัญชาตญาณ', 'ตะโกนเตือนคนขับสุดเสียง', 'ยกแขนบังหน้าแล้วถอยหลัง'],
+    title: 'ไฟหน้ารถ',
+    text: 'กำลังจะข้ามทางม้าลาย ไฟหน้ารถบรรทุกสาดมาจากถนนที่ว่างเปล่า ไม่มีเสียงเครื่อง ไม่มีตัวรถ กลางแสงนั้นเหมือนมีใครโบกมือเรียก',
+    choices: ['เดินไปดูว่าใครโบกมือ', 'กระโดดถอยขึ้นทางเท้า', 'วิ่งฝ่าแสงข้ามไปอีกฝั่ง', 'ยกแขนบังตาแล้วหันหลังให้'],
+    missed: 'วิ่งพ้นมาถึงอีกฝั่ง หันกลับไปถนนมีแต่ความว่างเปล่า',
   },
   door: {
     bands: [1, 2], trip: true, gone: true,
-    text: 'ประตูห้องเก็บของที่ปิดตายมาหลายปีแง้มออกเอง ข้างในเป็นทุ่งหญ้ากับท้องฟ้าที่มีดวงจันทร์สองดวง ลมพัดกลิ่นดอกไม้แปลก ๆ ออกมา',
-    choices: ['ก้าวข้ามธรณีประตูไปดู', 'ปิดประตูแล้วล็อกกุญแจ', 'แง้มส่องดูจากข้างนอก', 'เคาะถามว่ามีใครอยู่ไหม'],
+    title: 'ห้องเก็บของ',
+    text: 'ประตูห้องเก็บของที่ปิดตายมาหลายปีแง้มออกเอง ข้างในเป็นทุ่งหญ้ากับท้องฟ้าที่มีดวงจันทร์สองดวง ลมหอบกลิ่นดอกไม้ที่เรียกชื่อไม่ถูกออกมา',
+    choices: ['ก้าวข้ามธรณีประตูไปดู', 'ปิดประตูแล้วคล้องกุญแจใหม่', 'เอื้อมมือไปเก็บดอกไม้ข้างใน', 'โยนก้อนหินเข้าไปลองดู'],
+    missed: 'ดอกไม้ติดมือออกมาดอกเดียว หันไปอีกที หลังประตูเหลือแต่กล่องเก่า',
   },
 };
 
@@ -1586,8 +1614,10 @@ export const ENTRY_EVENTS = {
 export const TRIP = { salt: 0x7219b3, years: [3, 12], thai: [6, 3, 2, 1], back: 0.5, roles: ['hero', 'slowlife'], wit: 10, fame: 5, know: 15, cap: 10 };
 
 // ไปต่างโลกได้ 2 แบบ (เจ้าของเคาะ): ตาย กับหายตัว — ป้ายอายุตอนจบทุกจุดแยกตามแบบ · ไปกลับแล้วตายในต่างโลก = หายตัว
-export const lifeEndWord = (gone) => (gone ? 'หายตัวไปตอนอายุ' : 'ตายอายุ');
-export const isGone = (st) => !!ENTRY_EVENTS[st?.isekaiVia]?.gone || !!st?.tripLost;
+// 'world' = อยู่ถึงวันโลกสิ้น (world-overlap 32) — นับเป็นหายตัวทุกกติกา ต่างแค่คำบนจอ
+export const lifeEndWord = (gone) => (gone === 'world' ? 'อยู่ถึงวันโลกสิ้น อายุ' : gone ? 'หายตัวไปตอนอายุ' : 'ตายอายุ');
+export const isGone = (st) => !!ENTRY_EVENTS[st?.isekaiVia]?.gone || !!st?.tripLost || !!st?.worldEnded;
+export const goneKind = (st) => (st?.worldEnded ? 'world' : isGone(st));
 
 // หายตัวไม่มีศพ จึงไม่มีงานศพ/คำสั่งเสีย (B137 · เจ้าของเคาะทับ B68d) — แทนด้วยใบคนที่บ้านออกตามหา ให้ผู้เล่นตอบว่ารู้สึกอย่างไร
 // ตัวเลือกไม่มีผลกับค่าหรือบัญชี (ชีวิตจบแล้ว) · reply = การ์ดผลใบถัดไป ก่อนมรณบัตร
@@ -1644,19 +1674,47 @@ export function entryOffers(seed) {
   return out;
 }
 
-// การ์ดชวนของอายุนี้ (ใบละครั้ง) · ไม่ผ่าน emit ⇒ เลขการ์ดของชีวิตไม่เลื่อน
+// ลางของนัดหนึ่ง เรียงตามอายุ · stream แยกต่อนัดและคิดใหม่ได้จาก seed ⇒ ไม่แตะลำดับดึงของตารางนัด ไม่ต้องเก็บตารางลงเซฟ
+export function entryOmens(seed, offer, birthYear) {
+  const rng = makeRng(mixSeed(seed ^ ENTRY_OMEN.salt, offer.age));
+  const shuffle = (list) => list.map((v) => [rng.next(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const first = Math.max(ENTRY_OMEN.from, offer.age - ENTRY_OMEN.lead);
+  const open = Array.from({ length: offer.age - first }, (_, i) => first + i);
+  const ages = shuffle(open).slice(0, rng.int(...ENTRY_OMEN.count)).sort((a, b) => a - b);
+  const picks = shuffle(ENTRY_OMENS);
+  return ages.map((age, i) => ({ age, ...(picks[i].id === 'icon' && birthYear + age < ENTRY_OMEN.phoneYear ? ENTRY_OMEN_TV : picks[i]) }));
+}
+
+// ลางของอายุนี้ (ปีละใบ) · เก็บแค่อายุของลางใบล่าสุดไว้กันออกซ้ำ
+function omenCard(st, stage) {
+  for (const o of st.isekaiEntry) {
+    if (o.seen || o.omen === st.age) continue;
+    const omen = entryOmens(st.seed, o, st.birthYear).find((x) => x.age === st.age);
+    if (!omen) continue;
+    o.omen = st.age;
+    return {
+      kind: 'event', id: `isekai_omen_${omen.id}`, type: 'B', national: false, funeral: false,
+      age: st.age, stage, title: omen.title, text: omen.text, choices: [], fx: [], locked: [],
+    };
+  }
+  return null;
+}
+
+// การ์ดชวนหรือลางของอายุนี้ (ใบละครั้ง) · ไม่ผ่าน emit ⇒ เลขการ์ดของชีวิตไม่เลื่อน
 export function entryCard(st, stage) {
-  // ล็อก = ไม่มีการ์ดชวน ไม่ตั้งตารางนัด · ตารางนัดสุ่มจาก stream แยก จึงไม่เลื่อนเลขสุ่มของชีวิต
+  // ล็อก = ไม่มีทั้งลางและการ์ดชวน ไม่ตั้งตารางนัด · ตารางนัดสุ่มจาก stream แยก จึงไม่เลื่อนเลขสุ่มของชีวิต
   if (!dlcOpen(st, 'isekai')) return null;
   st.isekaiEntry ??= entryOffers(st.seed);
   const o = st.isekaiEntry.find((x) => x.age === st.age && !x.seen);
-  if (!o) return null;
+  if (!o) return omenCard(st, stage);
   o.seen = true;
   const e = ENTRY_EVENTS[o.id];
-  st.pending = { entry: o.id, choices: e.choices.map((text) => ({ text })) };
+  // risk = การ์ดใบนี้ออกตอนมีปุ่มเสี่ยงแล้ว · การ์ดที่ค้างในเซฟเก่าไม่มีช่องนี้ ปุ่มตำแหน่งเดียวกันของใบนั้นแปลว่าไม่ไป
+  st.pending = { entry: o.id, risk: true, choices: e.choices.map((text) => ({ text })) };
   return {
     kind: 'event', id: `isekai_${o.id}`, entry: o.id, gone: !!e.gone, ...(e.trip && { trip: true }), type: 'B', national: false, funeral: false,
-    age: st.age, stage, title: null, text: e.text, choices: [...e.choices],
+    age: st.age, stage, title: e.title,
+    text: e.textOld && st.birthYear + st.age < ENTRY_OMEN.phoneYear ? e.textOld : e.text, choices: [...e.choices],
     // ปุ่มไม่บอกว่าตาย หายตัว หรือได้กลับ — ผู้เล่นรู้จากเรื่องหลังกดรับ
     fx: e.choices.map(() => ''), locked: e.choices.map(() => null),
   };
@@ -1672,12 +1730,12 @@ export function entryCard(st, stage) {
 // legacy = เริ่มด้วยแฟ้มบทบาท 4 โลกเดิม — เส้นทดสอบของ harness เท่านั้น (ผู้เล่นใหม่เข้าไม่ได้) จนกว่าการ์ด 4 โลกจะถูกลบ (06c)
 // carry = สกิลที่พกมาจากชีวิตไทยของดวงวิญญาณนี้ [{ id, lv }] (06s) — ของขวัญของชาติสุ่มจากที่เหลือ
 // medic0 = ความรู้หมวดแพทย์ตั้งต้นจากชีวิตไทย (isekaiThaiMedic)
-export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], overlapStage = 0, medic0 = 0 }) {
+// items = กระเป๋าที่ข้ามมาด้วย (รูป st.items) · จบชาติแล้วผู้เรียกเขียน isk.items กลับ
+export function startIsekai({ kin = null, seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], items = null, overlapStage = 0, medic0 = 0 }) {
   const rng = makeRng(mixSeed(seed ^ ISEKAI_SALT, run));
   const sk = ISEKAI.skills + (karma >= ISEKAI.karmaSkill ? 1 : 0) - (karma <= -ISEKAI.karmaSkill ? 1 : 0) + (blessed ? 1 : 0);
-  const vow = blessed ? GODDESS_VOWS[(seed >>> 0) % GODDESS_VOWS.length].id : null;
   const isk = {
-    rng, karma, past, run, memory, blessed, fated, ledger, vow, vowKept: null, vowHit: false,
+    rng, karma, past, run, memory, blessed, fated, ledger, vow: null, vowKept: null, vowHit: false,
     real: real && { ...real, stats: { ...real.stats } },
     worldOffers: legacy ? isekaiRoleOffers(rng, karma, ISEKAI.worlds + (blessed ? 1 : 0)) : contOffers(rng, CONT_LIFE.offers + (blessed ? 1 : 0)),
     // สับทั้งรายการก่อนกรองของที่พกมา — เลขสุ่มที่ใช้เท่ากันไม่ว่าพกอะไร
@@ -1694,10 +1752,13 @@ export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null
     hints, court: null,
     // ขั้นค่าซ้อนทับของตระกูลตอนข้าม (ผู้เรียกคิดจาก overlapStageOf — ค่าไม่ขยับระหว่างอยู่ต่างโลก) · ใส่ช่องเฉพาะเมื่อ > 0 ⇒ ตระกูลค่า 0 สถานะเท่าเดิมทุกไบต์
     ...(overlapStage && { overlapStage }),
+    ...(overlapStage && kin && { kin: { name: kin.name, word: kin.word } }),
     // เก็บเฉพาะเมื่อ > 0 ด้วยเหตุเดียวกัน
     ...(medic0 > 0 && { medic0 }),
     // ฝ่ายเทพ/ปีศาจ: ทริปอยู่สั้นไม่มีให้เลือก · ชาติเก่าที่เล่นซ้ำจากลำดับปุ่ม (legacy) ต้องได้การ์ดชุดเดิม
     ...(!trip && !legacy && { side: sideRolls(seed, run) }),
+    // คัดลอก: เซฟแยก object ที่ใช้ร่วมเป็นสองก้อน ชาติที่โหลดกับชาติที่เล่นรวดเดียวต้องเดินเท่ากัน
+    ...(items && { items: structuredClone(items) }),
   };
   // ขั้วอำนาจ · ข้อพิพาท · ดันเจียนลับของชาตินี้ (stream ของทวีปเอง) — 06c เริ่มใช้
   if (!legacy) isk.nation = contNation(mixSeed(seed, run));
@@ -1709,10 +1770,13 @@ export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null
     else contStart(isk, contBirth(isk.rng, CONT_LIFE.tripRace));
     isk.age = trip.age;
     isk.inner.wit += trip.wit ?? 0;
-    isk.step = 'skill';
+    isk.step = stepAfterWorld(isk);
   }
   return isk;
 }
+
+// เซฟเก่าได้คำสัญญาจาก seed ตั้งแต่เริ่มชาติ จึงไม่ถามซ้ำ
+const stepAfterWorld = (isk) => (isk.blessed && !isk.vow ? 'vow' : 'skill');
 
 // แฟ้มเกิด: แคว้น + เผ่าไม่ซ้ำคู่กัน ตามน้ำหนักระดับโอกาสเกิด · กรรมไม่เอียง (ค่าแนะนำ 06b)
 function contOffers(rng, n) {
@@ -1867,9 +1931,14 @@ export function isekaiWorldLore(rows = []) {
 // ตำนานข้ามชาติ (B68i): อ่านจากแถวผังตระกูลแบบเดียวกับโลกจำ · เรียงตามลำดับแถว คนท้ายสุดคือรุ่นล่าสุด
 export function isekaiWorldLegends(rows = []) {
   const out = {};
-  for (const l of rows.flatMap((r) => [r, ...(r.trips ?? [])])) if (l.legend) (out[l.legend.world] ??= []).push({ name: l.legend.name, ending: l.legend.ending, dark: l.legend.dark });
+  for (const l of rows.flatMap((r) => [r, ...(r.trips ?? [])])) if (l.legend) (out[l.legend.world] ??= []).push({ name: l.legend.name, ending: l.legend.ending, dark: l.legend.dark, ...(l.legend.region && { region: l.legend.region }) });
   return out;
 }
+
+// สภาพแคว้นอ่านจากตำนานที่มีอยู่ ไม่เก็บแยกและไม่ทอย — ตำนานใหม่ของแคว้นเดิมทับอันเก่า
+export const isekaiRealms = (legends = []) => Object.fromEntries(legends.filter((l) => l.region).map((l) => [l.region, l]));
+const realmLabel = (l) => (l ? (l.dark ? `คนแถบนี้ยังกลัวชื่อ${l.name}` : `คนแถบนี้ยังเล่าถึง${l.name}`) : '');
+const realmAbout = (realms, id) => [CONT_REGIONS[id].about, realmLabel(realms[id])].filter(Boolean).join(' · ');
 
 // เซฟแบบภาพถ่ายก่อน B68i ไม่มีช่องตำนาน
 const isekaiLegends = (isk) => isk.worldLegends ?? [];
@@ -1877,11 +1946,11 @@ const isekaiLegendKind = (l) => (l.dark ? 'dark' : 'hero');
 // เหตุการณ์ตำนานเรียกชื่อคนล่าสุดในตำนานแบบเดียวกับเรื่อง
 const isekaiLegendFill = (isk, ev, s) => (ev.legend ? s.replaceAll('{legend}', isekaiLegends(isk).findLast((l) => isekaiLegendKind(l) === ev.legend)?.name ?? '') : s);
 // ตัวแทนของกองทวีป (06c-2) — มีแค่ชาติทวีป (ตัวกรองกองกันชาติเก่าไว้แล้ว) · ขั้วที่มี 2 แคว้นเรียกแคว้นที่อยู่หรือติดผู้เล่นก่อน
-export const CONT_FILL = ['land', 'major', 'falling', 'rising', 'dispute'];
+export const CONT_FILL = ['land', 'major', 'falling', 'rising', 'dispute', 'kin', 'kinrole'];
 const contFill = (isk, s) => {
   const p = isk.nation.powers;
   const power = (kind) => CONT_REGIONS[contPowerAt(isk, kind) ?? (kind === 'major' ? p.major : p[kind][0])].name;
-  const val = { land: () => CONT_REGIONS[isk.region].name, major: () => power('major'), falling: () => power('falling'), rising: () => power('rising'), dispute: () => CONT_DISPUTES[isk.nation.dispute].name };
+  const val = { land: () => CONT_REGIONS[isk.region].name, major: () => power('major'), falling: () => power('falling'), rising: () => power('rising'), dispute: () => CONT_DISPUTES[isk.nation.dispute].name, kin: () => isk.kin.name, kinrole: () => isk.kin.word };
   return CONT_FILL.reduce((t, k) => (t.includes(`{${k}}`) ? t.replaceAll(`{${k}}`, val[k]()) : t), s);
 };
 const isekaiFill = (isk, ev, s) => (contDeckOf(ev) ? contFill(isk, isekaiLegendFill(isk, ev, s)) : isekaiLegendFill(isk, ev, s));
@@ -2029,9 +2098,14 @@ function isekaiDrink(isk, id) {
 
 // เหตุการณ์ความรู้มาหาเมื่อรู้ถึงขั้นของเรื่อง · ความรู้อันตรายเฉพาะวัยผู้ใหญ่ขึ้นไป · ของที่โลกนี้จำแล้วไม่ต้องคิดค้นซ้ำ
 const ISEKAI_ADULT = ['adult', 'middle', 'old'];
-const isekaiKnowOpen = (isk, e, stage) => (!e.know || isk.know[e.know.cat] >= e.know.min) && (!e.adult || ISEKAI_ADULT.includes(stage.id)) && (!e.loreOf || !isk.worldLore.includes(e.loreOf)) && (!e.legend || isekaiLegends(isk).some((l) => isekaiLegendKind(l) === e.legend)) && (!e.bless || isk.karma > 0 || isk.blessed) && isekaiOverlapOk(isk, e);
+const isekaiKnowOpen = (isk, e, stage) => (!e.know || isk.know[e.know.cat] >= e.know.min) && (!e.adult || ISEKAI_ADULT.includes(stage.id)) && (!e.loreOf || !isk.worldLore.includes(e.loreOf)) && (!e.legend || isekaiLegends(isk).some((l) => isekaiLegendKind(l) === e.legend)) && (!e.bless || isk.karma > 0 || isk.blessed) && isekaiOverlapOk(isk, e) && isekaiLostOk(isk, e) && isekaiKinOk(isk, e);
 // การ์ดอ่านแค่ขั้นค่าซ้อนทับ [จาก, ถึง] เหมือน when.overlap_stage ฝั่งไทย · กรองในกองเท่านั้น ไม่ดึงเลขสุ่ม
 const isekaiOverlapOk = (isk, e) => !e.overlap_stage || ((isk.overlapStage ?? 0) >= e.overlap_stage[0] && (isk.overlapStage ?? 0) <= e.overlap_stage[1]);
+// คนแปลกหน้าหลงมิติ: หนึ่งทริปออกใบเดียวจากทั้งกลุ่ม ไม่งั้นการเจอไม่เหลือความบังเอิญ
+const isekaiLostOk = (isk, e) => !e.lost || !isk.used.some((id) => isekaiById[id]?.lost);
+
+// การ์ดญาติหลงมิติ: ต้องมีชื่อจากรายชื่อคนตาย และหนึ่งชาติออกใบเดียวจากทั้งกลุ่ม ไม่งั้นคนเดียวกันเป็นทั้งผีและคนเป็น
+const isekaiKinOk = (isk, e) => !e.kin || (!!isk.kin && !isk.used.some((id) => isekaiById[id]?.kin));
 
 // ขั้วอำนาจที่ผู้เล่นอยู่หรืออยู่ติด (ขาลง/มาแรงมีได้ 2 แคว้น) — ไม่มี = null
 const contPowerAt = (isk, kind) => {
@@ -2168,10 +2242,19 @@ export function nextIsekaiCard(isk) {
       text: `เทพธิดาผมสีเงินก้มหัวให้ "${isk.past ? `${isk.past} ` : ''}มาทางนี้ก่อน" แล้ววางแฟ้มชีวิตใหม่ไว้ตรงหน้า ${isk.worldOffers.length} แฟ้ม${isk.blessed ? ' วันนี้เธออารมณ์ดีเป็นพิเศษ เลยหยิบมาเพิ่มให้อีกแฟ้ม' : ''}${isk.vow ? ` ก่อนส่งไปเธอกระซิบว่า "${GODDESS_VOWS.find((v) => v.id === isk.vow).text}"` : ''}${isk.fated ? ' เธอบอกว่าคนที่ข้ามมาแบบในนิยายต่างโลกเป๊ะ ๆ ได้โชคแถมทุกคน' : ''}`,
       // แฟ้มบทบาท (ชาติเก่า/เส้นทดสอบ) เป็น id · แฟ้มเกิดในทวีปเป็น { region, race }
       choices: isk.worldOffers.map((r) => (typeof r === 'string' ? roleInfo(r).name : `${CONT_RACES[r.race].name} · ${CONT_REGIONS[r.region].name}`)),
-      desc: isk.worldOffers.map((r) => (typeof r === 'string' ? roleInfo(r).pitch : CONT_REGIONS[r.region].about)),
+      // โลกของชาติยังไม่ตั้งตอนอยู่ห้องสีขาว จึงอ่านถังตำนานของทวีปตรง ๆ
+      desc: isk.worldOffers.map((r) => (typeof r === 'string' ? roleInfo(r).pitch : realmAbout(isekaiRealms(isk.legendAll?.[CONT_LIFE.world]), r.region))),
       fx: isk.worldOffers.map(() => ''),
       // บารมีไม่ขึ้นจอ — ความทรงจำที่ติดมาเป็นบารมีจึงเล่าไม่บอกค่า
       ...(isk.memory && { note: isk.memory === 'cha' ? 'ความทรงจำจากชาติต่างโลกครั้งก่อนยังติดตัวมา' : `ความทรงจำจากชาติต่างโลกครั้งก่อนยังติดตัวมา · ${ISEKAI_STAT[isk.memory]} +${ISEKAI.memory}` }),
+    });
+  }
+  if (isk.step === 'vow') {
+    return isekaiCard(isk, {
+      step: 'vow', title: 'คำสัญญากับเทพธิดา',
+      text: 'เทพธิดายังไม่ปล่อยมือจากแฟ้ม เธอชูนิ้วก้อยขึ้นมา "ก่อนไป สัญญากันข้อเดียวนะ จะเอาข้อไหน"',
+      choices: GODDESS_VOWS.map((v) => v.pick),
+      fx: GODDESS_VOWS.map(() => ''),
     });
   }
   if (isk.step === 'skill') {
@@ -2206,11 +2289,12 @@ export function nextIsekaiCard(isk) {
   }
   if (isk.step === 'move') {
     const here = CONT_REGIONS[isk.region].name;
+    const realms = isekaiRealms(isekaiLegends(isk));
     return isekaiCard(isk, {
       step: 'move', title: 'ทางแยก', age: isk.age,
       text: `เดินสำรวจมาหลายปี จนรู้ทางออกจาก${here}ทุกเส้น ป้ายไม้ตรงทางแยกชี้ไปหลายแคว้น จะเก็บของย้ายไปตั้งหลักที่ใหม่ หรือกลับไปอยู่ที่เดิม`,
       choices: [...isk.moveOffers.map((r) => CONT_REGIONS[r].name), `อยู่${here}ต่อ`],
-      desc: [...isk.moveOffers.map((r) => CONT_REGIONS[r].about), ''],
+      desc: [...isk.moveOffers.map((r) => realmAbout(realms, r)), realmLabel(realms[isk.region])],
       fx: [...isk.moveOffers.map(() => ''), ''],
     });
   }
@@ -2223,7 +2307,7 @@ export function nextIsekaiCard(isk) {
     isk.step = 'over';
     vowSettle(isk);
     // ดังถึงเกณฑ์ = โลกนี้จำชื่อไว้ (B68i) · ชื่อเสียงที่ได้จากทางบาปเกินครึ่ง = ถูกจำเป็นคนร้าย
-    if (isk.st.fame >= ISEKAI_FAME.legend) isk.legend = { world: isk.world, name: isk.name, ending: isk.ending.title, dark: (isk.fameDark ?? 0) * 2 > isk.st.fame };
+    if (isk.st.fame >= ISEKAI_FAME.legend) isk.legend = { world: isk.world, name: isk.name, ending: isk.ending.title, dark: (isk.fameDark ?? 0) * 2 > isk.st.fame, ...(isk.region && { region: isk.region }) };
     return isekaiCard(isk, {
       // การ์ดปรโลกใบถัดไปเล่าเรื่องดวงวิญญาณถูกดึงกลับเอง ใบนี้จึงปิดแค่ชีวิตในโลกนี้ · ตอนจบแบบตายเล่าการตายไว้แล้ว
       step: 'end', title: isk.ending.title, text: isk.dead ? isk.ending.text : isk.home ? `${isk.ending.text} ${TRIP_HOME}` : `${isk.ending.text} แล้วจากไปอย่างสงบตอนอายุ ${isekaiShownAge(isk.age)}`, ending: isk.ending.id, age: isk.age,
@@ -2377,12 +2461,42 @@ export const isekaiFocusCard = (isk) => ({
 // ตาที่ชาติจบในปีนั้น (ตาย · หมดอายุ · กลับบ้าน) ไม่มีแผงให้เปลี่ยนแล้ว — บอทข้ามเหมือนผู้เล่นที่เปิดแผงไม่ได้
 export const isekaiFocusPick = (isk, idx) => isekaiFocusOpen(isk) && setIsekaiFocus(isk, isk.focusOffers[idx] ?? FOCUS_FLOW);
 
-export function chooseIsekai(isk, idx) {
+// ของที่ได้ในต่างโลก: กติกาเดียวกับ gainLoot ฝั่งไทย · เป้เต็ม = ราคาขายเดิมเป็นทอง
+// income_x คือเงินเก็บหนึ่งปี ส่วน LINK.gold คือรายได้หนึ่งปี จึงคูณ saveRate — ไม่คูณ ทองจะเกินราคาจริงหลายเท่าและไหลกลับเป็นเงินไทย
+function isekaiLoot(isk, content, ids, deltas) {
+  const reg = content.items;
+  const it = isk.items ?? emptyItems(reg);
+  const id = ids.find((x) => !itemIds(it).includes(x));
+  if (!id) return `มี${reg.list[ids[0]].name}อยู่แล้ว เลยไม่ได้เก็บเพิ่ม`;
+  isk.items = it;
+  const { name, slot, sell } = reg.list[id];
+  const old = it.wear[slot];
+  const put = placeItem(reg, it, id);
+  const toGold = (price) => {
+    const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(price.amount * content.era.birth.saveRate * LINK.gold)) });
+    deltas.gold = (deltas.gold ?? 0) + gold;
+    return gold;
+  };
+  if (put === 'wear' || put === 'bag') return `ได้${name} ${put === 'wear' ? `ใส่ช่อง${reg.slots[slot]}` : 'เก็บเข้าเป้'}`;
+  if (put === 'swap') return `ได้${name} ใส่ช่อง${reg.slots[slot]}แทน${reg.list[old].name}`;
+  if (put === 'swap-sold') return `ได้${name} ใส่ช่อง${reg.slots[slot]}แทน${reg.list[old].name} ของเดิมขายต่อได้ทอง ${toGold(reg.list[old].sell)}`;
+  return `ได้${name} แต่เป้เต็ม เลยขายต่อได้ทอง ${toGold(sell)}`;
+}
+
+// content = เนื้อหาของชีวิตไทย (ทะเบียนของ · อัตราเงินเก็บ) · ไม่ส่ง (harness ที่เรียกโมดูลตรง) = การ์ดที่ให้ของไม่ให้อะไร
+export function chooseIsekai(isk, idx, content = null) {
   if (isk.step === 'world') {
     const r = isk.worldOffers[idx];
     if (!r) throw new Error('ตัวเลือกไม่ถูกต้อง');
     if (typeof r === 'string') isekaiStart(isk, r);
     else contStart(isk, r);
+    isk.step = stepAfterWorld(isk);
+    return;
+  }
+  if (isk.step === 'vow') {
+    const v = GODDESS_VOWS[idx];
+    if (!v) throw new Error('ตัวเลือกไม่ถูกต้อง');
+    isk.vow = v.id;
     isk.step = 'skill';
     return;
   }
@@ -2475,7 +2589,7 @@ export function chooseIsekai(isk, idx) {
     isk.knowLast = ev.know.cat;
     isekaiLearn(isk, ev.know.cat, learned);
   }
-  let sys = null;
+  let sys = out.loot && content ? isekaiLoot(isk, content, out.loot, deltas) : null;
   // โลกจำเฉพาะที่สำเร็จและคนยอมรับ (ชื่อเสียงถึง) — ไม่ถึงก็ยังได้ผลของเรื่องนี้ แค่โลกลืมเมื่อจากไป
   if (out.lore && !isk.lore.includes(out.lore)) {
     if (isk.st.fame >= ISEKAI_KNOW_T.loreFame) {

@@ -1,0 +1,246 @@
+# การ์ดที่ทำบาป 4 หมวดซึ่งการ์ดอื่นไม่มีทางได้ (ใบ 463): ฆ่าสัตว์ · รบกวนนักบวช · เสน่ห์ยาแฝด · ความเห็นผิด
+# บาปติดที่การกระทำที่ผู้เล่นเลือกเอง · ยิงนกได้บาปเฉพาะผลที่ยิงโดน · ความเห็นผิด = ทำให้คนอื่นเดินตามแล้วเสียหาย ห้ามให้ "ไม่เชื่อ" ได้บาป
+# ใบวัดออกเฉพาะศาสนาพุทธกับอื่น ๆ ไม่ให้กลายเป็นเรื่องคนต่างศาสนากับวัด
+events:
+  - id: deed_slingshot_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 1
+    when: {age: [8, 12]}
+    title: "หนังสติ๊กอันใหม่"
+    text: "ลุงข้างบ้านเหลาหนังสติ๊กให้อันหนึ่ง ง่ามไม้ยังมีกลิ่นยางสด นกเขาสองตัวเกาะสายไฟหน้าบ้าน เพื่อนหยิบก้อนกรวดมาวางใส่มือคุณ แล้วชี้ว่าเอาตัวซ้าย"
+    choices:
+      - id: deed_sling_shoot
+        text: "เล็งตัวซ้าย แล้วปล่อยยาง"
+        outcomes:
+          - {weight: 1, ok: true, text: "มันร่วงลงมาข้างโอ่ง ตัวยังอุ่นอยู่ในมือคุณ เพื่อนวิ่งไปเล่าทั้งซอย อีกตัวเกาะสายไฟอยู่ที่เดิมจนเย็น", effects: {network: 2, happiness: -1}, merit: [{cat: kill_animal, level: 1}]}
+          - {weight: 1, text: "กรวดเลยไปโดนกระจกบ้านตรงข้าม นกบินไปแล้วทั้งคู่ เหลือคุณกับเพื่อนที่วิ่งเร็วกว่า", effects: {relations: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: deed_sling_can
+        text: "หันไปยิงกระป๋องบนรั้วแทน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: deed_sling_clap
+        text: "ปรบมือดัง ๆ ให้มันบินหนี"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: deed_sling_lend
+        text: "ยื่นหนังสติ๊กให้เพื่อนยิงเอง"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: deed_stray_bait_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    title: "ปลากระป๋องที่รั้ว"
+    text: "หมาจรตัวที่คุณเคยให้ข้าวเข้าไปกัดไก่บ้านข้าง ๆ ตายสามตัว เช้านี้เขาเอาปลากระป๋องคลุกยาเบื่อมาวางบนรั้ว บอกว่ามันไม่กินของจากมือใครนอกจากคุณ"
+    choices:
+      - id: deed_bait_feed
+        text: "เอาปลาไปวางให้มันกิน"
+        result: "มันกระดิกหางตลอดเวลาที่กิน เช้าวันต่อมาหน้าบ้านเงียบ บ้านข้าง ๆ ยกไข่ไก่มาให้หนึ่งแผง"
+        effects: {relations: 2, happiness: -1}
+        merit: [{cat: kill_animal, level: 2}]
+      - id: deed_bait_pour
+        text: "เทปลาทิ้ง แล้วบอกว่าวางแล้ว"
+        outcomes:
+          - {weight: 1, ok: true, text: "คุณย้ายที่ให้ข้าวไปท้ายซอย มันเดินตามกลิ่นไป แล้วไม่กลับมาทางเล้าไก่อีก", effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "สามวันต่อมามันเดินผ่านหน้าบ้านเขา เขามองมัน แล้วหันมามองคุณ", effects: {relations: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: deed_bait_fence
+        text: "ช่วยเขาล้อมเล้าไก่ใหม่ทั้งวัน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: deed_bait_refuse
+        text: "ยกกระป๋องคืน บอกว่าทำไม่ลง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: deed_firecracker_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 1
+    when: {age: [13, 17], religion: [พุทธ, อื่น ๆ]}
+    title: "ประทัดที่เหลือจากงานวัด"
+    text: "งานวัดเลิกแล้ว ในกระเป๋าเพื่อนยังเหลือประทัดครึ่งแผง พระกำลังสวดเย็นอยู่ในศาลา หลวงตาองค์ที่ขี้ตกใจนั่งอยู่ริมสุด เพื่อนส่งไฟแช็กให้คุณแล้วกลั้นหัวเราะรอ"
+    choices:
+      - id: deed_cracker_throw
+        text: "จุดแล้วโยนไปข้างศาลา"
+        result: "เสียงสวดขาดไปครึ่งบท หลวงตาทำหนังสือสวดหล่น แล้วก้มเก็บอยู่นาน เพื่อนหัวเราะจนวิ่งแทบไม่ไหว"
+        effects: {network: 2, relations: -1}
+        merit: [{cat: disturb_monk, level: 1}]
+      - id: deed_cracker_field
+        text: "ชวนไปจุดกลางทุ่งหลังวัด"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: deed_cracker_keep
+        text: "เก็บไฟแช็กใส่กระเป๋าตัวเอง"
+        effects: {network: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: deed_cracker_home
+        text: "บอกว่าหิว แล้วเดินกลับบ้าน"
+        effects: {happiness: -1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: deed_temple_speaker_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2520, 2650]
+    weight: 1
+    when: {religion: [พุทธ, อื่น ๆ]}
+    title: "ตีสี่ข้างกำแพงวัด"
+    text: "ห้องนอนคุณติดกำแพงวัด ระฆังดังตอนตีสี่ทุกวัน คุณเพิ่งได้นอนตอนตีหนึ่ง ลำโพงตัวใหญ่ของคุณตั้งอยู่ริมหน้าต่าง หันออกไปทางกุฏิพอดี"
+    choices:
+      - id: deed_speaker_blast
+        text: "เปิดเพลงใส่กุฏิแข่งกับระฆัง"
+        result: "วันที่สี่ระฆังเบาลงจนแทบไม่ได้ยิน เณรองค์เล็กที่มาบิณฑบาตเดินข้ามบ้านคุณไป โดยไม่มองหน้าต่าง"
+        effects: {happiness: 1, relations: -2}
+        merit: [{cat: disturb_monk, level: 1}]
+      - id: deed_speaker_talk
+        text: "เข้าไปคุยกับเจ้าอาวาสตรง ๆ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ท่านฟังจนจบ แล้วให้เณรเอาผ้าพันไม้ตีระฆัง เสียงยังมีอยู่ แต่คุณหลับต่อได้", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ท่านบอกว่าระฆังใบนี้ตีมาก่อนจะมีบ้านแถวนี้ แล้วรินน้ำชาให้คุณอีกแก้ว", effects: {happiness: -1, knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: deed_speaker_earplug
+        text: "ซื้อที่อุดหู แล้วย้ายที่นอน"
+        effects: {happiness: -1, money: {unit: income_x, amount: -0.01}}
+        merit: [{cat: neutral}]
+      - id: deed_speaker_walk
+        text: "ตื่นตามระฆัง ออกไปเดินเลย"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: deed_charm_comb_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 1
+    when: {love_free: true, age: [20, 30], flags: {not: [married]}, family: [{role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}, {role: courter, count: [0, 0]}]}
+    title: "หวีที่เขาลืมไว้"
+    text: "คนที่คุณแอบชอบลืมหวีไว้บนโต๊ะ มีผมติดอยู่สองสามเส้น เพื่อนกระซิบว่าอำเภอถัดไปมีคนรับทำเสน่ห์ ขอแค่เส้นผมกับชื่อจริง ไม่เกินเดือนเขาจะเดินมาหาเอง"
+    choices:
+      - id: deed_comb_send
+        text: "ห่อเส้นผม ส่งไปให้เขาทำ"
+        cost: {unit: fixed_baht, amount: 3000, ref_year: 2560}
+        outcomes:
+          - {weight: 1, ok: true, text: "คนนั้นมานั่งโต๊ะคุณทุกเที่ยง ถามอะไรก็ตอบว่าแล้วแต่คุณ ข้าวในจานเหลือเท่าเดิมทุกวัน จนหายหน้าไปตอนสิ้นปี", effects: {happiness: 2, relations: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนนั้นไม่สบายอยู่ครึ่งเดือน กลับมาก็ย้ายไปนั่งอีกฝั่ง เวลาคุณเดินผ่าน ของบนโต๊ะถูกเก็บลงกระเป๋าหมด", effects: {happiness: -1, relations: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: love_charm, level: 2}]
+      - id: deed_comb_return
+        text: "เอาหวีไปคืน แล้วชวนกินข้าว"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขาหัวเราะที่คุณห่อหวีมาในกระดาษอย่างดี มื้อนั้นเขาเล่าว่ามีคนที่ชอบอยู่แล้ว แต่ก็ยังชวนคุณไปกินข้าวอีก", effects: {relations: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขาขอบคุณ แล้วบอกว่าเที่ยงนี้มีนัด ที่โต๊ะเขามีหวีอันใหม่วางอยู่แล้ว", effects: {happiness: -1, knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: deed_comb_leave
+        text: "วางไว้ที่เดิม ทำเป็นไม่เห็น"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: deed_comb_drawer
+        text: "เก็บหวีไว้ในลิ้นชักตัวเอง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: deed_charm_coffee_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    when: {family: [{role: spouse, alive: true}]}
+    title: "ขวดเล็กในถุงผัก"
+    text: "หลายเดือนมานี้{ชื่อคู่}กลับบ้านดึกขึ้นเรื่อย ๆ ญาติคนหนึ่งฝากผักมาให้ ในถุงมีขวดเล็กไม่มีฉลาก เขาบอกว่าหยดใส่กาแฟทุกเช้า เดี๋ยวก็อยู่ติดบ้าน"
+    choices:
+      - id: deed_coffee_drop
+        text: "หยดใส่กาแฟ ไม่บอกอะไร"
+        outcomes:
+          - {weight: 1, ok: true, text: "{ชื่อคู่}กลับบ้านก่อนหกโมงทุกวัน นั่งหน้าทีวีที่ยังไม่ได้เปิด พอคุณเรียกก็หันมายิ้ม", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อคู่}ปวดท้องจนต้องนอนโรงพยาบาลสองคืน หมอถามว่ากินอะไรมา คุณตอบว่ากาแฟ", effects: {relations: -2, happiness: -1, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
+        merit: [{cat: love_charm, level: 2}]
+      - id: deed_coffee_ask
+        text: "เททิ้ง แล้วรอถามตอนกลับมา"
+        outcomes:
+          - {weight: 1, ok: true, text: "{ชื่อคู่}เล่าว่าแวะไปนั่งริมน้ำคนเดียวทุกเย็น ไม่รู้จะเล่ายังไง คืนนั้นกินข้าวกันตอนสี่ทุ่ม", effects: {relations: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "{ชื่อคู่}บอกว่าเหนื่อย ไว้คุยพรุ่งนี้ แล้วพรุ่งนี้ก็กลับดึกอีก", effects: {happiness: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: deed_coffee_table
+        text: "ตั้งขวดไว้กลางโต๊ะกินข้าว"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: deed_coffee_veg
+        text: "ผัดผักกิน แล้วลืมเรื่องขวดไป"
+        effects: {happiness: -1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: deed_extra_change_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    title: "เงินทอนที่เกินมา"
+    text: "เด็กข้างบ้านที่ชอบมานั่งเล่นด้วยเอาเงินทอนมาให้ดู ป้าร้านชำตาไม่ดี ทอนเกินมาหลายใบ เด็กถามว่า 'ถ้าไม่มีใครรู้ มันจะเป็นอะไรไหม'"
+    choices:
+      - id: deed_change_nothing
+        text: "บอกว่าไม่มีใครรู้ก็ไม่เป็นไร"
+        result: "เด็กพับเงินใส่กระเป๋า อาทิตย์ต่อมาคุณเห็นเด็กคนเดิมยืนรอหน้าร้านชำ รอจนป้าถอดแว่นแล้วค่อยเดินเข้าไป"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: wrong_view, level: 1}]
+      - id: deed_change_walk
+        text: "เดินไปคืนที่ร้านเป็นเพื่อน"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: sila, level: 1}]
+      - id: deed_change_ask
+        text: "ถามว่าถ้าป้าเป็นยายหนูล่ะ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: deed_change_parent
+        text: "บอกให้ไปถามที่บ้านเอาเอง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: deed_ferment_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2520, 2650]
+    weight: 1
+    when: {age: [60, 80]}
+    title: "น้ำหมักสูตรของคุณ"
+    text: "น้ำหมักผลไม้ที่คุณทำกินเองติดปากคนทั้งซอย ลุงที่เป็นเบาหวานถือถุงยาโรงพยาบาลมาหา ถามว่าถ้ากินน้ำหมักแล้วเลิกยาได้ไหม เขาจะได้สั่งเดือนละลัง"
+    choices:
+      - id: deed_ferment_stop_meds
+        text: "บอกว่าเลิกยาได้เลย กินนี่พอ"
+        outcomes:
+          - {weight: 1, ok: true, text: "เขาสั่งเพิ่มเป็นสองลัง แล้วบอกต่ออีกสามบ้าน ถุงยาโรงพยาบาลเริ่มโผล่ในถังขยะหน้าซอย", effects: {happiness: 1, network: 1, money: {unit: income_x, amount: 0.05}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตีสามมีรถพยาบาลมาจอดหน้าบ้านเขา ลังน้ำหมักยังวางอยู่ตรงประตู หายไปสี่ขวด", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
+        merit: [{cat: wrong_view, level: 2}]
+      - id: deed_ferment_both
+        text: "ขายให้ แต่บอกว่ายาต้องกินต่อ"
+        effects: {knowledge: 1, money: {unit: income_x, amount: 0.01}}
+        merit: [{cat: neutral}]
+      - id: deed_ferment_doctor
+        text: "ไม่ขาย พาเขาไปถามหมอก่อน"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: deed_ferment_gift
+        text: "ให้ขวดหนึ่ง ไม่พูดเรื่องยา"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]

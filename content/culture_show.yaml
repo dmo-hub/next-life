@@ -146,6 +146,11 @@ events:
           - {weight: 1, ok: true, text: "ได้หาชุด จองรถ คุยกับเจ้าของเวที วงตกรอบแรก แต่เจ้าของเวทีชวนมาช่วยงานปีหน้า", effects: {network: 2}, merit: [{cat: neutral}]}
           - {weight: 1, text: "เล่นไม่เป็นแต่สั่งเก่ง วงเลิกกันก่อนถึงวันประกวด", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: tune_up
+        text: "ตั้งสายให้ แล้วลงเล่นเอง"
+        requires: {craft: {skill: music, min: 2}}
+        effects: {happiness: 2, relations: 1, health: -1}
+        merit: [{cat: neutral}]
 
   - id: show_school_tv_01
     type: A
@@ -205,6 +210,11 @@ events:
         outcomes:
           - {weight: 1, ok: true, text: "คนนั้นหัวเราะแล้วจับจังหวะให้ รำกันจบเพลงโดยไม่มีใครถามชื่อ", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "รำชนคู่ข้างหน้าล้ม คนตีโทนหยุดรอให้คุณลุกก่อน", effects: {relations: -1, health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: take_drum
+        text: "ขอตีโทนต่อจากมือเก่า"
+        requires: {craft: {skill: music, min: 2}}
+        effects: {relations: 1, happiness: 1}
         merit: [{cat: neutral}]
 
   - id: show_molam_night_01

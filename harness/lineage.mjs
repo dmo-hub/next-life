@@ -139,7 +139,8 @@ for (const [name, pick] of Object.entries(BOTS)) {
       // การ์ดตาย 1 ใบ + การ์ดที่ระหว่างชาติออก (แกนนับ รวมการ์ดผล)
       const len = 1 + af.cards;
       // ไปต่างโลกมีปรโลกรอบที่สองต่อท้าย (B68) — ช่วงที่ 7 ยาว 6–10 วัดเฉพาะชีวิตที่ไม่ข้ามโลก
-      if (!af.isekaiLives.length) {
+      // ชีวิตโลกสิ้น (world-overlap 33) ได้ปรโลกย่อใบเดียวโดยตั้งใจ
+      if (!af.isekaiLives.length && !af.st.worldEnded) {
         lens.push(len);
         if (len < 6 || len > 10) lenBad++;
       }

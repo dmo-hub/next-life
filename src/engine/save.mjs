@@ -3,6 +3,7 @@
 // object ที่ถูกอ้างหลายที่ (af.st = st · kinLoss ชี้คนใน kin · thaiVerdict) เก็บครั้งเดียวแล้วอ้างด้วยเลข — ต่อกลับเป็นตัวเดียวกัน
 import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
+import { beliefFaith } from './belief.mjs';
 import { REALMS } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
 import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard } from './life.mjs';
@@ -64,7 +65,15 @@ export function restore(text, content) {
   };
   const root = dec(snap.root);
   if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
+  bagV1(root.st, root.st?.trip);
+  bagV1(root.af?.st, root.af?.isekai);
   return root;
+}
+
+// เซฟที่ค้างในต่างโลกตั้งแต่ก่อนกระเป๋าข้ามโลกได้: isk ไม่มีช่อง items ทั้งที่ชีวิตไทยถือของอยู่
+// ไม่เติม = ได้ของชิ้นแรกในนั้นแล้วเริ่มกระเป๋าเปล่า ขากลับเขียนทับของเดิมหายหมด · ชาติที่เริ่มหลังมีระบบมีช่องเสมอเมื่อมีของ จึงไม่เข้าทางนี้
+function bagV1(st, isk) {
+  if (st?.items && isk && !isk.items) isk.items = structuredClone(st.items);
 }
 
 // เลขขั้นการเมืองของเซฟเก่าอยู่ 3 ที่: ตำแหน่งตอนนี้ (office.rank) · ตำแหน่งสูงสุด (officeTop) · ผังตระกูล/ผลการ์ดเลือกตั้งที่ค้าง (office เป็นเลข)
@@ -113,6 +122,8 @@ export function repairLife(st, card) {
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น
   st.religion ??= st.province ? pickReligion(makeRng(st.seed ^ 0x3b9aca07), st.content.era.birth, st.province) : DEFAULT_RELIGION;
+  // เซฟก่อนมีค่าความเชื่อซ่อน (ใบ 153) — เติมจากศาสนา + ธงบ้านของ seed เดิม · เซฟที่ไม่เคยแตะสายลี้ลับไม่ต้องสร้างก้อน belief
+  if (st.belief) beliefFaith(st);
   const occ = st.content.era.finance.occupations;
   if (st.occupation && !occ.some((o) => o.id === st.occupation)) st.occupation = occ[0].id;
   const ladders = st.content.era.careers?.ladders;

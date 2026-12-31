@@ -430,7 +430,7 @@ events:
         outcomes:
           - {weight: 84, ok: true, text: "กลับมาผอมลงจนกางเกงเก่าหลวม ที่บ้านเลิกถามแล้วว่าจะกลับเมื่อไร"}
           - {weight: 15, text: "ไข้ป่าจับกลางทาง ชาวบ้านหามลงมาส่งอนามัย หายแล้วแต่หน้าฝนทีไรก็ครั่นเนื้อครั่นตัว", effects: {health: -2, chronic: {health: -1}}}
-          - {weight: 1, text: "เดินข้ามห้วยตอนน้ำป่ามา คนที่บ้านได้คืนแค่บาตรกับย่าม", effects: {die: accident}}
+          - {weight: 3, text: "เดินข้ามห้วยตอนน้ำป่ามา คนที่บ้านได้คืนแค่บาตรกับย่าม", effects: {die: accident}}
       - id: forest_15days
         text: "ไปอยู่วัดป่าสิบห้าวัน"
         effects: {relations: -1, money: {unit: income_x, amount: -0.1}}

@@ -1,0 +1,530 @@
+# แข่ง/สอบวัดระดับ (tld 72 · ค่าเคาะ tld 907-909): สอบไม่ทอย (when.craft_exam) · แข่งทอยตามน้ำหนัก (when.craft = ขั้นฝีมือ)
+# when.craft {skill: any, max: 1} = ยังไม่มีด้านไหนถึงชำนาญ
+events:
+  - id: contest_exam_12_pass
+    type: A
+    category: study
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {age: [12, 12], school: [primary, lower], craft_exam: pass}
+    title: "สอบชิงทุนอำเภอ"
+    text: "ครูพาไปสอบชิงทุนที่อำเภอ ข้อสอบมีทั้งในตำราและให้ลงมือทำ ประกาศผลติดบอร์ดหน้าที่ว่าการ ชื่อคุณอยู่ในนั้น"
+    choices:
+      - id: take_grant
+        text: "รับทุนไปซื้อของเรียน"
+        effects: {happiness: 1, money: {unit: income_x, amount: 0.3}}
+        merit: [{cat: neutral}]
+      - id: give_home
+        text: "ยกเงินรางวัลให้ที่บ้าน"
+        effects: {happiness: 1, relations: 2}
+        merit: [{cat: dana, level: 1}]
+      - id: tutor_friend
+        text: "ติวให้เพื่อนที่สอบไม่ติด"
+        effects: {knowledge: 1, relations: 1, network: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: keep_quiet
+        text: "พับประกาศเก็บไว้เงียบ ๆ"
+        effects: {happiness: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_exam_12_fail
+    type: A
+    category: study
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {age: [12, 12], school: [primary, lower], craft_exam: fail}
+    title: "สอบชิงทุนอำเภอ"
+    text: "ครูพาไปสอบชิงทุนที่อำเภอ ประกาศผลติดบอร์ดหน้าที่ว่าการ คุณไล่อ่านจากบนลงล่างสองรอบ ไม่มีชื่อตัวเอง"
+    choices:
+      - id: read_again
+        text: "กลับไปอ่านใหม่ตั้งแต่ต้น"
+        effects: {knowledge: 2, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ask_teacher
+        text: "ให้ครูดูว่าผิดข้อไหน"
+        effects: {knowledge: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: own_way
+        text: "หันไปเอาดีทางที่ถนัด"
+        effects: {happiness: 2}
+        merit: [{cat: neutral}]
+      - id: let_go
+        text: "ช่างมัน เดินไปกินน้ำแข็งไส"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_exam_15_pass
+    type: A
+    category: study
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {age: [15, 15], school: [lower, upper, voc], craft_exam: pass}
+    title: "สนามวัดความสามารถ"
+    text: "โรงเรียนส่งชื่อไปสนามวัดความสามารถของจังหวัด คนสอบเต็มหอประชุม สองเดือนต่อมามีใบประกาศส่งมาที่ห้องพักครู ชื่อคุณสะกดถูกด้วย"
+    choices:
+      - id: take_grant
+        text: "รับทุนการศึกษาที่แนบมา"
+        effects: {happiness: 1, money: {unit: income_x, amount: 0.3}}
+        merit: [{cat: neutral}]
+      - id: give_home
+        text: "เอาใบประกาศไปให้ที่บ้าน"
+        effects: {happiness: 1, relations: 2}
+        merit: [{cat: neutral}]
+      - id: tutor_friend
+        text: "ติวให้เพื่อนที่ยังไม่ผ่าน"
+        effects: {knowledge: 1, relations: 1, network: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: keep_quiet
+        text: "สอดไว้ในสมุด ไม่บอกใคร"
+        effects: {happiness: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_exam_15_fail
+    type: A
+    category: study
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {age: [15, 15], school: [lower, upper, voc], craft_exam: fail}
+    title: "สนามวัดความสามารถ"
+    text: "โรงเรียนส่งชื่อไปสนามวัดความสามารถของจังหวัด ผลออกมาขาดไปไม่กี่คะแนน เพื่อนโต๊ะข้าง ๆ ถือใบประกาศเดินผ่านหน้าคุณ"
+    choices:
+      - id: read_again
+        text: "ยืมหนังสือมาอ่านจริงจัง"
+        effects: {knowledge: 2, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: ask_teacher
+        text: "ขอกระดาษคำตอบมาดู"
+        effects: {knowledge: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: own_way
+        text: "ไปเอาดีทางที่มือถนัดกว่า"
+        effects: {happiness: 2}
+        merit: [{cat: neutral}]
+      - id: let_go
+        text: "โยนใบคะแนนลงก้นกระเป๋า"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_music_province
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: music, min: 2}}
+    title: "ประกวดวงจังหวัด"
+    text: "งานประจำจังหวัดปีนี้มีประกวดวงดนตรี ป้ายผ้าขึงหน้าศาลากลางบอกรางวัลเป็นซองเงินกับถ้วย คนในวงยังเถียงกันเรื่องเพลงที่จะเล่น"
+    choices:
+      - id: all_in
+        text: "เช่าห้องซ้อมทุกเย็น"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {happiness: 1.3}}, text: "ท่อนจบเข้าพร้อมกันทั้งวง กรรมการลุกขึ้นปรบมือ ถ้วยใบนั้นวนไปอยู่บ้านคนละอาทิตย์", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ได้รางวัลชมเชย ค่าห้องซ้อมยังค้างอยู่สองงวด", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ซ้อมเท่าที่ว่างแล้วขึ้นเล่น"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {happiness: 1.3}}, text: "เล่นสบาย ๆ กลับได้ถ้วยมาจริง คนในวงมองหน้ากันงง ๆ", effects: {happiness: 3, network: 1, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 3, text: "สายขาดกลางเพลง คนดูช่วยปรบมือจนเล่นจบ", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ไปเล่นเสริมให้วงเพื่อน"
+        effects: {relations: 2, network: 1}
+        merit: [{cat: neutral}]
+      - id: skip
+        text: "ปีนี้ขอนั่งดู"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_sport_province
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: sport, min: 2}}
+    title: "กีฬาจังหวัด"
+    text: "อำเภอเรียกตัวไปแข่งกีฬาจังหวัด ได้เสื้อหนึ่งตัวกับเบอร์เย็บติดหลัง ลู่วิ่งเป็นดินแดง ฝั่งตรงข้ามใส่รองเท้าพื้นตะปู"
+    choices:
+      - id: all_in
+        text: "ซื้อรองเท้าดี ๆ แล้วซ้อมหนัก"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เข้าเส้นชัยก่อนคนอื่นหนึ่งช่วงตัว นายอำเภอคล้องเหรียญให้เอง", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตะคริวขึ้นโค้งสุดท้าย รองเท้าคู่ใหม่เปื้อนดินแดงล้างไม่ออก", effects: {health: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ลงแข่งด้วยของที่มีอยู่"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "วิ่งเท้าเปล่าได้ที่หนึ่ง หนังสือพิมพ์ประจำจังหวัดลงรูปเท้าคุณ", effects: {happiness: 3, network: 1, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 3, text: "ตกรอบคัดเลือก กลับบ้านกับข้าวกล่องที่แจกเกินมา", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ไปเป็นคนส่งน้ำให้เพื่อน"
+        effects: {relations: 2, network: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: skip
+        text: "ไม่ไป อยู่ช่วยงานที่บ้าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_cook_province
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: cook, min: 2}}
+    title: "แข่งตำรับพื้นบ้าน"
+    text: "งานประจำจังหวัดรับสมัครแข่งตำรับพื้นบ้าน คนลงชื่อมีทั้งแม่ครัวงานบุญสามตำบล แต่ละคนหิ้วครกมาเอง"
+    choices:
+      - id: all_in
+        text: "ซื้อของดีมาลองตำรับหลายรอบ"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กรรมการตักซ้ำหม้อคุณหม้อเดียว ได้ถ้วยกับงานเหมาเลี้ยงอีกสองงาน", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "วันจริงกะทิแตกมัน ของดีที่ซื้อมาหมดไปกับรอบซ้อม", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ทำแบบที่ทำกินที่บ้าน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กรรมการบอกว่ากินแล้วคิดถึงบ้านตัวเอง ถ้วยเลยมาอยู่ที่คุณ", effects: {happiness: 3, network: 1, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 3, text: "ไม่ได้รางวัล แต่หม้อหมดก่อนทุกเจ้า", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ไปเป็นลูกมือให้เจ้าอื่น"
+        effects: {relations: 2, network: 1}
+        merit: [{cat: neutral}]
+      - id: skip
+        text: "ไม่ลง ไปเดินชิมอย่างเดียว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_lang_province
+    office_ok: "ใบสอบภาษาเป็นของคนฝึกภาษา บริษัทคือคนที่ถามหาใบ ไม่ใช่ที่ทำงานของผู้เล่น"
+    type: A
+    category: study
+    stage: หนุ่มสาว
+    years: [2532, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: lang, min: 2}}
+    title: "สอบวัดระดับภาษา"
+    text: "มีรอบสอบวัดระดับภาษาเปิดที่ตัวจังหวัด ใบสมัครต้องติดรูปสองใบ คนรู้จักบอกว่าบริษัทหลายแห่งเริ่มถามหาใบนี้"
+    choices:
+      - id: all_in
+        text: "สมัครคอร์สติวก่อนสอบ"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ผลสอบได้ระดับสูงกว่าที่หวัง มีคนจ้างแปลเอกสารตั้งแต่เดือนแรก", effects: {knowledge: 1, happiness: 2, network: 2, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "พาร์ตฟังเปิดให้รอบเดียว คุณยังคิดข้อแรกอยู่ตอนเขาถึงข้อห้า", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "เข้าสอบเลยไม่ติว"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "ผ่านแบบฉิวเฉียด ใบรับรองก็หน้าตาเหมือนของคนได้คะแนนสูง", effects: {happiness: 2, network: 1, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 3, text: "ไม่ผ่าน แต่รู้แล้วว่าเขาออกแนวไหน", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "นั่งติวให้เพื่อนที่จะสอบ"
+        effects: {relations: 2, knowledge: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: skip
+        text: "ยังไม่สอบ รอบหน้าก็มี"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_mech_province
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2511, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: mech, min: 2}}
+    title: "สอบมาตรฐานฝีมือ"
+    text: "มีสอบมาตรฐานฝีมือช่างที่ตัวจังหวัด ผู้คุมสอบแจกแบบหนึ่งแผ่นกับเหล็กหนึ่งท่อน ผิดเกินที่แบบกำหนดคือตก"
+    choices:
+      - id: all_in
+        text: "ซื้อเครื่องมือมาซ้อมตามแบบ"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "ผู้คุมสอบวัดสามรอบแล้วส่งให้คนข้าง ๆ ดู ใบผ่านทำให้ค่าแรงต่อรองได้", effects: {happiness: 2, network: 2, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "รีบจนเจาะผิดด้าน เครื่องมือชุดใหม่กลับบ้านพร้อมชิ้นงานเสีย", effects: {happiness: -1, money: {unit: income_x, amount: -0.2}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ไปสอบด้วยมือเปล่าอย่างเคย"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "ใช้ตะไบของสนามสอบจนผ่าน ใบรับรองเคลือบพลาสติกแขวนหน้าบ้าน", effects: {happiness: 2, network: 1, money: {unit: income_x, amount: 0.8}}, merit: [{cat: neutral}]}
+          - {weight: 3, text: "ชิ้นงานเกินแบบนิดเดียว ผู้คุมสอบบอกให้มาใหม่รอบหน้า", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ไปช่วยเพื่อนซ้อมให้ผ่าน"
+        effects: {relations: 2, network: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: skip
+        text: "ไม่สอบ ฝีมือไม่ต้องมีใบ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_music_nation
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: music, min: 3}}
+    title: "เวทีทั้งประเทศ"
+    text: "รายการประกวดดนตรีออกอากาศทั้งประเทศตอบรับใบสมัครของคุณ นัดซ้อมรอบแรกที่กรุงเทพฯ คนแถวบ้านเริ่มถามว่าจะออกวันไหน"
+    choices:
+      - id: all_in
+        text: "เช่าห้องอยู่ใกล้ที่ซ้อม"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {happiness: 1.3}}, text: "ประกาศชื่อคุณเป็นคนสุดท้าย คืนนั้นทั้งหมู่บ้านรอดูพร้อมกัน", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตกรอบสอง ค่าเช่าห้องกินเงินเก็บไปหลายเดือน", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ไปเช้าเย็นกลับ เล่นอย่างที่เคย"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {happiness: 1.3}}, text: "เพลงที่เล่นมาตั้งแต่เด็กพาไปถึงที่หนึ่ง คุณยังใส่เสื้อตัวเดิมตอนรับถ้วย", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ได้ออกอากาศหนึ่งเพลงครึ่ง ที่บ้านอัดเสียงไว้ฟังอีกหลายปี", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "สละที่ให้รุ่นน้อง ตามไปช่วย"
+        effects: {relations: 2, network: 2}
+        merit: [{cat: dana, level: 1}]
+      - id: skip
+        text: "ถอนตัว ไม่อยากออกอากาศ"
+        effects: {happiness: -1, health: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_sport_nation
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2510, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: sport, min: 3}}
+    title: "คัดตัวกีฬาแห่งชาติ"
+    text: "โค้ชจากจังหวัดมาดูคุณซ้อม แล้วชวนไปคัดตัวกีฬาแห่งชาติ ต้องเข้าค่ายเก็บตัวสองเดือน เรื่องอื่นในชีวิตต้องพักไว้ก่อน"
+    choices:
+      - id: all_in
+        text: "พักทุกอย่างเข้าค่ายเต็มเวลา"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "เหรียญทองคล้องคอ ธงจังหวัดผืนใหญ่คลุมไหล่ คนที่ไม่เคยทักก็ขับรถมารอรับ", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, text: "เข่าเจ็บกลางค่าย กลับบ้านด้วยไม้ค้ำกับเงินที่ขาดไปสองเดือน", effects: {health: -3, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ซ้อมตอนว่างแล้วไปคัด"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "คนเข้าค่ายสองเดือนแพ้คนซ้อมตอนว่าง โค้ชเกาหัวแล้วหัวเราะ", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ติดตัวสำรอง ได้นั่งข้างสนามใส่เสื้อทีมจังหวัด", effects: {happiness: 1, network: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ไปเป็นคู่ซ้อมให้ตัวจริง"
+        effects: {relations: 2, network: 2}
+        merit: [{cat: neutral}]
+      - id: skip
+        text: "ขอบคุณโค้ช แต่ไม่ไป"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_cook_nation
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: cook, min: 3}}
+    title: "แข่งครัวระดับประเทศ"
+    text: "มีจดหมายเชิญไปแข่งพ่อครัวแม่ครัวระดับประเทศ โจทย์ให้ทำสามสำรับจากของถิ่นตัวเอง บางอย่างต้องสั่งล่วงหน้าเป็นเดือน"
+    choices:
+      - id: all_in
+        text: "สั่งของถิ่นแท้มาซ้อมครบสำรับ"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กรรมการถามชื่อผักในถ้วยแล้วจดตาม ถ้วยรางวัลใหญ่กว่าหม้อที่เอาไป", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ของมาถึงช้าหนึ่งวัน สำรับที่สามใช้ของตลาดแทน กรรมการจับได้", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ใช้ของเท่าที่หาได้หน้างาน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "ผักหน้าตลาดกลายเป็นสำรับที่หนึ่ง คนแพ้ขอดูวิธีตำน้ำพริก", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ได้ใบเข้าร่วมกลับมาแปะข้างเตา น้ำมันกระเด็นใส่จนเหลือง", effects: {happiness: 1, knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ส่งรุ่นน้องไปแทน คอยช่วย"
+        effects: {relations: 2, network: 2}
+        merit: [{cat: dana, level: 1}]
+      - id: skip
+        text: "ไม่ไป อยู่รับงานครัวแถวบ้าน"
+        effects: {happiness: -1, money: {unit: income_x, amount: 0.1}}
+        merit: [{cat: neutral}]
+
+  - id: contest_lang_nation
+    office_ok: "ล่ามงานประชุมเป็นงานจ้างจากฝีมือภาษา อาชีพไหนก็ถูกเรียกได้"
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: lang, min: 3}}
+    title: "ล่ามงานประชุมใหญ่"
+    text: "งานประชุมใหญ่ระหว่างประเทศขาดล่าม มีคนส่งชื่อคุณไป ต้องทดสอบหน้าห้องก่อน คนนั่งฟังใส่สูทกันทั้งแถว"
+    choices:
+      - id: all_in
+        text: "ตัดชุดใหม่ ท่องศัพท์ทั้งเดือน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "แปลสามวันไม่สะดุด หัวหน้าคณะขอชื่อคุณไว้สำหรับงานหน้า หนังสือพิมพ์ลงรูปคุณยืนข้างรัฐมนตรี", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, text: "เจอศัพท์เทคนิคกลางห้อง เงียบไปครึ่งนาที ชุดใหม่เปียกเหงื่อทั้งหลัง", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ใส่ชุดเดิมไปแปลตามถนัด"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "แปลมุกตลกของแขกจนทั้งห้องหัวเราะถูกจังหวะ ชื่อคุณถูกส่งต่อทั้งวงการ", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 3, text: "เขาให้แปลแค่ห้องย่อย ได้ข้าวกลางวันโรงแรมสามมื้อ", effects: {happiness: 1, knowledge: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "แนะคนรู้จัก แล้วนั่งช่วยข้าง ๆ"
+        effects: {relations: 2, network: 2}
+        merit: [{cat: neutral}]
+      - id: skip
+        text: "ปฏิเสธ ไม่ชอบห้องใหญ่"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_mech_nation
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2513, 2650]
+    weight: 4
+    away_block: [abroad, monk]
+    when: {craft: {skill: mech, min: 3}}
+    title: "แข่งฝีมือแรงงาน"
+    text: "ศูนย์ฝีมือแรงงานส่งหนังสือมาเรียกตัวไปแข่งระดับชาติ คนชนะได้เครื่องมือยกชุด โจทย์ปีนี้ยังปิดซองอยู่"
+    choices:
+      - id: all_in
+        text: "พักงานซ้อมเต็มเดือน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "เปิดซองมาเป็นงานที่ซ้อมไว้พอดี เครื่องมือยกชุดต้องจ้างรถขนกลับ", effects: {happiness: 3, network: 3, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 1, text: "โจทย์ออกคนละเรื่องกับที่ซ้อม เดือนที่พักงานไปไม่ได้อะไรคืน", effects: {happiness: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: easy
+        text: "ซ้อมเท่าที่ว่างแล้วไปแข่ง"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "งานซ่อมสารพัดที่เคยผ่านมือช่วยได้หมด กลับมาพร้อมถ้วยกับมือที่ยังเปื้อนน้ำมัน", effects: {happiness: 3, network: 2, money: {unit: income_x, amount: 2.5}}, sets_flags: [national_champion], merit: [{cat: neutral}]}
+          - {weight: 3, text: "ไม่ติดอันดับ แต่ได้เบอร์ช่างเก่ง ๆ กลับมาเต็มสมุด", effects: {network: 2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: help_friend
+        text: "ให้รุ่นน้องลง ตัวเองคุมซ้อม"
+        effects: {relations: 2, network: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: skip
+        text: "ตอบไปว่างานค้างเยอะ"
+        effects: {money: {unit: income_x, amount: 0.1}}
+        merit: [{cat: neutral}]
+
+  - id: contest_village_tug
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {craft: {skill: any, max: 1}}
+    title: "ชักเย่องานประจำปี"
+    text: "หมู่บ้านขาดคนชักเย่อหนึ่งคน ผู้ใหญ่บ้านเดินมาถึงหน้าบันได บอกว่าปีก่อนแพ้หมู่ข้าง ๆ จนเขายังล้อกันไม่จบ"
+    choices:
+      - id: anchor
+        text: "ขอเป็นหลักท้ายเชือก"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {health: 1.3}}, text: "ส้นเท้าคุณขุดดินเป็นร่อง เชือกไม่ขยับอีกเลยจนฝั่งโน้นล้มเรียงกัน", effects: {happiness: 2, relations: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ล้มทั้งแถว ฝ่ามือถลอกไปหลายวัน ผู้ใหญ่บ้านบอกว่าปีหน้าเอาใหม่", effects: {health: -1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: middle
+        text: "แทรกกลางแถว ดึงตามเขา"
+        effects: {relations: 2}
+        merit: [{cat: neutral}]
+      - id: cheer
+        text: "ตีกลองเชียร์ข้างเชือก"
+        effects: {happiness: 2}
+        merit: [{cat: neutral}]
+      - id: skip
+        text: "บอกว่าปวดหลัง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: contest_radio_quiz
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {craft: {skill: any, max: 1}}
+    title: "ตอบปัญหาชิงรางวัล"
+    text: "รายการของจังหวัดเปิดให้ตอบปัญหาชิงรางวัล คำถามข้อใหญ่ค้างมาสามอาทิตย์แล้วยังไม่มีใครตอบถูก"
+    choices:
+      - id: research
+        text: "ค้นหาคำตอบแล้วส่งไป"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "ผู้จัดรายการประกาศชื่อคุณ รางวัลเป็นพัดลมตัวเล็กกับผงซักฟอกหนึ่งลัง", effects: {happiness: 3, knowledge: 1, money: {unit: income_x, amount: 0.1}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตอบผิด แต่คำตอบจริงจำได้แม่นไปอีกนาน", effects: {knowledge: 2}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: team
+        text: "ชวนเพื่อนช่วยกันคิด"
+        effects: {relations: 2, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: guess
+        text: "เดาเอาแล้วส่งเลย"
+        outcomes:
+          - {weight: 1, ok: true, text: "เดาถูก คนทั้งซอยมาถามว่ารู้ได้ยังไง", effects: {happiness: 3, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 5, text: "ผู้จัดรายการอ่านคำตอบคุณแล้วหัวเราะอยู่นาน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: listen
+        text: "คอยฟังเฉลยเฉย ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: contest_fair_sell
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    away_block: [abroad, monk]
+    when: {craft: {skill: any, max: 1}}
+    title: "แข่งขายของงานกาชาด"
+    text: "งานกาชาดจังหวัดให้แต่ละร้านแข่งยอดขายเข้าการกุศล คุณถูกขอให้ยืนหน้าร้านหนึ่งคืน ของบนโต๊ะมีทั้งสบู่ พัดสาน และตุ๊กตาตาเดียว"
+    choices:
+      - id: call_friends
+        text: "ตามคนรู้จักมาอุดหนุน"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {network: 1.3}}, text: "คนต่อแถวยาวจนร้านข้าง ๆ ต้องขยับ ตุ๊กตาตาเดียวก็ขายออก", effects: {happiness: 2, network: 2, relations: 1}, merit: [{cat: dana, level: 1}]}
+          - {weight: 1, text: "รับปากกันสิบคน มาสอง คุณเหมาสบู่ที่เหลือเอง", effects: {relations: -1, money: {unit: income_x, amount: -0.05}}, merit: [{cat: dana, level: 1}]}
+        merit: [{cat: neutral}]
+      - id: shout
+        text: "ยืนตะโกนเรียกลูกค้าเอง"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "เสียงแหบแต่ยอดขึ้นที่หนึ่ง ได้พัดสานติดมือกลับบ้านเป็นรางวัล", effects: {happiness: 2, relations: 2}, merit: [{cat: dana, level: 1}]}
+          - {weight: 1, text: "คนเดินผ่านยิ้มให้แล้วเดินต่อ คอเจ็บไปสามวัน", effects: {health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: pack
+        text: "ขอเป็นคนห่อของหลังร้าน"
+        effects: {relations: 1, happiness: 1}
+        merit: [{cat: neutral}]
+      - id: donate
+        text: "หยอดตู้บริจาคแล้วกลับ"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.05}}
+        merit: [{cat: dana, level: 1}]

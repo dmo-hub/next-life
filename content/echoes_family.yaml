@@ -34,6 +34,38 @@ events:
         effects: {relations: 1, happiness: 1, money: {unit: income_x, amount: -0.1}}
         merit: [{cat: neutral}]
 
+  # ← ใบเดียวกับข้างบน สำหรับคนที่ถึงปีนัดแล้วไม่มีคู่และลูก · สองใบนัดปีเดียวกันและเงื่อนไขไม่ทับกัน
+  - id: echo_fam_behind_fence_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: spouse, alive: true, count: [0, 0]}, {role: child, alive: true, count: [0, 0]}]}
+    title: "เสียงข้ามรั้ว"
+    text: "คืนนี้บ้านข้าง ๆ ทะเลาะกันดังจนได้ยินทุกคำ เด็กบ้านนั้นออกมานั่งกอดหมอนอยู่ริมรั้ว คุณรู้จักท่านั่งแบบนั้นดี ตอนเด็กคุณก็กอดหมอนฟังอยู่หลังประตู"
+    choices:
+      - id: call_in
+        text: "ชวนเด็กเข้ามานั่งในบ้าน"
+        outcomes:
+          - {weight: 2, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เด็กนั่งกินข้าวเย็นชืดจนหมดจาน ก่อนกลับถามว่า 'พรุ่งนี้มาอีกได้ไหม'", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "แม่เด็กมาตามกลางดึก ดึงแขนเด็กกลับไปโดยไม่มองหน้าคุณ", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: sit_fence
+        text: "นั่งเป็นเพื่อนอยู่อีกฝั่งรั้ว"
+        effects: {happiness: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: shut_window
+        text: "ปิดหน้าต่าง เรื่องบ้านเขา"
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+      - id: knock_door
+        text: "ไปเคาะประตูบ้านนั้น"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.5}}, text: "เสียงเงียบไปตั้งแต่เคาะครั้งที่สอง พ่อเด็กเปิดประตูมาขอโทษเบา ๆ แล้วเรียกเด็กเข้าบ้าน", effects: {relations: 1, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ประตูไม่เปิด มีแต่เสียงตะโกนออกมาว่าอย่ายุ่ง", effects: {relations: -1, happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+
   # ← kid_move_01 "ร้องไห้ขอไม่ย้าย อยู่กับยายต่อ"
   - id: echo_fam_grandma_deed_01
     type: A
@@ -71,6 +103,68 @@ events:
     years: [2500, 2650]
     title: "ร้านหมูกระทะร้านเดิม"
     text: "ร้านหมูกระทะร้านเดิมยังเปิดอยู่ โต๊ะข้าง ๆ คือคนที่เคยคุกเข่ายื่นแหวนให้คุณ วันที่คุณขอเวลาคิด แล้วเขาเก็บแหวนเดินออกไป เขาจำคุณได้ก่อนและยกแก้วให้"
+    choices:
+      - id: say_sorry
+        text: "เดินไปขอโทษเรื่องวันนั้น"
+        outcomes:
+          - {weight: 2, ok: true, text: "เขาหัวเราะ บอกว่าวันนั้นก็เร็วไปจริง ๆ คุยกันจนร้านปิด", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขาฟังแล้วบอกว่าไม่ต้องขอโทษ แต่ไม่ได้ชวนให้นั่งด้วย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: raise_glass
+        text: "ยกแก้วตอบ แล้วกินต่อเงียบ ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: swap_number
+        text: "ขอเบอร์ไว้ ชวนไปกินข้าววันหลัง"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กลายเป็นเพื่อนที่โทรหากันได้ทุกเรื่อง ไม่มีใครพูดถึงแหวนวงนั้นอีก", effects: {relations: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนที่มากับเขาหันมามองหน้าคุณนานเกินไป คืนนั้นจบแค่ทักทาย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: leave_early
+        text: "รีบเช็กบิลกลับบ้าน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ← young_wedding_poor_01 "ขอเวลาคิดก่อนนะ"
+  - id: echo_fam_ring_back_poor_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "โต๊ะข้าง ๆ ที่ร้านลาบ"
+    text: "เย็นวันหนึ่งที่ร้านลาบริมทาง โต๊ะข้าง ๆ คือคนที่เคยควักแหวนวงเล็กให้คุณบนแคร่หน้าบ้าน วันที่คุณขอเวลาคิด แล้วเขาเก็บแหวนเดินกลับไป เขาจำคุณได้ก่อนและยกแก้วให้"
+    choices:
+      - id: say_sorry
+        text: "เดินไปขอโทษเรื่องวันนั้น"
+        outcomes:
+          - {weight: 2, ok: true, text: "เขาหัวเราะ บอกว่าวันนั้นก็เร็วไปจริง ๆ คุยกันจนร้านปิด", effects: {happiness: 2, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เขาฟังแล้วบอกว่าไม่ต้องขอโทษ แต่ไม่ได้ชวนให้นั่งด้วย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: raise_glass
+        text: "ยกแก้วตอบ แล้วกินต่อเงียบ ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: swap_number
+        text: "ขอเบอร์ไว้ ชวนไปกินข้าววันหลัง"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {relations: 1.3}}, text: "กลายเป็นเพื่อนที่โทรหากันได้ทุกเรื่อง ไม่มีใครพูดถึงแหวนวงนั้นอีก", effects: {relations: 2, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนที่มากับเขาหันมามองหน้าคุณนานเกินไป คืนนั้นจบแค่ทักทาย", effects: {happiness: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: leave_early
+        text: "รีบเช็กบิลกลับบ้าน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ← young_wedding_rich_01 "ขอเวลาคิดก่อนนะ"
+  - id: echo_fam_ring_back_rich_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ร้านอาหารโรงแรมเดิม"
+    text: "ร้านอาหารของโรงแรมเดิมยังเปิดอยู่ โต๊ะข้าง ๆ คือคนที่เคยเลื่อนกล่องแหวนมาข้างจานคุณ วันที่คุณขอเวลาคิด แล้วเขาปิดกล่องลุกออกไป เขาจำคุณได้ก่อนและยกแก้วให้"
     choices:
       - id: say_sorry
         text: "เดินไปขอโทษเรื่องวันนั้น"
@@ -320,4 +414,77 @@ events:
         text: "จูงมือคู่ชีวิตออกจากงานไปด้วยกัน"
         effects: {relations: 1, happiness: -2, network: -1}
         clears_flags: [ex_bitter]
+        merit: [{cat: neutral}]
+
+  # ← ตัวเลือกหนีตามกันในการ์ดขอแต่ง (tld 102) · หญิงกลับไปหาพ่อแม่ตัวเอง ชายไปหาบ้านของคู่
+  # together เริ่มเท่ากับปีนัดที่เร็วสุด: หย่าแล้วแต่งกับคนใหม่ก่อนถึงปีนัด การ์ดจะได้ไม่เรียกชื่อคนใหม่
+  - id: elope_own_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: parent, alive: true}, {role: spouse, alive: true}], spouse: {together: [4, 99]}}
+    title: "จดหมายบรรทัดเดียวจากบ้าน"
+    text: "ซองจดหมายจ่าหน้าด้วยลายมือคนที่บ้าน ตั้งแต่คืนที่หนีตาม{ชื่อคู่}มา ยังไม่มีใครเอ่ยเรื่องนั้นกับคุณเลย ข้างในเขียนไว้บรรทัดเดียวว่า \"มะม่วงหน้าบ้านสุกแล้ว\""
+    choices:
+      - id: kneel
+        text: "กลับไปคุกเข่าขอขมา"
+        outcomes:
+          - {weight: 2, ok: true, text: "มือหนึ่งวางลงบนหัวคุณอยู่นาน ไม่มีใครพูดถึงคืนนั้น แล้วก็มีคนถามว่าจะกินข้าวก่อนกลับไหม", effects: {happiness: 2}, family: [{bond: parent, d: 15}], merit: [{cat: neutral}]}
+          - {weight: 1, text: "ประตูเปิดแค่ครึ่งบาน ของฝากรับไว้ ส่วนคุณกับ{ชื่อคู่}ได้นั่งแค่ที่ม้าหินหน้าบ้าน", effects: {happiness: -1}, family: [{bond: parent, d: 5}], merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: dowry
+        text: "เอาเงินค่าสินสอดที่ค้างไปให้"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอค่าสินสอด"}
+        result: "ซองเงินถูกเปิดนับต่อหน้า แล้วแบ่งคืนใส่มือ{ชื่อคู่}ปึกหนึ่ง บอกว่าเอาไว้ซ่อมหลังคา"
+        effects: {happiness: 1, money: {unit: income_x, amount: -1}}
+        family: [{bond: parent, d: 12}]
+        merit: [{cat: neutral}]
+      - id: write_back
+        text: "เขียนตอบไปบรรทัดเดียวเหมือนกัน"
+        result: "คุณเขียนว่า \"เก็บไว้ให้บ้างนะ\" ไม่กี่วันต่อมามีลังกระดาษมาส่งถึงหน้าห้อง ข้างในรองหนังสือพิมพ์ไว้หลายชั้น"
+        effects: {happiness: 1}
+        family: [{bond: parent, d: 5}]
+        merit: [{cat: neutral}]
+      - id: drawer
+        text: "พับจดหมายเก็บใส่ลิ้นชัก"
+        result: "ลิ้นชักปิดไม่สนิทเพราะซองยื่นออกมามุมหนึ่ง {ชื่อคู่}เห็นแล้วไม่ถาม"
+        effects: {happiness: -2}
+        merit: [{cat: neutral}]
+
+  - id: elope_inlaw_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {family: [{role: spouse, alive: true}], spouse: {together: [4, 99]}}
+    title: "มะม่วงถุงหนึ่งจากบ้านนั้น"
+    text: "ญาติฝั่ง{ชื่อคู่}หิ้วถุงมะม่วงมาส่ง บอกว่าที่บ้านให้เอามา แล้วยืนรออยู่ว่าคุณจะฝากคำอะไรไปไหม ตั้งแต่คืนที่พา{ชื่อคู่}หนีมา นี่เป็นของชิ้นแรกจากบ้านนั้น"
+    choices:
+      - id: kneel
+        text: "ตามไปคุกเข่าขอขมาถึงบ้าน"
+        outcomes:
+          - {weight: 2, ok: true, text: "คนบ้านนั้นปล่อยให้คุณคุกเข่าจนยากันยุงหมดขด แล้วบอกให้ลุกมาปอกมะม่วง", effects: {relations: 2, happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนบ้านนั้นคุยกับ{ชื่อคู่}คนเดียวทั้งบ่าย แก้วน้ำที่ยกมาก็มีแค่แก้วเดียว", effects: {happiness: -1, relations: 1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+      - id: dowry
+        text: "ฝากเงินค่าสินสอดที่ค้างกลับไป"
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอค่าสินสอด"}
+        result: "อาทิตย์ถัดมาซองเดิมกลับมาพร้อมเงินส่วนหนึ่ง หน้าซองเขียนว่า \"เอาไว้ซ่อมหลังคา\""
+        effects: {relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{bond: spouse, d: 5}]
+        merit: [{cat: neutral}]
+      - id: spouse_goes
+        text: "ให้คู่กลับไปเยี่ยมบ้านก่อน"
+        result: "{ชื่อคู่}ไปสามวัน กลับมาพร้อมกับข้าวเต็มปิ่นโต บอกว่าคราวหน้าให้ไปด้วยกัน"
+        effects: {relations: 1, happiness: -1}
+        family: [{bond: spouse, d: 3}]
+        merit: [{cat: neutral}]
+      - id: send_back
+        text: "ส่งถุงมะม่วงคืน"
+        result: "ญาติคนนั้นวางถุงไว้ข้างประตูแล้วเดินกลับ {ชื่อคู่}ออกไปหยิบเข้ามาเองตอนมืด"
+        effects: {relations: -1}
+        family: [{bond: spouse, d: -6}]
         merit: [{cat: neutral}]

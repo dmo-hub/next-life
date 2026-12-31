@@ -8,6 +8,7 @@ import { isekaiCatalogHtml, isekaiNav, isekaiBoxes } from './otherworld.mjs';
 import { careerHtml, careerSim } from './career.mjs';
 import { cadetHtml, cadetNav, readCadet } from './cadet-cards.mjs';
 import { filterUi } from './catalog-ui.mjs';
+import { TREE_VIEW_BRANCH } from '../ui/treeview.mjs';
 
 const YEAR_ALL = [2400, 2700];
 // เว็บไม่เฉลยการ์ดลับ (ข้อ 266) บอกแค่ว่ามี — ข้อความเจ้าของเคาะ
@@ -59,6 +60,8 @@ const ENGINE_FLAGS = { [EXAM_PASS]: `สอบติด${TRACKS.uni.name}` };
 // ค่า redeem ตาม REDEEM ของด่าน lint · light = แก้ตามกำลัง (ด่านบังคับให้ทุกการ์ดแก้บนมี)
 const REDEEM_TH = { full: 'แก้ครบตามที่บน', light: 'แก้ตามกำลัง', defer: 'ผัดไว้ก่อน', none: 'ไม่แก้' };
 
+const BELIEF_SHIFT_TH = { believe: 'ขยับไปทางเชื่อ', doubt: 'ขยับไปทางสงสัย', defile: 'ขยับแรงไปทางลบหลู่' };
+
 function labels(content, flags, systems) {
   const occ = Object.fromEntries(content.era.finance.occupations.map((o) => [o.id, o.name]));
   const era = Object.fromEntries(content.era.events.map((e) => [e.id, e.name]));
@@ -76,7 +79,16 @@ function labels(content, flags, systems) {
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
   const node = (id) => content.tree?.nodes?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const tier = (b, n) => `แขนง${TREE_VIEW_BRANCH[b]?.name ?? b}ขั้น${content.craft.levels[n - 1].word}ขึ้นไป`;
+  const craft = ({ skill, min }) => `ฝีมือ${content.craft.skills[skill].name}ถึงขั้น${content.craft.levels[min - 1].word}`;
+  const craftWhen = ({ skill, min, max }) => {
+    if (skill === 'any' && min === undefined && max === 1) return 'ยังไม่มีวิชาเด่น';
+    const name = skill === 'any' ? 'ฝีมือด้านที่ฝึก' : `ฝีมือ${content.craft.skills[skill].name}`;
+    const word = (n) => content.craft.levels[n - 1].word;
+    const cap = max === undefined ? '' : max === 0 ? 'ยังไม่เคยฝึก' : `ไม่เกินขั้น${word(max)}`;
+    return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
+  };
+  return { craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -94,6 +106,7 @@ function family(f, L) {
   if (f.add === 'stepchild') return `ได้${who}อายุ ${f.age} ปี`;
   if (f.add) return f.n ? `มี${who}เพิ่ม ${f.n} คน` : `ได้${who}: ${esc(f.kind ?? '')}${f.life ? ` (อายุขัย ${range(f.life, ' ปี')})` : ''}`;
   if (f.bond) return `ความผูกพันกับ${who} ${sgn(f.d)}`;
+  if (f.tie) return `กับเพื่อนรุ่น: ${COHORT_TIE_TH[f.tie]}`;
   if (f.die) return `${who}ตาย`;
   if (f.leave) return `${who}จากไป`;
   if (f.path) return `ลูกได้ทางเรียน: ${esc(L.kidPath[f.path][f.pick])}`;
@@ -151,6 +164,7 @@ function mults(m, L) {
   if (m.karma) out.push(`×${m.karma} เมื่อบุญมากกว่าบาป (÷${m.karma} เมื่อบาปมากกว่า)`);
   if (m.wish) out.push(`ยกกำลังตามระดับบัญชีบุญบาป (ฐาน ${m.wish})`);
   if (m.rank) out.push(`×${m.rank} ต่อขั้นตำแหน่งที่ไต่ขึ้น (ทบกัน)`);
+  if (m.hunter_rank) out.push(`×${m.hunter_rank} ต่อขั้นนักล่าที่ไต่ขึ้น (ทบกัน)`);
   if (m.family_fame) out.push(`×${m.family_fame} ต่อระดับชื่อเสียงตระกูล (ทบกัน)`);
   if (m.overlap_stage !== undefined) out.push(`×${m.overlap_stage} ต่อขั้นค่าซ้อนทับ (ทบกัน)`);
   for (const k of Object.keys(MONEY_TH)) if (m[k]) out.push(`×${m[k].v} เมื่อ${moneyBound(k, m[k])}`);
@@ -170,12 +184,15 @@ function flagCond(f, L, who = '') {
 
 const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
+const COHORT_TIE_TH = { rival: 'แข่งกัน', respect: 'เคารพกัน', apart: 'ห่างกัน' };
 function famCond(f) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
+  const tie = f.tie === undefined ? '' : ` ที่${[].concat(f.tie).map((x) => COHORT_TIE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${years}${bond}`;
+  const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
+  const who = `${role}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
@@ -200,6 +217,7 @@ function conditions(e, L) {
   if (w.religion) out.push(`ศาสนา${any(w.religion.map(esc))}`);
   if (w.sex) out.push(`เพศ${any(w.sex.map(esc))}`);
   if (w.identity) out.push(`อัตลักษณ์${any(w.identity.map(esc))}`);
+  if (w.speech) out.push(`เพศที่ใช้พูด${any(w.speech.map(esc))}`);
   if (w.overlap_stage) out.push(`ค่าซ้อนทับขั้น ${range(w.overlap_stage)}`);
   if (w.kin_ghost) out.push(`ผีญาติ${any(w.kin_ghost.map((m) => (m === 'haunt' ? 'มาทวง' : 'มาเตือน')))}`);
   if (w.cond) out.push(`กำลังมีสภาวะชั่วคราว ${w.cond.map(esc).join(' + ')}`);
@@ -207,6 +225,11 @@ function conditions(e, L) {
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
   if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
+  if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
+  if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
+  if (w.craft) out.push(L.craftWhen(w.craft));
+  if (w.craft_exam) out.push(w.craft_exam === 'pass' ? 'ความรู้กับฝีมือถึงเกณฑ์สอบ' : 'ความรู้กับฝีมือยังไม่ถึงเกณฑ์สอบ');
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
@@ -262,6 +285,7 @@ function locks(q, L) {
   for (const f of q.family ?? []) out.push(famCond(f));
   if (q.nature) out.push(`เป็นคน${esc(L.nature(q.nature))}`);
   if (q.isekai_lineage) out.push('ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยข้ามไปแล้วกลับบ้าน');
+  if (q.craft) out.push(`${L.craft(q.craft)} (ไม่ถึง = ไม่เห็นปุ่ม)`);
   out.push(...flagCond(q.flags, L));
   const own = Object.entries(q.reasons ?? {}).map(([k, t]) => `ไม่ผ่าน${esc(k)}จอบอก "${esc(t)}"`).join(' · ');
   return [`เลือกได้เมื่อ ${out.join(' · ')}${q.reason ? ` · ไม่ผ่านจอบอก "${esc(q.reason)}"` : ''}${own ? ` · ${own}` : ''}`];
@@ -284,6 +308,7 @@ function extras(node, L, byId) {
   for (const s of node.schedules ?? []) out.push(`นัดการ์ด ${cardRef(s.event, byId)} อีก ${range(s.after_years, ' ปี')}${s.chance < 1 ? ` (โอกาส ${Math.round(s.chance * 100)}%)` : ''}${s.wait ? ' · ถ้ายังออกไม่ได้จะรอจนออกได้' : ''}${s.closed ? ` · คนในนัดจากไปก่อน ออกการ์ด ${cardRef(s.closed, byId)} แทน` : ''}${s.heir ? ` · ตายก่อนถึงนัด ทายาทได้การ์ด ${cardRef(s.heir, byId)}` : ''}`);
   if (node.next) out.push(`ต่อด้วยการ์ด ${cardRef(node.next, byId)}`);
   if (node.redeem) out.push(`แก้บน: ${REDEEM_TH[node.redeem] ?? esc(node.redeem)}`);
+  if (node.belief_shift) out.push(`ค่าความเชื่อซ่อน: ${BELIEF_SHIFT_TH[node.belief_shift] ?? esc(node.belief_shift)}`);
   if (node.intent) out.push(`เจตนา: ${node.intent === 'sincere' ? 'ทำด้วยใจ' : 'หวังผลตอบแทน'}`);
   return out;
 }
