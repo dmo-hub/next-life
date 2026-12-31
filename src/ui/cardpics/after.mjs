@@ -901,9 +901,9 @@ export default {
     GROUND,
     s(tree(150)),
     gl('M168 16v14M160 23h16', 1.4),
-    s(body(122, 66)),
-    s(body(92, 70)),
-    a(rect(132, 92, 10, 10)),
+    s(seated(94)),
+    s(seated(128)),
+    a(rect(154, 98, 10, 10)),
     gl('M20 108q20-10 40 0', 1.2),
   ],
   after_loop_brahma_name_01: [
@@ -939,9 +939,9 @@ export default {
   ],
   after_loop_brahma_empty_01: [
     s(seated(54)),
-    gl('M112 104q28-12 56 0q-28 12-56 0z', 1.6),
+    gl('M112 104a28 6 0 1 0 56 0a28 6 0 1 0-56 0M126 104a14 3 0 1 0 28 0a14 3 0 1 0-28 0', 1.6),
     gl('M124 92V72M140 90V64M156 92V72', 1.2),
-    a(circ(140, 104, 3)),
+    a(circ(140, 80, 3)),
     gl('M18 116h170', 1.2),
   ],
   after_loop_hell_greed_sack_01: [

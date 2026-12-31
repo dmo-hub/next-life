@@ -2431,15 +2431,16 @@ const ART_AHEAD = 3;
 let cardArt = null;
 const artAsked = new Set();
 function askArt(age) {
-  for (const src of [ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]) {
-    if (!src || artAsked.has(src)) continue;
-    artAsked.add(src);
-    const sc = document.createElement('script');
-    sc.src = src;
-    sc.async = true;
-    sc.onload = () => (cardArt = self.NL_CARD_ART ?? null);
-    document.head.append(sc);
-  }
+  for (const src of [ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]) askArtFile(src);
+}
+function askArtFile(src) {
+  if (!src || artAsked.has(src)) return;
+  artAsked.add(src);
+  const sc = document.createElement('script');
+  sc.src = src;
+  sc.async = true;
+  sc.onload = () => (cardArt = self.NL_CARD_ART ?? null);
+  document.head.append(sc);
 }
 function cpSvg(cls, w, h, parts) {
   const svg = svgEl('svg', { class: cls, viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
@@ -3894,6 +3895,8 @@ function loopBar(l) {
   bar.append(ul);
   return bar;
 }
+// การ์ดฉากระหว่างชาติ (ใบ 485): ภาพประจำการ์ดแทนภาพศาล/สวรรค์/นรก · false = ภาพฉากมาก่อน ภาพประจำการ์ดเฉพาะใบที่ไม่มีภาพฉาก
+const AFTER_OWN_PIC_FIRST = true;
 function renderAfter(card) {
   if (card.kind === 'isekai') return renderIsekai(card);
   root.replaceChildren();
@@ -3908,7 +3911,11 @@ function renderAfter(card) {
   // ภาพปรโลก (ui-redo 15): ศาลบนการ์ดตัดสิน · สวรรค์/นรกเฉพาะการ์ดที่อยู่ในภูมินั้นแล้ว (ภูมิปลายทาง · วงปี) — ภูมิอื่นยังไม่มีภาพ
   const realm = card.loop?.realm ?? (card.scene === 'realm' && af.verdict?.realm?.id);
   const pic = court ? 'after_court' : AFTER_REALM_ART[realm];
-  if (pic) body.append(sceneSvg(pic, false));
+  // ขอตั้งแต่การ์ดตัดสิน (ใบแรกของระหว่างชาติ) ให้ไฟล์มาก่อนการ์ดฉาก — คนที่ตายตั้งแต่เด็กยังไม่เคยโหลดไฟล์นี้
+  askArtFile(ART_SRC['ระหว่างชาติ']);
+  const own = card.kind === 'scene' && (AFTER_OWN_PIC_FIRST || !pic) && cardPic(card.id);
+  if (own) body.append(own);
+  else if (pic) body.append(sceneSvg(pic, false));
   body.append(el('span', 'kicker', card.kind === 'scene' ? AFTER_KICKER[card.scene] : card.loop?.end === 'released' && card.kind === 'loopEnd' ? 'ปล่อยวาง' : AFTER_TOP[card.kind]));
   if (card.title) body.append(el('h3', null, card.title));
   if (card.scene === 'devaduta') {
@@ -3955,6 +3962,7 @@ function renderAfter(card) {
   if (card.loop) box.append(loopBar(card.loop));
   box.append(body, choices);
   root.append(panels(box, false), lifeMenu(card, box, true));
+  fitPic(box);
   fxCard(box, card);
 }
 
