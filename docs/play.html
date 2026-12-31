@@ -769,6 +769,10 @@ body:has(#app > .card.i) .logo b { font-family:var(--ft); font-weight:600; font-
   body:has(.sheet.pin) { padding-right:var(--sheet-w); }
   body:has(.sheet.pin) .logo { margin-right:calc(-1 * var(--sheet-w)); }
   .sheet.pin { box-shadow:none; animation:none; }
+  /* ปุ่มตรึง 8 ข้อขึ้นไปสูงจนทับแถบค่าสถานะ จึงบีบเฉพาะชุดนั้น (เจ้าของเลือกค่าจากหน้าลองปรับ) · ชุดที่สั้นกว่าคงขนาดเดิม */
+  .choices.pin.many { gap:6px; padding-top:8px; padding-bottom:10px; }
+  .choices.pin.many .choice { min-height:44px; padding-top:6px; padding-bottom:6px; }
+  .choices.pin.many .later { min-height:32px; }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 1024px), (prefers-reduced-motion: no-preference) and (orientation: landscape) and (max-height: 540px) {
   .sheet { animation:drw .2s ease-out; }
