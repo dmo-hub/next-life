@@ -5117,6 +5117,8 @@ const MEMORY = {
   min: 2,
   // ช่วงที่เรื่องของตัวเองชัดที่สุด เมื่อไม่มีตัวเลือกที่ส่งผลต่อ
   prime: ['หนุ่มสาว', 'ทำงาน'],
+  // ธงกันการ์ดซ้ำล้วน ๆ การ์ดอื่นอ่านแค่ว่า "เคยแล้ว ไม่ต้องออก" จึงไม่นับเป็นทางที่ส่งผลต่อ (ใบ 79)
+  guards: ['midh_told'],
   text: 'ภาพเก่า ๆ ค่อย ๆ ผุดขึ้นมาทีละภาพ ภาพไหนที่คุณอยากเก็บไว้เป็นภาพสุดท้าย',
 };
 
@@ -5139,6 +5141,7 @@ function flagsRead(content) {
     for (const [k, v] of Object.entries(x)) if (k !== 'sets_flags' && k !== 'clears_flags') walk(v, k);
   };
   for (const ev of content.events) walk(ev);
+  for (const f of MEMORY.guards) set.delete(f);
   readCache.set(content, set);
   return set;
 }
