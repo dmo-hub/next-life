@@ -7536,6 +7536,32 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   }
   kinCards.forEach((e, i) => { e.kin = marks[i]; });
   check('ใบ wo27 ตัวควบคุม: ถอดกติกากลุ่ม = มีชาติที่เจอทั้งสองใบ', twice > 0, `${twice}/600`);
+  // สองทางที่ส่งชื่อเข้าต่างโลกจริง: ทริปจากการ์ดชวน กับปรโลกเลือกทางเกิดต่างโลก
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const dead = [{ name: 'สมปอง', role: 'parent', cause: 'illness', bond: 60, gen: 1 }];
+  const family = (seed) => {
+    const st = newLife(mixSeed(seed, 2700), content);
+    st.overlap = 2;
+    st.deadKin = dead;
+    return st;
+  };
+  const entry = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].trip);
+  const st = family(1);
+  st.age = 25;
+  st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+  E.choose(st, E.ENTRY.accept);
+  check('ใบ wo27 ทริปจากการ์ดชวนได้ชื่อคนตายติดไป', st.trip?.kin?.name === dead[0].name, JSON.stringify(st.trip?.kin ?? null));
+  const gate = E.PATHS.findIndex((p) => p.id === 'isekai');
+  const bot = Object.values(BOTS)[0];
+  const toIsekai = (card, rng, h) => (card.kind === 'path' && !card.locked?.[gate] ? gate : bot(card, rng, h));
+  let born = null;
+  for (let s = 1; s <= 40 && !born; s++) {
+    const { state } = playLife(mixSeed(s, 2701), content, bot, () => {}, family(s));
+    state.deadKin = dead;
+    playAfterlife(state, Object.assign(toIsekai, bot, { isekai: true }), (card, af) => { born ??= af.isekai; });
+  }
+  check('ใบ wo27 เกิดต่างโลกจากปรโลกได้ชื่อคนตายติดไป', !!born?.kin?.name, JSON.stringify(born?.kin ?? null));
 }
 
 if (fails.length) {
