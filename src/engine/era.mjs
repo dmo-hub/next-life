@@ -75,7 +75,14 @@ export const infantMortality = (era, sex, year) => at(era.mort.imr[sex], year);
 // ทุกปีในเกมยืมทั้งปีจากปีจริงปีเดียว (ปีต้นแบบ) สุ่มรายปีอิสระ แล้วทุกชุด (เงินเฟ้อ หุ้น ทอง ดอกเบี้ย ค่าแรง การตาย)
 // อ่านค่าของปีนั้นพร้อมกัน — ผู้เล่นเดาไม่ได้ว่าวิกฤตมาเมื่อไร แต่ความสัมพันธ์ข้ามชุดของปีจริงยังอยู่
 // hash ของ seed กับปี ชีวิตเดิมได้ชุดปีเดิม และไม่กินลำดับสุ่มของโลก
-export function protoYear(era, seed, year) {
+// ปีที่เหตุแต่งยืมปีวิกฤตจริง (ใบ 220) ทับการสุ่มรายปี · เก็บใน st.pins = { ปีเกม: ปีต้นแบบ }
+// ไม่มีหมุด = คืน seed ตัวเดิม ⇒ ชีวิตที่ไม่มีเหตุแต่งอ่านปีเท่าเดิมทุกหลัก
+export const yearKey = (st) => (st.pins ? { seed: st.seed, pins: st.pins } : st.seed);
+
+export function protoYear(era, key, year) {
+  const keyed = typeof key === 'object';
+  if (keyed && key.pins[year]) return key.pins[year];
+  const seed = keyed ? key.seed : key;
   // ปีหลังข้อมูลจริงยืมเฉพาะช่วงกรอบเป้าเงินเฟ้อ (recent) — ยืมทั้งช่วงแล้วคนตายปลายศตวรรษเจอราคาพอง ~25 เท่า
   const { to } = era.future;
   const from = year > to ? era.future.recent : era.future.from;
@@ -118,6 +125,8 @@ export function habitRate(era, kind, sex, year) {
 
 // เหตุการณ์บ้านเมืองเกิดในปีเกมที่ยืมปีเริ่มของเหตุการณ์มา — วิกฤตที่เห็นจึงตรงกับเงินที่เสียปีนั้น
 export const eraEventsAt = (era, seed, year) => {
+  // ปีที่เหตุแต่งยืมไปแล้วไม่ออกเหตุจริงของปีนั้นซ้ำ (ข้อเคาะ 28)
+  if (seed.pins?.[year]) return [];
   const p = protoYear(era, seed, year);
   return era.events.filter((e) => e.from === p);
 };

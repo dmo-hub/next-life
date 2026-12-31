@@ -752,6 +752,30 @@ export function loadSpending(p = 'content/rules/spending.yaml') {
   return { levels: doc.levels, luxury_decay: doc.luxury_decay, habit: h, household: hh };
 }
 
+// ตลาดในชีวิต (ใบ 52): engine อ่านจาก st.content.market
+export function loadMarket(p = 'content/rules/market.yaml') {
+  const doc = parse(read(p));
+  const bad = [];
+  if (typeof doc?.from_stage !== 'string') bad.push('from_stage หาย');
+  for (const [id, { toll }] of Object.entries(doc?.items ?? {})) {
+    if (toll && !(Number.isInteger(toll.after) && toll.after >= 2 && typeof toll.text === 'string' && toll.text.trim() && Object.values(toll.chronic ?? {}).some((v) => v < 0))) bad.push(`${id}.toll ต้องมี after ≥ 2 · text · chronic ติดลบ`);
+  }
+  for (const [id, it] of Object.entries(doc?.items ?? {})) {
+    for (const k of ['name', 'fx']) if (typeof it[k] !== 'string' || !it[k].trim()) bad.push(`${id}.${k} ต้องเป็นข้อความไม่ว่าง`);
+    if (!(it.price > 0)) bad.push(`${id}.price ต้องเป็นเลข > 0`);
+    if (!it.pet && !(Number.isInteger(it.years) && it.years >= 1)) bad.push(`${id}.years ต้องเป็นจำนวนเต็ม ≥ 1`);
+    for (const [k, v] of Object.entries(it.gives ?? {})) if (!['health', 'knowledge', 'network', 'happiness'].includes(k) || !Number.isInteger(v)) bad.push(`${id}.gives.${k} ไม่ถูกต้อง`);
+  }
+  const rep = doc?.repair;
+  for (const k of ['price_div', 'years_div']) if (!(rep?.[k] > 1)) bad.push(`repair.${k} ต้องเป็นเลข > 1`);
+  if (!(Number.isInteger(rep?.max) && rep.max >= 1)) bad.push('repair.max ต้องเป็นจำนวนเต็ม ≥ 1');
+  for (const k of ['fix', 'keep', 'cost']) if (typeof rep?.choices?.[k] !== 'string') bad.push(`repair.choices.${k} หาย`);
+  for (const [id, it] of Object.entries(doc?.items ?? {})) if (it.years > 1) for (const k of ['title', 'text', 'fixed', 'kept']) if (typeof rep?.cards?.[id]?.[k] !== 'string') bad.push(`repair.cards.${id}.${k} หาย`);
+  if (Object.keys(doc?.items ?? {}).length !== 11) bad.push('items ต้องมี 11 ชิ้น');
+  if (bad.length) throw new Error(`${p} ไม่ผ่าน ${bad.length} ข้อ\n${bad.join('\n')}`);
+  return doc;
+}
+
 // ทะเบียนสายเรื่องรายคน (krung-1): ทุกคีย์ arc บนการ์ดต้องมีชื่อ — หน้าจบใช้บอกสถานะสาย · harness ส่งทะเบียนของ fixture เองได้
 // ทะเบียนชนิดสถานะอยู่นอกบ้าน (ใบ 237) — การ์ดอ้างชื่อชนิด lint ตรวจชื่อกับทะเบียน · ค่าที่ engine อ่านต้องครบ ไม่งั้นพังตอนการ์ดโทรมาบอกออก
 export function loadAway(p = 'content/rules/away.yaml') {
@@ -842,5 +866,5 @@ export function loadContent() {
   const cadet = loadCadet();
   checkCadetEraCards(cadet, events);
   checkCadetHeirText(cadet);
-  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), resultChoices: loadResultChoices(events), conds: loadConds(), lifePct: loadLifePct() };
+  return { events, era: loadEra(), heir: loadHeir(), home: loadHome(), taboo: loadTaboo(events), nearHints: loadNearHints(), childFates: loadChildFates(), kidPath: loadKidPath(), nature: loadNature(), tree: loadTree(events), craft: loadCraft(), isekai: loadIsekaiCards(), items: loadItems(), skillMap: loadSkillMap(), away: loadAway(), arcs: loadArcs(events), cadet, spending: loadSpending(), market: loadMarket(), resultChoices: loadResultChoices(events), conds: loadConds(), lifePct: loadLifePct() };
 }

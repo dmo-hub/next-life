@@ -1,0 +1,236 @@
+# เหตุแต่ง drift_ ต้องมี proto_year ในช่วงข้อมูล · การ์ดอื่นห้ามมี (ใบ 220)
+events:
+- id: drift_proto_missing
+  away_block:
+  - abroad
+  type: A
+  category: society
+  stage: ทำงาน
+  years:
+  - 2500
+  - 2650
+  when:
+    age:
+    - 18
+    - 70
+  title: สะพานศรีนคราทรุด
+  text: ข่าวเช้าทุกช่องเปิดภาพเดียวกัน สะพานศรีนคราที่คนข้ามไปทำงานวันละหลายแสนคันทรุดลงกลางช่วงไปเกือบเมตร กรมทางหลวงประกาศปิดซ่อมหกเดือน รถติดลามไปทั้งฝั่ง คนในที่ทำงานเริ่มคุยกันว่าจะย้ายที่พักหรือลาออกดี
+  choices:
+  - id: leave_early
+    text: ตื่นเช้าขึ้น ทนนั่งรถอ้อมไกล
+    effects:
+      health: -1
+      happiness: -1
+    merit:
+    - cat: neutral
+  - id: rent_near
+    text: เช่าห้องใกล้ที่ทำงานไปก่อน
+    effects:
+      money:
+        unit: income_x
+        amount: -0.2
+      happiness: 1
+    merit:
+    - cat: neutral
+  - id: share_ride
+    text: ชวนเพื่อนนั่งเรือข้ามฟากด้วยกัน
+    effects:
+      relations: 1
+      network: 1
+    merit:
+    - cat: neutral
+  - id: work_home
+    text: ขอหัวหน้าทำงานจากบ้านช่วงซ่อม
+    effects:
+      knowledge: 1
+      network: -1
+    merit:
+    - cat: neutral
+- id: drift_proto_early
+  proto_year: 1000
+  away_block:
+  - abroad
+  type: A
+  category: society
+  stage: ทำงาน
+  years:
+  - 2500
+  - 2650
+  when:
+    age:
+    - 18
+    - 70
+  title: สะพานศรีนคราทรุด
+  text: ข่าวเช้าทุกช่องเปิดภาพเดียวกัน สะพานศรีนคราที่คนข้ามไปทำงานวันละหลายแสนคันทรุดลงกลางช่วงไปเกือบเมตร กรมทางหลวงประกาศปิดซ่อมหกเดือน รถติดลามไปทั้งฝั่ง คนในที่ทำงานเริ่มคุยกันว่าจะย้ายที่พักหรือลาออกดี
+  choices:
+  - id: leave_early
+    text: ตื่นเช้าขึ้น ทนนั่งรถอ้อมไกล
+    effects:
+      health: -1
+      happiness: -1
+    merit:
+    - cat: neutral
+  - id: rent_near
+    text: เช่าห้องใกล้ที่ทำงานไปก่อน
+    effects:
+      money:
+        unit: income_x
+        amount: -0.2
+      happiness: 1
+    merit:
+    - cat: neutral
+  - id: share_ride
+    text: ชวนเพื่อนนั่งเรือข้ามฟากด้วยกัน
+    effects:
+      relations: 1
+      network: 1
+    merit:
+    - cat: neutral
+  - id: work_home
+    text: ขอหัวหน้าทำงานจากบ้านช่วงซ่อม
+    effects:
+      knowledge: 1
+      network: -1
+    merit:
+    - cat: neutral
+- id: drift_proto_late
+  proto_year: 9999
+  away_block:
+  - abroad
+  type: A
+  category: society
+  stage: ทำงาน
+  years:
+  - 2500
+  - 2650
+  when:
+    age:
+    - 18
+    - 70
+  title: สะพานศรีนคราทรุด
+  text: ข่าวเช้าทุกช่องเปิดภาพเดียวกัน สะพานศรีนคราที่คนข้ามไปทำงานวันละหลายแสนคันทรุดลงกลางช่วงไปเกือบเมตร กรมทางหลวงประกาศปิดซ่อมหกเดือน รถติดลามไปทั้งฝั่ง คนในที่ทำงานเริ่มคุยกันว่าจะย้ายที่พักหรือลาออกดี
+  choices:
+  - id: leave_early
+    text: ตื่นเช้าขึ้น ทนนั่งรถอ้อมไกล
+    effects:
+      health: -1
+      happiness: -1
+    merit:
+    - cat: neutral
+  - id: rent_near
+    text: เช่าห้องใกล้ที่ทำงานไปก่อน
+    effects:
+      money:
+        unit: income_x
+        amount: -0.2
+      happiness: 1
+    merit:
+    - cat: neutral
+  - id: share_ride
+    text: ชวนเพื่อนนั่งเรือข้ามฟากด้วยกัน
+    effects:
+      relations: 1
+      network: 1
+    merit:
+    - cat: neutral
+  - id: work_home
+    text: ขอหัวหน้าทำงานจากบ้านช่วงซ่อม
+    effects:
+      knowledge: 1
+      network: -1
+    merit:
+    - cat: neutral
+- id: drift_proto_text
+  proto_year: '2551'
+  away_block:
+  - abroad
+  type: A
+  category: society
+  stage: ทำงาน
+  years:
+  - 2500
+  - 2650
+  when:
+    age:
+    - 18
+    - 70
+  title: สะพานศรีนคราทรุด
+  text: ข่าวเช้าทุกช่องเปิดภาพเดียวกัน สะพานศรีนคราที่คนข้ามไปทำงานวันละหลายแสนคันทรุดลงกลางช่วงไปเกือบเมตร กรมทางหลวงประกาศปิดซ่อมหกเดือน รถติดลามไปทั้งฝั่ง คนในที่ทำงานเริ่มคุยกันว่าจะย้ายที่พักหรือลาออกดี
+  choices:
+  - id: leave_early
+    text: ตื่นเช้าขึ้น ทนนั่งรถอ้อมไกล
+    effects:
+      health: -1
+      happiness: -1
+    merit:
+    - cat: neutral
+  - id: rent_near
+    text: เช่าห้องใกล้ที่ทำงานไปก่อน
+    effects:
+      money:
+        unit: income_x
+        amount: -0.2
+      happiness: 1
+    merit:
+    - cat: neutral
+  - id: share_ride
+    text: ชวนเพื่อนนั่งเรือข้ามฟากด้วยกัน
+    effects:
+      relations: 1
+      network: 1
+    merit:
+    - cat: neutral
+  - id: work_home
+    text: ขอหัวหน้าทำงานจากบ้านช่วงซ่อม
+    effects:
+      knowledge: 1
+      network: -1
+    merit:
+    - cat: neutral
+- id: proto_on_normal_card
+  proto_year: 2551
+  away_block:
+  - abroad
+  type: A
+  category: society
+  stage: ทำงาน
+  years:
+  - 2500
+  - 2650
+  when:
+    age:
+    - 18
+    - 70
+  title: สะพานศรีนคราทรุด
+  text: ข่าวเช้าทุกช่องเปิดภาพเดียวกัน สะพานศรีนคราที่คนข้ามไปทำงานวันละหลายแสนคันทรุดลงกลางช่วงไปเกือบเมตร กรมทางหลวงประกาศปิดซ่อมหกเดือน รถติดลามไปทั้งฝั่ง คนในที่ทำงานเริ่มคุยกันว่าจะย้ายที่พักหรือลาออกดี
+  choices:
+  - id: leave_early
+    text: ตื่นเช้าขึ้น ทนนั่งรถอ้อมไกล
+    effects:
+      health: -1
+      happiness: -1
+    merit:
+    - cat: neutral
+  - id: rent_near
+    text: เช่าห้องใกล้ที่ทำงานไปก่อน
+    effects:
+      money:
+        unit: income_x
+        amount: -0.2
+      happiness: 1
+    merit:
+    - cat: neutral
+  - id: share_ride
+    text: ชวนเพื่อนนั่งเรือข้ามฟากด้วยกัน
+    effects:
+      relations: 1
+      network: 1
+    merit:
+    - cat: neutral
+  - id: work_home
+    text: ขอหัวหน้าทำงานจากบ้านช่วงซ่อม
+    effects:
+      knowledge: 1
+      network: -1
+    merit:
+    - cat: neutral

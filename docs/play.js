@@ -162,7 +162,14 @@ const infantMortality = (era, sex, year) => at(era.mort.imr[sex], year);
 // ทุกปีในเกมยืมทั้งปีจากปีจริงปีเดียว (ปีต้นแบบ) สุ่มรายปีอิสระ แล้วทุกชุด (เงินเฟ้อ หุ้น ทอง ดอกเบี้ย ค่าแรง การตาย)
 // อ่านค่าของปีนั้นพร้อมกัน — ผู้เล่นเดาไม่ได้ว่าวิกฤตมาเมื่อไร แต่ความสัมพันธ์ข้ามชุดของปีจริงยังอยู่
 // hash ของ seed กับปี ชีวิตเดิมได้ชุดปีเดิม และไม่กินลำดับสุ่มของโลก
-function protoYear(era, seed, year) {
+// ปีที่เหตุแต่งยืมปีวิกฤตจริง (ใบ 220) ทับการสุ่มรายปี · เก็บใน st.pins = { ปีเกม: ปีต้นแบบ }
+// ไม่มีหมุด = คืน seed ตัวเดิม ⇒ ชีวิตที่ไม่มีเหตุแต่งอ่านปีเท่าเดิมทุกหลัก
+const yearKey = (st) => (st.pins ? { seed: st.seed, pins: st.pins } : st.seed);
+
+function protoYear(era, key, year) {
+  const keyed = typeof key === 'object';
+  if (keyed && key.pins[year]) return key.pins[year];
+  const seed = keyed ? key.seed : key;
   // ปีหลังข้อมูลจริงยืมเฉพาะช่วงกรอบเป้าเงินเฟ้อ (recent) — ยืมทั้งช่วงแล้วคนตายปลายศตวรรษเจอราคาพอง ~25 เท่า
   const { to } = era.future;
   const from = year > to ? era.future.recent : era.future.from;
@@ -205,6 +212,8 @@ function habitRate(era, kind, sex, year) {
 
 // เหตุการณ์บ้านเมืองเกิดในปีเกมที่ยืมปีเริ่มของเหตุการณ์มา — วิกฤตที่เห็นจึงตรงกับเงินที่เสียปีนั้น
 const eraEventsAt = (era, seed, year) => {
+  // ปีที่เหตุแต่งยืมไปแล้วไม่ออกเหตุจริงของปีนั้นซ้ำ (ข้อเคาะ 28)
+  if (seed.pins?.[year]) return [];
   const p = protoYear(era, seed, year);
   return era.events.filter((e) => e.from === p);
 };
@@ -327,6 +336,7 @@ const pickRealName = (seed, sex, birthYear, names) => makeRng(seed ^ 0x2c4e1a77)
 // ครอบครัวเป็นคนจริง (B36a): คู่ครอง · ลูก · หลาน มีชื่อ เพศ ปีเกิด ยังอยู่/จากไป · พ่อแม่อยู่ใน st.parents แบบเดิม
 // ทุกสุ่มของสมาชิกใหม่มาจาก st.kinRng (stream แยกจากโลกและจาก famRng ของพ่อแม่) — ชีวิตที่ไม่มีครอบครัวของตัวเองไม่ดึงเลขนี้เลย
 // ชะตาการตายของพ่อแม่และลำดับสุ่มของโลกจึงเหมือนก่อนมีระบบนี้ทุกหลัก
+
 
 
 
@@ -728,7 +738,7 @@ function kinDie(st, m, cause) {
   m.diedAge = kinYearOf(st) - m.born;
   m.alive = false;
   if (m.role === 'pet') m.cause = cause ?? petCause(st, m);
-  else if (m.role !== 'herd') m.cause = cause ?? kinCause(st.content.era, st.seed, m.own ? ownRoll(st, m, kinYearOf(st), 0x7a12) : st.kinCauseRng, m.sex, kinYearOf(st), m.diedAge);
+  else if (m.role !== 'herd') m.cause = cause ?? kinCause(st.content.era, yearKey(st), m.own ? ownRoll(st, m, kinYearOf(st), 0x7a12) : st.kinCauseRng, m.sex, kinYearOf(st), m.diedAge);
 }
 
 // สัตว์คู่ใจ (B110 ชิ้น 3): แก่ · ป่วย · อุบัติเหตุ — ค่าตั้งของเกม (ไม่มีสถิติสาเหตุตายของสัตว์เลี้ยงไทย)
@@ -748,7 +758,7 @@ function parentDied(st, p, year) {
   // อายุของเราตอนพ่อ/แม่จากไป — การ์ดย้อนความทรงจำ (B168) เล่า · diedAge เป็นอายุของพ่อแม่
   p.diedAtYou ??= st.age;
   if (p.gone) return;
-  p.cause ??= kinCause(st.content.era, st.seed, st.kinCauseRng, p.sex, year, p.diedAge);
+  p.cause ??= kinCause(st.content.era, yearKey(st), st.kinCauseRng, p.sex, year, p.diedAge);
   inherit(st, p.cause);
 }
 
@@ -1009,8 +1019,8 @@ function ageKin(st, year, saving = 0) {
       continue;
     }
     const cause = m.own
-      ? kinDeathRoll(st.content.era, st.seed, ownRoll(st, m, year, 0x7a12), m, year, a, ownRoll(st, m, year, 0x7a11).next())
-      : kinDeathRoll(st.content.era, st.seed, st.kinCauseRng, m, year, a, st.kinRng.next());
+      ? kinDeathRoll(st.content.era, yearKey(st), ownRoll(st, m, year, 0x7a12), m, year, a, ownRoll(st, m, year, 0x7a11).next())
+      : kinDeathRoll(st.content.era, yearKey(st), st.kinCauseRng, m, year, a, st.kinRng.next());
     if (cause) {
       m.cause = cause;
       kinLost(st, m, a, year, lost);
@@ -2138,6 +2148,7 @@ function partyDissolveDue(st, term) {
 
 
 
+
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
 const BRIBE = [{ cat: 'greed_harm', level: 1 }];
@@ -2219,11 +2230,11 @@ const officeName = (st) => (officeSub(st) ? `${officeStep(st).name} (${st.office
 const officeNext = (steps, r) => steps.findIndex((s, i) => i > r && !s.vacant);
 
 // ค่าจ้างตามบัญชีเงินเดือน (บาท/เดือน ของปีอ้างอิงค่าจ้าง) ปรับตามดัชนีค่าแรงขั้นต่ำแบบเดียวกับอาชีพ — บัญชีเป็นของทั้งประเทศ จึงไม่คูณสัดส่วนภาค
-const scaled = (st, baht, year) => baht * (minWage(st.content.era, st.seed, year) / minWage(st.content.era, st.seed, st.content.era.finance.refYear));
+const scaled = (st, baht, year) => baht * (minWage(st.content.era, yearKey(st), year) / minWage(st.content.era, yearKey(st), st.content.era.finance.refYear));
 
 // ค่าจ้าง/เดือนจากงาน (ก่อนตัวคูณรายได้ถาวร): ขั้นที่มีบัญชีเงินเดือนใช้บัญชี · ขั้นเอกชน = ค่าจ้างอาชีพ × ตัวคูณขั้น ไม่ต่ำกว่าเพดานล่างของขั้น
 function jobWage(st, year) {
-  const base = monthlyWage(st.content.era, st.seed, st.occupation, st.ses, year);
+  const base = monthlyWage(st.content.era, yearKey(st), st.occupation, st.ses, year);
   if (!st.ladder) return base;
   const s = stepOf(st);
   if (s.pay !== undefined && s.mul === undefined) return scaled(st, s.pay, year);
@@ -2910,6 +2921,7 @@ function riskOf(st, key) {
   let m = 1;
   for (const [flag, by] of Object.entries(DEATH_RISK)) if (st.flags[flag] && by[key]) m *= by[key];
   if (st.heredity?.includes(key)) m *= HEREDITY_RISK;
+  m *= st.marketRisk?.[key] ?? 1;
   return Math.min(DEATH_RISK_CAP, m);
 }
 
@@ -3012,7 +3024,7 @@ function frailOf(st, year, age) {
   let acute = 0;
   let other = 0;
   for (let k = 0; k < FRAIL_WINDOW && age - k >= 0; k++) {
-    const s = causeShares(era, st.sex, protoYear(era, st.seed, year - k), age - k);
+    const s = causeShares(era, st.sex, protoYear(era, yearKey(st), year - k), age - k);
     acute += s.reduce((sum, x, j) => sum + (isAcute(keys[j]) ? x : 0), 0);
     other += s[oj] ?? 0;
   }
@@ -5597,6 +5609,150 @@ function packItems(reg, ids) {
   return it;
 }
 
+// ตลาดในชีวิต (ใบ 52): ซื้อ / หมดอายุ / ผลของของที่ถืออยู่ — รายการอยู่ใน content/rules/market.yaml
+// st.market = { id: { since, end, sum?, quiet? } } · ชีวิตที่ไม่เคยซื้อไม่มีช่องนี้ ทุกฟังก์ชันคืนค่ากลาง ไม่ดึง st.rng/kinRng
+// ผู้เรียกส่ง ctx = { month (รายได้ต่อเดือน บาท), open, working, step (ค่าของระดับผล ±1) } — ไม่ import life.mjs (import วน)
+
+
+const MARKET_WHY = { family: 'ต้องมีคู่หรือลูกก่อน', work: 'ต้องมีงานก่อน', era: 'ยุคนี้ยังไม่มีขาย' };
+const marketItems = (st) => st.content.market?.items ?? {};
+const marketOwned = (st) => Object.entries(st.market ?? {}).map(([id, h]) => [marketItems(st)[id], h]).filter(([it]) => it);
+const marketPet = (st) => st.kin.some((m) => m.role === 'pet' && m.alive && !m.left);
+
+const marketPrice = (it, month) => Math.max(100, Math.round((it.price * month) / 100) * 100);
+
+function marketBlock(st, it, working) {
+  if (it.min_year && st.birthYear + st.age < it.min_year) return 'era';
+  if (it.need === 'family' && !st.kin.some((m) => (m.role === 'spouse' || m.role === 'child') && m.alive && !m.left)) return 'family';
+  if (it.need === 'work' && !working) return 'work';
+  return null;
+}
+
+// แถวของแผงตลาด · left = ปีที่เหลือหลังปีนี้ · 0 = ปีสุดท้าย ซื้อต่อได้
+function marketList(st, ctx) {
+  if (!ctx.open) return [];
+  return Object.entries(marketItems(st)).map(([id, it]) => {
+    const h = st.market?.[id];
+    const have = it.pet ? marketPet(st) : !!h;
+    const left = h ? h.end - st.age : null;
+    const price = marketPrice(it, ctx.month);
+    const block = marketBlock(st, it, ctx.working);
+    const can = !block && (!have || left === 0);
+    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price };
+  });
+}
+
+function marketBuy(st, id, ctx) {
+  const row = marketList(st, ctx).find((r) => r.id === id);
+  if (!row) throw new Error('ไม่มีของนี้ในตลาด');
+  if (!row.can) throw new Error(row.why ?? 'มีอยู่แล้ว');
+  if (row.short) throw new Error('เงินไม่พอ');
+  const it = marketItems(st)[id];
+  st.money -= row.price;
+  if (it.promo && st.ladder) st.ladder.prog += it.promo;
+  if (it.pet) {
+    const r = makeRng(mixSeed(st.seed ^ 0x4d4b, st.age));
+    const kind = it.pet[r.int(0, it.pet.length - 1)];
+    addMember(st, 'pet', { kind, maxAge: r.int(...PET_KINDS[kind].life), born: st.birthYear + st.age });
+    return null;
+  }
+  return marketDose(st, id, ctx);
+}
+
+// รับของหนึ่งรอบ ซื้อหรือได้จากการ์ด · คืนโทษที่แกนต้องลง (null = ไม่มี) · ปีเดียวกันรับซ้ำไม่นับ
+function marketDose(st, id, ctx) {
+  const it = marketItems(st)[id];
+  if (!it || st.market?.[id]?.end === st.age + it.years) return null;
+  // since คงปีที่เริ่มถือ — ต่ออายุแล้วความคุ้มครองไม่ขาดช่วง และนับปีกินติดกันได้
+  const held = ((st.market ??= {})[id] ??= { since: st.age });
+  held.end = st.age + it.years;
+  delete held.fixed;
+  if (it.payout) held.sum = Math.round(it.payout * ctx.month);
+  // ปีที่ของยืดเองไม่ได้รับของรอบใหม่ จึงไม่นับเป็นปีที่กิน แต่ไม่ทำให้ขาดช่วง
+  const run = held.end - held.since - (held.quiet ?? 0);
+  const tolled = it.toll && run >= it.toll.after;
+  if (!tolled) for (const [stat, level] of Object.entries(it.gives ?? {})) st[stat] = Math.max(0, Math.min(100, st[stat] + Math.sign(level) * ctx.step(Math.abs(level))));
+  marketRisks(st);
+  return tolled ? { chronic: it.toll.chronic, text: run === it.toll.after ? it.toll.text : null } : null;
+}
+
+// ปัจจัยเสี่ยงจากของที่ถือ — death.mjs อ่าน st.marketRisk ตรง ๆ
+function marketRisks(st) {
+  const risk = {};
+  for (const [it] of marketOwned(st)) for (const [k, v] of Object.entries(it.risk ?? {})) risk[k] = (risk[k] ?? 1) * v;
+  if (Object.keys(risk).length) st.marketRisk = risk;
+  else delete st.marketRisk;
+}
+
+// ปีล่าสุดที่ผู้เล่นมีการ์ดบนจอและเปิดตลาดได้ — ชีวิตที่ไม่เคยถือของไม่มีช่องนี้
+function marketSee(st) {
+  if (st.market) st.marketSeen = st.age;
+}
+
+// ปีสุดท้ายไม่มีการ์ดให้กดต่อ = ของยืดไปปีถัดไป ไม่คิดเงินและไม่ให้ผลครั้งเดียวซ้ำ
+function marketExpire(st) {
+  if (!st.market) return;
+  // เพิ่งซื้อ หรือเซฟเก่าที่ยังไม่มีช่องนี้: ปีที่เพิ่งจบมีการ์ดบนจอแน่ เพราะซื้อและบันทึกได้เฉพาะตอนนั้น
+  st.marketSeen ??= st.age - 1;
+  for (const [id, h] of Object.entries(st.market)) {
+    if (st.age <= h.end) continue;
+    if (st.marketSeen < h.end) {
+      h.end = st.age;
+      h.quiet = (h.quiet ?? 0) + 1;
+    } else delete st.market[id];
+  }
+  marketRisks(st);
+}
+
+const marketIncomeMult = (st) => marketOwned(st).reduce((m, [it]) => m * (it.income ?? 1), 1);
+const marketWarnLine = (st, line) => marketOwned(st).reduce((n, [it]) => Math.max(n, it.warn_line ?? n), line);
+
+// ประกันคุ้มครองตั้งแต่ปีถัดจากที่ซื้อ — กันซื้อตอนเห็นการ์ดป่วยค้างอยู่แล้วเคลมทันที
+const marketCover = (st, kind) => marketOwned(st).find(([it, h]) => it.insurance === kind && st.age > h.since);
+const marketInsured = (st) => !!marketCover(st, 'health');
+const marketDoctorMult = (st) => marketCover(st, 'health')?.[0].doctor_mult ?? 1;
+const marketPayout = (st) => marketCover(st, 'life')?.[1].sum ?? 0;
+
+// ซ่อมของสึก (ใบ 55) — ไม่มีค่าสภาพ: ซ่อม = เลื่อน end กับนับครั้งใน st.market[id].fixed
+function marketRepairable(st, id) {
+  const rule = st.content.market?.repair;
+  const h = st.market?.[id];
+  return !!rule && !!h && marketItems(st)[id]?.years > 1 && st.age === h.end && (h.fixed ?? 0) < rule.max;
+}
+
+// การ์ดของปีนี้ · รูปเดียวกับการ์ดยศ (engine สร้างเอง) ราคาคิดตามรายได้ตอนใบขึ้น
+function marketRepairCards(st, ctx) {
+  if (!ctx.open) return [];
+  const rule = st.content.market?.repair;
+  return Object.keys(st.market ?? {}).filter((id) => marketRepairable(st, id)).map((id) => {
+    const it = marketItems(st)[id];
+    const text = rule.cards[id];
+    const price = marketPrice({ price: it.price / rule.price_div }, ctx.month);
+    return {
+      id: `repair_${id}`,
+      repair: id,
+      category: 'work_money',
+      type: 'A',
+      title: text.title,
+      text: text.text,
+      choices: [
+        { text: rule.choices.fix, hint: `${rule.choices.cost} ${price.toLocaleString('en-US')} บาท`, requires: { money: price, reason: 'เงินไม่พอซ่อม' }, effects: { market_repair: { id, price } }, result: text.fixed },
+        { text: rule.choices.keep, result: text.kept },
+      ],
+    };
+  });
+}
+
+// ซื้อใหม่จากแผงตลาดตอนใบค้างจออยู่ = ไม่เข้าเงื่อนไขแล้ว ไม่หักเงิน
+function marketRepair(st, { id, price }) {
+  if (!marketRepairable(st, id) || st.money < price) return;
+  const h = st.market[id];
+  st.money -= price;
+  h.end += Math.ceil(marketItems(st)[id].years / st.content.market.repair.years_div);
+  h.fixed = (h.fixed ?? 0) + 1;
+}
+
+
 
 
 
@@ -5826,7 +5982,7 @@ function yearlySaving(st, year = st.birthYear + st.age) {
   const era = st.content.era;
   // ตัวคูณรายได้เป็นเรื่องของงาน คนที่เลิกทำงานแล้วหรือพ้นวัยทำงานจึงไม่โดน · คนก่อน 60 ที่ยังไม่เคยทำงานยังโดน
   const stopped = !isWorking(st) && (st.age >= RETIRE_AGE || (st.workFrom !== null && st.age >= st.workFrom));
-  return monthlyIncome(st, year, stopped ? 1 : st.incomeMult) * 12 * era.birth.saveRate;
+  return monthlyIncome(st, year, stopped ? 1 : st.incomeMult, stopped ? 1 : undefined) * 12 * era.birth.saveRate;
 }
 
 // ตัวคูณระดับการใช้จ่าย (B29 · ใบ 52): คูณเฉพาะเงินเก็บที่เข้ากระเป๋าแต่ละปี — ไม่แตะ yearlySaving
@@ -5906,14 +6062,65 @@ function applySpend(st, id) {
 // รายได้/เดือนของชีวิตนี้: ค่าจ้างอาชีพ × ตัวคูณรายได้ถาวรจากเหตุการณ์
 // รายได้/เดือนของชีวิตนี้: ค่าจ้างงาน (ขั้นในสายยศทับค่าจ้างอาชีพ) × ตัวคูณรายได้ถาวร
 // ตำแหน่งการเมือง: ท้องถิ่นได้ค่าตอบแทนบวกจากงาน · เต็มเวลาได้อย่างที่มากกว่า (ลาออกจากงานเดิมไปนั่งตำแหน่ง)
-const monthlyIncome = (st, year = st.birthYear + st.age, mult) => workIncome(st, year, mult) + commPay(st, year);
+// market = ตัวคูณของตลาด ใช้กับค่าจ้างงานเท่านั้น — ฐานหลังเกษียณส่ง 1 เพราะหารยอดรวมที่มีค่าตอบแทนตำแหน่งจะคลาด
+const monthlyIncome = (st, year = st.birthYear + st.age, mult, market) => workIncome(st, year, mult, market) + commPay(st, year);
 // เฉพาะงานกับตำแหน่ง: ฐานเงินชดเชย/รายจ่ายเกษียณ/เทียบงานใหม่ — รายได้ชุมชนไม่หายไปกับงาน
-function workIncome(st, year = st.birthYear + st.age, mult = st.incomeMult) {
-  const job = jobWage(st, year) * mult;
+function workIncome(st, year = st.birthYear + st.age, mult = st.incomeMult, market = marketIncomeMult(st)) {
+  const job = jobWage(st, year) * mult * market;
   if (!st.office) return job;
   return officeFull(st) ? Math.max(job, officePay(st, year)) : job + officePay(st, year);
 }
 
+
+// ตลาดในชีวิต (ใบ 52): จอกับบอทเรียกสองตัวนี้ · เปิดเฉพาะชีวิตโลกหลักที่ยังอยู่ ตั้งแต่ช่วงวัยใน market.yaml
+function marketCtx(st) {
+  const year = st.birthYear + st.age;
+  const era = st.content.era;
+  const at = (name) => STAGES.findIndex((x) => x.name === name);
+  return {
+    month: Math.max(monthlyIncome(st, year), minWage(era, yearKey(st), year) * era.finance.daysPerMonth),
+    open: !!st.content.market && !st.dead && !st.trip && at(stageOf(st.age)) >= at(st.content.market.from_stage),
+    working: isWorking(st),
+    step: levelValue,
+  };
+}
+const shopList = (st) => marketList(st, marketCtx(st));
+const shopBuy = (st, id) => marketToll(st, marketBuy(st, id, marketCtx(st)));
+// โทษของของที่ใช้ติดกันนาน (ใบ 54): ลงเป็นค่าเรื้อรังเดิม บอกด้วยการ์ดผลครั้งเดียวปีที่เริ่มเสีย
+function marketToll(st, toll) {
+  if (!toll) return;
+  applyEffects(st, { chronic: toll.chronic });
+  if (toll.text) st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: toll.text, tag: 'sick', ...resultSlot(st, 'sick') });
+}
+
+// ซื้อขณะการ์ดเปิดอยู่: เงิน/ค่าสถานะเปลี่ยน ช่องล็อกและช่องเงินบนการ์ดใบเดิมจึงต้องคิดใหม่ (แก้ในที่ ไม่สร้างการ์ดใหม่)
+function shopRefresh(st, card) {
+  const p = st.pending;
+  if (p?.warn && card.doctor) {
+    const short = doctorShort(st);
+    card.locked = card.choices.map((c) => (c === WARN.doctor && short > 0 ? 'เงินไม่พอ' : null));
+    if (short > 0) card.moneyGap = card.choices.map((c) => (c === WARN.doctor ? short : null));
+    else delete card.moneyGap;
+    return card;
+  }
+  const ev = p?.res ? { ...resultSource(st, p.res.key, p.res.evId), choices: p.choices } : card.kind === 'event' && !card.search ? p : null;
+  if (!ev?.choices) return card;
+  for (const k of ['hints', 'hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  Object.assign(card, {
+    ...choiceHints(ev, st),
+    fx: ev.choices.map((c) => choiceFx(st, ev, c)),
+    locked: ev.choices.map((c) => lockReason(st, c)),
+    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...moneyShort(ev, st),
+    ...reluctantField(st, ev),
+  });
+  // การ์ดผลที่ซื้อแล้วกดไม่ได้สักข้อ = กลับเป็นปุ่มถัดไป (แบบ openResult) กันการ์ดค้าง
+  if (p.res && card.locked.every(Boolean)) {
+    st.pending = null;
+    for (const k of ['choices', 'hints', 'fx', 'locked', 'hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  }
+  return card;
+}
 
 // heir = รุ่นถัดไปจากระหว่างชาติ (afterlife.mjs): จุดเกิด/ฐานะ/ค่าเริ่ม/บัญชีที่ส่งต่อ ทับค่าที่สุ่ม
 // ยังดึงเลขสุ่มของโลกครบชุดเดิมก่อนทับ — ตำแหน่ง stream ของรุ่นถัดไปเหมือนชีวิตแรกทุกประการ
@@ -6301,7 +6508,7 @@ function barYear(st, catchUp = false) {
   const care = st.items?.wear.care;
   if (care && !catchUp) st.health = clamp(st.health + st.content.items.list[care].yearly.health);
   const era = st.content.era;
-  const py = protoYear(era, st.seed, st.birthYear + st.age);
+  const py = protoYear(era, yearKey(st), st.birthYear + st.age);
   const age = bodyAge(st);
   if (age >= MAX_AGE || qx(era, st.sex, py, age) >= 1) return;
   const want = st.healthNatural * Math.min(FRAIL_CAP, frailOf(st, st.birthYear + st.age, age));
@@ -6341,7 +6548,7 @@ const deathU = (seed, gen, age) => makeRng(mixSeed(mixSeed(seed ^ DEATH_ROLL_SAL
 
 // โอกาสตายรวมของปีนี้ (B110 · ใบ 190) — ปัจจัยเสี่ยงเอียงทั้งสาเหตุและโอกาสตาย · หลอดยิ่งต่ำยิ่งตายง่าย
 function deathChance(st) {
-  const py = protoYear(st.content.era, st.seed, st.birthYear + st.age);
+  const py = protoYear(st.content.era, yearKey(st), st.birthYear + st.age);
   const age = bodyAge(st);
   if (st.health <= 0 || qx(st.content.era, st.sex, py, age) >= 1) return 1;
   const { cSum, event } = yearHazards(st, py, age);
@@ -6354,7 +6561,7 @@ function deathChance(st) {
 function deathRoll(st) {
   const u = deathU(st.seed, st.gen ?? 1, st.age);
   const era = st.content.era;
-  const py = protoYear(era, st.seed, st.birthYear + st.age);
+  const py = protoYear(era, yearKey(st), st.birthYear + st.age);
   const age = bodyAge(st);
   if (qx(era, st.sex, py, age) >= 1) return 'other';
   const { keys, hz, chronic, acute, cSum, event } = yearHazards(st, py, age);
@@ -6426,7 +6633,7 @@ function scheduleIllness(st) {
   // นัดเก็บเป็นอายุไทย (ตัวนับที่ deathRoll เทียบ) · โอกาสอ่านด้วยอายุร่างกาย ณ วันนัด
   const age = st.age + years;
   const body = bodyAge(st) + years;
-  const py = protoYear(era, st.seed, st.birthYear + age);
+  const py = protoYear(era, yearKey(st), st.birthYear + age);
   if (body >= MAX_AGE || qx(era, st.sex, py, body) >= 1) return;
   const keys = era.causes.keys;
   const ch = causeHazards(st, py, body, healthMultiplier(st) * karmaMultiplier(st.ledger)).map((x, j) => (CHRONIC.includes(keys[j]) ? x : 0));
@@ -6483,7 +6690,7 @@ function dieMidYear(st, cause) {
 function healthCause(st) {
   if (st.terminal?.told) return st.terminal.cause;
   const era = st.content.era;
-  const py = protoYear(era, st.seed, st.birthYear + st.age);
+  const py = protoYear(era, yearKey(st), st.birthYear + st.age);
   return pickCause(st.causeRng, era.causes.keys, causeShares(era, st.sex, py, bodyAge(st)));
 }
 
@@ -6711,13 +6918,13 @@ const SPEND_CAP = 10;
 function spendBase(st) {
   const year = st.birthYear + st.age;
   const era = st.content.era;
-  const floor = minWage(era, st.seed, year) * era.finance.daysPerMonth * 12 * era.birth.saveRate;
+  const floor = minWage(era, yearKey(st), year) * era.finance.daysPerMonth * 12 * era.birth.saveRate;
   const saving = yearlySaving(st, year);
   return saving > 0 ? Math.min(saving, SPEND_CAP * floor) : floor;
 }
 
 // ค่าหมอจากการ์ดเตือน (ใบ 195) = WARN.doctorCost เท่าของฐานใช้จ่ายปีนี้ · ขาดเท่าไหร่ (0 = พอ) ใช้ทั้งล็อกปุ่มและกันกดตรงผ่าน choose
-const doctorFee = (st) => WARN.doctorCost * spendBase(st);
+const doctorFee = (st) => WARN.doctorCost * spendBase(st) * marketDoctorMult(st);
 const doctorShort = (st) => Math.max(0, Math.ceil(doctorFee(st) - st.money));
 
 // เงินในผลตัวเลือก: ตัวเลขเปล่า = บาทของปีนั้น · {unit: income_x} = จำนวนเท่าของเงินเก็บต่อปีตอนนี้
@@ -6732,7 +6939,7 @@ function moneyValue(st, m, spend = false) {
     const year = st.birthYear + st.age;
     const ref = m.ref_year ?? year;
     const era = st.content.era;
-    return ref <= year ? m.amount * priceRatio(era, st.seed, ref, year) : m.amount / priceRatio(era, st.seed, year, ref);
+    return ref <= year ? m.amount * priceRatio(era, yearKey(st), ref, year) : m.amount / priceRatio(era, yearKey(st), year, ref);
   }
   throw new Error(`หน่วยเงินไม่รู้จัก: ${m.unit}`);
 }
@@ -6778,12 +6985,13 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     st.money += cut(up('money', moneyValue(st, fx.money) * s));
     homePays(st);
   }
+  if (fx.market_repair) marketRepair(st, fx.market_repair);
   if (fx.grey_seize) greySeize(st, fx.grey_seize);
   if (fx.grey_launder) greyLaunder(st, fx.grey_launder);
   // เงินชดเชยคิดจากงานเดิม — ต้องลงก่อนผลเปลี่ยนงานในก้อนเดียวกัน
   if (fx.severance && isWorking(st)) st.money += (severanceDays(st) * workIncome(st)) / 30;
   if (fx.retire && isWorking(st)) {
-    st.retireBase = (workIncome(st) * 12) / st.price;
+    st.retireBase = (workIncome(st, undefined, undefined, 1) * 12) / st.price;
     st.retiredAt = st.age + 1;
     st.pension = pensionNow(st);
   }
@@ -6877,6 +7085,7 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.care_plan && st.terminal) st.terminal.care = { ...fx.care_plan };
   if (fx.cond) addCond(st, fx.cond);
   if (fx.cond_end) endCond(st, fx.cond_end);
+  if (fx.market) marketToll(st, marketDose(st, fx.market, marketCtx(st)));
   return hit;
 }
 
@@ -6919,7 +7128,7 @@ function endCond(st, id) {
 }
 // เงินรายปีของสภาวะ (59b): money = เท่าของรายได้ครัวเรือนต่อปี (รายได้ประชาชาติต่อคน × 12 ตามยุค — ไม่ผูกกับว่าทำงานอยู่ไหม ตกงานก็ยังหักได้) · ติดลบได้ตามกติกาหนี้เดิม ไม่มีเพดานพิเศษ
 function condMoney(st, era, year) {
-  for (const c of st.conds ?? []) if (c.money) st.money -= c.money * nationalIncome(era, st.seed, year) * 12;
+  for (const c of st.conds ?? []) if (c.money) st.money -= c.money * nationalIncome(era, yearKey(st), year) * 12;
 }
 // หมดอายุหลังคิดผลของปีที่ถึง until (เรื้อรัง+เงิน) — years: N มีผลครบ N รอบตรงป้าย "อีก N ปี"
 const expireConds = (st) => {
@@ -7003,7 +7212,7 @@ function ageParents(st, year) {
       }
       continue;
     }
-    const cause = kinDeathRoll(st.content.era, st.seed, st.kinCauseRng, p, year, p.age, roll);
+    const cause = kinDeathRoll(st.content.era, yearKey(st), st.kinCauseRng, p, year, p.age, roll);
     if (cause) {
       p.diedAge = p.age;
       p.cause = cause;
@@ -7040,7 +7249,7 @@ function receiveLegacy(st, year, stage) {
     if (!p.ancestor || !p.alive) continue;
     parentDied(st, p, year);
   }
-  const baht = units * nationalIncome(st.content.era, st.seed, year) * 12;
+  const baht = units * nationalIncome(st.content.era, yearKey(st), year) * 12;
   st.money += baht;
   const ancestor = st.parents.find((p) => p.ancestor);
   const who = from ?? (ancestor?.sex === 'หญิง' ? 'แม่' : 'พ่อ');
@@ -7060,7 +7269,7 @@ function receiveLegacy(st, year, stage) {
 
 // ขุดสมบัติที่ฝังในจังหวัดนี้ (ข้อ 6): ได้ส่วน share ของยอด (0 = ยกให้คนอื่นหมด) · ก้อนนี้หมดไปทุกกรณี · เป็นบาทของปีที่ขุด
 function digTreasure(st, share) {
-  const baht = treasureUnits(st) * share * nationalIncome(st.content.era, st.seed, st.birthYear + st.age) * 12;
+  const baht = treasureUnits(st) * share * nationalIncome(st.content.era, yearKey(st), st.birthYear + st.age) * 12;
   st.money += baht;
   st.past = { ...st.past, treasures: st.past.treasures.filter((t) => t.province !== st.province) };
   const text = baht > 0 ? `ได้เงินจากของที่ขุดเจอ ${Math.round(baht).toLocaleString('en-US')} บาท` : 'ของที่ขุดเจอไม่ได้เป็นของเรา';
@@ -7182,7 +7391,7 @@ function skipToAge(st, age) {
   while (st.age < age) {
     st.age += 1;
     const year = st.birthYear + st.age;
-    st.price *= 1 + inflationRate(era, st.seed, year) / 100;
+    st.price *= 1 + inflationRate(era, yearKey(st), year) / 100;
     const r = healthDecay(st.age);
     st.health = clamp(st.health * (1 - r));
     st.healthNatural *= 1 - r;
@@ -7304,7 +7513,7 @@ function stepYear(st, catchUp = false) {
   // ปีสุดท้ายที่ทำงานต้องวัดก่อนขึ้นอายุ — ขึ้นแล้ว isWorking เป็นเท็จ
   // คนที่ยังนั่งตำแหน่งเต็มเวลาหลังเกษียณวัดใหม่ทุกปีจนเลิกทำงาน — ปีที่ปกติถึงเกษียณได้ค่าเดิม
   if (isWorking(st) && st.age + 1 >= RETIRE_AGE) {
-    st.retireBase = (workIncome(st) * 12) / st.price;
+    st.retireBase = (workIncome(st, undefined, undefined, 1) * 12) / st.price;
     st.pension = pensionNow(st);
   }
   // ปีทำงานต่ออาชีพ — อาชีพหลักที่ชาติถัดไปจำได้ (past.mjs) · ช่องเกิดปีแรกที่ทำงาน
@@ -7322,7 +7531,8 @@ function stepYear(st, catchUp = false) {
   st.age += 1;
   inheritHouse(st);
   const year = st.birthYear + st.age;
-  st.price *= 1 + inflationRate(st.content.era, st.seed, year) / 100;
+  driftHold(st, year);
+  st.price *= 1 + inflationRate(st.content.era, yearKey(st), year) / 100;
 
   const r = healthDecay(st.age);
   st.health = clamp(st.health * (1 - r));
@@ -7367,10 +7577,10 @@ function stepYear(st, catchUp = false) {
   const era = st.content.era;
   const { news, skipped } = eraNews(st, year);
   if (st.money > 0) {
-    const r = portfolioReturn(era, st.seed, st.alloc, year);
+    const r = portfolioReturn(era, yearKey(st), st.alloc, year);
     // ข่าวเศรษฐกิจที่ถูกข้าม ผู้เล่นไม่เห็นเหตุ พอร์ตจึงไม่ขาดทุนปีนั้น (กำไรยังได้)
     st.money *= 1 + (skipped.some((e) => e.kind === 'economy') ? Math.max(0, r) : r);
-  } else if (st.money < 0) st.money *= 1 + lendingRate(era, st.seed, year);
+  } else if (st.money < 0) st.money *= 1 + lendingRate(era, yearKey(st), year);
   if (isWorking(st)) {
     const saved = yearlySaving(st, year) * spendMult(st);
     const cost = householdCost(st, year);
@@ -7384,9 +7594,12 @@ function stepYear(st, catchUp = false) {
   if (!isWorking(st)) st.money += commPay(st, year) * 12 * era.birth.saveRate;
   condMoney(st, era, year);
   expireConds(st);
+  marketExpire(st);
+  // ใบซ่อมไม่เรียก takeYearQuota (decisions 1035)
+  for (const ev of marketRepairCards(st, marketCtx(st))) st.due.push({ kind: 'eraEvent', ev, age: st.age });
   let paid = 0;
   for (const d of st.debts) {
-    const p = payDebt(era, st.seed, d, year);
+    const p = payDebt(era, yearKey(st), d, year);
     st.money -= p;
     paid += p;
   }
@@ -7518,7 +7731,7 @@ function discipleAsk(st, year) {
 // เหตุบ้านเมืองของปีนี้ แยกที่ขึ้นข่าว (news) กับที่ถูกข้าม (skipped) · ทุกภาคเจอได้ · เว้นอย่างน้อย ERA_GAP ปีไม่ให้ถี่จนกลบเรื่องชีวิต
 // ปีต้นแบบวนได้ แต่เหตุจริงครั้งเดียวในประวัติศาสตร์ (B99a): กลุ่มเหตุเดิมออกครั้งเดียวต่อชีวิต ทั้งการ์ดเล่าและใบรับมือ · ปีที่วนซ้ำ เงินยังเสียตามปีต้นแบบ
 function eraNews(st, year) {
-  let eras = eraEventsAt(st.content.era, st.seed, year);
+  let eras = eraEventsAt(st.content.era, yearKey(st), year);
   if (eras.length) {
     const seen = erasSeen(st, st.age - 1);
     eras = eras.filter((e) => !seen.has(e.id));
@@ -7538,7 +7751,7 @@ function erasShown(st, upTo) {
   const shown = [], seen = new Set();
   let last = null;
   for (let a = 1; a <= upTo; a++) {
-    const es = eraEventsAt(st.content.era, st.seed, st.birthYear + a).filter((e) => !seen.has(e.id));
+    const es = eraEventsAt(st.content.era, yearKey(st), st.birthYear + a).filter((e) => !seen.has(e.id));
     if (!es.length || (last !== null && a - last < ERA_GAP)) continue;
     last = a;
     for (const e of es) {
@@ -7566,7 +7779,7 @@ function heraldNextYear(st, year) {
   // เพดานต่อชีวิต: ภัยทุกชนิดได้ลาง = แฟนตาซีเกินเป้า 5–8 ใบ/ชีวิตทุกบอท · นับจาก st.done ไม่เพิ่มคีย์ใน st (lifehash hash ทั้งก้อน)
   let left = HERALD_PER_LIFE - st.content.events.filter((c) => c.herald_of && st.done[c.id]).length;
   if (left <= 0) return;
-  const next = eraEventsAt(st.content.era, st.seed, year + 1);
+  const next = eraEventsAt(st.content.era, yearKey(st), year + 1);
   // กลุ่มเหตุที่เจอแล้วจะไม่ออกอีก ลางของมันจึงหลอก
   const seen = next.length ? erasSeen(st, st.age) : null;
   for (const e of next) {
@@ -7614,7 +7827,7 @@ function preludes(st, exam, year) {
 // สัดส่วนล้วนกินเงินเก็บทุกฐานะเท่ากันจนครึ่งล่างแบน · พื้นคงที่ทำให้คนรายได้น้อยกินเงินเก็บเร็วกว่า
 function retireSpend(st, year) {
   const f = st.content.era.finance;
-  const floor = f.debt.retireFloor * minWage(st.content.era, st.seed, year) * f.daysPerMonth * 12;
+  const floor = f.debt.retireFloor * minWage(st.content.era, yearKey(st), year) * f.daysPerMonth * 12;
   return floor + f.debt.retireSpend * st.retireBase * st.price;
 }
 
@@ -7622,7 +7835,7 @@ const totalDebt = (st) => st.debts.reduce((s, d) => s + d.balance, 0);
 // ทรัพย์สุทธิ = เงิน − หนี้รายก้อน (เงินติดลบนับเป็นหนี้อยู่แล้ว)
 const netWorth = (st) => st.money - totalDebt(st);
 // ค่าโลกจริงตอนข้ามไปต่างโลก (B100) — ปรโลกส่งตอนเกิดใหม่ข้ามโลก ทริปกลางชีวิตส่งตอนกดรับ (B136)
-const realAt = (st) => ({ stats: Object.fromEntries(STAT_KEYS.map((k) => [k, st[k]])), money: netWorth(st), unit: nationalIncome(st.content.era, st.seed, st.birthYear + st.age) * 12, age: st.age });
+const realAt = (st) => ({ stats: Object.fromEntries(STAT_KEYS.map((k) => [k, st[k]])), money: netWorth(st), unit: nationalIncome(st.content.era, yearKey(st), st.birthYear + st.age) * 12, age: st.age });
 
 // ฐานะระหว่างชีวิต (B95): รายได้เทียบเท่าต่อเดือนเทียบรายได้ครัวเรือนของประเทศปีนั้น ตัดด้วยเส้นแบ่ง 10 ระดับชุดเดียวกับฐานะตอนเกิด
 // รายได้เทียบเท่า = รายได้จากงาน × STANDING.household (คนเดียวเทียบรายได้ทั้งบ้าน) + ทรัพย์สุทธิ × STANDING.yield ต่อปี (ติดลบได้)
@@ -7634,7 +7847,7 @@ function standingOf(st, year = st.birthYear + st.age) {
   const work = isWorking(st) ? monthlyIncome(st, year) : st.retireBase !== null ? (st.retireBase * st.price) / 12 : 0;
   const eq = work * STANDING.household + (netWorth(st) * STANDING.yield) / 12;
   if (eq <= 0) return 0;
-  const z = (Math.log(eq / nationalIncome(st.content.era, st.seed, year)) + (b.sigma * b.sigma) / 2) / b.sigma;
+  const z = (Math.log(eq / nationalIncome(st.content.era, yearKey(st), year)) + (b.sigma * b.sigma) / 2) / b.sigma;
   return b.cutZ.filter((c) => z > c).length;
 }
 // ชนชั้นที่การ์ดเช็ก (when.class · multipliers.class · B111 เจ้าของเคาะ): ฐานะตอนเกิดมีผลถึงก่อนเริ่มทำงาน หลังจากนั้นอ่านฐานะปีนั้น
@@ -7654,7 +7867,7 @@ function debtIncome(st, year) {
 const MONEY_KEYS = ['money_x', 'income_x', 'debt_x'];
 function moneyRatios(st, year = st.birthYear + st.age) {
   const f = st.content.era.finance;
-  const minMonth = minWage(st.content.era, st.seed, year) * f.daysPerMonth;
+  const minMonth = minWage(st.content.era, yearKey(st), year) * f.daysPerMonth;
   const base = debtIncome(st, year) || minMonth * 12;
   const monthly = isWorking(st) ? monthlyIncome(st, year) : st.retireBase !== null ? (st.retireBase * st.price) / 12 : 0;
   return { money_x: Math.max(0, st.money) / base, income_x: monthly / minMonth, debt_x: Math.max(0, -netWorth(st)) / base };
@@ -7709,7 +7922,7 @@ function borrow(st, { kind, amount }, s = 1) {
   const baht = moneyValue(st, amount, true) * s;
   if (!(baht > 0)) return; // หน่วย owed เป็น 0 ได้เมื่อหนี้หมดไปก่อนการ์ดออก (เช่นล้มละลาย)
   st.money += baht;
-  st.debts.push(newDebt(era, st.seed, kind, baht, year));
+  st.debts.push(newDebt(era, yearKey(st), kind, baht, year));
   informalFlag(st);
 }
 
@@ -7745,7 +7958,7 @@ function friendCap(st, year = st.birthYear + st.age) {
   if (!m?.alive || bond < FRIEND_LOAN.bond) return 0;
   const { payRatio } = cohortNow(st);
   if (!payRatio) return 0;
-  const yearly = payRatio * minWage(st.content.era, st.seed, year) * st.content.era.finance.daysPerMonth * 12;
+  const yearly = payRatio * minWage(st.content.era, yearKey(st), year) * st.content.era.finance.daysPerMonth * 12;
   return yearly * (bond >= FRIEND_LOAN.close ? FRIEND_LOAN.closeShare : FRIEND_LOAN.share);
 }
 
@@ -7775,7 +7988,7 @@ function loanOptions(st, gap) {
   const cap = friendCap(st, year);
   const ok = { bank_loan: isWorking(st) && fits('bank_loan'), coop: debtOpen(era, 'coop', year) && fits('coop'), informal: true, friend: cap > 0 && gap <= cap && !st.debts.some((d) => d.kind === 'friend') };
   return LOAN_KINDS.filter((k) => ok[k]).map((kind) => {
-    const d = newDebt(era, st.seed, kind, gap, year);
+    const d = newDebt(era, yearKey(st), kind, gap, year);
     return { kind, name: kind === 'friend' ? cohortOf(st).name : debtName(kind), rate: d.rate, years: d.simple ? null : d.years, yearly: firstPay(d) };
   });
 }
@@ -7797,7 +8010,7 @@ function borrowFor(st, c, kind) {
   if (!loanOptions(st, need).some((o) => o.kind === kind)) throw new Error(`กู้จาก${debtName(kind)}ไม่ได้`);
   const year = st.birthYear + st.age;
   st.money += need;
-  st.debts.push({ ...newDebt(st.content.era, st.seed, kind, need, year), ...(kind === 'friend' && { lender: cohortOf(st).id }) });
+  st.debts.push({ ...newDebt(st.content.era, yearKey(st), kind, need, year), ...(kind === 'friend' && { lender: cohortOf(st).id }) });
   informalFlag(st);
 }
 
@@ -7805,8 +8018,8 @@ function borrowFor(st, c, kind) {
 function allocCard(st, year, stage) {
   const era = st.content.era;
   const from = st.lastAllocYear === null ? year - ALLOC.every + 1 : st.lastAllocYear + 1;
-  const items = periodReturns(era, st.seed, from, year).map((x) => `${x.name} ${formatReturn(x.r)}`);
-  items.push(`ของแพงขึ้น ${formatReturn(priceRatio(era, st.seed, from - 1, year) - 1)}`);
+  const items = periodReturns(era, yearKey(st), from, year).map((x) => `${x.name} ${formatReturn(x.r)}`);
+  items.push(`ของแพงขึ้น ${formatReturn(priceRatio(era, yearKey(st), from - 1, year) - 1)}`);
   return {
     kind: 'alloc',
     age: st.age,
@@ -7950,7 +8163,7 @@ function jobHint(st, c) {
   if (!fx || st.dead || (id && id === st.occupation && st.workFrom !== null)) return null;
   const year = st.birthYear + st.age;
   const band = (w) => `${twoDigits(w * PAY_BAND[0])}–${twoDigits(w * PAY_BAND[1])}`;
-  const next = id ? monthlyWage(st.content.era, st.seed, id, st.ses, year) : ladderStartPay(st, fx.ladder, year);
+  const next = id ? monthlyWage(st.content.era, yearKey(st), id, st.ses, year) : ladderStartPay(st, fx.ladder, year);
   const now = isWorking(st) ? ` · งานเดิมราว ${band(workIncome(st, year))}` : '';
   return `รายได้ราว ${band(next)} บาท/เดือน${now}`;
 }
@@ -8011,7 +8224,8 @@ function lockReason(st, c, extra = 0) {
     if (b.min !== undefined && st[k] < b.min) { why.push(['stats', k === 'network' ? 'ยังไม่มีเส้นสายพอ' : `${STAT_LABELS[k]}ไม่ถึง`]); if (b.min - st[k] <= RELUCT.gap) soft++; }
     if (b.max !== undefined && st[k] > b.max) why.push(['stats', `${STAT_LABELS[k]}มากเกินไป`]);
   }
-  if (q.flags && !flagsOk(st, q.flags)) why.push(['flags', 'ยังไม่เข้าเงื่อนไข']);
+  // ประกันจากตลาดนับเป็น has_insurance เฉพาะ requires — ไม่เติม/ลบธง (ธงจากการ์ดถาวร)
+  if (q.flags && !flagsOk(marketInsured(st) ? { flags: { ...st.flags, has_insurance: 1 } } : st, q.flags)) why.push(['flags', 'ยังไม่เข้าเงื่อนไข']);
   // ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยไปแล้วกลับบ้าน (world-overlap 22 · ข้อ 83) — ตัวเดียวกับที่ส่งค่าซ้อนทับเข้าต่างโลก
   if (q.isekai_lineage && !overlapLeftIsekai(st)) why.push(['isekai_lineage', 'ยังไม่มีใครในสายเลือดเคยข้ามไปต่างโลก']);
   if (q.edu && eduRank(st.edu) < eduRank(q.edu)) why.push(['edu', 'วุฒิไม่ถึง']);
@@ -8139,7 +8353,7 @@ function chooseResult(st, res, card, idx, loan) {
   after.push(...ousted);
   const doom = o?.effects?.die;
   if (!st.dead && !st.court && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? res.wound ?? healthCause(st), after);
-  if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(humanWarnCard(st.age, stageOf(st.age)));
+  if (!st.dead && crossedLow(st, st.health, marketWarnLine(st, WARN.human))) after.push(humanWarnCard(st.age, stageOf(st.age)));
   st.queue.unshift(...after);
 }
 
@@ -8147,6 +8361,7 @@ function chooseResult(st, res, card, idx, loan) {
 // ป้าย "เพราะคุณเป็นคน…" ติดการ์ดใบถัดไปหลังตัวเลือกที่ตัวคูณนิสัยมีผล — ไม่เพิ่มการ์ด ชีวิตจึงยาวเท่าเดิม (เจ้าของเคาะ)
 function nextCard(st) {
   const card = drawCard(st);
+  if (st.market && marketCtx(st).open) marketSee(st);
   if (!st.because) return card;
   const text = st.because;
   delete st.because;
@@ -8213,6 +8428,8 @@ function drawCard(st) {
       }
       // ข้อเสนองานที่อื่นเข้าคิวต้นปี — การ์ดก่อนหน้าในปีเดียวกันอาจพาออกจากสายบำนาญไปแล้ว (ใบนี้ใช้สิทธิ์ครั้งเดียวต่อชีวิตไปแล้ว ไม่ทอยคืน)
       if (card.ev.id === 'job_offer' && !offerStillOpen(st)) return nextCard(st);
+      // ซื้อชิ้นใหม่หลังใบเข้าคิว = ไม่มีอะไรต้องซ่อม
+      if (card.ev.repair && !marketRepairable(st, card.ev.repair)) return nextCard(st);
       if (card.grief) st.grief = card.grief;
       return eventCard(st, card.ev);
     }
@@ -8285,7 +8502,7 @@ function drawCard(st) {
         return nextCard(st);
       }
       stepYear(st);
-      if (crossedLow(st, st.health, WARN.human)) st.due.push(humanWarnCard(st.age, stageOf(st.age)));
+      if (crossedLow(st, st.health, marketWarnLine(st, WARN.human))) st.due.push(humanWarnCard(st.age, stageOf(st.age)));
     }
     st.advance = true;
     // เฉียดตายปีนี้: ออกทริปก่อน · advance ปิดไว้ให้รอบถัดไปไม่ทอยตายซ้ำ แล้วเดินต่อจุดนี้เหมือนไม่มีทริป
@@ -8423,6 +8640,24 @@ function waitDefer(st, year) {
 // ป้าย away_block เป็นรายใบรายชนิด เพราะกองสุ่มไม่รู้ว่าใบไหนต้องอยู่บ้าน และ pool_focus_flag ล็อกทั้งกองใช้แทนไม่ได้
 // away_only = การ์ดที่เล่าชีวิตช่วงนอกบ้าน กดกลับบ้านกลางทางแล้วนัดที่ค้างจึงไม่ออก ไม่ต้องตามลบจากตารางนัด
 const awayOk = (st, e) => (!e.away_only || e.away_only.includes(st.outside?.kind)) && (!st.outside || !e.away_block?.includes(st.outside.kind));
+
+// ปีที่ยืมต้องตามการ์ด (ใบ 220): นัดเหตุแต่งของปีนี้ที่ติดช่วงนอกบ้าน ย้ายทั้งนัดและหมุดไปปีว่างถัดไป
+// ต้องทำก่อนคิดเศรษฐกิจของปี — awayDefer อยู่หลังจุดนั้น ย้ายที่นั่นปีนี้จะได้ตัวเลขวิกฤตไปแล้ว
+function driftHold(st, year) {
+  if (!st.pins?.[year] || !st.outside) return;
+  const x = st.scheduled.find((s) => s.drift && s.age === st.age);
+  const e = x && st.content.events.find((c) => c.id === x.event);
+  if (!e || st.done[e.id] || awayOk(st, e)) return;
+  let age = st.age + 1;
+  while (st.pins[st.birthYear + age]) age++;
+  // เลื่อนพ้นช่วงอายุของการ์ด = การ์ดไม่ออกอีกแล้ว ปีนั้นจึงไม่ต้องยืม
+  if (age <= (e.when?.age?.[1] ?? age)) {
+    (x.held ??= []).push({ age: st.age, kind: st.outside.kind });
+    x.age = age;
+    st.pins[st.birthYear + age] = st.pins[year];
+  }
+  delete st.pins[year];
+}
 
 // นัดและหลักไมล์ที่ตกช่วงนอกบ้านเลื่อนทีละปีจนกลับ (เจ้าของเคาะข้อ 444) — ไม่รู้ล่วงหน้าว่าจะกลับปีไหน จึงตั้งอายุเป้าตรง ๆ แบบ arcDefer ไม่ได้
 // หลักไมล์ต้องจดเป็นนัด เพราะ byAge ผูกอายุเดียว พ้นปีแล้วไม่ถูกค้นอีก · ติด milestone ไว้ไม่ให้หักโควตาแบบผลย้อน
@@ -9201,7 +9436,7 @@ function choose(st, idx, loan) {
     after.splice(at < 0 ? after.length : at, 0, { kind: 'upgrade', age: st.age, stage: stageOf(st.age) });
   }
   // เตือนต่อท้ายการ์ดผลของตัวเลือกนี้ ก่อนเรื่องต่อ — เรื่องต่อที่ทำชีวิตหมดล้างคิว การ์ดเตือนที่อยู่หลังจะไม่เคยออก
-  if (!st.dead && !worldEnding(st) && crossedLow(st, st.health, WARN.human)) {
+  if (!st.dead && !worldEnding(st) && crossedLow(st, st.health, marketWarnLine(st, WARN.human))) {
     const at = after.findIndex((x) => x.kind !== 'result');
     after.splice(at < 0 ? after.length : at, 0, humanWarnCard(st.age, stageOf(st.age)));
   }
@@ -9249,7 +9484,7 @@ function deathCard(st) {
     summary: {
       year,
       money: Math.round(netWorth(st)),
-      moneyAtBirth: Math.round(netWorth(st) / priceRatio(era, st.seed, st.birthYear, year)),
+      moneyAtBirth: Math.round(netWorth(st) / priceRatio(era, yearKey(st), st.birthYear, year)),
       debt: Math.round(totalDebt(st)),
       bankruptcies: st.bankruptcies,
       // เงินเทาที่ยังไม่ฟอกหายไปกับตัว — ไม่เข้า estate จึงไม่เป็นมรดก/ฐานะรุ่นถัดไป · มีช่องเฉพาะชีวิตที่เหลือถุง
@@ -9265,10 +9500,10 @@ function deathCard(st) {
   if (st.lastImage) card.lastImage = st.lastImage;
   // ใบ 07: ตายตอนเด็กได้บันทึกสั้นบอกสถิติยุคนั้น (ทารกใช้อัตราตายทารก · เด็กโตใช้โอกาสตายรายปีของอายุนั้น) แล้วเข้าช่วงที่ 7 ตามปกติ
   if (st.age < 5) {
-    const imr = infantMortality(era, st.sex, protoYear(era, st.seed, st.birthYear));
+    const imr = infantMortality(era, st.sex, protoYear(era, yearKey(st), st.birthYear));
     card.note = `ยุคนั้นทารก${st.sex}ไทยตายก่อนอายุ 1 ขวบ ราว ${Math.round(imr)} คนในทุก 1,000 คน`;
   } else if (st.age < STAGES[1].from) {
-    const q = lifeQx(era, st.seed, st.sex, year, st.age);
+    const q = lifeQx(era, yearKey(st), st.sex, year, st.age);
     card.note = `ยุคนั้นเด็ก${st.sex}อายุ ${st.age} ปีจากไปราว ${Math.max(1, Math.round(q * 10000))} คนในทุก 10,000 คนต่อปี`;
   }
   if (st.age < STAGES[1].from) card.short = true;
@@ -9292,12 +9527,19 @@ function deathCard(st) {
   // ฝังทอง (ข้อ 6): หักเฉพาะมรดกที่ทายาทได้ ทรัพย์สุทธิบนมรณบัตรคงเดิม (ฉายา/ด่านเงินอ่านยอดนั้น) · คิดใหม่จาก estate ทุกครั้งที่สร้างการ์ด
   const buried = st.flags.wish_bury ? Math.floor(Math.max(0, st.estate.money) * BURY.share) : 0;
   if (buried > 0) {
-    st.buried = buried / (nationalIncome(era, st.seed, year) * 12);
+    st.buried = buried / (nationalIncome(era, yearKey(st), year) * 12);
     st.estate.money -= buried;
     card.buried = `ฝังทองไว้ใต้ดินที่${provinceLabel(st)} ราว ${buried.toLocaleString('en-US')} บาท`;
   } else if (st.flags.wish_bury) {
     // สั่งฝังตอนยังมีทรัพย์ แต่งานศพกินหมดจนมรดกไม่เหลือ: ไม่แตะเลข บอกผู้เล่นว่าคำสั่งเสียไม่ได้ทำ ไม่ให้เงียบ
     card.buryFailed = 'ตั้งใจฝังทองไว้ใต้ดิน แต่หลังงานศพไม่เหลือทรัพย์พอจะฝัง';
+  }
+  // ประกันชีวิตจากตลาด: เข้าเฉพาะมรดก หลังหักฝังทอง — ทรัพย์สุทธิบนมรณบัตรคงเดิม
+  const payout = marketPayout(st);
+  if (payout > 0) {
+    st.estate.money += payout;
+    st.estate.moneyAtBirth += Math.round(payout / priceRatio(era, yearKey(st), st.birthYear, year));
+    card.insured = `ประกันชีวิตจ่ายให้ครอบครัว ${payout.toLocaleString('en-US')} บาท`;
   }
   if (st.flags.wish_letter && letterTo(st)) card.letter = `ฝากจดหมายไว้กับ${letterToText(letterTo(st))}`;
   const peer = card.short ? null : cohortTable(st);
@@ -9445,6 +9687,8 @@ function driftPlan(st, run = 0, stage = driftStageOf(st)) {
   if (!stage || (run && !st.drift) || !dlcOpen(st, 'overlap')) return;
   st.drift = stage;
   st.scheduled = st.scheduled.filter((x) => !x.drift);
+  // หมุดปีที่ผ่านแล้วคงไว้ (เงินเดินผ่านปีนั้นแล้ว) · ปีข้างหน้าตั้งใหม่ตามแผนรอบนี้
+  for (const y of Object.keys(st.pins ?? {})) if (Number(y) > st.birthYear + st.age) delete st.pins[y];
   const rng = makeRng(mixSeed(st.seed ^ DRIFT_PLAN.salt, run));
   const [lo, hi] = DRIFT_PLAN.quota[stage];
   const pool = st.content.events.filter((e) => e.id.startsWith(DRIFT_PLAN.prefix) && !st.done[e.id]);
@@ -9453,7 +9697,13 @@ function driftPlan(st, run = 0, stage = driftStageOf(st)) {
     // ช่วงอายุของการ์ดตัดกับช่วงแผน ⇒ นัดตกปีที่ when.age ผ่าน การ์ดออกตรงปีที่นัด
     const [a0, a1] = ev.when?.age ?? DRIFT_PLAN.ages;
     const from = Math.max(st.age + 1, DRIFT_PLAN.ages[0], a0), to = Math.min(DRIFT_PLAN.ages[1], a1);
-    if (from <= to) st.scheduled.push({ event: ev.id, age: rng.int(from, to), drift: true });
+    if (from > to) continue;
+    const span = to - from + 1, roll = rng.int(from, to);
+    // ปีเกมหนึ่งยืมปีจริงได้ปีเดียว — ชนปีที่เหตุอื่นหมุดแล้วเลื่อนไปปีว่างถัดไป ไม่มีปีว่างก็ไม่นัด
+    const age = Array.from({ length: span }, (_, i) => from + ((roll - from + i) % span)).find((a) => !st.pins?.[st.birthYear + a]);
+    if (age === undefined) continue;
+    st.scheduled.push({ event: ev.id, age, drift: true });
+    if (ev.proto_year) (st.pins ??= {})[st.birthYear + age] = ev.proto_year;
   }
 }
 
@@ -9485,7 +9735,7 @@ function tripBack(st) {
   const key = (c) => (c.kind === 'eraEvent' ? `e:${c.ev.id}` : ['alloc', 'stage', 'omen'].includes(c.kind) ? c.kind : null);
   st.due = st.due.filter((c, i) => !key(c) || !st.due.slice(i + 1).some((d) => key(d) === key(c))).map((c) => ({ ...c, age: st.age }));
   // ค่าจริงจากต่างโลก + ปีที่หายไปเขียนสุขภาพนอก choose/ขอบปี — ตัดสินเกณฑ์เตือนที่สภาพตอนกลับถึงบ้าน
-  if (crossedLow(st, st.health, WARN.human)) st.due.push(humanWarnCard(st.age, stageOf(st.age)));
+  if (crossedLow(st, st.health, marketWarnLine(st, WARN.human))) st.due.push(humanWarnCard(st.age, stageOf(st.age)));
   st.away = (st.away ?? 0) + away - isk.trip.thai;
   st.advance = false;
   const when = isk.trip.thai ? `ผ่านไป ${isk.trip.thai} ปี` : 'ผ่านไปแค่ไม่กี่เดือน';
@@ -9557,6 +9807,8 @@ function playLife(seed, content, pickChoice, onCard, st = newLife(seed, content)
   };
   let courtBot = null;
   for (;;) {
+    // ตลาด: บอทที่ประกาศ market ซื้อเองผ่าน shopList/shopBuy ก่อนจั่ว — ซื้อหลังจั่วทำให้ล็อก/ยอดเงินบนการ์ดค้างค่าเก่า
+    if (pickChoice.market && !st.pending && !st.dead && !st.trip && !st.court) pickChoice.market(st);
     const card = nextCard(st);
     onCard?.(card, st);
     if (card.kind === 'death') return { age: card.age, cards: st.cards + 1, state: st };
@@ -13353,7 +13605,7 @@ function legacyUnits(st, kids = LEGACY.kids) {
   let share = e.money / Math.max(1, kids);
   if (willFeud(st)) share *= 1 - LEGACY.dispute;
   if (e.year >= LEGACY.taxYear && share > LEGACY.taxFrom) share -= (share - LEGACY.taxFrom) * LEGACY.tax;
-  return share / (nationalIncome(st.content.era, st.seed, e.year) * 12);
+  return share / (nationalIncome(st.content.era, yearKey(st), e.year) * 12);
 }
 
 // อายุตอนมีลูกคนแรก: อายุที่ธง has_kids ติด · ไม่มีบันทึก (เนื้อหาเก่า) ใช้ 28 ตามค่ากลางที่เกมตั้ง
@@ -13724,7 +13976,7 @@ function familyText(st) {
 function eraText(st) {
   // เริ่มกลางวัย (B76) พ้นขวบปีแรกมาแล้ว — อัตราตายทารกไม่ใช่เรื่องของคนนี้ เหลือแค่บรรยากาศรุ่นที่เกิด
   if (st.age > 0) return cohortText(st.content.era, st.birthYear);
-  const imr = infantMortality(st.content.era, st.sex, protoYear(st.content.era, st.seed, st.birthYear));
+  const imr = infantMortality(st.content.era, st.sex, protoYear(st.content.era, yearKey(st), st.birthYear));
   return `${cohortText(st.content.era, st.birthYear)} · ยุคนั้นทารก${st.sex}ไทยราว ${Math.round(imr)} คนในทุก 1,000 คน ไม่รอดถึงขวบปีแรก`;
 }
 
@@ -14152,9 +14404,9 @@ function lifeFacts(st) {
     worth,
     debt: totalDebt(st),
     // ทรัพย์สุทธิเป็นจำนวนเท่าของรายได้ครัวเรือนทั้งปีของประเทศ — เทียบข้ามยุคได้
-    wealth: worth / (nationalIncome(era, st.seed, st.birthYear + st.age) * 12),
+    wealth: worth / (nationalIncome(era, yearKey(st), st.birthYear + st.age) * 12),
     workYears: st.workFrom === null ? 0 : Math.max(0, Math.min(st.age, RETIRE_AGE) - st.workFrom),
-    expected: expectedDeathAge(era, st.sex, st.birthYear, st.seed),
+    expected: expectedDeathAge(era, st.sex, st.birthYear, yearKey(st)),
     ...treeShape(st),
   };
 }
@@ -15477,6 +15729,7 @@ const MENU_ICON = {
   focus: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>',
   family: '<circle cx="8" cy="8" r="2.8"/><circle cx="16.5" cy="9" r="2.3"/><path d="M3 19c.8-3.4 3-5 5-5s4.2 1.6 5 5M13.5 19c.5-2.4 1.6-3.8 3-3.8s2.6 1.4 3.2 3.8"/>',
   money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
+  market: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
   shelf: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   skill: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
@@ -16441,7 +16694,7 @@ function craftList() {
 // ไม่ใช่ตัวเลือกของเกม — ไม่มีเลขปุ่มลัด ไม่ลงเซฟ
 // โฟกัสแยกแท็บถัดจากตัวฉัน (ui-redo 50 51) · ทุกปุ่มทุกโลกมีไอคอนคู่ป้าย (ข้อ 260)
 // เงินไม่มีปุ่มของตัวเอง อยู่ในแผงตัวฉัน (ui-redo 131 · ข้อ 229)
-const LIFE_MENU = [['me', 'ตัวฉัน'], ['focus', 'โฟกัส'], ['family', 'ครอบครัว'], ['shelf', 'สมุด'], ['more', 'เพิ่มเติม']];
+const LIFE_MENU = [['me', 'ตัวฉัน'], ['focus', 'โฟกัส'], ['market', 'ตลาด'], ['family', 'ครอบครัว'], ['shelf', 'สมุด'], ['more', 'เพิ่มเติม']];
 // ต่างโลกไม่มีครอบครัวกับเงินบาทให้ดู — ทอง ชื่อเสียง อาชีพอยู่ในแผงตัวฉันของร่างนี้ (ui-redo ใบ 13)
 // สกิลแยกปุ่มเพราะสมุดสกิล (06s-3) จะมาต่อที่แผงนี้ · ไม่มีปุ่มความเร็ว: ใบตาไม่เดินเอง ผู้เล่นกด "ต่อ" เองแบบชาติไทย (ui-redo 81)
 const ISEKAI_MENU = [['me', 'ตัวฉัน'], ['focus', 'โฟกัส'], ['skill', 'สกิล'], ['shelf', 'สมุด'], ['more', 'เพิ่มเติม']];
@@ -16455,13 +16708,13 @@ function lifeMenu(card, box, after = false) {
   // ยังไม่ตาย = ชั้นสมุดคงราวกับแผงค้างไว้ · มรณบัตรกับปรโลกเปิดสมุดแบบเดิม (แทนทั้งหน้า)
   if (!after && card.kind !== 'death') nav.dataset.keepShelf = '1';
   const isk = card.kind === 'isekai';
-  const sheets = { me: () => (isk ? isekaiMePanel(card.status) : mePanel(card)), focus: () => (isk ? isekaiFocusPanel(card) : focusPanel(card)), skill: () => isekaiSkillPanel(card.status), family: after ? clanPanel : familyPanel, more: morePanel, past: pastPanel };
+  const sheets = { me: () => (isk ? isekaiMePanel(card.status) : mePanel(card)), focus: () => (isk ? isekaiFocusPanel(card) : focusPanel(card)), market: () => marketPanel(card), skill: () => isekaiSkillPanel(card.status), family: after ? clanPanel : familyPanel, more: morePanel, past: pastPanel };
   // ชั้นสมุดมีแท็บ ปุ่มลบ และหน้ายืนยันของตัวเอง จึงเปิดเต็มหน้าแบบทางเข้าอื่น ไม่ยัดลงแผง · กลับแล้วคืนการ์ดเดิมทั้งก้อน
   // กลางชีวิตกด "สมุด" ซ้ำ = กลับการ์ด (ชั้นสมุดวาดแค่ช่องกลาง ราวกับแผงค้างคงอยู่)
   const views = { shelf: () => (shelfBack && root.querySelector('.shelf-view') ? shelfBack() : openShelf()) };
   // ต่างโลกช่วงยังไม่มีร่าง (ไม่มีหน้าต่างสถานะ) ไม่มีอะไรให้แผงตัวฉันกับสกิลโชว์
   // ห้องสีขาวเลือกสกิลมีร่างแล้วแต่รายการโฟกัสเริ่มที่ใบตาแรก จึงกรองแท็บโฟกัสด้วยรายการ ไม่ใช่ร่าง
-  const items = after ? AFTER_MENU : isk ? ISEKAI_MENU.filter(([id]) => (id === 'focus' ? (af?.isekai ?? st?.trip)?.focusOffers?.length : (id !== 'me' && id !== 'skill') || card.status)) : LIFE_MENU;
+  const items = after ? AFTER_MENU : isk ? ISEKAI_MENU.filter(([id]) => (id === 'focus' ? (af?.isekai ?? st?.trip)?.focusOffers?.length : (id !== 'me' && id !== 'skill') || card.status)) : LIFE_MENU.filter(([id]) => id !== 'market' || (!st.dead && card.kind !== 'death' && shopList(st).length));
   for (const [id, label] of items) {
     const b = el('button', null);
     b.type = 'button';
@@ -16557,6 +16810,55 @@ function openSheet(title, content, box, from, id) {
 }
 const closeSheet = (keep) => sheetClose?.(keep);
 
+// ตลาดในชีวิต (ใบ 52 · หน้าตาตาม tld 766): รายการเดียว ของที่มีอยู่บนสุด ของติดเงื่อนไขบอกเหตุ กดครั้งเดียว
+function marketPanel(card) {
+  const wrap = el('div', 'mk');
+  const head = el('p', 'mk-head');
+  head.append(el('span', null, 'เงินติดตัว'), el('b', 'num', baht(st.money)));
+  wrap.append(head);
+  const rows = shopList(st);
+  const list = (items) => {
+    const ul = el('ul', 'mk-list');
+    ul.append(...items.map((r) => marketRow(card, r)));
+    return ul;
+  };
+  const mine = rows.filter((r) => r.have);
+  if (mine.length) wrap.append(el('h3', null, 'ที่มีอยู่'), list(mine));
+  wrap.append(el('h3', null, 'ซื้อเพิ่ม'), list(rows.filter((r) => !r.have)));
+  return wrap;
+}
+function marketRow(card, r) {
+  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || r.short) ? ' off' : ''}`);
+  const lasts = r.years > 1 && r.id !== 'pet' ? ` · ใช้ได้ ${r.years} ปี` : '';
+  li.append(el('b', null, r.name), el('span', 'mk-price', `${baht(r.price)}${r.renew ? '/ปี' : ''}`), el('span', 'ft-fx', `${r.fx}${lasts}`));
+  if (r.have && !r.can) {
+    li.append(el('span', 'mk-have', r.left === null ? 'มีอยู่' : r.left > 0 ? `มีอยู่ · เหลือ ${r.left} ปี` : 'มีอยู่ · ปีสุดท้าย'));
+  } else if (r.why) {
+    li.append(el('span', 'ft-fx', r.why));
+  } else {
+    const text = r.short ? 'เงินไม่พอ' : r.have ? 'ซื้อต่อ · ปีสุดท้ายแล้ว' : r.renew ? 'ซื้อ · ต่อปีต่อปี' : 'ซื้อ';
+    const b = el('button', 'tv-go', text);
+    b.type = 'button';
+    b.disabled = r.short;
+    b.onclick = () => marketPurchase(card, r.id);
+    li.append(b);
+  }
+  return li;
+}
+// ซื้อแล้วเงิน/ค่าสถานะ/ล็อกบนการ์ดเปลี่ยน — วาดการ์ดใบเดิมใหม่แล้วเปิดแผงตลาดกลับที่เดิม
+function marketPurchase(card, id) {
+  const top = root.querySelector('.sheet')?.scrollTop ?? 0;
+  shopBuy(st, id);
+  shopRefresh(st, card);
+  saveWrite(card);
+  if (pinned()) pinId = 'market';
+  render(card);
+  queueMicrotask(() => {
+    if (!pinned()) root.querySelector('.mnav [data-menu="market"]')?.click();
+    const sheet = root.querySelector('.sheet');
+    if (sheet) sheet.scrollTop = top;
+  });
+}
 // แผงตัวฉัน: ค่าเต็มคู่คำอธิบาย · เงิน · ฐานะและงาน (ย้ายมาจากใต้แถบสถานะของการ์ด) · ไม่มีลูกศรปีนี้ —
 // โฟกัสย้ายไปแท็บของตัวเองแล้ว (ui-redo 50) · การ์ดตายเปิดได้เหมือนกัน เห็นค่าตอนจากไป
 // คำอธิบาย "เงิน · หนี้" อยู่ใต้เงินที่เดียว (ui-redo 131 · ข้อ 229) · ประวัติงานท้ายฐานะและงาน
@@ -18500,7 +18802,7 @@ const WORLD = { head: 'วันที่โลกสิ้น', fx: 'โลก�
 // lifeQx อ่าน hash ไม่ดึงเลขสุ่ม ผลเกมจึงไม่ขยับ · "ก่อนอายุ N" = ไม่ถึงวันเกิดปีที่ N ไม่รวมคนที่ตายอายุเดียวกัน
 function outliveLine(age) {
   let alive = 1;
-  for (let a = 0; a < age && a < MAX_AGE; a++) alive *= 1 - lifeQx(st.content.era, st.seed, st.sex, st.birthYear + a, a);
+  for (let a = 0; a < age && a < MAX_AGE; a++) alive *= 1 - lifeQx(st.content.era, yearKey(st), st.sex, st.birthYear + a, a);
   const died = (1 - alive) * 100;
   const shown = died > 99 ? 'กว่า 99' : `ราว ${Math.round(died)}`;
   return `${st.sex}ไทยที่เกิดปีเดียวกัน ${shown} ใน 100 คน จากไปก่อนอายุนี้`;
@@ -18549,7 +18851,7 @@ const sourced = (node, src) => (node.append(' ', srcTag(src)), node);
 function outliveSrc(age) {
   const era = st.content.era;
   const ys = [];
-  for (let a = 0; a < age && a < MAX_AGE; a++) ys.push(protoYear(era, st.seed, st.birthYear + a));
+  for (let a = 0; a < age && a < MAX_AGE; a++) ys.push(protoYear(era, yearKey(st), st.birthYear + a));
   return inData(era.src.mort, ys) ? [true, `คำนวณจาก${srcText(MORT_WHAT, era.src.mort)}`] : [false, NO_MORT];
 }
 
@@ -18557,7 +18859,7 @@ function outliveSrc(age) {
 function childNoteSrc(age) {
   const era = st.content.era;
   const infant = age < 5;
-  const y = protoYear(era, st.seed, infant ? st.birthYear : st.birthYear + age);
+  const y = protoYear(era, yearKey(st), infant ? st.birthYear : st.birthYear + age);
   if (!inData(era.src.mort, [y])) return [false, NO_MORT];
   return [true, infant ? srcText('อัตราตายทารก', era.src.mort) : `คำนวณจาก${srcText(MORT_WHAT, era.src.mort)}`];
 }
@@ -18939,6 +19241,7 @@ function render(card) {
     if (card.will !== undefined && !world) sum.push(el('p', 'sub', gone ? LOST.will[card.will ? 1 : 0] : card.will ? 'มีพินัยกรรม ทายาทแบ่งทรัพย์ตามที่สั่งไว้' : 'ไม่มีพินัยกรรม ทายาทแบ่งทรัพย์กันเองจนผิดใจกัน'));
     if (card.letter) sum.push(el('p', 'sub', card.letter));
     if (card.buried) sum.push(el('p', 'sub', card.buried));
+    if (card.insured) sum.push(el('p', 'sub', card.insured));
     if (card.buryFailed) sum.push(el('p', 'sub', card.buryFailed));
     const from = st.gen === 1 && save.from;
     if (from) sum.push(el('p', 'sub', from.day ? `ชาติประจำวัน ${from.day} · ทุกคนที่เล่นวันนั้นเกิดแบบเดียวกันนี้ ทางที่เลือกต่างกันได้` : 'ชีวิตจากลิงก์เพื่อน · เกิดแบบเดียวกับเพื่อนทุกอย่าง ทางที่เลือกต่างกันได้'));

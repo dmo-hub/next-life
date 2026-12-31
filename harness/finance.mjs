@@ -169,7 +169,6 @@ console.log(`\nบอทสายสุขภาพ ${HEALTH_LIVES} ชีวิ
 // ด่าน: คนตั้งใจเก็บเงินต้องไม่ลงเอยแย่กว่าคนไม่เลือก (ตายพร้อมหนี้ · ล้มละลาย ไม่สูงกว่า) และทรัพย์มัธยฐานต้องสูงกว่า ไม่งั้นตัวคูณไม่มีผลจริง
 const FRUGAL_LIVES = Math.min(n, 10000);
 const frugal = await run(FRUGAL_LIVES, { bot: 'frugal' });
-await pool.close();
 const plain = real.slice(0, FRUGAL_LIVES);
 const rate = (xs, ok) => (xs.filter(ok).length / xs.length) * 100;
 const fr = { neg: rate(frugal, (x) => x.w < 0), bk: rate(frugal, (x) => x.bk > 0), med: median(frugal.map((x) => x.w)) };
@@ -177,6 +176,23 @@ const pl = { neg: rate(plain, (x) => x.w < 0), bk: rate(plain, (x) => x.bk > 0),
 const frugalOk = fr.neg <= pl.neg && fr.bk <= pl.bk && fr.med > pl.med;
 console.log(`\nบอทประหยัด ${FRUGAL_LIVES} ชีวิต (วงเล็บ = บอทเดิม seed เดียวกัน): ตายพร้อมหนี้ ${f(fr.neg)}% (${f(pl.neg)}%) · ล้มละลาย ${f(fr.bk)}% (${f(pl.bk)}%) · ทรัพย์มัธยฐาน ${f(fr.med, 0)} (${f(pl.med, 0)}) บาท → ${frugalOk ? 'ผ่าน' : 'ตก'}`);
 if (!frugalOk) fails++;
+
+// ตลาดในชีวิต (ใบ 52): บอทสุ่มตัวเดิมที่ซื้อของทุกปีที่เงินพอ เทียบ seed ชุดเดียวกับแถวไม่ซื้อ · มรดกมัธยฐานเป็นบาทค่าเงินปีเกิด
+// ตายพร้อมหนี้/ล้มละลายพิมพ์เทียบ ไม่ตัดสิน — กรอบของเจ้าของวัดกับบอทเดิม · ตกเฉพาะเมื่อบอทไม่ได้ซื้อ (ตัววัดเสีย)
+const BUY_LIVES = Math.min(n, 10000);
+const shopRow = (name, xs, note) => console.log(`${name.padEnd(22)} ตายพร้อมหนี้ ${f(rate(xs, (x) => x.w < 0))}% · ล้มละลาย ${f(rate(xs, (x) => x.bk > 0))}% · มรดกมัธยฐาน ${f(median(xs.map((x) => x.w)), 0)} · ${note}`);
+console.log(`\nตลาดในชีวิต ${BUY_LIVES} ชีวิต (ไม่ตัดสินกรอบ)`);
+shopRow('ไม่ซื้อ', real.slice(0, BUY_LIVES), 'ซื้อ 0 ครั้ง');
+for (const [policy, name] of [['earn', 'ซื้อของดันรายได้/ขั้น'], ['all', 'ซื้อทุกอย่าง']]) {
+  const out = (await pool.run('shop', BUY_LIVES, { policy })).flat();
+  const buys = out.reduce((a, x) => a + x.buys, 0) / BUY_LIVES;
+  shopRow(name, out, `ซื้อ ${f(buys)} ครั้ง/ชีวิต (${f(out.reduce((a, x) => a + x.kinds, 0) / BUY_LIVES)} ชนิด)`);
+  if (!buys) {
+    console.log(`บอทตลาด ${policy} ไม่ได้ซื้อเลย → ตก (ตัววัดเสีย)`);
+    fails++;
+  }
+}
+await pool.close();
 
 console.log(fails ? `\nไม่ผ่าน ${fails} ด่าน` : '\nผ่านทั้งหมด');
 if (fails) process.exitCode = 1;

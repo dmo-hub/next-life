@@ -16,6 +16,7 @@ import { rules as religion } from './religion.mjs';
 import { rules as infant } from './infant.mjs';
 import { rules as party } from './party.mjs';
 import { isObj } from './util.mjs';
+import { loadEra } from '../load.mjs';
 
 export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant, ...party];
 const root = new URL('../../../', import.meta.url);
@@ -47,6 +48,7 @@ export function lintContext() {
   const itemList = parse(read('content/rules/items.yaml')).items ?? {};
   const items = Object.keys(itemList);
   const useItems = items.filter((id) => itemList[id]?.use);
+  const marketIds = Object.keys(parse(read('content/rules/market.yaml')).items ?? {});
   const treeDoc = parse(read('content/rules/tree.yaml'));
   const treeIds = Object.keys(treeDoc.nodes ?? {});
   const gateFocuses = treeDoc.gates ?? [];
@@ -57,7 +59,7 @@ export function lintContext() {
   const treeBranches = [...new Set(Object.values(treeDoc.nodes ?? {}).filter((n) => !n.and).map((n) => n.branch))];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
   const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
-  return { parties, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
+  return { protoYears: loadEra().future, parties, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, marketIds, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]
