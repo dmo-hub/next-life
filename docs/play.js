@@ -15298,6 +15298,8 @@ const tvLabelAt = (pos, x, y, w) => {
   return { dx: 0, dy: TV_R + 17, anchor: 'middle', box: { x0: x - w / 2, x1: x + w / 2, y0: y + TV_R + 6, y1: y + TV_R + 21 } };
 };
 const tvHit = (a, b, pad) => a.x0 - pad < b.x1 && b.x0 - pad < a.x1 && a.y0 - pad < b.y1 && b.y0 - pad < a.y1;
+// ระยะจากจุดกลางโหนดถึงขอบป้ายที่ใกล้สุด — ป้ายต้องใกล้โหนดตัวเองกว่าโหนดอื่น ไม่งั้นอ่านเป็นชื่อของโหนดนั้น
+const tvDist = (p, b) => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1));
 // เส้นโค้งเดียวกับ tvEdge แต่เป็นจุดถี่ ๆ ไว้เช็กชน
 const tvEdgePts = (a, b) => {
   const cx = (a.x + b.x) / 2 - (b.y - a.y) * 0.12, cy = (a.y + b.y) / 2 + (b.x - a.x) * 0.12;
@@ -15313,8 +15315,33 @@ const treeViewBranches = (defs) => [...new Set(Object.values(defs).filter((d) =>
 // ผัง: กลุ่มของแต่ละแขนงรวมเป็นก้อนเดียว วางรอบวง (แขนงเดียว = กลางจอ) · ลึกในกลุ่ม = ห่างจากรากของแขนงตามขอบ pre ที่อยู่แขนงเดียวกัน
 // คืน { W, H, P:{id:{x,y}}, pills:{branch:{x,y}}, boxes:{branch:{x0,y0,x1,y1}} } พิกัดเลื่อนให้มุมซ้ายบนเป็น 0,0
 // labelPos = บังคับตำแหน่งป้ายทุกโหนด (ไว้ให้ด่านใน site-check ทำตัวควบคุม) · ไม่ส่ง = เลือกเองที่ไม่ชน
-// overlaps = [{ id, kind: 'edge'|'node'|'label'|'pill', with }] ของป้ายที่ยังชนหลังเลือกแล้ว (ผังจริงต้องว่าง)
+// overlaps = [{ id, kind: 'edge'|'node'|'label'|'pill'|'stray', with }] ของป้ายที่ยังชนหรืออยู่ใกล้โหนดอื่นกว่าหลังเลือกแล้ว (ผังจริงต้องว่าง)
 function treeViewLayout(defs, { labelPos = null } = {}) {
+  if (labelPos) return tvPlace(defs, labelPos, {});
+  // ผังไม่ขึ้นกับสถานะเกม จอต้นไม้วาดใหม่ทุกครั้งที่เลือกโหนด จึงคิดครั้งเดียวต่อชุดโหนด
+  if (!tvCache.has(defs)) tvCache.set(defs, tvFit(defs));
+  return tvCache.get(defs);
+}
+
+const tvCache = new WeakMap();
+function tvFit(defs) {
+  // โหนดกลางที่ป้ายหาที่ว่างไม่ได้: เส้นของโหนดอื่นพาดรอบจุดกึ่งกลางพอดี ขยับโหนดออกจากจุดกึ่งกลางแล้ววางป้ายใหม่
+  const nudge = {};
+  let best = tvPlace(defs, null, nudge);
+  for (const id of new Set(best.overlaps.map((o) => o.id))) {
+    if (!defs[id].and) continue;
+    for (const off of [[-24, 0], [0, 24], [24, 0], [0, -24]]) {
+      const next = tvPlace(defs, null, { ...nudge, [id]: off });
+      if (next.overlaps.length >= best.overlaps.length) continue;
+      best = next;
+      nudge[id] = off;
+      break;
+    }
+  }
+  return best;
+}
+
+function tvPlace(defs, labelPos, nudge) {
   const ids = Object.keys(defs);
   const branches = treeViewBranches(defs);
   const depth = {};
@@ -15344,7 +15371,8 @@ function treeViewLayout(defs, { labelPos = null } = {}) {
   });
   for (const id of ids) if (defs[id].and) {
     const ps = (defs[id].pre ?? []).map((p) => P[p]).filter(Boolean);
-    P[id] = { x: ps.reduce((s, p) => s + p.x, 0) / (ps.length || 1), y: ps.reduce((s, p) => s + p.y, 0) / (ps.length || 1) };
+    const [dx, dy] = nudge[id] ?? [0, 0];
+    P[id] = { x: ps.reduce((s, p) => s + p.x, 0) / (ps.length || 1) + dx, y: ps.reduce((s, p) => s + p.y, 0) / (ps.length || 1) + dy };
   }
   const edges = [];
   for (const id of ids) for (const p of defs[id].pre ?? []) if (P[p]) edges.push({ id, pts: tvEdgePts(P[p], P[id]) });
@@ -15353,17 +15381,20 @@ function treeViewLayout(defs, { labelPos = null } = {}) {
   const overlaps = [];
   for (const id of ids) if (P[id]) {
     const w = tvLabelW(defs[id].name);
-    const tries = (labelPos ? [labelPos] : TV_POS).map((pos) => {
+    let best = null;
+    for (const pos of labelPos ? [labelPos] : TV_POS) {
       const L = { pos, ...tvLabelAt(pos, P[id].x, P[id].y, w) };
       const hit = [];
       if (L.own) hit.push({ id, kind: 'node', with: id });
+      const near = tvDist(P[id], L.box);
+      for (const o of ids) if (o !== id && P[o] && tvDist(P[o], L.box) <= near) hit.push({ id, kind: 'stray', with: o });
       for (const e of edges) if (e.pts.some((q) => tvHit({ x0: q.x, x1: q.x, y0: q.y, y1: q.y }, L.box, 2))) hit.push({ id, kind: 'edge', with: e.id });
       for (const o of ids) if (o !== id && P[o] && tvHit({ x0: P[o].x - TV_R - 2, x1: P[o].x + TV_R + 2, y0: P[o].y - TV_R - 2, y1: P[o].y + TV_R + 2 }, L.box, 0)) hit.push({ id, kind: 'node', with: o });
       for (const [o, l] of Object.entries(labels)) if (tvHit(l.box, L.box, 3)) hit.push({ id, kind: 'label', with: o });
       for (const [b, p] of Object.entries(pills)) if (tvHit(pillBox(p), L.box, 3)) hit.push({ id, kind: 'pill', with: b });
-      return { L, hit };
-    });
-    const best = tries.find((t) => !t.hit.length) ?? tries.reduce((a, t) => (t.hit.length < a.hit.length ? t : a));
+      if (!best || hit.length < best.hit.length) best = { L, hit };
+      if (!hit.length) break;
+    }
     labels[id] = best.L;
     overlaps.push(...best.hit);
   }
