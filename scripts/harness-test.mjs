@@ -695,6 +695,62 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('สภาพโลกปรโลก: ทางเกิดเป็นลูกหลานไม่มีบรรทัดนี้', many('hell', 4, 'child').every((c) => c.note === undefined));
 }
 
+// กองนรก (tld113): กรองตามหมวดบาป · ปีแรกเป็นหมวดหนักสุดที่มีใบ · ไม่ซ้ำจนหมดกอง · หมวดไม่มีใบได้กองกลาง
+{
+  const E = await import('../src/engine/index.mjs');
+  const { REALMS } = await import('../src/engine/afterlife.mjs');
+  const { SIN_CATS } = await import('../src/engine/merit.mjs');
+  const content = loadContent();
+  const inHell = content.events.filter((e) => e.stage === 'ระหว่างชาติ' && e.scene === 'loop' && (!e.realm || e.realm.includes('hell')));
+  const byId = new Map(inHell.map((e) => [e.id, e]));
+  const own = new Set(inHell.flatMap((e) => e.punish ?? []));
+  const bare = SIN_CATS.filter((c) => !own.has(c));
+  // เล่นวงนรกยาว ๆ คืน id การ์ดตามลำดับ · คืนชีวิตทิพย์ทุกปีให้วงไม่จบก่อนกองหมด
+  const walk = (byCat, seed, years) => {
+    const st = newLife(mixSeed(113, seed), content);
+    Object.assign(st, { age: 60, dead: true });
+    st.ledger.byCat = { ...byCat };
+    const af = E.startAfterlife(st);
+    Object.assign(af, { verdict: { realm: REALMS.find((r) => r.id === 'hell'), net: -10, x: 0 }, path: 'reborn', i: af.steps.indexOf('loop') });
+    const ids = [];
+    for (let guard = 0; ids.length < years && guard < years * 3; guard++) {
+      const card = E.nextAfterCard(af);
+      if (card.kind === 'scene') {
+        ids.push(card.id);
+        Object.assign(af.loop, { years: years + 1, health: 100 });
+        E.chooseAfter(af, 0);
+      }
+    }
+    return ids;
+  };
+  const runs = (byCat, n, years) => Array.from({ length: n }, (_, i) => walk(byCat, i, years));
+  const punishOf = (id) => byId.get(id)?.punish;
+
+  const two = { greed_harm: 3, adultery: 2 };
+  const seen2 = runs(two, 40, 25).flat();
+  const wrong = seen2.filter((id) => punishOf(id) && !punishOf(id).some((c) => two[c]));
+  check('กองนรก: ใบทัณฑ์ออกเฉพาะหมวดบาปที่แบกมา และกองกลางยังออก', !wrong.length && ['greed_harm', 'adultery'].every((c) => seen2.some((id) => punishOf(id)?.includes(c))) && seen2.some((id) => !punishOf(id)), wrong[0] ?? `${seen2.length} ใบ`);
+
+  const firsts = (byCat) => runs(byCat, 60, 1).map((r) => r[0]);
+  const only = (byCat, cat) => firsts(byCat).filter((id) => !punishOf(id)?.includes(cat));
+  const off = [...only({ greed_harm: 10, adultery: 3 }, 'greed_harm'), ...only({ greed_harm: 3, adultery: 10 }, 'adultery')];
+  check('กองนรก: ปีแรกเป็นหมวดบาปหนักสุด', !off.length, off[0] ?? '');
+  const overBare = only({ [bare[0]]: 100, greed_harm: 1 }, 'greed_harm');
+  check('กองนรก: หมวดหนักสุดที่ไม่มีใบ ข้ามไปหมวดหนักสุดที่มีใบ', !overBare.length, `${bare[0]} · ${overBare[0] ?? ''}`);
+
+  // ใบ again คุมรอบด้วย ACQ_MAX เอง ไม่นับ · ใบ meet ออกได้ครั้งเดียวต่อวง จึงหายจากรอบสอง
+  const fits = (byCat) => inHell.filter((e) => !e.again && (!e.punish || e.punish.some((c) => byCat[c])) && !e.when);
+  const size = fits(two).length;
+  const loops = runs(two, 40, size * 3).map((r) => r.filter((id) => !byId.get(id).again));
+  const early = loops.filter((r) => new Set(r.slice(0, size)).size !== size);
+  const twice = loops.flatMap((r) => r.filter((id, i) => id === r[i - 1]));
+  check('กองนรก: ไม่ซ้ำจนหมดกอง และไม่ออกใบเดิมติดกัน', size > 8 && !early.length && !twice.length, `กอง ${size} · วงที่ซ้ำก่อนหมด ${early.length}/40 · ติดกัน ${twice.length}`);
+
+  const none = bare.map((cat) => ({ cat, ids: runs({ [cat]: 5 }, 10, 12).flat() }));
+  const leaked = none.filter(({ ids }) => ids.length !== 120 || ids.some((id) => punishOf(id)));
+  check('กองนรก: 6 หมวดที่ไม่มีใบของตัวเองได้กองกลาง', bare.length === 6 && !leaked.length, `${bare.join(' ')} · ตก ${leaked.map((x) => x.cat).join(' ')}`);
+}
+
 // บรรทัดสภาพโลก (world-overlap 17): ขั้น 3 ขึ้นไปเห็นบนการ์ดเปิดชีวิตและสรุปช่วงวัยตามช่วงที่เพิ่งจบ · ขั้นต่ำกว่าไม่มีช่อง
 {
   const content = loadContent();
