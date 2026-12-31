@@ -12443,6 +12443,20 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 220 lint: ขาดปี · นอกช่วง · การ์ดอื่นใส่ปี ตก · การ์ดจริงผ่าน', lint({ proto_year: undefined }) && lint({ proto_year: era.future.from - 1 }) && lint({ proto_year: era.future.to + 1 }) && lint({ id: 'x_not_drift' }) && !lint({}));
 }
 
+// ประกาศชิดซ้ายใน app.mjs ต้องอยู่ระดับบนสุดจริง (แก้ชนเคยทิ้ง askArtFile ไว้ในปีกกา การ์ดระหว่างชาติขึ้นจอว่าง · node --check ผ่าน)
+// export ชื่อที่ไม่ได้ประกาศระดับบนสุด = SyntaxError
+{
+  const { spawnSync } = await import('node:child_process');
+  const topError = (src) => {
+    const names = [...new Set([...src.matchAll(/^(?:const|let|class|(?:async )?function\*?) ?([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]))];
+    const r = spawnSync(process.execPath, ['--input-type=module', '--check', '-'], { input: `${src}\nexport { ${names.map((x, i) => `${x} as __t${i}`).join(', ')} };\n`, encoding: 'utf8' });
+    return r.status ? r.stderr.split('\n').find((l) => /Error/.test(l)) ?? `exit ${r.status}` : '';
+  };
+  const err = topError(readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'));
+  check('app.mjs: ประกาศชิดซ้ายอยู่ระดับบนสุดของไฟล์ทุกชื่อ', !err, err);
+  check('ตัวควบคุม: ประกาศชิดซ้ายที่อยู่ในปีกกาต้องฟ้อง', topError('function a() {\nconst hidden = 1;\n}').includes('hidden'));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
