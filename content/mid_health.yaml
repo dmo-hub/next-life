@@ -457,3 +457,32 @@ events:
         text: "ใช้สิทธิ์ รพ.รัฐรักษาต่อ"
         effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]
+
+  - id: midh_care_cost_01
+    type: A
+    category: health
+    stage: ทำงาน
+    years: [2500, 2650]
+    illness_plan: true
+    when: {age: [23, 100], illness: {left: [1, 2]}}
+    title: "ค่ายาเดือนหน้า"
+    text: "เจ้าหน้าที่ห้องยาเลื่อนกระดาษมาให้ดูก่อน ยาชุดที่หมออยากให้กินต้องออกเงินเองทุกเดือน ชุดที่ไม่ต้องจ่ายก็มี เขาวางปากกาไว้ตรงช่องให้เซ็น"
+    choices:
+      - id: pay_own
+        text: "จ่ายเอง เอายาตามที่หมอแนะ"
+        result: "คุณพับใบเสร็จใบแรกเก็บใส่กระเป๋า"
+        effects: {care_plan: {fee: 1, slow: 0.5}}
+        merit: [{cat: neutral}]
+      - id: pay_cut_other
+        text: "จ่ายเอง ตัดค่าอย่างอื่นแทน"
+        result: "คุณขีดฆ่ารายจ่ายไปสองบรรทัด แล้วยื่นเงินให้ห้องยา"
+        effects: {care_plan: {fee: 1, slow: 0.5}}
+        merit: [{cat: neutral}]
+      - id: free_set
+        text: "รับชุดที่ไม่ต้องจ่าย"
+        result: "ถุงยาเบากว่าที่คิด คุณหิ้วกลับบ้าน"
+        merit: [{cat: neutral}]
+      - id: free_ask_how
+        text: "รับชุดฟรี ถามวิธีกินให้ละเอียด"
+        result: "เจ้าหน้าที่เขียนเวลากินไว้บนซองให้ทุกซอง"
+        merit: [{cat: neutral}]

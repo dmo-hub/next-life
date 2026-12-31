@@ -714,6 +714,7 @@ function fixedFx(ev, c) {
   if (fx.edu_up) out.push('วุฒิ\u00a0↑');
   if (fx.severance) out.push('ได้เงินชดเชย');
   if (fx.retire) out.push('เกษียณ');
+  if (fx.care_plan) out.push('เงิน\u00a0↓\u00a0ทุกปี', 'ทรุดช้าลง');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]}\u00a0${v > 0 ? '↑' : '↓'}\u00a0ระยะยาว`);
   return out.join(' · ');
 }
@@ -777,6 +778,8 @@ function yearHazards(st, py, age) {
 // โอกาสที่เหตุหนึ่งครั้งฆ่าคนที่หลอดเหลือ h (hit สุ่มเท่ากันช่วง lo–hi เท่าของเส้นธรรมชาติ)
 const hitKills = (st) => Math.max(0, Math.min(1, (HIT.hi - st.health / Math.max(st.healthNatural, 1e-9)) / (HIT.hi - HIT.lo)));
 const hitRng = (st) => (st.hitRng ??= makeRng(st.seed ^ HIT.salt));
+// สตรีมแยกของการ์ดบอกเหตุ (ใบ 193) — เลือกสาเหตุตอนรอดต้องไม่ดึง causeRng ไม่งั้นนัดโรคทั้งชีวิตเลื่อน
+const hurtRng = (st) => (st.hurtRng ??= makeRng(st.seed ^ HIT.cardSalt));
 // ด่านตายรายปีสุ่มจากคีย์ seed+รุ่น+อายุ ไม่ดึง st.rng (ใบ 18) — การ์ดดึงเลขเพิ่ม/ลดแล้วด่านตายปีถัดไปไม่เลื่อนตาม
 // ไม่เพิ่มช่อง state ⇒ เซฟเก่าโหลดได้ แต่ครึ่งหลังของชีวิตที่เซฟค้างเดินต่างจากเดิม (เจ้าของยอม)
 export const DEATH_ROLL_SALT = 0x3f84d5b5;
@@ -813,6 +816,7 @@ export function deathRoll(st) {
     }
     st.health = clamp(st.health - hit);
     st.wound = (st.wound ?? 0) + hit;
+    if (hit >= st.healthNatural * HIT.cardAt) hurtNews(st, keys, acute);
   }
   // เฉียดตาย (B153) ช่องต่อจากช่องเกิดเหตุ ขนาดเท่าเดิม ⇒ อัตราเฉียดตายไม่ขยับ
   // ต้องไหลต่อไปนัดป่วยเหมือนรอดปกติ — ข้ามแล้ว causeRng ขาดหนึ่งครั้ง นัดโรคทั้งชีวิตเลื่อน
@@ -829,7 +833,17 @@ function chronicDrain(st) {
   const t = st.terminal;
   if (!t?.told) return;
   t.rate ??= st.health / Math.max(1, t.age - st.age);
-  st.health = clamp(Math.max(st.health - t.rate, Math.min(st.health, CHRONIC_FLOOR)));
+  let drop = t.rate;
+  // จ่ายค่ายาเอง (ใบ 60): ปีไหนเงินไม่พอ ปีนั้นทรุดเต็มอัตรา ไม่เป็นหนี้ · eff = อัตราที่ลดจริงปีล่าสุด ด่านตายใช้ค่านี้
+  if (t.care) {
+    const fee = t.care.fee * spendBase(st);
+    if (st.money >= fee) {
+      st.money -= fee;
+      drop *= 1 - t.care.slow;
+    }
+    t.eff = drop;
+  }
+  st.health = clamp(Math.max(st.health - drop, Math.min(st.health, CHRONIC_FLOOR)));
 }
 
 /// ปีนัดขึ้นไปตายตอนขอบปีผ่าน chronicSpent — หลอดหมดกลางปีไม่สั่งตายกลางปี (ข้ามการ์ดย้อนความทรงจำ)
@@ -839,8 +853,18 @@ const chronicDue = (st) => !!st.terminal?.told && st.age >= st.terminal.age;
 // ปีที่ยืดได้จึง = หลอดที่บวก ÷ อัตราลด · เซฟเก่าที่ยังไม่มีอัตราตัดเฉพาะหลอดหมด
 const chronicSpent = (st) => {
   const t = st.terminal;
-  return !!t?.told && st.age >= t.age && (st.health <= CHRONIC_FLOOR || st.health < (t.rate ?? 0));
+  return !!t?.told && st.age >= t.age && (st.health <= CHRONIC_FLOOR || st.health < (t.eff ?? t.rate ?? 0));
 };
+
+// หลอดลดแรงจากเหตุเฉียบพลันที่รอด: บอกเหตุหนึ่งใบ (ไม่หักโควตา) · สาเหตุสุ่มตามน้ำหนักเฉียบพลันของปีนั้น
+// self_harm ไม่ขึ้นจอ (ดู CAUSE_TEXT) ⇒ ไม่มีการ์ด หลอดยังลดตามปกติ
+function hurtNews(st, keys, acute) {
+  const rng = hurtRng(st);
+  const cause = pickCause(rng, keys, acute);
+  const pool = hurtTexts(cause, st.age);
+  if (!pool) return;
+  st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: pool[Math.floor(rng.next() * pool.length)], tag: 'sick', hurt: cause });
+}
 
 function scheduleIllness(st) {
   const era = st.content.era;
@@ -915,6 +939,40 @@ export function cohortNow(st) {
   return m && cohortAt(st.content.era, st.seed, m, memberAge(st, m));
 }
 
+// ข้อความเหตุเฉียบพลันที่รอด (ใบ 193) ≥ 2 แบบต่อสาเหตุ · ไม่มี self_harm โดยตั้งใจ
+export const HURT_TEXT = {
+  infection: [
+    'ไข้ขึ้นสูงจากแผลที่อักเสบ ต้องนอนโรงพยาบาลหลายวันกว่าจะทรงตัว ตัวยังอ่อนแรงไปอีกพักใหญ่',
+    'ติดเชื้อรุนแรงจนหมอต้องให้ยาแรง ผ่านคืนที่หนักที่สุดมาได้ แต่ร่างกายยังไม่เหมือนเดิม',
+  ],
+  pneumonia: [
+    'ไอไม่หยุดจนหายใจติดขัด หมอบอกว่าเป็นปอดบวมและให้นอนพักที่โรงพยาบาลเกือบสัปดาห์',
+    'ปอดบวมเล่นงานหนัก กว่าจะลุกเดินได้ต้องใช้เวลาหลายสัปดาห์',
+  ],
+  road: [
+    'ถูกรถเฉี่ยวล้มกลางถนน กระดูกร้าวหลายจุด ต้องนอนเฝ้าอาการที่โรงพยาบาลหลายวัน',
+    'รถชนกันตรงทางแยก คุณรอดมาได้แต่เจ็บหนัก ต้องพักฟื้นนาน',
+  ],
+  accident: [
+    'พลาดล้มจากที่สูง หัวกระแทกพื้นจนสลบไปพักหนึ่ง หมอให้นอนดูอาการอยู่หลายวัน',
+    'อุบัติเหตุครั้งนี้เฉียดเอาชีวิตไป ร่างกายบอบช้ำหนักและต้องพักฟื้นอยู่นาน',
+  ],
+  assault: [
+    'ถูกทำร้ายจนต้องเข้าโรงพยาบาล หมอบอกว่าเฉียดฉิวมาก ร่างกายยังระบมไปอีกนาน',
+    'โดนรุมทำร้ายจนสะบักสะบอม รอดมาได้เพราะมีคนเข้ามาช่วยทัน',
+  ],
+  newborn: [
+    'คุณตัวเล็กและหายใจไม่เต็มที่ตั้งแต่แรกเกิด หมอให้นอนตู้อบอยู่หลายวัน',
+    'แรกเกิดมาตัวเหลืองและอ่อนแรง พ่อแม่ต้องเฝ้าอยู่ที่โรงพยาบาลจนหมอยอมให้กลับบ้าน',
+  ],
+};
+// พ้นขวบปีแรกแล้วเรียกว่าแรกเกิดไม่ได้ เกณฑ์อายุเดียวกับ causeWords · เจ้าของเลือกข้อความ (popup lane-home 2026-12-28)
+export const HURT_CONGENITAL = [
+  'โรคที่เป็นมาแต่กำเนิดกำเริบหนัก ต้องนอนโรงพยาบาลหลายวันกว่าจะทรงตัว',
+  'หมอบอกว่าอาการครั้งนี้มาจากโรคที่ติดตัวมาแต่เกิด ผ่านช่วงหนักมาได้ แต่ยังต้องพักอีกนาน',
+];
+const hurtTexts = (cause, age) => (cause === 'newborn' && age >= 1 ? HURT_CONGENITAL : HURT_TEXT[cause]);
+
 // ช่องแทนค่าครบทุกตัวในรายการปิดของด่าน build (PLACEHOLDERS) — ตัวที่ไม่เติมจะโผล่เป็น {ชื่อ} ดิบบนการ์ด
 // ชื่อ = ชื่อเล่นที่สุ่มตอนเกิด (คำบรรยายยังเรียกผู้เล่นว่า "คุณ") · ลูกยังไม่มีชื่อ: เพศลูกรู้ตอนส่งไปเกิด ชื่อจึงตั้งที่รุ่นถัดไป
 // จังหวัด = จังหวัดที่เกิด · ภาค = ภาคที่เกิด · คำพูดตามเพศ
@@ -949,7 +1007,8 @@ export const FILL = {
   อายุฝาย: (st) => st.projects?.dike ?? st.age,
   อายุโรงเรียน: (st) => st.projects?.school ?? st.age,
   ชื่อลูก: (st) => focusOf(st, 'child')?.name ?? 'ลูก',
-  ชื่อคู่: (st) => focusOf(st, 'spouse')?.name ?? 'คู่ชีวิต',
+  // แยกทาง = ออกจากบ้านแต่ยังเป็นคู่ focusOf จึงไม่เห็น · การ์ดง้อ/หย่าต้องเรียกชื่อเขาได้
+  ชื่อคู่: (st) => (focusOf(st, 'spouse') ?? st.kin?.findLast((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))?.name ?? 'คู่ชีวิต',
   ชื่อแฟน: (st) => focusOf(st, 'partner')?.name ?? 'แฟน',
   ชื่อแฟนเก่า: (st) => exPartnerOf(st)?.name ?? 'แฟนเก่า',
   ชื่อคนจีบ: (st) => focusOf(st, 'courter')?.name ?? 'คนที่คุยอยู่',
@@ -1081,7 +1140,7 @@ export function levelValue(level) {
 }
 
 // เพดานค่าใช้จ่าย income_x: เรื่องเดียวกัน (ค่าหาเสียง · งานบวช · ค่ารักษา) คนรายได้สูงจ่ายแพงกว่าได้แต่ไม่เกิน
-// SPEND_CAP เท่าของคนรายได้ขั้นต่ำ — ไม่งั้นรายได้ร้อยเท่าค่าแรงขั้นต่ำทำให้ค่าหาเสียงผู้ใหญ่บ้านเป็นสิบล้าน · ฝั่งรายรับยังโตตามรายได้
+// SPEND_CAP เท่าของคนรายได้ขั้นต่ำ — ไม่งั้นรายได้ร้อยเท่าค่าแรงขั้นต่ำทำให้ค่าหาเสียงผู้ใหญ่บ้านเป็นสิบล้าน · ฝั่งรายรับยังโตตามรายได้ (ยกเว้นการ์ดได้/เสีย · giveAndTake)
 // เงินเก็บต่อปีติดลบ/ศูนย์ (รายจ่ายเกินรายได้) ใช้ฐานของคนรายได้ขั้นต่ำแทน — ไม่งั้นค่าใช้จ่ายกลายเป็นได้เงิน
 // เงินเก็บบวกแม้ต่ำกว่านั้นใช้ค่าจริง: ยกขึ้นทุกคนที่ต่ำกว่าฐานทำให้คนจนจ่ายแพงขึ้นทั้งกระดาน
 export const SPEND_CAP = 10;
@@ -1102,7 +1161,7 @@ const doctorShort = (st) => Math.max(0, Math.ceil(doctorFee(st) - st.money));
 // spend = ผู้เรียกถามยอดที่ต้องมี/ต้องจ่าย (requires.money · ราคาใบหวย) ทั้งที่ amount เป็นบวก
 export function moneyValue(st, m, spend = false) {
   if (typeof m === 'number') return m;
-  if (m.unit === 'income_x') return m.amount * (spend || m.amount < 0 ? spendBase(st) : yearlySaving(st));
+  if (m.unit === 'income_x') return m.amount * (spend || m.cap || m.amount < 0 ? spendBase(st) : yearlySaving(st));
   if (m.unit === 'fixed_baht') {
     const year = st.birthYear + st.age;
     const ref = m.ref_year ?? year;
@@ -1111,6 +1170,15 @@ export function moneyValue(st, m, spend = false) {
   }
   throw new Error(`หน่วยเงินไม่รู้จัก: ${m.unit}`);
 }
+
+// การ์ดได้/เสีย (tld 1214) = มีตัวเลือกที่ผลของมันออกได้ทั้งเงินบวกและเงินลบ · ยอดรับบนการ์ดพวกนี้ใช้ฐานและเพดานเดียวกับยอดจ่าย
+// การ์ดที่ให้อย่างเดียวยังโตตามรายได้
+const ixAmount = (fx) => (fx?.money?.unit === 'income_x' ? fx.money.amount : 0);
+export const giveAndTake = (card) => !!card?.choices?.some((c) => {
+  const amounts = [ixAmount(c.effects), ...(c.outcomes ?? []).map((o) => ixAmount(o.effects))];
+  return amounts.some((a) => a > 0) && amounts.some((a) => a < 0);
+});
+const cardFx = (card, fx) => (ixAmount(fx) > 0 && giveAndTake(card) ? { ...fx, money: { ...fx.money, cap: true } } : fx);
 
 // ผลสุ่มที่เป็นผลร้าย = ไม่ใช่ทางสำเร็จ และมีค่าหรือเงินติดลบ — ญาติช่วยได้เฉพาะแบบนี้
 function hurts(st, fx) {
@@ -1232,6 +1300,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     else delete st.chronic[k];
     st.chronicAge[k] = st.age;
   }
+  if (fx.care_plan && st.terminal) st.terminal.care = { ...fx.care_plan };
   if (fx.cond) addCond(st, fx.cond);
   if (fx.cond_end) endCond(st, fx.cond_end);
   if (fx.market) marketToll(st, marketDose(st, fx.market, marketCtx(st)));
@@ -1681,6 +1750,12 @@ export function stepYear(st, catchUp = false) {
     st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
     if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
+    // ถามเรื่องค่ายาครั้งเดียวต่อชีวิต ต่อจากใบแจ้งโรค · ไม่หักโควตาการ์ดสุ่ม ทางไม่จ่ายจึงได้ชีวิตเดิม
+    const plan = st.content.events.find((e) => e.illness_plan && !st.done[e.id] && inYears(e, year) && awayOk(st, e) && whenOk(st, e.when));
+    if (plan) {
+      st.done[plan.id] = true;
+      st.due.push({ kind: 'eraEvent', ev: plan, age: st.age });
+    }
   }
   // การ์ดของโรคที่นัด (tld 374) แกนส่งเองปีละไม่เกินใบเดียว — เหลือเวลา 1–3 ปี กองสุ่มออกให้ไม่ทัน
   // ปีที่วนชดเชยระหว่างทริปต่างโลกไม่มีใครเห็นการ์ด จึงไม่จดว่าใช้ไปแล้ว
@@ -1797,7 +1872,7 @@ export function stepYear(st, catchUp = false) {
     st.lastEraAge = st.age;
     for (const e of news) {
       // เล่าเหตุการณ์บ้านเมืองก่อนเสมอ · มีการ์ดเนื้อหาผูกไว้ = ตามด้วยการ์ดให้เลือกรับมือ
-      st.due.push({ kind: 'era', id: e.id, age: st.age, stage, eraKind: e.kind, text: e.name, story: eraStory(st, e) });
+      st.due.push({ kind: 'era', id: e.id, age: st.age, stage, eraKind: e.kind, text: e.name, story: eraStory(st, e, st.content.era.media) });
       const ev = st.content.events.find((c) => c.era === e.id && !st.done[c.id] && whenOk(st, c.when) && (c.when?.age || c.stage === stage));
       if (ev) {
         st.done[ev.id] = true;
@@ -2440,7 +2515,8 @@ function resultSource(st, key, evId) {
 }
 
 // ทางกดเบาของตัวเลือกบนการ์ดผล: ผล · ผลสุ่ม · ธง · นัด · บุญบาป · ไม่ตามเรื่องต่อ และผลของข้อนี้ไม่มีชุดซ้อน (321)
-function chooseResult(st, res, c, idx, loan) {
+function chooseResult(st, res, card, idx, loan) {
+  const c = card.choices[idx];
   const { parent, ...ev } = resultSource(st, res.key, res.evId);
   const text = fill(c.text, st);
   payReluctance(st, c);
@@ -2452,7 +2528,7 @@ function chooseResult(st, res, c, idx, loan) {
   const tell = (line, tag) => after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: line, tag, ...(res.evId && { evId: res.evId }) });
   const ousted = [];
   const apply = (x) => {
-    applyEffects(st, x.effects, s, ss);
+    applyEffects(st, cardFx(card, x.effects), s, ss);
     const got = x.effects?.loot && gainLoot(st, x.effects.loot);
     ousted.push(...applyChoice(st, ev, x, text));
     return got;
@@ -3399,7 +3475,7 @@ export function choose(st, idx, loan) {
   if (loan !== undefined) borrowFor(st, ev.choices[idx], loan);
   if (lockReason(st, ev.choices[idx])) throw new Error('ตัวเลือกนี้ล็อกอยู่');
   st.pending = null;
-  if (ev.res) return chooseResult(st, ev.res, ev.choices[idx], idx, loan);
+  if (ev.res) return chooseResult(st, ev.res, ev, idx, loan);
   // เติมข้อความก่อนผลลง — {เงิน} ต้องเป็นยอดตอนที่ผู้เล่นเห็นตัวเลือก
   const text = fill(ev.choices[idx].text, st);
   const c = ev.choices[idx];
@@ -3419,7 +3495,7 @@ export function choose(st, idx, loan) {
   const ill = ev.run !== undefined && st.health <= 0;
   const nat = natureBoost(st, ev);
   const flagsBefore = { ...st.flags };
-  let because = applyEffects(st, c.effects, s, ss, 1, nat);
+  let because = applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
@@ -3458,7 +3534,7 @@ export function choose(st, idx, loan) {
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
     // ตายในการ์ด ญาติประคองไม่ได้ — ป้าย "หนักแค่ครึ่งเดียว" จะขัดกับมรณบัตรใบถัดไป
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
-    because = applyEffects(st, o.effects, s, ss, helper ? KIN_AID.scale : 1, nat) || because;
+    because = applyEffects(st, cardFx(ev, o.effects), s, ss, helper ? KIN_AID.scale : 1, nat) || because;
     if (doomHit) {
       st.health = clamp(st.health - doomHit);
       st.wound = (st.wound ?? 0) + doomHit;
@@ -3467,12 +3543,12 @@ export function choose(st, idx, loan) {
     ousted.push(...applyChoice(st, ev, o, text));
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
 
-    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, doomHit ? { ...o.effects, health: DOOM_LEVEL } : o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }), ...(wound && !ill && { wound }) });
+    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, doomHit ? { ...cardFx(ev, o.effects), health: DOOM_LEVEL } : cardFx(ev, o.effects), [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }), ...(wound && !ill && { wound }) });
     after.push(...ousted.splice(0));
     followNext(st, ev, o.next, after);
   } else if (c.result) {
     // ผลทางเดียว (Q1 เจ้าของเคาะ ก 2026-11-09): ตัวเลือกไม่มีผลสุ่มแต่มีข้อความผล → การ์ดผลใบเดียว ป้ายหมวดจากผลของตัวเลือก
-    after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(c.result, st), ...choiceResult(st, c.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id) });
+    after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(c.result, st), ...choiceResult(st, cardFx(ev, c.effects), [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id) });
     after.push(...ousted.splice(0));
     followNext(st, ev, c.next, after);
   }

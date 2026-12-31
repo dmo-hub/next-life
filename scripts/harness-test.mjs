@@ -13,7 +13,7 @@ import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/in
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { householdCost } from '../src/engine/life.mjs';
-import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { fill, playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates, loadMarket } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, secretUnreached, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
@@ -604,6 +604,36 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     I.CONT_DECK[k].fit = keepFit;
     check(`ใบ 06c-2 ตัวควบคุม: เปิดตัวกรอง ${k} ⇒ ผิดที่ > 0`, open.wrong > 0, `ผิดที่ ${open.wrong}`);
   }
+
+  // ใบ 88 ข่าวสงครามชิงบัลลังก์ 2 รุ่น · ตัดสินใกล้/ไกลจากแผนที่เอง ไม่เรียกตัวช่วยของ engine
+  const levy = I.ISEKAI_EVENTS.find((e) => e.id === 'cd_throne_war_levy');
+  const newsRun = () => {
+    let near = 0, far = 0, wrong = 0;
+    for (let s = 1; s <= 4000; s++) {
+      const isk = I.startIsekai({ seed: s });
+      if (isk.nation?.dispute !== 'throne_war') continue;
+      for (let g = 0; g < 400; g++) {
+        const c = I.nextIsekaiCard(isk);
+        if (c.step === 'end') break;
+        if (c.id === levy.id && c.step === 'event') {
+          const close = isk.nation.powers.falling.some((id) => id === isk.region || C.contNeighbors(isk.region).includes(id));
+          if (close) near++;
+          else far++;
+          if (c.text.includes('หอบที่นอน') !== close || c.text.includes('พ่อค้าเกลือ') === close || c.text.includes('{')) wrong++;
+          break;
+        }
+        if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+      }
+    }
+    return { near, far, wrong };
+  };
+  const news = newsRun();
+  check('ใบ 88 อยู่ในหรือติดแคว้นขาลงได้ข่าวรุ่นใกล้ · ที่เหลือรุ่นไกล', news.near > 0 && news.far > 0 && news.wrong === 0, `ใกล้ ${news.near} · ไกล ${news.far} · ผิด ${news.wrong}`);
+  const keepNear = levy.near;
+  delete levy.near;
+  const flat = newsRun();
+  levy.near = keepNear;
+  check('ใบ 88 ตัวควบคุม: ถอดรุ่นใกล้ ⇒ ผิด > 0', flat.wrong > 0, `ผิด ${flat.wrong}`);
 }
 
 // B41 ทายาทได้นิสัยเดียวกับพ่อแม่ ≤ 50% (ใบ: สืบทอดโอกาสเล็กน้อย ไม่ใช่ได้แน่) · นับเฉพาะทายาทที่พ่อแม่มีนิสัยและถึงอายุล็อก
@@ -2407,6 +2437,59 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const old = run([die], 100, (st) => { delete st.pending.res.wound; return st; });
   check('ใบ 442 เซฟเก่าที่ค้างการ์ดผลไม่มีช่องสาเหตุ ยังกดต่อได้', old.reached > 0 && old.dead === old.reached && old.assault < old.dead / 2, `ถึง ${old.reached} · assault ${old.assault}`);
 }
+
+// ใบ 193: เหตุเฉียบพลันที่รอดแต่หลอดลด ≥ ครึ่งเส้น = การ์ดผลบอกเหตุใบเดียว · self_harm ไม่ขึ้นจอ · ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ
+{
+  const content = loadContent();
+  const { HURT_TEXT, HURT_CONGENITAL } = await import('../src/engine/life.mjs');
+  const { isAcute, HIT } = await import('../src/engine/death.mjs');
+  const N = 600;
+  let cards = 0, wrongText = 0, selfHarm = 0, perLifeMax = 0, minWound = Infinity;
+  for (let k = 0; k < N; k++) {
+    let c = 0;
+    playLife(mixSeed(193, k), content, random, (card, st) => {
+      if (!card.hurt) return;
+      c++;
+      // แผลคงเหลือตอนการ์ดขึ้นจอ = hit หลังฟื้นครึ่งปี (HIT.heal) ⇒ hit ถึงเกณฑ์ครึ่งเส้นเหลือแผล ≥ ¼ ของเส้น
+      // 0.5 เขียนตรงตัวตามข้อ 587: อ่านจาก HIT.cardAt แล้วแก้ค่าเทสจะผ่านตาม
+      minWound = Math.min(minWound, st.wound / st.healthNatural);
+      const texts = card.hurt === 'newborn' && card.age >= 1 ? HURT_CONGENITAL : HURT_TEXT[card.hurt];
+      if (!texts?.includes(card.text) || card.tag !== 'sick') wrongText++;
+      if (card.hurt === 'self_harm') selfHarm++;
+    });
+    cards += c;
+    perLifeMax = Math.max(perLifeMax, c);
+  }
+  check('ใบ 193 มีการ์ดบอกเหตุออกจริง และเฉลี่ยไม่เกิน 0.5 ใบ/ชีวิต', cards > 0 && cards / N <= 0.5, `${cards} ใบ / ${N} ชีวิต`);
+  check('ใบ 193 การ์ดออกเฉพาะเมื่อหลอดลดถึงเกณฑ์ครึ่งเส้น', HIT.cardAt === 0.5 && minWound >= 0.5 * (1 - HIT.heal) - 1e-9, `${HIT.cardAt} · ${f2(minWound)}`);
+  // การ์ดบอกเหตุใช้ตัวสุ่มของตัวเอง (hurtRng) ไม่ดึง causeRng · ปิดเกณฑ์ให้ไม่มีการ์ดเลย ชีวิตต้องจบเหมือนเดิมทุกช่อง
+  const fin = (s0) => { const r = playLife(mixSeed(193, s0), content, random, null); return `${r.age}|${r.state.cause}|${r.state.causeRng.state}|${r.state.health}`; };
+  const keep = HIT.cardAt;
+  const withCards = [], without = [];
+  for (let k = 0; k < 150; k++) withCards.push(fin(k));
+  HIT.cardAt = Infinity;
+  try { for (let k = 0; k < 150; k++) without.push(fin(k)); } finally { HIT.cardAt = keep; }
+  check('ใบ 193 การ์ดบอกเหตุไม่ขยับตัวสุ่มสาเหตุ (ปิดการ์ดแล้วชีวิตจบเหมือนเดิม)', withCards.every((x, i) => x === without[i]), `${withCards.filter((x, i) => x !== without[i]).length} ชีวิตต่าง`);
+  check('ใบ 193 ข้อความทุกใบมาจากรายการของสาเหตุนั้น ป้าย sick', wrongText === 0, `${wrongText}`);
+  check('ใบ 193 self_harm ไม่ขึ้นจอ', selfHarm === 0 && !HURT_TEXT.self_harm, `${selfHarm}`);
+  // newborn แยกชุดตามวัย: เรียก deathRoll จริงบนชีวิตที่ตั้งอายุไว้ เลื่อน gen ให้เลขด่านต่างกันทุกครั้ง
+  const newbornAt = (age, n) => {
+    const st = newLife(193, content);
+    const seen = new Set();
+    for (let g = 1; g <= n; g++) {
+      Object.assign(st, { gen: g, age, due: [], wound: 0, frail: 0, terminal: null, health: st.healthNatural });
+      deathRoll(st);
+      for (const c of st.due) if (c.hurt === 'newborn') seen.add(c.text);
+    }
+    return seen;
+  };
+  const same = (seen, pool) => seen.size === pool.length && pool.every((x) => seen.has(x));
+  const n0 = newbornAt(0, 20000), n1 = newbornAt(1, 60000), n2 = newbornAt(2, 60000);
+  check('ใบ 193 newborn อายุ 0 ได้ข้อความแรกเกิดเท่านั้น', same(n0, HURT_TEXT.newborn), `${n0.size} แบบ`);
+  check('ใบ 193 newborn อายุ 1 ปีขึ้นไปได้ข้อความโรคแต่กำเนิดเท่านั้น', same(n1, HURT_CONGENITAL) && same(n2, HURT_CONGENITAL), `${n1.size} · ${n2.size} แบบ`);
+  const missing = content.era.causes.keys.filter((k) => isAcute(k) && k !== 'self_harm' && (HURT_TEXT[k]?.length ?? 0) < 2);
+  check('ใบ 193 ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ', missing.length === 0, missing.join(','));
+}
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
 // เซฟเก่า (การ์ดค้างไม่มีป้าย) โหลดได้ และจออ่านเป็นหมวดกลาง
 {
@@ -3987,6 +4070,40 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const cc = chronicleLife('child');
   const pools = [...E.CHRONICLE_PAST, ...E.CHRONICLE_TEACHER];
   check('ใบ 22 ปุ่มเดิม (เฝ้าลูกหลาน): ไม่มีจดหมายเหตุ · heir ไม่มีช่อง kinGone', !cc.intro.story.some((s) => pools.includes(s) || s.startsWith('ญาติที่จากไปก่อน')) && !('kinGone' in cc.heir));
+}
+
+// ชื่อคู่หลังแยกทาง: คู่ที่แยกกันอยู่ไม่อยู่ในบ้าน แต่การ์ดแยกทาง/หย่า/คืนดียังต้องเรียกชื่อเขา
+{
+  const content = loadContent();
+  const st = newLife(7, content);
+  st.age = 30;
+  applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
+  const ex = st.kin.find((m) => m.role === 'spouse');
+  const called = () => fill('{ชื่อคู่}', st);
+  st.kinFocus = {};
+  check('ชื่อคู่: อยู่ด้วยกัน = ชื่อคู่', called() === ex.name, called());
+  applyFamily(st, { family: [{ separate: 'spouse' }] });
+  st.age = 33;
+  for (const id of ['fam_reconcile_01', 'fam_divorce_01', 'fam_divorce_kids_01']) {
+    pickFocus(st);
+    const text = fill(content.events.find((e) => e.id === id).text, st);
+    check(`ชื่อคู่: ${id} ตอนแยกทางเรียกชื่อ ไม่ใช่คำสำรอง`, text.includes(ex.name) && !text.includes('คู่ชีวิต'), text.slice(0, 60));
+  }
+  ex.alive = false;
+  st.kinFocus = {};
+  check('ชื่อคู่: คู่ที่แยกทางตายแล้ว = คำสำรอง', called() === 'คู่ชีวิต', called());
+  ex.alive = true;
+  applyFamily(st, { family: [{ divorce: 'spouse' }] });
+  st.kinFocus = {};
+  check('ชื่อคู่: หย่าแล้วยังโสด = คำสำรอง', called() === 'คู่ชีวิต', called());
+  applyFamily(st, { family: [{ add: 'spouse' }] });
+  const next = st.kin.findLast((m) => m.role === 'spouse');
+  next.name = `${ex.name}ใหม่`;
+  pickFocus(st);
+  check('ชื่อคู่: หย่าแล้วแต่งใหม่ = ชื่อคนใหม่', next !== ex && called() === next.name, called());
+  applyFamily(st, { family: [{ separate: 'spouse' }] });
+  st.kinFocus = {};
+  check('ชื่อคู่: แยกทางกับคนใหม่ = คนใหม่ ไม่ใช่คนที่หย่าไปแล้ว', called() === next.name, called());
 }
 
 // คืนดีกับคู่เก่าหลังหย่า (ใบ 97 B114 ข้อ 158 161 162): when.ex_spouse · op remarry · ครั้งเดียวต่อชีวิต
@@ -8047,7 +8164,9 @@ try {
 // ใบ 191 เลน B: โรคเรื้อรังที่ตรวจเจอแล้วลดหลอดเท่ากันทุกปี หมดตรงปีนัด — การ์ดดูแลที่บวกหลอดยืดชีวิตได้เอง
 // นัดบังคับตอนอายุ 40–55 ด้วย st.terminal แบบเดียวกับที่ scheduleIllness ตั้ง (ยังไม่ told · แกนบอกต่อตอนขึ้นปี)
 {
-  const content = loadContent();
+  // ตัดการ์ดค่ายา (ใบ 60): บอทที่เลือกจ่ายทำให้หลอดลดช้าลง อายุตายเลยนัดเอง — ที่นี่วัดแบบไม่มีใครดูแล
+  const all = loadContent();
+  const content = { ...all, events: all.events.filter((e) => !e.illness_plan) };
   const run = (cause, kAhead, id) => {
     const o = { lives: 0, rateBad: 0, zeroBad: 0, delta: {}, early: 0 };
     for (let i = 0; i < 300 && o.lives < 40; i++) {
@@ -8105,7 +8224,9 @@ try {
 }
 // ใบ 191 เซฟเก่า: เซฟก่อน 191 มี terminal {cause, age, told} แต่ไม่มี rate — โหลดแล้วเล่นต่อต้องได้ผลเท่าเซฟใหม่ที่มี rate (ตั้งตอนหลอดลดปีแรกหลังโหลด)
 {
-  const content = loadContent();
+  // ตัดการ์ดค่ายา (ใบ 60): บอทที่เลือกจ่ายทำให้หลอดลดช้าลง อายุตายเลยนัดเอง — ที่นี่วัดแบบไม่มีใครดูแล
+  const all = loadContent();
+  const content = { ...all, events: all.events.filter((e) => !e.illness_plan) };
   // เล่นถึงการ์ดแรกหลังบอก → ภาพถ่าย → (ถอด rate ตามเซฟเก่า) → restore → เล่นต่อจนตาย · สายสุ่ม/บอทเท่ากันทั้งสองทาง
   const play = (s, stripRate) => {
     let st = newLife(s, content), T = 0, i = 0, snapped = false;
@@ -8147,6 +8268,70 @@ try {
   check('ใบ 191 เซฟเก่า (terminal ไม่มี rate · บอกแล้ว) โหลดแล้วเล่นต่อจนตาย', pairs >= 20 && dead === pairs, `${dead}/${pairs}`);
   check('ใบ 191 เซฟเก่า: ตั้ง rate ให้เองหลังโหลด (จำกัด · > 0)', pairs >= 20 && rated === pairs, `${rated}/${pairs}`);
   check('ใบ 191 เซฟเก่า: ผลใกล้เซฟใหม่ที่มี rate (สาเหตุเดิม · อายุตายห่างไม่เกิน 1 ปี ≥90%)', pairs >= 20 && same / pairs >= 0.9, `${same}/${pairs} ${JSON.stringify(hist)}`);
+}
+// ใบ 60: ค่ายาของโรคเรื้อรัง — ถามครั้งเดียว · จ่าย = หักทุกปี หลอดลดช้าลง · ไม่จ่าย/เงินไม่พอ = ชีวิตเดิมทุกอย่าง
+{
+  const content = loadContent();
+  const bare = { ...content, events: content.events.filter((e) => !e.illness_plan) };
+  const card = content.events.find((e) => e.illness_plan);
+  const PLAN = card.id;
+  const fx = card.choices.map((c) => JSON.stringify(c.effects ?? null));
+  check('ใบ 60 ปุ่มคู่จ่าย/คู่ฟรีได้ผลเท่ากัน ไม่แตะความผูกพัน', fx.length === 4 && fx[0] === fx[1] && fx[2] === fx[3] && !fx.join().includes('relations'), fx.join(' | '));
+  // ช่องตัวเลือกบนการ์ดค่ายา: 0 = จ่ายเอง · 2 = ชุดฟรี · เงินถูกตั้งทับทุกใบหลังนัด ให้สองฝั่งต่างกันแค่เรื่องจ่าย
+  const play = (seed, pick, money, c = content) => {
+    const st = newLife(seed, c);
+    const bot = makeRng(seed ^ 0x5bd1e995);
+    const o = { st, T: 0, seen: 0, reloaded: null };
+    let next = null;
+    for (let guard = 0; guard < 400; guard++) {
+      // ตั้งเงินก่อนจั่ว: ปีขยับในการจั่ว และล็อกตัวเลือกคิดตอนจั่ว
+      if (o.T && money !== null && !next) st.money = money;
+      const card = next ?? nextCard(st);
+      next = null;
+      if (!o.T && st.age >= 40 && st.age <= 55 && !st.dead && !st.trip && !st.court && !st.terminal) { o.T = st.age + 3; st.terminal = { cause: 'heart', age: o.T, told: false }; }
+      if (card.kind === 'death') return o;
+      if (card.id === PLAN) {
+        o.seen++;
+        choose(st, pick);
+        next = nextCard(st);
+        o.reloaded = restore(snapshot({ st, card: next }, c), c)?.st.terminal ?? null;
+      } else if (card.choices?.length) choose(st, random(card, bot));
+    }
+    return o;
+  };
+  const sum = { pairs: 0, later: 0, earlier: 0, half: 0, twice: 0, kept: 0, untouched: 0, full: 0, freeLater: 0, freeEarlier: 0, freeShift: 0, sameBroke: 0 };
+  let head; // 30 คู่แรก: เช็กรายคู่ใช้ตัวอย่างเท่าเดิม ส่วน 200 คู่ใช้วัดความเอียง
+  for (let k = 0; k < 800 && sum.pairs < 200; k++) {
+    const s = mixSeed(60, k);
+    const pay = play(s, 0, 1e9);
+    if (!pay.seen || !pay.T || pay.st.cause !== 'heart') continue; // !T = ป่วยเองก่อนถึงจุดตั้งนัด เงินไม่ได้ถูกตั้ง
+    const free = play(s, 2, 1e9), none = play(s, 2, 1e9, bare);
+    const broke = play(s, 0, -1e9), brokeNone = play(s, 2, -1e9, bare);
+    sum.pairs++;
+    if (pay.seen > 1) sum.twice++;
+    if (pay.st.age > free.st.age) sum.later++;
+    if (pay.st.age < free.st.age) sum.earlier++;
+    if (pay.st.terminal.eff === pay.st.terminal.rate * 0.5) sum.half++;
+    if (!free.st.terminal.care && free.st.terminal.eff === undefined) sum.untouched++;
+    if (broke.st.terminal.care && broke.st.terminal.eff === broke.st.terminal.rate) sum.full++;
+    if (pay.reloaded?.care?.slow > 0) sum.kept++;
+    if (free.st.age > none.st.age) sum.freeLater++;
+    if (free.st.age < none.st.age) sum.freeEarlier++;
+    sum.freeShift += free.st.age - none.st.age;
+    if (broke.st.age === brokeNone.st.age && broke.st.cause === brokeNone.st.cause) sum.sameBroke++;
+    if (sum.pairs === 30) head = { ...sum };
+  }
+  head ??= sum;
+  const all = (n, of = head) => of.pairs >= 20 && n === of.pairs;
+  check('ใบ 60 การ์ดค่ายาออกครั้งเดียวต่อชีวิต', sum.pairs >= 20 && sum.twice === 0, JSON.stringify(sum));
+  check('ใบ 60 จ่ายค่ายา = หลอดลดครึ่งอัตรา ไม่มีตายเร็วขึ้น ส่วนใหญ่ตายช้าลง', all(head.half) && head.earlier === 0 && head.later / head.pairs >= 0.8, JSON.stringify(head));
+  check('ใบ 60 รับชุดฟรี = อัตราลดของโรคไม่ถูกแตะ', all(sum.untouched, sum), JSON.stringify(sum));
+  check('ใบ 60 เลือกจ่ายแต่เงินไม่พอ = ทรุดเต็มอัตรา', all(head.full), JSON.stringify(head));
+  // การ์ดใบใหม่กินช่องสุ่มของชีวิตต่อจากนั้น ราว 1 ใน 5 ชีวิตจึงตายคนละปีกับเกมที่ไม่มีการ์ด
+  // ชุดฟรีจึงวัดว่าไม่เอียง: ตายช้าลงกับเร็วขึ้นต้องใกล้กัน และอายุตายเฉลี่ยไม่ขยับ
+  check('ใบ 60 รับชุดฟรี อายุตายไม่เอียงจากเกมที่ไม่มีการ์ด', sum.pairs >= 200 && Math.abs(sum.freeLater - sum.freeEarlier) / sum.pairs <= 0.1 && Math.abs(sum.freeShift) / sum.pairs <= 0.5, JSON.stringify(sum));
+  check('ใบ 60 เงินไม่พอ ส่วนใหญ่ตายอายุเดียวกับเกมที่ไม่มีการ์ด', sum.sameBroke / sum.pairs >= 0.8, JSON.stringify(sum));
+  check('ใบ 60 เซฟแล้วโหลด ยังจ่ายอยู่', all(sum.kept, sum), JSON.stringify(sum));
 }
 // ใบ 191 ปุ่มบนการ์ดผล (343) เป็นทางตายกลางปีอีกทาง — ปีนัดต้องรอตายขอบปีเหมือนปุ่มบนการ์ดปกติ ไม่งั้นข้ามการ์ดย้อนความทรงจำ
 {
@@ -8769,6 +8954,36 @@ try {
   check('tld177 ปุ่มยุค กดแล้วได้แต่งทุกใบ', wedBad.length === 0, JSON.stringify(wedBad.slice(0, 4)));
 }
 
+// ใบ 87: ข่าวน้ำท่วมใหญ่เล่าตามสื่อของปีเกมและภาคที่อยู่ · เหตุอื่นใช้ข้อความเดิม
+{
+  const { eraStory } = await import('../src/engine/intro.mjs');
+  const content = loadContent();
+  const { media, events } = content.era;
+  const flood = events.find((e) => e.id === 'great_flood');
+  const NEAR = ['กลาง', 'กรุงเทพฯ และปริมณฑล'];
+  const tell = (e, year, region) => eraStory({ birthYear: year - 30, age: 30, region, ses: 'central', province: 'ลพบุรี' }, e, media);
+  const slots = [[2537, 'tv'], [2538, 'net'], [2555, 'net'], [2556, 'phone']];
+  const off = slots.filter(([y, m]) => NEAR.some((r) => tell(flood, y, r) !== flood.news[m].near) || ['เหนือ', 'ใต้'].some((r) => tell(flood, y, r) !== flood.news[m].far));
+  check('ใบ 87 สื่อเปลี่ยนที่ 2538 กับ 2556 · กลางและกรุงเทพฯ ปริมณฑลได้ข้อความในพื้นที่', off.length === 0, off.join(' '));
+  check('ใบ 87 หกช่องข้อความไม่ซ้ำกัน', new Set(['tv', 'net', 'phone'].flatMap((m) => [flood.news[m].near, flood.news[m].far])).size === 6);
+  check('ใบ 87 ปีก่อนสื่อแรกใช้สื่อแรก ไม่พัง', tell(flood, 2490, 'ใต้') === flood.news.tv.far);
+  check('ใบ 87 น้ำท่วมไม่มี regions (decisions 726)', !flood.regions);
+  const plain = { ...flood, news: undefined };
+  check('ใบ 87 ตัวควบคุม: ถอด news ออกได้ข้อความกลางเดิม', tell(plain, 2560, 'กลาง').startsWith('ข่าวนี้อยู่ในความสนใจ'));
+  const others = events.filter((e) => e !== flood);
+  check('ใบ 87 เหตุอื่นไม่ขึ้นกับสื่อ', others.length > 10 && others.every((e) => !e.news && tell(e, 2520, 'กลาง') === tell(e, 2560, 'กลาง')));
+  // ชีวิตจริง: ข้อความบนการ์ดตรงกับปีและภาคตอนออก · ข่าวที่มีใบรับมือถูกรวมไว้ที่ card.news
+  let met = 0, wrong = 0;
+  for (let i = 0; i < 40; i++) {
+    playLife(mixSeed(87, i), content, random, (card, st) => {
+      const story = card.news?.text === flood.name ? card.news.story : card.kind === 'era' && card.id === flood.id ? card.story : null;
+      if (story === null) return;
+      met++;
+      if (story !== eraStory(st, flood, media)) wrong++;
+    });
+  }
+  check('ใบ 87 ชีวิตจริงเจอข่าวน้ำท่วมด้วยข้อความตรงปีและภาค', met >= 10 && wrong === 0, `${met}/${wrong}`);
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
@@ -10301,6 +10516,132 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ขบวน 23 ของบำรุงบวก +0.5 ต่อปีให้คนที่แจ้งโรคแล้ว (decisions 1133) · อัตราลดยังหักปีละครั้ง', near(worn.after - plain.after, 0.5) && plain.before - plain.after >= rate, `${f2(worn.after - plain.after)} · ลด ${f2(plain.before - plain.after)}`);
   check('ขบวน 23 สามอย่างรวมกัน = ผลของการ์ดบวกของบำรุง', near(both.after - plain.after, (treated.after - plain.after) + 0.5), `${f2(both.after - plain.after)} = ${f2(treated.after - plain.after)} + 0.5`);
   check('ขบวน 23 การ์ดกับของบำรุงไม่เลื่อนปีนัดและไม่เปลี่ยนอัตรา', [plain, worn, treated, both].every((r) => r.terminal.age === 72 && r.terminal.rate === rate));
+}
+// ใบ 470 (tld 1214): การ์ดที่มีทั้งได้และเสีย ยอดรับใช้ฐานและเพดานเดียวกับยอดจ่าย · การ์ดที่ให้อย่างเดียวยังโตตามรายได้
+{
+  const content = loadContent();
+  const ix = (amount) => ({ money: { unit: 'income_x', amount } });
+  const play = (choices) => {
+    const st = newLife(7001, content);
+    st.age = 30; st.incomeMult = 1000; st.money = 0;
+    st.queue.unshift({ kind: 'eraEvent', ev: { id: 't470', type: 'B', text: 't', choices } });
+    nextCard(st);
+    const full = moneyValue(st, { unit: 'income_x', amount: 2 });
+    const capped = -moneyValue(st, { unit: 'income_x', amount: -2 });
+    choose(st, 0);
+    return { got: st.money, full, capped };
+  };
+  const gamble = (win, loss) => ({ text: 'ลง', outcomes: [{ weight: win, ok: true, text: 'ได้', effects: ix(2) }, { weight: loss, text: 'เสีย', effects: ix(-1) }] });
+  const sure = { text: 'ได้แน่', effects: ix(2) };
+  const mixed = play([gamble(1, 0)]);
+  check('ใบ 470 คนรายได้สูง: ยอดรับเต็มเกินเพดาน (ตัวควบคุม)', mixed.full > mixed.capped * 2, `${mixed.full} / ${mixed.capped}`);
+  check('ใบ 470 การ์ดได้/เสีย: ยอดรับจากผลสุ่มเท่าฐานยอดจ่าย', near(mixed.got, mixed.capped, 1e-3), `${mixed.got} / ${mixed.capped}`);
+  const beside = play([sure, gamble(1, 1)]);
+  check('ใบ 470 การ์ดได้/เสีย: ตัวเลือกได้แน่บนใบเดียวกันติดเพดานด้วย', near(beside.got, beside.capped, 1e-3), `${beside.got} / ${beside.capped}`);
+  const pure = play([sure, { text: 'จ่าย', effects: ix(-1) }]);
+  check('ใบ 470 การ์ดที่ไม่มีตัวเลือกเสี่ยงได้/เสีย: ยอดรับยังโตตามรายได้', near(pure.got, pure.full, 1e-3), `${pure.got} / ${pure.full}`);
+}
+
+// ใบ 81 เงินล้นมือ: การ์ดออกเฉพาะเงินสดถึงเกณฑ์ของช่วงวัย · มุมละครั้งต่อชีวิต · ไม่มีผลถึงตาย
+{
+  const { moneyRatios } = await import('../src/engine/life.mjs');
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('stats_high_money_'));
+  const want = { ทำงาน: [12, 35], กลางคน: [20, 52], ชรา: [50, 70] };
+  check('ใบ 81 มีสองมุม มุมละสามช่วงวัย เกณฑ์ 12/20/50', cards.length === 6 && cards.every((c) => c.when.money_x.min === want[c.stage]?.[0]), cards.map((c) => `${c.id}:${c.when.money_x?.min}`).join());
+  const bad = [];
+  for (const card of cards) {
+    const [min, age] = want[card.stage];
+    const st = newLife(81, content);
+    st.age = age;
+    st.money = 1e6;
+    const base = st.money / moneyRatios(st).money_x;
+    const at = (x, flags = {}) => whenOk({ ...st, money: base * x, flags: { ...st.flags, ...flags } }, card.when);
+    const [own, other] = card.id.includes('_kin_') ? ['money_kin_asked', 'money_eyed_asked'] : ['money_eyed_asked', 'money_kin_asked'];
+    if (!at(min * 1.01) || at(min * 0.99) || at(min * 1.01, { [own]: true }) || !at(min * 1.01, { [other]: true })) bad.push(card.id);
+    if (!card.choices.every((c) => c.sets_flags?.includes(own))) bad.push(`${card.id} ปุ่มไม่ตั้งธง`);
+  }
+  check('ใบ 81 ออกเมื่อเงินถึงเกณฑ์เท่านั้น และมุมเดิมไม่ออกซ้ำ', !bad.length, bad.join());
+  const keys = new Set(cards.flatMap((c) => c.choices.flatMap((x) => [x, ...(x.outcomes ?? [])].flatMap((o) => Object.keys(o.effects ?? {})))));
+  check('ใบ 81 ผลมีแต่เงินกับค่าชีวิต ไม่มีผลถึงตาย', [...keys].every((k) => ['money', 'relations', 'happiness', 'knowledge', 'health'].includes(k)), [...keys].join());
+  // บังคับเงินกับสถานะหลังทุกการ์ด แล้วให้กองสุ่มของแกนจั่วเอง
+  const seen = (kind) => {
+    const ids = new Set();
+    for (let i = 0; i < 200; i++) playLife(mixSeed(0x81, i), content, (c) => openChoices(c)[0], (c, st) => {
+      // ปีที่กดกลับบ้าน สถานะถูกล้างก่อนจั่ว ใบที่ขึ้นตอนนั้นนับว่าอยู่บ้าน
+      if (c.id?.startsWith('stats_high_money_') && st.outside?.kind === (kind ?? undefined)) ids.add(c.id);
+      st.money = 1e12;
+      st.outside = kind ? { kind, from: st.age } : null;
+      delete st.flags.money_kin_asked;
+    });
+    return ids.size;
+  };
+  const got = [seen(null), seen('monk'), seen('abroad')];
+  check('ใบ 81 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 6 ใบ', got.join() === '6,0,0', got.join());
+}
+// ใบ 136 คนรวยบนสุด: ต้องทั้งเงินสดถึงเกณฑ์ช่วงวัยและรายได้สูง · ใบละครั้ง · ดีลที่ดินพึ่งเพดานยอดรับของใบ 470
+{
+  const { moneyRatios, monthlyIncome } = await import('../src/engine/life.mjs');
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('stats_high_rich_'));
+  const want = { ทำงาน: [12, 35], กลางคน: [20, 52], ชรา: [50, 65] };
+  check('ใบ 136 การ์ด 11 รายการ เกณฑ์ 12/20/50 และรายได้ 2 เท่า', cards.length === 11 && cards.every((c) => c.when.money_x.min === want[c.stage]?.[0] && c.when.income_x.min === 2), cards.map((c) => c.id).join());
+  // รายได้ต่อเดือนเป็นกี่เท่าค่าแรงขั้นต่ำ = k
+  const rich = (age, k) => {
+    const st = newLife(136, content);
+    st.age = age;
+    st.workFrom = 22;
+    if (age >= 60) st.retireBase = 1000; else st.incomeMult = 1;
+    const now = moneyRatios(st).income_x;
+    if (age >= 60) st.retireBase *= k / now; else st.incomeMult *= k / now;
+    st.money = 1e6;
+    return st;
+  };
+  const bad = [];
+  for (const card of cards) {
+    const [min, age] = want[card.stage];
+    const own = card.choices[0].sets_flags[0];
+    const at = (x, k, flags = {}) => {
+      const st = rich(age, k);
+      st.money *= x / moneyRatios(st).money_x;
+      st.flags = { ...st.flags, own_business: 1, ...flags };
+      return whenOk(st, card.when);
+    };
+    if (!at(min * 1.01, 2.1) || at(min * 0.99, 2.1) || at(min * 1.01, 1.9) || at(min * 1.01, 2.1, { [own]: 1 })) bad.push(card.id);
+    if (!card.choices.every((c) => c.sets_flags?.includes(own))) bad.push(`${card.id} ปุ่มไม่ตั้งธง`);
+  }
+  check('ใบ 136 ชาวนาเงินเก็บสูงรายได้ต่ำไม่เจอ คนรายได้และเงินเก็บสูงเจอ ใบละครั้ง', !bad.length, bad.join());
+  const land = cards.find((c) => c.id === 'stats_high_rich_land_01');
+  const { when, ...ev } = land;
+  let got = null;
+  let capped = 0;
+  for (let seed = 1; seed <= 40 && !(got > 0); seed++) {
+    const st = newLife(seed, content);
+    st.age = 35;
+    st.incomeMult = 1000;
+    st.money = 0;
+    st.queue.unshift({ kind: 'eraEvent', ev });
+    nextCard(st);
+    capped = -moneyValue(st, { unit: 'income_x', amount: -3 });
+    choose(st, 0);
+    got = st.money;
+  }
+  check('ใบ 136 ดีลที่ดิน: คนรายได้สูงได้ไม่เกินที่เสียได้ (ต้องมีใบ 470 · tld 1214)', got > 0 && got <= capped * 1.001, `ได้ ${got} เพดาน ${capped}`);
+  // บังคับฐานะ กิจการ และสถานะหลังทุกการ์ด แล้วให้กองสุ่มของแกนจั่วเอง · ปีที่กดกลับบ้าน สถานะถูกล้างก่อนจั่ว
+  const seen = (kind) => {
+    const ids = new Set();
+    for (let i = 0; i < 200; i++) playLife(mixSeed(0x136, i), content, (c) => openChoices(c)[0], (c, st) => {
+      if (c.id?.startsWith('stats_high_rich_') && st.outside?.kind === (kind ?? undefined)) ids.add(c.id);
+      st.money = 1e15;
+      st.incomeMult = 1000;
+      st.outside = kind ? { kind, from: st.age } : null;
+      st.flags.own_business = 1;
+      for (const f of ['money_club_asked', 'money_land_asked', 'money_sign_asked', 'money_audit_asked']) delete st.flags[f];
+    });
+    return ids.size;
+  };
+  const home = [seen(null), seen('monk'), seen('abroad')];
+  check('ใบ 136 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 11 รายการ', home.join() === '11,0,0', home.join());
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
