@@ -5391,6 +5391,7 @@ function packItems(reg, ids) {
 // ผู้เรียกส่ง ctx = { month (รายได้ต่อเดือน บาท), open, working, step (ค่าของระดับผล ±1) } — ไม่ import life.mjs (import วน)
 
 
+
 const MARKET_WHY = { family: 'ต้องมีคู่หรือลูกก่อน', work: 'ต้องมีงานก่อน', era: 'ยุคนี้ยังไม่มีขาย' };
 const marketItems = (st) => st.content.market?.items ?? {};
 const marketOwned = (st) => Object.entries(st.market ?? {}).map(([id, h]) => [marketItems(st)[id], h]).filter(([it]) => it);
@@ -5415,7 +5416,8 @@ function marketList(st, ctx) {
     const price = marketPrice(it, ctx.month);
     const block = marketBlock(st, it, ctx.working);
     const can = !block && (!have || left === 0);
-    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price };
+    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price,
+      ...(it.brew && { brew: !!st.content.craft && craftLevel(st, st.content.craft, it.brew.skill, st.age) >= it.brew.rank }) };
   });
 }
 
@@ -5433,6 +5435,12 @@ function marketBuy(st, id, ctx) {
     addMember(st, 'pet', { kind, maxAge: r.int(...PET_KINDS[kind].life), born: st.birthYear + st.age });
     return null;
   }
+  return marketDose(st, id, ctx);
+}
+
+function marketBrew(st, id, ctx) {
+  const row = marketList(st, ctx).find((r) => r.id === id);
+  if (!row?.can || !row.brew) throw new Error('ต้มเองตอนนี้ไม่ได้');
   return marketDose(st, id, ctx);
 }
 
@@ -5859,6 +5867,7 @@ function marketCtx(st) {
 }
 const shopList = (st) => marketList(st, marketCtx(st));
 const shopBuy = (st, id) => marketToll(st, marketBuy(st, id, marketCtx(st)));
+const shopBrew = (st, id) => marketToll(st, marketBrew(st, id, marketCtx(st)));
 // โทษของของที่ใช้ติดกันนาน (ใบ 54): ลงเป็นค่าเรื้อรังเดิม บอกด้วยการ์ดผลครั้งเดียวปีที่เริ่มเสีย
 function marketToll(st, toll) {
   if (!toll) return;
@@ -16145,7 +16154,7 @@ function marketPanel(card) {
   return wrap;
 }
 function marketRow(card, r) {
-  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || r.short) ? ' off' : ''}`);
+  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || (r.short && !r.brew)) ? ' off' : ''}`);
   const lasts = r.years > 1 && r.id !== 'pet' ? ` · ใช้ได้ ${r.years} ปี` : '';
   li.append(el('b', null, r.name), el('span', 'mk-price', `${baht(r.price)}${r.renew ? '/ปี' : ''}`), el('span', 'ft-fx', `${r.fx}${lasts}`));
   if (r.have && !r.can) {
@@ -16159,13 +16168,19 @@ function marketRow(card, r) {
     b.disabled = r.short;
     b.onclick = () => marketPurchase(card, r.id);
     li.append(b);
+    if (r.brew) {
+      const own = el('button', 'tv-go', 'ต้มเอง');
+      own.type = 'button';
+      own.onclick = () => marketPurchase(card, r.id, shopBrew);
+      li.append(own);
+    } else if (r.brew === false) li.append(el('span', 'ft-fx', 'ยังต้มเองไม่เป็น ต้องชำนาญสมุนไพรก่อน'));
   }
   return li;
 }
 // ซื้อแล้วเงิน/ค่าสถานะ/ล็อกบนการ์ดเปลี่ยน — วาดการ์ดใบเดิมใหม่แล้วเปิดแผงตลาดกลับที่เดิม
-function marketPurchase(card, id) {
+function marketPurchase(card, id, take = shopBuy) {
   const top = root.querySelector('.sheet')?.scrollTop ?? 0;
-  shopBuy(st, id);
+  take(st, id);
   shopRefresh(st, card);
   saveWrite(card);
   if (pinned()) pinId = 'market';
