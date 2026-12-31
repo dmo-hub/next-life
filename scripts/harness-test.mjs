@@ -1247,6 +1247,23 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
       E.nextCard(st);
       return { ids: E.itemIds(st.items).join(), before, dead: st.dead };
     };
+    // ใบ 197 × wo24: ไปทั้งตัวกระเป๋าไปทั้งใบ (ไม่ใช่การส่งของข้ามชาติ) — ของบำรุงต้องกลับมาด้วย
+    const careRound = (home) => {
+      const st = newLife(24, content);
+      const items = three();
+      items.wear.care = 'care_book';
+      items.bag.push('care_shoes');
+      Object.assign(st, { age: 30, items });
+      st.trip = E.startIsekai({ seed: 24, items: st.items, trip: { role: 'commoner', thai: 0, age: 30 } });
+      const inside = E.itemIds(st.trip.items);
+      Object.assign(st.trip, { step: 'over', ending: { title: 'จบ' }, ...(home && { home: true }) });
+      E.nextCard(st);
+      return ['care_book', 'care_shoes'].every((x) => inside.includes(x)) && st.items.wear.care === 'care_book' && st.items.bag.includes('care_shoes');
+    };
+    check('ใบ 197 ไปทั้งตัวแล้วกลับ: ของบำรุงไม่หายขากลับ (กลับบ้าน · ตายที่นั่น)', careRound(true) && careRound(false));
+    const wcare = E.startAfterlife(ended((p) => { const items = three(); items.wear.care = 'care_book'; p.items = items; p.flags.isekai_call = true; p.isekaiVia = goneVia; }));
+    until(wcare, 'isekai', (c) => !!wcare.isekai);
+    check('ใบ 197 ถูกเรียกไปทั้งตัว: ของบำรุงไปกับกระเป๋า', E.itemIds(wcare.isekai.items).includes('care_book'), E.itemIds(wcare.isekai.items).join());
     // เซฟก่อนกระเป๋าข้ามโลกได้ (isk ไม่มีช่อง items): โหลดแล้วเก็บของใหม่ ของเดิมต้องไม่หาย
     const oldSave = (root, isk) => {
       delete isk(root).items;
