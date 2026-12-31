@@ -9703,6 +9703,65 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('ใบ 220 วางแผนใหม่กลางชีวิต ปีที่ผ่านแล้วคงหมุดเดิม', past.every(([y, p]) => kept.pins[y] === p), JSON.stringify(kept.pins));
   check('ใบ 220 หมุดปีรอดผ่านเซฟ', JSON.stringify(restore(snapshot(kept, kept.content), kept.content).pins) === JSON.stringify(kept.pins));
   check('ใบ 220 ขั้น 0 ไม่เพิ่มช่องหมุด', !('pins' in planOf(two, 5, 0)));
+  // นัดติดช่วงนอกบ้าน: หมุดต้องย้ายตามการ์ดก่อนคิดเศรษฐกิจของปี
+  {
+    const { stepYear } = await import('../src/engine/life.mjs');
+    const away = { ...twin('drift_t1', 2540, [18, 70]), away_block: ['abroad'] };
+    // ตรึงนัดไว้อายุ 30 โดยช่วงอายุของการ์ดยังกว้างพอให้เลื่อน
+    const at30 = (seed, only) => { const st = newLife(seed, only ?? { ...content, events: [away] }); st.scheduled = [...st.scheduled.filter((x) => !x.drift), { event: away.id, age: 30, drift: true }]; st.pins = { [st.birthYear + 30]: 2540 }; return st; };
+    const abroad = (st) => { st.outside = { kind: 'abroad', from: 28 }; return st; };
+    const at = (st) => Object.keys(st.pins).map((y) => Number(y) - st.birthYear);
+    const held = (pins) => { const st = at30(3); if (pins) for (const [a, p] of pins) st.pins[st.birthYear + a] = p; st.age = 29; return abroad(st); };
+    const run = held();
+    const trail = [];
+    for (let i = 0; i < 3; i++) { stepYear(run); trail.push(`${at(run)}/${run.scheduled.find((x) => x.drift).age}`); }
+    check('ใบ 220 อยู่นอกบ้านติดกันหลายปี หมุดเลื่อนตามนัดทุกปี', trail.join(' ') === '31/31 32/32 33/33', trail.join(' '));
+    const skip = held([[31, 2541]]);
+    stepYear(skip);
+    check('ใบ 220 ปีถัดไปถูกยืมแล้วข้าม', skip.pins[skip.birthYear + 32] === 2540 && skip.pins[skip.birthYear + 31] === 2541 && skip.scheduled.find((x) => x.drift).age === 32, JSON.stringify(skip.pins));
+    const late = held();
+    late.scheduled.find((x) => x.drift).age = 70;
+    late.pins = { [late.birthYear + 70]: 2540 };
+    late.age = 69;
+    stepYear(late);
+    check('ใบ 220 เลื่อนพ้นช่วงอายุการ์ด ปีนั้นคืนเป็นปีปกติ', Object.keys(late.pins).length === 0, JSON.stringify(late.pins));
+    const open = at30(3);
+    open.age = 29;
+    stepYear(open);
+    check('ใบ 220 ตัวควบคุม: อยู่บ้าน หมุดไม่ย้าย', String(at(open)) === '30' && open.scheduled.find((x) => x.drift).age === 30);
+    const mid = held();
+    stepYear(mid);
+    const back = restore(snapshot(mid, mid.content), mid.content);
+    stepYear(mid);
+    stepYear(back);
+    check('ใบ 220 เซฟกลางช่วงเลื่อนแล้วโหลดได้ผลเท่ากัน', snapshot(back, mid.content) === snapshot(mid, mid.content) && String(at(back)) === '32');
+    const old = abroad(newLife(3, content));
+    old.age = 29;
+    stepYear(old);
+    check('ใบ 220 เซฟเก่าที่ไม่มีหมุด ไม่ได้ช่องเพิ่ม', !('pins' in old));
+    // เล่นจริง: อยู่ต่างประเทศอายุ 28–32 แล้วกลับ การ์ดต้องออกปีเดียวกับหมุด
+    const only = { ...content, events: [...content.events.filter((e) => !e.id.startsWith('drift_')), away] };
+    let shown = 0, wrong = 0, gone = 0, carried = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const st = at30(seed, only);
+      let seen;
+      const { state } = playLife(seed, only, random, (c, s) => {
+        if (!s) return;
+        if (s.age >= 28 && s.age < 33) s.outside ??= { kind: 'abroad', from: 28 };
+        else if (s.outside?.from === 28) delete s.outside;
+        if (c.id === away.id) seen = s.age;
+      }, st);
+      const pin = Object.keys(state.pins ?? {}).map((y) => Number(y) - state.birthYear);
+      if (seen !== undefined) { shown++; if (String(pin) !== String(seen) || seen < 33) wrong++; }
+      else if (state.age < 33) {
+        gone++;
+        const next = E.nextLife(E.playAfterlife(state, random));
+        if (Object.keys(next.pins ?? {}).some((y) => !next.scheduled.some((x) => x.drift && next.birthYear + x.age === Number(y)))) carried++;
+      }
+    }
+    check('ใบ 220 กลับมาแล้วการ์ดออกปีเดียวกับที่ยืมตัวเลข', shown > 0 && wrong === 0 && gone > 0, `ออก ${shown} · ไม่ตรง ${wrong}`);
+    check('ใบ 220 ตายก่อนกลับ หมุดไม่ค้างถึงรุ่นถัดไป', carried === 0, `ตายก่อนกลับ ${gone} · ค้าง ${carried}`);
+  }
   // ทุกจุดที่รับคีย์ปีต้องใช้แค่หาปีต้นแบบ: หมุดว่างตั้งแต่เกิด เดินทั้งชีวิตต้องเท่าเดิมทุกช่อง
   const walk = (seed, pins) => { const st = newLife(seed, content); if (pins) st.pins = {}; const { state } = playLife(seed, content, random, () => {}, st); delete state.pins; return snapshot(state, content); };
   const off = [1, 2, 3, 4, 5, 6].filter((s) => walk(s, false) !== walk(s, true));

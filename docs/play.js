@@ -7192,6 +7192,7 @@ function stepYear(st, catchUp = false) {
   st.age += 1;
   inheritHouse(st);
   const year = st.birthYear + st.age;
+  driftHold(st, year);
   st.price *= 1 + inflationRate(st.content.era, yearKey(st), year) / 100;
 
   const r = healthDecay(st.age);
@@ -8240,6 +8241,24 @@ function waitDefer(st, year) {
 // ป้าย away_block เป็นรายใบรายชนิด เพราะกองสุ่มไม่รู้ว่าใบไหนต้องอยู่บ้าน และ pool_focus_flag ล็อกทั้งกองใช้แทนไม่ได้
 // away_only = การ์ดที่เล่าชีวิตช่วงนอกบ้าน กดกลับบ้านกลางทางแล้วนัดที่ค้างจึงไม่ออก ไม่ต้องตามลบจากตารางนัด
 const awayOk = (st, e) => (!e.away_only || e.away_only.includes(st.outside?.kind)) && (!st.outside || !e.away_block?.includes(st.outside.kind));
+
+// ปีที่ยืมต้องตามการ์ด (ใบ 220): นัดเหตุแต่งของปีนี้ที่ติดช่วงนอกบ้าน ย้ายทั้งนัดและหมุดไปปีว่างถัดไป
+// ต้องทำก่อนคิดเศรษฐกิจของปี — awayDefer อยู่หลังจุดนั้น ย้ายที่นั่นปีนี้จะได้ตัวเลขวิกฤตไปแล้ว
+function driftHold(st, year) {
+  if (!st.pins?.[year] || !st.outside) return;
+  const x = st.scheduled.find((s) => s.drift && s.age === st.age);
+  const e = x && st.content.events.find((c) => c.id === x.event);
+  if (!e || st.done[e.id] || awayOk(st, e)) return;
+  let age = st.age + 1;
+  while (st.pins[st.birthYear + age]) age++;
+  // เลื่อนพ้นช่วงอายุของการ์ด = การ์ดไม่ออกอีกแล้ว ปีนั้นจึงไม่ต้องยืม
+  if (age <= (e.when?.age?.[1] ?? age)) {
+    (x.held ??= []).push({ age: st.age, kind: st.outside.kind });
+    x.age = age;
+    st.pins[st.birthYear + age] = st.pins[year];
+  }
+  delete st.pins[year];
+}
 
 // นัดและหลักไมล์ที่ตกช่วงนอกบ้านเลื่อนทีละปีจนกลับ (เจ้าของเคาะข้อ 444) — ไม่รู้ล่วงหน้าว่าจะกลับปีไหน จึงตั้งอายุเป้าตรง ๆ แบบ arcDefer ไม่ได้
 // หลักไมล์ต้องจดเป็นนัด เพราะ byAge ผูกอายุเดียว พ้นปีแล้วไม่ถูกค้นอีก · ติด milestone ไว้ไม่ให้หักโควตาแบบผลย้อน
