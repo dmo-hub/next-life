@@ -4849,6 +4849,15 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   E.officeCapEnd(capped);
   check('tld 37 ขึ้นนายกฯ ยังเป็นหัวหน้า · แพ้เลือกตั้ง ลงท้องถิ่น ครบเพดาน = หลุด', ladder.join() === 'true,false,false,false' && !lead(capped), `${ladder.join()} ${lead(capped)}`);
 
+  // ผู้ตั้งพรรคแพ้ ส.ส. แล้วได้คืนเมื่อครบ 2 สมัยที่นับใหม่ และได้ซ้ำได้ทุกครั้งที่หลุดแล้วครบใหม่ (decisions 1263)
+  const founder = make(0);
+  E.foundParty(founder, { name: reg.reserve[0], good: 'cheap' });
+  const run = (rank) => { founder.age += E.OFFICE.term; E.setOffice(founder, rank); return lead(founder) ? 'L' : '-'; };
+  const round = () => [run(-1), run(mp), run(mp), run(mp)].join('');
+  run(mp); run(mp); run(mp);
+  const rounds = [lead(founder), round(), round()];
+  check('tld 37 ผู้ตั้งพรรคหลุดแล้วได้คืนตอนครบ 2 สมัยใหม่ ไม่ใช่ก่อนนั้น ได้ซ้ำรอบสอง', rounds.join() === 'true,---L,---L', rounds.join());
+
   const risky = reg.list.find((p) => p.good.dissolve !== undefined || p.bad.dissolve !== undefined);
   const falls = (rank) => Array.from({ length: 200 }, (_, i) => {
     const st = make(0, risky.id, mixSeed(3702, i));
