@@ -9660,6 +9660,37 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   }
 }
 
+// หลักไมล์ต่อสาย (ใบ 487): จำขั้นสูงสุด · อ่านอย่างเดียว
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const open = (age = 30) => Object.assign(newLife(487, content), { age });
+  const rec = (st) => (E.recordPaths(st), st.paths);
+  check('ใบ 487 ชีวิตที่ยังไม่ถึงขั้นไหน ไม่มีช่อง paths', rec(open(3)) === undefined);
+  const gov = Object.assign(open(), { ladder: { id: 'gov', rank: 2 } });
+  rec(gov);
+  gov.ladder = { id: 'private', rank: 0 };
+  check('ใบ 487 เปลี่ยนสายแล้วยศเดิมยังถูกจำ', rec(gov).office === 2, JSON.stringify(gov.paths));
+  const old = open(50);
+  Object.assign(old, { ladder: { id: 'army', rank: 4 }, officeTop: 2, edu: 'อุดมศึกษา' });
+  Object.assign(old.flags, { own_business: true, married: true, has_kids: true, home_owner: true, pali_left: true });
+  const got = rec(old);
+  check('ใบ 487 เซฟเก่าเติมจากยศ ตำแหน่ง วุฒิ และธง', got.office === 4 && got.politics === 3 && got.learn === 3 && got.business >= 2 && got.family >= 2 && got.wealth >= 1 && got.dharma === 2, JSON.stringify(got));
+  const drawn = Object.assign(open(), { officeTop: 0 });
+  E.nextCard(drawn);
+  check('ใบ 487 จั่วการ์ดแล้วจดเอง', drawn.paths?.politics === 1, JSON.stringify(drawn.paths));
+  const short = (flags) => {
+    const st = Object.assign(open(70), { gates: ['mo7'], workFrom: 20, dead: true, paths: { shortcut: 2 } });
+    Object.assign(st.flags, flags);
+    return rec(st).shortcut;
+  };
+  check('ใบ 487 ทางลัดปลายสาย: ตายโดยไม่โดนจับเท่านั้น', short({}) === 3 && short({ caught_fraud: true }) === 2, JSON.stringify([short({}), short({ caught_fraud: true })]));
+  const ids = new Set(E.LIFE_PATHS.map((p) => p.id));
+  const first = (card) => Math.max(0, (card.choices ?? []).findIndex((_, i) => !card.locked?.[i]));
+  const end = E.playLife(487, content, first).state;
+  const plain = Object.entries(end.paths ?? {});
+  check('ใบ 487 ชีวิตเต็ม: paths เป็น object ธรรมดา คีย์ตรงตาราง ขั้นอยู่ในช่วง', plain.length > 0 && plain.every(([k, v]) => ids.has(k) && v >= 1 && v <= E.LIFE_PATHS.find((p) => p.id === k).steps.length), JSON.stringify(end.paths));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

@@ -20,6 +20,7 @@ import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeach
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic, entryGoes, ENTRY_EVENTS } from './isekai.mjs';
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
+import { recordPaths } from './paths.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
@@ -2419,7 +2420,10 @@ function chooseResult(st, res, c, idx, loan) {
 // เดินปีละครั้งจนมีการ์ดถึงกำหนดหรือตาย คืนการ์ดใบถัดไป
 // ป้าย "เพราะคุณเป็นคน…" ติดการ์ดใบถัดไปหลังตัวเลือกที่ตัวคูณนิสัยมีผล — ไม่เพิ่มการ์ด ชีวิตจึงยาวเท่าเดิม (เจ้าของเคาะ)
 export function nextCard(st) {
+  // จดสองรอบ: ก่อนจั่ว = ผลของใบที่เพิ่งเลือก · หลังจั่ว = ปีที่เดินและตอนตาย
+  recordPaths(st);
   const card = drawCard(st);
+  recordPaths(st);
   if (st.market && marketCtx(st).open) marketSee(st);
   if (!st.because) return card;
   const text = st.because;

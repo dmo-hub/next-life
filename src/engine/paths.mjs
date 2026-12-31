@@ -1,0 +1,71 @@
+// หลักไมล์ต่อสาย (ใบ 487 · ตาราง 8 สายของ adopt-study 37): จำขั้นสูงสุดที่ชีวิตนี้เคยถึง
+// อ่านจากช่องและธงที่มีอยู่ ไม่ดึงเลขสุ่ม ไม่มีอะไรในชีวิตอ่านกลับ
+// st.paths = { <id>: ขั้น 1..n } · สายที่ยังไม่ถึงขั้นแรกไม่มีคีย์ · ชีวิตที่ไม่ถึงสักสายไม่มี st.paths
+// ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง
+import { CLASSES, standingOf, lifeGateOpen } from './life.mjs';
+
+export const LIFE_PATHS = [
+  { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'] },
+  { id: 'office', name: 'ราชการ/ยศ', steps: ['เข้ารับราชการ', 'ขั้นกลาง', 'ขั้นสูง', 'ยอดสาย'] },
+  { id: 'politics', name: 'การเมือง', steps: ['ผู้นำท้องถิ่น', 'นายก อบต.', 'ส.ส.', 'หัวหน้าพรรค', 'นายกฯ'] },
+  { id: 'business', name: 'ธุรกิจ', steps: ['ค้าขาย', 'เปิดกิจการ', 'มีลูกจ้าง/ลงทุน', 'เศรษฐี'] },
+  { id: 'dharma', name: 'ธรรม/มู', steps: ['ทำบุญสม่ำเสมอ', 'บวช/เข้าสำนัก', 'คนนับถือ', 'ผู้มีบารมี'] },
+  { id: 'family', name: 'ครอบครัว', steps: ['แต่งงาน', 'มีลูก', 'มีหลาน', 'สี่รุ่นพร้อมหน้า'] },
+  { id: 'wealth', name: 'มั่งคั่ง', steps: ['มีบ้าน', 'ฐานะขยับ 2 ขั้น', 'มั่งคั่ง'] },
+  { id: 'shortcut', name: 'ทางลัด', steps: ['เงินก้อนแรก', 'รวยทางลัด', 'รอดจนตายไม่โดนจับ'] },
+];
+
+const OFFICE_LADDERS = ['gov', 'army', 'police'];
+const OFFICE_STEP = [1, 1, 2, 3, 4];
+// เรียกตอนใช้: paths กับ life อ้างกันเป็นวง อ่าน CLASSES ตอนโหลดโมดูลจะพัง
+const rich = () => CLASSES.length - 2;   // ร่ำรวย ขึ้นไป
+
+// ขั้นที่ถึง "ตอนนี้" ต่อสาย (0 = ยังไม่ถึง)
+const NOW = {
+  // วุฒิ "มัธยม" ได้ตั้งแต่จบ ม.ต้น — ม.ปลายนับเมื่อยังเห็นว่าเรียนถึง (กำลังจบ ม.ปลาย/เข้ามหาวิทยาลัย)
+  learn: (st) => {
+    if (st.edu === 'อุดมศึกษา') return 3;
+    if (st.edu === 'อาชีวะ' || st.school === 'uni' || (st.school === 'upper' && st.age >= 18)) return 2;
+    return st.edu ? 1 : 0;
+  },
+  office: (st) => (st.ladder && OFFICE_LADDERS.includes(st.ladder.id) ? OFFICE_STEP[st.ladder.rank] ?? 0 : 0),
+  politics: (st) => (st.officeTop ?? -1) + 1,
+  business: (st) => {
+    const own = !!st.flags.own_business;
+    if (own && st.workFrom !== null && standingOf(st) >= rich()) return 4;
+    if (own) return 2;
+    return st.workYears?.service ? 1 : 0;
+  },
+  dharma: (st) => (st.flags.pali_novice || st.flags.pali_monk || st.flags.pali_left || st.flags.medium || lifeGateOpen(st, 'o5') ? 2 : 0),
+  family: (st) => {
+    const kin = st.kin ?? [];
+    const has = (role) => kin.some((m) => m.role === role);
+    const alive = (role) => kin.some((m) => m.role === role && m.alive);
+    if (st.parents?.some((p) => p.alive && !p.ancestor) && alive('child') && alive('grandchild')) return 4;
+    if (has('grandchild')) return 3;
+    if (st.flags.has_kids || has('child')) return 2;
+    return st.flags.married || has('spouse') ? 1 : 0;
+  },
+  wealth: (st) => {
+    // ก่อนได้งาน ฐานะคือฐานะบ้านเกิด ไม่นับว่าสร้างเอง
+    if (st.workFrom !== null) {
+      const now = standingOf(st);
+      if (now === CLASSES.length - 1) return 3;
+      if (now - CLASSES.indexOf(st.cls) >= 2) return 2;
+    }
+    return st.flags.home_owner ? 1 : 0;
+  },
+  shortcut: (st) => {
+    const had = st.paths?.shortcut ?? 0;
+    if (!had && !lifeGateOpen(st, 'mo7')) return 0;
+    const got = had >= 2 || (st.workFrom !== null && standingOf(st) >= rich());
+    if (!got) return 1;
+    return st.dead && !st.flags.caught_fraud ? 3 : 2;
+  },
+};
+export function recordPaths(st) {
+  for (const { id } of LIFE_PATHS) {
+    const step = NOW[id](st);
+    if (step > (st.paths?.[id] ?? 0)) (st.paths ??= {})[id] = step;
+  }
+}
