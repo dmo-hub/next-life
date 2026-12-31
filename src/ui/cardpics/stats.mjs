@@ -9,7 +9,36 @@ const table = (x, w, y = 84) => [s(rect(x, y, w, 5)), f(`M${x + 4} ${y + 5}V108M
 const phone = (x, y, w = 24, h = 40) => [n(rect(x, y, w, h)), k(rect(x + 3, y + 5, w - 6, h - 11))];
 const lines = (x, y, w, h) => l(`M${x + 4} ${y + 8}h${w - 8}M${x + 4} ${y + 14}h${w - 8}M${x + 4} ${y + 20}h${w - 14}`, 1);
 
+// เงินล้นมือ (ใบ 81): สองมุม มุมละภาพ ใช้ร่วมทุกช่วงวัย
+const moneyKin = [
+  GROUND,
+  gl(rect(20, 30, 56, 78) + 'M20 46h56M48 30v16', 1.2),
+  s(body(46, 58)),
+  ...table(62, 36, 84),
+  a(rect(72, 70, 16, 14)),
+  l('M76 76h8M76 80h8', 1),
+  s(body(122, 62) + small(148, 76) + body(172, 60, 108, 8)),
+  f('M113 76l-16 2M141 86l-14-4M164 74l-22 0', 1.8),
+];
+const moneyEyed = [
+  GROUND,
+  gl(rect(18, 46, 56, 62) + 'M14 46l32-22 32 22', 1.2),
+  k(rect(30, 62, 16, 16)),
+  s(circ(38, 70, 4) + 'M31 78q7-8 14 0z'),
+  s('M96 96V80h26l12-16h26v16h24v16z'),
+  k(rect(137, 68, 18, 11)),
+  n(circ(115, 98, 10) + circ(167, 98, 10)),
+  a(circ(148, 75, 4)),
+  gl('M188 108V34h-14M174 34l-8 10h16z', 1.2),
+];
+
 export default {
+  stats_high_money_kin_01: moneyKin,
+  stats_high_money_kin_02: moneyKin,
+  stats_high_money_kin_03: moneyKin,
+  stats_high_money_eyed_01: moneyEyed,
+  stats_high_money_eyed_02: moneyEyed,
+  stats_high_money_eyed_03: moneyEyed,
   stats_low_happiness_01: [
     GROUND,
     gl(rect(24, 16, 46, 38) + 'M24 26h46M24 36h46M24 46h46', 1.2),
