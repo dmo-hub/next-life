@@ -12541,6 +12541,17 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 220 lint: ขาดปี · นอกช่วง · การ์ดอื่นใส่ปี ตก · การ์ดจริงผ่าน', lint({ proto_year: undefined }) && lint({ proto_year: era.future.from - 1 }) && lint({ proto_year: era.future.to + 1 }) && lint({ id: 'x_not_drift' }) && !lint({}));
 }
 
+// button() ส่ง click event เข้า handler · start(seed, from) ต้องไม่รับ event เป็น seed (คีย์ปีแบบหมุดของใบ 220 เห็น object แล้วพัง)
+// app.mjs ผูก DOM → ตัดบรรทัดปุ่มมารันกับ button ปลอม
+{
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  const line = app.match(/^\s*(choices\.append\(button\(BTN\.newFamily, .*\);)\s*$/m)?.[1] ?? '';
+  let handler = null, got = null;
+  if (line) new Function('choices', 'button', 'BTN', 'start', line)({ append: () => {} }, (label, cls, fn) => { handler = fn; }, {}, (...a) => { got = a; });
+  handler?.({ type: 'click' });
+  check('ปุ่มเริ่มตระกูลใหม่บนการ์ดหลังตาย: start ไม่รับ click event', got?.length === 0, `${line} · args ${got?.length}`);
+}
+
 // ประกาศชิดซ้ายใน app.mjs ต้องอยู่ระดับบนสุดจริง (แก้ชนเคยทิ้ง askArtFile ไว้ในปีกกา การ์ดระหว่างชาติขึ้นจอว่าง · node --check ผ่าน)
 // export ชื่อที่ไม่ได้ประกาศระดับบนสุด = SyntaxError
 {
