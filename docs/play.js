@@ -2217,8 +2217,10 @@ function jobWage(st, year) {
   return Math.max(base * (s.mul ?? 1), s.pay ? scaled(st, s.pay, year) : 0);
 }
 
+// ค่าตอบแทนเต็มตามบัญชี บาทของปีอ้างอิง ก่อนหักค่าใช้จ่ายหน้าที่
+const officeBasePay = (st) => (officeSub(st) ?? officeStep(st)).pay;
 // ค่าตอบแทนตำแหน่งการเมือง/เดือน: ขั้นท้องถิ่นบวกเพิ่มจากงาน · ขั้นเต็มเวลาผู้เรียกใช้แทนงาน
-const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
+const officePay = (st, year) => (st.office ? scaled(st, officeBasePay(st), year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
 // name เป็นตารางได้: คีย์ภาคที่เกิด แล้วซ้อนคีย์เพศ (ชาย/หญิง) ถ้าคำต่างตามเพศ
@@ -2718,7 +2720,7 @@ function budgetCard(st) {
   const k = OFFICE.tier[st.office.rank];
   const p = projectOf(st);
   const back = (end) => p && { schedules: [{ event: `proj_${p}_${end}`, after_years: PROJECT.back }] };
-  const build = p && { project: p };
+  const build = p && { project: p, honest: true };
   const caught = { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
   const skim = p
     ? { effects: { money: rankCash(k), project: p }, ...back('crack') }
@@ -2737,6 +2739,61 @@ function budgetCard(st) {
       ...(p ? [{ text: 'ออกแบบเอง ลงคุมงานเองทุกจุด', requires: { stats: { knowledge: { min: PROJECT.skill } }, reason: 'ความรู้ยังไม่พอคุมงานเอง' }, effects: { knowledge: 1, happiness: -1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') }] : []),
     ],
   };
+}
+
+// ระดับชุมชน (tld 38 · decisions 821–824, 835): ค่าเดียวแยกจากตำแหน่ง ขึ้นจากโครงการที่ทำตามแบบ + ปีสะสมในตำแหน่งท้องถิ่น ไม่มีทางใช้เงินซื้อ
+// st.comm = { good: {โครงการ: อายุตอนทำ}, years, lvl, pay } เกิดเมื่อนั่งตำแหน่งท้องถิ่นเท่านั้น · ไม่มีช่อง = ชีวิตเท่าเดิมทุกไบต์
+// lvl = ลำดับใน COMM.levels (0 = หมู่บ้าน) · pay = ค่าตอบแทนเต็มของตำแหน่งท้องถิ่นล่าสุด (ก่อนหักค่าใช้จ่ายหน้าที่) ใช้คิดรายได้หลังพ้นตำแหน่ง
+
+const COMM = {
+  levels: [
+    { name: 'หมู่บ้าน', share: 0 },
+    { name: 'ตำบล', projects: 1, years: 4, share: 0.5, text: 'ช่างมาเปลี่ยนป้ายทางเข้าหมู่บ้านเป็นป้ายตำบล คนแก่ยืนดูจนขันนอตตัวสุดท้ายเสร็จ ชุมชนของคุณเป็นตำบลแล้ว มีรายได้ชุมชนเข้าทุกเดือน' },
+    { name: 'ตำบลต้นแบบ', projects: 2, years: 8, share: 1, text: 'รถบัสดูงานจอดเต็มลานหน้าที่ทำการ คนต่างจังหวัดเดินจดกันทั้งบ่าย ชุมชนของคุณเป็นตำบลต้นแบบแล้ว รายได้ชุมชนเพิ่มขึ้น' },
+  ],
+  after: 0.5,
+};
+
+const commLocal = (st) => !!st.office && !officeFull(st);
+const commLevel = (st) => COMM.levels[st.comm?.lvl ?? 0];
+const commOf = (st) => (st.comm ??= { good: {}, years: 0, lvl: 0, pay: 0 });
+
+// โครงการโกงไม่ผ่านที่นี่เลย · ส.ส. ทำโครงการชุดเดียวกันได้แต่ไม่ได้ระดับชุมชน
+function commProject(st, id) {
+  if (commLocal(st)) commOf(st).good[id] = st.age;
+}
+
+// นับปีในตำแหน่ง · คืนขั้นใหม่เมื่อปีนี้ขึ้นขั้น ไม่งั้น null
+function commYear(st) {
+  if (!commLocal(st)) return null;
+  const c = commOf(st);
+  c.years += 1;
+  c.pay = officeBasePay(st);
+  const n = Object.keys(c.good).length;
+  const lvl = COMM.levels.findLastIndex((l) => n >= (l.projects ?? 0) && c.years >= (l.years ?? 0));
+  if (lvl <= c.lvl) return null;
+  c.lvl = lvl;
+  return COMM.levels[lvl];
+}
+
+// รายได้ชุมชน/เดือน: อยู่ในตำแหน่งได้เต็มส่วน พ้นแล้วเหลือครึ่งตลอดชีวิต · โดนคดีโกงเมื่อไรก็หยุด รวมคดีที่มาหลังพ้นตำแหน่ง
+function commPay(st, year = st.birthYear + st.age) {
+  const { share } = commLevel(st);
+  if (!share || st.flags.caught_fraud) return 0;
+  return scaled(st, st.comm.pay, year) * share * (commLocal(st) ? 1 : COMM.after);
+}
+
+// เซฟก่อนมีระดับชุมชน: โครงการที่ทำตามแบบรู้จากการ์ดผลบวกที่นัดไว้หรือออกแล้ว · เคยขึ้นถึง ส.ส. = แยกไม่ได้ว่าทำตอนไหน จึงเริ่มนับใหม่
+// ปีสะสมรู้แค่วาระปัจจุบัน วาระก่อนหน้าไม่ได้เก็บไว้
+function commMigrate(st) {
+  if (st.comm || !st.projects || !commLocal(st) || st.officeTop > st.office.rank) return;
+  const c = commOf(st);
+  for (const [id, age] of Object.entries(st.projects)) {
+    const ev = `proj_${id}_thank`;
+    if (st.done[ev] || st.scheduled.some((s) => s.event === ev)) c.good[id] = age;
+  }
+  c.years = st.age - st.office.since;
+  c.pay = officeBasePay(st);
 }
 
 // จังหวะการ์ด (B37a): ปีหนึ่งจับกองสุ่มได้หลายรอบ แต่ละรอบใช้โอกาสของช่วงวัย (POOL_CHANCE) เท่าเดิม
@@ -5556,6 +5613,7 @@ function marketRepair(st, { id, price }) {
 
 
 
+
 const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
 // ชื่อเดิม 3 ระดับ (ยากจน · ชนชั้นกลาง · ร่ำรวย) คงไว้ที่ระดับ 3 · 6 · 9 เนื้อหาที่อ้างชื่อเดิมจึงยังใช้ได้
@@ -5837,8 +5895,10 @@ function applySpend(st, id) {
 // รายได้/เดือนของชีวิตนี้: ค่าจ้างอาชีพ × ตัวคูณรายได้ถาวรจากเหตุการณ์
 // รายได้/เดือนของชีวิตนี้: ค่าจ้างงาน (ขั้นในสายยศทับค่าจ้างอาชีพ) × ตัวคูณรายได้ถาวร
 // ตำแหน่งการเมือง: ท้องถิ่นได้ค่าตอบแทนบวกจากงาน · เต็มเวลาได้อย่างที่มากกว่า (ลาออกจากงานเดิมไปนั่งตำแหน่ง)
+const monthlyIncome = (st, year = st.birthYear + st.age, mult, market) => workIncome(st, year, mult, market) + commPay(st, year);
+// เฉพาะงานกับตำแหน่ง: ฐานเงินชดเชย/รายจ่ายเกษียณ/เทียบงานใหม่ — รายได้ชุมชนไม่หายไปกับงาน
 // market = ตัวคูณของตลาด ใช้กับค่าจ้างงานเท่านั้น — ฐานหลังเกษียณส่ง 1 เพราะหารยอดรวมที่มีค่าตอบแทนตำแหน่งจะคลาด
-function monthlyIncome(st, year = st.birthYear + st.age, mult = st.incomeMult, market = marketIncomeMult(st)) {
+function workIncome(st, year = st.birthYear + st.age, mult = st.incomeMult, market = marketIncomeMult(st)) {
   const job = jobWage(st, year) * mult * market;
   if (!st.office) return job;
   return officeFull(st) ? Math.max(job, officePay(st, year)) : job + officePay(st, year);
@@ -6672,9 +6732,9 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.grey_seize) greySeize(st, fx.grey_seize);
   if (fx.grey_launder) greyLaunder(st, fx.grey_launder);
   // เงินชดเชยคิดจากงานเดิม — ต้องลงก่อนผลเปลี่ยนงานในก้อนเดียวกัน
-  if (fx.severance && isWorking(st)) st.money += (severanceDays(st) * monthlyIncome(st)) / 30;
+  if (fx.severance && isWorking(st)) st.money += (severanceDays(st) * workIncome(st)) / 30;
   if (fx.retire && isWorking(st)) {
-    st.retireBase = (monthlyIncome(st, undefined, undefined, 1) * 12) / st.price;
+    st.retireBase = (workIncome(st, undefined, undefined, 1) * 12) / st.price;
     st.retiredAt = st.age + 1;
     st.pension = pensionNow(st);
   }
@@ -6749,7 +6809,10 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.office_out && st.office) setOffice(st, -1);
   if (fx.rerun !== undefined) officeLost(st, fx.rerun);
   // อายุตอนทำโครงการ ให้การ์ดผลย้อนอ้างได้ (จอไม่แสดงปี พ.ศ.) · ช่องเกิดเมื่อมีโครงการแรก
-  if (fx.project) (st.projects ??= {})[fx.project] = st.age;
+  if (fx.project) {
+    (st.projects ??= {})[fx.project] = st.age;
+    if (fx.honest) commProject(st, fx.project);
+  }
   for (const [k, v] of Object.entries(fx.chronic ?? {})) {
     const lv = Math.max(-CHRONIC_MAX, Math.min(CHRONIC_MAX, (st.chronic[k] ?? 0) + v));
     if (lv) st.chronic[k] = lv;
@@ -7158,12 +7221,13 @@ function stepYear(st, catchUp = false) {
   const prevStage = stageOf(st.age);
   // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
   const omenGap = omenGapOf(st);
+  const commUp = commYear(st);
   lifeTreeYear(st);
   natureLock(st);
   // ปีสุดท้ายที่ทำงานต้องวัดก่อนขึ้นอายุ — ขึ้นแล้ว isWorking เป็นเท็จ
   // คนที่ยังนั่งตำแหน่งเต็มเวลาหลังเกษียณวัดใหม่ทุกปีจนเลิกทำงาน — ปีที่ปกติถึงเกษียณได้ค่าเดิม
   if (isWorking(st) && st.age + 1 >= RETIRE_AGE) {
-    st.retireBase = (monthlyIncome(st, undefined, undefined, 1) * 12) / st.price;
+    st.retireBase = (workIncome(st, undefined, undefined, 1) * 12) / st.price;
     st.pension = pensionNow(st);
   }
   // ปีทำงานต่ออาชีพ — อาชีพหลักที่ชาติถัดไปจำได้ (past.mjs) · ช่องเกิดปีแรกที่ทำงาน
@@ -7223,6 +7287,8 @@ function stepYear(st, catchUp = false) {
   // เกษียณยังเลือกได้ (เจ้าของเคาะ): ระดับใช้จ่ายมีผลกับรายจ่ายเกษียณ — ประหยัดใช้เงินเก็บช้าลง หรูหราใช้เร็วขึ้น
   // (ทิศเดียวกับตัวคูณเงินเก็บ: save_mult สูง = ออมมาก = รายจ่ายน้อย) · ค่าเริ่ม normal = ÷1 = ค่าเดิม
   else if (st.retireBase !== null) st.money -= retireSpend(st, year) / spendMult(st) - st.pension * st.price;
+  // ระหว่างทำงานรวมอยู่ใน yearlySaving แล้ว
+  if (!isWorking(st)) st.money += commPay(st, year) * 12 * era.birth.saveRate;
   condMoney(st, era, year);
   expireConds(st);
   marketExpire(st);
@@ -7279,6 +7345,7 @@ function stepYear(st, catchUp = false) {
     // ข้อเสนองานที่อื่น (tld 33): ปีที่ถึงคิวเลื่อนขั้นให้ใบเลื่อนขั้นไปก่อน · ไม่หักโควตา เหมือนใบเลื่อนขั้น
     else if (offerDue(st)) st.due.push({ kind: 'eraEvent', ev: offerCard(st), age: st.age });
   }
+  if (commUp) st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: commUp.text, inOffice: true, tag: 'good', ...resultSlot(st, 'good') });
   if (st.office && !officeFull(st) && st.age >= RETIRE_AGE) {
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `อายุครบ ${RETIRE_AGE} พ้นตำแหน่ง${officeName(st)}ตามกฎหมาย ชาวบ้านจัดงานเลี้ยงส่ง`, tag: 'retire', ...resultSlot(st, 'retire') });
     st.office = null;
@@ -7754,7 +7821,7 @@ function jobHint(st, c) {
   const year = st.birthYear + st.age;
   const band = (w) => `${twoDigits(w * PAY_BAND[0])}–${twoDigits(w * PAY_BAND[1])}`;
   const next = id ? monthlyWage(st.content.era, st.seed, id, st.ses, year) : ladderStartPay(st, fx.ladder, year);
-  const now = isWorking(st) ? ` · งานเดิมราว ${band(monthlyIncome(st, year))}` : '';
+  const now = isWorking(st) ? ` · งานเดิมราว ${band(workIncome(st, year))}` : '';
   return `รายได้ราว ${band(next)} บาท/เดือน${now}`;
 }
 
@@ -8685,7 +8752,7 @@ const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_)?
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ
 function oustFraud(st) {
-  // inOffice = การ์ดผลที่บอกว่ายังอยู่ในตำแหน่ง (ยุบพรรค) พ้นแล้วข้อความผิด
+  // inOffice = การ์ดผลที่บอกว่ายังอยู่ในตำแหน่ง (ยุบพรรค · ชุมชนขึ้นขั้น) พ้นแล้วข้อความผิด
   const keep = (c) => !isOfficeCard(c.ev) && !c.inOffice;
   st.due = st.due.filter(keep);
   st.queue = st.queue.filter(keep);
@@ -13908,6 +13975,7 @@ const challengeMet = (st, id) => !!TITLES.find((t) => t.id === id)?.test(lifeFac
 
 
 
+
 const SNAP_V = 1;
 // o = รุ่นเลขขั้นการเมืองในภาพถ่าย · ภาพถ่ายไม่มี o = เลขขั้นก่อนรวบผู้ใหญ่บ้าน/กำนัน (05a) — แปลงตอนโหลด ไม่ขึ้น SNAP_V เพราะโครงภาพถ่ายเหมือนเดิม
 const OFFICE_SCHEME = 2;
@@ -14017,6 +14085,7 @@ function repairLife(st, card) {
     const told = oustFraud(st);
     st.queue.unshift(...told);
   }
+  commMigrate(st);
   // เซฟก่อนมีชื่อจริง (names-fun) — สุ่มจาก seed เดิม โหลดกี่ครั้งก็ได้ชื่อเดียวกัน
   st.realName ??= pickRealName(st.seed, st.sex, st.birthYear, st.content.era.names);
   // เซฟก่อนมีศาสนา (B93) — สุ่มจาก seed+จังหวัดเดิมด้วย stream เดียวกับตอนเกิด โหลดกี่ครั้งก็ได้ค่าเดียว · ไม่มีจังหวัด/ตาราง = ค่าเริ่มต้น
@@ -19025,7 +19094,8 @@ function moneyBox(card, hp) {
   const rows = [
     ['เงินติดตัว', baht(s.money), s.money < 0],
     // ปีเกมใช้ภายในเท่านั้น หน้าจอบอกแค่อายุ (B14 ข้อ 12)
-    !st.dead && ['รายได้', working ? `${baht(monthlyIncome(st, st.birthYear + card.age))}/เดือน` : 'ยังไม่มีงานทำ'],
+    !st.dead && ['รายได้', working ? `${baht(workIncome(st, st.birthYear + card.age))}/เดือน` : 'ยังไม่มีงานทำ'],
+    !st.dead && commPay(st) > 0 && [`รายได้ชุมชน (${commLevel(st).name})`, `${baht(commPay(st, st.birthYear + card.age))}/เดือน`],
     ['เงินกู้', debt > 0 ? baht(debt) : 'ไม่มี'],
     // เงินเทาแยกถุง ใช้จ่ายไม่ได้จนกว่าฟอก · ไม่เคยมีก็ไม่บอกว่ามีถุงนี้
     st.grey > 0 && ['เงินเทา', baht(st.grey)],
