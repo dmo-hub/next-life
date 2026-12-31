@@ -7147,7 +7147,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
       st: who, GAME_NAME: 'เกิดใหม่ทั้งที ชาตินี้ขอชิงมาเกิด', save: { from: { day } }, CLASSES,
       lifeTitles: () => ({ titles: title ? [title] : [] }), lifeLine: () => 'ชีวิตช่วงวัยชรา', avatarParts: () => null, artDraw: () => {},
       classNow: () => CLASSES.at(-1), provinceLabel: (x) => `จ.${x.province}`, classOdds: () => CLASSES.map(() => ({ p: odds })), regionRatio: () => 1,
-      lifeEndWord: () => 'หายตัวไปตอนอายุ', isGone: () => true,
+      lifeEndWord: () => 'หายตัวไปตอนอายุ', isGone: () => true, goneKind: () => 'missing',
       document: { createElement: () => ({ getContext: () => ctx, toBlob: (ok) => ok({}) }), documentElement: {} },
       getComputedStyle: () => ({ getPropertyValue: () => '#000' }),
     };
