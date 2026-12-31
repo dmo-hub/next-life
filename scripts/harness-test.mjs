@@ -5760,6 +5760,74 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const waits = st.scheduled.filter((x) => x.event === 'pupil_visit_02');
   check('tld451 × ใบ 145 นัดรอได้ไม่ถูกใส่ชื่อศิษย์', waits.length === 2 && waits.every((x) => x.wait && !('who' in x)), JSON.stringify(waits));
 }
+// ใบ 83 บรรทัดคนในการ์ด "เข้าสู่ช่วง…" (decisions 709): อ่าน state ล้วน · ข้อความตามที่เจ้าของเคาะ · ไม่มีเลขในบรรทัด
+{
+  const E83 = await import('../src/engine/index.mjs');
+  const { stagePeople } = E83;
+  const mk = (parents, kin, outside) => ({ birthYear: 2000, parents, kin, outside });
+  const mom = (bond, o = {}) => ({ sex: 'หญิง', alive: true, name: 'มะลิ', bond, ...o });
+  const L = (st) => stagePeople(st);
+  check('ใบ 83 อยู่บ้าน ผูกพัน 80+ = ยังอยู่ข้างคุณเสมอ', L(mk([mom(85)], []))[0] === 'แม่ มะลิ ยังอยู่ข้างคุณเสมอ', L(mk([mom(85)], []))[0]);
+  check('ใบ 83 อยู่บ้าน สนิท 60–79', L(mk([mom(65)], []))[0] === 'แม่ มะลิ ยังอยู่ใกล้ ๆ คุยกันได้');
+  check('ใบ 83 ต่ำกว่า 60 = ไม่ได้สนิทกันนัก (ทั้งในและนอกบ้าน)', L(mk([mom(45)], []))[0] === 'แม่ มะลิ ยังอยู่ แต่ไม่ได้สนิทกันนัก' && L(mk([mom(45)], [], { kind: 'abroad', from: 20 }))[0] === 'แม่ มะลิ ยังอยู่ แต่ไม่ได้สนิทกันนัก');
+  check('ใบ 83 นอกบ้าน 80+ / 60–79', L(mk([mom(85)], [], { kind: 'monk', from: 20 }))[0] === 'แม่ มะลิ ยังรออยู่ที่บ้าน' && L(mk([mom(65)], [], { kind: 'camp', from: 20 }))[0] === 'แม่ มะลิ อยู่ที่บ้าน ยังคุยกันได้');
+  const dad = { sex: 'ชาย', alive: true, name: 'ชัย', bond: 70 };
+  check('ใบ 83 ผูกพันเท่ากัน แม่มาก่อนพ่อ · ผูกพันสูงกว่าชนะ', L(mk([dad, mom(70)], []))[0].startsWith('แม่') && L(mk([{ ...dad, bond: 90 }, mom(70)], []))[0].startsWith('พ่อ'));
+  check('ใบ 83 คนที่ตายแล้วไม่นับ · ไม่เหลือใคร = บ้านเงียบ', L(mk([mom(90, { alive: false })], []))[0] === 'บ้านเงียบ ไม่มีใครรออยู่' && L(mk([mom(90, { alive: false })], []))[1] === undefined);
+  const dog = { role: 'pet', alive: true, kind: 'หมา', name: 'ถุงเงิน' };
+  check('ใบ 83 ไม่เหลือคนแต่มีสัตว์ = เอ่ยสัตว์ · นอกบ้าน = เฝ้าอยู่', L(mk([], [dog]))[0] === 'ในบ้านเหลือเจ้าถุงเงิน อยู่เป็นเพื่อน' && L(mk([], [dog], { kind: 'abroad', from: 20 }))[0] === 'ที่บ้านเหลือเจ้าถุงเงิน เฝ้าอยู่', L(mk([], [dog]))[0]);
+  check('ใบ 83 สัตว์ไม่แย่งบรรทัดแรกจากคน', L(mk([mom(30)], [dog]))[0].startsWith('แม่'));
+  const kid = { role: 'child', alive: true, name: 'ฟ้า' }, ex = { role: 'spouse', alive: true, name: 'แก้ว', status: 'divorced', bond: 99 };
+  check('ใบ 83 คู่ที่หย่าไม่นับ · ลูกไม่มี bond ใช้ค่าเริ่ม 75 = สนิท', L(mk([], [kid, ex]))[0] === 'ลูก ฟ้า ยังอยู่ใกล้ ๆ คุยกันได้', L(mk([], [kid, ex]))[0]);
+  const SIL = 'บ้านเงียบ ไม่มีใครรออยู่';
+  check('ใบ 83 ลูก far ไม่นับ · far=false นับใหม่', L(mk([], [{ ...kid, far: true }]))[0] === SIL && L(mk([], [{ ...kid, far: false }]))[0] === 'ลูก ฟ้า ยังอยู่ใกล้ ๆ คุยกันได้');
+  check('ใบ 83 ลูก custody other ไม่นับ · custody self ยังนับ', L(mk([], [{ ...kid, custody: 'other' }]))[0] === SIL && L(mk([], [{ ...kid, custody: 'self' }]))[0].startsWith('ลูก ฟ้า'));
+  check('ใบ 83 ลูก far ไม่ปนบรรทัด 2 (เหลือแม่คนเดียว = 1 บรรทัด)', L(mk([mom(85)], [{ ...kid, far: true, bond: 85 }])).length === 1);
+  // decisions 727: หลานตามพ่อแม่ของหลาน (of) — far/custody other = ไม่นับ · ไม่มีพ่อแม่ใน kin = นับตามเดิม
+  const gk = { role: 'grandchild', alive: true, name: 'ใบเตย', of: 'k1', bond: 70 }, par = (o) => ({ id: 'k1', role: 'child', alive: true, name: 'ฟ้า', bond: 10, ...o });
+  check('ใบ 83 หลานที่พ่อแม่ far / custody other ไม่นับ (บรรทัด 1 + 2)',
+    L(mk([], [par({ far: true }), gk]))[0] === SIL && L(mk([], [par({ custody: 'other' }), gk]))[0] === SIL
+    && L(mk([mom(85)], [par({ far: true }), gk])).length === 1);
+  check('ใบ 83 หลานที่พ่อแม่ near / custody self ยังนับ · หลานที่ไม่มีพ่อแม่ใน kin นับตามเดิม',
+    L(mk([], [par({ far: false }), gk]))[0] === 'หลาน ใบเตย ยังอยู่ใกล้ ๆ คุยกันได้' && L(mk([], [par({ custody: 'self' }), gk]))[0].startsWith('หลาน ใบเตย')
+    && L(mk([], [gk]))[0].startsWith('หลาน ใบเตย'));
+  // พ่อแม่ของหลานเสียชีวิตแล้ว far/custody ที่ค้างอยู่ไม่กันหลานออกจากบ้านอีก
+  check('ใบ 83 พ่อแม่ของหลาน far / custody other แล้วเสียชีวิต = หลานนับเป็นคนในบ้าน (บรรทัด 1 + 2)',
+    [{ far: true }, { custody: 'other' }].every((o) => L(mk([], [par({ ...o, alive: false }), gk]))[0] === 'หลาน ใบเตย ยังอยู่ใกล้ ๆ คุยกันได้'
+      && L(mk([mom(85)], [par({ ...o, alive: false }), gk])).length === 2));
+  const other = (o) => ({ id: 'k0', role: 'child', alive: true, name: 'นก', bond: 10, ...o });
+  check('ใบ 83 หลานตามพ่อแม่ของตัวเอง (of) ไม่ใช่ลูกคนแรกใน kin',
+    !L(mk([], [other({ far: false }), par({ far: true }), gk]))[0].startsWith('หลาน')
+    && L(mk([], [other({ far: true }), par({ far: false }), gk]))[0].startsWith('หลาน ใบเตย'));
+  check('ใบ 83 ลูก custody other ที่โตแล้วยังไม่นับ', L(mk([], [{ ...kid, born: 1960, custody: 'other' }]))[0] === SIL);
+  const stp = { role: 'stepchild', alive: true, name: 'ต้น', bond: 70 };
+  check('ใบ 83 ลูกติดนับ ใช้คำ "ลูกติด" · เท่ากันลูกแท้ก่อน', L(mk([], [stp]))[0] === 'ลูกติด ต้น ยังอยู่ใกล้ ๆ คุยกันได้' && L(mk([], [stp, { ...kid, bond: 70 }]))[0].startsWith('ลูก ฟ้า'));
+  check('ใบ 83 ลูกติด left ไม่นับ', L(mk([], [{ ...stp, left: true }]))[0] === SIL);
+  check('ใบ 83 คนที่ย้ายออก (left) ไม่นับ', L(mk([], [{ ...kid, left: true }]))[0] === 'บ้านเงียบ ไม่มีใครรออยู่');
+  const sib = (born) => ({ role: 'sibling', alive: true, name: 'นุ่น', born, bond: 60 });
+  check('ใบ 83 พี่น้อง born ก่อนเรา = พี่ · หลังเรา = น้อง', L(mk([], [sib(1998)]))[0].startsWith('พี่ ') && L(mk([], [sib(2003)]))[0].startsWith('น้อง '));
+  const two = (a, b) => L(mk([mom(a)], [{ ...kid, bond: b }]));
+  check('ใบ 83 บรรทัด 2 ขึ้นเมื่อ ≥2 คน · เกณฑ์ 70 / 50 · นอกบ้านใช้ "ที่บ้าน"',
+    L(mk([mom(85)], [])).length === 1 && two(80, 80)[1] === 'บ้านอบอุ่นดี' && two(60, 60)[1] === 'ในบ้านอยู่กันไปเรียบ ๆ' && two(30, 30)[1] === 'ในบ้านต่างคนต่างอยู่'
+    && L(mk([mom(60)], [{ ...kid, bond: 60 }], { kind: 'abroad', from: 20 }))[1] === 'ที่บ้านอยู่กันไปเรียบ ๆ' && L(mk([mom(30)], [{ ...kid, bond: 30 }], { kind: 'abroad', from: 20 }))[1] === 'ที่บ้านต่างคนต่างอยู่');
+  check('ใบ 83 บรรทัดไม่มีตัวเลข', ['A', 'B'].every(() => [L(mk([mom(85)], [kid])), L(mk([], [dog])), L(mk([], []))].flat().every((s) => !/[0-9๐-๙]/.test(s))));
+  const st = newLife(mixSeed(83, 1), loadContent());
+  const snap = JSON.stringify(st);
+  stagePeople(st);
+  check('ใบ 83 ไม่แตะ state ไม่ดึงเลขสุ่ม', JSON.stringify(st) === snap);
+  // ผ่านท่อจริง: การ์ด stage ที่ขึ้นตอนเข้าช่วงวัยต้องมี people 1–2 บรรทัด
+  let seen = 0, bad = 0;
+  for (let i = 0; i < 6; i++) {
+    const s = newLife(mixSeed(83, 10 + i), loadContent());
+    for (let y = 0; y < 30 && !s.dead && s.alive !== false; y++) {
+      E83.stepYear(s);
+      for (const c of s.due.filter((d) => d.kind === 'stage')) { seen++; if (!c.people || c.people.length < 1 || c.people.length > 2) bad++; }
+      s.due.length = 0;
+    }
+  }
+  check('ใบ 83 การ์ด stage จริงมี people 1–2 บรรทัดทุกใบ', seen >= 6 && bad === 0, `seen ${seen} bad ${bad}`);
+}
+
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
   const E = await import('../src/engine/index.mjs');

@@ -21,6 +21,7 @@ import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tri
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
+import { stagePeople } from './stagepeople.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
 import { resultKey, resultMoneyLevel, resultSlot, resultVariant } from './results.mjs';
@@ -1622,6 +1623,7 @@ const omenGapOf = (st) => {
   return c?.nodes.includes(st.tree?.cur) ? c.gap : OMEN.gap;
 };
 
+const peopleField = (st) => { const people = stagePeople(st); return people.length ? { people } : {}; };
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 export function stepYear(st, catchUp = false) {
@@ -1726,7 +1728,7 @@ export function stepYear(st, catchUp = false) {
   if (stage !== prevStage) {
     // จุดกราฟฐานะตระกูล (B95) ทุกต้นช่วงวัย — ไม่ออกไปกับการ์ด
     st.standing.push({ age: st.age, cls: standingOf(st, year) });
-    st.due.push({ kind: 'stage', age: st.age, stage, text: `เข้าสู่ช่วง${stage}`, recap: stageRecap(st, st.age - 1) });
+    st.due.push({ kind: 'stage', age: st.age, stage, text: `เข้าสู่ช่วง${stage}`, recap: stageRecap(st, st.age - 1), ...peopleField(st) });
     st.stageMark = markStage(st);
   }
   if (!catchUp) tellTale(st, stage);
