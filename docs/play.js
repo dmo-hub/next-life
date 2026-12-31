@@ -2302,6 +2302,7 @@ function promote(st, n) {
 function setOffice(st, rank) {
   const prev = st.office;
   delete st.officeBack;
+  if (rank < 0) delete st.officeHold;
   st.office = rank < 0 ? null : { rank, since: st.age, next: st.age + OFFICE.term };
   // วาระของขั้นบนสุดนับรวมทั้งชีวิต — เพดาน cap ปีอ่านช่องนี้ · ช่องเกิดเมื่อได้ขั้นนี้ครั้งแรก ชีวิตอื่น state ไม่ต่าง
   if (rank >= 0 && rank === st.content.era.careers.office.steps.length - 1) st.topTerms = (st.topTerms ?? 0) + 1;
@@ -2413,7 +2414,7 @@ function officeTarget(st) {
   const top = steps.length - 1;
   const next = back >= 0 ? back : cur < 0 ? first : officeNext(steps, cur);
   // ขั้นบนสุดที่ใช้ปีครบเพดานแล้วชิงอีกไม่ได้ (ทางชวนใหม่จากขั้นล่างก็ไม่ทะลุ)
-  const canUp = next >= 0 && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
+  const canUp = next >= 0 && !st.officeHold && !(next === top && (st.topTerms ?? 0) * OFFICE.term >= OFFICE.cap);
   return { steps, cur, back, next, canUp };
 }
 
@@ -2493,6 +2494,7 @@ const inviteCard = (st) => {
 // การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 function officeCard(st, { fromPick = false } = {}) {
   const { steps, cur, back, next, canUp } = officeTarget(st);
+  delete st.officeHold; // กันแค่รอบเดียว — ใช้แล้วกับใบที่กำลังสร้าง
   const top = steps.length - 1;
   const stay = cur === OFFICE.stay;
   // ยอดบันได: id คงเลขท้ายบันไดแบบเดิม
@@ -2729,12 +2731,12 @@ function budgetCard(st) {
     type: 'A',
     text: `อายุ ${st.age} ปี งบพัฒนาก้อนใหม่ลงมาถึงมือ${name}${p ? ` งานใหญ่รอบนี้คือ${PROJECTS[p]}` : ''}`,
     choices: [
-      { text: p ? 'ทำตามแบบ ใช้งบเต็มจำนวน' : 'ทำถนนกับประปาให้ชาวบ้านตามที่ขอ', effects: { relations: 1, network: 1, happiness: 1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') },
-      { text: 'ฮั้วประมูล กินหัวคิวผู้รับเหมา', merit: [{ cat: 'greed_harm', level: 2 }], ...skim },
+      { text: p ? 'ทำตามแบบ ใช้งบเต็มจำนวน' : 'ทำถนนกับประปาให้ชาวบ้านตามที่ขอ', upright: true, effects: { relations: 1, network: 1, happiness: 1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') },
+      { text: 'ฮั้วประมูล กินหัวคิวผู้รับเหมา', upright: false, merit: [{ cat: 'greed_harm', level: 2 }], ...skim },
       { text: 'แบ่งโครงการให้หัวคะแนนของตัวเอง', effects: { network: 2, relations: -1 }, merit: [{ cat: 'greed_harm', level: 1 }] },
       { text: 'ตัดงบหมู่ที่ไม่เลือกเรา ให้รู้ว่าใครเป็นใหญ่', effects: { network: 1, relations: -2 }, merit: [{ cat: 'oppress_subjects', level: 1 }] },
       // ต่อท้ายลิสต์เท่านั้น: เซฟ/บอทจำตัวเลือกด้วยลำดับ
-      ...(p ? [{ text: 'ออกแบบเอง ลงคุมงานเองทุกจุด', requires: { stats: { knowledge: { min: PROJECT.skill } }, reason: 'ความรู้ยังไม่พอคุมงานเอง' }, effects: { knowledge: 1, happiness: -1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') }] : []),
+      ...(p ? [{ text: 'ออกแบบเอง ลงคุมงานเองทุกจุด', upright: true, requires: { stats: { knowledge: { min: PROJECT.skill } }, reason: 'ความรู้ยังไม่พอคุมงานเอง' }, effects: { knowledge: 1, happiness: -1, ...build }, merit: [{ cat: 'help_others', level: 1 }], ...back('thank') }] : []),
     ],
   };
 }
@@ -6740,6 +6742,8 @@ function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.party) joinParty(st, fx.party);
   if (fx.party_leave) leaveParty(st);
   if (fx.party_found) foundParty(st, fx.party_found);
+  // ถูกตัดชื่อ: ใบเลือกตั้งรอบถัดไปไม่มีขั้นบนให้ลง (ใบ 41 · decisions 1307)
+  if (fx.office_hold) st.officeHold = true;
   if (fx.office !== undefined) {
     setOffice(st, fx.office);
     // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
@@ -8620,6 +8624,9 @@ function whenOk(st, when) {
   if (when.ancestor && !ancestorOf(st)) return false;
   // false = ต้องไม่ถือตำแหน่ง (ใบ 490) · คู่กับ not.party ได้ความหมาย "ถือตำแหน่ง หรือ สังกัดพรรคนี้ = ไม่ออก"
   if (when.in_office !== undefined && !!st.office !== when.in_office) return false;
+  if (when.office_rank && !(st.office && inBound(st.office.rank, when.office_rank))) return false;
+  // จำนวนครั้งที่ปฏิเสธสินบน/ไม่โกงงบตั้งแต่โกงครั้งล่าสุด (ใบ 41) · ไม่มีช่อง = 0
+  if (when.upright && !inBound(st.upright ?? 0, when.upright)) return false;
   // สังกัดพรรคใดพรรคหนึ่งในรายการ (ใบ 490) · ไม่มี st.party = ไม่สังกัดพรรคใด · "ไม่ได้สังกัด" เขียนผ่าน not
   if (when.party && !when.party.includes(st.party?.id)) return false;
   // ทายาทปุ่มสายเลือด (B76) อ่านทางของแถวผังล่าสุด — ไม่เพิ่มช่อง state ใหม่ ชีวิตทางอื่นจึงเท่าเดิมทุกไบต์
@@ -8716,6 +8723,9 @@ function applyChoice(st, ev, c, text) {
   });
   const told = (c.sets_flags ?? []).flatMap((f) => raiseFlag(st, f));
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  // true = ปฏิเสธสินบน/ไม่โกงงบ นับเพิ่ม · false = โกง ล้างตัวนับ · ไม่ใส่ = ไม่เกี่ยว (ใบ 41 · decisions 1309)
+  if (c.upright === true) st.upright = (st.upright ?? 0) + 1;
+  else if (c.upright === false) delete st.upright;
   if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   // นัดที่เกิดตอนรับศิษย์เป็นเรื่องของคนนั้น (tld 451) — คนเดียวไม่มีใครให้เรียกผิด จึงเริ่มจดเมื่อรับคนที่สอง พร้อมเติมชื่อให้นัดที่ค้างของคนแรก

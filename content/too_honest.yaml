@@ -1,0 +1,87 @@
+# คนซื่อจนคนในวงอึดอัด (ใบ thelands-7 · decisions 1304–1309)
+# ออกเมื่อปฏิเสธสินบน/ไม่โกงงบครบ 3 ครั้ง (st.upright) และถือตำแหน่งตั้งแต่นายก อบต. · ไม่อ่านยอดบุญบาป (ด่าน upright-gate)
+# ผลค่าสถานะ ±1 เป็นค่าเสนอ เจ้าของยังไม่เคาะ
+events:
+  - id: upright_accused_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {upright: {min: 3}, office_rank: {min: 1}}
+    title: "ซองจากคนมาสอบ"
+    text: "หนังสือแจ้งข้อกล่าวหามาถึงแต่เช้า บอกว่าคุณรับเงินผู้รับเหมา วันที่ในเรื่องตรงกับวันที่คุณอยู่โรงพยาบาล คนที่เคยยื่นซองให้คุณนั่งเป็นพยาน"
+    choices:
+      - id: hospital_slip
+        text: "เอาใบนอนโรงพยาบาลไปชี้แจง"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: lawyer
+        text: "จ้างทนายสู้ถึงที่สุด"
+        effects: {money: {unit: income_x, amount: -0.5}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: patron
+        text: "ไปคุยกับคนหนุนหลังเขา"
+        effects: {network: -1}
+        merit: [{cat: neutral}]
+      - id: open_books
+        text: "เปิดสมุดบัญชีให้ดูทุกเล่ม"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: upright_pushed_out_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {upright: {min: 3}, office_rank: {min: 1}}
+    title: "กาแฟแก้วนั้น"
+    office_ok: "ใบลาออกจากตำแหน่งการเมือง ไม่ใช่งานออฟฟิศ"
+    text: "ผู้ใหญ่ในกลุ่มเรียกไปกินกาแฟ เลื่อนซองใส่ใบลาออกที่พิมพ์ชื่อคุณไว้แล้วมาตรงหน้า บอกว่าช่วงนี้สุขภาพคุณดูไม่ค่อยดี พักสักหน่อยก็ดี"
+    choices:
+      - id: slide_back
+        text: "เลื่อนซองคืน"
+        result: "เขาเก็บซองกลับเข้ากระเป๋า เดือนต่อมางบที่คุณขอไว้ถูกเลื่อนออกไป"
+        effects: {network: -1}
+        merit: [{cat: neutral}]
+      - id: sign
+        text: "เซ็นแล้วกลับบ้าน"
+        effects: {office: -1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: call_press
+        text: "ขอเวลาคิดแล้วเรียกนักข่าว"
+        effects: {relations: 1, network: -1}
+        merit: [{cat: neutral}]
+      - id: drink_up
+        text: "ดื่มกาแฟจนหมด ไม่แตะซอง"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # "รายชื่อ" พูดถึงพรรค: ตำแหน่งท้องถิ่นไม่มีพรรค จึงกรองด้วย when.party แทนขั้น
+  - id: upright_left_off_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {upright: {min: 3}, office_rank: {min: 1}, party: [pheuathaithai, kaoklaikwa, phumjaithuathai, prachapat, ruamchat, phalangprachachuen, chaonakaona, khonbanrao, own]}
+    title: "รายชื่อรอบนี้"
+    text: "รายชื่อคนที่พรรคจะส่งขึ้นมาแล้ว คนที่เข้ามาทีหลังคุณมีชื่อ ของคุณไม่มี เลขาฯ บอกว่าผู้ใหญ่เห็นว่าคุณทำงานกับคนอื่นยาก"
+    choices:
+      - id: ask_why
+        text: "ถามเหตุผลต่อหน้า"
+        effects: {relations: -1, office_hold: true}
+        merit: [{cat: neutral}]
+      - id: keep_working
+        text: "ลงพื้นที่ทำงานต่อ"
+        effects: {relations: 1, health: -1, office_hold: true}
+        merit: [{cat: neutral}]
+      - id: accept_terms
+        text: "ยอมรับเงื่อนไขของเขา"
+        effects: {happiness: -1, office_hold: true}
+        merit: [{cat: neutral}]
+      - id: congratulate
+        text: "โทรยินดีกับคนที่ได้ชื่อ"
+        effects: {relations: 1, happiness: -1, office_hold: true}
+        merit: [{cat: neutral}]

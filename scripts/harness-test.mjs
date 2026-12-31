@@ -4593,6 +4593,48 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 490 in_office false + not.party เจอการ์ดเฉพาะคนไม่มีทั้งตำแหน่งและพรรค', four === 'true,false,false,false', four);
 }
 
+// ใบ 41 คนซื่อจนโดน: ตัวนับ · ด่านตำแหน่ง/พรรค · พ้นตำแหน่ง · กันขยับขั้น 1 รอบ
+// mutant: ถอดบรรทัด c.upright ใน applyChoice · ถอดเงื่อนไข upright หรือ office_rank ใน whenOk · ถอด !st.officeHold ใน officeTarget
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const card = (id) => content.events.find((e) => e.id === id);
+  const ids = ['upright_accused_01', 'upright_pushed_out_01', 'upright_left_off_01'];
+  const make = (k, rank, upright, party) => {
+    const st = newLife(mixSeed(41, k), content);
+    Object.assign(st, { age: 40, money: 1e9 });
+    if (rank >= 0) E.setOffice(st, rank);
+    if (upright) st.upright = upright;
+    if (party) E.joinParty(st, party);
+    return st;
+  };
+  const open = (st) => ids.map((id) => (E.whenOk(st, card(id).when) ? 1 : 0)).join('');
+  const got = [open(make(1, 1, 3)), open(make(1, 1, 2)), open(make(1, 0, 3)), open(make(1, -1, 3)), open(make(1, 2, 3, 'chaonakaona'))].join(' ');
+  check('ใบ 41 ครบ 3 + นายก อบต. ขึ้นไป · ใบรายชื่อต้องมีพรรค · ต่ำกว่าเกณฑ์ไม่ออก', got === '110 000 000 000 111', got);
+  const play = (st, ev, idx) => { st.pending = ev; choose(st, idx); return st; };
+  const budget = (st) => E.budgetCard(st);
+  const seat = make(2, 1, 0);
+  play(seat, budget(seat), 0);
+  const one = seat.upright;
+  play(seat, budget(seat), 2);
+  const kept = seat.upright;
+  play(seat, budget(seat), 1);
+  check('ใบ 41 ทำตามแบบ +1 · แบ่งหัวคะแนนไม่นับไม่ล้าง · ฮั้วล้าง', one === 1 && kept === 1 && seat.upright === undefined, `${one},${kept},${seat.upright}`);
+  const refuse = content.events.find((e) => e.id === 'fraud_sign_bribe_01');
+  const w = make(3, -1, 0);
+  play(w, refuse, refuse.choices.findIndex((c) => c.id === 'refuse'));
+  const n = w.upright;
+  play(w, refuse, refuse.choices.findIndex((c) => c.id === 'take_and_sign'));
+  check('ใบ 41 ปฏิเสธซองตอนทำงานก็นับ · รับซองล้าง', n === 1 && w.upright === undefined, `${n},${w.upright}`);
+  const quit = play(make(4, 1, 3), card('upright_pushed_out_01'), 1);
+  check('ใบ 41 เซ็นใบลาออก = พ้นตำแหน่ง', quit.office === null, JSON.stringify(quit.office));
+  const top = content.era.careers.office.steps.length;
+  const held = play(make(5, 1, 3, 'chaonakaona'), card('upright_left_off_01'), 0);
+  const first = E.officeCard(held).id;
+  const after = E.officeCard(held).id;
+  check('ใบ 41 ถูกตัดชื่อ: ใบเลือกตั้งรอบถัดไปไม่มีขั้นบนให้ลง รอบต่อไปกลับมาปกติ', first === `office_${top}` && after === 'office_2' && held.officeHold === undefined, `${first} → ${after}`);
+}
+
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
 {
   const E = await import('../src/engine/index.mjs');
