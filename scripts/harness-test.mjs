@@ -12,7 +12,8 @@ import { COHORT_PLAN, cohortPlan, cohortTable, fill as fillText } from '../src/e
 import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/index.mjs';
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
-import { playLife, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { householdCost } from '../src/engine/life.mjs';
+import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, secretUnreached, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
@@ -2684,7 +2685,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const rich = levels(withSpend(BOTS.สายเงิน, SPEND_WAY.สายเงิน));
   const care = levels(withSpend(BOTS.สายสุขภาพ, SPEND_WAY.สายสุขภาพ));
   check('ใบ 52 บอทสายเงินกับสายสุขภาพเลือกระดับต่างกัน', rich.includes('frugal') && care.includes('luxury') && !rich.includes('luxury') && !care.includes('frugal'), `เงิน ${rich.filter(Boolean).length}/40 · สุขภาพ ${care.filter(Boolean).length}/40`);
-  check('ใบ 52 ตัวควบคุม: บอทที่ไม่ประกาศนโยบายไม่แตะระดับใช้จ่าย', levels(BOTS.สายเงิน).every((l) => l === undefined));
+  // ใบ 57: ชีวิตที่นิสัยวัยเด็กไม่ผลักถึงเกณฑ์ไม่ถูกตั้งระดับ · ที่ถูกตั้งต้องเป็นนิสัยที่ตารางผลัก
+  const lived = Array.from({ length: 40 }, (_, i) => playLife(mixSeed(52, i), content, BOTS.สายเงิน).state);
+  const pushed = Object.keys(content.spending.habit.nature);
+  check('ใบ 52 ตัวควบคุม: บอทที่ไม่ประกาศนโยบายไม่แตะแถว ระดับมาจากนิสัยวัยเด็กเท่านั้น', lived.every((st) => st.spendLevel === undefined || (st.spendLevel !== 'normal' && pushed.includes(st.nature))));
   let threw = false;
   try {
     chooseSpend(newLife(mixSeed(52, 2), content), 'frugal');
@@ -2692,6 +2696,72 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     threw = true;
   }
   check('ใบ 52 เลือกระดับนอกการ์ดทบทวนเงินไม่ได้', threw);
+}
+// นิสัยใช้เงินจากวัยเด็ก (ใบ 57): ฐานะบ้าน + ทิศของนิสัยเด่น ไม่ดึงเลขสุ่ม · ล็อกที่นิสัยวัยเด็ก · ขยับได้ทีละขั้น
+{
+  const content = loadContent();
+  const habit = (cls, pts, seed = 57) => {
+    const st = newLife(mixSeed(seed, 1), content);
+    st.cls = cls;
+    st.age = content.nature.nature_age;
+    if (pts) st.naturePts = pts;
+    stepYear(st);
+    return st;
+  };
+  check('ใบ 57 บ้านมั่งคั่ง + ทุ่มเทเล่น (ใจกล้า) → มือเติบ', habit('มั่งคั่ง', { bold: 3 }).spendLevel === 'luxury');
+  check('ใบ 57 บ้านยากจน + ทุ่มเทงานบ้าน (ขยัน) → ประหยัด', habit('ยากจน', { duty: 3 }).spendLevel === 'frugal');
+  check('ใบ 57 ตัวควบคุม: ฐานะอย่างเดียว/นิสัยอย่างเดียวไม่ถึงเกณฑ์ = ไม่ตั้งระดับ', [habit('มั่งคั่ง', { learn: 3 }), habit('ชนชั้นกลาง', { bold: 3 }), habit('มั่งคั่ง', null)].every((st) => !('spendLevel' in st)));
+  check('ใบ 57 บ้านรวย + นิสัยขยัน หักล้างกัน = ปกติ (ไม่ตั้งระดับ)', !('spendLevel' in habit('มั่งคั่ง', { duty: 3 })));
+  const card = (st) => st.due.find((d) => d.tag === 'nature')?.text ?? '';
+  check('ใบ 57 การ์ดผลนิสัยบอกนิสัยใช้เงินเป็นคำ ไม่มีเลข', card(habit('มั่งคั่ง', { bold: 3 })).includes(content.spending.habit.text.luxury) && !/\d/.test(card(habit('มั่งคั่ง', { bold: 3 }))));
+  const at = (level) => {
+    const st = newLife(mixSeed(57, 2), content);
+    if (level) st.spendLevel = level;
+    st.pending = { alloc: [] };
+    return st;
+  };
+  const stepOk = (st, id) => { try { chooseSpend(st, id); return true; } catch { return false; } };
+  check('ใบ 57 จากมือเติบข้ามไปประหยัดไม่ได้ ต้องผ่านปกติ', !stepOk(at('luxury'), 'frugal') && stepOk(at('luxury'), 'normal') && stepOk(at('luxury'), 'luxury'));
+  check('ใบ 57 จากปกติเลือกได้ทั้งสามระดับ (เซฟเก่า/ไม่มีนิสัย = ปกติ)', ['frugal', 'normal', 'luxury'].every((id) => stepOk(at(null), id)));
+}
+// ค่าครองชีพตามขนาดบ้าน (ใบ 58): คิดเฉพาะหัวที่เกินบ้านขนาดฐาน · คู่ที่อยู่ด้วยกันช่วยหารได้ไม่เกินต้นทุน · จ่ายไม่ไหวโดนความสุข/สุขภาพ
+{
+  const content = loadContent();
+  const house = (kids, spouse = null, age = 35) => {
+    const st = newLife(mixSeed(58, 1), content);
+    st.age = age;
+    st.workFrom = 20;
+    for (let i = 0; i < kids; i++) addMember(st, 'child', { age: 5 });
+    if (spouse) addMember(st, 'spouse', { age: 33 });
+    if (spouse === 'apart') st.kin.find((m) => m.role === 'spouse').status = 'apart';
+    return st;
+  };
+  check('ใบ 58 บ้านขนาดฐาน (ตัวเรา + คู่ + ลูก 1) ต้นทุน 0 = เงินเก็บเท่า main', householdCost(house(1, 'together')) === 0 && householdCost(house(2)) === 0 && householdCost(house(0)) === 0);
+  check('ใบ 58 ลูกเกินฐานต้นทุน > 0 และเพิ่มตามจำนวนลูก', householdCost(house(3)) > householdCost(house(2)) && householdCost(house(3, 'apart')) > 0);
+  check('ใบ 58 ลูกนับไม่เกิน child_cap (ลูก 3 กับ 6 ต้นทุนเท่ากัน)', householdCost(house(3)) === householdCost(house(6)));
+  const noHelp = house(3, 'together');
+  noHelp.kin.find((m) => m.role === 'spouse').born -= 35;
+  const help = house(3, 'together');
+  check('ใบ 58 คู่ที่อยู่ด้วยกันวัยทำงานช่วยหาร: ต้นทุนต่ำกว่าคู่ที่พ้นวัยทำงาน ไม่ติดลบ', householdCost(help) < householdCost(noHelp) && householdCost(help) >= 0);
+  check('ใบ 58 ลูกที่โตเกิน child_until ไม่นับ', householdCost((() => { const s = house(3); for (const m of s.kin.filter((k) => k.role === 'child')) m.born -= 30; return s; })()) === 0);
+  const old = house(3);
+  delete old.kin;
+  check('ใบ 58 เซฟเก่าไม่มีข้อมูลครอบครัว = ต้นทุน 0', householdCost(old) === 0);
+  const brk = house(3);
+  brk.money = 0;
+  const before = brk.money;
+  stepYear(brk);
+  check('ใบ 58 ลูกเกินฐานเงินเก็บของปีลดลงเทียบบ้านฐาน', brk.money - before < (() => { const b = house(1, 'together'); b.money = 0; const x = b.money; stepYear(b); return b.money - x; })());
+  // ต้นทุนเกินเงินเก็บ (ลูก 3 เลี้ยงเดี่ยว: 2 หัวเกิน × 3% = 6% ของรายได้ < เงินเก็บ 10% ⇒ ไม่ตก) → บีบ per_head ให้ตกเพื่อวัดผลความสุข/สุขภาพ
+  {
+    const tight = newLife(mixSeed(58, 3), { ...content, spending: { ...content.spending, household: { ...content.spending.household, per_head: 0.9 } } });
+    tight.age = 35; tight.workFrom = 20;
+    for (let i = 0; i < 3; i++) addMember(tight, 'child', { age: 5 });
+    const h = tight.happiness, hp = tight.health;
+    for (let i = 0; i < 3; i++) stepYear(tight);
+    check('ใบ 58 จ่ายไม่ไหวติดกัน: ความสุขลด · สุขภาพลดเมื่อครบทุก 3 ปี', tight.happiness < h && tight.hhShort >= 3 && tight.health < hp);
+  }
+  check('ใบ 58 ไม่ใช้ตัวเลขสุ่ม: คำนวณซ้ำได้ค่าเดิม', householdCost(house(3)) === householdCost(house(3)));
 }
 // สถานะบนตัวคู่ (ใบ 89 B114 ข้อ 145 164): แยกทาง = ยังมีคู่ · หย่า = ไม่นับในงานศพ/จดหมาย/สูญเสีย · คู่ปัจจุบันตามสถานะ · เซฟเก่าไม่มีช่อง = อยู่ด้วยกัน
 {
