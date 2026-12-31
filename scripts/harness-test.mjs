@@ -3346,7 +3346,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 174 speech: when.speech ตรงตาม speechSex ไม่ใช่ sex', E.whenOk(trans, { speech: ['หญิง'] }) && E.whenOk(woman, { speech: ['หญิง'] }) && !E.whenOk(man, { speech: ['หญิง'] }) && E.whenOk(man, { speech: ['ชาย'] }) && !E.whenOk(trans, { speech: ['ชาย'] }));
   check('ใบ 174 speech: ผู้ชายปกติเห็นกู้จ่ายสินสอด ไม่เห็นรับสินสอด', shown(man, 'borrow_dowry') && !shown(man, 'receive_dowry'));
   check('ใบ 174 speech: หญิง/หญิงข้ามเพศเห็นรับสินสอด ไม่เห็นกู้จ่าย', [woman, trans].every((s) => !shown(s, 'borrow_dowry') && shown(s, 'receive_dowry')));
-  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join() === 'big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church');
+  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join().startsWith('big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church'));
 
   // หม้ายที่มีแฟนอยู่แล้ว: การ์ดแม่ remarry_love_* ต้องไม่ขึ้น (ไม่งั้น add partner ทำแฟนซ้อน 2 คน การ์ดแต่งปิด)
   const widow = (withPartner, age = 40) => {
@@ -5031,7 +5031,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const rest = cards.map((k) => JSON.stringify({ ...k.when, class: 0 }) + k.weight);
   check('tld175 เงื่อนไขนอกจากฐานะและน้ำหนักเท่ากัน', rest.every((r) => r === rest[0]));
   const ids = cards.map((k) => k.choices.map((c) => c.id).join());
-  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].endsWith('elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church'), ids.join(' / '));
+  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].startsWith('big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church'), ids.join(' / '));
   const at = (k, id) => k.choices.find((c) => c.id === id);
   const money = (id) => cards.map((k) => at(k, id).effects.money.amount).join();
   const need = (id) => cards.map((k) => at(k, id).requires.money.amount).join();
@@ -8496,7 +8496,7 @@ try {
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
   const CARDS = ['young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01', 'meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01'];
-  const WHO = [['ตะวันออกเฉียงเหนือ', 'พุทธ', 'wed_khwan_isan'], ['ตะวันออกเฉียงเหนือ', 'อื่น ๆ', 'wed_khwan_isan'], ['เหนือ', 'พุทธ', 'wed_khwan_north'], ['เหนือ', 'อื่น ๆ', 'wed_khwan_north'], ['ใต้', 'อิสลาม', 'wed_nikah'], ['เหนือ', 'อิสลาม', 'wed_nikah'], ['ตะวันออกเฉียงเหนือ', 'คริสต์', 'wed_church'], ['กลาง', 'พุทธ', '']];
+  const WHO = [['ตะวันออกเฉียงเหนือ', 'พุทธ', 'wed_khwan_isan'], ['ตะวันออกเฉียงเหนือ', 'อื่น ๆ', 'wed_khwan_isan'], ['เหนือ', 'พุทธ', 'wed_khwan_north'], ['เหนือ', 'อื่น ๆ', 'wed_khwan_north'], ['ใต้', 'อิสลาม', 'wed_nikah'], ['เหนือ', 'อิสลาม', 'wed_nikah'], ['ตะวันออกเฉียงเหนือ', 'คริสต์', 'wed_church'], ['กลาง', 'พุทธ', ''], ['ตะวันออกเฉียงเหนือ', 'อิสลาม', 'wed_nikah'], ['เหนือ', 'คริสต์', 'wed_church'], ['ใต้', 'พุทธ', ''], ['กลาง', 'อื่น ๆ', '']];
   const run = (id, region, religion) => {
     const st = newLife(7, content);
     st.age = 24;
