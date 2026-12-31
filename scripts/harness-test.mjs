@@ -9682,6 +9682,20 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('ใบ 81 ออกเมื่อเงินถึงเกณฑ์เท่านั้น และมุมเดิมไม่ออกซ้ำ', !bad.length, bad.join());
   const keys = new Set(cards.flatMap((c) => c.choices.flatMap((x) => [x, ...(x.outcomes ?? [])].flatMap((o) => Object.keys(o.effects ?? {})))));
   check('ใบ 81 ผลมีแต่เงินกับค่าชีวิต ไม่มีผลถึงตาย', [...keys].every((k) => ['money', 'relations', 'happiness', 'knowledge', 'health'].includes(k)), [...keys].join());
+  // บังคับเงินกับสถานะหลังทุกการ์ด แล้วให้กองสุ่มของแกนจั่วเอง
+  const seen = (kind) => {
+    const ids = new Set();
+    for (let i = 0; i < 200; i++) playLife(mixSeed(0x81, i), content, (c) => openChoices(c)[0], (c, st) => {
+      // ปีที่กดกลับบ้าน สถานะถูกล้างก่อนจั่ว ใบที่ขึ้นตอนนั้นนับว่าอยู่บ้าน
+      if (c.id?.startsWith('stats_high_money_') && st.outside?.kind === (kind ?? undefined)) ids.add(c.id);
+      st.money = 1e12;
+      st.outside = kind ? { kind, from: st.age } : null;
+      delete st.flags.money_kin_asked;
+    });
+    return ids.size;
+  };
+  const got = [seen(null), seen('monk'), seen('abroad')];
+  check('ใบ 81 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 6 ใบ', got.join() === '6,0,0', got.join());
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
