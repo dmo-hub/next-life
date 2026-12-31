@@ -286,6 +286,14 @@ for (const r of [of('สุ่ม', seed), ...results.filter((x) => x.stage).sor
   console.log(`  ${head}: ใบนัดซ้อนเฉลี่ย ${f(meanOf(r.overlap))}${quota} · แฟนตาซีเฉลี่ย ${f(meanOf(r.fantasy))} (ถ้านับการ์ดซ้อนรวมด้วย ${f(meanOf(r.fantasy) + r.fantasyOverlap / n)}) · อายุตาย p50 ${p50(r)}`);
 }
 
+// ลี้ลับต่อชีวิต (ใบ 153): การ์ดที่มีคีย์ belief: ออกจริง แยกโควตาเอง เป้า 2–3 (B85 ความถี่) · ไม่ปนกับบรรทัดแฟนตาซีข้างบน
+const OCCULT = [2, 3];
+console.log(`\nลี้ลับต่อชีวิต (การ์ดที่มี belief: · โควตาแยกจากแฟนตาซี · เป้า ${OCCULT[0]}–${OCCULT[1]}):`);
+for (const b of Object.keys(BOTS)) {
+  const o = of(b, seed).occult / n;
+  console.log(`  ${b.padEnd(10)} เฉลี่ย ${f(o)} ใบ${o < OCCULT[0] || o > OCCULT[1] ? ' ⚠ นอกเป้า' : ''}`);
+}
+
 // ---- จังหวะบังคับ: เทียบรอบก่อน (seed ตายตัวเท่านั้น — seed สุ่มเปลี่ยนทุกรอบ) ----
 const fixedDead = deadOf(main.filter((r) => r.seed === seed));
 const now = {

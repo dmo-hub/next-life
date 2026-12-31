@@ -3738,7 +3738,8 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     life = newLife(mixSeed(5, 100 + i), content);
     card = E.nextCard(life);
     for (let k = 0; k < 300 && life.age < 40 && card.kind !== 'death' && !life.dead; k++) { if (card.choices?.length) E.choose(life, openChoices(card)[0] ?? 0); card = E.nextCard(life); }
-    if (card.kind === 'death' || life.dead) life.age = 0;
+    // คนที่เคยโดนจับโกงถูกปลดจากตำแหน่งตอนโหลด (repairLife) จึงใช้ตรวจเรื่องแปลงเลขขั้นไม่ได้
+    if (card.kind === 'death' || life.dead || life.flags.caught_fraud) life.age = 0;
   }
   life.office = { rank: 1, since: life.age, next: life.age + 4 };
   life.officeTop = 1;
@@ -7979,6 +7980,125 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     playAfterlife(state, Object.assign(toIsekai, bot, { isekai: true }), (card, af) => { born ??= af.isekai; });
   }
   check('ใบ wo27 เกิดต่างโลกจากปรโลกได้ชื่อคนตายติดไป', !!born?.kin?.name, JSON.stringify(born?.kin ?? null));
+}
+
+import { choose as choose30, nextCard as nextCard30 } from '../src/engine/life.mjs';
+import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
+// tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
+{
+  const content = loadContent();
+  const REGIONS30 = ['กรุงเทพฯ และปริมณฑล', 'กลาง', 'ตะวันออก', 'ตะวันตก', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ใต้'];
+  const mk = (occupation, rank, extra = {}) => Object.assign(newLife(1, content), { age: 40, workFrom: 20, occupation, occupationName: occupation, ladder: { id: 'trade', rank, since: 30, prog: 0, from: 20 }, ...extra });
+  // (1) แรงงาน/โรงงาน/ช่างเท่า main: 3 ขั้น · ไม่มีช่วงเลื่อนที่ขั้นบนสุด · ช่วง 1-2 เท่าตาราง PROMO
+  for (const occ of ['labor', 'factory', 'craft']) {
+    const top = mk(occ, 2);
+    check(`tld30 ${occ} คง 3 ขั้น ไม่มีช่วงเลื่อนต่อ`, stepsOf30(top).length === 3 && promoOf30(top) === undefined && !promoDue30({ ...top, ladder: { ...top.ladder, prog: 99 } }));
+    check(`tld30 ${occ} ช่วง 1-2 ตรงตาราง PROMO`, [0, 1].every((r) => promoOf30(mk(occ, r)) === PROMO30.trade[r]) && [0, 1, 2].every((r) => !/^$/.test(stepName30(mk(occ, r), r))));
+    check(`tld30 ${occ} ไม่มีการ์ดเงินก้อนตอนเลื่อนขั้นสุดท้าย`, !JSON.stringify(promoCard30(mk(occ, 1))).includes('rank_cash'));
+  }
+  // (2) ชาวนา/ค้าขาย 7 ภาค × 2 เพศ: ชื่อครบ 4 ขั้น ไม่ตกเป็นชื่ออาชีพ+suffix
+  for (const occ of ['farmer', 'service']) {
+    const bad = [];
+    for (const region of REGIONS30) for (const sex of ['ชาย', 'หญิง']) {
+      const st = mk(occ, 0, { region, sex, occupationName: '#อาชีพ#' });
+      for (let r = 0; r < 4; r++) { const n = stepName30(st, r); if (!n || n.includes('#อาชีพ#')) bad.push(`${region}/${sex}/${r}`); }
+    }
+    check(`tld30 ${occ} ชื่อ 4 ขั้น × 7 ภาค × 2 เพศ ครบ`, bad.length === 0 && stepsOf30(mk(occ, 0)).length === 4, bad.slice(0, 4).join(' '));
+  }
+  // (3) เซฟเก่าขั้น 3 (rank 2) เล่นต่อ → ช่วง 3 → promote → ขั้น 4 · ปีนับเมื่อมีช่วง
+  for (const occ of ['farmer', 'service']) {
+    const st = mk(occ, 2, { region: 'กลาง', sex: 'ชาย' });
+    const want3 = occ === 'farmer' ? PROMO_OCC30.trade.farmer[2] : PROMO30.trade[2];
+    check(`tld30 ${occ} เซฟเก่าขั้น 3 มีช่วงเลื่อนต่อ`, promoOf30(st) === want3);
+    check(`tld30 ${occ} ช่วง 3 โอกาส ${occ === 'farmer' ? 'ชาวนาต่ำกว่าค้าขาย' : 'ค้าขายคงเดิม 0.4'}`, occ === 'farmer' ? want3.odds < PROMO30.trade[2].odds : want3.odds === 0.4);
+    ageRank30(st, 1);
+    check(`tld30 ${occ} ปีนับในช่วง 3`, st.ladder.prog === 1 && !promoDue30(st));
+    st.ladder.prog = want3.years;
+    check(`tld30 ${occ} ถึงปีแล้วขึ้นการ์ดเลื่อนขั้น`, promoDue30(st) && promoCard30(st).id === 'promo_trade_2');
+    // กดผ่าน choose() จริง: นัดอยู่ที่ตัวผลไม่ใช่ใน effects ไม่งั้น applyChoice ไม่อ่าน
+    const pressed = (mutate) => {
+      const wins = [];
+      for (let i = 0; i < 40 && wins.length < 3; i++) {
+        const s = Object.assign(newLife(mixSeed(30, i), content), { age: 40, workFrom: 20, occupation: occ, occupationName: occ, ladder: { id: 'trade', rank: 2, since: 30, prog: 8, from: 20 } });
+        s.pending = mutate(promoCard30(s));
+        choose30(s, 0);
+        if (s.ladder.rank === 3) wins.push(s);
+      }
+      return wins;
+    };
+    // ผลของการ์ดเลื่อนขั้นกับฉากเปิดปีออกก่อน: กดผ่านจนเจอการ์ดที่ตามหา (ไม่เกิน 6 ใบ)
+    const drain30 = (s, id) => { for (let k = 0; k < 6; k++) { const c = nextCard30(s); if (c?.id === id) return true; if (s.pending) choose30(s, 0); } return false; };
+    const wins = pressed((c) => c);
+    check(`tld30 ${occ} กดชนะจริง = ขั้น 4 และนัดการ์ดเงินก้อนครั้งเดียว`, wins.length > 0 && wins.every((s) => s.scheduled.filter((x) => x.event === `rank_cash_${occ}`).length === 1), `${wins.length} ชีวิต`);
+    const due = wins[0]?.scheduled.find((x) => x.event === `rank_cash_${occ}`);
+    check(`tld30 ${occ} การ์ดเงินก้อนออกตามนัด`, !!due && Object.assign(wins[0], { age: due.age }) && drain30(wins[0], `rank_cash_${occ}`), due ? `age ${due.age}` : 'ไม่มีนัด');
+    const mutant = pressed((c) => ({ ...c, choices: c.choices.map((ch) => ({ ...ch, outcomes: ch.outcomes.map(({ schedules, ...o }) => (schedules ? { ...o, effects: { ...o.effects, schedules } } : o)) })) }));
+    check(`tld30 ${occ} ตัวควบคุม: ใส่ schedules กลับใน effects = ไม่นัด`, mutant.length > 0 && mutant.every((s) => !s.scheduled.some((x) => x.event === `rank_cash_${occ}`)));
+    st.ladder.rank = 3;
+    check(`tld30 ${occ} ขั้น 4 ไม่มีช่วงต่อ`, promoOf30(st) === undefined);
+  }
+  // (4) การ์ดเงินก้อน: มีใน content · ผูกอาชีพ+สาย · ขั้น 2 ไม่นัด (นัดเฉพาะเลื่อนเข้าขั้นบนสุด)
+  const cashIds = content.events.filter((e) => e.id.startsWith('rank_cash_')).map((e) => e.id).sort();
+  check('tld30 มีการ์ดเงินก้อน 2 ใบ', cashIds.join() === 'rank_cash_farmer,rank_cash_service', cashIds.join());
+  check('tld30 ขั้น 2→3 ไม่นัดการ์ดเงินก้อน', !JSON.stringify(promoCard30(mk('farmer', 1))).includes('rank_cash'));
+  const cashMax = content.events.filter((e) => e.id.startsWith('rank_cash_')).map((e) => Math.max(...e.choices.map((c) => c.effects?.money?.amount ?? 0)));
+  check('tld30 เงินก้อนไม่เกิน +2.0 เท่ารายได้ (decisions 714)', cashMax.every((m) => m <= 2), cashMax.join());
+}
+
+import { whenOk as whenOk31 } from '../src/engine/index.mjs';
+// tld 31 การ์ดภาค: ชาวนา/ค้าขายทุกภาคมีของตัวเองหนึ่งใบ ไม่เห็นของภาคอื่น · อาชีพอื่นไม่เห็น
+{
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('region_'));
+  const seen = (occupation, region) => cards.filter((e) => whenOk31(Object.assign(newLife(1, content), { age: 38, workFrom: 20, occupation, region, ladder: { id: 'trade', rank: 1, since: 30, prog: 0, from: 20 } }), e.when)).map((e) => e.id);
+  const regions = content.era.birth.regions.map((r) => r.name);
+  const got = ['farmer', 'service'].flatMap((o) => regions.map((r) => [o, r, seen(o, r)]));
+  const bad = got.filter(([o, , ids]) => ids.length !== 1 || !ids[0].startsWith(`region_${o}_`));
+  check('tld31 ชาวนา/ค้าขาย 7 ภาค เจอการ์ดภาคของตัวเองภาคละหนึ่งใบไม่ซ้ำกัน', regions.length === 7 && !bad.length && new Set(got.map((g) => g[2][0])).size === cards.length, bad.map((g) => g.join('/')).slice(0, 4).join(' '));
+  check('tld31 แรงงาน/โรงงาน/ช่างไม่เจอการ์ดภาค', ['labor', 'factory', 'craft'].every((o) => regions.every((r) => !seen(o, r).length)));
+  check('tld31 การ์ดภาคไม่ตั้งให้ออกซ้ำ', cards.every((e) => !e.repeat));
+}
+
+// ใบ 153 · ค่าความเชื่อซ่อน: ตั้งต้นตามศาสนา+ธงบ้านจาก stream แยก ขยับตาม belief_shift ติดเพดาน 0–100 · เซฟเก่าได้ค่าเดิม · ไม่กินเลขสุ่มโลก
+{
+  const E = await import('../src/engine/index.mjs');
+  const c153 = loadContent();
+  const mk = (seed = 153) => newLife(seed, c153);
+  const ev = { belief: { kind: 'fortune' } };
+  const shift = (st, k) => E.beliefChoice(st, ev, { belief_shift: k });
+  const a = mk();
+  const f0 = E.beliefFaith(a);
+  const rngBefore = mk().rng.next();
+  const b = mk();
+  E.beliefFaith(b);
+  check('ใบ 153 ค่าความเชื่อตั้งต้น 0–100 ซ้ำได้ตาม seed เดียวกัน ไม่กินเลขสุ่มโลก', Number.isInteger(f0) && f0 >= 0 && f0 <= 100 && E.beliefFaith(mk()) === f0 && b.rng.next() === rngBefore, String(f0));
+  const spread = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => E.beliefFaith(mk(s))));
+  check('ใบ 153 ธงบ้านทำให้ค่าตั้งต้นต่างกันตาม seed', spread.size > 3, [...spread].join());
+  shift(a, 'believe');
+  const up = E.beliefFaith(a);
+  shift(a, 'doubt');
+  shift(a, 'doubt');
+  const down = E.beliefFaith(a);
+  shift(a, 'defile');
+  check('ใบ 153 เชื่อ +10 สงสัย −10 ลบหลู่ −20', up === Math.min(100, f0 + 10) && down === Math.max(0, up - 20) && E.beliefFaith(a) === Math.max(0, down - 20), JSON.stringify([f0, up, down, E.beliefFaith(a)]));
+  const z = mk();
+  for (let i = 0; i < 20; i++) shift(z, 'defile');
+  const t = mk();
+  for (let i = 0; i < 20; i++) shift(t, 'believe');
+  check('ใบ 153 ค่าความเชื่อติดเพดาน 0 และ 100', E.beliefFaith(z) === 0 && E.beliefFaith(t) === 100, `${E.beliefFaith(z)}/${E.beliefFaith(t)}`);
+  const none = mk();
+  E.beliefChoice(none, { id: 'x' }, { belief_shift: 'defile' });
+  check('ใบ 153 การ์ดที่ไม่มี belief ไม่ขยับค่าความเชื่อและไม่สร้างก้อน belief', !none.belief, JSON.stringify(none.belief));
+  const old = mk();
+  shift(old, 'believe');
+  const want = E.beliefFaith(old);
+  const snap = JSON.parse(JSON.stringify(old.belief));
+  delete snap.faith;
+  const o2 = mk();
+  o2.belief = snap;
+  o2.religion = old.religion;
+  repairLife(o2, null);
+  check('ใบ 153 เซฟเก่าที่มี belief แต่ไม่มี faith เติมค่าตั้งต้นเดิมตอนโหลด', o2.belief.faith === f0, `${o2.belief.faith} vs ${f0} (want ${want})`);
 }
 
 if (fails.length) {

@@ -34,6 +34,8 @@ const r = {
   cells: new Map(), fantasy: new Map(), fantasyParts: { b: 0, omen: 0, herald: 0 }, numen: 0,
   // ใบนัดซ้อนทับต่อชีวิต (จำนวนใบ → ชีวิต) · fantasyOverlap = ใบในโซ่ซ้อนที่เจอ (ตัวควบคุม: ถ้านับรวมเป็นแฟนตาซี ค่าเฉลี่ยจะเป็นเท่าไร)
   overlap: new Map(), fantasyOverlap: 0,
+  // เหตุการณ์ลี้ลับ (ใบ 153 · B85 ข้อ 4) = การ์ดที่มีคีย์ belief: ออกจริงในชีวิต · นับแยกโควตา ไม่รวมกับแฟนตาซี 5–8 (decisions 261) · เป้า 2–3 ต่อชีวิต
+  occult: 0,
 };
 const t0 = Date.now();
 const pick = BOTS[bot];
@@ -80,6 +82,7 @@ for (let i = 0; i < n; i++) {
       }
     }
     if (ev.belief?.kind === 'lottery_numen') r.numen++;
+    if (ev.belief) r.occult++;
   };
   let born;
   if (stage) {
