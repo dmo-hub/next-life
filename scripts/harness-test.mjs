@@ -2045,6 +2045,38 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 108 เซฟเก่าตัดสินแล้วไม่มีช่วง: เล่นวงเดียวแบบเดิมจนเกิด', !!legacy.af.heir && !legacy.af.loop?.segs && legacy.loop.every((c) => c.loop.at === undefined), '');
 }
 
+// ใบ 116 พรหมโลก: ภาวนาในชาตินี้ ≥6 และบาป <8 · พุทธ/อื่น ๆ · วง 30 ปี 10 การ์ดไม่ซ้ำ ไม่มีสุข/ทุกข์
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const P = E.PATHS.findIndex((p) => p.id === 'reborn');
+  const run = ({ bhavana, carriedIn = 0, sin = 0, religion = 'พุทธ', dlc, after = 0 }) => {
+    const st = playLife(mixSeed(1, 1071), content, BOTS.สุ่ม).state;
+    Object.assign(st.ledger, { sin, merit: 25 });
+    st.ledger.byCat = { bhavana };
+    st.bhavanaIn = carriedIn;
+    st.religion = religion;
+    if (dlc) st.dlc = dlc;
+    const af = E.startAfterlife(st);
+    st.ledger.byCat.bhavana += after;
+    const loop = [];
+    for (;;) {
+      const card = E.nextAfterCard(af);
+      if (card.loop) loop.push(card);
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P : Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+      if (card.done) return { af, loop };
+    }
+  };
+  const realm = (o) => run(o).af.thaiVerdict.realm.id;
+  const got = [realm({ bhavana: 6 }), realm({ bhavana: 5.5 }), realm({ bhavana: 6, sin: 8 }), realm({ bhavana: 6, religion: 'อิสลาม' }), realm({ bhavana: 6, religion: 'อื่น ๆ' }), realm({ bhavana: 12, carriedIn: 6.5 }), realm({ bhavana: 0, after: 6 }), realm({ bhavana: 6, dlc: { ...E.DLC_OPEN, afterlife: false } })].join(' ');
+  check('ใบ 116 เกณฑ์พรหม: ภาวนาพอ · ไม่พอ · บาปถึง 8 · อิสลาม · อื่น ๆ · ยกมา · หลังตาย · DLC ล็อก', got === 'brahma deva beast deva brahma deva deva deva', got);
+  const full = run({ bhavana: 6 });
+  const scenes = full.loop.filter((c) => c.kind === 'scene');
+  check('ใบ 116 วงพรหม: การ์ดละ 3 ปี รวม 10 ใบ ไม่ซ้ำ ไม่มีสุข/ทุกข์ จบครบกำหนด',
+    scenes.length === 10 && new Set(scenes.map((c) => c.id)).size === 10 && scenes.every((c) => c.id.startsWith('after_loop_brahma_') && !('happiness' in c.loop)) && full.af.loop.end === 'served' && full.af.loop.year === 30 && full.af.heir.lineage.at(-1).realm === 'พรหม',
+    `${scenes.length} ใบ · ${full.af.loop.end} ปี ${full.af.loop.year} · hp ${full.af.loop.health}`);
+}
+
 // ใบ 159 ความจำข้ามชาติ + พรสวรรค์ติดชาติ: ทุกชีวิตที่ 2 มีความจำครบช่อง · ชีวิตแรกไม่มีช่อง · เงื่อนไขการ์ดอ่านได้
 // · พรสวรรค์วัดบนทายาทคนเดียวกันต่างแค่ความจำ (ตัวควบคุม: ไม่มีชาติก่อน · งานอื่น · ทำไม่นานพอ ต้องได้ 1 เท่าเดิม) · เซฟเก่าไม่มีช่องโหลดได้
 {

@@ -34,6 +34,10 @@ const goblin = (x, y) => `M${x - 6} ${y - 30}l-8-4 8-2q6-8 12 0l8 2-8 4q-2 4-6 4
 const tree = (x) => `M${x} 108V60h5v48zM${x - 14} 62q0-26 17-28 17 2 17 28z`;
 const dog = (x, y) => `M${x - 10} ${y - 24}l-2-8 6 4 6 1 2 6h14l8-9-2 12v18h-4v-12h-12v12h-4v-18l-10-1z`;
 
+// พรหมโลก: ผู้นั่งหลับตาท่าขัดสมาธิ ไม่มีพื้นห้องและไม่มีเงา
+const seated = (x, y = 100) => `${circ(x, y - 30, 7)}M${x - 8} ${y - 4}v-10q0-8 8-8t8 8v10l10 4q-4 6-18 6t-18-6z`;
+const halo = (x, y = 100) => circ(x, y - 30, 12);
+
 export default {
   after_transfer_any_01: [
     GROUND,
@@ -839,5 +843,105 @@ export default {
     s(soul(112, 70, 102)),
     s(soul(140, 64, 98)),
     s(soul(168, 70, 102)),
+  ],
+  after_realm_brahma_01: [
+    gl(halo(40, 68) + halo(168, 62) + halo(120, 52), 1.2),
+    s(seated(40, 68)),
+    s(seated(168, 62)),
+    s(seated(120, 52)),
+    s(soul(78, 74, 110)),
+    a(circ(78, 92, 3)),
+  ],
+  after_loop_brahma_dhamma_01: [
+    gl(halo(146) + 'M112 52q-8 8 0 16M100 46q-14 14 0 28', 1.4),
+    s(seated(146)),
+    s(soul(46, 60, 100)),
+    a(circ(84, 60, 3)),
+    gl('M18 110h170', 1.2),
+  ],
+  after_loop_brahma_breath_01: [
+    s(seated(100)),
+    gl('M112 66q14-8 24 0t24 0M112 76q18-6 30 4t30-2', 1.4),
+    gl('M88 66q-14-8-24 0t-24 0', 1.2),
+    a(circ(100, 90, 3)),
+    gl('M20 112h160', 1.2),
+  ],
+  after_loop_brahma_meal_01: [
+    s(seated(52)),
+    gl('M112 80h56q-2 22-28 22t-28-22zM130 108h20', 1.4),
+    gl('M128 72q-8-8 0-16t0-16M152 72q-8-8 0-16t0-16', 1.2),
+    gl('M18 110h170', 1.2),
+    a(circ(52, 58, 3)),
+  ],
+  after_loop_brahma_scent_01: [
+    s(seated(70)),
+    s(circ(118, 66, 5) + circ(126, 60, 5) + circ(134, 66, 5) + circ(131, 75, 5) + circ(121, 75, 5)),
+    a(circ(126, 69, 4)),
+    f('M126 80q4 10-4 22', 1.6),
+    gl('M148 20q-10 12 0 22M160 34q-8 10 0 18', 1.2),
+    gl('M18 110h170', 1.2),
+  ],
+  after_loop_brahma_stone_01: [
+    s(soul(46, 40, 80)),
+    f('M10 82h82', 2.4),
+    a(circ(116, 70, 7)),
+    gl('M116 58V40M108 52V42M124 52V42', 1.2),
+    gl('M70 94h120M40 108h150M96 120h90', 1.4),
+  ],
+  after_loop_brahma_hurt_01: [
+    GROUND,
+    s(rect(118, 28, 44, 80)),
+    k(rect(124, 34, 32, 74)),
+    s(body(186, 66)),
+    s(soul(40, 56, 96)),
+    f('M66 108h40', 2),
+    a(rect(80, 96, 14, 10)),
+  ],
+  after_loop_brahma_small_01: [
+    GROUND,
+    s(tree(150)),
+    gl('M168 16v14M160 23h16', 1.4),
+    s(body(122, 66)),
+    s(body(92, 70)),
+    a(rect(132, 92, 10, 10)),
+    gl('M20 108q20-10 40 0', 1.2),
+  ],
+  after_loop_brahma_name_01: [
+    s(seated(52)),
+    gl(rect(96, 30, 84, 36), 1.4),
+    gl('M74 62l22-10', 1.2),
+    l('M108 42h60M108 54h38', 1.6),
+    a(circ(156, 54, 3)),
+    gl('M18 110h170', 1.2),
+  ],
+  after_loop_brahma_light_01: [
+    s(seated(62)),
+    s('M118 86q0-22 8-22l4 14V46q5-6 8 0l2 30V40q5-6 8 0v36l3-28q5-6 8 0l-3 32 8-10q8-2 4 8l-16 26q-14 10-26-4z'),
+    gl('M134 30V16M160 34l8-12M112 46l-10-10M176 66h14M104 70H90', 1.4),
+    a(circ(143, 90, 3)),
+  ],
+  after_loop_brahma_visitor_01: [
+    gl(halo(46) + halo(92), 1),
+    s(seated(46)),
+    s(seated(92)),
+    s(body(160, 58, 104)),
+    a(rect(146, 82, 8, 10)),
+    f('M150 82l8-12', 2),
+    gl('M18 110h170', 1.2),
+  ],
+  after_loop_brahma_question_01: [
+    gl(halo(138), 1.4),
+    s(seated(138)),
+    s(soul(58, 60, 100)),
+    f('M70 82l20 4', 2),
+    a(circ(96, 87, 4)),
+    gl('M18 110h170', 1.2),
+  ],
+  after_loop_brahma_empty_01: [
+    s(seated(54)),
+    gl('M112 104q28-12 56 0q-28 12-56 0z', 1.6),
+    gl('M124 92V72M140 90V64M156 92V72', 1.2),
+    a(circ(140, 104, 3)),
+    gl('M18 116h170', 1.2),
   ],
 };

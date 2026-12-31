@@ -1860,3 +1860,329 @@ events:
       - text: "แกล้งไม่เห็น เดินต่อ"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
+
+  # พรหมโลก (tld 116) — ภาพจากไตรภูมิพระร่วงบทพรหมรูป · ผู้เฒ่า ดอกไม้ คนมาใหม่ เป็นเกมแต่ง
+  - id: after_realm_brahma_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ที่ที่ไม่มีใครเรียก"
+    text: "ไม่มียมบาลเดินมาส่ง ไม่มีดนตรีรับ มีแต่ที่ว่างกว้างจนมองไม่เห็นขอบ ไกลออกไปมีผู้นั่งหลับตาอยู่ห่าง ๆ กัน ตัวสว่างกว่าพระจันทร์ ไม่มีใครหันมาถามว่าคุณเป็นใคร"
+    choices:
+      - text: "หาที่ว่างแล้วนั่งลง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินดูให้ทั่วก่อน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ยกมือไหว้คนที่อยู่ใกล้ที่สุด"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาไม่ลืมตา แต่ขยับที่ให้", effects: {relations: 1}}
+          - {weight: 1, text: "ไหว้ค้างอยู่นาน เขายังนั่งท่าเดิม", effects: {knowledge: 1}}
+      - text: "หันกลับไปมองทางที่มา"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_dhamma_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงเทศน์กลางที่ว่าง"
+    text: "มีผู้เฒ่าองค์หนึ่งเทศน์อยู่ พูดทีละคำ เว้นนานจนคนฟังลืมว่าคำก่อนคืออะไร สามปีมานี้เพิ่งจบไปประโยคเดียว ไม่มีใครลุกไปไหน"
+    choices:
+      - text: "นั่งรอประโยคต่อไป"
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ทวนประโยคเดิมในใจ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าท่านพูดว่าอะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขาบอกมาคำหนึ่ง คนถัดไปบอกอีกคำ ไม่ตรงกันสักคน", effects: {relations: 1}}
+          - {weight: 1, text: "เขายกนิ้วแตะปาก ผู้เฒ่ากำลังจะพูดคำใหม่พอดี", effects: {knowledge: 1}}
+      - text: "หลับตา ฟังแค่เสียง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_breath_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ลมหายใจ"
+    text: "หายใจเข้า หายใจออก สามปีนี้มีอยู่เท่านี้ บางครั้งลมเบาจนต้องคอยดูว่ายังอยู่หรือเปล่า"
+    choices:
+      - text: "นับไปเรื่อย ๆ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "เลิกนับ แล้วดูเฉย ๆ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "กลั้นไว้ ลองดูว่าจะเป็นอย่างไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ไม่เป็นอะไรเลย ลมกลับเข้ามาเองเหมือนไม่เคยหยุด", effects: {knowledge: 1}}
+          - {weight: 1, text: "แสงรอบตัวหรี่ลงวูบหนึ่ง คนข้าง ๆ ลืมตามามอง", effects: {health: -1, relations: 1}}
+      - text: "นึกถึงคนที่เคยนอนอยู่ใกล้ ๆ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_meal_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ไม่ถึงเวลากินข้าวสักที"
+    text: "ที่นี่ไม่มีใครกินข้าวกินน้ำ ไม่มีใครหิว แต่ผ่านไปพักหนึ่งคุณก็ยังเผลอเงยหน้า เหมือนถึงเวลาที่ใครจะเรียกไปกินข้าว"
+    choices:
+      - text: "นึกถึงกับข้าวที่กินบ่อยที่สุด"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าเคยชอบกินอะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาคิดอยู่เป็นปี แล้วตอบว่าน้ำพริก", effects: {relations: 1}}
+          - {weight: 1, text: "เขาจำไม่ได้แล้ว แต่เขยิบเข้ามาใกล้อีกหน่อย", effects: {relations: 1, knowledge: 1}}
+      - text: "ก้มหน้านั่งต่อ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ดูว่าความเคยชินมาจากตรงไหน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_scent_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ดอกไม้ไม่มีกลิ่น"
+    text: "มีดอกไม้ดอกหนึ่งลอยมาตกตรงหน้า กลีบยังสดอยู่ คุณยกขึ้นจ่อจมูก ลมเข้าออกตามปกติ แต่ไม่มีกลิ่นอะไรเลย"
+    choices:
+      - text: "นึกให้ออกว่าเคยหอมอย่างไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "นึกออกแค่มือของคนที่ยื่นดอกไม้ให้", effects: {relations: 2}}
+          - {weight: 1, text: "ยิ่งนึกยิ่งหาย เหลือแต่คำว่าหอม", effects: {knowledge: 1, relations: -1}}
+      - text: "วางไว้ตรงที่มันตก"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ส่งต่อให้คนที่นั่งถัดไป"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ถือไว้ในมือ แล้วหลับตาต่อ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_stone_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "หินที่ยังตกไม่ถึงพื้น"
+    text: "คนที่มาก่อนเล่าว่า ถ้าปล่อยหินก้อนใหญ่จากตรงนี้ ต้องรอสี่เดือนกว่าจะถึงแผ่นดิน คุณชะโงกมองลงไป เห็นแต่สีฟ้าซ้อนกันเป็นชั้น ๆ"
+    choices:
+      - text: "มองหาว่าบ้านอยู่ตรงไหน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าเขารู้ได้อย่างไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาว่าเคยมีคนปล่อยจริง แล้วทั้งแถวก็นั่งรอฟังเสียง", effects: {knowledge: 1, relations: 1}}
+          - {weight: 1, text: "เขาว่าฟังมาอีกที คนที่เล่าให้ฟังก็ไปเกิดแล้ว", effects: {knowledge: 1}}
+      - text: "ถอยกลับมานั่งที่เดิม"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งมองอยู่ตรงขอบนั้น"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_hurt_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คนที่เดินออกไปก่อน"
+    text: "ภาพหนึ่งจากชาติก่อนกลับมาแล้วไม่ยอมไป คุณพูดอะไรบางอย่าง อีกคนวางของในมือลง เดินออกไปโดยไม่ปิดประตู ตอนนั้นคุณไม่ได้มองหน้าเขา"
+    choices:
+      - text: "มองหน้าเขาให้ชัด"
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ขอโทษ ถึงจะไม่มีใครได้ยิน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ฟังคำที่ตัวเองพูดซ้ำอีกที"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "คำสั้นกว่าที่จำได้ เสียงดังกว่าที่จำได้", effects: {knowledge: 1}}
+          - {weight: 1, text: "ได้ยินไม่จบ ภาพหยุดอยู่ที่ประตูบานนั้น", effects: {health: -1, relations: 1}}
+      - text: "ปล่อยให้ภาพเดินไปจนจบเอง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_small_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เรื่องที่ลืมไปแล้ว"
+    text: "นึกย้อนไปเรื่อย ๆ จนเจอบ่ายวันหนึ่งที่ไม่เคยนึกถึง คุณขยับให้คนแปลกหน้านั่งหลบแดดด้วยกัน ไม่ได้คุยอะไรกัน พอแดดร่มเขาก็ลุกไป"
+    choices:
+      - text: "อยู่กับบ่ายวันนั้นอีกหน่อย"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ดูว่าเขาถืออะไรมาด้วย"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ห่อยาห่อหนึ่ง เขาเปิดดูแล้วห่อกลับอยู่หลายรอบ", effects: {knowledge: 1, relations: 1}}
+          - {weight: 1, text: "มือเปล่า เขากำไว้ทั้งสองข้างจนแดดร่ม", effects: {knowledge: 1}}
+      - text: "หาว่ายังมีวันแบบนี้อีกไหม"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "อยากรู้ว่าเขาเป็นอย่างไรต่อ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_name_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ชื่อเดิม"
+    text: "ไม่มีใครที่นี่ใช้ชื่อ สามปีนี้ไม่ได้ยินชื่อตัวเองเลยสักครั้ง ลองพูดออกมาเบา ๆ เสียงฟังเหมือนชื่อของคนรู้จัก"
+    choices:
+      - text: "พูดอีกครั้ง ช้ากว่าเดิม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไม่พูดแล้ว"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ฟังเสียงตัวเองจนเงียบไป"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าเดิมชื่ออะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาบอกมาสามชื่อ แล้วว่าไม่แน่ใจว่าชื่อไหนหลังสุด", effects: {knowledge: 1}}
+          - {weight: 1, text: "เขายิ้ม แล้วถามกลับว่าชาติไหน", effects: {relations: 1}}
+
+  - id: after_loop_brahma_light_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ไม่มีเงา"
+    text: "แสงที่นี่ออกมาจากตัวคนที่นั่งอยู่ พื้นจึงไม่มีเงาของใคร คุณยกมือขึ้นดู แสงลอดนิ้วออกมาจนไม่รู้ว่ามือสุดตรงไหน"
+    choices:
+      - text: "นั่งนิ่ง ๆ ให้แสงอยู่ตัว"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองหรี่แสงของตัวเองลง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หรี่ลงได้นิดเดียว แต่เห็นคนรอบข้างชัดขึ้น", effects: {relations: 1}}
+          - {weight: 1, text: "มืดไปครู่หนึ่ง แล้วแสงก็กลับมาเองทีละนิ้ว", effects: {knowledge: 1, health: -1}}
+      - text: "ดูแสงของคนอื่นว่าต่างกันไหม"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ขยับไปใกล้คนที่แสงอ่อนกว่า"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_visitor_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คนมาใหม่"
+    text: "มีคนมาใหม่ยืนเก้ ๆ กัง ๆ อยู่ไม่ไกล เขาถามว่าต้องลงชื่อที่ไหน ไม่มีใครตอบ เขาเลยยืนรอคิวอยู่คนเดียว"
+    choices:
+      - text: "ตบพื้นข้างตัวให้เขามานั่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไปยืนต่อหลังเขา"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "ยืนกันอยู่พักใหญ่ เขาหันมาเห็นว่าไม่มีคนที่สาม เลยนั่งลง", effects: {relations: 2, health: -1}}
+          - {weight: 1, text: "มีคนที่สามมายืนต่อท้ายอีกคน", effects: {relations: 1}}
+      - text: "ดูว่าเขาจะยืนอยู่นานแค่ไหน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "หลับตาต่อ เดี๋ยวเขาก็รู้เอง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_question_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คำถามเดียว"
+    text: "ผู้เฒ่าองค์หนึ่งมานั่งลงตรงหน้า ถามว่าตอนเป็นคน ถืออะไรไว้นานที่สุด แล้วท่านก็หลับตารอ ท่าทางเหมือนรอได้อีกหลายปี"
+    choices:
+      - text: "ตอบชื่อคนคนหนึ่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ตอบว่าความโกรธ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ยังไม่ตอบ ขอคิดก่อน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "คิดเสร็จเงยหน้าขึ้นมา ท่านไปนั่งหน้าคนอื่นแล้ว", effects: {knowledge: 1}}
+          - {weight: 1, text: "ท่านลืมตา พยักหน้า ทั้งที่คุณยังไม่ได้พูด", effects: {knowledge: 2, health: -1}}
+      - text: "แบมือให้ท่านดู"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_empty_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ที่ว่างข้าง ๆ"
+    text: "คนที่นั่งอยู่ข้าง ๆ หายไป ไม่มีเสียงลา พื้นตรงที่เขานั่งยังสว่างกว่าที่อื่น คนแถวหน้าบอกว่าเขาไปเกิดแล้ว"
+    choices:
+      - text: "เว้นที่ตรงนั้นไว้"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ขยับไปนั่งแทน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "พื้นยังอุ่นอยู่ จากตรงนี้มองเห็นที่เดิมของคุณพอดี", effects: {relations: 1, knowledge: 1}}
+          - {weight: 1, text: "แสงบนพื้นค่อย ๆ จางไปจนเท่าที่อื่น", effects: {knowledge: 1}}
+      - text: "ถามว่าเขาอยู่มานานเท่าไร"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งต่อที่เดิม"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]

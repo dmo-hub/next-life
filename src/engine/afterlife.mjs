@@ -31,6 +31,8 @@ export const REALMS = [
   { id: 'beast', name: 'ดิรัจฉาน', upTo: -0.01 },
   { id: 'human', name: 'มนุษย์', upTo: 2 / 3 },
   { id: 'deva', name: 'เทวดา', upTo: Infinity },
+  // ไม่มี upTo: พรหมตัดจากยอดสุทธิไม่ได้ realmOf จึงไม่คืนค่านี้ (tld 116)
+  { id: 'brahma', name: 'พรหม' },
 ];
 export const realmOf = (x) => REALMS.find((r) => x <= r.upTo);
 // ฉากที่เนื้อหาเขียนได้ · realm/ancestor/loop แยกตามภูมิได้ด้วย field realm · loop = การ์ดปีละใบในวงปรโลก
@@ -46,6 +48,11 @@ export const REALM_WORLD = {
   human: 'แว่วเสียงวิทยุข้างนอกอ่านข่าวเกต ต่อด้วยข่าวฝน',
   deva: 'ริมสวรรค์มีเวรเฝ้าเกต ผลัดกันคืนละสององค์',
 };
+// พรหมโลก (tld 116 · decisions 191 816 817 819): ภาวนาที่ทำตอนมีชีวิตถึงเกณฑ์และบาปยังไม่ถึงภูมิทุกข์ · วงยาว การ์ดละ step ปี
+export const BRAHMA = { bhavana: 6, sinUnder: 8, years: 30, step: 3, religions: ['พุทธ', 'อื่น ๆ'] };
+// ยอดในบัญชีรวมของที่ยกมาจากชาติก่อน จึงหักออก · คิดครั้งเดียวตอนเริ่มระหว่างชาติ บุญหลังตายจึงไม่เข้า
+const lifeBhavana = (st) => (st.ledger.byCat.bhavana ?? 0) - (st.bhavanaIn ?? 0);
+const toBrahma = (af) => (af.bhavana ?? 0) >= BRAHMA.bhavana && BRAHMA.religions.includes(af.st.religion) && dlcOpen(af.st, 'afterlife');
 
 // วงปรโลก (03a): หลังฉากภูมิปลายทาง อยู่ในภูมิปีละ 1 การ์ด จนครบปีหรือชีวิตทิพย์หมด แล้วไปการ์ดส่งต่อ
 // 4 ค่าบนจอใช้คีย์ค่าสถานะเดิม สเกล 0–100 แบบแถบชีวิต — การ์ดวงเขียน effects ชุดเดียวกับฉากอื่นได้ แต่ผลลงค่าวง ไม่ใช่ค่าเริ่มชาติหน้า
@@ -58,7 +65,7 @@ export const LOOP = {
   cap: 30,
   drain: 2,
   inherit: 0.5,
-  start: { hell: { health: 30, happiness: 10 }, peta: { health: 40, happiness: 25 }, beast: { health: 50, happiness: 40 }, human: { health: 60, happiness: 50 }, deva: { health: 100, happiness: 90 } },
+  start: { hell: { health: 30, happiness: 10 }, peta: { health: 40, happiness: 25 }, beast: { health: 50, happiness: 40 }, human: { health: 60, happiness: 50 }, deva: { health: 100, happiness: 90 }, brahma: { health: 100 } },
   paths: ['child', 'reborn'],
 };
 export const LOOP_LABELS = { health: 'ชีวิตทิพย์', happiness: 'สุข/ทุกข์', knowledge: 'ปัญญาธรรม', relations: 'ความผูกพัน' };
@@ -72,7 +79,8 @@ export const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math
 // ภูมิทุกข์ตัดจากบาปส่วนที่เกิน · loopYears กับ REALMS.upTo ยังใช้กับเซฟที่ตัดสินไว้ก่อนมีช่อง segments (decisions 187)
 export const BOOKS = { sin: { at: 8, div: 2 }, merit: { at: 25, div: 3 } };
 export const SIN_REALMS = [{ id: 'beast', under: 6 }, { id: 'peta', under: 15 }, { id: 'hell', under: Infinity }];
-export function segmentsOf(ledger) {
+export function segmentsOf(ledger, brahma = false) {
+  if (brahma && ledger.sin < BRAHMA.sinUnder) return [{ book: 'merit', realm: 'brahma', years: BRAHMA.years, step: BRAHMA.step }];
   const out = [];
   let left = LOOP.cap;
   for (const [book, b] of Object.entries(BOOKS)) {
@@ -125,8 +133,10 @@ const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * M
 
 export function startAfterlife(st) {
   if (!st.dead) throw new Error('ยังไม่ตาย เข้าระหว่างชาติไม่ได้');
+  const bhavana = lifeBhavana(st);
   return {
     st,
+    ...(bhavana > 0 && { bhavana }),
     rng: makeRng(st.seed ^ 0x1b873593),
     botRng: makeRng(st.seed ^ 0x2545f491),
     // เซฟก่อนมีวงเก็บ steps ชุดเดิม (ไม่มี loop) ⇒ โหลดแล้วเล่นแบบเดิมจนเกิด
@@ -174,7 +184,9 @@ export const DISCIPLE_HEIR = { age: [16, 35], legacy: 0.2 };
 function pickScene(af, scene, rng = af.rng) {
   // ในวง 2 ช่วง ภูมิของการ์ดคือช่วงที่กำลังอยู่ ไม่ใช่ช่วงแรกบนคำตัดสิน
   const realm = scene === 'loop' ? af.loop.realm : af.verdict?.realm.id;
-  const pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
+  let pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
+  // พรหมรับเฉพาะการ์ดที่เขียนให้พรหม: ใบกลางมีสุข/ทุกข์และเสียงคนซึ่งที่นั่นไม่มี
+  if (realm === 'brahma' && REALM_SCENES.includes(scene)) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
 }
@@ -229,7 +241,7 @@ export function thaiEarn(st) {
 function verdictCard(af) {
   const ledger = af.st.ledger;
   const x = verdictLevel(ledger);
-  const segments = segmentsOf(ledger);
+  const segments = segmentsOf(ledger, toBrahma(af));
   const realm = realmById(segments[0].realm);
   const next = segments[1] && realmById(segments[1].realm);
   const total = segments.reduce((n, s) => n + s.years, 0);
@@ -528,7 +540,7 @@ function startLoop(af) {
   const key = st.seed ^ 0x3c6ef372;
   const l = { rng: makeRng(af.from ? mixSeed(key, af.from.run + 1) : key), realm, year: 0, years: segments?.[0].years ?? loopYears(af.verdict.net), ...(segments && { segs: structuredClone(segments), at: 0 }), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
   // คำให้การเป็นของศาลชาติไทย (tld112) · หลังต่างโลกไม่มีศาลถามใหม่ ไม่กันไว้จะบวกคำตอบเดิมซ้ำทุกวง
-  if (!af.from) for (const [k, v] of Object.entries(af.court ?? {})) l[k] = clamp100(l[k] + v);
+  if (!af.from) for (const [k, v] of Object.entries(af.court ?? {})) if (k in l) l[k] = clamp100(l[k] + v);
   return l;
 }
 const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <= 0;
@@ -551,7 +563,7 @@ const livedIn = (l, i) => (i < l.at ? l.segs[i].lived : i === l.at ? l.year : 0)
 function loopEmit(af, card) {
   const l = af.loop;
   l.cards++;
-  const { rng, cards, ...view } = l;
+  const { rng, cards, seen, ...view } = l;
   return { stage: AFTERLIFE_STAGE, ...card, loop: { ...view, year: card.kind === 'scene' ? l.year + 1 : l.year } };
 }
 
@@ -578,6 +590,7 @@ function loopIntro(af) {
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
+  if (af.loop.realm === 'brahma') (af.loop.seen ??= []).push(ev.id);
   return withAcq(af, acqMeet(af, ev), () => loopEmit(af, {
     kind: 'scene',
     id: ev.id,
@@ -607,7 +620,7 @@ function loopEndCard(af) {
 }
 
 function addLoop(l, fx = {}) {
-  for (const k of LOOP_KEYS) if (fx[k]) l[k] = clamp100(l[k] + levelValue(fx[k]));
+  for (const k of LOOP_KEYS) if (fx[k] && k in l) l[k] = clamp100(l[k] + levelValue(fx[k]));
 }
 
 // ผลในวงลงค่าวงอย่างเดียว · ป้ายบุญบาปบนการ์ดวงเป็น neutral (ด่าน lint) จึงไม่ลงบัญชี · ปีเดินหลังผลการ์ด
@@ -624,8 +637,9 @@ function chooseLoop(af, ev, idx) {
   addLoop(l, c.effects);
   const o = c.outcomes?.length ? weighted(l.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
   if (o) addLoop(l, o.effects);
-  l.health = clamp100(l.health - LOOP.drain);
-  l.year++;
+  const step = l.segs?.[l.at].step ?? 1;
+  l.health = clamp100(l.health - LOOP.drain * step);
+  l.year = Math.min(l.years, l.year + step);
   // เจอคนในใบ meet: ทางที่เลือกมี memo = เรื่องที่เกมจำไว้ให้ใบ again หยิบกลับมา
   const who = acqWho(l, ev);
   if (who && ev.meet) who.memo = c.memo ?? null;
@@ -1111,7 +1125,9 @@ export function playAfterlife(st, pickChoice, onCard) {
     const planned = segs ? segs.slice(0, card.loop.at).reduce((n, s) => n + s.years, 0) : 0;
     const press = Math.floor(at * total);
     // ช่วงแรกจบก่อนกำหนด (ชีวิตทิพย์หมด) แล้วปีที่สุ่มไว้ตกในส่วนที่ข้ามไป = กดปีแรกของช่วงสอง
-    if (lets && card.letGo !== undefined && (done + card.loop.year - 1 === press || (card.loop.year === 1 && press > done && press < planned))) chooseAfter(af, card.letGo);
+    const gap = press - (done + (card.loop?.year ?? 0) - 1);
+    const step = segs?.[card.loop.at].step ?? 1;
+    if (lets && card.letGo !== undefined && ((gap >= 0 && gap < step) || (card.loop.year === 1 && press > done && press < planned))) chooseAfter(af, card.letGo);
     else if (card.choices?.length) chooseAfter(af, warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, af.botRng, af));
     // ชาติต่างโลกไม่มีใบทุ่มเทเข้าช่วงวัยแล้ว (ui-redo 83) — บอทตั้งโฟกัสตาแรกของช่วงจากใบเลือกรูปเดิม
     else if (card.entered && af.isekai) isekaiFocusPick(af.isekai, pickChoice({ stage: card.stage, ...isekaiFocusCard(af.isekai) }, af.botRng, af));
