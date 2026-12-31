@@ -33,7 +33,7 @@ import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index
 import { poolMultiplier } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
-import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52, priceWords, choicePriceWords, isWorking } from '../src/engine/index.mjs';
+import { shopList as shopList52, shopBuy as shopBuy52, shopBrew as shopBrew75, lifeCraftTrain as train75, lifeTreeYear as year75, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52, priceWords, choicePriceWords, isWorking } from '../src/engine/index.mjs';
 import { applyEffects as applyEffects54 } from '../src/engine/life.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
 
@@ -8973,6 +8973,52 @@ try {
     const bare = bases(name, false), owned = bases(name, true);
     check(`ใบ 52 เกษียณ: ของในตลาดไม่ขยับฐานรายได้ (${name ?? 'ไม่มีตำแหน่ง'})`, bare.every((v, i) => v !== 0 && Math.abs(owned[i] / v - 1) < 1e-9), `ไม่ถือ ${bare.map(Math.round)} · ถือ ${owned.map(Math.round)}`);
   }
+}
+
+// tld 75 ต้มยาสมุนไพรเอง
+{
+  const content = loadContent();
+  const { toll, brew } = content.market.items.herb;
+  check('tld 75 ด่านฝีมืออยู่ในทะเบียน: ทักษะสมุนไพร ขั้นชำนาญ', content.craft.skills[brew.skill]?.name === 'สมุนไพร' && content.craft.levels[brew.rank - 1].word === 'ชำนาญ', JSON.stringify(brew));
+  const at30 = () => {
+    const st = newLife(7500, content);
+    st.age = 30; st.money = 0; st.health = 50;
+    return st;
+  };
+  const row = (st) => shopList52(st).find((r) => r.id === 'herb');
+  const tryBrew = (st) => { try { shopBrew75(st, 'herb'); } catch (e) { return e.message; } return ''; };
+  const pass = (st) => { st.age += 1; marketExpire(st); marketSee(st); };
+  // เซฟเก่า: มีวิชาอื่นอยู่แล้วแต่ไม่มีช่อง herb
+  const old = at30();
+  old.craft = { sel: null, yrs: { cook: 8 }, last: { cook: 29 } };
+  check('tld 75 เซฟเก่าไม่มีทักษะที่ 6: ปุ่มล็อก ต้มไม่ได้ ซื้อได้เหมือนเดิม', row(old).brew === false && row(old).can && tryBrew(old) !== '' && !old.market, JSON.stringify([row(old), old.market]));
+  const two = at30();
+  train75(two, 'herb');
+  for (let i = 0; i < 2; i++) { year75(two); two.age += 1; }
+  const short = row(two).brew;
+  year75(two);
+  two.age += 1;
+  check('tld 75 ฝึกสองปียังไม่ได้ ปีที่สามต้มได้', short === false && row(two).brew === true, JSON.stringify([short, two.craft]));
+  const free = tryBrew(two);
+  check('tld 75 ต้มเองได้แม้ไม่มีเงิน ไม่หักเงิน หลอดขึ้น', free === '' && two.money === 0 && two.health > 50 && two.market.herb.end === two.age + 1, JSON.stringify([free, two.money, two.health]));
+  two.money = 1e9;
+  check('tld 75 ปีเดียวกันต้มซ้ำหรือซื้อซ้ำไม่ได้', !row(two).can && tryBrew(two) !== '');
+  const mix = at30();
+  mix.money = 1e9;
+  mix.craft = { sel: null, yrs: { herb: 3 }, last: { herb: 29 } };
+  const chronic = [];
+  for (let i = 0; i < toll.after; i++) {
+    if (i % 2) shopBuy52(mix, 'herb');
+    else shopBrew75(mix, 'herb');
+    chronic.push(mix.chronic.health ?? 0);
+    pass(mix);
+    mix.craft.last.herb = mix.age - 1;
+  }
+  check('tld 75 ยาต้มกับยาซื้อนับปีกินติดรวมกัน', chronic.slice(0, -1).every((c) => c === 0) && chronic.at(-1) < 0, chronic.join());
+  const rusty = at30();
+  rusty.craft = { sel: null, yrs: { herb: 3 }, last: { herb: 30 - content.craft.rust_years } };
+  check('tld 75 สนิมลดต่ำกว่าชำนาญ = ต้มไม่ได้', row(rusty).brew === false);
+  check('tld 75 ของอื่นในตลาดไม่มีปุ่มต้ม', shopList52(two).filter((r) => r.id !== 'herb').every((r) => r.brew === undefined));
 }
 
 // ใบ 54 ยาสมุนไพรบำรุง
