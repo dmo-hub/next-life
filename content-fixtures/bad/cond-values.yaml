@@ -1,0 +1,100 @@
+# ผิดกติกาเดียว: ค่าผิดใน show_if · hide_if · .not ข้างใน · when.not ของคีย์นอก when-shape · ค่าผิดบนการ์ดที่กฎระดับการ์ดฟ้องที่ path เดียวกันตอนไม่มี when
+events:
+  - id: bad_show_sex
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], show_if: {sex: [mal]}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: bad_hide_school
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], hide_if: {school: [univercity]}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: bad_show_not_school
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], show_if: {not: {school: [univercity]}}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: bad_when_not_school
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    when: {not: {school: [univercity]}}
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: bad_show_family_on_wed_card
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    when: {love_free: true, family: [{role: partner, alive: true, years: [1, 99]}]}
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}], family: [{marry: partner}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], show_if: {family: x}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: bad_show_party
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], show_if: {party: [pheuathaithaii]}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: bad_hide_in_office
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], hide_if: {in_office: maybe}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
+  - id: ok_valid_conditions
+    type: A
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: ข้อความการ์ด
+    when: {not: {region: [เหนือ]}}
+    choices:
+      - {text: ตกลง, merit: [{cat: neutral}]}
+      - {text: ข้อมีเงื่อนไข, merit: [{cat: neutral}], show_if: {sex: [ชาย], not: {school: [uni]}}}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 5, merit: [{cat: neutral}]}
