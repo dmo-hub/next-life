@@ -704,11 +704,14 @@ const f2 = (v) => v.toFixed(2);
     }
     return r;
   };
+  const E_STAGE4 = (await import('../src/engine/index.mjs')).OVERLAP_STAGE_MIN[4];
   for (const overlap of [6, 12]) {
     const r = run(overlap);
     const stages = new Set(r.recaps.map((x) => x.stage));
-    check(`world-overlap 17 ค่าซ้อน ${overlap}: การ์ดเปิดชีวิตมีบรรทัดทุกชีวิต · สรุปช่วงวัยได้ประโยคตรงช่วงครบ 6 ช่วง`,
-      r.intro === 12 && stages.size === 6 && r.recaps.every((x) => x.world?.startsWith(HEAD[x.stage])), `${r.intro}/12 · ${[...stages]}`);
+    // ขั้น 4 โลกสิ้นตั้งแต่ช่วงวัยรุ่น (world-overlap 32) จึงวัดครบ 6 ช่วงได้ที่ขั้น 3 เท่านั้น
+    const all = overlap < E_STAGE4;
+    check(`world-overlap 17 ค่าซ้อน ${overlap}: การ์ดเปิดชีวิตมีบรรทัดทุกชีวิต · สรุปช่วงวัยได้ประโยคตรงช่วง${all ? 'ครบ 6 ช่วง' : ''}`,
+      r.intro === 12 && (all ? stages.size === 6 : stages.size > 0) && r.recaps.every((x) => x.world?.startsWith(HEAD[x.stage])), `${r.intro}/12 · ${[...stages]}`);
   }
   const low = run(5);
   check('world-overlap 17 ค่าซ้อน 5 (ขั้น 2): ไม่มีบรรทัดและไม่มีช่อง world', low.intro === 0 && low.recaps.length > 0 && low.recaps.every((x) => !('world' in x)), `${low.intro} · ${low.recaps.length}`);
