@@ -519,6 +519,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: old_secret_child_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family
@@ -560,6 +561,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: old_secret_pupil_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family

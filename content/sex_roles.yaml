@@ -413,6 +413,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: sex_tudong_01
+    heavy: [quick]
     away_block: [abroad]
     type: A
     category: society
@@ -443,6 +444,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: sex_maechi_01
+    heavy: [quick]
     away_block: [abroad]
     type: A
     category: society

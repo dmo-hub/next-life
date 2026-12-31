@@ -164,6 +164,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: meet_fair_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family
@@ -196,6 +197,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: meet_bus_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family
@@ -228,6 +230,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: meet_wedding_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family
@@ -260,6 +263,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: meet_market_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family
@@ -320,6 +324,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: meet_late_01
+    heavy: [quick]
     away_block: [abroad, monk]
     type: A
     category: family

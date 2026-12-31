@@ -8494,16 +8494,17 @@ try {
 {
   const c = loadContent();
   const byId = new Map(c.events.map((e) => [e.id, e]));
-  const run = (quick) => {
-    const out = { alloc: 0, resAsk: 0, resShow: 0, pool: new Set() };
+  const run = (quick, content = c) => {
+    const out = { alloc: 0, resAsk: 0, resShow: 0, married: 0, pool: new Set() };
     for (let s = 1; s <= 12; s++) {
-      const { state } = playLife(s, c, random, (card) => {
+      const { state } = playLife(s, content, random, (card) => {
         if (card.kind === 'alloc') out.alloc++;
         if (card.kind === 'result') { out.resShow++; if (card.choices?.length) out.resAsk++; }
         const e = byId.get(card.id);
         if (card.kind === 'event' && e?.weight && e.age === undefined && !e.era) out.pool.add(e.id);
-      }, newLife(s, c, null, quick));
+      }, newLife(s, content, null, quick));
       out.st = state;
+      if (state.flags.married) out.married++;
     }
     return out;
   };
@@ -8515,6 +8516,11 @@ try {
   // อ่านป้ายตรง ๆ ไม่ผ่าน quickTagged ไม่งั้นตัวนับพังพร้อมตัวคัด
   const drawn = [...quick.pool].filter((id) => byId.get(id).heavy?.includes('quick')).length;
   check('ใบ 147 ใบป้าย quick ออกจากกองในโหมดด่วน', drawn > 0, `${drawn} ใบ`);
+  const meet = /^(court_)?meet_/;
+  const met = [...quick.pool].filter((id) => meet.test(id));
+  check('ใบ 147 โหมดด่วนจั่วการ์ดพบคู่ได้', met.length > 0, `${met.length} ใบ`);
+  const noMeet = run(true, { ...c, events: c.events.map((e) => (meet.test(e.id) ? { ...e, heavy: undefined } : e)) });
+  check('ใบ 147 โหมดด่วนมีชีวิตที่ได้แต่ง · ตัวควบคุมถอดป้ายการ์ดพบคู่ = ไม่มี', quick.married > 0 && noMeet.married === 0, `${quick.married} · ถอด ${noMeet.married}`);
   check('ใบ 147 โหมดด่วนการ์ดผลยังขึ้นแต่ไม่มีปุ่มเลือก · โหมดปกติมี', quick.resAsk === 0 && quick.resShow > 0 && normal.resAsk > 0, `${quick.resAsk}/${quick.resShow} · ${normal.resAsk}/${normal.resShow}`);
   check('ใบ 147 ชีวิตปกติไม่มีคีย์ quick', !('quick' in newLife(1, c)) && !('quick' in normal.st));
   const st = newLife(5, c, null, true);
