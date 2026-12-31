@@ -15199,6 +15199,15 @@ const STAT_HELP = [
   ['ทุกค่า', 'บางทางเลือกต้องมีค่าถึงก่อนจึงกดได้ (ปุ่มบอกเหตุผล) · ค่าที่สูงหรือต่ำมากทำให้ผลบางเรื่องเอียงดีหรือร้าย และเปลี่ยนเรื่องที่จะเจอ'],
 ];
 
+// ผลของนิสัยเด่นต่อค่าที่มันหนุน (content.nature `stat`) — บอกเป็นคำ ห้ามตัวเลขหรือตัวคูณ · money มีผลเฉพาะการ์ดเรื่องงานกับเงิน
+const NATURE_STAT_HELP = {
+  relations: 'สนิทกับคนรอบตัวได้มากกว่าคนอื่น',
+  knowledge: 'เรียนรู้อะไรก็ได้มากกว่าคนอื่น',
+  money: 'เรื่องงานกับเรื่องเงิน ได้เงินมากกว่าคนอื่น',
+  health: 'ดูแลตัวเองแล้วแข็งแรงขึ้นได้มากกว่าคนอื่น',
+  happiness: 'เรื่องดี ๆ ทำให้สุขใจได้มากกว่าคนอื่น',
+};
+
 // ป้าย "ยังไม่เคยลอง" (tld 371): จำตัวเลือกที่กดข้ามชีวิต แล้วบอกบนปุ่มของการ์ดที่เคยเจอในชีวิตก่อน
 // อ่านการ์ดอย่างเดียว ไม่แตะสุ่ม/ไม่เข้าเซฟชีวิต ⇒ ผลเกม/บอทไม่ขยับ · ไม่มีที่เก็บ (เครื่องใหม่/เซฟเก่า) = ไม่ขึ้นป้าย ไม่เดาว่าเคยเจอ
 // ที่เก็บเป็น object ล้วน (ห้าม Map/Set — JSON.stringify ทำเป็น {} แล้วโหลดกลับว่างเงียบ)
@@ -16214,7 +16223,7 @@ function mePanel(card) {
   // คำชุดเดียวกับใต้ผังตระกูล · ขั้น 0 ไม่ขึ้น
   const veil = overlapVeil(st);
   if (veil) wrap.append(el('p', 'me-rel', veil));
-  wrap.append(hh, ul, dl, el('h3', null, 'เงิน'), moneyBox(card, hp));
+  wrap.append(hh, ul, dl, ...natureBox(), el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
   wrap.append(el('h3', null, 'ฐานะและงาน'), meta);
@@ -16225,6 +16234,16 @@ function mePanel(card) {
   if (itemsVisible(st)) wrap.append(el('h3', null, 'ของติดตัว'), kitList());
   setOpen(meHelpOpen());
   return wrap;
+}
+// ยังเด็กหรือโตมาไม่มีนิสัยเด่น = ไม่ขึ้นหัวข้อ · นิสัยรองได้แค่เปิดตัวเลือก จึงบอกแต่ชื่อ ไม่อ้างผล
+function natureBox() {
+  const c = st.content.nature;
+  const n = c?.natures?.[st.nature];
+  if (!n) return [];
+  const jobs = (n.jobs ?? []).map((id) => st.content.era.finance.occupations.find((o) => o.id === id)?.name).filter(Boolean);
+  const also = (st.natureAlso ?? []).map((id) => c.natures[id]?.name).filter(Boolean);
+  const fx = [NATURE_STAT_HELP[n.stat], jobs.length && `งานที่เข้าทาง ${jobs.join(' ')}`, also.length && `มีนิสัย${also.join(' ')}ติดตัวด้วย`].filter(Boolean).join(' · ');
+  return [el('h3', null, 'นิสัย'), el('p', 'me-rel', n.name), el('p', 'me-nat-p', fx)];
 }
 const MONEY_HELP = 'เงิน · หนี้';
 // พับ/กางคำอธิบายจำในเครื่อง ไม่ลงเซฟเกม (ข้อ 230) · ไม่เคยกด = พับ · storage ปิด = พับทุกครั้ง ไม่พัง
