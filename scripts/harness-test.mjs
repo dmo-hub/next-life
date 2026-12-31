@@ -6345,6 +6345,30 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const old = await draw({ title: long, who: { ...st, province: undefined } });
   check('tld140 เซฟเก่าไม่มีจังหวัด: บรรทัดเดิม ฐานะปัจจุบัน', old.facts.who.endsWith(`· ฐานะ${CLASSES.at(-1)}`) && !old.facts.who.includes('1 ใน'), old.facts.who);
 }
+// ใบ 470 (tld 1214): การ์ดที่มีทั้งได้และเสีย ยอดรับใช้ฐานและเพดานเดียวกับยอดจ่าย · การ์ดที่ให้อย่างเดียวยังโตตามรายได้
+{
+  const content = loadContent();
+  const ix = (amount) => ({ money: { unit: 'income_x', amount } });
+  const play = (choices) => {
+    const st = newLife(7001, content);
+    st.age = 30; st.incomeMult = 1000; st.money = 0;
+    st.queue.unshift({ kind: 'eraEvent', ev: { id: 't470', type: 'B', text: 't', choices } });
+    nextCard(st);
+    const full = moneyValue(st, { unit: 'income_x', amount: 2 });
+    const capped = -moneyValue(st, { unit: 'income_x', amount: -2 });
+    choose(st, 0);
+    return { got: st.money, full, capped };
+  };
+  const gamble = (win, loss) => ({ text: 'ลง', outcomes: [{ weight: win, ok: true, text: 'ได้', effects: ix(2) }, { weight: loss, text: 'เสีย', effects: ix(-1) }] });
+  const sure = { text: 'ได้แน่', effects: ix(2) };
+  const mixed = play([gamble(1, 0)]);
+  check('ใบ 470 คนรายได้สูง: ยอดรับเต็มเกินเพดาน (ตัวควบคุม)', mixed.full > mixed.capped * 2, `${mixed.full} / ${mixed.capped}`);
+  check('ใบ 470 การ์ดได้/เสีย: ยอดรับจากผลสุ่มเท่าฐานยอดจ่าย', near(mixed.got, mixed.capped, 1e-3), `${mixed.got} / ${mixed.capped}`);
+  const beside = play([sure, gamble(1, 1)]);
+  check('ใบ 470 การ์ดได้/เสีย: ตัวเลือกได้แน่บนใบเดียวกันติดเพดานด้วย', near(beside.got, beside.capped, 1e-3), `${beside.got} / ${beside.capped}`);
+  const pure = play([sure, { text: 'จ่าย', effects: ix(-1) }]);
+  check('ใบ 470 การ์ดที่ไม่มีตัวเลือกเสี่ยงได้/เสีย: ยอดรับยังโตตามรายได้', near(pure.got, pure.full, 1e-3), `${pure.got} / ${pure.full}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

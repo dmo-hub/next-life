@@ -928,7 +928,7 @@ export function levelValue(level) {
 }
 
 // เพดานค่าใช้จ่าย income_x: เรื่องเดียวกัน (ค่าหาเสียง · งานบวช · ค่ารักษา) คนรายได้สูงจ่ายแพงกว่าได้แต่ไม่เกิน
-// SPEND_CAP เท่าของคนรายได้ขั้นต่ำ — ไม่งั้นรายได้ร้อยเท่าค่าแรงขั้นต่ำทำให้ค่าหาเสียงผู้ใหญ่บ้านเป็นสิบล้าน · ฝั่งรายรับยังโตตามรายได้
+// SPEND_CAP เท่าของคนรายได้ขั้นต่ำ — ไม่งั้นรายได้ร้อยเท่าค่าแรงขั้นต่ำทำให้ค่าหาเสียงผู้ใหญ่บ้านเป็นสิบล้าน · ฝั่งรายรับยังโตตามรายได้ (ยกเว้นการ์ดได้/เสีย · giveAndTake)
 // เงินเก็บต่อปีติดลบ/ศูนย์ (รายจ่ายเกินรายได้) ใช้ฐานของคนรายได้ขั้นต่ำแทน — ไม่งั้นค่าใช้จ่ายกลายเป็นได้เงิน
 // เงินเก็บบวกแม้ต่ำกว่านั้นใช้ค่าจริง: ยกขึ้นทุกคนที่ต่ำกว่าฐานทำให้คนจนจ่ายแพงขึ้นทั้งกระดาน
 export const SPEND_CAP = 10;
@@ -949,7 +949,7 @@ const doctorShort = (st) => Math.max(0, Math.ceil(doctorFee(st) - st.money));
 // spend = ผู้เรียกถามยอดที่ต้องมี/ต้องจ่าย (requires.money · ราคาใบหวย) ทั้งที่ amount เป็นบวก
 export function moneyValue(st, m, spend = false) {
   if (typeof m === 'number') return m;
-  if (m.unit === 'income_x') return m.amount * (spend || m.amount < 0 ? spendBase(st) : yearlySaving(st));
+  if (m.unit === 'income_x') return m.amount * (spend || m.cap || m.amount < 0 ? spendBase(st) : yearlySaving(st));
   if (m.unit === 'fixed_baht') {
     const year = st.birthYear + st.age;
     const ref = m.ref_year ?? year;
@@ -958,6 +958,15 @@ export function moneyValue(st, m, spend = false) {
   }
   throw new Error(`หน่วยเงินไม่รู้จัก: ${m.unit}`);
 }
+
+// การ์ดได้/เสีย (tld 1214) = มีตัวเลือกที่ผลของมันออกได้ทั้งเงินบวกและเงินลบ · ยอดรับบนการ์ดพวกนี้ใช้ฐานและเพดานเดียวกับยอดจ่าย
+// การ์ดที่ให้อย่างเดียวยังโตตามรายได้
+const ixAmount = (fx) => (fx?.money?.unit === 'income_x' ? fx.money.amount : 0);
+export const giveAndTake = (card) => !!card?.choices?.some((c) => {
+  const amounts = [ixAmount(c.effects), ...(c.outcomes ?? []).map((o) => ixAmount(o.effects))];
+  return amounts.some((a) => a > 0) && amounts.some((a) => a < 0);
+});
+const cardFx = (card, fx) => (ixAmount(fx) > 0 && giveAndTake(card) ? { ...fx, money: { ...fx.money, cap: true } } : fx);
 
 // ผลสุ่มที่เป็นผลร้าย = ไม่ใช่ทางสำเร็จ และมีค่าหรือเงินติดลบ — ญาติช่วยได้เฉพาะแบบนี้
 function hurts(st, fx) {
@@ -2186,7 +2195,8 @@ function resultSource(st, key, evId) {
 }
 
 // ทางกดเบาของตัวเลือกบนการ์ดผล: ผล · ผลสุ่ม · ธง · นัด · บุญบาป · ไม่ตามเรื่องต่อ และผลของข้อนี้ไม่มีชุดซ้อน (321)
-function chooseResult(st, res, c, idx, loan) {
+function chooseResult(st, res, card, idx, loan) {
+  const c = card.choices[idx];
   const { parent, ...ev } = resultSource(st, res.key, res.evId);
   const text = fill(c.text, st);
   payReluctance(st, c);
@@ -2198,7 +2208,7 @@ function chooseResult(st, res, c, idx, loan) {
   const tell = (line, tag) => after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: line, tag, ...(res.evId && { evId: res.evId }) });
   const ousted = [];
   const apply = (x) => {
-    applyEffects(st, x.effects, s, ss);
+    applyEffects(st, cardFx(card, x.effects), s, ss);
     const got = x.effects?.loot && gainLoot(st, x.effects.loot);
     ousted.push(...applyChoice(st, ev, x, text));
     return got;
@@ -3032,7 +3042,7 @@ export function choose(st, idx, loan) {
   if (loan !== undefined) borrowFor(st, ev.choices[idx], loan);
   if (lockReason(st, ev.choices[idx])) throw new Error('ตัวเลือกนี้ล็อกอยู่');
   st.pending = null;
-  if (ev.res) return chooseResult(st, ev.res, ev.choices[idx], idx, loan);
+  if (ev.res) return chooseResult(st, ev.res, ev, idx, loan);
   // เติมข้อความก่อนผลลง — {เงิน} ต้องเป็นยอดตอนที่ผู้เล่นเห็นตัวเลือก
   const text = fill(ev.choices[idx].text, st);
   const c = ev.choices[idx];
@@ -3050,7 +3060,7 @@ export function choose(st, idx, loan) {
   const ill = ev.run !== undefined && st.health <= 0;
   const nat = natureBoost(st, ev);
   const flagsBefore = { ...st.flags };
-  let because = applyEffects(st, c.effects, s, ss, 1, nat);
+  let because = applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
@@ -3080,17 +3090,17 @@ export function choose(st, idx, loan) {
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
     // ตายในการ์ด ญาติประคองไม่ได้ — ป้าย "หนักแค่ครึ่งเดียว" จะขัดกับมรณบัตรใบถัดไป
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
-    because = applyEffects(st, o.effects, s, ss, helper ? KIN_AID.scale : 1, nat) || because;
+    because = applyEffects(st, cardFx(ev, o.effects), s, ss, helper ? KIN_AID.scale : 1, nat) || because;
     const gotO = o.effects?.loot && gainLoot(st, o.effects.loot);
     ousted.push(...applyChoice(st, ev, o, text));
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
 
-    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
+    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, cardFx(ev, o.effects), [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
     after.push(...ousted.splice(0));
     followNext(st, ev, o.next, after);
   } else if (c.result) {
     // ผลทางเดียว (Q1 เจ้าของเคาะ ก 2026-11-09): ตัวเลือกไม่มีผลสุ่มแต่มีข้อความผล → การ์ดผลใบเดียว ป้ายหมวดจากผลของตัวเลือก
-    after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(c.result, st), ...choiceResult(st, c.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id) });
+    after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(c.result, st), ...choiceResult(st, cardFx(ev, c.effects), [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id) });
     after.push(...ousted.splice(0));
     followNext(st, ev, c.next, after);
   }
