@@ -747,7 +747,7 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
   // หน้า "เล่นต่อ" ต้องขอไฟล์ภาพเอง: การ์ดใบแรกหลังเปิดเกมใหม่วาดก่อนใบอื่นได้ขอ
   const resumed = (src) => {
     const home = src.replace(/\r\n/g, '\n').match(/\nfunction home\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
-    return /\n  askArt\(st\.age\);\n/.test(home) && /\n  if \(card\.kind === 'isekai'\) askArtSrc\(\[ART_SRC\.isekai\]\);\n/.test(home);
+    return /\n  askArt\(st\.age\);\n/.test(home) && /\n  if \(card\.kind === 'isekai'\) askArtSrc\(\[ART_SRC\.isekai\]\);\n/.test(home) && /\n  if \(af\) askArtFile\(ART_SRC\['ระหว่างชาติ'\]\);\n/.test(home);
   };
   // จอระหว่างชาติวาดเอง (ใบ 485): การ์ดฉากที่มีภาพต้องถูกวาด กันปุ่มตกจอ และขอไฟล์ของวัย "ระหว่างชาติ" — ตรวจเฉพาะในตัว renderAfter
   const afterDrawn = (src) => {
@@ -776,7 +776,7 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     'ภาพผิดไฟล์วัย': !one || misplaced(moved).some((x) => x.startsWith(`${one} `)),
     'ไฟล์ภาพเก่าค้าง': artGap(fileNow, appNow, swNow, [...ART_FILES, 'play-art.js']).length > 0,
     'ถอดการวาด': !drawn(appSrc.replace('else if (pic) body.append(pic);', '')) && !drawn(appSrc.replaceAll('askArt(st.age);', 'askArt();')),
-    'ถอดการขอภาพหน้าเล่นต่อ': !resumed(appSrc.replaceAll('askArt(st.age);', 'askArt();')) && !resumed(appSrc.replace("if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);", '')),
+    'ถอดการขอภาพหน้าเล่นต่อ': !resumed(appSrc.replaceAll('askArt(st.age);', 'askArt();')) && !resumed(appSrc.replace("if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);", '')) && !resumed(appSrc.replace("if (af) askArtFile(ART_SRC['ระหว่างชาติ']);", '')),
     'ถอดการวาดต่างโลก': !drawnIsk(appSrc.replace(/\n  if \(pic\) body\.append\(pic\);/, '')) && !drawnIsk(appSrc.replace('askArtSrc([ART_SRC.isekai]);', '')),
     'ถอดการวาดระหว่างชาติ': !afterDrawn(appSrc.replace('if (own) body.append(own);', '')) && !afterDrawn(appSrc.replace("askArtFile(ART_SRC['ระหว่างชาติ']);", '')),
   };
