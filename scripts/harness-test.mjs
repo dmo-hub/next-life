@@ -7380,6 +7380,21 @@ try {
   const clean = life();
   clean.deeds = [];
   check('ใบ tld112 ปฏิเสธโดยไม่มีบาป: พลิกสมุดไม่เจอ', drive(clean, 'deny').results.some((t) => t.endsWith('พญายมพลิกสมุดอยู่นาน ไม่เจอเรื่องที่จะค้าน')));
+  // ร่วมกับวงหลังต่างโลก (ใบ 120): คำให้การเป็นของศาลชาติไทย ไม่บวกซ้ำกับวงของชาติต่างโลกที่จบทีหลัง
+  const abroad = (want) => {
+    const af = E.startAfterlife(life());
+    for (let g = 0; g < 200; g++) {
+      if (af.isekai?.step === 'tick' && !af.isekai.ending) Object.assign(af.isekai, { step: 'over', ending: { title: 'จบ' } });
+      const card = E.nextAfterCard(af);
+      if (card.loop) return { start: card.loop, court: af.court, from: !!af.from };
+      if (!card.choices?.length) continue;
+      const plea = card.scene === 'devaduta' ? af.pending.choices.findIndex((c) => (c.plea ?? null) === want) : 0;
+      E.chooseAfter(af, card.kind === 'path' ? P('isekai') : Math.max(0, plea));
+    }
+    return null;
+  };
+  const [ay, an] = [abroad('confess'), abroad('deny')];
+  check('ใบ tld112 × 120 วงหลังต่างโลกไม่บวกคำให้การของศาลชาติไทยซ้ำ', !!ay && !!an && ay.from && an.from && ay.court.happiness !== an.court.happiness && ay.start.happiness === an.start.happiness && ay.start.knowledge === an.start.knowledge, JSON.stringify([ay?.court, ay?.start.happiness, an?.court, an?.start.happiness]));
   const saved = drive(life(), 'confess', { save: true });
   check('ใบ tld112 เซฟกลางศาลโหลดแล้วค่าไม่หาย', JSON.stringify(saved.court) === JSON.stringify(yes.court), JSON.stringify(saved.court));
 }
