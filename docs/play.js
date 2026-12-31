@@ -3058,8 +3058,8 @@ const NEAR_HINT_LEVELS = [
   { id: 'bright1', upTo: 2 / 3 },
   { id: 'bright2', upTo: Infinity },
 ];
-const hintLevel = (ledger) => {
-  const [first] = segmentsOf(ledger);
+const hintLevel = (ledger, brahma = false) => {
+  const [first] = segmentsOf(ledger, brahma);
   if (first.book === 'sin') return first.realm === 'hell' ? 'dark2' : 'dark1';
   if (first.book === 'merit') return 'bright2';
   return netLedger(ledger) / VERDICT_REF <= NEAR_HINT_LEVELS[2].upTo ? 'even' : 'bright1';
@@ -3099,7 +3099,7 @@ function courtCard(st) {
   while (c.i < c.steps.length) {
     const step = c.steps[c.i];
     if (step === 'hint') {
-      const lines = st.content.nearHints?.[hintLevel(st.ledger)];
+      const lines = st.content.nearHints?.[hintLevel(st.ledger, brahmaBound(st))];
       if (!lines?.length) {
         c.i++;
         continue;
@@ -12330,7 +12330,10 @@ const REALM_WORLD = {
 const BRAHMA = { bhavana: 6, sinUnder: 8, years: 30, step: 3, religions: ['พุทธ', 'อื่น ๆ'] };
 // ยอดในบัญชีรวมของที่ยกมาจากชาติก่อน จึงหักออก · คิดครั้งเดียวตอนเริ่มระหว่างชาติ บุญหลังตายจึงไม่เข้า
 const lifeBhavana = (st) => (st.ledger.byCat.bhavana ?? 0) - (st.bhavanaIn ?? 0);
-const toBrahma = (af) => (af.bhavana ?? 0) >= BRAHMA.bhavana && BRAHMA.religions.includes(af.st.religion) && dlcOpen(af.st, 'afterlife');
+// หลังต่างโลกไม่ตัดพรหมอีก: ข้อ 816 นับภาวนาของชาตินั้น และบุญจากต่างโลกไม่นับ
+const toBrahma = (af) => !af.from && (af.bhavana ?? 0) >= BRAHMA.bhavana && BRAHMA.religions.includes(af.st.religion) && dlcOpen(af.st, 'afterlife');
+// ศาลเกือบตายใบ้ก่อนตาย จึงคิดจากภาวนา ณ ตอนนั้น
+const brahmaBound = (st) => toBrahma({ st, bhavana: lifeBhavana(st) });
 
 // วงปรโลก (03a): หลังฉากภูมิปลายทาง อยู่ในภูมิปีละ 1 การ์ด จนครบปีหรือชีวิตทิพย์หมด แล้วไปการ์ดส่งต่อ
 // 4 ค่าบนจอใช้คีย์ค่าสถานะเดิม สเกล 0–100 แบบแถบชีวิต — การ์ดวงเขียน effects ชุดเดียวกับฉากอื่นได้ แต่ผลลงค่าวง ไม่ใช่ค่าเริ่มชาติหน้า
@@ -12464,7 +12467,8 @@ function pickScene(af, scene, rng = af.rng) {
   const realm = scene === 'loop' ? af.loop.realm : af.verdict?.realm.id;
   let pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
   // พรหมรับเฉพาะการ์ดที่เขียนให้พรหม: ใบกลางมีสุข/ทุกข์และเสียงคนซึ่งที่นั่นไม่มี
-  if (realm === 'brahma' && REALM_SCENES.includes(scene)) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
+  // ancestor ใช้ใบกลาง: ไม่มีใบของพรหม ฉากนั้นเล่าเรื่องลูกหลานบนโลก ไม่ใช่ชีวิตในภูมิ
+  if (realm === 'brahma' && (scene === 'realm' || scene === 'loop')) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
 }
@@ -13964,7 +13968,7 @@ const FAMILY_TITLES = [
   { id: 'fam_long', name: 'ตระกูลอายุยืน', hint: 'สามรุ่นติดกันอยู่ถึงแปดสิบ', say: 'ใครผ่านไปก็ว่าบ้านนี้คนแก่นั่งเต็มแคร่', test: (ch) => lastN(ch, 3, (l) => l.age >= 80) },
   { id: 'fam_guardian', name: 'ผีบรรพบุรุษเฝ้าบ้าน', hint: 'รุ่นก่อนกลับมาเกิดเป็นลูกหลานของตัวเอง', say: 'ยายข้างบ้านทักว่าเด็กคนนี้ท่าทางเหมือนคนรุ่นก่อนไม่มีผิด', test: (ch, lin) => lastN(lin, 1, (l) => l.path === 'child') },
   { id: 'fam_wander', name: 'ดวงวิญญาณพเนจร', hint: 'สองรุ่นติดกันไปเกิดใหม่ที่อื่น', say: 'คนแถวบ้านว่าตระกูลนี้ใครจากไปก็ไม่หันกลับมา', test: (ch, lin) => lastN(lin, 2, (l) => l.path === 'reborn') },
-  { id: 'fam_deva', name: 'ตระกูลมีเทวดา', hint: 'มีบรรพบุรุษไปเกิดเป็นเทวดาอย่างน้อยสองรุ่น', say: 'คนเฒ่าคนแก่ยกให้บ้านนี้เป็นเชื้อสายคนมีบารมี', test: (ch, lin) => lin.filter((l) => l.realm === 'เทวดา' || l.realm2 === 'เทวดา').length >= 2 },
+  { id: 'fam_deva', name: 'ตระกูลมีเทวดา', hint: 'มีบรรพบุรุษไปเกิดเป็นเทวดาอย่างน้อยสองรุ่น', say: 'คนเฒ่าคนแก่ยกให้บ้านนี้เป็นเชื้อสายคนมีบารมี', test: (ch, lin) => lin.filter((l) => ['เทวดา', 'พรหม'].some((r) => l.realm === r || l.realm2 === r)).length >= 2 },
 ];
 
 // ผลรวมของชีวิตนี้ที่การ์ดตาย/สมุดฉายาใช้ · titles เรียงหายากก่อน (ลำดับใน TITLES ภายในระดับเดียวกัน)
