@@ -42,11 +42,11 @@ export default {
   teacher_rival_young_01: [
     GROUND, gate(14),
     s(body(40, 56)),
-    n(small(104, 66)),
+    n(body(96, 56)),
     s(body(152, 54, 108, 10)),
     a(rect(122, 68, 18, 12)),
     f('M144 68l-6 6', 2.4),
-    gl('M94 36l-10-6M104 32v-12', 1.4),
+    gl('M84 36l-10-6M96 30v-12', 1.4),
   ],
   teacher_rival_work_01: [
     GROUND, gate(14),
