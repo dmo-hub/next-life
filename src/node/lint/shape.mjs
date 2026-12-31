@@ -28,7 +28,7 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'proto_year'],
+  event: ['drift_event', 'away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'proto_year'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft'],
@@ -731,6 +731,28 @@ export const rules = [
       if (e.ambient === undefined) return;
       if (e.ambient !== true) r('.ambient', `ambient ต้องเป็น true (ได้ ${JSON.stringify(e.ambient)}) — ไม่ใช่ ambient ให้ลบช่องออก`);
       if (e.weight === undefined || e.herald_of !== undefined) r('.ambient', 'การ์ดบรรยากาศต้องมี weight และไม่ใช่ใบลาง (herald_of ข้ามแบบชีวิตอยู่แล้ว)');
+    },
+  },
+  {
+    id: 'drift-event',
+    desc: 'drift_event = ชื่อเหตุแต่งที่มีหลายใบตามวัย · ใช้ได้เฉพาะ id ขึ้นต้น drift_ · ใบในเหตุเดียวกันช่วง when.age ห้ามทับ (ไม่ใส่ age = ทุกวัย)',
+    event(e, ctx, r) {
+      if (e.drift_event === undefined) return;
+      if (typeof e.drift_event !== 'string' || !/^drift_./.test(e.drift_event)) r('.drift_event', 'ต้องเป็นชื่อเหตุเต็มคำขึ้นต้น drift_ เช่น drift_quake');
+      if (typeof e.id !== 'string' || !e.id.startsWith('drift_')) r('.drift_event', 'ใช้ได้เฉพาะการ์ด id ขึ้นต้น drift_');
+    },
+    all(events, ctx, r) {
+      const groups = new Map();
+      for (const x of events) {
+        if (typeof x.e.id !== 'string' || !x.e.id.startsWith('drift_')) continue;
+        const key = x.e.drift_event ?? x.e.id;
+        const [a0, a1] = x.e.when?.age ?? [0, Infinity];
+        const seen = groups.get(key) ?? [];
+        const hit = seen.find((s) => a0 <= s.a1 && s.a0 <= a1);
+        // ฟ้องทั้งคู่ คนแก้จะได้เห็นว่าใบไหนชนใบไหน
+        if (hit) for (const [y, other] of [[hit.x, x.e.id], [x, hit.x.e.id]]) r(y, '.when.age', `ช่วงอายุทับกับ ${other} ในเหตุ ${key}`);
+        groups.set(key, [...seen, { x, a0, a1 }]);
+      }
     },
   },
   {
