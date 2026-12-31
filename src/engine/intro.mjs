@@ -2,7 +2,7 @@
 // ไม่มีค่าบัญชีบุญบาป: กรรมที่ติดมาเล่าเป็นปริมาณคำเดียวกับการ์ดส่งต่อ ฐานะ/ญาติบอกแค่ทิศ ↑/↓
 import { infantMortality, protoYear } from './era.mjs';
 import { makeRng } from './rng.mjs';
-import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf } from './life.mjs';
+import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf, overlapStageOf } from './life.mjs';
 import { LEGACY, lineageText, carryAmount, kinTier, HEIR_AGE } from './afterlife.mjs';
 
 // สัดส่วนจำนวนเกิดปีนั้นเทียบปีที่เกิดมากที่สุดในข้อมูล — แบ่งบรรยากาศรุ่นเป็น 3 ขั้น (ค่าตั้งของเกม)
@@ -41,6 +41,9 @@ function eraText(st) {
   const imr = infantMortality(st.content.era, st.sex, protoYear(st.content.era, st.seed, st.birthYear));
   return `${cohortText(st.content.era, st.birthYear)} · ยุคนั้นทารก${st.sex}ไทยราว ${Math.round(imr)} คนในทุก 1,000 คน ไม่รอดถึงขวบปีแรก`;
 }
+
+// บรรทัดสภาพโลกบนการ์ดเปิดชีวิต (โลกซ้อนทับขั้น 3 ขึ้นไป) — ขั้นต่ำกว่านั้นไม่มีบรรทัด
+const WORLD_BIRTH = 'ข่าวเกตเปิดเป็นเรื่องปกติแล้ว เสียงหวอดังเมื่อไร คนทั้งซอยก็แค่เก็บผ้าที่ตากไว้เข้าบ้าน';
 
 function legacyText(legacy, who) {
   if (legacy.units > 0) {
@@ -203,7 +206,7 @@ export function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
+    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),

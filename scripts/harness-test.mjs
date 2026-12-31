@@ -651,6 +651,37 @@ const f2 = (v) => v.toFixed(2);
   check('ขั้นค่าซ้อนทับ: เกณฑ์ใบ 16 [0,1,2,6,12] ขอบแต่ละขั้นถูก · ค่าสูงมาก = ขั้น 4', E.OVERLAP_STAGE_MIN.join() === '0,1,2,6,12' && edge.join() === '0,1,2,2,3,3,4' && E.overlapStageOf(st) === 4, `${edge.join()} · ${E.overlapStageOf(st)}`);
 }
 
+// บรรทัดสภาพโลก (world-overlap 17): ขั้น 3 ขึ้นไปเห็นบนการ์ดเปิดชีวิตและสรุปช่วงวัยตามช่วงที่เพิ่งจบ · ขั้นต่ำกว่าไม่มีช่อง
+{
+  const content = loadContent();
+  const BIRTH = 'ข่าวเกตเปิดเป็นเรื่องปกติแล้ว';
+  // คำต้นของประโยคที่เจ้าของเคาะ เขียนซ้ำที่นี่โดยตั้งใจ: สลับช่วงหรือแก้ข้อความ ด่านต้องฟ้อง
+  const HEAD = { เด็ก: 'เด็กในซอย', วัยรุ่น: 'ใต้ป้ายรับสมัคร', หนุ่มสาว: 'ป้ายบ้านเช่า', ทำงาน: 'เกตเปิดขวางทาง', กลางคน: 'แม่ค้าตั้งแผง', ชรา: 'ตกค่ำมีเงาคน' };
+  const born = (seed, overlap) => {
+    const b = newLife(seed, content);
+    return newLife(seed, content, { birthYear: b.birthYear, sex: b.sex, region: { name: b.region, ses: b.ses }, cls: b.cls, bonus: {}, parentFlags: {}, overlap });
+  };
+  const run = (overlap) => {
+    const r = { intro: 0, recaps: [] };
+    for (let i = 0; i < 12; i++) {
+      const seed = mixSeed(17, i);
+      playLife(seed, content, BOTS.สุ่ม, (c) => {
+        if (c.kind === 'intro' && c.story.some((x) => x.startsWith(BIRTH))) r.intro++;
+        if (c.recap) r.recaps.push(c.recap);
+      }, born(seed, overlap));
+    }
+    return r;
+  };
+  for (const overlap of [6, 12]) {
+    const r = run(overlap);
+    const stages = new Set(r.recaps.map((x) => x.stage));
+    check(`world-overlap 17 ค่าซ้อน ${overlap}: การ์ดเปิดชีวิตมีบรรทัดทุกชีวิต · สรุปช่วงวัยได้ประโยคตรงช่วงครบ 6 ช่วง`,
+      r.intro === 12 && stages.size === 6 && r.recaps.every((x) => x.world?.startsWith(HEAD[x.stage])), `${r.intro}/12 · ${[...stages]}`);
+  }
+  const low = run(5);
+  check('world-overlap 17 ค่าซ้อน 5 (ขั้น 2): ไม่มีบรรทัดและไม่มีช่อง world', low.intro === 0 && low.recaps.length > 0 && low.recaps.every((x) => !('world' in x)), `${low.intro} · ${low.recaps.length}`);
+}
+
 // ใบตามเกตที่ปล่อยไว้: นัดจากทาง pass ไม่ติดป้ายตารางซ้อน ⇒ ทอยตารางใหม่ไม่ล้าง ไม่กินโควตาซ้อน · ถึงคิวกินโควตาปี 1 · ขั้นไม่ใช่ 3–4 ตอนถึงคิว = ไม่ออก
 {
   const E = await import('../src/engine/index.mjs');
