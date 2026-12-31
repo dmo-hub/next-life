@@ -11259,6 +11259,20 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   choose(buyer, 0, 'friend');
   check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
 }
+// ชื่อเสียงตระกูลบนจอ (ใบ 156 · decisions 1285-1287 1323-1325)
+{
+  const E = await import('../src/engine/index.mjs');
+  const words = [0, 1, 2, 3].map((fame) => E.fameWord({ fame }));
+  check('ใบ 156 ขั้น 0 ไม่มีคำ · ขั้น 1-3 ตามที่เคาะ ไม่มีตัวเลข', words[0] === null && words.slice(1).join('|') === 'มีหน้ามีตา|ตระกูลมีบารมีในถิ่น|ตระกูลที่รู้จักทั้งจังหวัด' && !words.slice(1).some((w) => /\d/.test(w)), JSON.stringify(words));
+  const move = (was, now, extra = {}) => E.fameMoveLine({ path: 'child', st: { fame: was, kin: [] }, heir: { fame: now }, ...extra });
+  check('ใบ 156 บรรทัดขยับ: ขึ้น ลง ตกถึง 0 เท่าเดิม', move(1, 2) === 'คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"' && move(3, 1) === 'ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"' && move(2, 0) === 'ชื่อบ้านนี้เงียบหายไปจากปากคน' && move(2, 2) === null, JSON.stringify([move(1, 2), move(3, 1), move(2, 0), move(2, 2)]));
+  const pupil = move(2, 0, { path: 'blood', blood: 9, st: { fame: 2, kin: [{ id: 9, role: 'disciple' }] } });
+  const child = move(2, 0, { path: 'blood', blood: 9, st: { fame: 2, kin: [{ id: 9, role: 'child' }] } });
+  check('ใบ 156 ศิษย์กับคนแปลกหน้าไม่ขึ้นบรรทัดขยับ · สายเลือดยังขึ้น', pupil === null && move(2, 0, { path: 'stranger' }) === null && child === 'ชื่อบ้านนี้เงียบหายไปจากปากคน', JSON.stringify([pupil, child]));
+  const titles = new Set([...E.TITLES, ...E.FAMILY_TITLES, ...E.FAMILY_GOALS].map((t) => t.name));
+  check('ใบ 156 ชื่อขั้นไม่ซ้ำฉายา', E.FAME.names.every((n) => !titles.has(n)), E.FAME.names.filter((n) => titles.has(n)).join());
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
