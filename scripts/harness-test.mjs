@@ -9594,6 +9594,70 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const got = [seen(null), seen('monk'), seen('abroad')];
   check('ใบ 81 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 6 ใบ', got.join() === '6,0,0', got.join());
 }
+// ใบ 136 คนรวยบนสุด: ต้องทั้งเงินสดถึงเกณฑ์ช่วงวัยและรายได้สูง · ใบละครั้ง · ดีลที่ดินพึ่งเพดานยอดรับของใบ 470
+{
+  const { moneyRatios, monthlyIncome } = await import('../src/engine/life.mjs');
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('stats_high_rich_'));
+  const want = { ทำงาน: [12, 35], กลางคน: [20, 52], ชรา: [50, 65] };
+  check('ใบ 136 การ์ด 11 รายการ เกณฑ์ 12/20/50 และรายได้ 2 เท่า', cards.length === 11 && cards.every((c) => c.when.money_x.min === want[c.stage]?.[0] && c.when.income_x.min === 2), cards.map((c) => c.id).join());
+  // รายได้ต่อเดือนเป็นกี่เท่าค่าแรงขั้นต่ำ = k
+  const rich = (age, k) => {
+    const st = newLife(136, content);
+    st.age = age;
+    st.workFrom = 22;
+    if (age >= 60) st.retireBase = 1000; else st.incomeMult = 1;
+    const now = moneyRatios(st).income_x;
+    if (age >= 60) st.retireBase *= k / now; else st.incomeMult *= k / now;
+    st.money = 1e6;
+    return st;
+  };
+  const bad = [];
+  for (const card of cards) {
+    const [min, age] = want[card.stage];
+    const own = card.choices[0].sets_flags[0];
+    const at = (x, k, flags = {}) => {
+      const st = rich(age, k);
+      st.money *= x / moneyRatios(st).money_x;
+      st.flags = { ...st.flags, own_business: 1, ...flags };
+      return whenOk(st, card.when);
+    };
+    if (!at(min * 1.01, 2.1) || at(min * 0.99, 2.1) || at(min * 1.01, 1.9) || at(min * 1.01, 2.1, { [own]: 1 })) bad.push(card.id);
+    if (!card.choices.every((c) => c.sets_flags?.includes(own))) bad.push(`${card.id} ปุ่มไม่ตั้งธง`);
+  }
+  check('ใบ 136 ชาวนาเงินเก็บสูงรายได้ต่ำไม่เจอ คนรายได้และเงินเก็บสูงเจอ ใบละครั้ง', !bad.length, bad.join());
+  const land = cards.find((c) => c.id === 'stats_high_rich_land_01');
+  const { when, ...ev } = land;
+  let got = null;
+  let capped = 0;
+  for (let seed = 1; seed <= 40 && !(got > 0); seed++) {
+    const st = newLife(seed, content);
+    st.age = 35;
+    st.incomeMult = 1000;
+    st.money = 0;
+    st.queue.unshift({ kind: 'eraEvent', ev });
+    nextCard(st);
+    capped = -moneyValue(st, { unit: 'income_x', amount: -3 });
+    choose(st, 0);
+    got = st.money;
+  }
+  check('ใบ 136 ดีลที่ดิน: คนรายได้สูงได้ไม่เกินที่เสียได้ (ต้องมีใบ 470 · tld 1214)', got > 0 && got <= capped * 1.001, `ได้ ${got} เพดาน ${capped}`);
+  // บังคับฐานะ กิจการ และสถานะหลังทุกการ์ด แล้วให้กองสุ่มของแกนจั่วเอง · ปีที่กดกลับบ้าน สถานะถูกล้างก่อนจั่ว
+  const seen = (kind) => {
+    const ids = new Set();
+    for (let i = 0; i < 200; i++) playLife(mixSeed(0x136, i), content, (c) => openChoices(c)[0], (c, st) => {
+      if (c.id?.startsWith('stats_high_rich_') && st.outside?.kind === (kind ?? undefined)) ids.add(c.id);
+      st.money = 1e15;
+      st.incomeMult = 1000;
+      st.outside = kind ? { kind, from: st.age } : null;
+      st.flags.own_business = 1;
+      for (const f of ['money_club_asked', 'money_land_asked', 'money_sign_asked', 'money_audit_asked']) delete st.flags[f];
+    });
+    return ids.size;
+  };
+  const home = [seen(null), seen('monk'), seen('abroad')];
+  check('ใบ 136 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 11 รายการ', home.join() === '11,0,0', home.join());
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
