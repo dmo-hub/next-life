@@ -68,6 +68,8 @@ body { margin:0; background:var(--page); color:var(--ink); font:calc(16px * var(
 .whisper { margin-top:4px; padding:8px 12px; border:1px dashed var(--rule); border-radius:var(--r); background:#FBF7EE; display:flex; flex-direction:column; gap:4px; }
 .whisper .h { font-size:calc(12px * var(--ts, 1)); font-weight:600; color:var(--blue); }
 .whisper p { font-family:var(--ft); font-size:calc(14px * var(--ts, 1)); color:var(--ink2); }
+/* แถบแจ้งปลดภาคเสริม: อยู่นอกการ์ดบนพื้นหน้า หน้าตาเดียวกับกล่องกระซิบ */
+.dlc-notice { width:min(var(--cw), 100% - 32px); margin:12px auto 0; padding:8px 12px; border:1px dashed var(--rule); border-radius:var(--r); background:#FBF7EE; color:var(--ink2); font-size:calc(14px * var(--ts, 1)); text-align:center; overflow-wrap:anywhere; cursor:pointer; }
 .whisper-row { display:flex; flex-wrap:wrap; gap:0 16px; }
 .whisper .more, .choices .later { all:unset; min-height:44px; cursor:pointer; font-size:calc(13px * var(--ts, 1)); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
 .choices .later { align-self:flex-start; }
