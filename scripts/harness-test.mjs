@@ -9700,6 +9700,14 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   }
 }
 
+// ใบ 109: คำใบ้เฉียดตายอ่าน 2 เล่ม
+{
+  const at = (sin, merit) => E.hintLevel({ sin, merit, byCat: {} });
+  check('ใบ 109 บุญหนาบาปหนา = both (เดิมได้ฝั่งบาปอย่างเดียว)', at(40, 40) === 'both' && at(8, 25) === 'both', `${at(40, 40)} ${at(8, 25)}`);
+  const one = [at(30, 24), at(7, 40), at(7, 24)];
+  check('ใบ 109 ตัวควบคุม: ถึงเกณฑ์เล่มเดียวหรือไม่ถึงเลย ไม่ได้ both', one[0] === 'dark2' && one[1] === 'bright2' && one[2] !== 'both', one.join(' '));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

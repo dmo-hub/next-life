@@ -16,16 +16,19 @@ const HINT_TITLE = 'ก่อนลืมตา';
 // ปฏิกิริยาล้วน ไม่มีผลลงบัญชี — ใบนี้ห้ามขยับ karmaMultiplier เหมือนใบเยือนอื่น
 const HINT_CHOICES = ['นิ่งฟังจนเสียงจางไป', 'ถามกลับว่าหมายความว่าอะไร', 'ยกมือไหว้ทั้งที่ยังมองไม่เห็นใคร', 'พยายามลืมตาให้เร็วที่สุด'];
 export const COURT_SCENES = ['near', 'visit', 'summons'];
-// ระดับคำใบ้ตามภูมิช่วงแรกที่ศาลจะตัดจาก 2 เล่ม · มนุษย์รอเกิดแยกเอียงบุญด้วยสุทธิ (upTo ใช้เฉพาะตรงนั้น)
+// ระดับคำใบ้ตามภูมิที่ศาลจะตัดจาก 2 เล่ม: ถึงเกณฑ์ทั้งสองเล่ม = both · เล่มเดียว = ฝั่งของเล่มนั้น
+// มนุษย์รอเกิดแยกเอียงบุญด้วยสุทธิ (upTo ใช้เฉพาะตรงนั้น)
 export const NEAR_HINT_LEVELS = [
   { id: 'dark2', upTo: -0.5 },
   { id: 'dark1', upTo: -0.01 },
   { id: 'even', upTo: 0.2 },
   { id: 'bright1', upTo: 2 / 3 },
   { id: 'bright2', upTo: Infinity },
+  { id: 'both' },
 ];
 export const hintLevel = (ledger) => {
-  const [first] = segmentsOf(ledger);
+  const [first, second] = segmentsOf(ledger);
+  if (second) return 'both';
   if (first.book === 'sin') return first.realm === 'hell' ? 'dark2' : 'dark1';
   if (first.book === 'merit') return 'bright2';
   return netLedger(ledger) / VERDICT_REF <= NEAR_HINT_LEVELS[2].upTo ? 'even' : 'bright1';
