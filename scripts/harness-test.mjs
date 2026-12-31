@@ -10435,8 +10435,11 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('tld62 ปุ่ม: เพื่อนตายแล้วไม่มีทางยืม', !offer(dead, 1));
   const owing = life(80);
   const loan = () => ({ ...newDebt62(content.era, owing.seed, 'friend', max, year), lender: cohortOf(owing).id });
-  owing.debts.push(loan());
-  check('tld62 วงเงิน: หนี้เพื่อนที่ค้างนับรวมก้อนใหม่', !offer(owing, 1));
+  owing.debts.push({ ...newDebt62(content.era, owing.seed, 'coop', 1000, year) });
+  check('tld62 หนี้แหล่งอื่นค้าง ยังยืมเพื่อนได้', !!offer(owing, 1));
+  owing.debts = [{ ...newDebt62(content.era, owing.seed, 'friend', 1000, year), lender: cohortOf(owing).id }];
+  check('tld62 มีหนี้เพื่อนค้าง ยืมเพิ่มไม่ได้แม้ยังไม่เต็มวงเงิน', max > 1001 && !offer(owing, 1));
+  owing.debts = [loan()];
   check('tld62 ชื่อหนี้: ก้อนยืมเพื่อนใช้ชื่อเพื่อน · ก้อนเก่าชื่อเดิม', debtLabel62(owing, owing.debts[0]) === `ยืม${cohortOf(owing).name}` && debtLabel62(owing, { kind: 'coop' }) === 'กองทุนหมู่บ้าน/สหกรณ์');
   const tick = (money) => { owing.money = money; friendMissed62(owing); return cohortOf(owing).bond; };
   check('tld62 ผิดนัด: เงินไม่ติดลบ ผูกพันไม่ตก', tick(0) === 80 && !('missed' in owing.debts[0]));
