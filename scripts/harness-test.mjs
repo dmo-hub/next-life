@@ -13,6 +13,7 @@ import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/in
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { householdCost } from '../src/engine/life.mjs';
+import { heavy } from './harness-heavy.mjs';
 import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates, loadMarket } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
@@ -34,6 +35,12 @@ import { resultVariant, resultSlot } from '../src/engine/results.mjs';
 import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52 } from '../src/engine/index.mjs';
 import { applyEffects as applyEffects54 } from '../src/engine/life.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
+
+// ยิง worker ตั้งแต่ต้น ให้คำนวณขนานกับก้อนอื่น แล้วค่อย await ตรงตำแหน่งเดิมของแต่ละข้อ
+const heirsJob = heavy('heirs', { n: 160 });
+const heirsZeroJob = heavy('heirs', { n: 160, override: 0 });
+const gateLivesJob = heavy('gateLives', { n: 1200 });
+const darkGateJob = gateLivesJob.then(() => heavy('darkGate'));
 
 const fails = [];
 const rows = [];
@@ -406,26 +413,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ft15 st.gates/ธง ชื่อโฟกัสเดิมที่ไม่ผ่านการแปลงตอนโหลด = ไม่เปิดประตู (ชื่อเดิมไม่ใช่รหัสโหนดแล้ว)', seen((st) => { st.gates = ['business']; }) === 3 && seen((st) => (st.flags[GATE_FLAG + 'business'] = true)) === 3);
 
   // ชีวิตจริงทั้งกอง: จำนวนตัวเลือกบนการ์ดที่ติดป้าย = ตามสถานะประตูตอนการ์ดออก · ชีวิตตามน้ำ/ประตูปิดไม่เคยเห็นตัวเลือกประตู
-  const N = 1200;
-  let wrong = 0, invites = 0, invitesClosed = 0;
-  for (let i = 0; i < N; i++) {
-    const seed = mixSeed(404, i);
-    const bot = BOTS[Object.keys(BOTS)[i % 6]];
-    let st0 = null;
-    playLife(seed, base, bot, (c, s) => {
-      st0 = s;
-      const ev = c.kind === 'event' && byId.get(c.id);
-      if (ev && ev.choices.some((x) => x.gate)) {
-        // ตัวเลือกครบตามเนื้อหา (ลำดับไม่เลื่อน) · ซ่อน = ล็อกด้วยเสมอ · ซ่อนตรงสถานะประตู · ปุ่มจากโหนดต้นไม้ (395/396) ซ่อนเมื่อยังไม่ปลดโหนด
-        const noNode = (x) => !!x.show_if?.tree && !x.show_if.tree.every((id) => s.tree?.done?.[id] !== undefined);
-        // hide_if ที่ไม่ใช่ประตู/โหนด (ตัวเลือกพ่อค้าแม่ค้าใบ 65 บนการ์ดเดียวกับประตู) ถามเครื่องยนต์ · โหนดยังเช็กแยกเอง
-        const ownRule = (x) => !x.show_if?.tree && choiceHidden(s, x);
-        const shut = ev.choices.map((x) => (!!x.gate && ![x.gate].flat().some((id) => lifeGateOpen(s, id))) || noNode(x) || ownRule(x));
-        if (c.choices.length !== ev.choices.length || shut.some((h, k) => h !== !!c.hidden?.[k] || (h && !c.locked?.[k]))) wrong++;
-      }
-      if (/^office_/.test(c.id ?? '') && !s.office) { invites++; if (!lifeGateOpen(s, OFFICE_GATE)) invitesClosed++; }
-    });
-  }
+  const { wrong, invites, invitesClosed } = await gateLivesJob;
   check('ใบ 04 ตัวเลือกบนการ์ดติดป้าย: ครบตามเนื้อหา · ซ่อน+ล็อกตรงสถานะประตู (ทั้งกอง)', wrong === 0, `ไม่ตรง ${wrong}`);
   // ชวนในชีวิตสุ่มหายาก (เลขขยับตามลำดับสุ่มเมื่อเพิ่มการ์ด) — ส่วน "ต้องมีตัวอย่าง" วัดจากชีวิตที่เปิดประตูไว้ก่อน
   let openInvites = 0;
@@ -584,31 +572,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 // B41 ทายาทได้นิสัยเดียวกับพ่อแม่ ≤ 50% (ใบ: สืบทอดโอกาสเล็กน้อย ไม่ใช่ได้แน่) · นับเฉพาะทายาทที่พ่อแม่มีนิสัยและถึงอายุล็อก
 // ตัวควบคุม heir_nature 0 (คืนใน ft15): ทายาทรับแต้มนิสัยพ่อแม่ตอนเกิด (heir.nature × heir_nature) · seed เดียวกัน ปิดแต้ม ⇒ ทายาทนิสัยเดียวกันลดลง
 {
-  const content = loadContent();
-  const heirs = (n) => {
-    let same = 0, all = 0;
-    for (const bot of Object.values(BOTS)) {
-      for (let i = 0; i < n; i++) {
-        const seed = mixSeed(1, i * 7919);
-        const { state: parent } = playLife(seed, content, bot);
-        if (!parent.nature) continue;
-        let seen;
-        playLife(mixSeed(1, i * 7919 + 1), content, bot, (card) => {
-          if (card.kind === 'result' && 'nature' in card) seen = card.nature ?? null;
-        }, nextLife(playAfterlife(parent, bot)));
-        if (seen === undefined) continue;
-        all++;
-        if (seen === parent.nature) same++;
-      }
-    }
-    return { same, all, pct: all ? (same / all) * 100 : 0 };
-  };
-  const real = heirs(160);
+  const real = await heirsJob;
   check('B41 ทายาทได้นิสัยเดียวกับพ่อแม่ ≤ 50%', real.all >= 50 && real.pct <= 50, `${real.same}/${real.all} = ${f2(real.pct)}%`);
-  const keep = content.nature.heir_nature;
-  content.nature.heir_nature = 0;
-  const zero = heirs(160);
-  content.nature.heir_nature = keep;
+  const zero = await heirsZeroJob;
   check('B41 ตัวควบคุม: heir_nature 0 ⇒ ทายาทนิสัยเดียวกันลดลง', zero.all === real.all && zero.same < real.same, `${zero.same}/${zero.all} = ${f2(zero.pct)}% · จริง ${real.same}`);
 }
 
@@ -1654,31 +1620,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
 // ตัวควบคุม: ถอด dark_gate จากใบเดียวกัน ⇒ ต้องออกกับคนที่ประตูปิดด้วย ไม่งั้นข้อ "ทุกครั้งประตูเปิด" ผ่านเพราะใบไม่ออกเลย
 {
-  const base = loadContent();
-  const dark = loadEvents('content-fixtures/good/').filter((e) => e.when?.dark_gate);
-  // หนุนน้ำหนักใบ fixture ×100 ให้จั่วถึงตอนประตูเปิด · ตัวควบคุมใช้น้ำหนักเดียวกัน
-  const seeds = Array.from({ length: 600 }, (_, i) => mixSeed(0xb99a, i));
-  const run = (events, botName, n) => {
-    const content = { ...base, events: [...base.events, ...events.map((e) => ({ ...e, weight: e.weight * 100 }))] };
-    const ids = new Set(events.map((e) => e.id));
-    let lives = 0, shown = 0, closed = 0, loose = 0;
-    for (let i = 0; i < n; i++) {
-      let hit = false;
-      playLife(seeds[i], content, BOTS[botName], (card, st) => {
-        if (card.kind !== 'event' || !ids.has(card.id)) return;
-        shown++;
-        hit = true;
-        if (!(sinPicks(st) >= DARK_GATE.picks)) closed++;
-        else if (!moneyTight(st)) loose++;
-      });
-      if (hit) lives++;
-    }
-    return { lives, shown, closed, loose };
-  };
-  // ใบนี้ออกราว 1% ของชีวิตสายบาป ตัวอย่างเล็กได้ 0 เพราะ seed เลื่อนเมื่อกองเปลี่ยน
-  const sin = run(dark, 'สายบาป', 600);
-  const merit = run(dark, 'สายบุญ', 150);
-  const open = run(dark.map((e) => ({ ...e, when: { ...e.when, dark_gate: undefined } })), 'สายบุญ', 150);
+  const { sin, merit, open } = await darkGateJob;
   check('ใบ B99a สายบาปถูกชวนทำผิด', sin.lives > 0, `${sin.lives}/600 ชีวิต`);
   check('ใบ B99a คนเงินไม่ตึงก็ถูกชวน', sin.loose > 0, `${sin.loose} ครั้ง`);
   check('ใบ B99a ทุกครั้งที่ใบออก ประตูเปิด', sin.closed + merit.closed === 0, `ออก ${sin.shown + merit.shown} · ประตูปิด ${sin.closed + merit.closed}`);
