@@ -1069,6 +1069,42 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
       E.nextCard(st);
       return { ids: E.itemIds(st.items).join(), before, dead: st.dead };
     };
+    // เซฟก่อนกระเป๋าข้ามโลกได้ (isk ไม่มีช่อง items): โหลดแล้วเก็บของใหม่ ของเดิมต้องไม่หาย
+    const oldSave = (root, isk) => {
+      delete isk(root).items;
+      const r = E.restore(E.snapshot(root, content), content);
+      const k = isk(r);
+      Object.assign(k, { step: 'event', due: 'cr_modern_lighter' });
+      k.st.gold = 100;
+      return { r, k };
+    };
+    const inTrip = () => {
+      const st = newLife(24, content);
+      Object.assign(st, { age: 30, items: three() });
+      st.trip = E.startIsekai({ seed: 24, items: st.items, trip: { role: 'commoner', thai: 0, age: 30 } });
+      return st;
+    };
+    const ot = oldSave({ st: inTrip() }, (r) => r.st.trip);
+    const apart = ot.k.items !== ot.r.st.items && ot.k.items?.bag !== ot.r.st.items.bag;
+    E.choose(ot.r.st, 0);
+    Object.assign(ot.k, { step: 'over', ending: { title: 'จบ' }, home: true });
+    E.nextCard(ot.r.st);
+    const oaf = E.startAfterlife(ended((p) => { p.items = three(); }));
+    until(oaf, 'isekai', (c) => c.kind === 'keep');
+    E.chooseAfter(oaf, 0);
+    for (let i = 0; i < 2; i++) {
+      E.nextAfterCard(oaf);
+      E.chooseAfter(oaf, 0);
+    }
+    oaf.st.items = three();
+    const oa = oldSave({ st: oaf.st, af: oaf }, (r) => r.af.isekai);
+    E.chooseAfter(oa.r.af, 0);
+    Object.assign(oa.k, { step: 'over', ending: { title: 'จบ' } });
+    E.nextAfterCard(oa.r.af);
+    const four = 'dg_takrut,dg_knife,dg_potion,md_lighter';
+    check('wo24 เซฟเก่าค้างในต่างโลก (ทริป · ชาติหลังปรโลก): เก็บของใหม่แล้วของเดิมครบ', apart && E.itemIds(ot.r.st.items).join() === four && E.itemIds(oa.r.af.st.items).join() === four, `ทริป ${E.itemIds(ot.r.st.items).join()} · ปรโลก ${E.itemIds(oa.r.af.st.items).join()} · แยกก้อน ${apart}`);
+    const none = E.restore(E.snapshot({ st: Object.assign(inTrip(), { items: undefined }) }, content), content).st;
+    check('wo24 เซฟเก่าที่ไม่มีของ ไม่มีช่อง items งอกขึ้นมา', !none.items);
     const back1 = trip(true), lost = trip(false);
     check('wo24 ทริปไปกลับ: กระเป๋าไปทั้งใบและกลับมาพร้อมของที่ได้ · ตายที่นั่นก็เขียนกลับ', [back1, lost].every((t) => t.before === 3 && t.ids === 'dg_takrut,dg_knife,dg_potion,md_phone') && !back1.dead && lost.dead, `${back1.ids} · ${lost.ids}`);
     // การ์ดของสมัยใหม่ในต่างโลก
