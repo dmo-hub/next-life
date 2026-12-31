@@ -1150,15 +1150,19 @@ function kinAid(st) {
 
 // พี่น้องตามมาในชาติทายาท (ใบ tld14 · เจ้าของเคาะ 11-23): ทางสายเลือดเท่านั้น · ทายาทเป็นลูก = ลูกคนอื่นของผู้ตายที่ยังมีชีวิต (รวมที่ย้ายออก ทุกอายุ) · ทายาทเป็นหลาน = หลานคนอื่นที่ of เดียวกัน
 // ลุง/ป้า · คู่ของลูกคนอื่น · หลานของพี่น้อง ไม่ตามมา · เก็บเฉพาะ เพศ/ชื่อ/ปีเกิด/ย้ายออก (ความผูกพันเริ่มใหม่จากมุมทายาท)
-function heirSibs(st, blood) {
-  if (!blood || !st.kin) return [];
-  const same = (m) => m.id !== blood.id && m.alive && (blood.role === 'child' ? m.role === 'child' : m.role === 'grandchild' && m.of === blood.of);
-  return st.kin.filter(same).map((m) => ({ sex: m.sex, name: m.name, born: m.born, ...(m.left && { left: true }) }));
-}
+const sibKin = (st, blood) => (!blood || !st.kin ? [] : st.kin.filter((m) => m.id !== blood.id && m.alive && (blood.role === 'child' ? m.role === 'child' : m.role === 'grandchild' && m.of === blood.of)));
+const heirSibs = (st, blood) => sibKin(st, blood).map((m) => ({ sex: m.sex, name: m.name, born: m.born, ...(m.left && { left: true }) }));
+// ของชิ้นสุดท้าย (tld373): พี่น้องที่รับของ ทายาทเริ่มผูกพันด้วยตามความผูกพันที่ผู้ตายมีกับเขา · [ความผูกพันขั้นต่ำ, ตัวคูณ] จากสูงไปต่ำ
+const GIFT_BOND = [[60, 1.4], [40, 1], [0, 0.6]];
+// i = ลำดับเดียวกับ heirSibs
+const giftSibBond = (st, blood, i) => {
+  const m = sibKin(st, blood)[i];
+  return bondClamp(Math.round(BOND_START.sibling * GIFT_BOND.find(([min]) => (m.bond ?? BOND_START[m.role]) >= min)[1]));
+};
 // เข้าบ้านทายาทตอนเกิด (ก่อน skipToAge) · ปีเกิดเท่าทายาท = แฝด · ไม่ดึง kinRng (id/ตายแยกสาย)
 function sibsAtBirth(st, heir) {
   for (const s of heir?.sibs ?? []) {
-    const m = addMember(st, 'sibling', { sex: s.sex, name: s.name, born: s.born });
+    const m = addMember(st, 'sibling', { sex: s.sex, name: s.name, born: s.born, ...(s.bond !== undefined && { bond: s.bond }) });
     if (s.left) { m.left = true; m.leftAge = Math.max(0, st.age); }
   }
 }
@@ -11680,7 +11684,32 @@ function packHeir(af, card, keep) {
   const loom = from ? heirloomOf(st, keep) : null;
   if (keep) h.keep = { id: keep, ...(from && { from }) };
   if (loom) h.heirloom = { id: loom, from };
-  return emitAfter(af, { ...card, ...(keep && { keep: st.content.items.list[keep].name }), done: true });
+  // ผู้รับของตกทอด (tld373) เป็นตัวเลือกบนการ์ดใบนี้ ไม่ใช่การ์ดขั้นใหม่ — เซฟที่ไม่มีปุ่มนี้เล่นซ้ำได้เท่าเดิม และไม่กด = ของถึงทายาท
+  // ชิ้นที่พก (keep) เป็นของผู้เล่นเสมอ จึงไม่อยู่ในตัวเลือกนี้
+  const gift = af.path === 'blood' && loom && h.sibs?.length && {
+    item: st.content.items.list[loom].name,
+    to: [{ name: h.name, word: 'คุณจะเล่นต่อ' }, ...h.sibs.map((s) => ({ name: s.name ?? 'พี่น้อง', word: `${s.born < h.birthYear ? 'พี่' : 'น้อง'}${s.sex === 'หญิง' ? 'สาว' : 'ชาย'}` }))],
+  };
+  const out = emitAfter(af, { ...card, ...(keep && { keep: st.content.items.list[keep].name }), done: true, ...(gift && { gift }) });
+  if (gift) af.gift = out;
+  return out;
+}
+
+// k = ลำดับใน card.gift.to (0 = ทายาท) · มอบแล้วเปลี่ยนไม่ได้
+function giveHeirloom(af, k) {
+  const card = af.gift;
+  if (!card?.gift.to[k]) throw new Error('ไม่มีของให้เลือกผู้รับ');
+  delete af.gift;
+  const { gift, ...rest } = card;
+  const h = af.heir;
+  const to = gift.to[k].name;
+  if (k) {
+    const blood = af.st.kin.find((m) => m.id === af.blood);
+    h.sibs = h.sibs.map((s, i) => (i === k - 1 ? { ...s, bond: giftSibBond(af.st, blood, i) } : s));
+    h.loomTo = { ...h.heirloom, to };
+    delete h.heirloom;
+  }
+  return { ...rest, given: `${gift.item} ยกให้${to}แล้ว` };
 }
 
 // ผังตระกูล (ใบ 05: เลิกเมื่อไรก็ดูได้) — หน้าจอวาดระหว่างชีวิตจาก st.lineage และบนการ์ดส่งต่อ
@@ -12405,6 +12434,7 @@ function inheritText(st, heir) {
     out.push(legacyText(heir.legacy, who));
     // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน · ชิ้นที่รุ่นก่อนเลือกพกขึ้นก่อน (world-overlap 24)
     for (const x of [heir.keep, heir.heirloom]) if (x) out.push(`ของตกทอด — ${itemLine(st, x)}`);
+    if (heir.loomTo) out.push(`ของตกทอด — ${st.content.items.list[heir.loomTo.id].name}ของ${heir.loomTo.from} อยู่กับ${heir.loomTo.to}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);
@@ -18254,7 +18284,13 @@ function renderAfter(card) {
   if (card.note) body.append(el('p', 'note', card.note));
   if (card.ask) body.append(el('p', 'sub', card.ask));
   if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
-  if (card.done) {
+  if (card.given) body.append(el('p', 'note', card.given));
+  if (card.gift) {
+    choices.append(
+      el('p', 'ix-ask', `ของชิ้นสุดท้าย — ${card.gift.item} จะให้ใคร · ให้พี่น้อง คนที่เล่นต่อจะไม่ได้ของชิ้นนี้`),
+      ...card.gift.to.map((p, k) => numbered(button(p.name, null, () => play(giftPick(k)), p.word), k + 1)),
+    );
+  } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
     choices.append(button(BTN.newFamily, null, start));
   } else if (card.choices.length) {
@@ -18610,7 +18646,10 @@ const BLOOD_TOK = /^@([A-Z])([0-9a-z])$/;
 // ทบทวนเงินพร้อมระดับใช้จ่าย (B29) = "$<ลำดับระดับ><ตัวเลือก>" · ระดับลงพร้อมตัวเลือกในก้าวเดียว เล่นซ้ำจึงได้ผลเท่ากดจริง
 const spendPick = (k, i) => `$${k.toString(36)}${i.toString(36)}`;
 const SPEND_TOK = /^\$([0-9a-z])([0-9a-z])$/;
-const tokens = (log) => log.match(/[~@$]..|[^]/g) ?? [];
+// ผู้รับของชิ้นสุดท้าย (tld373) = "&<ลำดับผู้รับ>"
+const giftPick = (k) => `&${k.toString(36)}`;
+const GIFT_TOK = /^&([0-9a-z])$/;
+const tokens = (log) => log.match(/[~@$]..|&.|[^]/g) ?? [];
 let save = null;
 
 // อายุของการ์ดชีวิตใบก่อน/ใบนี้ — จำใน apply ไม่ใช่ตอนวาด เพราะเล่นซ้ำจากเซฟไม่ได้วาดทุกใบ
@@ -18720,6 +18759,8 @@ function step(tok) {
     chooseAfter(af, tok.charCodeAt(0) - 65);
     return nextAfterCard(af);
   }
+  const gift = GIFT_TOK.exec(tok);
+  if (gift) return giveHeirloom(af, parseInt(gift[1], 36));
   const blood = BLOOD_TOK.exec(tok);
   if (blood) {
     const heir = heirCandidates(af.st)[parseInt(blood[2], 36)];
