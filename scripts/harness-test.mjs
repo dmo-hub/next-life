@@ -1036,11 +1036,23 @@ const f2 = (v) => v.toFixed(2);
       }
       Object.assign(isk, { step: 'event', due: 'cr_modern_lighter' });
       isk.st.gold = 100;
-      E.chooseIsekai(isk, 0, content.items);
+      E.chooseIsekai(isk, 0, content);
       return isk;
     };
     const got = at(null), dup = at(kit({}, ['md_lighter'])), full = at(kit({}, ['dg_takrut', 'dg_knife', 'dg_vest', 'dg_fang', 'dg_potion', 'dg_flare']));
     check('wo24 ได้ของในต่างโลก: เข้าเป้ · มีแล้วไม่ซ้ำ · เป้เต็มได้ทองแทน', got.items.bag.join() === 'md_lighter' && got.st.gold === 90 && dup.items.bag.join() === 'md_lighter' && dup.st.gold === 90 && full.items.bag.length === 6 && !full.items.bag.includes('md_lighter') && full.st.gold > 90, `${got.last.sys} · ${dup.last.sys} · ${full.last.sys} (ทอง ${full.st.gold})`);
+    // ของชิ้นใหญ่ราคา income_x 1: ทองต้องเท่าเงินเก็บหนึ่งปี ไม่ใช่รายได้หนึ่งปี
+    const big = { ...content, items: { ...content.items, list: { ...content.items.list, md_lighter: { ...content.items.list.md_lighter, sell: { unit: 'income_x', amount: 1 } } } } };
+    const sold = E.startIsekai({ seed: 24, items: full.items, overlapStage: 2 });
+    for (let i = 0; i < 2; i++) {
+      E.nextIsekaiCard(sold);
+      E.chooseIsekai(sold, 0);
+    }
+    sold.skills = [];
+    Object.assign(sold, { step: 'event', due: 'cr_modern_lighter' });
+    sold.st.gold = 100;
+    E.chooseIsekai(sold, 0, big);
+    check('wo24 เป้เต็ม: ทองที่ได้คิดจากเงินเก็บหนึ่งปี', sold.st.gold === 90 + Math.round(content.era.birth.saveRate * E.LINK.gold), `ทอง ${sold.st.gold} · อัตราเก็บ ${content.era.birth.saveRate}`);
     const modern = E.ISEKAI_EVENTS.filter((e) => e.id.startsWith('cr_modern_'));
     check('wo24 การ์ดของสมัยใหม่ 4 ใบออกตั้งแต่ขั้น 2', modern.length === 4 && modern.every((e) => e.overlap_stage[0] === 2));
     check('wo24 ไม่มีของ = ชาติต่างโลกไม่มีช่อง items', !('items' in E.startIsekai({ seed: 24 })));

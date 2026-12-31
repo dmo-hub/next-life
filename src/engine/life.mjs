@@ -3009,7 +3009,7 @@ function followNext(st, ev, next, after) {
 // loan = ชนิดหนี้จาก card.loans[idx] (กู้มาจ่าย) · ไม่ส่ง = เลือกแบบเดิม บอทและเซฟเก่าเดินเหมือนเดิมทุกก้าว
 export function choose(st, idx, loan) {
   if (st.court) return chooseCourt(st, idx);
-  if (st.trip) return chooseIsekai(st.trip, idx, st.content.items);
+  if (st.trip) return chooseIsekai(st.trip, idx, st.content);
   if (st.cadet?.cur) return chooseCadet(st, idx);
   const ev = st.pending;
   if (ev?.alloc) {

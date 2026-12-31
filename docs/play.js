@@ -7951,7 +7951,7 @@ function followNext(st, ev, next, after) {
 // loan = ชนิดหนี้จาก card.loans[idx] (กู้มาจ่าย) · ไม่ส่ง = เลือกแบบเดิม บอทและเซฟเก่าเดินเหมือนเดิมทุกก้าว
 function choose(st, idx, loan) {
   if (st.court) return chooseCourt(st, idx);
-  if (st.trip) return chooseIsekai(st.trip, idx, st.content.items);
+  if (st.trip) return chooseIsekai(st.trip, idx, st.content);
   if (st.cadet?.cur) return chooseCadet(st, idx);
   const ev = st.pending;
   if (ev?.alloc) {
@@ -11118,8 +11118,10 @@ const isekaiFocusCard = (isk) => ({
 // ตาที่ชาติจบในปีนั้น (ตาย · หมดอายุ · กลับบ้าน) ไม่มีแผงให้เปลี่ยนแล้ว — บอทข้ามเหมือนผู้เล่นที่เปิดแผงไม่ได้
 const isekaiFocusPick = (isk, idx) => isekaiFocusOpen(isk) && setIsekaiFocus(isk, isk.focusOffers[idx] ?? FOCUS_FLOW);
 
-// ของที่ได้ในต่างโลก: กติกาเดียวกับ gainLoot ฝั่งไทย · เป้เต็ม = ราคาขายเดิมเป็นทองตามอัตรา LINK (income_x 1 = รายได้บ้านหนึ่งปี = LINK.gold)
-function isekaiLoot(isk, reg, ids, deltas) {
+// ของที่ได้ในต่างโลก: กติกาเดียวกับ gainLoot ฝั่งไทย · เป้เต็ม = ราคาขายเดิมเป็นทอง
+// income_x คือเงินเก็บหนึ่งปี ส่วน LINK.gold คือรายได้หนึ่งปี จึงคูณ saveRate — ไม่คูณ ทองจะเกินราคาจริงหลายเท่าและไหลกลับเป็นเงินไทย
+function isekaiLoot(isk, content, ids, deltas) {
+  const reg = content.items;
   const it = isk.items ?? emptyItems(reg);
   const id = ids.find((x) => !itemIds(it).includes(x));
   if (!id) return `มี${reg.list[ids[0]].name}อยู่แล้ว เลยไม่ได้เก็บเพิ่ม`;
@@ -11127,13 +11129,13 @@ function isekaiLoot(isk, reg, ids, deltas) {
   const { name, slot, sell } = reg.list[id];
   const put = placeItem(reg, it, id);
   if (put) return `ได้${name} ${put === 'wear' ? `ใส่ช่อง${reg.slots[slot]}` : 'เก็บเข้าเป้'}`;
-  const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(sell.amount * LINK.gold)) });
+  const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(sell.amount * content.era.birth.saveRate * LINK.gold)) });
   deltas.gold = (deltas.gold ?? 0) + gold;
   return `ได้${name} แต่เป้เต็ม เลยขายต่อได้ทอง ${gold}`;
 }
 
-// reg = ทะเบียนของ (content.items) · ไม่ส่ง (harness ที่เรียกโมดูลตรง) = การ์ดที่ให้ของไม่ให้อะไร
-function chooseIsekai(isk, idx, reg = null) {
+// content = เนื้อหาของชีวิตไทย (ทะเบียนของ · อัตราเงินเก็บ) · ไม่ส่ง (harness ที่เรียกโมดูลตรง) = การ์ดที่ให้ของไม่ให้อะไร
+function chooseIsekai(isk, idx, content = null) {
   if (isk.step === 'world') {
     const r = isk.worldOffers[idx];
     if (!r) throw new Error('ตัวเลือกไม่ถูกต้อง');
@@ -11238,7 +11240,7 @@ function chooseIsekai(isk, idx, reg = null) {
     isk.knowLast = ev.know.cat;
     isekaiLearn(isk, ev.know.cat, learned);
   }
-  let sys = out.loot && reg ? isekaiLoot(isk, reg, out.loot, deltas) : null;
+  let sys = out.loot && content ? isekaiLoot(isk, content, out.loot, deltas) : null;
   // โลกจำเฉพาะที่สำเร็จและคนยอมรับ (ชื่อเสียงถึง) — ไม่ถึงก็ยังได้ผลของเรื่องนี้ แค่โลกลืมเมื่อจากไป
   if (out.lore && !isk.lore.includes(out.lore)) {
     if (isk.st.fame >= ISEKAI_KNOW_T.loreFame) {
@@ -11926,7 +11928,7 @@ function addBonus(af, fx = {}) {
 
 // heirId = คนที่เลือกจากรายชื่อ card.heirs (เฉพาะปุ่มสายเลือด)
 function chooseAfter(af, idx, heirId = null) {
-  if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content.items);
+  if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
   if (p?.keep) return chooseKeep(af, p, idx);
   if (p?.world) return chooseWorld(af, idx);

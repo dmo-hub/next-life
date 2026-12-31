@@ -628,7 +628,7 @@ function addBonus(af, fx = {}) {
 
 // heirId = คนที่เลือกจากรายชื่อ card.heirs (เฉพาะปุ่มสายเลือด)
 export function chooseAfter(af, idx, heirId = null) {
-  if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content.items);
+  if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
   if (p?.keep) return chooseKeep(af, p, idx);
   if (p?.world) return chooseWorld(af, idx);
