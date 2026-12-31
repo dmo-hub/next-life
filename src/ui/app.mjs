@@ -1,4 +1,4 @@
-import { worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, treeTier, craftWorkYears, craftTeacherOf, shopList, shopBuy, shopRefresh } from '../engine/index.mjs';
+import { worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, treeTier, craftWorkYears, craftTeacherOf, shopList, shopBuy, shopBrew, shopRefresh } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -701,7 +701,7 @@ function marketPanel(card) {
   return wrap;
 }
 function marketRow(card, r) {
-  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || r.short) ? ' off' : ''}`);
+  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || (r.short && !r.brew)) ? ' off' : ''}`);
   const lasts = r.years > 1 && r.id !== 'pet' ? ` · ใช้ได้ ${r.years} ปี` : '';
   li.append(el('b', null, r.name), el('span', 'mk-price', `${baht(r.price)}${r.renew ? '/ปี' : ''}`), el('span', 'ft-fx', `${r.fx}${lasts}`));
   if (r.have && !r.can) {
@@ -715,13 +715,19 @@ function marketRow(card, r) {
     b.disabled = r.short;
     b.onclick = () => marketPurchase(card, r.id);
     li.append(b);
+    if (r.brew) {
+      const own = el('button', 'tv-go', 'ต้มเอง');
+      own.type = 'button';
+      own.onclick = () => marketPurchase(card, r.id, shopBrew);
+      li.append(own);
+    } else if (r.brew === false) li.append(el('span', 'ft-fx', 'ยังต้มเองไม่เป็น ต้องชำนาญสมุนไพรก่อน'));
   }
   return li;
 }
 // ซื้อแล้วเงิน/ค่าสถานะ/ล็อกบนการ์ดเปลี่ยน — วาดการ์ดใบเดิมใหม่แล้วเปิดแผงตลาดกลับที่เดิม
-function marketPurchase(card, id) {
+function marketPurchase(card, id, take = shopBuy) {
   const top = root.querySelector('.sheet')?.scrollTop ?? 0;
-  shopBuy(st, id);
+  take(st, id);
   shopRefresh(st, card);
   saveWrite(card);
   if (pinned()) pinId = 'market';

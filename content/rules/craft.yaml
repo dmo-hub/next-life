@@ -36,3 +36,4 @@ skills:
   cook: {name: ทำอาหาร, stat: relations}
   lang: {name: ภาษา, stat: network}
   mech: {name: ช่าง, stat: knowledge}
+  herb: {name: สมุนไพร, stat: knowledge}
