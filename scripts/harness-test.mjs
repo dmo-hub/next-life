@@ -807,6 +807,50 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const none = bare.map((cat) => ({ cat, ids: runs({ [cat]: 5 }, 10, 12).flat() }));
   const leaked = none.filter(({ ids }) => ids.length !== 120 || ids.some((id) => punishOf(id)));
   check('กองนรก: 6 หมวดที่ไม่มีใบของตัวเองได้กองกลาง', bare.length === 6 && !leaked.length, `${bare.join(' ')} · ตก ${leaked.map((x) => x.cat).join(' ')}`);
+
+  // กติกาตอนกองใกล้หมด · วางกอง (seen) เองแล้วจั่วใบเดียว เพราะเดินธรรมดาเพดาน ACQ_MAX บังผลของใบ again
+  const MEET = 'after_loop_hell_meet_01';
+  const AGAIN = 'after_loop_hell_again_01';
+  const pile = fits(two).filter((e) => !e.again).map((e) => e.id);
+  const open = (seed) => {
+    const st = newLife(mixSeed(113, seed), content);
+    Object.assign(st, { age: 60, dead: true });
+    st.ledger.byCat = { ...two };
+    const af = E.startAfterlife(st);
+    Object.assign(af, { verdict: { realm: REALMS.find((r) => r.id === 'hell'), net: -10, x: 0 }, path: 'reborn', i: af.steps.indexOf('loop') });
+    return af;
+  };
+  const scene = (af, pick = 0) => {
+    for (let guard = 0; guard < 5; guard++) {
+      const card = E.nextAfterCard(af);
+      if (card.kind !== 'scene') continue;
+      Object.assign(af.loop, { years: 99, health: 100 });
+      E.chooseAfter(af, pick);
+      return card.id;
+    }
+  };
+  // ใบแรกไปตามปกติ · วางให้เหลือใบคนรู้จักใบเดียว แล้วเลือกทางที่จำไว้ = ใบ again ออกได้
+  const met = (seed) => {
+    for (let pick = 0; pick < 4; pick++) {
+      const af = open(seed);
+      scene(af);
+      af.loop.seen = pile.filter((id) => id !== MEET);
+      if (scene(af, pick) === MEET && af.loop.known?.some((k) => k.id === MEET && k.memo)) return af;
+    }
+    throw new Error('เทสกองนรก: ไม่ได้คนรู้จักที่จำไว้');
+  };
+  const draws = (n, seen, make) => Array.from({ length: n }, (_, i) => {
+    const af = make(i);
+    af.loop.seen = [...seen];
+    return scene(af);
+  });
+  const last = pile.filter((id) => id !== MEET);
+  const lone = draws(60, [...last, AGAIN], met);
+  check('กองนรก: ใบ again ไม่ถูกกันด้วยกองกันซ้ำ', lone.includes(AGAIN), `${lone.filter((id) => id === AGAIN).length}/60`);
+  const spent = draws(60, pile, met);
+  check('กองนรก: ใบ again ยังออกได้ไม่ขวางการเริ่มกองใหม่', spent.some((id) => id !== AGAIN), `ได้ใบ again ${spent.filter((id) => id === AGAIN).length}/60`);
+  const restart = draws(300, pile, (i) => { const af = open(i); scene(af); return af; });
+  check('กองนรก: เริ่มกองใหม่กันแค่ใบล่าสุด', !restart.includes(pile.at(-1)) && restart.includes(pile.at(-2)) && restart.includes(pile.at(-3)), `ใบรองสุดท้าย ${restart.filter((id) => id === pile.at(-2)).length} · ใบที่สาม ${restart.filter((id) => id === pile.at(-3)).length}`);
 }
 
 // บรรทัดสภาพโลก (world-overlap 17): ขั้น 3 ขึ้นไปเห็นบนการ์ดเปิดชีวิตและสรุปช่วงวัยตามช่วงที่เพิ่งจบ · ขั้นต่ำกว่าไม่มีช่อง
