@@ -2038,6 +2038,7 @@ function informalFlag(st) {
 
 // กู้มาจ่าย (B111 เจ้าของเคาะ): ตัวเลือกที่ล็อกเพราะเงินอย่างเดียวกู้ส่วนที่ขาดได้ · ปุ่มละแหล่งที่เข้าเกณฑ์ บอกดอก+ยอดจ่ายปีแรก
 // ธนาคารต้องทำงานอยู่ · กองทุน/สหกรณ์ต้องมีรายได้ (ทำงานหรือบำนาญ) · นอกระบบให้ทุกคน · วงเงินนับหนี้ชนิดเดียวกันที่ค้างรวมก้อนใหม่
+// ยืมเพื่อน: มีหนี้ค้างกับเขาอยู่ ยืมเพิ่มไม่ได้ (decisions 1150)
 // อายุต่ำกว่าบรรลุนิติภาวะกู้เองไม่ได้ · ตายแล้ว (การ์ดงานศพ) ไม่กู้ — หนี้หักจากกองมรดกอยู่แล้ว
 export const LOAN_AGE = 20;
 export const LOAN_KINDS = ['bank_loan', 'coop', 'informal', 'friend'];
@@ -2079,7 +2080,7 @@ export function loanOptions(st, gap) {
   const owed = (kind) => st.debts.reduce((s, d) => s + (d.kind === kind ? d.balance : 0), 0);
   const fits = (kind) => income > 0 && owed(kind) + gap <= kinds[kind].limit * income;
   const cap = friendCap(st, year);
-  const ok = { bank_loan: isWorking(st) && fits('bank_loan'), coop: debtOpen(era, 'coop', year) && fits('coop'), informal: true, friend: cap > 0 && owed('friend') + gap <= cap };
+  const ok = { bank_loan: isWorking(st) && fits('bank_loan'), coop: debtOpen(era, 'coop', year) && fits('coop'), informal: true, friend: cap > 0 && gap <= cap && !st.debts.some((d) => d.kind === 'friend') };
   return LOAN_KINDS.filter((k) => ok[k]).map((kind) => {
     const d = newDebt(era, st.seed, kind, gap, year);
     return { kind, name: kind === 'friend' ? cohortOf(st).name : debtName(kind), rate: d.rate, years: d.simple ? null : d.years, yearly: firstPay(d) };
