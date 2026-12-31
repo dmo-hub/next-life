@@ -810,9 +810,170 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const st = newLife(mixSeed(1, 4300), content);
   st.age = 20;
   const [id, e] = entries[0];
-  st.pending = { entry: id, choices: e.choices.map((text) => ({ text })) };
+  st.pending = { entry: id, risk: true, choices: e.choices.map((text) => ({ text })) };
   E.choose(st, 3);
   check('ปุ่มการ์ดโค้ด: ปุ่มที่เติมไม่พาข้ามโลก', !st.dead && !st.trip && !st.flags.isekai_call);
+}
+
+// ใบ 200 ใบชวน: ตัวเสี่ยงไม่โดน = state เท่ากดปฏิเสธ · โดน = state เท่ากดรับ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const run = (s, id, age, idx) => {
+    const st = newLife(s, content);
+    st.age = age;
+    st.pending = { entry: id, risk: true, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
+    E.choose(st, idx);
+    // log ของใบที่พาไปจดปุ่มที่กด จึงต่างกันแค่ตรงนั้น
+    const told = st.queue.filter((c) => c.tag === 'isekai_miss').map((c) => c.text).join();
+    return { told, state: JSON.stringify({ ...st, content: null, queue: st.queue.filter((c) => c.tag !== 'isekai_miss'), log: st.log.map(({ choice, text, ...e }) => e) }) };
+  };
+  const bad = [], said = [];
+  let hit = 0, miss = 0;
+  for (const id of Object.keys(E.ENTRY_EVENTS)) {
+    for (let k = 0; k < 40; k++) {
+      const s = mixSeed(1, 4400 + k), age = 25;
+      const goes = E.entryGoes(s, age, E.ENTRY.risk);
+      goes ? hit++ : miss++;
+      const no = run(s, id, age, E.ENTRY.decline);
+      const yes = run(s, id, age, E.ENTRY.accept);
+      const risk = run(s, id, age, E.ENTRY.risk), other = run(s, id, age, 3);
+      if (risk.state !== (goes ? yes : no).state || other.state !== no.state || yes.state === no.state) bad.push(`${id}:${k}`);
+      const want = E.ENTRY_EVENTS[id].missed;
+      if (!want || risk.told !== (goes ? '' : want) || no.told || yes.told || other.told) said.push(`${id}:${k}`);
+    }
+  }
+  const share = hit / (hit + miss);
+  check('ใบ 200 ตัวเสี่ยง: ไม่โดนเท่าปฏิเสธ · โดนเท่ากดรับ', !bad.length, bad.slice(0, 5).join(' '));
+  check('tld 782 เสี่ยงไม่โดนบอกผลของใบนั้น · กดปุ่มอื่น/โดน ไม่มี', !said.length, said.slice(0, 5).join(' '));
+  check('ใบ 200 ตัวเสี่ยง: โดนราวครึ่ง · ปฏิเสธไม่เคยไป', share > 0.4 && share < 0.6 && !E.entryGoes(1, 25, E.ENTRY.decline) && !E.entryGoes(1, 25, 3), `${hit}/${hit + miss}`);
+
+  // เซฟที่ค้างบนใบชวนชุดปุ่มเดิม: ปุ่มที่ 3 ในชุดนั้นแปลว่าไม่ไป ต้องได้ผลเท่ากดปฏิเสธทุกชีวิต
+  const before = {
+    circle: 'ยกมือถือถ่ายวงไว้เป็นหลักฐาน', puzzle: 'แคปหน้าจอส่งให้เพื่อนดู', rescue: 'โบกมือสุดแขนให้รถชะลอ',
+    overwork: 'ชงกาแฟแก้วใหญ่แล้วลุยงานต่อ', dream: 'ยืนมองอยู่ตรงนั้นจนฝันจบ', truck: 'ตะโกนเตือนคนขับสุดเสียง', door: 'แง้มส่องดูจากข้างนอก',
+  };
+  const old = (s, id, idx) => {
+    const st = newLife(s, content);
+    st.age = 25;
+    st.pending = { entry: id, choices: E.ENTRY_EVENTS[id].choices.map((text, i) => ({ text: i === E.ENTRY.risk ? before[id] : text })) };
+    E.choose(st, idx);
+    return JSON.stringify({ ...st, content: null, log: st.log.map(({ choice, text, ...e }) => e) });
+  };
+  const fresh = (s, id, idx) => {
+    const st = newLife(s, content);
+    st.age = 25;
+    st.pending = { entry: id, risk: true, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
+    E.choose(st, idx);
+    return JSON.stringify({ ...st, content: null, log: st.log.map(({ choice, text, ...e }) => e) });
+  };
+  const moved = [];
+  for (const id of Object.keys(E.ENTRY_EVENTS)) {
+    for (let k = 0; k < 40; k++) {
+      const s = mixSeed(1, 4400 + k);
+      for (let idx = 0; idx < 4; idx++) {
+        if (old(s, id, idx) !== fresh(s, id, idx === E.ENTRY.accept ? E.ENTRY.accept : E.ENTRY.decline)) moved.push(`${id}:${k}:${idx}`);
+      }
+    }
+  }
+  check('ใบ 200 เซฟเก่าค้างบนใบชวน: ปุ่มแรกไป อีกสามปุ่มเท่ากดปฏิเสธ', !moved.length, `${moved.length} · ${moved.slice(0, 5).join(' ')}`);
+  // โหลดแล้วบันทึกซ้ำโดยยังไม่กด ความหมายต้องคงเดิมทั้งสองทิศ และการ์ดที่ค้างต้องไม่ถูกทิ้ง (นัดใบนั้นติด seen แล้ว ทิ้ง = หายไปเลย)
+  const twice = (make) => {
+    const st = newLife(mixSeed(1, 4400), content);
+    st.isekaiEntry = [{ id: 'circle', age: 25, seen: false }];
+    st.age = 25;
+    let card = E.entryCard(st, 'ทำงาน');
+    make(st);
+    for (let n = 0; n < 2; n++) {
+      const back = E.restore(E.snapshot({ st, card }, content), content);
+      Object.assign(st, back.st);
+      card = back.card;
+    }
+    return { risk: !!st.pending?.risk, entry: st.pending?.entry, buttons: card?.choices?.length };
+  };
+  const oldSave = twice((st) => delete st.pending.risk), newSave = twice(() => {});
+  check('ใบ 200 เซฟเก่าโหลดแล้วบันทึกซ้ำ: การ์ดยังอยู่ ยังไม่มีปุ่มเสี่ยง', oldSave.entry === 'circle' && oldSave.buttons === 4 && !oldSave.risk, JSON.stringify(oldSave));
+  check('ใบ 200 เซฟใหม่โหลดแล้ว: ปุ่มเสี่ยงยังอยู่', newSave.entry === 'circle' && newSave.risk, JSON.stringify(newSave));
+}
+
+// ใบ 188 ใบชวนตามยุค: ปีก่อนมีสมาร์ตโฟน ข้อความและปุ่มต้องไม่พูดถึงมือถือ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const show = (id, year) => {
+    const st = newLife(mixSeed(1, 1880), content);
+    st.age = 16;
+    st.birthYear = year - st.age;
+    st.isekaiEntry = [{ age: st.age, id }];
+    return E.entryCard(st, 'วัยรุ่น');
+  };
+  const bad = Object.keys(E.ENTRY_EVENTS).filter((id) => [2549, 2550].some((y) => !show(id, y).title) || /มือถือ|แอป/.test(show(id, 2549).text + show(id, 2549).choices.join()));
+  check('ใบ 188 ใบชวน: มีชื่อการ์ดทุกใบ · ปีก่อน 2550 ไม่พูดถึงมือถือ', !bad.length, bad.join(' '));
+  check('ใบ 188 ใบปริศนา: ก่อน 2550 เป็นสมุด · ตั้งแต่ 2550 เป็นเกมในมือถือ', show('puzzle', 2549).text.includes('สมุด') && show('puzzle', 2550).text.includes('มือถือ'));
+}
+
+// ใบ 187 ลางก่อนใบชวน: 2–3 ใบ คนละปี ใน 1–3 ปีก่อนนัด ไม่ก่อน 13 · มีเฉพาะชีวิตที่มีใบชวน · ไม่แตะค่า
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const bad = [];
+  const sizes = new Set();
+  for (let s = 1; s <= 200; s++) {
+    for (const o of E.entryOffers(s)) {
+      const list = E.entryOmens(s, o, 2540);
+      const ages = list.map((x) => x.age);
+      sizes.add(list.length);
+      const ok = list.length >= 2 && list.length <= 3 && new Set(ages).size === list.length && new Set(list.map((x) => x.id)).size === list.length
+        && ages.every((a) => a >= Math.max(13, o.age - 3) && a < o.age) && (o.age !== 15 || ages.join() === '13,14');
+      if (!ok) bad.push(`${s}:${o.age}→${ages}`);
+    }
+  }
+  check('ใบ 187 ตารางลาง: 2–3 ใบ คนละปีคนละเรื่อง ใน 3 ปีก่อนนัด ไม่ก่อน 13 · นัดอายุ 15 ได้ 13,14', !bad.length && sizes.has(2) && sizes.has(3), bad.slice(0, 5).join(' '));
+  check('ใบ 187 ช่วงชวนวัยรุ่นเริ่ม 15', E.ENTRY.bands[0].from === 15 && E.ENTRY.bands[0].to === 18);
+
+  const st = newLife(mixSeed(1, 1870), content);
+  st.isekaiEntry = [{ age: 16, id: 'circle' }];
+  const [first] = E.entryOmens(st.seed, st.isekaiEntry[0], st.birthYear);
+  st.age = first.age;
+  const snap = () => JSON.stringify(st, (k, v) => (k === 'content' || k === 'isekaiEntry' ? undefined : v));
+  const before = snap();
+  const card = E.entryCard(st, 'วัยรุ่น');
+  check('ใบ 187 ลาง: ไม่มีตัวเลือก ไม่ค้างรอเลือก ไม่แตะค่า · อายุเดียวกันออกครั้งเดียว', card?.id === `isekai_omen_${first.id}` && !card.choices.length && !st.pending && snap() === before && E.entryCard(st, 'วัยรุ่น') === null, card?.id);
+
+  const era = [];
+  let tv = 0, icon = 0;
+  for (let s = 1; s <= 400; s++) {
+    for (const birthYear of [2500, 2534, 2545]) {
+      for (const o of E.entryOffers(s)) {
+        const list = E.entryOmens(s, o, birthYear);
+        tv += list.filter((x) => x.id === 'tv').length;
+        icon += list.filter((x) => x.id === 'icon').length;
+        const wrongYear = list.some((x) => (x.id === 'icon' && birthYear + x.age < 2550) || (x.id === 'tv' && birthYear + x.age >= 2550));
+        if (wrongYear || (list.some((x) => x.id === 'tv') && list.some((x) => x.id === 'icon'))) era.push(`${s}:${birthYear}:${o.age}`);
+      }
+    }
+  }
+  check('ใบ 187 ลางตามยุค: icon ไม่ออกก่อน 2550 · tv ไม่ออกตั้งแต่ 2550 · นัดเดียวไม่มีทั้งคู่', !era.length && tv > 0 && icon > 0, `tv ${tv} icon ${icon} ${era.slice(0, 5).join(' ')}`);
+
+  const locked = newLife(mixSeed(1, 1870), content);
+  locked.dlc = { isekai: false };
+  locked.isekaiEntry = [{ age: 16, id: 'circle' }];
+  locked.age = first.age;
+  check('ใบ 187 ภาคต่างโลกล็อก = ไม่มีลาง', E.entryCard(locked, 'วัยรุ่น') === null && locked.isekaiEntry[0].omen === undefined);
+
+  // เล่นจริง: ลางที่ออกตรงกับตารางของชีวิตนั้น และจบก่อนใบชวน
+  let lives = 0, shown = 0;
+  const wrong = [];
+  for (let i = 0; i < 40; i++) {
+    const seen = [];
+    const { state } = playLife(mixSeed(1, 18700 + i), content, BOTS.สุ่ม, (c) => { if (c.id?.startsWith('isekai_')) seen.push({ age: c.age, id: c.id }); });
+    const plan = (state.isekaiEntry ?? []).flatMap((o) => E.entryOmens(state.seed, o, state.birthYear).map((x) => `${x.age}:isekai_omen_${x.id}`));
+    const got = seen.filter((c) => c.id.startsWith('isekai_omen_')).map((c) => `${c.age}:${c.id}`);
+    lives += got.length ? 1 : 0;
+    shown += got.length;
+    if (got.some((g) => !plan.includes(g)) || new Set(got).size !== got.length) wrong.push(`${i}:${got}`);
+  }
+  check('ใบ 187 เล่นจริง: ลางออกตามตารางของชีวิตนั้น ไม่ซ้ำ', lives > 0 && !wrong.length, `${lives} ชีวิต ${shown} ใบ ${wrong.slice(0, 3).join(' ')}`);
 }
 
 // ไอเทมติดตัว (B78): ห้องบอสให้ชิ้นแรกที่ยังไม่มี · ช่องชนิดตรงว่างก่อน แล้วเป้ · เป้เต็มขาย · ครบแล้วไม่ได้เพิ่ม · ชีวิต/เซฟที่ไม่เคยได้ของไม่มีช่อง
@@ -1461,7 +1622,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('วงปรโลก ตัวควบคุม: ไม่ลดเอง + เริ่มเต็ม ⇒ ด่านเห็นคนอยู่ครบ', hc?.end === 'served', hc ? `${hc.year}/${hc.years}` : '');
 
   const called = drive(begin(life(2, (st) => { st.flags.isekai_call = true; }))).af;
-  check('วงปรโลก: ถูกเรียกตัว (isekai_call) ไม่เข้าวง', called.loop === null && called.isekaiLives.length > 0 && called.steps.indexOf('loop') < 0, `ทาง ${called.path}`);
+  check('วงปรโลก: ถูกเรียกตัว (isekai_call) ไปต่างโลกก่อน ได้วงหลังกลับ (ใบ 120)', !!called.loop && called.isekaiLives.length > 0 && called.steps.indexOf('loop') === 1, `ทาง ${called.path}`);
 
   {
     // hold ฉากระหว่างชาติ (ds05): เซฟที่ค้างกลางวงต้องจบได้ · ถือธงโกงความตายตายตรงไม่ผ่านศาล
@@ -1535,6 +1696,120 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const ro = back(oldMid);
   const oldDone = drive(ro.af, { card: ro.card });
   check('วงปรโลก: เซฟเก่ากลางฉากระหว่างชาติโหลดแล้วเล่นแบบเดิมจนเกิด', oldDone.af.loop === null && oldDone.loop.length === 0 && heirOf(oldDone.af) === heirOf(a.af));
+
+  // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด · ชาติถูกเรียกตัวได้วงเฉพาะหลังกลับจากต่างโลก
+  const walk = (af, path, { stop, card: shown } = {}) => {
+    const seq = [];
+    let card = shown ?? E.nextAfterCard(af);
+    for (;;) {
+      seq.push({ kind: card.kind, loop: card.loop, id: card.id, from: af.from?.run });
+      if (stop?.(card, af)) return { af, card, seq };
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P(path(af)) : first(card));
+      if (card.done) return { af, card, seq };
+      card = E.nextAfterCard(af);
+    }
+  };
+  const summoned = () => E.startAfterlife(life(2, (st) => { st.flags.isekai_call = true; }));
+  const reborn = () => 'reborn';
+  const iv = walk(summoned(), reborn);
+  const after = iv.seq.filter((c) => c.from === 0).map((c) => (c.loop ? 'loop' : c.kind)).filter((k, n, all) => k !== all[n - 1] && k !== 'result');
+  const il = iv.af.loop;
+  check('ใบ 120 หลังต่างโลก: คำตัดสิน → วง → ปุ่มทางเกิด → ฉาก → ส่งต่อ', after.join(' ') === 'verdict loop path scene carry' && !!il && il.years === E.loopYears(iv.af.verdict.net), after.join(' '));
+  check('ใบ 120 ก่อนไปต่างโลกไม่มีวง (ชาติถูกเรียกตัว · ชาติไทยกดปุ่มต่างโลก)', iv.seq.every((c) => !c.loop || c.from !== undefined), '');
+  const chose = walk(E.startAfterlife(life(0)), (af) => (af.from ? 'reborn' : 'isekai'));
+  check('ใบ 120 ชาติไทยกดปุ่มต่างโลก: วงเปิดเฉพาะหลังกลับ', !!chose.af.from && chose.seq.some((c) => c.loop) && chose.seq.every((c) => !c.loop || c.from !== undefined), '');
+  const two = walk(E.startAfterlife(life(0)), (af) => (af.isekaiLives.length < 2 ? 'isekai' : 'reborn'));
+  const firstYear = (run) => two.seq.filter((c) => c.from === run && c.loop && c.kind === 'scene');
+  check('ใบ 120 ไปต่างโลกซ้ำ: เล่นวงทุกรอบ เริ่มปีที่ 1 ใหม่', two.af.isekaiLives.length === 2 && firstYear(0)[0]?.loop.year === 1 && firstYear(1)[0]?.loop.year === 1, `${two.af.isekaiLives.length} รอบ · ${firstYear(0).length}/${firstYear(1).length} การ์ด`);
+  const inLoop = walk(summoned(), reborn, { stop: (c) => !!c.loop && c.kind === 'scene' && c.loop.year === 2 });
+  const rl = back(inLoop);
+  const resumed = walk(rl.af, reborn, { card: rl.card });
+  check('ใบ 120 เซฟกลางวงหลังต่างโลก โหลดแล้วได้ทายาทเท่าเล่นรวด', inLoop.card.loop?.year === 2 && heirOf(resumed.af) === heirOf(iv.af), '');
+  const oldIsk = walk(summoned(), reborn, { stop: (c, af) => c.kind === 'verdict' && !!af.from });
+  oldIsk.af.steps = ['verdict', 'path', 'scene', 'carry'];
+  const oi = back(oldIsk);
+  const oiDone = walk(oi.af, reborn, { card: oi.card });
+  check('ใบ 120 เซฟเก่าค้างกลางปรโลกหลังต่างโลก โหลดแล้วเล่นจบแบบเดิม ไม่เข้าวง', oiDone.card.done && !!oiDone.af.heir && oiDone.af.loop === null && oiDone.seq.every((c) => !c.loop), '');
+  // เซฟก่อนมีวงที่ยังไม่ได้ไปต่างโลก (หรือค้างกลางชาติต่างโลก) ตายกลับมาต้องไม่มีวง · ตัวควบคุม: ดวงวิญญาณใหม่ยังได้วง
+  // เซฟ main ที่ค้างปรโลกรอบสองมีขั้นชุดไม่มี loop อยู่แล้ว จึงเล่นแบบเดิมจนเกิดด้วย (ยอมรับตามที่ตัดสิน)
+  const oldSoul = (make) => () => {
+    const af = make();
+    af.steps = af.steps.filter((s) => s !== 'loop');
+    return af;
+  };
+  const thaiButton = () => E.startAfterlife(life(0));
+  const fromIsekai = (make, path) => {
+    const inIsk = walk(make(), path, { stop: (c, af) => !!af.isekai });
+    const loaded = back(inIsk);
+    const done = walk(loaded.af, path, { card: loaded.card });
+    return { loops: done.seq.filter((c) => c.loop).length, lives: done.af.isekaiLives.length, done: !!done.card.done };
+  };
+  const once = (af) => (af.from ? 'reborn' : 'isekai');
+  const oldOnes = [fromIsekai(oldSoul(summoned), reborn), fromIsekai(oldSoul(thaiButton), once)];
+  const newOnes = [fromIsekai(summoned, reborn), fromIsekai(thaiButton, once)];
+  check('ใบ 120 เซฟก่อนมีวงไปต่างโลกแล้วตาย ไม่เข้าวง', oldOnes.every((r) => r.done && r.lives > 0 && r.loops === 0), JSON.stringify(oldOnes));
+  check('ใบ 120 ตัวควบคุม: ดวงวิญญาณใหม่ตายในต่างโลกยังได้วง', newOnes.every((r) => r.done && r.lives > 0 && r.loops > 0), JSON.stringify(newOnes));
+  // ปล่อยวางวงแรกแล้วไปต่างโลกอีกรอบ: บัญชีที่พกไปต้องหักแบบเดียวกับตอนเกิดใหม่
+  const again = (letGo) => {
+    const af = summoned();
+    let card = E.nextAfterCard(af);
+    while (!(card.kind === 'path' && af.from)) {
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P('reborn') : letGo && card.loop && card.kind === 'scene' ? card.letGo : first(card));
+      card = E.nextAfterCard(af);
+    }
+    af.st.ledger.merit += 200;
+    E.chooseAfter(af, P('isekai'));
+    return { end: af.loop?.end, ledger: af.isekai.ledger };
+  };
+  const [held, freed] = [again(false), again(true)];
+  check('ใบ 120 ปล่อยวางหลังต่างโลกแล้วไปต่างโลกอีก: บุญที่เหลือหาย (decisions 956)', held.end !== 'released' && freed.end === 'released' && held.ledger.merit > 0 && freed.ledger.merit < held.ledger.merit, `อยู่ครบ ${held.ledger.merit.toFixed(1)}/${held.ledger.sin.toFixed(1)} · ปล่อย ${freed.ledger.merit.toFixed(1)}/${freed.ledger.sin.toFixed(1)}`);
+
+  // ใบ 445 ค่าเริ่มวง (decisions 976): บังคับค่า real ให้ต่างจากชาติไทย ไม่ให้ผ่านเพราะบังเอิญเท่ากัน
+  const startOf = (run, edit) => {
+    const at = walk(summoned(), (af) => (af.isekaiLives.length <= run ? 'isekai' : 'reborn'), { stop: (c, af) => c.kind === 'verdict' && af.from?.run === run });
+    edit(at.af);
+    const card = E.nextAfterCard(at.af);
+    return { af: at.af, loop: card.loop, got: `${card.loop?.knowledge}/${card.loop?.relations}`, text: card.text };
+  };
+  const half = (s) => `${Math.round(s.knowledge * E.LOOP.inherit)}/${Math.round(s.relations * E.LOOP.inherit)}`;
+  const shift = (af) => { af.from.real.stats = { ...af.from.real.stats, knowledge: af.st.knowledge > 50 ? 20 : 80, relations: af.st.relations > 50 ? 10 : 90 }; };
+  for (const run of [0, 1]) {
+    const r = startOf(run, shift);
+    check(`ใบ 445 ค่าเริ่มวงหลังต่างโลกรอบ ${run + 1} มาจาก real ไม่ใช่ชาติไทย`, !!r.loop && r.got === half(r.af.from.real.stats) && r.got !== half(r.af.st), `ได้ ${r.got} · real ${half(r.af.from.real.stats)} · ไทย ${half(r.af.st)}`);
+  }
+  const bare = startOf(0, (af) => { af.from.real = null; });
+  check('ใบ 445 เซฟไม่มี real: ค่าเริ่มวงเป็นค่าชาติไทย', !!bare.loop && bare.got === half(bare.af.st), `ได้ ${bare.got} · ไทย ${half(bare.af.st)}`);
+
+  // ใบ 445 จำนวนปีทิพย์ (decisions 977-979): ชาติไทยไม่บอกบนคำตัดสิน บอกหน้าการ์ดปีแรกของวง
+  const thaiCards = (af, path) => {
+    const out = [];
+    let card = E.nextAfterCard(af);
+    while (!af.from && !af.isekai) {
+      out.push({ kind: card.kind, text: card.text ?? '', loop: card.loop });
+      if (card.choices?.length) E.chooseAfter(af, card.kind === 'path' ? P(path) : first(card));
+      if (card.done || af.isekai) break;
+      card = E.nextAfterCard(af);
+    }
+    return out;
+  };
+  const yearCount = /\d+ ปี/;
+  const intro = /^(กำหนดในภูมิ\S+ครั้งนี้|ต้องรอเกิดเป็นมนุษย์อีก) (\d+) ปีทิพย์ /;
+  const short = /พญายมชี้ว่า(ไปภูมิ\S+|รอเกิดเป็นมนุษย์)$/;
+  const born = thaiCards(E.startAfterlife(life(0)), 'reborn');
+  const court = born.find((c) => c.kind === 'verdict');
+  const scenes = born.filter((c) => c.loop && c.kind === 'scene');
+  check('ใบ 445 คำตัดสินชาติไทยไม่มีจำนวนปี', !!court && short.test(court.text), court?.text);
+  check('ใบ 445 การ์ดปีแรกบอกจำนวนปีตรงกับวง · ใบถัดไปไม่บอกซ้ำ', scenes.length > 1 && Number(intro.exec(scenes[0].text)?.[2]) === scenes[0].loop.years && scenes.slice(1).every((c) => !intro.test(c.text)), scenes[0]?.text);
+  // คนถูกเรียกตัวต้องตกภูมิที่มีกำหนด — ภูมิมนุษย์ไม่มีตัวเลขอยู่แล้ว เทสจะผ่านเปล่า
+  const doomed = E.startAfterlife(life(2, (st) => { st.flags.isekai_call = true; st.ledger.sin += 300; }));
+  const doomedCards = thaiCards(doomed, 'reborn');
+  check('ใบ 445 ถูกเรียกตัว: คำตัดสินบอกภูมิที่มีกำหนด ไม่บอกจำนวนปี', doomed.thaiVerdict?.term > 0 && short.test(doomedCards.find((c) => c.kind === 'verdict')?.text ?? ''), `${doomed.thaiVerdict?.realm.id} ${doomed.thaiVerdict?.term}`);
+  for (const [name, seq] of [['เลือกต่างโลก', thaiCards(E.startAfterlife(life(0)), 'isekai')], ['ถูกเรียกตัว', doomedCards]]) {
+    const told = seq.filter((c) => c.kind !== 'carry' && yearCount.test(c.text));
+    check(`ใบ 445 ${name}: ชาติไทยไม่มีจำนวนปีบนการ์ด`, seq.some((c) => c.kind === 'verdict') && !told.length, told.map((c) => `${c.kind}: ${c.text}`).join(' | '));
+  }
+  const after445 = startOf(0, () => {});
+  check('ใบ 445 วงหลังต่างโลกไม่เติมบรรทัดจำนวนปีหน้าการ์ด', !!after445.loop && !intro.test(after445.text), after445.text);
 }
 
 // ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4
@@ -4545,7 +4820,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const st = newLife(mixSeed(1, 2570), content);
     Object.assign(st.flags, flags);
     st.age = 25;
-    st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+    st.pending = { entry, risk: true, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
     E.choose(st, E.ENTRY.accept);
     return walk(st.trip);
   };
@@ -5709,6 +5984,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const seenAt = (seed, force) => {
     const seen = new Set();
     const st = newLife(seed, content);
+    st.isekaiEntry = []; // ใบชวนต่างโลกทำให้ชีวิตจบก่อนถึงอายุนัด ตัวอย่างเหลือไม่พอ
     for (let g = 0; g < 400; g++) {
       if (force) force(st);
       const card = nextCard(st);
@@ -5722,7 +5998,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   for (let k = 0; k < 60; k++) {
     const seed = mixSeed(1962, k);
     const seen = seenAt(seed);
-    const lived = (() => { const s = newLife(seed, content); let a = 0; for (let g = 0; g < 400; g++) { const c = nextCard(s); if (c.kind === 'death') break; a = s.age; if (c.choices?.length) choose(s, random(c, makeRng(seed + g))); } return a; })();
+    const lived = (() => { const s = newLife(seed, content); s.isekaiEntry = []; let a = 0; for (let g = 0; g < 400; g++) { const c = nextCard(s); if (c.kind === 'death') break; a = s.age; if (c.choices?.length) choose(s, random(c, makeRng(seed + g))); } return a; })();
     if (lived < 66) continue;
     n++;
     if (seen.has('h196_checkup_mid') && seen.has('h196_checkup_old')) both++;
@@ -5987,7 +6263,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const tripCard = (seed) => {
     const st = newLife(mixSeed(seed, 3470), content);
     st.age = 25;
-    st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+    st.pending = { entry, risk: true, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
     E.choose(st, E.ENTRY.accept);
     if (!st.trip) return null;
     for (let g = 0; g < 4000 && !st.dead; g++) {
@@ -6742,9 +7018,10 @@ try {
     for (const e of base.events) if (e.id.startsWith('milestone_')) st.done[e.id] = true;
     st.tree = { cur: null, done: { o1: 5, o2: 12, o3: 20 }, yrs: {}, cards: {}, hist: [] };
     st.scheduled = [{ event: ev.id, age: 35 }];
+    st.isekaiEntry = []; // ปิดนัดชวนต่างโลก ไม่ให้ลางออกก่อนการ์ดทดสอบ
     return { st, card: E.nextCard(st) };
   };
-  const press = (st, i) => { try { E.choose(st, i); return 'ผ่าน'; } catch (e) { return e.message; } };
+  const press =(st, i) => { try { E.choose(st, i); return 'ผ่าน'; } catch (e) { return e.message; } };
   const a = open();
   const gap = JSON.stringify(a.card.moneyGap);
   check('ใบ 423 ก่อนล้าง: ปุ่มของโหนดทั้งสองกดได้ ปุ่มแพงล็อก', a.card.id === ev.id && a.card.hidden?.join() === 'false,false,false,false' && !a.card.locked[2] && !!a.card.locked[1] && gap !== undefined, JSON.stringify([a.card.id, a.card.locked, a.card.hidden, gap]));
@@ -7358,6 +7635,21 @@ try {
   const clean = life();
   clean.deeds = [];
   check('ใบ tld112 ปฏิเสธโดยไม่มีบาป: พลิกสมุดไม่เจอ', drive(clean, 'deny').results.some((t) => t.endsWith('พญายมพลิกสมุดอยู่นาน ไม่เจอเรื่องที่จะค้าน')));
+  // ร่วมกับวงหลังต่างโลก (ใบ 120): คำให้การเป็นของศาลชาติไทย ไม่บวกซ้ำกับวงของชาติต่างโลกที่จบทีหลัง
+  const abroad = (want) => {
+    const af = E.startAfterlife(life());
+    for (let g = 0; g < 200; g++) {
+      if (af.isekai?.step === 'tick' && !af.isekai.ending) Object.assign(af.isekai, { step: 'over', ending: { title: 'จบ' } });
+      const card = E.nextAfterCard(af);
+      if (card.loop) return { start: card.loop, court: af.court, from: !!af.from };
+      if (!card.choices?.length) continue;
+      const plea = card.scene === 'devaduta' ? af.pending.choices.findIndex((c) => (c.plea ?? null) === want) : 0;
+      E.chooseAfter(af, card.kind === 'path' ? P('isekai') : Math.max(0, plea));
+    }
+    return null;
+  };
+  const [ay, an] = [abroad('confess'), abroad('deny')];
+  check('ใบ tld112 × 120 วงหลังต่างโลกไม่บวกคำให้การของศาลชาติไทยซ้ำ', !!ay && !!an && ay.from && an.from && ay.court.happiness !== an.court.happiness && ay.start.happiness === an.start.happiness && ay.start.knowledge === an.start.knowledge, JSON.stringify([ay?.court, ay?.start.happiness, an?.court, an?.start.happiness]));
   const saved = drive(life(), 'confess', { save: true });
   check('ใบ tld112 เซฟกลางศาลโหลดแล้วค่าไม่หาย', JSON.stringify(saved.court) === JSON.stringify(yes.court), JSON.stringify(saved.court));
 }
@@ -8113,7 +8405,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ wo27 เกิดต่างโลกจากปรโลกได้ชื่อคนตายติดไป', !!born?.kin?.name, JSON.stringify(born?.kin ?? null));
 }
 
-import { choose as choose30, nextCard as nextCard30 } from '../src/engine/life.mjs';
+import { choose as choose30, nextCard as nextCard30, stepYear as stepYear30 } from '../src/engine/life.mjs';
 import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
 // tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
 {
@@ -8165,6 +8457,14 @@ import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, steps
     check(`tld30 ${occ} การ์ดเงินก้อนออกตามนัด`, !!due && Object.assign(wins[0], { age: due.age }) && drain30(wins[0], `rank_cash_${occ}`), due ? `age ${due.age}` : 'ไม่มีนัด');
     const mutant = pressed((c) => ({ ...c, choices: c.choices.map((ch) => ({ ...ch, outcomes: ch.outcomes.map(({ schedules, ...o }) => (schedules ? { ...o, effects: { ...o.effects, schedules } } : o)) })) }));
     check(`tld30 ${occ} ตัวควบคุม: ใส่ schedules กลับใน effects = ไม่นัด`, mutant.length > 0 && mutant.every((s) => !s.scheduled.some((x) => x.event === `rank_cash_${occ}`)));
+    // รอบประเมินเงียบ (ใบ 431) ผ่านเข้าขั้น 4 ต้องได้การ์ดเงินก้อนเท่าคนที่กดปุ่ม
+    const quiet30 = [];
+    for (let i = 0; i < 60; i++) {
+      const s = Object.assign(newLife(mixSeed(3031, i), content), { age: 40, workFrom: 20, occupation: occ, occupationName: occ, ladder: { id: 'trade', rank: 2, since: 30, prog: 99, from: 20 }, promoSeen: { promo_trade_2: 2 } });
+      stepYear30(s);
+      if (s.ladder?.rank === 3) quiet30.push(s.scheduled.filter((x) => x.event === `rank_cash_${occ}` && x.age >= s.age && x.age <= s.age + 1).length);
+    }
+    check(`tld30 × ใบ 431 ${occ} ผ่านเงียบเข้าขั้น 4 นัดการ์ดเงินก้อนครั้งเดียว`, quiet30.length > 0 && quiet30.every((n) => n === 1), quiet30.join());
     st.ladder.rank = 3;
     check(`tld30 ${occ} ขั้น 4 ไม่มีช่วงต่อ`, promoOf30(st) === undefined);
   }
@@ -8493,6 +8793,109 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   st.kinFocus = {};
   E.focusDisciple(st, [{ role: 'disciple', taught: true }]);
   check('tld74 taught: เรียกศิษย์ที่สอนวิชา ไม่ใช่คนแรก · นับ 2 จาก 3', st.kinFocus.disciple === got[1].id && E.familyOk(st, { role: 'disciple', taught: true, count: [2, 2] }) && E.familyOk(st, { role: 'disciple', taught: false, count: [1, 1] }), JSON.stringify(st.kinFocus));
+}
+
+// ใบ 431: การ์ดเลื่อนขั้นใบเดิมออกครบ PROMO_ASK ครั้งแล้วไม่ถามอีก แกนประเมินเงียบด้วยน้ำหนักปุ่มแรก
+{
+  const content = loadContent();
+  const R = await import('../src/engine/rank.mjs');
+  const L = await import('../src/engine/life.mjs');
+  const at = (seed, seen) => {
+    const x = Object.assign(newLife(seed, content), { age: 30, workFrom: 22, occupation: content.era.careers.ladders.gov.steps[0].occ, ladder: { id: 'gov', rank: 0, since: 22, prog: 0, from: 22 }, knowledge: 80, scheduled: [] });
+    x.occupationName = content.era.finance.occupations.find((o) => o.id === x.occupation).name;
+    if (seen) x.promoSeen = { promo_gov_0: seen };
+    x.ladder.prog = R.PROMO.gov[0].years;
+    return x;
+  };
+
+  const c = at(1, 0);
+  const none = c.promoSeen;
+  R.askPromo(c);
+  const one = R.promoQuiet(c);
+  R.promote(c, 0);
+  const missed = c.promoSeen.promo_gov_0;
+  const card = R.askPromo(c);
+  check('ใบ 431 นับครั้งที่การ์ดออก: ยังไม่ออกไม่มีช่อง · 1 ครั้งยังถาม · 2 ครั้งเงียบ · ผลพลาดไม่นับซ้ำ', none === undefined && !one && missed === 1 && card.id === 'promo_gov_0' && R.promoQuiet(c) && c.promoSeen.promo_gov_0 === 2, JSON.stringify(c.promoSeen));
+  R.promote(c, 1);
+  check('ใบ 431 ได้เลื่อนแล้วขั้นใหม่ถามใหม่', c.ladder.rank === 1 && !R.promoQuiet(c));
+  c.ladder.rank = 0;
+  check('ใบ 431 เคยผ่านขั้นแล้วกลับมาขั้นเดิมก็ยังนับต่อ', R.promoQuiet(c));
+
+  const year = (seed, seen) => {
+    const x = at(seed, seen);
+    L.stepYear(x);
+    return { x, card: x.due.filter((d) => d.ev?.id === 'promo_gov_0').length, lines: x.due.filter((d) => d.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว')) };
+  };
+  const asked = year(1, 1);
+  check('ใบ 431 ออกมาแล้ว 1 ครั้ง: ยังได้การ์ดและนับเป็น 2 ไม่มีบรรทัดประเมินเงียบ', asked.card === 1 && asked.lines.length === 0 && asked.x.promoSeen.promo_gov_0 === 2);
+  const quiet = Array.from({ length: 60 }, (_, i) => year(i + 1, 2));
+  const won = quiet.filter((q) => q.x.ladder?.rank === 1), lost = quiet.filter((q) => q.x.ladder?.rank === 0);
+  check('ใบ 431 ออกครบแล้วไม่ออกการ์ดอีก · รอบเงียบมีทั้งผ่านและไม่ผ่าน', quiet.every((q) => q.card === 0) && won.length > 0 && lost.length > 0, `ผ่าน ${won.length} ไม่ผ่าน ${lost.length}`);
+  check('ใบ 431 ผ่านเงียบ = การ์ดผลใบเดียว บอกชื่อขั้นใหม่', won.every((q) => q.lines.length === 1 && q.lines[0].text.includes(`ได้เลื่อนเป็น${content.era.careers.ladders.gov.steps[1].name}`) && q.lines[0].tag === 'good' && !q.lines[0].rc));
+  check('ใบ 431 ไม่ผ่านเงียบ = ไม่มีบรรทัด นับปีใหม่ทั้งรอบ', lost.every((q) => q.lines.length === 0 && q.x.ladder.prog === 0 && q.x.promoSeen.promo_gov_0 === 2));
+  const ranks = () => Array.from({ length: 60 }, (_, i) => year(i + 1, 2).x.ladder.rank).join('');
+  const l = lost[0].x.seed;
+  check('ใบ 431 ผลรอบเงียบซ้ำได้จาก seed+อายุ', ranks() === quiet.map((q) => q.x.ladder.rank).join(''));
+  check('ใบ 431 รอบเงียบไม่ดึง st.rng เทียบปีที่ยังถาม', year(l, 2).x.rng.next() === year(l, 1).x.rng.next());
+
+  // ปีชดเชยหลังทริปเดิน stepYear รวดโดยใบยังไม่ตอบ — ใบที่ค้างยังไม่ได้ออก จึงไม่นับซ้ำและไม่ประเมินเงียบ
+  const stuck = (x) => ({
+    cards: x.due.filter((d) => d.ev?.id === 'promo_gov_0').length,
+    quiet: x.due.filter((d) => d.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว')).length,
+    rank: x.ladder.rank, seen: x.promoSeen.promo_gov_0,
+  });
+  const held = [0, 1].flatMap((seen) => Array.from({ length: 30 }, (_, i) => {
+    const x = at(i + 1, seen);
+    for (let y = 0; y < 3; y++) L.stepYear(x, true);
+    return { ...stuck(x), want: seen + 1 };
+  }));
+  check('ใบ 431 ปีชดเชย: ใบค้างใบเดียว นับครั้งเดียว ไม่ประเมินเงียบ', held.every((h) => h.cards === 1 && h.quiet === 0 && h.rank === 0 && h.seen === h.want), JSON.stringify(held.find((h) => h.cards !== 1 || h.quiet || h.rank || h.seen !== h.want)));
+  const { startIsekai } = await import('../src/engine/isekai.mjs');
+  const back = Array.from({ length: 30 }, (_, i) => {
+    const x = at(i + 1, 1);
+    x.trip = startIsekai({ seed: i + 1, trip: { age: 30, from: 30, thai: 3, money0: 0, wit: 1 } });
+    Object.assign(x.trip, { step: 'over', home: true, ending: { title: 'กลับบ้าน' } });
+    x.queue = [];
+    L.nextCard(x);
+    return { ...stuck(x), age: x.age, fresh: x.due.find((d) => d.ev?.id === 'promo_gov_0')?.ev.text.startsWith(`อายุ ${x.age} ปี`) };
+  });
+  check('ใบ 431 กลับจากทริป 3 ปี: ได้ใบเลื่อนขั้นใบเดียวสร้างจากปีล่าสุด ไม่เลื่อนเงียบ', back.every((h) => h.age === 33 && h.cards === 1 && h.quiet === 0 && h.rank === 0 && h.seen === 2 && h.fresh), JSON.stringify(back.find((h) => h.cards !== 1 || h.quiet || h.rank || h.seen !== 2 || !h.fresh)));
+
+  // นิสัยตรงสาย: ผ่านเงียบต้องได้ค่าและป้ายเท่ากับกดปุ่มแรกแล้วผ่าน · คนใจกล้า (ค่าที่ใบนี้ไม่แตะ) เป็นตัวควบคุม
+  const passed = (quietPath, nature) => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const x = Object.assign(at(seed, quietPath ? 2 : 1), { nature, happiness: 50 });
+      L.stepYear(x);
+      let before = x.happiness, line = x.due.find((d) => d.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว'));
+      if (!quietPath) {
+        x.queue = x.due.filter((d) => d.ev?.id === 'promo_gov_0');
+        x.due = [];
+        L.nextCard(x);
+        before = x.happiness;
+        L.choose(x, 0);
+        line = L.nextCard(x);
+      }
+      if (x.ladder.rank === 1) return { seed, happiness: x.happiness, gain: x.happiness - before, because: line.because };
+    }
+  };
+  const gain = (n) => passed(false, n).gain;
+  const quietGain = passed(true, 'calm').happiness - passed(true, 'bold').happiness;
+  const pressGain = gain('calm') - gain('bold');
+  check('ใบ 431 ผ่านเงียบได้แรงนิสัยเท่ากดปุ่มแรก', pressGain > 0 && Math.abs(quietGain - pressGain) < 1e-9, `กด +${pressGain} · เงียบ +${quietGain}`);
+  const why = (q, n) => passed(q, n).because;
+  const calmLine = `เพราะคุณเป็นคน${content.nature.natures.calm.name} ผลดีเมื่อกี้เลยมากขึ้นอีกนิด`;
+  check('ใบ 431 ผ่านเงียบขึ้นป้ายนิสัยเหมือนกดปุ่ม · นิสัยไม่ตรงไม่ขึ้น', why(false, 'calm') === calmLine && why(true, 'calm') === calmLine && why(true, 'bold') === undefined, JSON.stringify([why(false, 'calm'), why(true, 'calm'), why(true, 'bold')]));
+
+  // เล่นทั้งชีวิตด้วยบอทที่กดรอตามคิว (ไม่มีทางถูกไล่ออกจากซอง): ใบเดิมออกไม่เกิน PROMO_ASK
+  let most = 0, silent = 0;
+  for (let i = 0; i < 150; i++) {
+    const seen = {};
+    playLife(mixSeed(431, i), content, (card, rng) => (/^promo_/.test(card.id ?? '') ? 0 : random(card, rng)), (card) => {
+      if (card.kind !== 'result' && /^promo_/.test(card.id ?? '')) most = Math.max(most, seen[card.id] = (seen[card.id] ?? 0) + 1);
+      if (card.text?.startsWith('ผลประเมินรอบนี้ออกแล้ว')) silent++;
+    });
+  }
+  check('ใบ 431 ทั้งชีวิต: ใบเลื่อนขั้นใบเดิมออกไม่เกิน 2 ครั้ง และมีชีวิตที่ได้เลื่อนเงียบจริง', most === R.PROMO_ASK && silent > 0, `สูงสุด ${most} · เลื่อนเงียบ ${silent}`);
 }
 
 if (fails.length) {

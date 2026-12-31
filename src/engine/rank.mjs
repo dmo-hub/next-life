@@ -45,7 +45,7 @@ export const PROMO = {
     { years: 5, need: { network: 60 }, odds: 1 },
   ],
 };
-// ช่วงเลื่อนเฉพาะอาชีพ (ทับ PROMO ตามเลขขั้น) · ชาวนากับค้าขายใช้สายเดียวกันแต่เป้าถึงขั้น 4 ต่างกัน (ค้าขาย 10–15% ชาวนา 5–8%) จึงจูนแยก
+// ช่วงเลื่อนเฉพาะอาชีพ (ทับ PROMO ตามเลขขั้น) · ชาวนากับค้าขายใช้สายเดียวกันแต่เป้าถึงขั้น 4 ต่างกัน (ค้าขาย 10–15% ชาวนา 5–8% · วัดจากคนไม่ฝึกทักษะ คนฝึกตรงสายสูงกว่านี้ได้) จึงจูนแยก
 export const PROMO_OCC = {
   trade: { farmer: { 2: { years: 12, need: { network: 70 }, odds: 0.25 } } },
 };
@@ -148,6 +148,26 @@ function syncOcc(st) {
   st.occupationName = o.name;
 }
 
+// ใบ 431: การ์ดเลื่อนขั้นใบเดิมออกครบจำนวนนี้แล้วไม่ถามอีก แกนประเมินเงียบแทน
+// นับทุกครั้งที่ออกไม่ว่าผ่านหรือพลาด เพราะออกจากสายแล้วกลับเข้าใหม่จะเจอใบเดิมอีก
+export const PROMO_ASK = 2;
+const promoKey = (st) => `promo_${st.ladder.id}_${st.ladder.rank}`;
+export const promoQuiet = (st) => (st.promoSeen?.[promoKey(st)] ?? 0) >= PROMO_ASK;
+export function askPromo(st) {
+  const k = promoKey(st);
+  (st.promoSeen ??= {})[k] = (st.promoSeen[k] ?? 0) + 1;
+  return promoCard(st);
+}
+// ปีชดเชยหลังทริปเดินรวดโดยใบยังไม่ตอบ — รอบใหม่แทนใบค้างด้วยใบที่สร้างจากปีนี้ ยังถือเป็นการออกครั้งเดียว
+// ต่อท้ายแถวเหมือนใบใหม่ ลำดับการ์ดหลังกลับจึงไม่ขยับ
+export function refreshPromo(st) {
+  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st));
+  if (i < 0) return false;
+  st.due.splice(i, 1);
+  st.due.push({ kind: 'eraEvent', ev: promoCard(st), age: st.age });
+  return true;
+}
+
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ
 // (เดิมนับครึ่งรอบ การ์ดขั้นเดิมวนกลับมาทุก 2–4 ปี เจ้าของเห็นว่าซ้ำ)
 export function promote(st, n) {
@@ -221,7 +241,7 @@ export function promoCard(st) {
   const miss = (text, fx = {}) => ({ weight: 1, text, effects: { promote: 0, ...fx } });
   const k = 0.5 + st.ladder.rank * 0.5;
   return {
-    id: `promo_${st.ladder.id}_${st.ladder.rank}`,
+    id: promoKey(st),
     category: 'work_money',
     type: 'A',
     text: `อายุ ${st.age} ปี ทำงานเป็น${stepName(st, st.ladder.rank)}มา ${st.age - st.ladder.since} ปี รอบประเมินเลื่อนเป็น${next}มาถึงแล้ว`,
