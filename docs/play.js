@@ -7235,9 +7235,10 @@ function stepYear(st, catchUp = false) {
     st.money -= p;
     paid += p;
   }
+  // บ้านจ่ายส่วนขาดก่อน แล้วค่อยตัดสินผิดนัดกับเพื่อน: คนที่ยังไม่เคยทำงานบ้านจ่ายครบ เพื่อนจึงไม่ได้เงินขาด (เจ้าของเคาะ)
+  homePays(st);
   friendMissed(st);
   st.debts = st.debts.filter((d) => !debtDone(d));
-  homePays(st);
   const stage = stageOf(st.age);
   if (st.legacy && st.age >= st.legacy.age) receiveLegacy(st, year, stage);
   if (st.letter && !st.letter.read && !st.legacy && st.age >= st.letter.age) receiveLetter(st);
