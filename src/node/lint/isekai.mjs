@@ -16,11 +16,12 @@ export const ISEKAI_RULES = [
   { id: 'isekai-merit', desc: 'merit = รายการ {cat, level} หมวดที่มีจริง · หมวดกลาง/ธงไม่มี level · หมวดอื่น level 1–3' },
   { id: 'isekai-next', desc: 'next ชี้การ์ด follow ใน yaml · การ์ด follow ต้องมีใครชี้มา (ไม่งั้นไม่มีทางถึง)' },
   { id: 'isekai-overlap', desc: `overlap_stage = [จาก, ถึง] ขั้นค่าซ้อนทับ 0–${OVERLAP_STAGE_MIN.length - 1} จำนวนเต็ม (รูปเดียวกับ when.overlap_stage ฝั่งไทย)` },
+  { id: 'isekai-loot', desc: 'loot = รายการ id ไม่ซ้ำใน content/rules/items.yaml บนตัวเลือกที่ไม่ทอย หรือบน win/lose' },
 ];
 
 const CARD_KEYS = ['id', 'ch', 'title', 'text', 'choices', 'minFame', 'adult', 'follow', 'overlap_stage', 'lost', 'kin', ...Object.keys(CONT_DECK)];
-const CHOICE_KEYS = ['t', 'fx', 'text', 'stat', 'dc', 'tag', 'win', 'lose', 'flag', 'next', 'need', 'merit', 'upgrade'];
-const OUT_KEYS = ['fx', 'text', 'flag', 'next', 'upgrade'];
+const CHOICE_KEYS = ['t', 'fx', 'text', 'stat', 'dc', 'tag', 'win', 'lose', 'flag', 'next', 'need', 'merit', 'upgrade', 'loot'];
+const OUT_KEYS = ['fx', 'text', 'flag', 'next', 'upgrade', 'loot'];
 const POWERS = ['major', 'falling', 'rising'];
 const CH = new Set(ISEKAI_STAGES.flatMap((s) => s.ch));
 const TAGS = new Set(Object.values(ISEKAI_FOCUS).map((f) => f.tag).filter(Boolean));
@@ -28,8 +29,8 @@ const ID = /^[a-z][a-z0-9_]*$/;
 const FLAG = /^[a-z][a-z0-9_]*$/;
 const str = (v) => typeof v === 'string' && v.trim() !== '';
 
-// docs = [{file, doc}] · คืน [{file, id, rule, msg}]
-export function lintIsekai(docs) {
+// docs = [{file, doc}] · items = id ของในทะเบียน · คืน [{file, id, rule, msg}]
+export function lintIsekai(docs, items = []) {
   const out = [];
   const jsIds = new Set(ISEKAI_EVENTS.filter((e) => !ISEKAI_YAML.has(e.id)).map((e) => e.id));
   const seen = new Map();
@@ -74,6 +75,7 @@ export function lintIsekai(docs) {
           if (!ISEKAI_STAT[c.stat]) bad(id, 'isekai-roll', `${at} stat ต้องเป็น ${Object.keys(ISEKAI_STAT).join('/')}`);
           if (!(isInt(c.dc) && c.dc > 0 && c.dc <= 40)) bad(id, 'isekai-roll', `${at} dc ต้องเป็นจำนวนเต็ม 1–40`);
           if (!isObj(c.win) || !isObj(c.lose)) bad(id, 'isekai-roll', `${at} ทอยต้องมีทั้ง win และ lose`);
+          if (c.loot !== undefined) bad(id, 'isekai-loot', `${at} ทอยแล้ว loot อยู่ใน win/lose ไม่ใช่ที่ตัวเลือก`);
           if (c.text !== undefined || c.fx !== undefined || c.flag !== undefined || c.upgrade !== undefined) bad(id, 'isekai-roll', `${at} ทอยแล้วผลอยู่ใน win/lose ไม่ใช่ที่ตัวเลือก`);
           for (const k of ['win', 'lose']) if (isObj(c[k])) outs.push([`${at}.${k}`, c[k]]);
         } else outs.push([at, c]);
@@ -86,6 +88,7 @@ export function lintIsekai(docs) {
           if (o.fx !== undefined && (!isObj(o.fx) || Object.entries(o.fx).some(([k, v]) => !ISEKAI_FX[k] || typeof v !== 'number' || !Number.isFinite(v)))) bad(id, 'isekai-roll', `${p} fx แตะได้แค่ ${Object.keys(ISEKAI_FX).join(' ')} เป็นตัวเลข`);
           if (o.flag !== undefined && !(typeof o.flag === 'string' && FLAG.test(o.flag))) bad(id, 'isekai-shape', `${p} flag ต้องเป็นตัวพิมพ์เล็ก/_`);
           if (o.upgrade !== undefined && o.upgrade !== true) bad(id, 'isekai-roll', `${p} upgrade ใช้ได้แค่ true`);
+          if (o.loot !== undefined && (!Array.isArray(o.loot) || !o.loot.length || new Set(o.loot).size !== o.loot.length || !o.loot.every((x) => items.includes(x)))) bad(id, 'isekai-loot', `${p} loot ต้องเป็นรายการ id ไม่ซ้ำที่มีในทะเบียนของ ได้ ${JSON.stringify(o.loot)}`);
           if (o.next !== undefined) cards.at(-1).next = [...(cards.at(-1).next ?? []), [p, o.next]];
         }
         if (c.merit !== undefined) {

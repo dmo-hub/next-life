@@ -12,6 +12,7 @@ import { heirPets, heirSibs, isDivorced, letterTo, deadKinOf, pickKinGhost, spee
 import { CHRONIC } from './death.mjs';
 import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenOk, poolMultiplier, fill, reckoning, weighted, AFTERLIFE_STAGE, disputes, choiceHints, noteDeed, standingOf, funeralGuests, realAt, netWorth, lifeTreeMain, lifeGatesOpen, overlapOf, overlapStep, overlapLeftIsekai, overlapStageOf, OVERLAP_STAGE_MIN, TABOO } from './life.mjs';
 import { goneKind, ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
+import { itemIds, packItems } from './items.mjs';
 import { ladderOf } from './rank.mjs';
 import { warnPick } from './warn.mjs';
 import { pastOf } from './past.mjs';
@@ -336,15 +337,50 @@ function carryCard(af) {
   const h = af.heir;
   const amount = carryAmount(h);
   const who = af.path === 'blood' ? `เล่นต่อเป็น${h.name} ${h.tier ? kinTier(h.tier).name : 'ศิษย์'}อายุ ${h.start.age} ปี` : af.path === 'child' ? `กลับมาเกิดเป็น${kinTier(h.tier).name}ของตัวเอง` : af.from ? 'กลับจากต่างโลกมาเกิดใหม่' : 'ไปเกิดใหม่';
-  return emitAfter(af, {
+  const card = {
     kind: 'carry',
     type: 'B',
     text: `ก่อนดื่มน้ำลืมชาติ พญายมแจ้งว่ากรรมที่ติดตัวไปครั้งนี้${amount} · ${who} เป็น${h.sex} ฐานะ${h.cls}`,
     lineage: lineageText(h.lineage),
     note: 'กติกาแฟนตาซีของเกม ได้แรงบันดาลใจจากไตรภูมิพระร่วงและคติไทย',
     choices: [],
-    done: true,
-  });
+  };
+  // ศิษย์ไม่รับของบ้านครู (ใบ tld18) จึงไม่ถาม
+  const ids = af.path === 'blood' && !h.tier ? [] : itemIds(af.st.items);
+  if (ids.length > 1) {
+    af.pending = { keep: 'heir', ids, card, choices: ids.map(() => ({ merit: [] })) };
+    // ใบเดียวกับใบจบใน packHeir: ถามก่อน แล้วขึ้นซ้ำพร้อมปุ่มไปเกิด (decisions 95) จึงนับใน af.cards ครั้งเดียว
+    return { stage: AFTERLIFE_STAGE, ...card, ask: KEEP_ASK, choices: keepNames(af, ids) };
+  }
+  return packHeir(af, card, ids[0]);
+}
+
+// พกข้ามชาติ/ข้ามโลกได้ชิ้นเดียวทุกทิศ (world-overlap 24 · decisions 93–95): มีชิ้นเดียวไม่ถาม · ที่เหลือหาย
+export const KEEP_ASK = 'ของติดตัวพกไปได้ชิ้นเดียว จะเอาชิ้นไหนไป';
+const keepNames = (af, ids) => ids.map((id) => af.st.content.items.list[id].name);
+function keepCard(af) {
+  const ids = itemIds(af.st.items);
+  af.pending = { keep: 'isekai', ids, choices: ids.map(() => ({ merit: [] })) };
+  return emitAfter(af, { kind: 'keep', type: 'B', text: KEEP_ASK, choices: keepNames(af, ids) });
+}
+function chooseKeep(af, p, idx) {
+  const id = p.ids[idx];
+  if (!id) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  af.pending = null;
+  if (p.keep === 'heir') af.packed = { card: p.card, id };
+  else {
+    af.st.items = packItems(af.st.content.items, [id]);
+    sendToIsekai(af);
+  }
+}
+// ทายาทในตระกูลได้ชิ้นที่พกกับของตกทอดอีกชิ้น (decisions 94) · เกิดบ้านอื่นได้แค่ชิ้นที่พก
+function packHeir(af, card, keep) {
+  const { heir: h, st } = af;
+  const from = h.tier && h.legacy ? `${h.legacy.from}${st.name ?? ''}` : null;
+  const loom = from ? heirloomOf(st, keep) : null;
+  if (keep) h.keep = { id: keep, ...(from && { from }) };
+  if (loom) h.heirloom = { id: loom, from };
+  return emitAfter(af, { ...card, ...(keep && { keep: st.content.items.list[keep].name }), done: true });
 }
 
 // ผังตระกูล (ใบ 05: เลิกเมื่อไรก็ดูได้) — หน้าจอวาดระหว่างชีวิตจาก st.lineage และบนการ์ดส่งต่อ
@@ -361,11 +397,20 @@ function closeIsekai(af) {
   af.st.ledger = isk.ledger;
   // ขั้นที่อัปในชาตินี้ติดไปชาติต่างโลกถัดไป (sendToIsekai อ่าน af.st.skills)
   if (af.st.skills) af.st.skills = skillsBack(af.st.skills, isk);
+  if (isk.items) af.st.items = isk.items;
   af.from = { name: isk.name, run: isk.run, memory: isekaiMemory(isk), real: isk.real };
   af.isekai = null;
   af.path = null;
   af.steps = ['verdict', 'path', 'scene', 'carry'];
   af.i = 0;
+}
+
+// หายตัวไปทั้งร่าง = กระเป๋าไปทั้งใบ ไม่ถาม · ทางอื่นมีของหลายชิ้นต้องเลือกชิ้นที่พกก่อน (ขั้น keep)
+// ชาติต่างโลกที่จบแล้ว (af.from) ตายจริงในโลกนั้น — ธงของชาติไทยยังติดอยู่ จึงต้องกันไว้ ไม่ให้รอบถัดไปพกทั้งก้อนด้วย
+const wholeBody = (af) => !af.from && !!af.st.flags?.isekai_call && isGone(af.st);
+function goIsekai(af) {
+  if (!wholeBody(af) && itemIds(af.st.items).length > 1) af.steps.splice(af.i, 0, 'keep');
+  else sendToIsekai(af);
 }
 
 // ส่งดวงวิญญาณไปต่างโลก: กรรมที่ติดตัวไปคิดแบบเดียวกับการเกิดใหม่ (หักฝั่งที่ชี้ปลายทาง แล้วสุ่มสัดส่วน) — ไปต่างโลกไม่ใช่ทางลบบาป
@@ -375,8 +420,7 @@ function sendToIsekai(af) {
   const prev = af.from;
   // เข้าต่างโลกครั้งแรกของรอบปรโลกนี้ (เกิด/ถูกเรียก) ขณะตระกูลเคยออกจากต่างโลกมาแล้ว = กลับเข้าโลกเดิม · รอบต่อเนื่อง (prev) ยังไม่ได้ออก
   if (!prev && overlapLeftIsekai(af.st)) overlapStep(af.st);
-  // ชาติต่างโลกที่จบแล้ว (prev) ตายจริงในโลกนั้น — ธงของชาติไทยยังติดอยู่ จึงต้องกันไว้ ไม่ให้รอบถัดไปพกทั้งก้อนด้วย
-  const whole = !prev && !!af.st.flags?.isekai_call && isGone(af.st);
+  const whole = wholeBody(af);
   af.isekai = startIsekai({
     seed: af.st.seed,
     karma: af.verdict.x,
@@ -391,6 +435,7 @@ function sendToIsekai(af) {
     hints: af.st.content.nearHints,
     // ชุดที่พกตอนเกิดชีวิตไทยนี้ ใช้ต่อทุกชาติต่างโลกที่ตามมาจนเกิดใหม่ (06s)
     carry: af.st.skills ?? [],
+    items: af.st.items,
     medic0: isekaiThaiMedic(af.st.flags),
     // โลกจำของที่ชาติต่างโลกก่อน ๆ ทั้งเซฟสร้างไว้ (B68h) — รวมชาติที่เพิ่งจบในช่วงนี้ซึ่งยังไม่ลงผังของชาติไทย
     // ทริปไปกลับของชาตินี้ (B68m) ยังไม่ลงผัง — ส่งเป็นแถวชั่วคราว
@@ -530,6 +575,11 @@ export function nextAfterCard(af) {
     const q = af.queue.shift();
     return q.loop ? loopEmit(af, q) : emitAfter(af, q);
   }
+  if (af.packed) {
+    const { card, id } = af.packed;
+    delete af.packed;
+    return packHeir(af, card, id);
+  }
   const step = af.steps[af.i++];
   // ปรโลกล็อก = ข้ามฉากเรื่องเล่า · ไม่ตัดออกจาก steps ให้เซฟที่ค้างกลางฉากโหลดได้
   if (AFTER_STORY.includes(step) && !dlcOpen(af.st, 'afterlife')) return nextAfterCard(af);
@@ -548,11 +598,12 @@ export function nextAfterCard(af) {
   // กดรับการ์ดชวนในชีวิต (B68d) = ถูกเรียกไปแล้ว ไม่มีการ์ดเลือกทางเกิด
   if (step === 'path' && af.st.flags?.isekai_call && !af.from) {
     af.path = 'isekai';
-    sendToIsekai(af);
+    goIsekai(af);
     return nextAfterCard(af);
   }
   if (step === 'path') return pathCard(af);
   if (step === 'scene') return sceneCard(af, pickScene(af, af.path === 'child' ? 'ancestor' : 'realm'));
+  if (step === 'keep') return keepCard(af);
   if (step === 'carry') return carryCard(af);
   throw new Error('ระหว่างชาติจบแล้ว — ต่อด้วย nextLife');
 }
@@ -578,8 +629,9 @@ function addBonus(af, fx = {}) {
 
 // heirId = คนที่เลือกจากรายชื่อ card.heirs (เฉพาะปุ่มสายเลือด)
 export function chooseAfter(af, idx, heirId = null) {
-  if (af.isekai) return chooseIsekai(af.isekai, idx);
+  if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content.items);
   const p = af.pending;
+  if (p?.keep) return chooseKeep(af, p, idx);
   if (p?.world) return chooseWorld(af, idx);
   if (p?.path) {
     const path = idx < p.choices.length ? PATHS[idx] : null;
@@ -590,7 +642,7 @@ export function chooseAfter(af, idx, heirId = null) {
     }
     af.pending = null;
     af.path = path.id;
-    if (path.id === 'isekai') sendToIsekai(af);
+    if (path.id === 'isekai') goIsekai(af);
     return;
   }
   if (p?.scene === 'loop') return chooseLoop(af, p, idx);
@@ -683,12 +735,12 @@ function kinGoneOf(st, blood) {
   return out.sort((a, b) => a.year - b.year).slice(-CHRONICLE_GONE).map((g) => ({ word: g.word, name: g.name, at: g.year - blood.born }));
 }
 
-// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง
+// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง · ข้ามชิ้นที่พกไปแล้ว (keep)
 // ไม่ดึงเลขสุ่ม ⇒ ทายาทที่รุ่นก่อนไม่มีของได้ทุกไบต์เท่าเดิม
-function heirloomOf(st) {
+function heirloomOf(st, keep) {
   const reg = st.content.items;
-  const kept = Object.entries(reg.list).find(([, it]) => it.from_flag && st.flags[it.from_flag])?.[0];
-  return kept ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find(Boolean) ?? null;
+  const house = Object.entries(reg.list).find(([id, it]) => id !== keep && it.from_flag && st.flags[it.from_flag])?.[0];
+  return house ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find((id) => id && id !== keep) ?? null;
 }
 
 // พ่อ/แม่ของรุ่นถัดไปที่ชะตารู้แล้ว (diesAt) พาสาเหตุไปด้วย (B110 ชิ้น 2) — ลูกได้ประวัติครอบครัวและการ์ดรู้ว่าป่วยปีเดียวกับที่ชาติก่อนรู้
@@ -858,8 +910,6 @@ function makeHeir(af, r) {
   // ตระกูลเริ่มจำคนตายตั้งแต่ชาติที่ทำให้ค่าซ้อนขึ้นจาก 0 · ค่า 0 ไม่มีช่อง ⇒ ทายาทเท่าเดิมทุกไบต์ · ไม่จำกัดจำนวน (ล้างตอนรอบใหม่)
   const deadKin = overlap && !pupil ? [...(st.deadKin ?? []), ...deadKinOf(st)] : [];
   const kinGone = blood ? kinGoneOf(st, blood) : [];
-  // ของตกทอดถึงเฉพาะทายาทในตระกูล (เฝ้าลูกหลาน · สายเลือด) — เกิดใหม่ตามกรรมไปเกิดบ้านอื่น ของไม่ตามไป
-  const heirloom = tier && legacy ? heirloomOf(st) : null;
   // นัดรอได้ที่ยังค้าง (ใบ 145) ตกถึงทายาทในตระกูลเป็นการ์ดฝั่งทายาท (heir) · นัดที่ไม่มีการ์ดฝั่งทายาทจบไปกับผู้ตาย
   const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event]).map((x) => x.heir))] : [];
   return {
@@ -915,7 +965,6 @@ function makeHeir(af, r) {
     // ความจำข้ามชาติไปกับทุกทางเกิด · ภูมิ = ภูมิที่ปรโลกชี้ให้ชาติไทย (แบบแถวผังตระกูล)
     past: pastOf(st, thai.realm.id, isGone(st)),
     ...(deadKin.length && { deadKin }),
-    ...(heirloom && { heirloom: { id: heirloom, from: `${legacy.from}${st.name ?? ''}` } }),
     ...(pending.length && { pending }),
   };
 }

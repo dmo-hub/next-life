@@ -1,0 +1,13 @@
+# ตัวควบคุม: loot ชี้ของที่ไม่มีในทะเบียน
+cards:
+  - id: bad_x
+    regions: [helvard]
+    ch: [2]
+    title: ชื่อ
+    text: ข้อความ
+    choices:
+      - t: ก
+        text: ผลก
+        loot: [ghost]
+      - t: ข
+        text: ผลข

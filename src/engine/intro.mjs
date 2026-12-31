@@ -63,6 +63,12 @@ function kinText(k, v, who) {
   return `${STAT_LABELS[k]} ${up ? '↑' : '↓'} — ${why}`;
 }
 
+function itemLine(st, { id, from }) {
+  const { list, slots } = st.content.items;
+  const { name, slot, text } = list[id];
+  return `${name}${from ? `ของ${from}` : ''} อยู่ใน${slot && st.items?.wear[slot] === id ? `ช่อง${slots[slot]}` : 'กระเป๋า'}ของคุณ · ${text}`;
+}
+
 // สิ่งที่สืบทอด (รุ่นที่ 2 ขึ้นไป) อ่านจาก heir ที่การ์ดส่งต่อสร้าง — เลือกช่องเองทีละช่อง ไม่ส่ง heir ทั้งก้อน (มีบัญชีที่ส่งต่อ)
 function inheritText(st, heir) {
   // ฐานะเทียบกับชาติไทยล่าสุด — แถวต่างโลก (B68) ไม่มีฐานะ
@@ -85,14 +91,16 @@ function inheritText(st, heir) {
   else out.push(d ? `ฐานะ ${d > 0 ? '↑' : '↓'} — เกิดในบ้านที่ฐานะ${d > 0 ? 'ดีกว่า' : 'ด้อยกว่า'}ชาติก่อน (ชาติก่อนฐานะ${prev.cls})` : `ฐานะ — ใกล้เคียงชาติก่อน (ฐานะ${prev.cls})`);
   if (who && heir.legacy) {
     out.push(legacyText(heir.legacy, who));
-    // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน
-    const loom = heir.heirloom && st.content.items.list[heir.heirloom.id];
-    if (loom) out.push(`ของตกทอด — ${loom.name}ของ${heir.heirloom.from} อยู่ในช่อง${st.content.items.slots[loom.slot]}ของคุณ · ${loom.text}`);
+    // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน · ชิ้นที่รุ่นก่อนเลือกพกขึ้นก่อน (world-overlap 24)
+    for (const x of [heir.keep, heir.heirloom]) if (x) out.push(`ของตกทอด — ${itemLine(st, x)}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);
     }
-  } else out.push('ไม่ได้รับมรดกหรือคนรู้จักจากบ้านเก่า มีแต่กรรมที่ติดมา');
+  } else {
+    out.push(`ไม่ได้รับมรดกหรือคนรู้จักจากบ้านเก่า มีแต่กรรม${heir.keep ? 'กับของชิ้นเดียว' : ''}ที่ติดมา`);
+    if (heir.keep) out.push(`ของที่พกมา — ${itemLine(st, heir.keep)}`);
+  }
   return out;
 }
 
