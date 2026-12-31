@@ -404,8 +404,10 @@ const obey = (card, rng, h) => {
   }
   return BOTS.สุ่ม(card, rng, h);
 };
+// เพดานแยกจาก HEIR_RETRY: บอทวนต้นโซ่ ตัวหายาก (debt_house_sell_01#heed_letter) จึงถึงได้แค่ 1 ใน 6 ชีวิต · เจอครบแล้วหยุดเอง (ใบ tld 472)
+const CHAIN_RETRY = 1000;
 let chainLives = 0;
-for (let i = 0; chainRoots.length && i < HEIR_RETRY && [...chainWant].some((k) => !chainHit.has(k)); i++) {
+for (let i = 0; chainRoots.length && i < CHAIN_RETRY && [...chainWant].some((k) => !chainHit.has(k)); i++) {
   const s = mixSeed(seed, 9700 + i);
   const p = newLife(s, content);
   const root = chainRoots[i % chainRoots.length];
