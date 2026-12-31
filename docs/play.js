@@ -13841,6 +13841,15 @@ const UNTRIED_CAP = 4000;
 const fresh = () => ({ v: 1, c: {} });
 
 // แถวของการ์ด: { l: ชีวิตล่าสุดที่เจอ, r: 1 = เคยเจอก่อนชีวิต l, p: [index ตัวเลือกที่เคยกด] }
+// เบราว์เซอร์ปิดที่เก็บ: แค่อ่านตัวแปร localStorage ก็ throw ก่อนถึง try ของตัวอ่าน/เขียน — ผู้เรียกส่งทางอ่านมาแทนตัวแปร
+function untriedStore(get) {
+  try {
+    return get();
+  } catch {
+    return null;
+  }
+}
+
 function untriedRead(storage) {
   try {
     const o = JSON.parse(storage.getItem(UNTRIED_KEY));
@@ -14133,11 +14142,11 @@ function yearDelta(age, s) {
 const untriedCard = (card) => card.kind === 'event' && !!card.id && card.choices?.length > 1;
 function untriedFor(card) {
   if (!untriedCard(card)) return new Set();
-  return new Set(untriedMarks(untriedRead(localStorage), card.id, card.choices.length, lifeKey()));
+  return new Set(untriedMarks(untriedRead(untriedStore(() => localStorage)), card.id, card.choices.length, lifeKey()));
 }
 function untriedPick(card, i) {
   if (!untriedCard(card)) return;
-  untriedWrite(localStorage, untriedNote(untriedRead(localStorage), card.id, i, lifeKey()));
+  untriedWrite(untriedStore(() => localStorage), untriedNote(untriedRead(untriedStore(() => localStorage)), card.id, i, lifeKey()));
 }
 function veil(card, i) {
   // การ์ดผลที่มีตัวเลือก (343) ตั้ง pending.res ตอนออก — อ่านค่าซ่อนจากตัวเลือกดิบชุดเดียวกับการ์ดเหตุการณ์
@@ -16072,10 +16081,12 @@ function lifeLine(age) {
 // ภาพแชร์รับเฉพาะช่องที่ไล่ชื่อไว้ตรงนี้ — บัญชีบุญบาปบนการ์ดตายหลุดลงภาพไม่ได้ แม้แกนเกมจะเติมช่องใหม่ให้การ์ด
 function shareFacts(card) {
   const { titles } = lifeTitles(card);
+  const n = birthOneIn();
   return {
     age: card.age,
     name: st.name,
-    who: `${st.sex} · ${provinceLabel(st)} · ฐานะ${classNow(st)}`,
+    // ตัวเลขโอกาสเป็นของฐานะตอนเกิด จึงต้องคู่กับฐานะตอนเกิด · คิดไม่ได้ = บรรทัดฐานะปัจจุบัน
+    who: `${st.sex} · ${provinceLabel(st)} · ${n ? `เกิดฐานะ${st.cls} · 1 ใน ${n}` : `ฐานะ${classNow(st)}`}`,
     job: `${card.job}${st.edu ? ` · วุฒิ${st.edu}` : ''}`,
     // ไม่มีฉายา = หัวภาพเป็นประโยคตามช่วงวัย/สาเหตุตาย (ข้อความที่ผู้เล่นเห็นบนการ์ดตายอยู่แล้ว)
     line: lifeLine(card.age),
@@ -16248,7 +16259,7 @@ async function shareBlob(facts) {
     }
     text(facts.name, '700 72px Srisakdi, serif', c('cream'), 84, 4, 1);
     text(`${lifeEndWord(isGone(st))} ${facts.age}`, '700 96px Srisakdi, serif', c('gold2'), 110, 16, 1);
-    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58);
+    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58, 0, 1);
     text(facts.job, '400 36px Sarabun, sans-serif', c('sand'), 52);
     rule(44);
     if (facts.title) {
@@ -16671,7 +16682,8 @@ function outliveLine(age) {
 // โอกาสเกิดแบบนี้ (B141) — คูณตามลำดับที่ newLife สุ่มจริง: ภาค×จังหวัดตามประชากร แล้วฐานะตามรายได้ของภาคนั้นในปีเกิด
 // อ่านตารางอย่างเดียว ไม่แตะ rng · เซฟเก่าที่ไม่มีจังหวัดไม่แสดง
 const oneIn = (n) => (n < 100 ? `${Math.round(n)}` : n < 1e6 ? Number(n.toPrecision(2)).toLocaleString('en-US') : `${Number((n / 1e6).toPrecision(2))} ล้าน`);
-function birthOddsLine() {
+// N ของ "1 ใน N" — การ์ดแรกเกิดกับภาพแชร์ใช้ตัวเดียวกัน
+function birthOneIn() {
   const birth = st.content.era.birth;
   const region = birth.regions.find((r) => r.name === st.region);
   const prov = region?.provinces.find((p) => p.name === st.province);
@@ -16679,7 +16691,11 @@ function birthOddsLine() {
   if (!prov || cls < 0) return null;
   const total = birth.regions.reduce((s, r) => s + r.w, 0);
   const p = (prov.w / total) * classOdds(birth, regionRatio(birth, region.ses, st.birthYear))[cls].p;
-  return p > 0 ? `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${oneIn(1 / p)} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})` : null;
+  return p > 0 ? oneIn(1 / p) : null;
+}
+function birthOddsLine() {
+  const n = birthOneIn();
+  return n && `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${n} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})`;
 }
 
 // ป้ายที่มาตัวเลข (B140): 📎 อ่านจากข้อมูลจริง · 🎲 ค่าประมาณของเกม (ปีที่ใช้ไม่มีข้อมูลจริง เกมยืมค่าปีที่ใกล้สุด)
@@ -18711,6 +18727,9 @@ function linkAsk(card, seed) {
 }
 
 function home(card) {
+  // เปิดเกมใหม่ยังไม่มีไฟล์ภาพ และการ์ดไม่วาดซ้ำเมื่อภาพมาถึง — ขอตั้งแต่หน้านี้ ภาพจึงทันใบที่กด "เล่นต่อ"
+  askArt(st.age);
+  if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);
   const where = af ? `ระหว่างชาติ หลัง${lifeEndWord(isGone(st))} ${st.age}` : `อายุ ${st.age} · ${provinceLabel(st)}`;
   const choices = homeCard('เล่นต่อ', ['มีชีวิตที่เล่นค้างไว้', `${genLabel()}${st.name} · ${where}`]);
   choices.append(enter(button(BTN.resume, null, () => show(card))), button(BTN.newFamily, null, () => confirmNew(() => home(card))), button(BTN.shelf, null, () => openShelf()));
