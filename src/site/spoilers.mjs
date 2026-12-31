@@ -192,7 +192,8 @@ function famCond(f) {
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
   const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
-  const who = `${role}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
+  const arranged = f.arranged ? 'ที่ผู้ใหญ่พามา' : '';
+  const who = `${role}${arranged}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;

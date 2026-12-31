@@ -54,7 +54,7 @@ events:
         text: "ขอร่วมลงทุนด้วย"
         merit: [{cat: neutral}]
         outcomes:
-          - {weight: 1, ok: true, text: "บริษัทเขาโตเร็วกว่าที่คิด ส่วนแบ่งปลายปีมากกว่าเงินเดือนสองเดือน", effects: {money: {unit: income_x, amount: 1}, network: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, ok: true, text: "บริษัทเขาโตเร็วกว่าที่คิด ซองส่วนแบ่งปลายปีหนากว่าซองเงินเดือน", effects: {money: {unit: income_x, amount: 1}, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ลูกค้ารายใหญ่ของเขาเลิกจ้างกลางปี เงินที่ลงไปหายไปครึ่งหนึ่ง แต่เขาขอโทษทุกเดือน", effects: {money: {unit: income_x, amount: -0.5}, relations: 1}, merit: [{cat: neutral}]}
       - id: just_catch_up
         text: "เจอกันแค่คุยเรื่องเก่า"

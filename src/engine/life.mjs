@@ -804,7 +804,13 @@ export function deathRoll(st) {
   if (u < cSum) return pickCause(st.causeRng, keys, chronic);
   if (u < cSum + event) {
     const hit = st.healthNatural * (HIT.lo + (HIT.hi - HIT.lo) * hitRng(st).next());
-    if (hit >= st.health) return hit < st.health + (st.frail ?? 0) ? 'other' : pickCause(st.causeRng, keys, acute);
+    if (hit >= st.health) {
+      // ป้ายสาเหตุ (ใบ 448): ช่วงที่ฆ่าได้แบ่งเป็น other ตามส่วนแก่ของคนบนเส้นธรรมชาติ — หลอดสูงกว่าเส้นไม่หักเฉพาะป้ายเฉียบพลัน
+      const top = HIT.hi * st.healthNatural;
+      const frail = st.frail ?? 0;
+      const aged = hit < st.health + (top - st.health) * frail / (frail + (HIT.hi - 1) * st.healthNatural);
+      return aged ? 'other' : pickCause(st.causeRng, keys, acute);
+    }
     st.health = clamp(st.health - hit);
     st.wound = (st.wound ?? 0) + hit;
   }
@@ -1675,6 +1681,16 @@ export function stepYear(st, catchUp = false) {
     st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
     if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
+  }
+  // การ์ดของโรคที่นัด (tld 374) แกนส่งเองปีละไม่เกินใบเดียว — เหลือเวลา 1–3 ปี กองสุ่มออกให้ไม่ทัน
+  // ปีที่วนชดเชยระหว่างทริปต่างโลกไม่มีใครเห็นการ์ด จึงไม่จดว่าใช้ไปแล้ว
+  if (st.terminal?.told && !catchUp) {
+    const care = st.content.events.find((e) => e.ill_care && !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
+    if (care) {
+      st.done[care.id] = true;
+      st.due.push({ kind: 'eraEvent', ev: care, age: st.age });
+      takeYearQuota(st);
+    }
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
   const era = st.content.era;
@@ -3520,6 +3536,16 @@ function dieInCard(st, cause, after) {
   }
 }
 
+// ความฝันวัยเด็กบนการ์ดตาย (ใบ 399) · "เคยฝัน" อ่านจาก flagAge เพราะ cadet_dream ถูกล้างตอนเข้าสอบ/สละ และ kru_temp ถูกล้างตอนลาออก
+// ทำได้ (decisions 646): ครู = บรรจุหรืออัตราจ้าง · เตรียมทหาร = สอบติด แม้ภายหลังสละสิทธิ์หรือออกกลางคัน
+export function childDreams(st) {
+  const ever = (f) => !!st.flags[f] || st.flagAge?.[f] !== undefined;
+  const out = [];
+  if (ever('kru_dream')) out.push({ id: 'kru', ok: ever('kru_civil') || ever('kru_temp') });
+  if (ever('cadet_dream') || st.cadetInfo?.tries) out.push({ id: 'cadet', ok: !!(st.flags.cadet_passed || st.cadetInfo?.cadetWon) });
+  return out;
+}
+
 function deathCard(st) {
   const year = st.birthYear + st.age;
   const era = st.content.era;
@@ -3557,6 +3583,8 @@ function deathCard(st) {
   }
   if (st.age < STAGES[1].from) card.short = true;
   if (st.goalsDone?.length) card.goals = goalNames(st);
+  const dreams = childDreams(st);
+  if (dreams.length) card.dreams = dreams;
   const pets = petsAfter(st);
   if (pets) card.pets = pets;
   // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)

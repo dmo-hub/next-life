@@ -111,6 +111,11 @@ body { margin:0; background:var(--page); color:var(--ink); font:calc(16px * var(
 .cpic.cat { width:min(100%, 180px); margin:0 auto 6px; }
 /* การ์ดผลมีตัวเลือก (ใบ 344 · แบบ ค): ภาพหมวดเล็กลงเพื่อให้ปุ่มเต็มกว้างขึ้นจอแรก */
 .card.res-choice .cpic.cat { width:min(100%, 110px); }
+/* บรรทัดผลใต้การ์ดใบเดิม (tld 444) · scroll-margin กันปุ่มตรึงทับผล */
+.res-under { scroll-margin-bottom:170px; }
+.res-picked { font-size:calc(13px * var(--ts, 1)); color:var(--muted); margin:6px 0; }
+.card .res-fx.choice { min-height:0; padding:0; border:0; background:none; box-shadow:none; cursor:default; justify-content:flex-start; margin:6px 0 10px; }
+.res-fx .fx { max-width:100%; text-align:left; }
 .same { margin-left:8px; padding:1px 6px; border:1px solid currentColor; border-radius:var(--rc); font:400 calc(12px * var(--ts, 1))/1.4 var(--ft); white-space:nowrap; opacity:0.85; vertical-align:2px; }
 .bar { position:relative; height:6px; }
 .bar i { position:absolute; left:0; top:0; display:block; height:6px; }

@@ -168,10 +168,10 @@ events:
     when: {occupation: [farmer, labor, factory, craft, service], flags: {not: [own_business]}}
     multipliers: {flags: {street_vendor: 2}, stats: {network: 1.2}}
     title: "ร้านในฝัน"
-    text: "อายุ {อายุ} แล้ว ฝันเรื่องร้านอาหารของตัวเองยังไม่เคยหาย ตึกแถวริมถนนใหญ่ว่างพอดี ค่ามัดจำเท่ากับเงินเก็บเกือบทั้งหมด"
+    text: "อายุ {อายุ} แล้ว ฝันเรื่องร้านอาหารของตัวเองยังไม่เคยหาย ตึกแถวริมถนนใหญ่ว่างพอดี เจ้าของตึกบอกค่ามัดจำมา คุณเปิดสมุดบัญชีดูสองรอบ"
     choices:
       - id: open_restaurant
-        text: "ทุ่มหมดตัว เปิดร้าน"
+        text: "วางมัดจำ เปิดร้าน"
         gate: mo5
         effects: {money: {unit: income_x, amount: -2}}
         merit: [{cat: neutral}]
@@ -422,12 +422,12 @@ events:
           - {weight: 3, text: "สิ้นเดือนเงินปันผลเข้าตรงวัน ไม่ขาดสักบาท {ชื่อ} เริ่มใจเต้น", effects: {happiness: 1, money: {unit: income_x, amount: 0.2}}, next: biz_ponzi_pay_01, merit: [{cat: neutral}]}
           - {weight: 1, text: "ยังไม่ทันได้ปันผลรอบแรก สำนักงานวงก็ปิดประตูเงียบ เงินที่ลงไปหายเกลี้ยง", effects: {happiness: -2}, sets_flags: [ponzi_victim], merit: [{cat: neutral}]}
       - id: join_big
-        text: "เทเงินเก็บทั้งหมด"
+        text: "ถอนก้อนใหญ่มาลง"
         effects: {money: {unit: income_x, amount: -2.5}}
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 3, text: "ปันผลก้อนแรกโตกว่าเงินเดือนเสียอีก คนในวงปรบมือให้บนเวที", effects: {happiness: 2, money: {unit: income_x, amount: 0.5}}, next: biz_ponzi_pay_01, merit: [{cat: neutral}]}
-          - {weight: 1, text: "สัปดาห์ต่อมาหัววงหนีไปต่างประเทศ เงินเก็บทั้งชีวิตไปกับเขาด้วย", effects: {happiness: -3, health: -1}, sets_flags: [ponzi_victim], merit: [{cat: neutral}]}
+          - {weight: 1, text: "สัปดาห์ต่อมาหัววงหนีไปต่างประเทศ เงินก้อนนั้นไปกับเขาด้วย", effects: {happiness: -3, health: -1}, sets_flags: [ponzi_victim], merit: [{cat: neutral}]}
       - id: refuse_ponzi
         text: "ไม่เอา ไม่มีใครให้ฟรีหรอก"
         sets_flags: [scam_aware]

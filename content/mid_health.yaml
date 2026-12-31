@@ -7,6 +7,7 @@ events:
     years: [2500, 2650]
     weight: 2
     multipliers: {flags: {sporty: 0.5, heavy_drinker: 1.5}, occupation: {clerk: 1.3, manager: 1.3, professional: 1.2, senior_officer: 1.3, officer: 1.2}}
+    when: {not: {illness: {}}}
     title: "น้ำตาลเกินร้อย"
     text: "ตรวจสุขภาพประจำปีตอนอายุ {อายุ} พยาบาลเจาะเลือดซ้ำสองรอบเพราะไม่เชื่อตัวเลข หมอยื่นผลให้แล้วถามว่า ชานมวันละกี่แก้ว"
     choices:
@@ -70,6 +71,7 @@ events:
     years: [2500, 2650]
     weight: 1
     multipliers: {flags: {smoker: 2, heavy_drinker: 1.5, sporty: 0.8}, occupation: {farmer: 1.3, factory: 1.2}}
+    when: {not: {illness: {}}}
     title: "ก้อนเล็กที่คลำเจอ"
     text: "หมอเรียกเข้าห้องพร้อมญาติ ก้อนเล็กที่คลำเจอตอนอาบน้ำเป็นเนื้อร้าย ข่าวดีเดียวคือยังระยะแรก เงินเก็บตอนนี้ {เงิน} บาท"
     choices:
@@ -119,6 +121,7 @@ events:
     years: [2500, 2650]
     weight: 2
     multipliers: {flags: {smoker: 3, heavy_drinker: 1.5, sporty: 0.5}, occupation: {manager: 1.4, labor: 1.2, senior_officer: 1.4, officer: 1.4}}
+    when: {not: {illness: {}}}
     title: "ช้างนั่งบนหน้าอก"
     text: "เดินขึ้นสะพานลอยได้ครึ่งทาง หน้าอกแน่นเหมือนมีช้างนั่งทับ เหงื่อแตกทั้งที่ลมเย็น แม่ค้าข้างทางรีบเลื่อนเก้าอี้มาให้นั่ง"
     choices:
@@ -206,7 +209,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 2
-    when: {flags: {has: [heavy_drinker]}}
+    when: {flags: {has: [heavy_drinker]}, not: {illness: {}}}
     multipliers: {flags: {sporty: 0.8}, occupation: {labor: 1.2, craft: 1.2}}
     title: "ค่าตับพุ่งสามเท่า"
     text: "ผลเลือดค่าตับพุ่งสามเท่า หมออัลตราซาวนด์ท้องเสร็จแล้วถามคำเดียว ดื่มวันละกี่ขวด คนทั้งวงเหล้าก็โทรมาชวนคืนนี้พอดี"
@@ -341,6 +344,7 @@ events:
     category: health
     stage: กลางคน
     years: [2500, 2650]
+    when: {not: {illness: {}}}
     title: "คลื่นหัวใจไม่เรียบ"
     text: "ตรวจสุขภาพประจำปีปีนี้ เส้นคลื่นหัวใจบนกระดาษมีหยักแปลก ๆ อยู่สองช่วง พยาบาลวงปากกาแดงไว้ แล้วเขียนว่า ควรพบแพทย์โรคหัวใจ"
     choices:

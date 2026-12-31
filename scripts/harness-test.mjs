@@ -285,6 +285,35 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('lg02 ไม่สำเร็จเลย = ไม่มีรายการบนตัว', !newLife(11, base).goalsDone);
 }
 
+// ความฝันวัยเด็กบนการ์ดตาย (ใบ 399 · decisions 646) · เดินถึงการ์ดตายจริง ไม่เรียกฟังก์ชันตรง
+{
+  const base = loadContent();
+  const end = (flags, ages = {}, cadetInfo) => {
+    const s = newLife(11, base);
+    s.age = 40;
+    Object.assign(s.flags, flags);
+    Object.assign(s.flagAge, ages);
+    if (cadetInfo) s.cadetInfo = cadetInfo;
+    dieMidYear(s, 'other');
+    for (let i = 0; i < 20; i++) {
+      const c = nextCard(s);
+      if (c.kind === 'death') return (c.dreams ?? []).map((d) => `${d.id}:${d.ok ? 1 : 0}`).join();
+      for (let k = 0; k < 6; k++) { try { choose(s, k); break; } catch {} }
+    }
+    return 'ไม่ถึงการ์ดตาย';
+  };
+  const is = (name, got, want) => check(name, got === want, got);
+  is('399 ไม่เคยฝัน = ไม่มีบรรทัด', end({}), '');
+  is('399 ฝันครู + บรรจุ = ★', end({ kru_dream: true, kru_civil: true }), 'kru:1');
+  is('399 ฝันครู + เคยเป็นอัตราจ้างแล้วลาออก (ธงถูกล้าง) = ★', end({ kru_dream: true }, { kru_temp: 24 }), 'kru:1');
+  is('399 ฝันครู ไม่ได้สอน = ✕', end({ kru_dream: true }), 'kru:0');
+  is('399 สอบเตรียมทหารไม่ติด (ธงฝันถูกล้าง) = ✕', end({}, { cadet_dream: 14 }, { tries: 1 }), 'cadet:0');
+  is('399 เลิกฝันก่อนสอบ = ✕', end({}, { cadet_dream: 14 }), 'cadet:0');
+  is('399 สอบติดและรายงานตัว = ★', end({ cadet_passed: true }, { cadet_dream: 14 }, { tries: 1 }), 'cadet:1');
+  is('399 สอบติดแต่สละสิทธิ์ = ★', end({}, { cadet_dream: 14 }, { tries: 1, cadetWon: true }), 'cadet:1');
+  is('399 ฝันทั้งสองอย่าง = สองบรรทัด', end({ kru_dream: true }, { cadet_dream: 14 }, { tries: 1 }), 'kru:0,cadet:0');
+}
+
 // สกิลจากเป้าชีวิต (life-goal ใบ 03): skillMap.lifeGoal เทียบ id แขนงของต้นไม้ · thaiEarn ให้สกิลเมื่อ st.goalsDone มี id นั้น · ชื่อเป้าชุดเดียวกับการ์ดตายกับสมุด
 {
   const { writeFileSync, mkdtempSync } = await import('node:fs');
@@ -1367,6 +1396,79 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const back = E.restore(E.snapshot({ st: phra.st }, content), content).st;
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
+
+  // ใบ tld373 เลือกผู้รับของชิ้นสุดท้าย: ทายาท = ได้ของ · พี่น้อง = ทายาทไม่ได้ของ แต่เริ่มผูกพันกับเขาตามความผูกพันที่ผู้ตายมีให้
+  const gift = (pathId, sibBonds, pick) => {
+    const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
+    delete p.items;
+    p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    const heirKid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
+    for (const bond of sibBonds) addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = bond;
+    p.flags.has_kids = true;
+    p.flags['has_amulet:phra'] = true;
+    const af = E.startAfterlife(p);
+    const P = E.PATHS.findIndex((x) => x.id === pathId);
+    let card = E.nextAfterCard(af);
+    for (; !card.done; card = E.nextAfterCard(af)) {
+      if (card.kind === 'path') E.chooseAfter(af, P, heirKid.id);
+      else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+    const after = pick === null ? null : E.giveHeirloom(af, pick);
+    const heir = af.heir;
+    const st = nextLife(af);
+    return { card, after, heir, st, sib: st.kin.find((m) => m.role === 'sibling'), line: st.due.find((d) => d.kind === 'intro').inherit.find((s) => s.startsWith('ของตกทอด')) };
+  };
+  const keep = gift('blood', [90], 0);
+  const skip = gift('blood', [90], null);
+  check('ใบ tld373 การ์ดส่งต่อให้เลือกผู้รับ = ทายาท + พี่น้องที่ยังอยู่ · ให้ทายาทหรือไม่กดได้ชีวิตเดียวกัน', keep.card.gift?.to.length === 2 && keep.st.items?.wear.charm === 'heir_phra' && JSON.stringify(keep.heir) === JSON.stringify(skip.heir) && !keep.after.gift, JSON.stringify(keep.card.gift));
+  const [near, mid, far] = [90, 50, 10].map((bond) => gift('blood', [bond], 1));
+  const bonds = [near, mid, far].map((r) => r.heir.sibs[0].bond);
+  check('ใบ tld373 ให้พี่น้อง: ความผูกพันตั้งต้นต่างตามความผูกพันที่ผู้ตายมีให้ (84/60/36) และติดไปถึงชีวิตทายาท', bonds.join('/') === '84/60/36' && near.sib.bond > far.sib.bond, `${bonds.join('/')} · ในชีวิต ${near.sib.bond}/${far.sib.bond}`);
+  check('ใบ tld373 ให้พี่น้อง: ทายาทไม่ได้ของ · บรรทัดเปิดชีวิตบอกว่าของอยู่กับใคร', !near.heir.heirloom && !near.st.items && !!near.line?.includes(`อยู่กับ${near.card.gift.to[1].name}`) && !!near.after.given, near.line ?? JSON.stringify(near.st.items));
+  const only = gift('blood', [], null);
+  const baby = gift('child', [90], null);
+  check('ใบ tld373 ลูกคนเดียว และทางกลับมาเกิดเป็นลูกหลานตัวเอง = ไม่มีการ์ดเลือก ของถึงทายาทเหมือนเดิม', !only.card.gift && only.st.items?.wear.charm === 'heir_phra' && !baby.card.gift && baby.st.items?.wear.charm === 'heir_phra');
+  // ร่วมกับของที่พกข้ามชาติ (world-overlap 24): ชิ้นที่พกอยู่กับผู้เล่นเสมอ ตัวเลือกผู้รับมีแค่อีกชิ้น
+  const both373 = (items, flag) => {
+    const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
+    p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    const kid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
+    addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = 90;
+    p.flags.has_kids = true;
+    if (flag) p.flags[flag] = true;
+    p.items = items;
+    const af = E.startAfterlife(p);
+    let asked = 0;
+    for (let card = E.nextAfterCard(af); ; card = E.nextAfterCard(af)) {
+      if (card.done) return { af, card, asked };
+      if (card.ask) asked++;
+      if (card.kind === 'path') E.chooseAfter(af, E.PATHS.findIndex((x) => x.id === 'blood'), kid.id);
+      else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+  };
+  const worn2 = () => ({ wear: { charm: 'dg_takrut', weapon: 'dg_knife', outfit: null }, bag: [], cap: 6 });
+  const two = both373(worn2());
+  const mid2 = E.restore(E.snapshot({ st: two.af.st, af: two.af, card: two.card }, content), content);
+  const given = [two.af, mid2.af].map((x) => {
+    const card = E.giveHeirloom(x, 1);
+    const st = nextLife(x);
+    return { card, ids: E.itemIds(st.items).join(), bond: st.kin.find((m) => m.role === 'sibling')?.bond };
+  });
+  check('ใบ tld373 × wo24 พกชิ้นหนึ่ง ยกอีกชิ้นให้พี่น้อง: ชิ้นที่พกยังอยู่กับผู้เล่น · โหลดเซฟกลางคำถามแล้วยกได้เท่ากัน', two.asked === 1 && two.card.gift?.item === content.items.list.dg_knife.name && two.card.keep === content.items.list.dg_takrut.name && given.every((g) => g.ids === 'dg_takrut' && g.card.done && !g.card.gift) && given[0].bond === given[1].bond, `${given.map((g) => `${g.ids}/${g.bond}`).join(' · ')}`);
+  const lone = both373({ wear: { charm: 'dg_takrut', weapon: null, outfit: null }, bag: [], cap: 6 });
+  check('ใบ tld373 × wo24 มีของชิ้นเดียว = พกไปเอง ไม่มีของเหลือให้เลือกผู้รับ', !lone.asked && !lone.card.gift && E.itemIds(nextLife(lone.af).items).join() === 'dg_takrut');
+  // เซฟที่ค้างบนการ์ดส่งต่อตั้งแต่ก่อนมีตัวเลือกนี้: ไม่มีช่อง gift ทั้งบนการ์ดและ af · heir มีของตกทอดอยู่แล้ว
+  const pre = both373(worn2());
+  delete pre.af.gift;
+  delete pre.card.gift;
+  const old = E.restore(E.snapshot({ st: pre.af.st, af: pre.af, card: pre.card }, content), content);
+  let threw = false;
+  try { E.giveHeirloom(old.af, 1); } catch { threw = true; }
+  check('ใบ tld373 เซฟเก่าที่ค้างบนการ์ดส่งต่อ: ไปเกิดได้ ทายาทได้ของครบ ยกของย้อนหลังไม่ได้', threw && E.itemIds(nextLife(old.af).items).join() === 'dg_takrut,dg_knife');
+  const kept = E.restore(E.snapshot({ st: near.st }, content), content).st;
+  check('ใบ tld373 เซฟทายาทที่ยกของให้พี่น้องแล้วโหลด ความผูกพันคงเดิม', kept.kin.find((m) => m.role === 'sibling')?.bond === near.sib.bond && !kept.items);
 }
 
 // world-overlap 41 ขั้นนักล่า: เกตแรงตามขั้นนักล่าเท่านั้น · ตำแหน่งการเมืองไม่นับ · ขั้นแรกและคนไม่ใช่นักล่าน้ำหนักเท่าเดิม
@@ -3347,7 +3449,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 174 speech: when.speech ตรงตาม speechSex ไม่ใช่ sex', E.whenOk(trans, { speech: ['หญิง'] }) && E.whenOk(woman, { speech: ['หญิง'] }) && !E.whenOk(man, { speech: ['หญิง'] }) && E.whenOk(man, { speech: ['ชาย'] }) && !E.whenOk(trans, { speech: ['ชาย'] }));
   check('ใบ 174 speech: ผู้ชายปกติเห็นกู้จ่ายสินสอด ไม่เห็นรับสินสอด', shown(man, 'borrow_dowry') && !shown(man, 'receive_dowry'));
   check('ใบ 174 speech: หญิง/หญิงข้ามเพศเห็นรับสินสอด ไม่เห็นกู้จ่าย', [woman, trans].every((s) => !shown(s, 'borrow_dowry') && shown(s, 'receive_dowry')));
-  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join() === 'big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him');
+  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join().startsWith('big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church'));
 
   // หม้ายที่มีแฟนอยู่แล้ว: การ์ดแม่ remarry_love_* ต้องไม่ขึ้น (ไม่งั้น add partner ทำแฟนซ้อน 2 คน การ์ดแต่งปิด)
   const widow = (withPartner, age = 40) => {
@@ -5032,7 +5134,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const rest = cards.map((k) => JSON.stringify({ ...k.when, class: 0 }) + k.weight);
   check('tld175 เงื่อนไขนอกจากฐานะและน้ำหนักเท่ากัน', rest.every((r) => r === rest[0]));
   const ids = cards.map((k) => k.choices.map((c) => c.id).join());
-  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].endsWith('elope_her,elope_him'), ids.join(' / '));
+  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].startsWith('big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church'), ids.join(' / '));
   const at = (k, id) => k.choices.find((c) => c.id === id);
   const money = (id) => cards.map((k) => at(k, id).effects.money.amount).join();
   const need = (id) => cards.map((k) => at(k, id).requires.money.amount).join();
@@ -7029,13 +7131,32 @@ try {
   })());
   const picked = app.slice(app.indexOf("const b = numbered(button(c, fx, () => {"), app.indexOf("if (card.kind === 'upgrade' && card.desc"));
   check('tld371 app: ปุ่มปกติจดตอนกด + ป้ายข้ามปุ่มที่ล็อก', picked.includes('untriedPick(card, i)') && picked.includes('!why && untried.has(i) ? UNTRIED_TEXT : null'));
-  check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', app.includes('(veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind)))'));
+  const loan = app.slice(app.indexOf('function loanButtons('), app.indexOf('b.firstChild.append', app.indexOf('function loanButtons(')));
+  check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', loan.includes('untriedPick(card, i);') && loan.includes('loanPick(i, o.kind)'));
   const bld = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
   check('tld371 build.mjs ใส่ untried.mjs ก่อน app.mjs', bld.indexOf("'./src/ui/untried.mjs'") > 0 && bld.indexOf("'./src/ui/untried.mjs'") < bld.indexOf("'./src/ui/app.mjs'"));
   const tpl = readFileSync(new URL('../src/ui/template.html', import.meta.url), 'utf8');
   check('tld371 CSS ป้ายตามค่าเจ้าของเคาะ (ใต้ข้อความ 12px 600 #7A5C12 ไม่มีกรอบ)', /\.choice \.untried \{[^}]*display:block[^}]*calc\(12px[^}]*font-weight:600[^}]*color:#7A5C12/.test(tpl) && !/\.choice \.untried \{[^}]*border/.test(tpl));
 } catch (e) {
   check('tld371 เทสป้ายไม่โยน error', false, String(e.message).slice(0, 120));
+}
+// ใบ 444 บรรทัดผลต่อใต้ใบเดิม: จอกับตัวนับด่าน 4 ตัดสินจาก mergedLines ตัวเดียว
+try {
+  const { mergedLines } = await import('../src/ui/merged.mjs');
+  const res = (text, more) => ({ kind: 'result', age: 20, tag: 'good', text, ...more });
+  const got = (head, queue = [], before = []) => mergedLines(head, queue, before, 20).map((c) => c.text).join();
+  check('ใบ 444 บรรทัดผลของการกดรวมครบ', got(res('a'), [res('b')]) === 'a,b', got(res('a'), [res('b')]));
+  check('ใบ 444 ตายกลางการ์ดผล ใบตายแยก', got(res('a'), [{ kind: 'death', age: 20 }, res('b')]) === 'a');
+  check('ใบ 444 รอดตายกับคนอื่นจากไปออกใบแยก', got(res('s', { tag: 'survive' })) === '' && got(res('a'), [res('l', { tag: 'loss' })]) === 'a');
+  check('ใบ 444 บรรทัดที่อยู่ในคิวก่อนกดออกใบของตัวเอง (หัวคิวเป็นสำเนา)', got(res('a'), [{ ...res('old') }], [res('old')]) === 'a');
+  check('ใบ 444 ตัวเลือกไม่มีบรรทัดผล ข่าวปีถัดไปไม่รวมใต้ใบเก่า', got(res('next', { age: 21 }), [res('b', { age: 21 })]) === '');
+  const pick = { choices: ['x', 'y'] };
+  check('ใบ 444 การ์ดผลมีตัวเลือกออกใบของตัวเอง', got(res('p', pick)) === '' && got(res('a', { choices: [] }), [res('p', pick)]) === 'a');
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  const sweep = readFileSync(new URL('../harness/sweep-worker.mjs', import.meta.url), 'utf8');
+  check('ใบ 444 จอกับตัวนับส่งปีตอนกด ไม่ใช่อายุบนใบ', app.includes('const year = st.age;') && app.includes('mergedLines(next, st.queue, before, year)') && sweep.includes('year = h.age;') && sweep.includes('mergedLines(card, st.queue, before, year)'));
+} catch (e) {
+  check('ใบ 444 เทสรวมบรรทัดผลไม่โยน error', false, String(e.message).slice(0, 120));
 }
 // ใบ 411 แผงโหนดต้นไม้ต้องเปิดได้ทุกโหนด ทุกสถานะ (โหนด nolight ไม่มี light เคยโยน TypeError แผงไม่เปิด ทุ่มไม่ได้)
 // แผงอยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดช่วงโค้ดมารันกับ el ปลอมและชีวิตจริง
@@ -7192,7 +7313,7 @@ try {
   const cs = ev('career_study_01');
   const LOW = ['farmer', 'labor', 'factory', 'craft', 'service', 'clerk', 'technician'];
   const raises = cs.choices.filter((c) => c.effects?.edu_up === 1).map((c) => c.id).sort();
-  check('ใบ 380 ใบเรียนต่อ: weight 2 · ≥4 ตัวเลือก · มีแค่ภาคค่ำกับสอบเทียบที่ยกวุฒิ', cs.weight === 2 && cs.choices.length >= 4 && raises.join() === 'equiv_exam,night_school', raises.join());
+  check('ใบ 380 ใบเรียนต่อ: weight 3 · ≥4 ตัวเลือก · มีแค่ภาคค่ำกับสอบเทียบที่ยกวุฒิ', cs.weight === 3 && cs.choices.length >= 4 && raises.join() === 'equiv_exam,night_school', raises.join());
   check('ใบ 380 ใบเรียนต่อ: ออกเฉพาะอาชีพวุฒิ ≤ อาชีวะ (ยกแล้วเปิดอาชีพได้จริง)', JSON.stringify([...cs.when.occupation].sort()) === JSON.stringify([...LOW].sort()));
   check('ใบ 380 ใบเรียนต่อ: ภาคค่ำ/สอบเทียบยกจากทุกวุฒิ 1 ขั้น · ข้ามไม่ขยับ', ['night_school', 'equiv_exam'].every((cid) => LADDER.slice(0, 4).every((e, k) => after('career_study_01', cid, e) === LADDER[k + 1])) && LADDER.every((e) => after('career_study_01', 'skip', e) === e));
   check('ใบ 380 ใบเรียนต่อ: when.edu ตัดคนจบอุดมศึกษาออก (decisions 597)', JSON.stringify(cs.when.edu) === JSON.stringify(['ประถม', 'มัธยม', 'อาชีวะ']), JSON.stringify(cs.when.edu));
@@ -7513,6 +7634,39 @@ try {
   const hit = paths.find((p) => p.fired);
   const waits = new Set(Array.from({ length: 40 }, (_, k) => play(mixSeed(4062, k), hit.ci, hit.oi)[0]?.age - 26));
   check('ใบ 406 เว้น 1–2 ปี ออกครบทั้งสองค่า', [...waits].sort().join() === '1,2', [...waits].join());
+
+// ใบ tld374 การ์ดของโรคที่นัด (decisions 944-946): แกนส่งเอง ปีละใบ เฉพาะโรคที่ตรง
+{
+  const content = loadContent();
+  const care = content.events.filter((e) => e.ill_care);
+  const CAUSES = ['heart', 'stroke', 'cancer', 'diabetes_kidney', 'liver', 'chronic_resp'];
+  // วัดจากเงื่อนไขของใบตรง ๆ: ถอด when.illness ออกจากใบไหน ใบนั้นผ่านทุกโรคแล้วข้อนี้ตก
+  const wrong = [];
+  for (const e of care) for (const cause of CAUSES) for (const left of [0, 1, 2]) {
+    const ok = whenOk({ terminal: { told: true, cause, age: 70 + left }, age: 70 }, e.when);
+    if (ok !== (e.id.includes(`_${cause}_`) && (e.id.startsWith('ill_bye_') ? left === 0 : left > 0))) wrong.push(`${e.id} ${cause} ${left}`);
+  }
+  check('tld374 การ์ดโรคผ่านเฉพาะโรคและช่วงปีของตัวเอง', care.length === 12 && !wrong.length, `${care.length} ใบ ${wrong.slice(0, 3).join(' | ')}`);
+  const diag = ['midh_diabetes_01', 'midh_cancer_early_01', 'midh_heart_01', 'midh_liver_01', 'midh_heart_checkup_01', 'oldh_stroke_01', 'oldh_cancer_01', 'oldh_kidney_01', 'oldh_copd_01', 'oldh_liver_01'];
+  const open = diag.filter((id) => whenOk({ terminal: { told: true, cause: 'heart', age: 71 }, age: 70, flags: { smoker: true, heavy_drinker: true } }, content.events.find((e) => e.id === id).when));
+  check('tld374 การ์ดตรวจเจอโรคใบเดิมไม่ออกหลังแจ้งโรค', !open.length, open.join(' '));
+  let sick = 0, seen = 0, bad = 0, twice = 0;
+  for (let i = 0; i < 120; i++) {
+    let ill = null;
+    const years = [];
+    playLife(mixSeed(0x374, i), content, BOTS['สายครอบครัว'], (card, s) => {
+      if (card.illness) ill = card.illness;
+      if (card.kind !== 'event' || !String(card.id).startsWith('ill_')) return;
+      years.push(s.age);
+      if (!ill || !card.id.includes(`_${ill.cause}_`)) bad += 1;
+    });
+    if (!ill) continue;
+    sick += 1;
+    if (years.length) seen += 1;
+    if (new Set(years).size !== years.length) twice += 1;
+  }
+  check('tld374 คนที่แจ้งโรคแล้วเจอการ์ดของโรคนั้น ปีละไม่เกินใบ', sick > 20 && seen > sick * 0.8 && !bad && !twice, `เจอ ${seen}/${sick} ผิดโรค ${bad} ซ้ำปี ${twice}`);
+}
 
   // เดินผ่านทางออกการ์ดจริง · ตรึงอาชีพและธงกิจการไว้ ไม่ให้การ์ดอื่นระหว่างทางทำ when ตกจนวัดอย่างอื่นแทน
   const walk = (seed, kind) => {
@@ -8118,7 +8272,7 @@ try {
   };
   const her = ASK.map((id) => play(id, 'หญิง'));
   const him = ASK.map((id) => play(id, 'ชาย'));
-  check('tld102 ปุ่มท้ายลิสต์ เห็นเฉพาะของเพศตัวเอง ครบ 4 ใบ', ASK.every((id, i) => her[i].card === id && her[i].show === 'true,false' && him[i].show === 'false,true' && ev(id).choices.slice(-2).map((c) => c.id).join() === 'elope_her,elope_him'), JSON.stringify([her, him].map((r) => r.map((x) => x.show))));
+  check('tld102 ปุ่มท้ายลิสต์ เห็นเฉพาะของเพศตัวเอง ครบ 4 ใบ', ASK.every((id, i) => her[i].card === id && her[i].show === 'true,false' && him[i].show === 'false,true' && ev(id).choices.filter((c) => c.id?.startsWith('elope_')).map((c) => c.id).join() === 'elope_her,elope_him'), JSON.stringify([her, him].map((r) => r.map((x) => x.show))));
   check('tld102 หญิง: ได้แต่ง ไม่เสียเงิน ผูกพันพ่อแม่ −10 คู่ +8', her.every((r) => r.wed && r.money === 0 && r.parent.every((d) => d === -10) && r.mate === 8), JSON.stringify(her[0]));
   check('tld102 ชาย: ได้แต่ง ไม่เสียเงิน ความสัมพันธ์ลด พ่อแม่ไม่ขยับ', him.every((r) => r.wed && r.money === 0 && r.rel === -1 && r.parent.every((d) => d === 0)), JSON.stringify(him[0]));
   check('tld102 นัดขอขมา 4–7 ปี แล้วออกจริง คนละใบตามเพศ', her.every((r) => r.nom === 'elope_own_01' && r.back === r.nom) && him.every((r) => r.nom === 'elope_inlaw_01' && r.back === r.nom) && [...her, ...him].every((r) => r.gap >= 4 && r.gap <= 7), JSON.stringify([...her, ...him].map((r) => [r.gap, r.back])));
@@ -8500,6 +8654,119 @@ try {
 
   const plain = playLife(6501, content, BOTS['สายสุขภาพ']).state;
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
+}
+// ใบ 176 (decisions 1057–1059): งานแต่งตามภาค/ศาสนา เป็นปุ่มท้ายใบขอแต่ง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const CARDS = ['young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01', 'meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01'];
+  const WHO = [['ตะวันออกเฉียงเหนือ', 'พุทธ', 'wed_khwan_isan'], ['ตะวันออกเฉียงเหนือ', 'อื่น ๆ', 'wed_khwan_isan'], ['เหนือ', 'พุทธ', 'wed_khwan_north'], ['เหนือ', 'อื่น ๆ', 'wed_khwan_north'], ['ใต้', 'อิสลาม', 'wed_nikah'], ['เหนือ', 'อิสลาม', 'wed_nikah'], ['ตะวันออกเฉียงเหนือ', 'คริสต์', 'wed_church'], ['กลาง', 'พุทธ', ''], ['ตะวันออกเฉียงเหนือ', 'อิสลาม', 'wed_nikah'], ['เหนือ', 'คริสต์', 'wed_church'], ['ใต้', 'พุทธ', ''], ['กลาง', 'อื่น ๆ', '']];
+  const run = (id, region, religion) => {
+    const st = newLife(7, content);
+    st.age = 24;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    Object.assign(st, { age: 26, region, religion, queue: [{ kind: 'eraEvent', ev: ev(id), age: 26 }], due: [] });
+    st.done[id] = true;
+    const card = E.nextCard(st);
+    const seen = ev(id).choices.map((c, i) => [c.id, i]).filter(([k, i]) => k.startsWith('wed_') && !card.hidden?.[i]);
+    if (seen.length) E.choose(st, seen[0][1]);
+    return { id, got: seen.map(([k]) => k).join(), wed: !!st.flags.married && !!st.kin.find((m) => m.role === 'spouse') };
+  };
+  const bad = CARDS.flatMap((id) => WHO.map(([region, religion, want]) => ({ region, religion, want, ...run(id, region, religion) })))
+    .filter((r) => r.got !== r.want || r.wed !== !!r.want);
+  check('ใบ 176 ทุกใบขอ: แต่ละภาค/ศาสนาเห็นปุ่มของตัวเองปุ่มเดียว กดแล้วได้แต่ง · นอกกลุ่มไม่เห็น', bad.length === 0, JSON.stringify(bad.slice(0, 4)));
+  const asker = ['meet_ask_us_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01'];
+  const lead = (id) => [...new Set(ev(id).choices.filter((c) => c.id.startsWith('wed_')).map((c) => c.text.split(' ')[0]))].join();
+  check('ใบ 176 ใบที่ผู้เล่นเป็นฝ่ายขอขึ้นต้น "ขอ" · ใบที่ถูกขอขึ้นต้น "ตกลง"', CARDS.every((id) => lead(id) === (asker.includes(id) ? 'ขอ' : 'ตกลง')), CARDS.map((id) => `${id}:${lead(id)}`).join(' '));
+}
+
+// ใบ 176 หญิงข้ามเพศแต่งกับคู่ชาย: ไม่เห็นนิกาห์/โบสถ์ · คนอื่นศาสนาเดียวกันยังเห็น · ซ่อน ไม่ลบ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const CARDS = content.events.filter((e) => e.choices?.some((c) => c.id === 'wed_nikah'));
+  const RITE = { อิสลาม: 'wed_nikah', คริสต์: 'wed_church' };
+  const weds = (c) => [c, ...(c.outcomes ?? [])].some((x) => x.sets_flags?.includes('married') || (x.family ?? []).some((f) => f.marry));
+  const look = (ev, religion, sex, identity, money = 1e9) => {
+    const st = newLife(7, content);
+    Object.assign(st, { age: 24, sex, identity, religion });
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    Object.assign(st, { age: 26, money, queue: [{ kind: 'eraEvent', ev, age: 26 }], due: [] });
+    st.done[ev.id] = true;
+    const card = E.nextCard(st);
+    const i = ev.choices.findIndex((c) => c.id === RITE[religion]);
+    const ways = ev.choices.filter((c, j) => weds(c) && !card.hidden?.[j] && !card.locked?.[j]).map((c) => c.id);
+    return { ways, id: ev.id, religion, sex, shown: !card.hidden?.[i], size: card.choices.length === ev.choices.length, mate: st.kin.find((m) => m.role === 'partner')?.sex };
+  };
+  const all = (sex, identity) => CARDS.flatMap((ev) => Object.keys(RITE).map((religion) => look(ev, religion, sex, identity)));
+  const trans = all('ชาย', 'หญิงข้ามเพศ');
+  check('ใบ 176 หญิงข้ามเพศคู่ชาย: ไม่เห็นนิกาห์/โบสถ์ ครบ 11 ใบ', CARDS.length === 11 && trans.every((r) => r.mate === 'ชาย' && !r.shown), JSON.stringify(trans.filter((r) => r.shown).slice(0, 3)));
+  check('ใบ 176 หญิงข้ามเพศ: ปุ่มถูกซ่อน ไม่ถูกลบ (เลขลำดับในเซฟเท่าเดิม)', trans.every((r) => r.size));
+  const others = [...all('ชาย'), ...all('หญิง')];
+  const broke = CARDS.flatMap((ev) => Object.keys(RITE).map((religion) => look(ev, religion, 'ชาย', 'หญิงข้ามเพศ', 0)));
+  check('ใบ 176 หญิงข้ามเพศคู่ชาย ไม่มีเงินเลย: ทุกใบยังเหลือทางแต่ง', broke.every((r) => r.ways.length >= 1), JSON.stringify(broke.filter((r) => !r.ways.length).slice(0, 4)));
+  check('ใบ 176 คนอื่นศาสนาเดียวกันยังเห็นนิกาห์/โบสถ์', others.every((r) => r.shown), JSON.stringify(others.filter((r) => !r.shown).slice(0, 3)));
+}
+
+// tld177 คลุมถุงชน: แต่งกับคนที่ผู้ใหญ่พามาเท่านั้น แม้มีคนจีบที่มาทีหลัง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const show = (st, id) => {
+    Object.assign(st, { queue: [{ kind: 'eraEvent', ev: ev(id), age: st.age }], due: [] });
+    st.done[id] = true;
+    return E.nextCard(st);
+  };
+  const pressed = (st, id, choice) => {
+    show(st, id);
+    E.choose(st, ev(id).choices.findIndex((c) => c.id === choice));
+  };
+  const met = () => {
+    const st = newLife(7, content);
+    st.age = 24;
+    pressed(st, 'wed_arr_meet_01', 'arr_yes');
+    const brought = st.kin.find((m) => m.role === 'courter');
+    st.age = 25;
+    applyFamily(st, { family: [{ add: 'courter' }] });
+    return { st, brought, other: st.kin.findLast((m) => m.role === 'courter') };
+  };
+  const day = ev('wed_arr_day_01');
+  const a = met();
+  check('tld177 ตอบรับ: ติดธงคนที่พามา + นัดวันแต่ง · คนจีบอื่นไม่ติดธง', a.brought.arranged === true && a.other !== a.brought && a.other.arranged === undefined && a.st.scheduled.some((x) => x.event === day.id));
+  check('tld177 ใบวันแต่งผ่านเงื่อนไขเมื่อคนนั้นยังอยู่', whenOk(a.st, day.when));
+  pressed(a.st, day.id, 'arr_small');
+  check('tld177 แต่งกับคนที่พามา ไม่ใช่คนจีบคนล่าสุด · ได้ธง married · ไม่ค้างขั้นจีบ', a.brought.role === 'spouse' && a.other.role === 'courter' && a.st.flags.married && a.brought.stage === undefined && a.brought.due === undefined);
+  const b = met();
+  pressed(b.st, day.id, 'arr_cancel');
+  check('tld177 ยกเลิก: หลุดเฉพาะคนที่พามา', b.brought.left === true && !b.other.left);
+  check('tld177 คนที่พามาหลุดแล้ว: เหลือคนจีบอื่นก็ไม่ผ่านเงื่อนไข', !whenOk(b.st, day.when));
+}
+
+// tld177 ปุ่มยุค: โผล่ตามปี กดแล้วแต่งกับแฟน
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const CARDS = ['meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01', 'young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01'];
+  const YEARS = [[2554, ''], [2555, 'era_prewed'], [2560, 'era_prewed,era_live'], [2563, 'era_prewed,era_live,era_covid'], [2565, 'era_prewed,era_live']];
+  const run = (id, year, pick) => {
+    const ev = content.events.find((e) => e.id === id);
+    const st = newLife(7, content);
+    st.age = 24;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    Object.assign(st, { age: 26, birthYear: year - 26, money: 1e9, queue: [{ kind: 'eraEvent', ev, age: 26 }], due: [] });
+    st.done[id] = true;
+    const card = E.nextCard(st);
+    const seen = ev.choices.map((c, i) => [c.id, i]).filter(([k, i]) => k.startsWith('era_') && !card.hidden?.[i]);
+    const hit = seen.find(([k]) => k === pick);
+    if (hit) E.choose(st, hit[1]);
+    return { id, year, got: seen.map(([k]) => k).join(), wed: !!st.flags.married && !!st.kin.find((m) => m.role === 'spouse') };
+  };
+  const seenBad = CARDS.flatMap((id) => YEARS.map(([year, want]) => ({ want, ...run(id, year) }))).filter((r) => r.got !== r.want);
+  check('tld177 ปุ่มยุค 11 ใบขอ: โผล่ตามปี', seenBad.length === 0, JSON.stringify(seenBad.slice(0, 4)));
+  const wedBad = CARDS.flatMap((id) => ['era_prewed', 'era_live', 'era_covid'].map((pick) => ({ pick, ...run(id, 2563, pick) }))).filter((r) => !r.wed);
+  check('tld177 ปุ่มยุค กดแล้วได้แต่งทุกใบ', wedBad.length === 0, JSON.stringify(wedBad.slice(0, 4)));
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
@@ -10008,6 +10275,32 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   buyer.pending = { id: 'tld62_buy', type: 'A', age: buyer.age, stage: 'ทำงาน', category: 'money', text: 'ซื้อ', choices: [{ text: 'จ่าย', requires: { money: 1000 }, effects: {} }] };
   choose(buyer, 0, 'friend');
   check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
+}
+// ขบวน 23: การ์ดดูแลโรค (374) · อัตราลดของโรคที่นัด (191) · ของบำรุง (197) อยู่ด้วยกัน — บวกกันตรง ๆ ไม่ตัวไหนลบล้างหรือคูณอีกตัว
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const card = content.events.find((e) => e.id === 'ill_treat_heart_01');
+  const rate = 4;
+  const run = (item, treated) => {
+    const st = newLife(mixSeed(1, 2300), content);
+    Object.assign(st, { age: 70, health: 30, terminal: { cause: 'heart', age: 72, told: true, toldAge: 69, rate } });
+    if (item) st.items = { wear: { ...E.itemsOf(st).wear, care: 'care_book' }, bag: [], cap: content.items.cap };
+    if (treated) {
+      st.queue = [];
+      st.pending = card;
+      E.choose(st, card.choices.findIndex((c) => c.id === 'ill_treat_heart_01_c1'));
+    }
+    const before = st.health;
+    E.stepYear(st);
+    return { before, after: st.health, terminal: st.terminal };
+  };
+  const plain = run(false, false), worn = run(true, false), treated = run(false, true), both = run(true, true);
+  const gain = treated.before - plain.before;
+  check('ขบวน 23 การ์ดดูแลโรคบวกหลอดจริง', gain > 0, f2(gain));
+  check('ขบวน 23 ของบำรุงบวก +0.5 ต่อปีให้คนที่แจ้งโรคแล้ว (decisions 1133) · อัตราลดยังหักปีละครั้ง', near(worn.after - plain.after, 0.5) && plain.before - plain.after >= rate, `${f2(worn.after - plain.after)} · ลด ${f2(plain.before - plain.after)}`);
+  check('ขบวน 23 สามอย่างรวมกัน = ผลของการ์ดบวกของบำรุง', near(both.after - plain.after, (treated.after - plain.after) + 0.5), `${f2(both.after - plain.after)} = ${f2(treated.after - plain.after)} + 0.5`);
+  check('ขบวน 23 การ์ดกับของบำรุงไม่เลื่อนปีนัดและไม่เปลี่ยนอัตรา', [plain, worn, treated, both].every((r) => r.terminal.age === 72 && r.terminal.rate === rate));
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

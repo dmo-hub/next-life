@@ -313,7 +313,7 @@ events:
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, ok: true, text: "งานที่อำเภอเล็กได้ตัดสินใจเองหลายเรื่อง ผลงานเข้าตาผู้ใหญ่", effects: {knowledge: 1, network: 1}, merit: [{cat: neutral}]}
-          - {weight: 1, text: "ค่ารถไปกลับกินเงินเดือนไปเกือบครึ่ง เหนื่อยทั้งตัวทั้งใจ", effects: {money: {unit: income_x, amount: -0.5}, happiness: -1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ค่ารถไปกลับรวมแล้วกินเงินเดือนไปกว่าครึ่งเดือน เหนื่อยทั้งตัวทั้งใจ", effects: {money: {unit: income_x, amount: -0.5}, happiness: -1}, merit: [{cat: neutral}]}
       - id: swap_post
         text: "หาคนยื่นขอสับเปลี่ยนตำแหน่ง"
         merit: [{cat: neutral}]
