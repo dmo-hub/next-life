@@ -193,7 +193,24 @@ function pickScene(af, scene, rng = af.rng) {
   // ancestor ใช้ใบกลาง: ไม่มีใบของพรหม ฉากนั้นเล่าเรื่องลูกหลานบนโลก ไม่ใช่ชีวิตในภูมิ
   if (realm === 'brahma' && (scene === 'realm' || scene === 'loop')) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
+  if (scene === 'loop' && realm === 'hell') pool = hellPile(af, pool);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
+}
+
+// กองนรก (tld113): ใบทัณฑ์ออกเฉพาะคนที่แบกบาปหมวดนั้น · ปีแรกเป็นหมวดหนักสุดที่มีใบ (1038) · ไม่ซ้ำจนหมดกอง (1041)
+// ใบ again คุมจำนวนรอบด้วย ACQ_MAX อยู่แล้ว จึงไม่นับในกองกันซ้ำ
+function hellPile(af, all) {
+  const l = af.loop;
+  const byCat = af.st.ledger.byCat;
+  const pool = all.filter((e) => !e.punish || e.punish.some((c) => byCat[c] > 0));
+  if (l.year === 0) {
+    const weight = (e) => Math.max(0, ...(e.punish ?? []).map((c) => byCat[c] ?? 0));
+    const top = Math.max(0, ...pool.map(weight));
+    if (top > 0) return pool.filter((e) => weight(e) === top);
+  }
+  const seen = (l.seen ??= []);
+  if (!pool.some((e) => !e.again && !seen.includes(e.id))) seen.splice(0, seen.length - 1); // เหลือใบล่าสุดไว้ ไม่ให้ออกติดกัน
+  return pool.filter((e) => e.again || !seen.includes(e.id));
 }
 
 // ผลของฉากระหว่างชาติต่อค่าสถานะ = ค่าเริ่มของชาติหน้า · บุญบาปไม่ขึ้นป้ายเหมือนการ์ดชีวิต
@@ -620,7 +637,7 @@ function loopIntro(af) {
 function loopCard(af) {
   const ev = pickScene(af, 'loop', af.loop.rng);
   af.pending = ev;
-  if (af.loop.realm === 'brahma') (af.loop.seen ??= []).push(ev.id);
+  if (af.loop.realm === 'brahma' || af.loop.realm === 'hell') (af.loop.seen ??= []).push(ev.id);
   return withAcq(af, acqMeet(af, ev), () => loopEmit(af, {
     kind: 'scene',
     id: ev.id,
