@@ -4633,6 +4633,23 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const first = E.officeCard(held).id;
   const after = E.officeCard(held).id;
   check('ใบ 41 ถูกตัดชื่อ: ใบเลือกตั้งรอบถัดไปไม่มีขั้นบนให้ลง รอบต่อไปกลับมาปกติ', first === `office_${top}` && after === 'office_2' && held.officeHold === undefined, `${first} → ${after}`);
+  // เดินปีจริง: เกมนัดเอง · เว้น 4 ปี · ปีเลือกตั้งข้าม · ไม่ครบเกณฑ์ไม่นัด
+  const walk = (upright, electionAt, party) => {
+    const st = make(6, 1, upright, party);
+    st.age = 46;
+    const seen = [];
+    for (let y = 0; y < 9 && !st.dead; y++) {
+      if (st.office) st.office.next = st.age + 1 === electionAt ? st.age + 1 : 200;
+      st.health = 100;
+      E.stepYear(st);
+      for (const x of st.due) if (x.ev?.when?.upright) seen.push(st.age);
+      st.due = [];
+    }
+    return seen.join();
+  };
+  const three = walk(3, undefined, 'chaonakaona'), none = walk(3), two = walk(2), skip = walk(3, 47);
+  check('ใบ 41 ครบเกณฑ์เกมนัดเอง ห่างกัน 4 ปี · ไม่ครบไม่นัด', three === '47,51,55' && none === '47,51' && two === '', `${three} | ${none} | ${two}`);
+  check('ใบ 41 ปีเลือกตั้งไม่นัด เลื่อนไปปีถัดไป', skip === '48,52', skip);
 }
 
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง

@@ -1774,6 +1774,7 @@ export function stepYear(st, catchUp = false) {
   }
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(partyPickDue(st) ? partyPickCard(st) : officeCard(st));
+  uprightDue(st, year, officeDueCard);
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
   if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
@@ -1791,6 +1792,21 @@ export function stepYear(st, catchUp = false) {
   }
   heraldNextYear(st, year);
   discipleAsk(st, year);
+}
+
+// ใบ 41 (เจ้าของเคาะทาง ก): คนซื่อครบเงื่อนไขแล้วเกมนัดการ์ดเอง ไม่ติดช่วงวัย — กองสุ่มของวัยทำงานจั่วไม่ทันคนที่ครบตอนอายุมาก
+// เว้นเท่าตอนของคนเดิมในสายเรื่อง (ARC.same) · เลือกใบด้วย stream แยก ไม่ดึง st.rng ชีวิตที่ไม่เข้าเงื่อนไขจึงเท่าเดิม
+// ปีเลือกตั้งข้าม: ใบแพ้เลือกตั้งจะทำให้ใบนี้พูดถึงตำแหน่งที่ไม่มีแล้ว
+const UPRIGHT_SALT = 0x41a7e5d3;
+function uprightDue(st, year, push) {
+  if (!st.upright || !st.office || officeDue(st) || st.age < (st.uprightAt ?? -Infinity) + ARC.same) return;
+  const open = st.content.events.filter((e) => e.when?.upright && !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
+  if (!open.length) return;
+  const ev = open[makeRng(mixSeed(st.seed ^ UPRIGHT_SALT, st.age)).int(0, open.length - 1)];
+  st.done[ev.id] = true;
+  st.fired[ev.id] = { n: 1, age: st.age };
+  st.uprightAt = st.age;
+  push(ev);
 }
 
 // ใบ 431: รอบประเมินที่ไม่ถามแล้ว ใช้น้ำหนักของปุ่มแรก "รอผลประเมินตามคิว" · ผ่าน = การ์ดผลใบเดียว ไม่ผ่าน = เงียบ

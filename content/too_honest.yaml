@@ -1,5 +1,5 @@
 # คนซื่อจนคนในวงอึดอัด (ใบ thelands-7 · decisions 1304–1309)
-# ออกเมื่อปฏิเสธสินบน/ไม่โกงงบครบ 3 ครั้ง (st.upright) และถือตำแหน่งตั้งแต่นายก อบต. · ไม่อ่านยอดบุญบาป (ด่าน upright-gate)
+# เกมนัดเอง (ไม่มี weight) เมื่อปฏิเสธสินบน/ไม่โกงงบครบ 3 ครั้ง (st.upright) และถือตำแหน่งตั้งแต่นายก อบต. · ไม่อ่านยอดบุญบาป (ด่าน upright-gate)
 # ผลค่าสถานะ ±1 เป็นค่าเสนอ เจ้าของยังไม่เคาะ
 events:
   - id: upright_accused_01
@@ -7,7 +7,6 @@ events:
     category: society
     stage: ทำงาน
     years: [2500, 2650]
-    weight: 3
     when: {upright: {min: 3}, office_rank: {min: 1}}
     title: "ซองจากคนมาสอบ"
     text: "หนังสือแจ้งข้อกล่าวหามาถึงแต่เช้า บอกว่าคุณรับเงินผู้รับเหมา วันที่ในเรื่องตรงกับวันที่คุณอยู่โรงพยาบาล ผู้รับเหมาคนนั้นนั่งเป็นพยาน"
@@ -34,7 +33,6 @@ events:
     category: society
     stage: ทำงาน
     years: [2500, 2650]
-    weight: 3
     when: {upright: {min: 3}, office_rank: {min: 1}}
     title: "กาแฟแก้วนั้น"
     office_ok: "ใบลาออกจากตำแหน่งการเมือง ไม่ใช่งานออฟฟิศ"
@@ -64,7 +62,6 @@ events:
     category: society
     stage: ทำงาน
     years: [2500, 2650]
-    weight: 3
     when: {upright: {min: 3}, office_rank: {min: 1}, party: [pheuathaithai, kaoklaikwa, phumjaithuathai, prachapat, ruamchat, phalangprachachuen, chaonakaona, khonbanrao, own]}
     title: "รายชื่อรอบนี้"
     text: "รายชื่อคนที่พรรคจะส่งขึ้นมาแล้ว คนที่เข้ามาทีหลังคุณมีชื่อ ของคุณไม่มี เลขาฯ บอกว่าผู้ใหญ่เห็นว่าคุณทำงานกับคนอื่นยาก"

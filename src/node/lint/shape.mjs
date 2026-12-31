@@ -375,10 +375,11 @@ export const rules = [
   },
   {
     id: 'upright-gate',
-    desc: 'การ์ดคนซื่อ (when.upright) กรองได้แค่ตัวนับ ตำแหน่ง และพรรค ไม่อ่านยอดบุญบาปหรือธง · upright บนตัวเลือกเป็น true/false · effects.office ในเนื้อหาใส่ได้แค่ -1 บนการ์ดที่กรองตำแหน่ง · office_hold ได้แค่ true (ใบ 41)',
+    desc: 'การ์ดคนซื่อ (when.upright) engine นัดเอง จึงห้ามมี weight era at_age · กรองได้แค่ตัวนับ ตำแหน่ง และพรรค ไม่อ่านยอดบุญบาปหรือธง · upright บนตัวเลือกเป็น true/false · effects.office ในเนื้อหาใส่ได้แค่ -1 บนการ์ดที่กรองตำแหน่ง · office_hold ได้แค่ true (ใบ 41)',
     event(e, ctx, r) {
       const w = isObj(e.when) ? e.when : {};
       if (w.upright !== undefined && Object.keys(w).some((k) => !['upright', 'office_rank', 'party'].includes(k))) r('.when', 'การ์ดที่ใช้ when.upright กรองได้แค่ upright office_rank party');
+      if (w.upright !== undefined) for (const k of ['weight', 'era', 'at_age']) if (e[k] !== undefined) r(`.${k}`, `การ์ดคนซื่อเกมนัดเอง ห้ามมี ${k}`);
       for (const { c, path } of choicesOf(e)) if (c.upright !== undefined && typeof c.upright !== 'boolean') r(`${path}.upright`, 'upright ต้องเป็น true (ปฏิเสธ) หรือ false (โกง)');
       for (const { node, path } of effectSites(e)) {
         const fx = isObj(node.effects) ? node.effects : {};
