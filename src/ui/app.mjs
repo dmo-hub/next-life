@@ -3317,7 +3317,7 @@ const fullName = () => (st.realName && st.realName !== st.name ? `${st.realName}
 function entryOffer(box, card, body, choices) {
   body.append(el('h3', null, card.title), el('p', null, card.text));
   const later = foldLater(box, body, choices, card);
-  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || i === ENTRY.risk ? ask(i) : play(lifePick(i)))), i + 1)), later);
+  const offer = () => choices.replaceChildren(...card.choices.map((c, i) => numbered(button(c, card.fx?.[i], () => (i === ENTRY.accept || (i === ENTRY.risk && st.pending?.risk) ? ask(i) : play(lifePick(i)))), i + 1)), later);
   const ask = (i) => {
     choices.replaceChildren(
       el('p', null, 'ตัดสินใจแน่แล้วนะ'),

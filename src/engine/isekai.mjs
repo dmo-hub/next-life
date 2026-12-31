@@ -1653,7 +1653,8 @@ export function entryCard(st, stage) {
   if (!o) return omenCard(st, stage);
   o.seen = true;
   const e = ENTRY_EVENTS[o.id];
-  st.pending = { entry: o.id, choices: e.choices.map((text) => ({ text })) };
+  // risk = การ์ดใบนี้ออกตอนมีปุ่มเสี่ยงแล้ว · การ์ดที่ค้างในเซฟเก่าไม่มีช่องนี้ ปุ่มตำแหน่งเดียวกันของใบนั้นแปลว่าไม่ไป
+  st.pending = { entry: o.id, risk: true, choices: e.choices.map((text) => ({ text })) };
   return {
     kind: 'event', id: `isekai_${o.id}`, entry: o.id, gone: !!e.gone, ...(e.trip && { trip: true }), type: 'B', national: false, funeral: false,
     age: st.age, stage, title: e.title,

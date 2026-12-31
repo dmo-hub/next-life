@@ -809,7 +809,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const st = newLife(mixSeed(1, 4300), content);
   st.age = 20;
   const [id, e] = entries[0];
-  st.pending = { entry: id, choices: e.choices.map((text) => ({ text })) };
+  st.pending = { entry: id, risk: true, choices: e.choices.map((text) => ({ text })) };
   E.choose(st, 3);
   check('ปุ่มการ์ดโค้ด: ปุ่มที่เติมไม่พาข้ามโลก', !st.dead && !st.trip && !st.flags.isekai_call);
 }
@@ -821,7 +821,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const run = (s, id, age, idx) => {
     const st = newLife(s, content);
     st.age = age;
-    st.pending = { entry: id, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
+    st.pending = { entry: id, risk: true, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
     E.choose(st, idx);
     // log ของใบที่พาไปจดปุ่มที่กด จึงต่างกันแค่ตรงนั้น
     const told = st.queue.filter((c) => c.tag === 'isekai_miss').map((c) => c.text).join();
@@ -846,6 +846,53 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 200 ตัวเสี่ยง: ไม่โดนเท่าปฏิเสธ · โดนเท่ากดรับ', !bad.length, bad.slice(0, 5).join(' '));
   check('tld 782 เสี่ยงไม่โดนบอกผลของใบนั้น · กดปุ่มอื่น/โดน ไม่มี', !said.length, said.slice(0, 5).join(' '));
   check('ใบ 200 ตัวเสี่ยง: โดนราวครึ่ง · ปฏิเสธไม่เคยไป', share > 0.4 && share < 0.6 && !E.entryGoes(1, 25, E.ENTRY.decline) && !E.entryGoes(1, 25, 3), `${hit}/${hit + miss}`);
+
+  // เซฟที่ค้างบนใบชวนชุดปุ่มเดิม: ปุ่มที่ 3 ในชุดนั้นแปลว่าไม่ไป ต้องได้ผลเท่ากดปฏิเสธทุกชีวิต
+  const before = {
+    circle: 'ยกมือถือถ่ายวงไว้เป็นหลักฐาน', puzzle: 'แคปหน้าจอส่งให้เพื่อนดู', rescue: 'โบกมือสุดแขนให้รถชะลอ',
+    overwork: 'ชงกาแฟแก้วใหญ่แล้วลุยงานต่อ', dream: 'ยืนมองอยู่ตรงนั้นจนฝันจบ', truck: 'ตะโกนเตือนคนขับสุดเสียง', door: 'แง้มส่องดูจากข้างนอก',
+  };
+  const old = (s, id, idx) => {
+    const st = newLife(s, content);
+    st.age = 25;
+    st.pending = { entry: id, choices: E.ENTRY_EVENTS[id].choices.map((text, i) => ({ text: i === E.ENTRY.risk ? before[id] : text })) };
+    E.choose(st, idx);
+    return JSON.stringify({ ...st, content: null, log: st.log.map(({ choice, text, ...e }) => e) });
+  };
+  const fresh = (s, id, idx) => {
+    const st = newLife(s, content);
+    st.age = 25;
+    st.pending = { entry: id, risk: true, choices: E.ENTRY_EVENTS[id].choices.map((text) => ({ text })) };
+    E.choose(st, idx);
+    return JSON.stringify({ ...st, content: null, log: st.log.map(({ choice, text, ...e }) => e) });
+  };
+  const moved = [];
+  for (const id of Object.keys(E.ENTRY_EVENTS)) {
+    for (let k = 0; k < 40; k++) {
+      const s = mixSeed(1, 4400 + k);
+      for (let idx = 0; idx < 4; idx++) {
+        if (old(s, id, idx) !== fresh(s, id, idx === E.ENTRY.accept ? E.ENTRY.accept : E.ENTRY.decline)) moved.push(`${id}:${k}:${idx}`);
+      }
+    }
+  }
+  check('ใบ 200 เซฟเก่าค้างบนใบชวน: ปุ่มแรกไป อีกสามปุ่มเท่ากดปฏิเสธ', !moved.length, `${moved.length} · ${moved.slice(0, 5).join(' ')}`);
+  // โหลดแล้วบันทึกซ้ำโดยยังไม่กด ความหมายต้องคงเดิมทั้งสองทิศ และการ์ดที่ค้างต้องไม่ถูกทิ้ง (นัดใบนั้นติด seen แล้ว ทิ้ง = หายไปเลย)
+  const twice = (make) => {
+    const st = newLife(mixSeed(1, 4400), content);
+    st.isekaiEntry = [{ id: 'circle', age: 25, seen: false }];
+    st.age = 25;
+    let card = E.entryCard(st, 'ทำงาน');
+    make(st);
+    for (let n = 0; n < 2; n++) {
+      const back = E.restore(E.snapshot({ st, card }, content), content);
+      Object.assign(st, back.st);
+      card = back.card;
+    }
+    return { risk: !!st.pending?.risk, entry: st.pending?.entry, buttons: card?.choices?.length };
+  };
+  const oldSave = twice((st) => delete st.pending.risk), newSave = twice(() => {});
+  check('ใบ 200 เซฟเก่าโหลดแล้วบันทึกซ้ำ: การ์ดยังอยู่ ยังไม่มีปุ่มเสี่ยง', oldSave.entry === 'circle' && oldSave.buttons === 4 && !oldSave.risk, JSON.stringify(oldSave));
+  check('ใบ 200 เซฟใหม่โหลดแล้ว: ปุ่มเสี่ยงยังอยู่', newSave.entry === 'circle' && newSave.risk, JSON.stringify(newSave));
 }
 
 // ใบ 188 ใบชวนตามยุค: ปีก่อนมีสมาร์ตโฟน ข้อความและปุ่มต้องไม่พูดถึงมือถือ
@@ -4753,7 +4800,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const st = newLife(mixSeed(1, 2570), content);
     Object.assign(st.flags, flags);
     st.age = 25;
-    st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+    st.pending = { entry, risk: true, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
     E.choose(st, E.ENTRY.accept);
     return walk(st.trip);
   };
@@ -6196,7 +6243,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const tripCard = (seed) => {
     const st = newLife(mixSeed(seed, 3470), content);
     st.age = 25;
-    st.pending = { entry, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
+    st.pending = { entry, risk: true, choices: E.ENTRY_EVENTS[entry].choices.map((text) => ({ text })) };
     E.choose(st, E.ENTRY.accept);
     if (!st.trip) return null;
     for (let g = 0; g < 4000 && !st.dead; g++) {
