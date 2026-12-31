@@ -90,6 +90,19 @@ for (const i of cardFlag) {
   if (court || r.age !== base[i].age || r.state.cause !== base[i].cause) cardMoved++;
 }
 
+// ใบ 109: ดันสองเล่มให้ถึงเกณฑ์ก่อนใบคำใบ้ ⇒ ต้องได้ข้อความระดับ both
+let bothSeen = 0, bothBad = 0;
+for (let i = 0; i < n && bothSeen < 50; i++) {
+  playLife(mixSeed(seed, i), content, random, (card, st) => {
+    if (card.court !== 'visit') return;
+    if (card.id !== 'court_hint') Object.assign(st.ledger, { sin: 30, merit: 60 });
+    else {
+      bothSeen++;
+      if (!content.nearHints.both.includes(card.text)) bothBad++;
+    }
+  });
+}
+
 const flagAge = args.includes('--ctl-flag-age') ? 30 : 0;
 let summoned = 0, summonsMiss = 0, ageMoved = 0, summonsLeak = 0;
 for (let i = 0; i < n; i++) {
@@ -130,6 +143,7 @@ check('ทริปเฉียดตายออกครบลำดับ nea
 check('ชั้นคำใบ้ที่นับตรงกับข้อความบนการ์ด', wrongLevel === 0 && content.nearHints[boundLevel].includes(boundText), `ไม่ตรง ${wrongLevel} ใบ · ตัวอย่างคนมุ่งพรหมนับ ${boundLevel}`);
 check(`ได้ธงจากการ์ด (${setterChoices.join(' · ') || 'ไม่มีตัวเลือกตั้งธง'}) ⇒ ถูกเรียกตัวทุกชีวิต`, setterChoices.length > 0 && cardFlag.length > 0 && cardMiss === 0, `${cardFlag.length - cardMiss}/${cardFlag.length}`);
 check('ได้ธงจากการ์ดแล้วตายอายุ+สาเหตุเดิม', cardMoved === 0, `ต่างจากชีวิตเดียวกันที่ตัวเลือกไม่ตั้งธง ${cardMoved}/${cardFlag.length}`);
+check('สองเล่มถึงเกณฑ์ ⇒ คำใบ้บอกว่ามีทั้งสองทาง', bothSeen > 0 && bothBad === 0, `ตรง ${bothSeen - bothBad}/${bothSeen}`);
 check('การ์ดศาลไม่เผยบัญชี', leaks + summonsLeak === 0, `${leaks + summonsLeak} จุด · การ์ดศาล ${courtCards}`);
 if (flagAge) {
   console.log(`ตัวควบคุม: ธงติดตอน ${flagAge} · ถูกเรียกตัว ${summoned}/${n} (ต้องน้อยกว่า n) · ตายต่างจากไม่ถือธง ${ageMoved}`);
