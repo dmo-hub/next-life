@@ -2,6 +2,8 @@
 // ข้อ 1 ใบเนื้อหาที่ออกเกินมา (ครั้งที่ 2+ ของ id เดียว) ต่อชีวิต p95 ≤ MAX_EXTRA
 // ข้อ 2/3 นัดผลย้อนที่แกนใส่จริง (st.scheduled.push) นอกสายลี้ลับ: ถึงตรงอายุนัด ≥ MIN_HIT · ยังมีชีวิตแต่ไม่ออก (ค้าง) ≤ MAX_STUCK
 // continuity ตรวจว่าผลย้อนออกตรงปีและตาม when — ด่านนี้วัดว่านัดที่ใส่ไปถึงผู้เล่นกี่ส่วน และแยกค้างออกจากตายก่อนนัด
+// ทางแยกจากตัวเลือกเดียว (FAMILIES) นับครอบครัวละ 1 นัด: ตัวเลือกนัดหลายใบแทน if/else โดย when ตัดกันเอง ออกได้ใบเดียว (ใบ 434)
+// แต่ละใบสุ่มปีนัดของตัวเอง จึงไม่เอาปีมาแยกนัด: ใบใดออกตรงปีของใบนั้น = ถึง
 // สายลี้ลับไม่นับข้อ 2/3: ระบบความเชื่อปล่อย/ล้างธงที่ when อ่านเอง (ตรวจที่ npm run belief)
 import { playLife, newLife, mixSeed, whenOk } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
@@ -12,8 +14,20 @@ const n = arg('--n', 2000), seed = arg('--seed', 1);
 const REPEAT = { maxExtra: 4, minHit: 0.7, maxStuck: 0.12 };
 // ไม่นับเป็นการ์ดซ้ำ: promo_/office_ แกนสร้างตามขั้นบันไดอาชีพ (ไม่มีใน content) · funeral_ คำสั่งเสียวนในงานศพตามแบบ
 const SKIP = ['promo_', 'office_', 'funeral_', 'grief_'];
+// ทางแยกใหม่ที่ไม่ใส่ในรายชื่อนี้จะถูกนับรายใบ แล้วไปโผล่เป็นค้าง
+const FAMILIES = [
+  ['cadet_tell_father', 'cadet_tell_mother', 'cadet_tell_none', 'cadet_tell_poor', 'cadet_tell_poor_one'],
+  ['cadet_exam_night_far', 'cadet_exam_night_near'],
+  ['cadet_senior_neighbor_01', 'cadet_senior_visit_01'],
+  ['fam_second_baby_30_01', 'fam_second_baby_35_01', 'fam_second_baby_40_01'],
+  ['fam_divorce_01', 'fam_divorce_kids_01'],
+  ['echo_fam_behind_door_01', 'echo_fam_behind_fence_01'],
+];
+const famOf = new Map(FAMILIES.flatMap((ids) => ids.map((id) => [id, ids])));
 const content = loadContent();
 const byId = Object.fromEntries(content.events.map((e) => [e.id, e]));
+const gone = [...famOf.keys()].filter((id) => !byId[id]);
+if (gone.length) throw new Error(`FAMILIES อ้างการ์ดที่ไม่มีใน content: ${gone.join(', ')}`);
 const q = (xs, p) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
 const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(1)}%` : '-');
 
@@ -39,6 +53,41 @@ const belief = (id) => {
 const booked = [];
 class Rec extends Array { push(...xs) { booked.push(...xs); return super.push(...xs); } }
 
+// ใบในครอบครัวเดียวกันที่ตัวเลือกเดียวนัดไว้ = 1 นัด (from = อายุตอนเลือก) · ใบนอกรายชื่อนับรายใบ
+const tally = (bookings, fired, end) => {
+  const groups = new Map();
+  bookings.forEach((b, i) => {
+    const fam = famOf.get(b.event);
+    const k = fam ? `${fam[0]}|${b.from}|${b.pick}` : i;
+    (groups.get(k) ?? groups.set(k, []).get(k)).push(b);
+  });
+  return [...groups.values()].map((bs) => {
+    const has = (cmp) => bs.some((b) => (fired.get(b.event) ?? []).some((a) => cmp(a, b.age)));
+    // ตายก่อนนัด = ทุกใบที่ยังไม่ออกมีปีนัดหลังตาย
+    const left = bs.filter((b) => !(fired.get(b.event) ?? []).some((a) => a < b.age));
+    const why = has((a, due) => a === due) ? 'hit' : (left.length ? left : bs).every((b) => b.age > end) ? 'dead' : has((a, due) => a < due) ? 'done' : 'stuck';
+    const inYear = new Set(bs.filter((b) => fired.get(b.event)?.includes(b.age)).map((b) => b.event));
+    return { bs, why, end, fam: famOf.get(bs[0].event), multi: inYear.size > 1 ? [...inYear] : null };
+  });
+};
+
+// เคสตกของตัวนับ รันทุกครั้งก่อนวัด
+{
+  const [a, b] = FAMILIES[1];
+  const book = (event, age = 18) => ({ event, age, from: 17, pick: 'x' });
+  const got = (ids, fired) => tally(ids.map((x) => book(...[x].flat())), new Map(fired), 60).map((g) => `${g.why}${g.multi ? '+multi' : ''}`).join(' ');
+  for (const [label, actual, want] of [
+    ['ครอบครัวที่ไม่ออกสักใบ = ค้าง 1', got([a, b], []), 'stuck'],
+    ['ออกใบเดียว = ถึง 1', got([a, b], [[b, [18]]]), 'hit'],
+    ['ออกสองใบปีนัด = ถึง 1 และรายงาน', got([a, b], [[a, [18]], [b, [18]]]), 'hit+multi'],
+    ['ใบนอกรายชื่อนับรายใบ', got(['x_solo_1', 'x_solo_2'], [['x_solo_1', [18]]]), 'hit stuck'],
+    ['คนละปีนัดยังเป็นนัดเดียว', got([[a, 18], [b, 20]], []), 'stuck'],
+    ['ใบปีหลังออกตรงปีของตัวเอง = ถึง', got([[a, 18], [b, 20]], [[b, [20]]]), 'hit'],
+    ['มีใบที่ปีนัดผ่านไปแล้ว ไม่นับตายก่อนนัด', got([[a, 70], [b, 18]], []), 'stuck'],
+    ['ทุกใบปีนัดหลังตาย = ตายก่อนนัด', got([[a, 70], [b, 65]], []), 'dead'],
+  ]) if (actual !== want) throw new Error(`tally: ${label} · ได้ "${actual}" ต้องได้ "${want}"`);
+}
+
 let fail = 0;
 const check = (label, bad, extra = '') => {
   console.log(`${label}${extra} → ${bad ? `ตก ${bad}` : 'ผ่าน'}`);
@@ -52,6 +101,7 @@ const eraMax = [];
 let eraOver = 0;
 const E ={ n: 0, hit: 0, dead: 0, done: 0, stuck: 0 };
 const stuckIds = new Map();
+const multi = new Map();
 for (const [name, bot] of Object.entries(BOTS)) {
   for (let i = 0; i < n; i++) {
     booked.length = 0;
@@ -84,18 +134,22 @@ for (const [name, bot] of Object.entries(BOTS)) {
     if (em > 1) eraOver++;
     dupIdsLife.push(ids);
     const end = life.state.age;
-    for (const b of booked) {
-      if (belief(b.event)) continue;
-      const ages = fired.get(b.event) ?? [];
-      const why = ages.includes(b.age) ? 'hit' : b.age > end ? 'dead' : ages.some((a) => a < b.age) ? 'done' : 'stuck';
+    for (const g of tally(booked.filter((b) => !belief(b.event)), fired, end)) {
       E.n++;
-      E[why]++;
-      if (why === 'stuck') {
-        const r = b.whenFail ? 'when ตกในปีนัด' : b.checked ? 'when ผ่านแต่ไม่ออก' : b.next === false ? 'ปีนัดไม่มีการ์ด · ปีถัดไป when ตก' : b.next === true ? 'ปีนัดไม่มีการ์ด · ปีถัดไป when ผ่าน' : 'ปีนัดไม่มีการ์ด · ไม่มีปีถัดไป';
-        const o = stuckIds.get(b.event) ?? stuckIds.set(b.event, { n: 0 }).get(b.event);
-        o.n++;
-        o[r] = (o[r] ?? 0) + 1;
+      E[g.why]++;
+      if (g.multi) {
+        const k = g.multi.sort().join('+');
+        multi.set(k, (multi.get(k) ?? 0) + 1);
       }
+      if (g.why !== 'stuck') continue;
+      // ครอบครัวเอาเหตุของใบที่ when ไม่ได้ตกก่อน เพราะใบนั้นคือใบที่ควรออกได้
+      const due = g.bs.filter((x) => x.age <= g.end);
+      const b = due.find((x) => !x.whenFail) ?? due[0] ?? g.bs[0];
+      const r = b.whenFail ? 'when ตกในปีนัด' : b.checked ? 'when ผ่านแต่ไม่ออก' : b.next === false ? 'ปีนัดไม่มีการ์ด · ปีถัดไป when ตก' : b.next === true ? 'ปีนัดไม่มีการ์ด · ปีถัดไป when ผ่าน' : 'ปีนัดไม่มีการ์ด · ไม่มีปีถัดไป';
+      const id = g.fam ? g.fam.join('|') : b.event;
+      const o = stuckIds.get(id) ?? stuckIds.set(id, { n: 0 }).get(id);
+      o.n++;
+      o[r] = (o[r] ?? 0) + 1;
     }
   }
 }
@@ -107,8 +161,9 @@ console.log(`\nนัดผลย้อนนอกสายลี้ลับ $
 console.log('  ค้างแยกเหตุ (ให้เลน A ดูเงื่อนไขปลายทาง):');
 for (const [id, o] of [...stuckIds].sort((a, b) => b[1].n - a[1].n).slice(0, 15)) {
   const { n: k, ...why } = o;
-  console.log(`    ${id} ${k} · ${Object.entries(why).map(([r, v]) => `${r} ${v}`).join(' · ')} · when ${JSON.stringify(byId[id]?.when ?? null)}`);
+  console.log(`    ${id} ${k} · ${Object.entries(why).map(([r, v]) => `${r} ${v}`).join(' · ')} · when ${id.includes('|') ? 'ครอบครัว' : JSON.stringify(byId[id]?.when ?? null)}`);
 }
+console.log(`  ครอบครัวที่ออกเกินหนึ่งใบในปีนัด: ${[...multi.values()].reduce((x, y) => x + y, 0)} นัด${[...multi].map(([k, v]) => ` · ${k} ${v}`).join('')}`);
 console.log(`\nเหตุบ้านเมืองต่อกลุ่มต่อชีวิต: สูงสุด ${Math.max(...eraMax)} · ชีวิตที่เจอกลุ่มเดิมเกิน 1 ใบ ${eraOver} (${pct(eraOver, lives)})`);
 console.log('');
 check('เหตุบ้านเมืองกลุ่มเดียวกันไม่เกิน 1 ใบต่อชีวิต', eraOver, ` · ${eraOver} ชีวิต`);

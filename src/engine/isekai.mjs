@@ -5,6 +5,7 @@
 // ใช้ stream สุ่มของตัวเองจาก seed ของชีวิต — ไม่กินเลขของ af.rng ฉากระหว่างชาติกับการส่งต่อจึงสุ่มได้เหมือนไม่มีต่างโลก
 // กรรมจากปรโลก (ระดับ −1..1) เป็นตัวตั้งของโลก: บุญมากได้สกิลให้เลือกมากขึ้นและค่าเริ่มดีขึ้น · บาปหนักได้น้อยลงและโลกโหดขึ้น · ไม่มีตัวเลขบัญชีบนการ์ด
 // บัญชีบุญบาปเป็นของดวงวิญญาณ (ส่วนที่ส่งต่อจากชาติก่อน) — ชาติต่างโลกบันทึกต่อลงบัญชีนั้น แล้วปรโลกตัดสินตอนจบชาติ
+import { emptyItems, itemIds, placeItem } from './items.mjs';
 import { makeRng, mixSeed } from './rng.mjs';
 import { dlcOpen } from './dlc.mjs';
 import { newLedger, recordMerit, ledgerLevel, meritId, SIN_CATS } from './merit.mjs';
@@ -1618,7 +1619,8 @@ export function entryCard(st, stage) {
 // legacy = เริ่มด้วยแฟ้มบทบาท 4 โลกเดิม — เส้นทดสอบของ harness เท่านั้น (ผู้เล่นใหม่เข้าไม่ได้) จนกว่าการ์ด 4 โลกจะถูกลบ (06c)
 // carry = สกิลที่พกมาจากชีวิตไทยของดวงวิญญาณนี้ [{ id, lv }] (06s) — ของขวัญของชาติสุ่มจากที่เหลือ
 // medic0 = ความรู้หมวดแพทย์ตั้งต้นจากชีวิตไทย (isekaiThaiMedic)
-export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], overlapStage = 0, medic0 = 0 }) {
+// items = กระเป๋าที่ข้ามมาด้วย (รูป st.items) · จบชาติแล้วผู้เรียกเขียน isk.items กลับ
+export function startIsekai({ kin = null, seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], items = null, overlapStage = 0, medic0 = 0 }) {
   const rng = makeRng(mixSeed(seed ^ ISEKAI_SALT, run));
   const sk = ISEKAI.skills + (karma >= ISEKAI.karmaSkill ? 1 : 0) - (karma <= -ISEKAI.karmaSkill ? 1 : 0) + (blessed ? 1 : 0);
   const isk = {
@@ -1639,8 +1641,11 @@ export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null
     hints, court: null,
     // ขั้นค่าซ้อนทับของตระกูลตอนข้าม (ผู้เรียกคิดจาก overlapStageOf — ค่าไม่ขยับระหว่างอยู่ต่างโลก) · ใส่ช่องเฉพาะเมื่อ > 0 ⇒ ตระกูลค่า 0 สถานะเท่าเดิมทุกไบต์
     ...(overlapStage && { overlapStage }),
+    ...(overlapStage && kin && { kin: { name: kin.name, word: kin.word } }),
     // เก็บเฉพาะเมื่อ > 0 ด้วยเหตุเดียวกัน
     ...(medic0 > 0 && { medic0 }),
+    // คัดลอก: เซฟแยก object ที่ใช้ร่วมเป็นสองก้อน ชาติที่โหลดกับชาติที่เล่นรวดเดียวต้องเดินเท่ากัน
+    ...(items && { items: structuredClone(items) }),
   };
   // ขั้วอำนาจ · ข้อพิพาท · ดันเจียนลับของชาตินี้ (stream ของทวีปเอง) — 06c เริ่มใช้
   if (!legacy) isk.nation = contNation(mixSeed(seed, run));
@@ -1818,11 +1823,11 @@ const isekaiLegendKind = (l) => (l.dark ? 'dark' : 'hero');
 // เหตุการณ์ตำนานเรียกชื่อคนล่าสุดในตำนานแบบเดียวกับเรื่อง
 const isekaiLegendFill = (isk, ev, s) => (ev.legend ? s.replaceAll('{legend}', isekaiLegends(isk).findLast((l) => isekaiLegendKind(l) === ev.legend)?.name ?? '') : s);
 // ตัวแทนของกองทวีป (06c-2) — มีแค่ชาติทวีป (ตัวกรองกองกันชาติเก่าไว้แล้ว) · ขั้วที่มี 2 แคว้นเรียกแคว้นที่อยู่หรือติดผู้เล่นก่อน
-export const CONT_FILL = ['land', 'major', 'falling', 'rising', 'dispute'];
+export const CONT_FILL = ['land', 'major', 'falling', 'rising', 'dispute', 'kin', 'kinrole'];
 const contFill = (isk, s) => {
   const p = isk.nation.powers;
   const power = (kind) => CONT_REGIONS[contPowerAt(isk, kind) ?? (kind === 'major' ? p.major : p[kind][0])].name;
-  const val = { land: () => CONT_REGIONS[isk.region].name, major: () => power('major'), falling: () => power('falling'), rising: () => power('rising'), dispute: () => CONT_DISPUTES[isk.nation.dispute].name };
+  const val = { land: () => CONT_REGIONS[isk.region].name, major: () => power('major'), falling: () => power('falling'), rising: () => power('rising'), dispute: () => CONT_DISPUTES[isk.nation.dispute].name, kin: () => isk.kin.name, kinrole: () => isk.kin.word };
   return CONT_FILL.reduce((t, k) => (t.includes(`{${k}}`) ? t.replaceAll(`{${k}}`, val[k]()) : t), s);
 };
 const isekaiFill = (isk, ev, s) => (contDeckOf(ev) ? contFill(isk, isekaiLegendFill(isk, ev, s)) : isekaiLegendFill(isk, ev, s));
@@ -1970,9 +1975,14 @@ function isekaiDrink(isk, id) {
 
 // เหตุการณ์ความรู้มาหาเมื่อรู้ถึงขั้นของเรื่อง · ความรู้อันตรายเฉพาะวัยผู้ใหญ่ขึ้นไป · ของที่โลกนี้จำแล้วไม่ต้องคิดค้นซ้ำ
 const ISEKAI_ADULT = ['adult', 'middle', 'old'];
-const isekaiKnowOpen = (isk, e, stage) => (!e.know || isk.know[e.know.cat] >= e.know.min) && (!e.adult || ISEKAI_ADULT.includes(stage.id)) && (!e.loreOf || !isk.worldLore.includes(e.loreOf)) && (!e.legend || isekaiLegends(isk).some((l) => isekaiLegendKind(l) === e.legend)) && (!e.bless || isk.karma > 0 || isk.blessed) && isekaiOverlapOk(isk, e);
+const isekaiKnowOpen = (isk, e, stage) => (!e.know || isk.know[e.know.cat] >= e.know.min) && (!e.adult || ISEKAI_ADULT.includes(stage.id)) && (!e.loreOf || !isk.worldLore.includes(e.loreOf)) && (!e.legend || isekaiLegends(isk).some((l) => isekaiLegendKind(l) === e.legend)) && (!e.bless || isk.karma > 0 || isk.blessed) && isekaiOverlapOk(isk, e) && isekaiLostOk(isk, e) && isekaiKinOk(isk, e);
 // การ์ดอ่านแค่ขั้นค่าซ้อนทับ [จาก, ถึง] เหมือน when.overlap_stage ฝั่งไทย · กรองในกองเท่านั้น ไม่ดึงเลขสุ่ม
 const isekaiOverlapOk = (isk, e) => !e.overlap_stage || ((isk.overlapStage ?? 0) >= e.overlap_stage[0] && (isk.overlapStage ?? 0) <= e.overlap_stage[1]);
+// คนแปลกหน้าหลงมิติ: หนึ่งทริปออกใบเดียวจากทั้งกลุ่ม ไม่งั้นการเจอไม่เหลือความบังเอิญ
+const isekaiLostOk = (isk, e) => !e.lost || !isk.used.some((id) => isekaiById[id]?.lost);
+
+// การ์ดญาติหลงมิติ: ต้องมีชื่อจากรายชื่อคนตาย และหนึ่งชาติออกใบเดียวจากทั้งกลุ่ม ไม่งั้นคนเดียวกันเป็นทั้งผีและคนเป็น
+const isekaiKinOk = (isk, e) => !e.kin || (!!isk.kin && !isk.used.some((id) => isekaiById[id]?.kin));
 
 // ขั้วอำนาจที่ผู้เล่นอยู่หรืออยู่ติด (ขาลง/มาแรงมีได้ 2 แคว้น) — ไม่มี = null
 const contPowerAt = (isk, kind) => {
@@ -2312,7 +2322,24 @@ export const isekaiFocusCard = (isk) => ({
 // ตาที่ชาติจบในปีนั้น (ตาย · หมดอายุ · กลับบ้าน) ไม่มีแผงให้เปลี่ยนแล้ว — บอทข้ามเหมือนผู้เล่นที่เปิดแผงไม่ได้
 export const isekaiFocusPick = (isk, idx) => isekaiFocusOpen(isk) && setIsekaiFocus(isk, isk.focusOffers[idx] ?? FOCUS_FLOW);
 
-export function chooseIsekai(isk, idx) {
+// ของที่ได้ในต่างโลก: กติกาเดียวกับ gainLoot ฝั่งไทย · เป้เต็ม = ราคาขายเดิมเป็นทอง
+// income_x คือเงินเก็บหนึ่งปี ส่วน LINK.gold คือรายได้หนึ่งปี จึงคูณ saveRate — ไม่คูณ ทองจะเกินราคาจริงหลายเท่าและไหลกลับเป็นเงินไทย
+function isekaiLoot(isk, content, ids, deltas) {
+  const reg = content.items;
+  const it = isk.items ?? emptyItems(reg);
+  const id = ids.find((x) => !itemIds(it).includes(x));
+  if (!id) return `มี${reg.list[ids[0]].name}อยู่แล้ว เลยไม่ได้เก็บเพิ่ม`;
+  isk.items = it;
+  const { name, slot, sell } = reg.list[id];
+  const put = placeItem(reg, it, id);
+  if (put) return `ได้${name} ${put === 'wear' ? `ใส่ช่อง${reg.slots[slot]}` : 'เก็บเข้าเป้'}`;
+  const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(sell.amount * content.era.birth.saveRate * LINK.gold)) });
+  deltas.gold = (deltas.gold ?? 0) + gold;
+  return `ได้${name} แต่เป้เต็ม เลยขายต่อได้ทอง ${gold}`;
+}
+
+// content = เนื้อหาของชีวิตไทย (ทะเบียนของ · อัตราเงินเก็บ) · ไม่ส่ง (harness ที่เรียกโมดูลตรง) = การ์ดที่ให้ของไม่ให้อะไร
+export function chooseIsekai(isk, idx, content = null) {
   if (isk.step === 'world') {
     const r = isk.worldOffers[idx];
     if (!r) throw new Error('ตัวเลือกไม่ถูกต้อง');
@@ -2417,7 +2444,7 @@ export function chooseIsekai(isk, idx) {
     isk.knowLast = ev.know.cat;
     isekaiLearn(isk, ev.know.cat, learned);
   }
-  let sys = null;
+  let sys = out.loot && content ? isekaiLoot(isk, content, out.loot, deltas) : null;
   // โลกจำเฉพาะที่สำเร็จและคนยอมรับ (ชื่อเสียงถึง) — ไม่ถึงก็ยังได้ผลของเรื่องนี้ แค่โลกลืมเมื่อจากไป
   if (out.lore && !isk.lore.includes(out.lore)) {
     if (isk.st.fame >= ISEKAI_KNOW_T.loreFame) {

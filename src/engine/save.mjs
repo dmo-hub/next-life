@@ -70,6 +70,8 @@ export function restore(text, content) {
   if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
   if (snap.w === undefined) holdWorldEnd(root.st);
   if (root.af?.pending?.path && root.card?.kind === 'path') relockPaths(root.af, root.card);
+  bagV1(root.st, root.st?.trip);
+  bagV1(root.af?.st, root.af?.isekai);
   return root;
 }
 
@@ -79,6 +81,12 @@ export const WORLD_SCHEME = 1;
 function holdWorldEnd(st) {
   if (!st || st.dead || st.worldEnd !== undefined) return;
   if (overlapOf(st) + (st.trip ? 1 : 0) >= OVERLAP_STAGE_MIN[WORLD_END.stage]) st.worldHold = true;
+}
+
+// เซฟที่ค้างในต่างโลกตั้งแต่ก่อนกระเป๋าข้ามโลกได้: isk ไม่มีช่อง items ทั้งที่ชีวิตไทยถือของอยู่
+// ไม่เติม = ได้ของชิ้นแรกในนั้นแล้วเริ่มกระเป๋าเปล่า ขากลับเขียนทับของเดิมหายหมด · ชาติที่เริ่มหลังมีระบบมีช่องเสมอเมื่อมีของ จึงไม่เข้าทางนี้
+function bagV1(st, isk) {
+  if (st?.items && isk && !isk.items) isk.items = structuredClone(st.items);
 }
 
 // เลขขั้นการเมืองของเซฟเก่าอยู่ 3 ที่: ตำแหน่งตอนนี้ (office.rank) · ตำแหน่งสูงสุด (officeTop) · ผังตระกูล/ผลการ์ดเลือกตั้งที่ค้าง (office เป็นเลข)

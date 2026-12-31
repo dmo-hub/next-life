@@ -7,7 +7,7 @@ import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/r
 import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
 import { strings, isObj } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
-import { loadEvents, loadEra, loadContent, checkNames } from '../src/node/load.mjs';
+import { loadEvents, loadEra, loadContent, loadItems, checkNames } from '../src/node/load.mjs';
 import { allocOptions, DISCLAIMER } from '../src/engine/finance.mjs';
 import { schoolGate, jobCard, TRACKS, EDU, BOND_EVENT, CHILD_UNTIL, SCHOOL_FROM } from '../src/engine/career.mjs';
 import { newLife, CLASSES, SEXES, fill } from '../src/engine/life.mjs';
@@ -97,6 +97,16 @@ for (const t of table) fails.push(`merit-table: ${t}`);
   const ok = okCases.every((c) => !throws(c)) && badCases.every(throws);
   if (!ok) fails.push('heir-unguarded rules/cadet.yaml: ตัวตรวจไม่ล้ม/ล้มผิดกรณี');
   rows.push(['heir-unguarded rules/cadet.yaml', ok ? 'ผ่าน 4 กรณี' : 'ผิด']);
+}
+
+// ---- tld 07: {นิสัยเพื่อน:} ต้องครบ 5 ทางพอดี — ขาดหรือเกินต้องตกที่ด่านการ์ดจริง ----
+{
+  const card = (n) => ({ file: 'x.yaml', doc: { events: [{ id: 'fixture_tld07', type: 'A', category: 'society', stage: 'ทำงาน', years: [2501, 2650], text: `ก{นิสัยเพื่อน:${Array.from({ length: n }, () => 'ข').join('|')}}`, choices: ['ก', 'ข', 'ค', 'ง'].map((t) => ({ text: t, merit: [{ cat: 'neutral' }] })) }] } });
+  const slot = (n) => lintDocs([card(n)], ctx).filter((p) => formatProblem(p).includes('นิสัยเพื่อน')).length;
+  const got = [4, 5, 6].map(slot);
+  const ok = got[0] > 0 && got[1] === 0 && got[2] > 0;
+  if (!ok) fails.push(`tld07 {นิสัยเพื่อน:}: ข้อผิดที่ 4/5/6 ทาง = ${got.join('/')} ต้องเป็น >0/0/>0`);
+  rows.push(['tld07 นิสัยเพื่อนครบทาง', ok ? 'ผ่าน 3 กรณี' : 'ผิด']);
 }
 
 // ---- B1 เส้นเตรียมทหาร (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-09): ตัวแทนมีเงื่อนไข · show_if/hide_if · requires.reasons ----
@@ -580,14 +590,15 @@ try {
 // การ์ดทวีป (06c-2) มีด่านแยก (รูปการ์ดต่างโลก) — กติกาเดียวกับข้างบน: isekai-bad/<กติกา>.yaml ตกด้วยกติกานั้นอย่างเดียว · ทุกกติกามีไฟล์ bad · ของจริงผ่าน
 {
   const badDir = 'content-fixtures/isekai-bad/';
+  const itemIdList = Object.keys(loadItems().list);
   const files = dir(badDir);
   for (const f of files) {
     const want = f.replace(/\.yaml$/, '');
-    const got = [...new Set(lintIsekai([load(badDir, f)]).map((p) => p.rule))];
+    const got = [...new Set(lintIsekai([load(badDir, f)], itemIdList).map((p) => p.rule))];
     if (got.length !== 1 || got[0] !== want) fails.push(`isekai-bad/${f}: ต้องตกด้วย ${want} อย่างเดียว ได้ [${got.join(', ')}]`);
   }
   for (const { id } of ISEKAI_RULES) if (!files.includes(`${id}.yaml`)) fails.push(`กติกา ${id} ไม่มีไฟล์ isekai-bad ทดสอบ`);
-  const real = lintIsekai(dir('content/isekai/').map((f) => load('content/isekai/', f)));
+  const real = lintIsekai(dir('content/isekai/').map((f) => load('content/isekai/', f)), itemIdList);
   for (const p of real) fails.push(`content/isekai: ${formatIsekaiProblem(p)}`);
   rows.push(['content/isekai/', `${real.length ? `ตก ${real.length} ข้อ` : 'ผ่าน'} · กติกา ${ISEKAI_RULES.length} · ไฟล์ bad ${files.length}`]);
   // ขั้นค่าซ้อนทับฝั่งต่างโลก (ใบ 15): การ์ดเดียวกันต่างแค่ช่องนี้ — ตกต้องตกด้วย isekai-overlap อย่างเดียว ผ่านต้องไม่มีปัญหาเลย
@@ -609,6 +620,20 @@ try {
     if (!ok) fails.push(`isekai overlap_stage "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกด้วย isekai-overlap'} ได้ [${ps.map(formatIsekaiProblem).join(' | ') || 'ผ่าน'}]`);
   }
   rows.push(['isekai overlap_stage ตก/ผ่าน', `${iskOverlapCases.length} เคส`]);
+  // การ์ดญาติหลงมิติ (world-overlap 27): {kin} บนการ์ดที่ไม่กรองรายชื่อคนตาย = พังตอนแทนชื่อ
+  const iskKinCases = [
+    ['kin: true ใช้ {kin} {kinrole}', { kin: true, text: '{kinrole}{kin}' }, null],
+    ['kin: false', { kin: false }, 'isekai-shape'],
+    ['kin ข้อความ', { kin: 'yes' }, 'isekai-shape'],
+    ['ไม่มี kin แต่ใช้ {kin}', { text: '{kin}' }, 'isekai-fill'],
+    ['ไม่มี kin แต่ใช้ {kinrole}', { text: '{kinrole}' }, 'isekai-fill'],
+  ];
+  for (const [name, patch, rule] of iskKinCases) {
+    const ps = lintIsekai([{ file: `isekai-kin-case:${name}`, doc: { cards: [{ ...iskOverlapCard(), ...patch }] } }]);
+    const ok = rule ? ps.length > 0 && ps.every((p) => p.rule === rule) : !ps.length;
+    if (!ok) fails.push(`isekai kin "${name}": ต้อง${rule ? `ตกด้วย ${rule}` : 'ผ่าน'} ได้ [${ps.map(formatIsekaiProblem).join(' | ') || 'ผ่าน'}]`);
+  }
+  rows.push(['isekai kin ตก/ผ่าน', `${iskKinCases.length} เคส`]);
   // หมวดทรยศ (isekai ใบ 09): ไฟล์ตัวควบคุม isekai-merit เปลี่ยนเฉพาะหมวด — betrayal ต้องผ่าน หมวดที่ไม่มียังต้องตก
   const bm = load(badDir, 'isekai-merit.yaml');
   const withCat = (cat) => lintIsekai([{ ...bm, doc: { ...bm.doc, cards: bm.doc.cards.map((c) => ({ ...c, choices: c.choices.map((x) => (x.merit ? { ...x, merit: [{ cat, level: 2 }] } : x)) })) } }]).map((p) => p.rule);

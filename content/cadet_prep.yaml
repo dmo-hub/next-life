@@ -567,7 +567,7 @@ events:
     category: family
     stage: วัยรุ่น
     years: [2501, 2650]
-    when: {identity: [ตามเพศกำเนิด], sex: [ชาย], age: [14, 18], class: [ชนชั้นกลางล่าง, ชนชั้นกลาง, ชนชั้นกลางบน], flags: {has: [cadet_dream, cadet_family_told], not: [cadet_family_support]}}
+    when: {identity: [ตามเพศกำเนิด], sex: [ชาย], age: [14, 18], class: [ชนชั้นกลางล่าง, ชนชั้นกลาง, ชนชั้นกลางบน, มีอันจะกิน, ร่ำรวย, มั่งคั่ง], flags: {has: [cadet_dream, cadet_family_told], not: [cadet_family_support]}}
     title: "ที่บ้านเห็นความตั้งใจ"
     text: "เย็นนี้{ผู้ใหญ่}เปิดดูสมุดพกของ {ชื่อ} อยู่นาน ตกดึกเห็นไฟโต๊ะอ่านหนังสือยังเปิดอยู่ จึงมาเคาะประตูแล้วบอกว่า 'เห็นอ่านหนังสือทุกคืนแบบนี้ ถ้ายังอยากเข้าค่ายติวอยู่ เดี๋ยวช่วยออกให้{ถิ่น}'"
     choices:
