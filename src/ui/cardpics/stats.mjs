@@ -32,7 +32,55 @@ const moneyEyed = [
   gl('M188 108V34h-14M174 34l-8 10h16z', 1.2),
 ];
 
+// คนรวยบนสุด (ใบ 136): ใบละภาพ ใช้ร่วมทุกช่วงวัย
+const richClub = [
+  GROUND,
+  gl(rect(22, 20, 60, 70) + 'M52 20v70M22 55h60', 1.2),
+  ...table(80, 60, 80),
+  a(rect(102, 74, 16, 6)),
+  s(body(66, 58) + body(154, 58)),
+  l('M96 76h4M122 76h4', 1.8),
+];
+const richLand = [
+  GROUND,
+  s(body(52, 56) + body(150, 56)),
+  ...table(68, 66, 82),
+  n(rect(74, 68, 54, 14)),
+  l('M76 78q16-12 30-4t20-6', 1.4),
+  a(circ(112, 74, 3)),
+  gl('M168 108V70M160 70h18l-6 8h-12z', 1.2),
+];
+const richRival = [
+  GROUND,
+  s(rect(16, 66, 56, 42)),
+  k(rect(24, 74, 24, 12)),
+  s(rect(122, 56, 62, 52)),
+  a(rect(126, 30, 54, 22)),
+  l('M134 38h38M134 45h30', 1.8),
+  s(body(94, 62)),
+];
+const richAudit = [
+  GROUND,
+  ...table(48, 76, 82),
+  n(rect(62, 62, 34, 20)),
+  l('M62 62l17 12 17-12', 1.4),
+  a(circ(79, 74, 4)),
+  s(body(150, 58)),
+  s(rect(16, 90, 24, 18) + rect(20, 74, 22, 16)),
+];
+
 export default {
+  stats_high_rich_club_01: richClub,
+  stats_high_rich_club_02: richClub,
+  stats_high_rich_club_03: richClub,
+  stats_high_rich_land_01: richLand,
+  stats_high_rich_land_02: richLand,
+  stats_high_rich_land_03: richLand,
+  stats_high_rich_rival_01: richRival,
+  stats_high_rich_rival_02: richRival,
+  stats_high_rich_audit_01: richAudit,
+  stats_high_rich_audit_02: richAudit,
+  stats_high_rich_audit_03: richAudit,
   stats_high_money_kin_01: moneyKin,
   stats_high_money_kin_02: moneyKin,
   stats_high_money_kin_03: moneyKin,

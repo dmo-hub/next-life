@@ -362,3 +362,382 @@ events:
           - {weight: 1, text: "กลับจากต่างจังหวัด ประตูหลังบ้านถูกงัด ทองกับเงินสดในตู้หายเกลี้ยง", effects: {happiness: -2, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
         sets_flags: [money_eyed_asked]
+
+  # คนรวยบนสุด (ใบ 136 · decisions 215 227 1210–1213): เงินสดถึงเกณฑ์เดียวกับใบ 81 และรายได้ต่อเดือน ≥ 2 เท่าค่าแรงขั้นต่ำ
+  # ใบ land มีทั้งได้และเสีย ⇒ พึ่งเพดานยอดรับของใบ 470 (decisions 1214)
+
+  - id: stats_high_rich_club_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 12}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
+    title: "โต๊ะประจำริมหน้าต่าง"
+    text: "คนรู้จักห่าง ๆ โทรมาชวนไปกินข้าวกลางวันที่สโมสรในเมือง บอกว่าที่นั่งประจำว่างลงหนึ่งที่ ค่าแรกเข้าเขียนอยู่ด้านหลังนามบัตร"
+    choices:
+      - id: join
+        text: "จ่ายค่าแรกเข้า"
+        effects: {network: 2, money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: lunch
+        text: "ไปมื้อเดียวแล้วขอคิดดูก่อน"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: decline
+        text: "บอกว่าไม่ถนัดวงแบบนั้น"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: treat
+        text: "เลี้ยงข้าวคืนแทนการสมัคร"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+
+  - id: stats_high_rich_club_02
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 20}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
+    title: "โต๊ะประจำริมหน้าต่าง"
+    text: "คนรู้จักห่าง ๆ โทรมาชวนไปกินข้าวกลางวันที่สโมสรในเมือง บอกว่าที่นั่งประจำว่างลงหนึ่งที่ ค่าแรกเข้าเขียนอยู่ด้านหลังนามบัตร"
+    choices:
+      - id: join
+        text: "จ่ายค่าแรกเข้า"
+        effects: {network: 2, money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: lunch
+        text: "ไปมื้อเดียวแล้วขอคิดดูก่อน"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: decline
+        text: "บอกว่าไม่ถนัดวงแบบนั้น"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: treat
+        text: "เลี้ยงข้าวคืนแทนการสมัคร"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+
+  - id: stats_high_rich_club_03
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 50}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
+    title: "โต๊ะประจำริมหน้าต่าง"
+    text: "คนรู้จักห่าง ๆ โทรมาชวนไปกินข้าวกลางวันที่สโมสรในเมือง บอกว่าที่นั่งประจำว่างลงหนึ่งที่ ค่าแรกเข้าเขียนอยู่ด้านหลังนามบัตร"
+    choices:
+      - id: join
+        text: "จ่ายค่าแรกเข้า"
+        effects: {network: 2, money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: lunch
+        text: "ไปมื้อเดียวแล้วขอคิดดูก่อน"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: decline
+        text: "บอกว่าไม่ถนัดวงแบบนั้น"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+      - id: treat
+        text: "เลี้ยงข้าวคืนแทนการสมัคร"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_club_asked]
+
+  - id: stats_high_rich_land_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 12}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
+    title: "ที่ดินก่อนถนนมา"
+    text: "ชายเสื้อเชิ้ตรีดเรียบที่รู้จักกันผิวเผินกางแผนที่บนโต๊ะร้านกาแฟ ชี้แปลงติดแนวถนนที่เขาบอกว่ายังไม่มีใครรู้ 'ปิดศุกร์นี้นะ หลังจากนั้นราคาไม่ใช่เท่านี้'"
+    choices:
+      - id: all_in
+        text: "ลงเงินก้อนใหญ่"
+        outcomes:
+          - {weight: 1, ok: true, text: "ถนนตัดผ่านจริง มีคนมาขอซื้อต่อตั้งแต่ยังไม่ทันปักหมุด", effects: {happiness: 1, money: {unit: income_x, amount: 3}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "แนวถนนเลื่อนไปอีกตำบล ที่แปลงนั้นยังมีแต่หญ้าคา", effects: {happiness: -2, money: {unit: income_x, amount: -3}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: partial
+        text: "ลงแค่ส่วนที่เสียได้"
+        outcomes:
+          - {weight: 1, ok: true, text: "ถนนมาจริง ส่วนของคุณได้คืนสองเท่า", effects: {money: {unit: income_x, amount: 1}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ถนนไม่มา เบอร์ของเขาก็โทรไม่ติดแล้ว", effects: {money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: survey
+        text: "จ้างคนไปเช็กแนวถนนก่อน"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: fold
+        text: "พับแผนที่คืนเขา"
+        effects: {}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+
+  - id: stats_high_rich_land_02
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 20}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
+    title: "ที่ดินก่อนถนนมา"
+    text: "ชายเสื้อเชิ้ตรีดเรียบที่รู้จักกันผิวเผินกางแผนที่บนโต๊ะร้านกาแฟ ชี้แปลงติดแนวถนนที่เขาบอกว่ายังไม่มีใครรู้ 'ปิดศุกร์นี้นะ หลังจากนั้นราคาไม่ใช่เท่านี้'"
+    choices:
+      - id: all_in
+        text: "ลงเงินก้อนใหญ่"
+        outcomes:
+          - {weight: 1, ok: true, text: "ถนนตัดผ่านจริง มีคนมาขอซื้อต่อตั้งแต่ยังไม่ทันปักหมุด", effects: {happiness: 1, money: {unit: income_x, amount: 3}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "แนวถนนเลื่อนไปอีกตำบล ที่แปลงนั้นยังมีแต่หญ้าคา", effects: {happiness: -2, money: {unit: income_x, amount: -3}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: partial
+        text: "ลงแค่ส่วนที่เสียได้"
+        outcomes:
+          - {weight: 1, ok: true, text: "ถนนมาจริง ส่วนของคุณได้คืนสองเท่า", effects: {money: {unit: income_x, amount: 1}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ถนนไม่มา เบอร์ของเขาก็โทรไม่ติดแล้ว", effects: {money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: survey
+        text: "จ้างคนไปเช็กแนวถนนก่อน"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: fold
+        text: "พับแผนที่คืนเขา"
+        effects: {}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+
+  - id: stats_high_rich_land_03
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 50}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
+    title: "ที่ดินก่อนถนนมา"
+    text: "ชายเสื้อเชิ้ตรีดเรียบที่รู้จักกันผิวเผินกางแผนที่บนโต๊ะร้านกาแฟ ชี้แปลงติดแนวถนนที่เขาบอกว่ายังไม่มีใครรู้ 'ปิดศุกร์นี้นะ หลังจากนั้นราคาไม่ใช่เท่านี้'"
+    choices:
+      - id: all_in
+        text: "ลงเงินก้อนใหญ่"
+        outcomes:
+          - {weight: 1, ok: true, text: "ถนนตัดผ่านจริง มีคนมาขอซื้อต่อตั้งแต่ยังไม่ทันปักหมุด", effects: {happiness: 1, money: {unit: income_x, amount: 3}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "แนวถนนเลื่อนไปอีกตำบล ที่แปลงนั้นยังมีแต่หญ้าคา", effects: {happiness: -2, money: {unit: income_x, amount: -3}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: partial
+        text: "ลงแค่ส่วนที่เสียได้"
+        outcomes:
+          - {weight: 1, ok: true, text: "ถนนมาจริง ส่วนของคุณได้คืนสองเท่า", effects: {money: {unit: income_x, amount: 1}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ถนนไม่มา เบอร์ของเขาก็โทรไม่ติดแล้ว", effects: {money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: survey
+        text: "จ้างคนไปเช็กแนวถนนก่อน"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+      - id: fold
+        text: "พับแผนที่คืนเขา"
+        effects: {}
+        merit: [{cat: neutral}]
+        sets_flags: [money_land_asked]
+
+  - id: stats_high_rich_rival_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 12}, income_x: {min: 2}, working: true, flags: {has: [own_business], not: [money_sign_asked]}}
+    title: "ป้ายฝั่งตรงข้าม"
+    text: "ป้ายใหม่ขึ้นฝั่งตรงข้ามร้านของคุณ ตัวหนังสือใหญ่กว่า ขายของอย่างเดียวกัน"
+    choices:
+      - id: fight
+        text: "ทุ่มเงินสู้"
+        effects: {network: 2, happiness: -1, money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+      - id: share
+        text: "เดินข้ามไปคุยแบ่งลูกค้ากัน"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.5}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+      - id: carry_on
+        text: "ทำของตัวเองต่อไป"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+      - id: watch
+        text: "ให้คนรู้จักไปลองซื้อมาดู"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+
+  - id: stats_high_rich_rival_02
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 20}, income_x: {min: 2}, working: true, flags: {has: [own_business], not: [money_sign_asked]}}
+    title: "ป้ายฝั่งตรงข้าม"
+    text: "ป้ายใหม่ขึ้นฝั่งตรงข้ามร้านของคุณ ตัวหนังสือใหญ่กว่า ขายของอย่างเดียวกัน"
+    choices:
+      - id: fight
+        text: "ทุ่มเงินสู้"
+        effects: {network: 2, happiness: -1, money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+      - id: share
+        text: "เดินข้ามไปคุยแบ่งลูกค้ากัน"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.5}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+      - id: carry_on
+        text: "ทำของตัวเองต่อไป"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+      - id: watch
+        text: "ให้คนรู้จักไปลองซื้อมาดู"
+        effects: {knowledge: 1, money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_sign_asked]
+
+  - id: stats_high_rich_audit_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 12}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
+    title: "ซองสีน้ำตาล"
+    text: "ซองสีน้ำตาลตีครุฑมาถึงบ้าน ขอเอกสารย้อนหลังห้าปี คนรู้จักคนหนึ่งบอกเบา ๆ ว่ารู้จักคนข้างใน"
+    choices:
+      - id: firm
+        text: "จ้างสำนักบัญชีรื้อให้ครบ"
+        effects: {happiness: -1, money: {unit: income_x, amount: -1}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+      - id: self
+        text: "นั่งรื้อลังเอกสารเอง"
+        outcomes:
+          - {weight: 2, ok: true, text: "ใบเสร็จครบทุกปี เจ้าหน้าที่เซ็นรับแล้วก็เงียบไป", effects: {health: -1, knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใบเสร็จปีหนึ่งหาไม่เจอ ต้องจ่ายค่าปรับ", effects: {health: -1, knowledge: 1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+      - id: inside
+        text: "ฝากคนข้างใน"
+        outcomes:
+          - {weight: 2, ok: true, text: "เรื่องเงียบไป ไม่มีใครโทรมาอีก", effects: {money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนข้างในถูกสอบ ชื่อคุณอยู่ในแฟ้มของเขาด้วย", effects: {network: -3, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: greed_harm, level: 1}]
+        sets_flags: [money_audit_asked]
+      - id: settle
+        text: "จ่ายตามที่ประเมินให้จบไป"
+        effects: {money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+
+  - id: stats_high_rich_audit_02
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 20}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
+    title: "ซองสีน้ำตาล"
+    text: "ซองสีน้ำตาลตีครุฑมาถึงบ้าน ขอเอกสารย้อนหลังห้าปี คนรู้จักคนหนึ่งบอกเบา ๆ ว่ารู้จักคนข้างใน"
+    choices:
+      - id: firm
+        text: "จ้างสำนักบัญชีรื้อให้ครบ"
+        effects: {happiness: -1, money: {unit: income_x, amount: -1}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+      - id: self
+        text: "นั่งรื้อลังเอกสารเอง"
+        outcomes:
+          - {weight: 2, ok: true, text: "ใบเสร็จครบทุกปี เจ้าหน้าที่เซ็นรับแล้วก็เงียบไป", effects: {health: -1, knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใบเสร็จปีหนึ่งหาไม่เจอ ต้องจ่ายค่าปรับ", effects: {health: -1, knowledge: 1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+      - id: inside
+        text: "ฝากคนข้างใน"
+        outcomes:
+          - {weight: 2, ok: true, text: "เรื่องเงียบไป ไม่มีใครโทรมาอีก", effects: {money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนข้างในถูกสอบ ชื่อคุณอยู่ในแฟ้มของเขาด้วย", effects: {network: -3, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: greed_harm, level: 1}]
+        sets_flags: [money_audit_asked]
+      - id: settle
+        text: "จ่ายตามที่ประเมินให้จบไป"
+        effects: {money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+
+  - id: stats_high_rich_audit_03
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 10
+    away_block: [abroad, monk]
+    when: {money_x: {min: 50}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
+    title: "ซองสีน้ำตาล"
+    text: "ซองสีน้ำตาลตีครุฑมาถึงบ้าน ขอเอกสารย้อนหลังห้าปี คนรู้จักคนหนึ่งบอกเบา ๆ ว่ารู้จักคนข้างใน"
+    choices:
+      - id: firm
+        text: "จ้างสำนักบัญชีรื้อให้ครบ"
+        effects: {happiness: -1, money: {unit: income_x, amount: -1}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+      - id: self
+        text: "นั่งรื้อลังเอกสารเอง"
+        outcomes:
+          - {weight: 2, ok: true, text: "ใบเสร็จครบทุกปี เจ้าหน้าที่เซ็นรับแล้วก็เงียบไป", effects: {health: -1, knowledge: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ใบเสร็จปีหนึ่งหาไม่เจอ ต้องจ่ายค่าปรับ", effects: {health: -1, knowledge: 1, money: {unit: income_x, amount: -1}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
+      - id: inside
+        text: "ฝากคนข้างใน"
+        outcomes:
+          - {weight: 2, ok: true, text: "เรื่องเงียบไป ไม่มีใครโทรมาอีก", effects: {money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "คนข้างในถูกสอบ ชื่อคุณอยู่ในแฟ้มของเขาด้วย", effects: {network: -3, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: greed_harm, level: 1}]
+        sets_flags: [money_audit_asked]
+      - id: settle
+        text: "จ่ายตามที่ประเมินให้จบไป"
+        effects: {money: {unit: income_x, amount: -2}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_audit_asked]
