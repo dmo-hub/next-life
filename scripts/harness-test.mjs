@@ -1062,6 +1062,20 @@ const f2 = (v) => v.toFixed(2);
   const hurt = content.events.find((e) => e.id === 'world_end_02').choices.findIndex((c) => (c.effects?.health ?? 0) < 0);
   const weak = run(mixSeed(3, 3200), { weak: true });
   check('wo32 หลอดหมดจากผลการ์ดกลางชุดก็ยังเล่นจนจบชุด', hurt === 1 && weak.set.length === 4 && weak.state.worldEnded && !weak.state.cause, `${weak.set.length} ใบ · ${weak.state.cause ?? '-'}`);
+  // ปุ่มบนการ์ดผลเป็นทางเดินของชีวิตปกติ กลางชุดจบโลกต้องไม่ขึ้น ไม่งั้นค่าของปุ่มฆ่าได้ก่อนโลกสิ้น
+  let buttons = 0;
+  const low = Array.from({ length: 200 }, (_, i) => {
+    const born = newLife(mixSeed(i, 3200), content);
+    born.overlap = E.OVERLAP_STAGE_MIN[4];
+    const rng = makeRng(mixSeed(i, 3200));
+    return playLife(mixSeed(i, 3200), content, (card) => openChoices(card)[rng.int(0, openChoices(card).length - 1)], (card, st) => {
+      if (card.id === E.WORLD_END.ids[0]) st.health = 1;
+      if (st.worldEnd !== undefined && card.kind === 'result' && card.choices?.length) buttons += 1;
+    }, born).state;
+  }).filter((st) => st.worldEnd !== undefined);
+  check('wo32 การ์ดผลของชุดจบโลกไม่มีปุ่ม', low.length >= 150 && buttons === 0, `${buttons} ใบมีปุ่ม · ${low.length} ชีวิต`);
+  const early = low.filter((st) => !st.worldEnded).length;
+  check('wo32 หลอดเหลือน้อยตอนเข้าชุด: จบแบบโลกสิ้นทุกชีวิต', low.length >= 150 && early === 0, `${early}/${low.length} ชีวิตตายก่อน`);
 }
 
 // world-overlap 33 รอบใหม่: ปรโลกย่อใบเดียว 2 ปุ่ม · ค่าซ้อน 0 ไม่พกญาติตาย มรดก สกิล · โลกใหม่ลืมว่าเคยกลับ · เก็บคนที่เห็น
