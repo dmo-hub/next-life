@@ -10,7 +10,7 @@ import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, 
 import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
 import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
 import { partyOf, partyTerm, partyDissolveDue, joinParty, leaveParty, foundParty } from './party.mjs';
-import { commProject, commYear, commPay } from './community.mjs';
+import { commProject, commYear, commPay, commRetireDue, commRetireCard } from './community.mjs';
 import { beliefOk, beliefFired, beliefChoice } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
@@ -482,6 +482,8 @@ export function newLife(seed, content, heir = null) {
     gen: heir?.gen ?? 1,
     // ชื่อเสียงตระกูล 0–3 (B95b) ส่งต่อจากรุ่นก่อน · การ์ดเอียงตาม multipliers.family_fame
     fame: heir?.fame ?? 0,
+    // ขั้นชุมชนที่รับต่อ (commHeir) · own 0 = ยังไม่ได้สร้างเอง จึงไม่มีรายได้
+    ...(heir?.commLvl && { comm: { good: {}, years: 0, lvl: heir.commLvl, own: 0, pay: 0, ...(heir.commRelay && { relay: true }) } }),
     // ค่าซ้อนทับของตระกูล (overlapOf) — ใส่ช่องเฉพาะเมื่อ > 0 ⇒ ตระกูลที่ไม่เคยข้ามโลกได้สถานะเท่าเดิมทุกไบต์ · เซฟเก่าไม่มีช่อง = 0
     ...(heir?.overlap && { overlap: heir.overlap }),
     ...(heir?.worldSeen && { worldSeen: heir.worldSeen }),
@@ -1782,6 +1784,10 @@ export function stepYear(st, catchUp = false) {
   }
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(partyPickDue(st) ? partyPickCard(st) : officeCard(st));
+  if (commRetireDue(st)) {
+    st.comm.asked = true;
+    officeDueCard(commRetireCard(st));
+  }
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
   if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
@@ -3160,7 +3166,7 @@ function raiseFlag(st, f) {
 }
 
 // การ์ดเลือกตั้ง/งบ/พรรคที่แกนสร้าง (officeCard · budgetCard · partyCardDue)
-export const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_)?\d+$/.test(ev?.id ?? '');
+export const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_|retire_)?\d+$/.test(ev?.id ?? '');
 
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ

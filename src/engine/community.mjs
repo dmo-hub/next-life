@@ -10,11 +10,14 @@ export const COMM = {
     { name: 'ตำบลต้นแบบ', projects: 2, years: 8, share: 1, text: 'รถบัสดูงานจอดเต็มลานหน้าที่ทำการ คนต่างจังหวัดเดินจดกันทั้งบ่าย ชุมชนของคุณเป็นตำบลต้นแบบแล้ว รายได้ชุมชนเพิ่มขึ้น' },
   ],
   after: 0.5,
+  retireAge: 55,
 };
 
 export const commLocal = (st) => !!st.office && !officeFull(st);
 export const commLevel = (st) => COMM.levels[st.comm?.lvl ?? 0];
 const commOf = (st) => (st.comm ??= { good: {}, years: 0, lvl: 0, pay: 0 });
+// ขั้นที่จ่าย = ขั้นที่สร้างเองตอนมีตำแหน่ง · ช่อง own มีเฉพาะคนที่รับขั้นต่อมา ไม่มีช่อง = สร้างเองทุกขั้น
+export const commOwn = (st) => Math.min(st.comm?.own ?? st.comm?.lvl ?? 0, st.comm?.lvl ?? 0);
 
 // โครงการโกงไม่ผ่านที่นี่เลย · ส.ส. ทำโครงการชุดเดียวกันได้แต่ไม่ได้ระดับชุมชน
 export function commProject(st, id) {
@@ -29,6 +32,7 @@ export function commYear(st) {
   c.pay = officeBasePay(st);
   const n = Object.keys(c.good).length;
   const lvl = COMM.levels.findLastIndex((l) => n >= (l.projects ?? 0) && c.years >= (l.years ?? 0));
+  if (c.own !== undefined && lvl > c.own) c.own = lvl;
   if (lvl <= c.lvl) return null;
   c.lvl = lvl;
   return COMM.levels[lvl];
@@ -36,9 +40,33 @@ export function commYear(st) {
 
 // รายได้ชุมชน/เดือน: อยู่ในตำแหน่งได้เต็มส่วน พ้นแล้วเหลือครึ่งตลอดชีวิต · โดนคดีโกงเมื่อไรก็หยุด รวมคดีที่มาหลังพ้นตำแหน่ง
 export function commPay(st, year = st.birthYear + st.age) {
-  const { share } = commLevel(st);
+  const { share } = COMM.levels[commOwn(st)];
   if (!share || st.flags.caught_fraud) return 0;
   return scaled(st, st.comm.pay, year) * share * (commLocal(st) ? 1 : COMM.after);
+}
+
+// ส่งถึงชั้นลูกแล้วจบ · ลูกที่ไม่เคยมีตำแหน่ง ขั้นที่รับมารอให้หลานอีกชั้นเดียว (relay กันต่อถึงเหลน) · คดีโกง = ไม่เหลือให้ต่อ
+export function commHeir(st, tier) {
+  if (tier !== 1 || !st.comm || st.flags.caught_fraud) return null;
+  if (st.comm.own === 0 && !st.comm.relay && !(st.officeTop >= 0)) return st.comm.lvl > 0 ? { commLvl: st.comm.lvl, commRelay: true } : null;
+  const own = commOwn(st);
+  return own > 0 ? { commLvl: own } : null;
+}
+
+// ออกครั้งเดียว · ปีครบวาระปล่อยให้ใบเลือกตั้งออกก่อน ไม่งั้นวางมือแล้วใบเลือกตั้งยังค้างให้ลงได้
+export const commRetireDue = (st) => commLocal(st) && st.comm?.lvl > 0 && !st.comm.asked && st.age >= COMM.retireAge && st.age < st.office.next;
+export function commRetireCard(st) {
+  const half = commPay(st) > 0 ? ' รายได้ชุมชนยังเข้าครึ่งหนึ่ง' : '';
+  return {
+    id: `office_retire_${st.office.rank}`,
+    category: 'society',
+    type: 'A',
+    text: `เสียงตามสายดังตั้งแต่เช้ามืด คุณรู้ตัวว่าลุกมาพูดเองไม่ไหวทุกวันแล้ว คนหนุ่มสาวใน${commLevel(st).name}ถามอ้อม ๆ ว่าปีหน้าจะเอายังไง`,
+    choices: [
+      { text: 'วางมือ ให้คนรุ่นใหม่ทำต่อ', effects: { office_out: true, rerun: -1, happiness: 1 }, result: `คุณส่งกุญแจที่ทำการให้คนที่เคยเดินตาม${half}` },
+      { text: 'อยู่ต่อจนครบอายุ', result: 'คุณบอกว่ายังไหว แล้วตั้งนาฬิกาปลุกเช้ากว่าเดิม' },
+    ],
+  };
 }
 
 // เซฟก่อนมีระดับชุมชน: โครงการที่ทำตามแบบรู้จากการ์ดผลบวกที่นัดไว้หรือออกแล้ว · เคยขึ้นถึง ส.ส. = แยกไม่ได้ว่าทำตอนไหน จึงเริ่มนับใหม่

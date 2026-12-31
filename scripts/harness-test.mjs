@@ -4677,6 +4677,68 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 }
 
 
+// tld 40 การ์ดวางมือ + ทายาทรับขั้น: บังคับตำแหน่งและขั้น · ทางส่งต่อเดินผ่านปรโลกจริง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const make = ({ age = 55, lvl = 1, rank = 1, comm = {} } = {}) => {
+    const st = newLife(mixSeed(4001, 1), content);
+    Object.assign(st, { age: age - 5, workFrom: 20, occupation: content.era.finance.occupations[0].id, network: 50 });
+    E.setOffice(st, rank);
+    Object.assign(st, { age, comm: { good: {}, years: 0, lvl, pay: 20000, ...comm } });
+    st.office.next = age + 2;
+    return st;
+  };
+  const due = (o) => !!E.commRetireDue(make(o));
+  const electionYear = make();
+  electionYear.office.next = electionYear.age;
+  check('tld 40 วางมือ: ตำแหน่งท้องถิ่น + ตำบลขึ้นไป + อายุ 55 · ต่ำกว่า หมู่บ้าน เคยถาม หรือปีเลือกตั้ง = ไม่ออก', due() && !due({ age: 54 }) && !due({ lvl: 0 }) && !due({ comm: { asked: true } }) && !E.commRetireDue(electionYear));
+
+  const quit = make(), card = E.commRetireCard(quit), full = E.commPay(quit), mood = quit.happiness, plain = make();
+  E.applyEffects(plain, { happiness: 1 });
+  E.applyEffects(quit, card.choices[0].effects);
+  check('tld 40 กดวางมือ: พ้นตำแหน่ง ปิดสาย สุข +1 รายได้เหลือครึ่ง (ไม่หารซ้ำ) · นับเป็นใบของตำแหน่ง', !quit.office && !E.officeDue(quit) && quit.officeBack.rank === -1 && quit.happiness > mood && quit.happiness === plain.happiness && Math.abs(E.commPay(quit) / full - 0.5) < 1e-9 && E.isOfficeCard(card), `${E.commPay(quit) / full}`);
+
+  const walked = make({ age: 54 });
+  walked.age = 54;
+  const seen = [];
+  for (let i = 0; i < 4 && walked.office; i++) {
+    E.stepYear(walked);
+    seen.push(...[...walked.due, ...walked.queue].filter((c) => c.ev?.id.startsWith('office_retire_')).map((c) => c.age));
+    walked.due = [];
+    walked.queue = [];
+  }
+  check('tld 40 เดินปีจริง: ใบวางมือออกครั้งเดียว', seen.length === 1 && walked.comm.asked, seen.join(' '));
+
+  // ขั้นที่รับมาไม่จ่าย · สร้างเองถึงขั้นไหนจึงจ่ายขั้นนั้น
+  const got = make({ lvl: 2, comm: { own: 0 } });
+  const none = E.commPay(got);
+  got.comm.good = { road: 40 };
+  got.comm.years = 3;
+  E.commYear(got);
+  const built = E.commPay(got);
+  check('tld 40 ขั้นที่รับมาไม่จ่าย · ทำเองครบเกณฑ์ตำบลจ่ายส่วนตำบล ป้ายยังเป็นต้นแบบ', none === 0 && got.comm.own === 1 && got.comm.lvl === 2 && built > 0 && Math.abs(built - E.commPay({ ...got, comm: { ...got.comm, own: undefined, lvl: 1 } })) < 1e-6 && built < E.commPay({ ...got, comm: { ...got.comm, own: undefined } }), `${none} ${built}`);
+
+  const pass = (patch, tier = 1) => JSON.stringify(E.commHeir({ flags: {}, ...patch }, tier));
+  const own2 = { comm: { lvl: 2 }, officeTop: 1 };
+  const idle = { comm: { lvl: 2, own: 0 } };
+  check('tld 40 ส่งต่อ: ลูกได้ขั้นที่พ่อแม่สร้าง · หลานข้ามชั้น/ศิษย์ไม่ได้ · คดีโกงไม่ได้', pass(own2) === '{"commLvl":2}' && pass(own2, 2) === 'null' && pass(own2, null) === 'null' && pass({ ...own2, flags: { caught_fraud: true } }) === 'null');
+  check('tld 40 ลูกไม่เล่นการเมือง = รอให้หลานชั้นเดียว · ลูกที่มีตำแหน่งส่งเฉพาะที่สร้างเอง', pass(idle) === '{"commLvl":2,"commRelay":true}' && pass({ comm: { lvl: 2, own: 0, relay: true } }) === 'null' && pass({ ...idle, officeTop: 1 }) === 'null' && pass({ comm: { lvl: 2, own: 1 }, officeTop: 1 }) === '{"commLvl":1}');
+
+  const P = (id) => E.PATHS.findIndex((p) => p.id === id);
+  let heir = null;
+  for (let i = 0; i < 40 && !heir; i++) {
+    const { state } = playLife(mixSeed(4002, i), content, BOTS.สุ่ม);
+    Object.assign(state, { comm: { good: {}, years: 8, lvl: 2, pay: 20000 }, officeTop: 1 });
+    delete state.flags.caught_fraud;
+    const end = E.playAfterlife(state, (c, rng, af) => (c.kind === 'path' ? (c.locked?.[P('child')] ? P('reborn') : P('child')) : Math.max(0, (c.locked ?? []).findIndex((x) => !x))));
+    if (end.heir?.tier === 1) heir = end.heir;
+  }
+  const kid = heir && newLife(heir.seed, content, heir);
+  const line = (st) => (st.due.find((c) => c.kind === 'intro')?.story ?? []).filter((t) => t.includes('คนรุ่นก่อนปั้นไว้'));
+  check('tld 40 เกิดเป็นลูกจริง: ได้ขั้นต้นแบบ ไม่มีรายได้ มีบรรทัดบนการ์ดเกิด · ชีวิตใหม่ธรรมดาไม่มี', !!kid && kid.comm.lvl === 2 && kid.comm.own === 0 && E.commPay(kid) === 0 && line(kid).length === 1 && !('comm' in newLife(mixSeed(4002, 0), content)), `${heir?.commLvl} ${kid && line(kid)}`);
+}
+
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
 {
   const E = await import('../src/engine/index.mjs');
