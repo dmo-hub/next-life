@@ -3885,8 +3885,10 @@ const AFTER_REALM_ART = { deva: 'after_heaven', hell: 'after_hell' };
 // วงปรโลก (03a): แถว 4 ค่าแบบแถบสถานะ ใต้หัวการ์ด · ชีวิตทิพย์ต่ำ = สีเตือนแบบชีวิต
 function loopBar(l) {
   const ul = el('ul', 'sb-m');
-  for (const k of LOOP_KEYS) ul.append(meterLi(LOOP_LABELS[k], Math.round(l[k]), k === 'health' && l[k] <= HEALTH_WARN, undefined, k));
-  statMotion(ul, 'loop', st.name, LOOP_KEYS);
+  // พรหมไม่มีสุข/ทุกข์ แถบจึงเหลือเฉพาะค่าที่วงนั้นมี
+  const keys = LOOP_KEYS.filter((k) => k in l);
+  for (const k of keys) ul.append(meterLi(LOOP_LABELS[k], Math.round(l[k]), k === 'health' && l[k] <= HEALTH_WARN, undefined, k));
+  statMotion(ul, 'loop', st.name, keys);
   // กรอบ .sb ให้ระยะขอบเท่าแถบสถานะชีวิต
   const bar = el('div', 'sb');
   bar.append(ul);

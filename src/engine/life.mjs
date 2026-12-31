@@ -425,6 +425,8 @@ export function newLife(seed, content, heir = null) {
     lowWarned: s.health <= WARN.human,
     // บัญชีบุญบาปซ่อน — ห้ามส่งออกไปกับการ์ดหรือ statsOf
     ledger: heir?.ledger ?? newLedger(),
+    // ภาวนาที่ยกมา: พรหมนับเฉพาะที่ทำในชาตินี้
+    ...(heir?.ledger?.byCat.bhavana > 0 && { bhavanaIn: heir.ledger.byCat.bhavana }),
     // ที่มาของบัญชีชาตินี้ตามอายุ (B26) — บัญชีที่พกมาจากชาติก่อนไม่มีรายการ
     deeds: [],
     // รุ่นที่เท่าไรของตระกูล + บันทึกรุ่นก่อน · มรดกจากรุ่นก่อนที่ยังไม่ถึงอายุรับ (ทางเป็นลูก)

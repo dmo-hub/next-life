@@ -34,6 +34,7 @@ export const rules = [
         // การ์ดวงปรโลก: ผลลงค่าวง 4 ค่า (แกนไม่อ่านคีย์อื่น) · แกนไม่ลงบัญชีในวง — ป้ายที่ไม่ใช่ neutral จะหายเงียบ
         if (e.scene === 'loop') {
           for (const k of fx) if (STAT_KEYS.includes(k) && !LOOP_KEYS.includes(k)) r(`${path}.effects.${k}`, `ผลในวงปรโลกมีแค่ ${LOOP_KEYS.join(' ')}`);
+          if (list(e.realm).includes('brahma') && fx.includes('happiness')) r(`${path}.effects.happiness`, 'พรหมไม่มีสุข/ทุกข์');
           if (list(node.merit).some((t) => !isObj(t) || meritId(t.cat) !== 'neutral')) r(`${path}.merit`, 'การ์ดวงปรโลกไม่ลงบัญชี — ป้ายต้องเป็น neutral');
         }
       }
