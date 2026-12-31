@@ -5620,6 +5620,7 @@ function packItems(reg, ids) {
 // ผู้เรียกส่ง ctx = { month (รายได้ต่อเดือน บาท), open, working, step (ค่าของระดับผล ±1) } — ไม่ import life.mjs (import วน)
 
 
+
 const MARKET_WHY = { family: 'ต้องมีคู่หรือลูกก่อน', work: 'ต้องมีงานก่อน', era: 'ยุคนี้ยังไม่มีขาย' };
 const marketItems = (st) => st.content.market?.items ?? {};
 const marketOwned = (st) => Object.entries(st.market ?? {}).map(([id, h]) => [marketItems(st)[id], h]).filter(([it]) => it);
@@ -5644,7 +5645,8 @@ function marketList(st, ctx) {
     const price = marketPrice(it, ctx.month);
     const block = marketBlock(st, it, ctx.working);
     const can = !block && (!have || left === 0);
-    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price };
+    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price,
+      ...(it.brew && { brew: !!st.content.craft && craftLevel(st, st.content.craft, it.brew.skill, st.age) >= it.brew.rank }) };
   });
 }
 
@@ -5662,6 +5664,12 @@ function marketBuy(st, id, ctx) {
     addMember(st, 'pet', { kind, maxAge: r.int(...PET_KINDS[kind].life), born: st.birthYear + st.age });
     return null;
   }
+  return marketDose(st, id, ctx);
+}
+
+function marketBrew(st, id, ctx) {
+  const row = marketList(st, ctx).find((r) => r.id === id);
+  if (!row?.can || !row.brew) throw new Error('ต้มเองตอนนี้ไม่ได้');
   return marketDose(st, id, ctx);
 }
 
@@ -6092,6 +6100,7 @@ function marketCtx(st) {
 }
 const shopList = (st) => marketList(st, marketCtx(st));
 const shopBuy = (st, id) => marketToll(st, marketBuy(st, id, marketCtx(st)));
+const shopBrew = (st, id) => marketToll(st, marketBrew(st, id, marketCtx(st)));
 // โทษของของที่ใช้ติดกันนาน (ใบ 54): ลงเป็นค่าเรื้อรังเดิม บอกด้วยการ์ดผลครั้งเดียวปีที่เริ่มเสีย
 function marketToll(st, toll) {
   if (!toll) return;
@@ -6958,6 +6967,38 @@ const giveAndTake = (card) => !!card?.choices?.some((c) => {
   return amounts.some((a) => a > 0) && amounts.some((a) => a < 0);
 });
 const cardFx = (card, fx) => (ixAmount(fx) > 0 && giveAndTake(card) ? { ...fx, money: { ...fx.money, cap: true } } : fx);
+
+// ใบ 53 (decisions 1215–1218): บอกราคาเป็นเดือนของรายได้จริง · ทำงาน = ค่าจ้าง · เกษียณ = บำนาญ · ไม่มีรายได้ = ไม่บอก
+// อ่านอย่างเดียว จอเรียกตอนวาด — ไม่เก็บลง state หรือการ์ด เซฟและลำดับสุ่มจึงไม่ขยับ
+function incomeMonths(st, baht) {
+  const monthly = isWorking(st) ? monthlyIncome(st) : ((st.pension ?? 0) * st.price) / 12;
+  return monthly > 0 ? baht / monthly : null;
+}
+const monthsWords = (n) => `≈ ${Math.round(n)} เดือนของรายได้คุณ`;
+
+// ของในตลาดมีบรรทัดทุกชิ้น · เกือบครบเดือน (0.75 ขึ้นไป) บอกว่า 1 เดือน — บอก "ครึ่งเดือน" จะต่ำกว่าจริงมาก (เจ้าของเคาะ)
+function priceWords(st, baht) {
+  const n = incomeMonths(st, baht);
+  if (n === null) return null;
+  if (n >= 0.75) return monthsWords(n);
+  return n >= 0.5 ? '≈ ครึ่งเดือนของรายได้คุณ' : 'ไม่ถึงครึ่งเดือนของรายได้คุณ';
+}
+
+// ปุ่มบนการ์ดมีบรรทัดเมื่อยอดถึงหนึ่งเดือน · ยอดที่จ่ายแน่นอนตอนกดก่อน แล้วยอดกู้ แล้วยอดที่ต้องมี · จ่ายตามผลทอยไม่นับ
+function choicePriceWords(st, i) {
+  const p = st.pending;
+  const c = p?.choices?.[i];
+  if (!c || typeof c !== 'object') return null;
+  // ตัวหรี่เดียวกับที่ choose ใช้ (การ์ดผลตามการ์ดแม่) — ยอดในบรรทัดต้องตรงกับที่หักจริง
+  const src = p.res ? resultSource(st, p.res.key, p.res.evId).parent : p;
+  const s = src?.weight && src.age === undefined && !src.era ? poolEffectScale(stageOf(st.age)) : 1;
+  const paid = c.effects?.money ? -moneyValue(st, c.effects.money) * s : 0;
+  let baht = paid > 0 ? paid : 0;
+  if (!baht && c.effects?.debt) baht = moneyValue(st, c.effects.debt.amount, true) * s;
+  if (!baht && c.requires?.money) baht = moneyValue(st, c.requires.money, true);
+  const n = baht > 0 ? incomeMonths(st, baht) : null;
+  return n !== null && n >= 1 ? monthsWords(n) : null;
+}
 
 // ผลสุ่มที่เป็นผลร้าย = ไม่ใช่ทางสำเร็จ และมีค่าหรือเงินติดลบ — ญาติช่วยได้เฉพาะแบบนี้
 function hurts(st, fx) {
@@ -16943,9 +16984,11 @@ function marketPanel(card) {
   return wrap;
 }
 function marketRow(card, r) {
-  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || r.short) ? ' off' : ''}`);
+  const li = el('li', `mk-item${r.have ? ' have' : ''}${!r.have && (r.why || (r.short && !r.brew)) ? ' off' : ''}`);
   const lasts = r.years > 1 && r.id !== 'pet' ? ` · ใช้ได้ ${r.years} ปี` : '';
   li.append(el('b', null, r.name), el('span', 'mk-price', `${baht(r.price)}${r.renew ? '/ปี' : ''}`), el('span', 'ft-fx', `${r.fx}${lasts}`));
+  const months = priceWords(st, r.price);
+  if (months) li.append(el('span', 'ft-fx', months));
   if (r.have && !r.can) {
     li.append(el('span', 'mk-have', r.left === null ? 'มีอยู่' : r.left > 0 ? `มีอยู่ · เหลือ ${r.left} ปี` : 'มีอยู่ · ปีสุดท้าย'));
   } else if (r.why) {
@@ -16957,13 +17000,19 @@ function marketRow(card, r) {
     b.disabled = r.short;
     b.onclick = () => marketPurchase(card, r.id);
     li.append(b);
+    if (r.brew) {
+      const own = el('button', 'tv-go', 'ต้มเอง');
+      own.type = 'button';
+      own.onclick = () => marketPurchase(card, r.id, shopBrew);
+      li.append(own);
+    } else if (r.brew === false) li.append(el('span', 'ft-fx', 'ยังต้มเองไม่เป็น ต้องชำนาญสมุนไพรก่อน'));
   }
   return li;
 }
 // ซื้อแล้วเงิน/ค่าสถานะ/ล็อกบนการ์ดเปลี่ยน — วาดการ์ดใบเดิมใหม่แล้วเปิดแผงตลาดกลับที่เดิม
-function marketPurchase(card, id) {
+function marketPurchase(card, id, take = shopBuy) {
   const top = root.querySelector('.sheet')?.scrollTop ?? 0;
-  shopBuy(st, id);
+  take(st, id);
   shopRefresh(st, card);
   saveWrite(card);
   if (pinned()) pinId = 'market';
@@ -19586,6 +19635,8 @@ function render(card) {
       if (card.disclaimer) body.append(el('p', 'note', card.disclaimer));
       const spendAt = card.spend ? spendRowEl(card.spend, body) : null;
       const untried = untriedFor(card);
+      // ราคาเป็นเดือนอ่านจาก st.pending จึงใช้ได้เฉพาะการ์ดของชีวิตโลกหลักที่ค้างอยู่ (ใบ 53)
+      const priced = (card.kind === 'event' || card.kind === 'result') && !st.trip;
       const rows = () => {
         let n = 0;
         return card.choices.flatMap((c, i) => {
@@ -19601,7 +19652,7 @@ function render(card) {
             if (card.kind === 'result') playOnResult(tok, c, b);
             else play(tok);
             if (card.kind === 'upgrade') upgradeFx(card, i);
-          }, [card.uses?.[i], card.hints?.[i]].filter(Boolean).join(' · ') || null, !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
+          }, [card.uses?.[i], card.hints?.[i], priced ? choicePriceWords(st, i) : null].filter(Boolean).join(' · ') || null, !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
           if (why) b.disabled = true;
           return [b, ...loanButtons(card, i)];

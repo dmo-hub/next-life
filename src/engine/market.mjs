@@ -3,6 +3,7 @@
 // ผู้เรียกส่ง ctx = { month (รายได้ต่อเดือน บาท), open, working, step (ค่าของระดับผล ±1) } — ไม่ import life.mjs (import วน)
 import { addMember, PET_KINDS } from './family.mjs';
 import { makeRng, mixSeed } from './rng.mjs';
+import { craftLevel } from './craft.mjs';
 
 const MARKET_WHY = { family: 'ต้องมีคู่หรือลูกก่อน', work: 'ต้องมีงานก่อน', era: 'ยุคนี้ยังไม่มีขาย' };
 const marketItems = (st) => st.content.market?.items ?? {};
@@ -28,7 +29,8 @@ export function marketList(st, ctx) {
     const price = marketPrice(it, ctx.month);
     const block = marketBlock(st, it, ctx.working);
     const can = !block && (!have || left === 0);
-    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price };
+    return { id, name: it.name, fx: it.fx, years: it.years, renew: !!it.renew, price, have, left, why: block && MARKET_WHY[block], can, short: can && st.money < price,
+      ...(it.brew && { brew: !!st.content.craft && craftLevel(st, st.content.craft, it.brew.skill, st.age) >= it.brew.rank }) };
   });
 }
 
@@ -46,6 +48,12 @@ export function marketBuy(st, id, ctx) {
     addMember(st, 'pet', { kind, maxAge: r.int(...PET_KINDS[kind].life), born: st.birthYear + st.age });
     return null;
   }
+  return marketDose(st, id, ctx);
+}
+
+export function marketBrew(st, id, ctx) {
+  const row = marketList(st, ctx).find((r) => r.id === id);
+  if (!row?.can || !row.brew) throw new Error('ต้มเองตอนนี้ไม่ได้');
   return marketDose(st, id, ctx);
 }
 
