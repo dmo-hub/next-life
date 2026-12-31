@@ -15,6 +15,7 @@ import { kinGaps, kinDeadRefs, familyLockShort } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { memoryEligible } from '../src/engine/memory.mjs';
+import { TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
 import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
 import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, PATHS, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
 // เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
@@ -5387,6 +5388,17 @@ try {
     }
     return JSON.parse(ui.store.s[key]).c.ev_a.p.join() === '1';
   })());
+  // ใบ 468: ตัวแปร localStorage เองโยน error ตอนอ่าน (เบราว์เซอร์ปิดที่เก็บ) — ต้องจับก่อนถึงตัวอ่าน/เขียน
+  const closed = Object.defineProperty({ lifeKey: () => 'S:1', ...U }, 'localStorage', { get() { throw new Error('off'); } });
+  check('tld468 อ่านตัวแปร localStorage แล้วโยน error ⇒ ไม่พัง ไม่มีป้าย', (() => {
+    try {
+      const off = new Function('env', `with (env) {\n${code}\nreturn { untriedFor, untriedPick };\n}`)(closed);
+      off.untriedPick(ev, 1);
+      return off.untriedFor(ev).size === 0;
+    } catch {
+      return false;
+    }
+  })());
   const picked = app.slice(app.indexOf("const b = numbered(button(c, fx, () => {"), app.indexOf("if (card.kind === 'upgrade' && card.desc"));
   check('tld371 app: ปุ่มปกติจดตอนกด + ป้ายข้ามปุ่มที่ล็อก', picked.includes('untriedPick(card, i)') && picked.includes('!why && untried.has(i) ? UNTRIED_TEXT : null'));
   check('tld371 app: ปุ่มกู้จดตัวเลือกเดียวกัน', app.includes('(veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind)))'));
@@ -6393,6 +6405,55 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 165 ตัวควบคุม: ถอดความจำชาติก่อน = ไม่เจอ', plain === 0, `เจอ ${plain}/${N}`);
 }
 
+// ใบ tld 140: ความสูงภาพแชร์กรณียาวสุด · shareBlob ผูก DOM → ตัดโค้ดมาวาดบน canvas ปลอมที่วัดความกว้างเผื่อเกินจริง
+{
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const cut = (from, to) => app.slice(app.indexOf(from), app.indexOf(to));
+  const code = `${cut('const SHARE_URL = ', 'function downloadBlob(')}\n${cut('function shareFacts(card)', '// สรุปเป็นข้อความ (B38)')}\n${cut('const oneIn = ', '// ป้ายที่มาตัวเลข (B140)')}`;
+  check('tld140 ตัดโค้ด app.mjs ช่วงภาพแชร์เจอ', ['async function shareBlob', 'function shareFacts', 'function birthOneIn'].every((x) => code.includes(x)));
+  const base = loadContent();
+  const birth = base.era.birth;
+  const region = birth.regions.find((r) => r.name !== undefined);
+  const province = region.provinces.reduce((a, b) => (b.name.length > a.name.length ? b : a));
+  const st = { gen: 1, sex: 'หญิง', name: 'ประกายดาว ศรีสุวรรณรัตน์', province: province.name, region: region.name, cls: CLASSES[0], birthYear: 2500, edu: 'ปริญญาตรี', content: base };
+  const draw = async ({ src = code, title, odds = 0.001, day = '26 ธันวาคม 2569', who = st } = {}) => {
+    const out = [];
+    const ctx = new Proxy({
+      font: '',
+      // สระบน/ล่างและวรรณยุกต์ไม่กินความกว้าง
+      measureText(s) { return { width: [...s.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '')].length * Number(this.font.match(/(\d+)px/)[1]) * 0.6 }; },
+      fillText(s, x, y) { out.push({ s, y, px: Number(this.font.match(/(\d+)px/)[1]), w: this.measureText(s).width }); },
+    }, { get: (o, k) => (k in o ? o[k] : () => {}) });
+    const env = {
+      st: who, GAME_NAME: 'เกิดใหม่ทั้งที ชาตินี้ขอชิงมาเกิด', save: { from: { day } }, CLASSES,
+      lifeTitles: () => ({ titles: title ? [title] : [] }), lifeLine: () => 'ชีวิตช่วงวัยชรา', avatarParts: () => null, artDraw: () => {},
+      classNow: () => CLASSES.at(-1), provinceLabel: (x) => `จ.${x.province}`, classOdds: () => CLASSES.map(() => ({ p: odds })), regionRatio: () => 1,
+      lifeEndWord: () => 'หายตัวไปตอนอายุ', isGone: () => true,
+      document: { createElement: () => ({ getContext: () => ctx, toBlob: (ok) => ok({}) }), documentElement: {} },
+      getComputedStyle: () => ({ getPropertyValue: () => '#000' }),
+    };
+    const fn = new Function(...Object.keys(env), `${src}\nreturn { shareBlob, shareFacts, birthOddsLine, top: SHARE_TOP, bottom: SHARE_BOTTOM };`)(...Object.values(env));
+    const facts = fn.shareFacts({ age: 100, job: 'เจ้าหน้าที่พัฒนาชุมชน' });
+    await fn.shareBlob(facts);
+    const body = out.slice(0, -1);
+    return { facts, odds: fn.birthOddsLine(), lines: body, fits: body.length > 0 && body.every((l) => l.y - l.px >= fn.top && l.y <= fn.bottom && l.w <= 880) };
+  };
+  const hint = 'ทำงานหนักมาตลอดชีวิตจนคนทั้งซอยจำได้ และยังแบ่งเวลาดูแลพ่อแม่ ส่งน้องเรียนจนจบ แล้วเก็บเงินซื้อบ้านให้ลูกหลานได้อยู่กันพร้อมหน้า';
+  const long = { name: 'คนค้าขายหัวใจสู้ผู้ไม่เคยยอมแพ้', tier: 'ตำนาน', hint };
+  const r = await draw({ title: long });
+  const hintLines = r.lines.filter((l) => l.px <= 32 && hint.includes(l.s)).length;
+  check('tld140 กรณียาวสุด (ชาติประจำวัน + คำอธิบาย 3 บรรทัด + ฉายา) ไม่ล้นภาพ', r.fits && hintLines === 3 && r.lines.some((l) => l.s.startsWith('ชาติประจำวัน')), `คำอธิบาย ${hintLines} บรรทัด · ล่างสุด ${Math.round(Math.max(...r.lines.map((l) => l.y)))}`);
+  check('tld140 ตัวควบคุม: ยาวเกินต้องตก', !(await draw({ title: { ...long, hint: hint.repeat(40) } })).fits);
+  const over = [];
+  for (const t of [...TITLES, ...FAMILY_TITLES]) if (!(await draw({ title: t })).fits) over.push(t.id);
+  check('tld140 ฉายาจริงทุกอันไม่ล้นภาพ', !over.length, over.join());
+  check('tld140 ภาพแชร์: ฐานะตอนเกิด + 1 ใน N ตัวเดียวกับการ์ดแรกเกิด บรรทัดเดียว', (() => {
+    const n = r.odds?.match(/1 ใน (.+?) คน/)?.[1];
+    return !!n && r.facts.who === `หญิง · จ.${province.name} · เกิดฐานะ${CLASSES[0]} · 1 ใน ${n}` && r.lines.filter((l) => l.s === r.facts.who).length === 1;
+  })(), r.facts.who);
+  const old = await draw({ title: long, who: { ...st, province: undefined } });
+  check('tld140 เซฟเก่าไม่มีจังหวัด: บรรทัดเดิม ฐานะปัจจุบัน', old.facts.who.endsWith(`· ฐานะ${CLASSES.at(-1)}`) && !old.facts.who.includes('1 ใน'), old.facts.who);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
