@@ -50,6 +50,7 @@ export function riskOf(st, key) {
   let m = 1;
   for (const [flag, by] of Object.entries(DEATH_RISK)) if (st.flags[flag] && by[key]) m *= by[key];
   if (st.heredity?.includes(key)) m *= HEREDITY_RISK;
+  m *= st.marketRisk?.[key] ?? 1;
   return Math.min(DEATH_RISK_CAP, m);
 }
 

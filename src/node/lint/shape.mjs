@@ -32,7 +32,7 @@ const KEYS = {
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
@@ -884,6 +884,17 @@ export const rules = [
         // ธุดงค์ (ใบ 117 · tld 746): การ์ดของคนถือโหนด o5 ตายได้เฉพาะอุบัติเหตุ
         else if (d === 'accident' && list(e.when?.tree).includes('o5')) continue;
         else if (!list(choice.requires?.flags?.has).includes('hunter')) r(`${path}.effects.die`, 'ตัวเลือกต้อง requires.flags.has มี hunter — คนถูกดึงเข้าดันเจียนรอดเสมอ');
+      }
+    },
+  },
+  {
+    id: 'market-ref',
+    desc: 'effects.market = id ของใน content/rules/market.yaml ที่ไม่ใช่สัตว์เลี้ยง (engine ข้าม id ที่ไม่รู้จักเงียบ ๆ)',
+    event(e, ctx, r) {
+      for (const { node, path } of effectSites(e)) {
+        const id = isObj(node.effects) ? node.effects.market : undefined;
+        if (id === undefined) continue;
+        if (!ctx.marketIds.includes(id) || id === 'pet') r(`${path}.effects.market`, `ไม่มีของ ${JSON.stringify(id)} ให้รับใน content/rules/market.yaml`);
       }
     },
   },

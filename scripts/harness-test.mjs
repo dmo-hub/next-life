@@ -1,6 +1,6 @@
 // ทดสอบตัว harness เอง (ไม่ใช่เนื้อหา): ด่านต้องตกเมื่อควรตก · ตัวชี้ต้นเหตุคิดถูกบนตัวอย่างมือ · ตัวเทียบฐานจับของที่แย่ลง
 // · บอทอ่านป้ายถูก กดเฉพาะตัวที่เปิด และเล่นซ้ำได้ผลเดิม — ใครแก้ harness/gates.mjs หรือ bots.mjs จนด่านผ่านง่ายเกิน ไฟล์นี้ตก
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,10 +14,10 @@ import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { householdCost } from '../src/engine/life.mjs';
 import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
-import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
+import { loadContent, loadEvents, loadSkillMap, loadChildFates, loadMarket } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, secretUnreached, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
-import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP } from '../harness/bots.mjs';
+import { BOTS, readFx, random, withSpend, SPEND_WAY, choiceKey, withHealth, learnedPick, centeredRanks, addSample, advantages, learnedLife, LEARNED_CAP, botMarket } from '../harness/bots.mjs';
 import { personGone } from '../harness/arcs-gone.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort, reunionChance } from '../harness/kin.mjs';
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
@@ -32,6 +32,8 @@ import { introCard, BIRTHMARKS } from '../src/engine/intro.mjs';
 import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
+import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52 } from '../src/engine/index.mjs';
+import { applyEffects as applyEffects54 } from '../src/engine/life.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
 
 const fails = [];
@@ -5261,12 +5263,12 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const content = loadContent();
   const ids = new Set(content.events.map((e) => e.id));
   const adv = { 'cadet:apply#ส่งใบสมัคร (# เหล่า)': -1, 'cadet:apply#อ่านเกณฑ์ท้ายใบอีกรอบ': 1 };
-  const opt = { ids, adv, eps: 0, spendArms: ['normal'], treeArms: ['none'] };
+  const opt = { ids, adv, eps: 0, spendArms: ['normal'], treeArms: ['none'], marketArms: ['none'] };
   // seed ตายตัวใช้ไม่ได้: เพิ่มการ์ดแล้วชีวิตเดิมไม่เจอใบสมัครอีก — หาชีวิตแรกที่ชนเพดาน
   let seed = 0, loop;
   do loop = learnedLife(++seed, content, opt); while (!loop.capped && seed < 200);
   check('ใบ 358 ชีวิตที่บอทกดใบสมัครวน ชนเพดานแล้วจบเอง', loop.capped && loop.age > 0 && loop.seed === seed, `capped=${loop.capped} อายุ ${loop.age}`);
-  check('ใบ 358 press ไม่โตเกินเพดาน (+ แขนงใช้จ่าย/ต้นไม้ 2)', loop.press.length === LEARNED_CAP + 2, `${loop.press.length}`);
+  check('ใบ 358 press ไม่โตเกินเพดาน (+ แขนงใช้จ่าย/ต้นไม้/ตลาด 3)', loop.press.length === LEARNED_CAP + 3, `${loop.press.length}`);
   const again = learnedLife(seed, content, opt);
   check('ใบ 358 seed เดียวกันจบเหมือนเดิม', again.age === loop.age && again.money === loop.money);
   const free = learnedLife(seed, content, { ...opt, adv: {} });
@@ -8200,6 +8202,306 @@ try {
   check('ใบ tld112 เซฟกลางศาลโหลดแล้วค่าไม่หาย', JSON.stringify(saved.court) === JSON.stringify(yes.court), JSON.stringify(saved.court));
 }
 
+// ใบ 52 ตลาดในชีวิต
+{
+  const content = loadContent();
+  const shopper = (money = 1e9) => {
+    const st = newLife(5200, content);
+    st.age = 30; st.money = money;
+    return st;
+  };
+
+  const st = shopper();
+  const price = shopList52(st).find((r) => r.id === 'fit').price;
+  const health = (st.health = 50);
+  shopBuy52(st, 'fit');
+  check('ใบ 52 ซื้อ: หักเงินตามราคา · ค่าขึ้น · ถือของ', st.money === 1e9 - price && st.health > health && st.market.fit.end === 31, `${st.money} · ${st.health}`);
+  let twice = '';
+  try { shopBuy52(st, 'fit'); } catch (e) { twice = e.message; }
+  check('ใบ 52 ซื้อซ้ำก่อนปีสุดท้ายไม่ได้', twice === 'มีอยู่แล้ว', twice);
+  st.age = 31; marketExpire(st); marketSee(st);
+  const lastYear = shopList52(st).find((r) => r.id === 'fit');
+  st.age = 32; marketExpire(st);
+  check('ใบ 52 หมดอายุ: ปีสุดท้ายยังถือและซื้อต่อได้ ปีถัดไปหาย', lastYear.have && lastYear.can && lastYear.left === 0 && !st.market.fit);
+
+  const broke = shopper(0);
+  let short = '';
+  try { shopBuy52(broke, 'fit'); } catch (e) { short = e.message; }
+  check('ใบ 52 เงินไม่พอ: ซื้อไม่ได้ ไม่สร้างช่อง', short === 'เงินไม่พอ' && !broke.market && broke.money === 0, short);
+
+  const kid = shopper();
+  kid.age = 8;
+  check('ใบ 52 ก่อนถึงช่วงวัย: ตลาดว่าง', shopList52(kid).length === 0);
+
+  const ins = shopper();
+  shopBuy52(ins, 'hins');
+  const sameYear = [marketInsured(ins), marketDoctorMult(ins)];
+  ins.age = 31;
+  check('ใบ 52 ประกันสุขภาพ: คุ้มครองปีถัดไป ค่าหมอลด', !sameYear[0] && sameYear[1] === 1 && marketInsured(ins) && marketDoctorMult(ins) === content.market.items.hins.doctor_mult);
+
+  const checkup = shopper();
+  shopBuy52(checkup, 'check');
+  check('ใบ 52 ตรวจสุขภาพ: เส้นเตือนสูงขึ้น', marketWarnLine(checkup, WARN.human) === content.market.items.check.warn_line, `${marketWarnLine(checkup, WARN.human)}`);
+
+  const rider = shopper();
+  const road = riskOf52(rider, 'road');
+  shopBuy52(rider, 'bike');
+  check('ใบ 52 มอเตอร์ไซค์: เสี่ยงถนนและรายได้ตามค่าในรายการ', Math.abs(riskOf52(rider, 'road') / road - content.market.items.bike.risk.road) < 1e-9 && marketIncomeMult(rider) === content.market.items.bike.income);
+  rider.age = 38; marketExpire(rider); marketSee(rider);
+  rider.age = 39; marketExpire(rider);
+  check('ใบ 52 มอเตอร์ไซค์หมดอายุ: ความเสี่ยงหาย', riskOf52(rider, 'road') === road && !rider.marketRisk);
+
+  // ประกันชีวิต: สองชีวิต seed เดียวกัน ต่างกันแค่ซื้อหรือไม่ซื้อ
+  const dieWith = (buy) => {
+    const s = shopper();
+    addMember(s, 'spouse', { born: s.birthYear + 2, sex: 'หญิง' });
+    const before = s.money;
+    if (buy) shopBuy52(s, 'lins');
+    s.money = before;
+    s.age = 31;
+    const sum = s.market?.lins.sum ?? 0;
+    dieMidYear(s, 'training');
+    let card = nextCard(s);
+    for (let k = 0; k < 20 && card.kind !== 'death'; k++) {
+      if (card.choices?.length) choose(s, openChoices(card)[0]);
+      card = nextCard(s);
+    }
+    return { s, card, sum };
+  };
+  const bare = dieWith(false), covered = dieWith(true);
+  check('ใบ 52 ประกันชีวิต: จ่ายเข้ามรดกและบอกบนการ์ดตาย', covered.sum > 0 && covered.s.estate.money - bare.s.estate.money === covered.sum && !!covered.card.insured && !bare.card.insured, `${covered.sum} · ${covered.s.estate.money - bare.s.estate.money}`);
+
+  // ซื้อขณะการ์ดเตือนเปิดอยู่ แล้วเงินเหลือไม่พอค่าหมอ
+  const warnAt = (money) => {
+    const s = shopper(money);
+    s.health = 15; s.lowWarned = true;
+    s.queue.unshift(humanWarnCard(s.age, 'x'));
+    return { s, card: nextCard(s) };
+  };
+  const fee = warnAt(0).card.moneyGap[1];
+  const open = warnAt(fee + 1);
+  const wasOpen = !open.card.locked?.[1];
+  shopBuy52(open.s, 'fit');
+  shopRefresh(open.s, open.card);
+  check('ใบ 52 ซื้อขณะการ์ดเปิด: ปุ่มหมอล็อกตามเงินที่เหลือ', wasOpen && open.card.locked[1] === 'เงินไม่พอ' && open.card.moneyGap[1] > 0, JSON.stringify([wasOpen, open.card.locked, open.card.moneyGap]));
+
+  // ซื้อทุกอย่างทั้งก่อนจั่วและขณะการ์ดเปิด: ปุ่มที่จอเห็นว่ากดได้ต้องกดได้จริง
+  let midBuys = 0, err = '';
+  for (let seed = 1; seed <= 20 && !err; seed++) {
+    const bot = (c, rng, s) => {
+      if (s.pending && !s.dead && !s.trip && !s.court) {
+        const had = s.money;
+        botMarket(s, 'all');
+        if (s.money !== had) { midBuys++; shopRefresh(s, c); }
+      }
+      return c.choices ? random(c, rng) : 0;
+    };
+    bot.market = (s) => botMarket(s, 'all');
+    try { playLife(mixSeed(0x52, seed), content, bot); } catch (e) { err = `seed ${seed}: ${e.message}`; }
+  }
+  check('ใบ 52 ซื้อขณะการ์ดเปิดแล้ว choose ไม่ throw', !err && midBuys > 0, err || `ซื้อกลางการ์ด ${midBuys} ครั้ง`);
+
+  // บอทที่ไม่ประกาศ market ไม่มีช่องตลาดใน state
+  const plain = playLife(5201, content, BOTS['สายสุขภาพ']).state;
+  check('ใบ 52 บอทด่านไม่ซื้อ', !plain.market && !plain.marketRisk);
+
+  // ฐานรายได้หลังเกษียณไม่รวมตัวคูณของตลาด — ค่าตอบแทนตำแหน่งไม่ถูกคูณ จึงหารยอดรวมไม่ได้
+  const { setOffice, applyEffects } = await import('../src/engine/index.mjs');
+  const steps = content.era.careers.office.steps;
+  const offices = [null, 'ส.ส.', 'นายก อบต.', steps.at(-1).name];
+  const bases = (name, buy) => {
+    const at59 = () => {
+      const s = shopper();
+      s.age = 59; s.workFrom = 20; s.occupation = 'labor';
+      if (name) setOffice(s, steps.findIndex((x) => x.name === name));
+      if (buy) { shopBuy52(s, 'tool'); shopBuy52(s, 'bike'); }
+      return s;
+    };
+    const card = at59(), year = at59();
+    applyEffects(card, { retire: true });
+    stepYear(year);
+    return [card.retireBase, year.retireBase];
+  };
+  for (const name of offices) {
+    const bare = bases(name, false), owned = bases(name, true);
+    check(`ใบ 52 เกษียณ: ของในตลาดไม่ขยับฐานรายได้ (${name ?? 'ไม่มีตำแหน่ง'})`, bare.every((v, i) => v !== 0 && Math.abs(owned[i] / v - 1) < 1e-9), `ไม่ถือ ${bare.map(Math.round)} · ถือ ${owned.map(Math.round)}`);
+  }
+}
+
+// ใบ 54 ยาสมุนไพรบำรุง
+{
+  const content = loadContent();
+  const after = content.market.items.herb.toll.after;
+  const eater = () => {
+    const st = newLife(5400, content);
+    st.age = 30; st.money = 1e9; st.health = 50;
+    return st;
+  };
+  // กินหนึ่งปีแล้วข้ามไปปีถัดไปแบบที่ stepYear หมดอายุของ
+  const eat = (st) => {
+    const health = st.health, chronic = st.chronic.health ?? 0, due = st.due.length;
+    shopBuy52(st, 'herb');
+    const got = { gain: st.health - health, chronic: (st.chronic.health ?? 0) - chronic, lines: st.due.slice(due).map((c) => c.text) };
+    st.age += 1;
+    marketExpire(st);
+    marketSee(st);
+    return got;
+  };
+  const st = eater();
+  const years = Array.from({ length: after + 3 }, () => eat(st));
+  const well = years.slice(0, after - 1), sick = years.slice(after - 1);
+  check('ใบ 54 ก่อนถึงเกณฑ์: หลอดขึ้น ไม่มีค่าเรื้อรัง ไม่มีการ์ด', well.every((y) => y.gain > 0 && y.chronic === 0 && !y.lines.length), JSON.stringify(well));
+  check('ใบ 54 ถึงเกณฑ์: หลอดไม่ขึ้นอีก · ค่าเรื้อรังชีวิตลงปีละ 1 จนเพดาน', sick.every((y) => y.gain === 0) && sick.map((y) => y.chronic).join() === '-1,-1,-1,0' && st.chronic.health === -3, JSON.stringify(sick));
+  check('ใบ 54 การ์ดเตือนออกครั้งเดียว ปีที่เริ่มเสีย', sick[0].lines.join() === content.market.items.herb.toll.text && sick.slice(1).every((y) => !y.lines.length));
+  const gap = eater();
+  for (let i = 0; i < after - 1; i++) eat(gap);
+  gap.age += 1;
+  marketExpire(gap);
+  const back = eat(gap);
+  check('ใบ 54 เว้นหนึ่งปีแล้วเริ่มนับใหม่', back.gain > 0 && back.chronic === 0, JSON.stringify(back));
+  const card = content.events.find((e) => e.choices?.some((c) => c.effects?.market === 'herb'));
+  const given = eater();
+  applyEffects54(given, card.choices.find((c) => c.effects?.market === 'herb').effects);
+  const once = given.health;
+  let twice = '';
+  try { shopBuy52(given, 'herb'); } catch (e) { twice = e.message; }
+  // บอทด่าน 3b เลี่ยงยา: เทียบชีวิตชุดเดียวกันกับบอทสุ่มที่ประกาศ seek
+  const isHerb = (id, i) => content.events.find((e) => e.id === id)?.choices[i]?.effects?.market === 'herb';
+  const ate = (bot) => {
+    let reached = 0, took = 0;
+    for (let i = 0; i < 200; i++) {
+      const { state } = playLife(mixSeed(54, i), content, bot);
+      const at = state.log.filter((l) => l.id === card.id);
+      reached += at.length;
+      took += at.filter((l) => isHerb(l.id, l.choice)).length;
+    }
+    return { reached, took };
+  };
+  const avoid = ate(BOTS.สุ่ม), seek = ate(withHealth(random, 'seek'));
+  check('ใบ 54 บอทเลี่ยงทางสุขภาพไม่กดยาจากการ์ด บอท seek ยังกด', avoid.reached > 0 && avoid.took === 0 && seek.took > 0, `avoid ${avoid.took}/${avoid.reached} · seek ${seek.took}/${seek.reached}`);
+  check('ใบ 54 ยาจากการ์ดนับเป็นปีที่กิน ซื้อซ้ำปีเดียวกันไม่ได้', given.market.herb.end === 31 && once > 50 && twice === 'มีอยู่แล้ว', `${once} · ${twice}`);
+  const bought = eater();
+  shopBuy52(bought, 'herb');
+  const dosed = bought.health;
+  applyEffects54(bought, { market: 'herb' });
+  check('ใบ 54 ซื้อแล้วการ์ดให้ซ้ำปีเดียวกัน: หลอดไม่บวกสองรอบ', dosed > 50 && bought.health === dosed && bought.market.herb.end === 31, `${dosed} → ${bought.health}`);
+  const fifth = eater();
+  for (let i = 0; i < after - 1; i++) eat(fifth);
+  const was = { health: fifth.health, due: fifth.due.length };
+  applyEffects54(fifth, { market: 'herb' });
+  check('ใบ 54 การ์ดให้ยาปีที่ถึงเกณฑ์: ลงโทษและออกการ์ดเตือน หลอดไม่ขึ้น', fifth.chronic.health === -1 && fifth.health <= was.health && fifth.due.slice(was.due).map((c) => c.text).join() === content.market.items.herb.toll.text, JSON.stringify([was.health, fifth.health, fifth.chronic.health]));
+
+  const worn = eater();
+  shopBuy52(worn, 'herb');
+  const end = worn.market.herb.end;
+  let repairs = 0;
+  for (let k = 0; k < 200 && !worn.dead && worn.age <= end; k++) {
+    worn.health = 100;
+    const c = nextCard(worn);
+    if (worn.pending?.repair) repairs++;
+    if (c.kind === 'death') break;
+    if (c.choices?.length) choose(worn, openChoices(c)[0]);
+  }
+  check('ใบ 54 ยาไม่มีใบซ่อม (ของกินหมดใน 1 ปี)', worn.age > end && repairs === 0, `อายุ ${worn.age} · หมด ${end} · ใบซ่อม ${repairs}`);
+
+  // ตัวโหลดต้องตีกลับ toll ผิดรูป — เขียนสำเนาที่แก้ทีละข้อลง temp
+  const source = readFileSync(new URL('../content/rules/market.yaml', import.meta.url), 'utf8');
+  const tmp = join(tmpdir(), `market-toll-${process.pid}.yaml`);
+  const rejects = (from, to) => {
+    const broken = source.replace(from, to);
+    writeFileSync(tmp, broken);
+    try { loadMarket(pathToFileURL(tmp).href); return false; } catch (e) { return broken !== source && /herb\.toll/.test(e.message); }
+  };
+  const caught = [rejects(/after: \d+/, 'after: 1'), rejects('chronic: {health: -1}', 'chronic: {health: 1}'), rejects(/(\n\s+text: )"ต้มยา[^"]*"/, '$1""')];
+  unlinkSync(tmp);
+  check('ใบ 54 ตัวโหลดตีกลับ toll ผิดรูป (after · chronic · text)', caught.every(Boolean), JSON.stringify(caught));
+}
+
+// ใบ 465 ปีที่ไม่มีการ์ดไม่นับว่าขาด
+{
+  const content = loadContent();
+  const holder = (id) => {
+    const st = newLife(6500, content);
+    st.age = 30; st.money = 1e9; st.health = 50;
+    shopBuy52(st, id);
+    return st;
+  };
+  const turn = (st, card) => { st.age += 1; marketExpire(st); if (card) marketSee(st); };
+
+  const st = holder('fit');
+  const was = [st.money, st.health];
+  for (let i = 0; i < 6; i++) turn(st, false);
+  const row = shopList52(st).find((r) => r.id === 'fit');
+  check('ใบ 465 ปีเงียบติดกัน: ของยังอยู่ ต่อได้ ไม่คิดเงิน ไม่ให้ผลซ้ำ', row.have && row.can && row.left === 0 && st.money === was[0] && st.health === was[1], JSON.stringify([row.left, st.money - was[0], st.health - was[1]]));
+  marketSee(st);
+  turn(st, true);
+  check('ใบ 465 ปีที่มีการ์ดแล้วไม่ต่อ: ของหมด', !st.market.fit);
+
+  const renew = holder('fit');
+  turn(renew, false); turn(renew, true);
+  shopBuy52(renew, 'fit');
+  check('ใบ 465 ต่อหลังปีเงียบ: อายุนับจากปีที่ต่อ', renew.market.fit.end === renew.age + content.market.items.fit.years, `${renew.age} → ${renew.market.fit.end}`);
+
+  const ins = holder('hins');
+  turn(ins, false); turn(ins, false);
+  check('ใบ 465 ประกันคุ้มครองต่อในปีที่ยืด', marketInsured(ins) && ins.age === 32);
+
+  // ปีเงียบคั่นทุกครั้งที่กิน: โทษมาครั้งที่ after พอดี ไม่ใช่ตามจำนวนปีที่ถือ
+  const after = content.market.items.herb.toll.after;
+  const herb = holder('herb');
+  const since = herb.market.herb.since;
+  const sick = [herb.chronic.health ?? 0];
+  for (let i = 1; i < after; i++) {
+    turn(herb, false); turn(herb, true);
+    shopBuy52(herb, 'herb');
+    sick.push(herb.chronic.health ?? 0);
+  }
+  check('ใบ 465 ยาข้ามปีเงียบ: ไม่ขาดช่วง และปีเงียบไม่นับเป็นปีที่กิน', herb.market.herb.since === since && sick.slice(0, -1).every((v) => v === 0) && sick.at(-1) === -1, sick.join());
+
+  // ปีที่หายไปต่างโลกเดินด้วย stepYear โดยไม่มีการ์ดของชาติไทย
+  const away = holder('fit');
+  for (let i = 0; i < 3; i++) { away.health = 100; stepYear(away, true); }
+  check('ใบ 465 ปีที่ไปต่างโลก: ของยังอยู่ตอนกลับ', away.age === 33 && away.market.fit?.end === 33, `${away.age} · ${away.market.fit?.end}`);
+  away.trip = { step: 'x' };
+  const tripSeen = away.marketSeen;
+  try { nextCard(away); } catch { /* ทริปจำลองไม่มีเนื้อหา สนแค่ช่องปีที่เห็นการ์ด */ }
+  check('ใบ 465 การ์ดต่างโลกไม่นับว่าได้โอกาสต่อ', away.marketSeen === tripSeen && away.marketSeen < away.age);
+
+  // เซฟเก่าไม่มีช่อง marketSeen และบันทึกตอนการ์ดค้างจอเสมอ
+  const old = holder('fit');
+  turn(old, true);
+  delete old.marketSeen;
+  turn(old, true);
+  const next = holder('fit');
+  delete next.marketSeen;
+  turn(next, false); turn(next, true);
+  check('ใบ 465 เซฟเก่า: ปีที่บันทึกนับว่ามีการ์ด ปีเงียบหลังจากนั้นยืด', !old.market.fit && !!next.market.fit);
+
+  // เดินปีจริง: ของที่หายไประหว่างการ์ดสองใบต้องเป็นของที่ใบก่อนหน้าอยู่ปีสุดท้ายแล้วเท่านั้น
+  let silent = 0, stretched = 0, err = '';
+  for (let seed = 1; seed <= 12 && !err; seed++) {
+    let held = {}, last = null;
+    const bot = (c, rng) => (c.choices ? random(c, rng) : 0);
+    bot.market = (s) => {
+      if (shopList52(s).length) { s.money = Math.max(s.money, 1e9); botMarket(s, 'all'); }
+      held = Object.fromEntries(Object.entries(s.market ?? {}).map(([id, h]) => [id, h.end]));
+    };
+    const see = (card, s) => {
+      if (s.dead || !shopList52(s).length) return;
+      for (const [id, end] of Object.entries(held)) {
+        if (last === null || end <= last || end >= s.age) continue;
+        if (s.market?.[id]) stretched++; else silent++;
+      }
+      last = s.age;
+    };
+    try { playLife(mixSeed(0x465, seed), content, bot, see); } catch (e) { err = `seed ${seed}: ${e.message}`; }
+  }
+  check('ใบ 465 เดินปีจริง: ไม่มีของหมดเองก่อนได้โอกาสต่อ', !err && silent === 0 && stretched > 0, err || `หมดเอง ${silent} · ยืด ${stretched}`);
+
+  const plain = playLife(6501, content, BOTS['สายสุขภาพ']).state;
+  check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
@@ -9524,6 +9826,126 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   // ค่าตอบแทนตำแหน่งชนะค่างานที่ตัวคูณปกติ จึงต้องดันตัวคูณให้ค่างานชนะ ถึงจะเห็นว่าตัวคูณยังถูกใช้
   const officer = { age: 65, workFrom: 22, office: { rank: full, since: 60, next: 68 } };
   check('ใบ 426 ตำแหน่งเต็มเวลา 65: ตัวคูณสูงยังดันเงินเก็บขึ้น', money(officer, 100)[0] > money(officer, 1)[0]);
+}
+
+// ใบ 55 ซ่อมของสึก — เดินปีจริงด้วย nextCard ไม่เรียกตัวสร้างการ์ดเอง
+{
+  const content = loadContent();
+  const own = (id, seed = 5500) => {
+    const st = newLife(seed, content);
+    st.age = 30; st.money = 1e9;
+    shopBuy52(st, id);
+    return st;
+  };
+  // เดินจนจอมีใบซ่อมของ id หรืออายุเกิน until · other = จำนวนใบอื่นที่มีตัวเลือกในปีเดียวกับใบซ่อม
+  const walk = (st, id, until) => {
+    const byAge = {};
+    for (let k = 0; k < 800 && !st.dead; k++) {
+      st.health = 100;
+      const card = nextCard(st);
+      if (st.age > until || card.kind === 'death') return null;
+      if (st.pending?.repair === id) return card;
+      if (card.choices?.length) { byAge[st.age] = (byAge[st.age] ?? 0) + 1; choose(st, openChoices(card)[0]); }
+    }
+    return null;
+  };
+
+  const st = own('bike');
+  const end = st.market.bike.end;
+  const card = walk(st, 'bike', end);
+  const rule = content.market.repair;
+  check('ใบ 55 ใบซ่อมขึ้นปีสุดท้ายของของ', !!card && st.age === end && card.choices.length === 2, `อายุ ${st.age} · หมด ${end}`);
+  const before = st.money;
+  const price = st.pending.choices[0].requires.money;
+  check('ใบ 55 ปุ่มใบซ่อมผลแน่นอน ไม่ขึ้นป้ายโอกาส', !card.fx?.some(Boolean), JSON.stringify(card.fx));
+  const shownCost = card.hints?.[0];
+  choose(st, 0);
+  check('ใบ 55 บรรทัดราคาบนปุ่มซ่อมเท่ากับที่หักจริง', shownCost === `ค่าซ่อม ${(before - st.money).toLocaleString('en-US')} บาท`, `${shownCost} · หัก ${before - st.money}`);
+  const full = shopList52(st).find((r) => r.id === 'bike').price;
+  check('ใบ 55 ซ่อม: หักหนึ่งในสามของราคาใหม่ · ต่ออายุครึ่งหนึ่ง · ไม่มีค่าสภาพ', before - st.money === price && price < full && st.market.bike.end === end + Math.ceil(content.market.items.bike.years / rule.years_div) && st.market.bike.fixed === 1 && Object.keys(st.market.bike).sort().join() === 'end,fixed,since', `${before - st.money} / ${full} · หมด ${st.market.bike.end}`);
+  // ชีวิตเดียวกันตายก่อนถึงปีสุดท้ายรอบสองได้ — ยกชิ้นที่ซ่อมแล้วไปใส่ชีวิตใหม่ที่ปีสุดท้าย
+  const twice = own('bike');
+  twice.market.bike.fixed = 1;
+  const last = twice.market.bike.end;
+  const again = walk(twice, 'bike', last);
+  check('ใบ 55 ซ่อมได้ครั้งเดียว', !again && !twice.dead && twice.age > last, `อายุ ${twice.age} · หมด ${last}`);
+
+  // tool ซื้อได้เมื่อมีงานเท่านั้น — ตั้งงานเองก่อนซื้อ
+  const fresh = newLife(5501, content);
+  fresh.age = 30; fresh.money = 1e9; fresh.workFrom = 20; fresh.occupation = 'labor';
+  shopBuy52(fresh, 'tool');
+  fresh.market.tool.fixed = 1;
+  fresh.age = fresh.market.tool.end;
+  shopBuy52(fresh, 'tool');
+  check('ใบ 55 ซื้อใหม่นับครั้งใหม่', fresh.market.tool.fixed === undefined);
+
+  const short = own('fit');
+  check('ใบ 55 ของอายุ 1 ปีไม่มีใบซ่อม', !walk(short, 'fit', short.market.fit.end) && !short.dead);
+
+  const keep = own('bike');
+  const keepEnd = keep.market.bike.end;
+  walk(keep, 'bike', keepEnd);
+  choose(keep, 1);
+  const unchanged = keep.market.bike.end === keepEnd;
+  walk(keep, 'bike', keepEnd + 1);
+  check('ใบ 55 ไม่ซ่อม: ของหมดอายุตามเดิม', unchanged && !keep.market?.bike);
+
+  const rebought = own('bike');
+  walk(rebought, 'bike', rebought.market.bike.end);
+  shopBuy52(rebought, 'bike');
+  const paid = rebought.money, newEnd = rebought.market.bike.end;
+  choose(rebought, 0);
+  check('ใบ 55 ซื้อใหม่ตอนใบค้างจอ: กดซ่อมไม่หักเงิน', rebought.money === paid && rebought.market.bike.end === newEnd, `${paid - rebought.money}`);
+
+  // ไม่กินโควตา: ปีที่มีใบซ่อมยังมีใบอื่นออกได้ · นับข้ามหลาย seed เพราะบางปีไม่มีใบอยู่แล้ว
+  let shared = 0, shown = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = own('bike', seed);
+    const at = s.market.bike.end;
+    if (!walk(s, 'bike', at)) continue;
+    shown++;
+    choose(s, 1);
+    for (let k = 0; k < 10 && !s.dead; k++) {
+      const next = nextCard(s);
+      if (s.age !== at) break;
+      if (next.choices?.length) { shared++; break; }
+    }
+  }
+  check('ใบ 55 ใบซ่อมไม่กินโควตาการ์ดของปี', shown > 0 && shared > 0, `${shared}/${shown}`);
+}
+
+// ใบ 426 + 52: monthlyIncome(st, year, mult, market) สองตัวคูณคนละเรื่อง สลับกันแล้วไม่มี error
+// mult = รายได้ถาวรจากเหตุการณ์ · market = ของในตลาด ใช้กับค่าจ้างงานเท่านั้น
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const gain = content.market.items.tool.income;
+  // mult ต้องห่างจาก gain มาก ไม่งั้นสลับกันแล้วเลขใกล้กันจนผ่าน
+  const MULT = 2;
+  const life = (age, held, mult = MULT) => Object.assign(newLife(mixSeed(426, 52), content), { age, workFrom: 22, incomeMult: mult, market: held ? { tool: { since: age - 1 } } : {} });
+  const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-9;
+  const wage = (age) => E.monthlyIncome(life(age, false, 1));
+  check('ใบ 52 ตัวควบคุม: ของในตลาดมีตัวคูณรายได้ และคนทำงานอยู่มีค่าจ้าง', gain > 1 && gain !== MULT && wage(35) > 0, `${gain} · ${wage(35)}`);
+  const both = E.monthlyIncome(life(35, true));
+  check('ใบ 52 คนทำงาน: รายได้ได้ทั้งตัวคูณเหตุการณ์และตลาด', near(both, wage(35) * MULT * gain), `${f2(both)} · คาด ${f2(wage(35) * MULT * gain)}`);
+  const saving = E.yearlySaving(life(35, true)), bare = E.yearlySaving(life(35, false));
+  check('ใบ 52 ตัวควบคุม: คนทำงาน เงินเก็บขยับตามของในตลาด', near(saving, bare * gain), `${f2(saving)} / ${f2(bare)}`);
+
+  // ฐานหลังเกษียณ: เก็บตัวคูณเหตุการณ์ไว้ ตัดตลาดออก · สองทางที่ตั้ง retireBase
+  const early = life(50, true);
+  E.applyEffects(early, { retire: true });
+  const wantEarly = (wage(50) * MULT * 12) / early.price;
+  check('ใบ 52 เกษียณก่อนกำหนด: retireBase มี mult ไม่มีตลาด', near(early.retireBase, wantEarly), `${f2(early.retireBase)} · คาด ${f2(wantEarly)}`);
+  const last = life(59, true);
+  const wantLast = (wage(59) * MULT * 12) / last.price;
+  stepYear(last);
+  check('ใบ 52 ปีทำงานสุดท้าย: retireBase มี mult ไม่มีตลาด', near(last.retireBase, wantLast), `${f2(last.retireBase)} · คาด ${f2(wantLast)}`);
+
+  for (const [label, patch] of [['เกษียณ 65', {}], ['เกษียณก่อนกำหนด 50', { age: 50, retiredAt: 45 }]]) {
+    const has = E.yearlySaving(Object.assign(life(65, true), patch));
+    const none = E.yearlySaving(Object.assign(life(65, false, 1), patch));
+    check(`ใบ 426 ${label}: ของในตลาดและตัวคูณเหตุการณ์ไม่เพิ่มเงินเก็บ`, none > 0 && near(has, none), `${f2(has)} · คาด ${f2(none)}`);
+  }
 }
 
 if (fails.length) {
