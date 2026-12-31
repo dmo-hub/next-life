@@ -6229,6 +6229,60 @@ try {
   check('ใบ 191 เซฟเก่า: ตั้ง rate ให้เองหลังโหลด (จำกัด · > 0)', pairs >= 20 && rated === pairs, `${rated}/${pairs}`);
   check('ใบ 191 เซฟเก่า: ผลใกล้เซฟใหม่ที่มี rate (สาเหตุเดิม · อายุตายห่างไม่เกิน 1 ปี ≥90%)', pairs >= 20 && same / pairs >= 0.9, `${same}/${pairs} ${JSON.stringify(hist)}`);
 }
+// ใบ 60: ค่ายาของโรคเรื้อรัง — ถามครั้งเดียว · จ่าย = หักทุกปี หลอดลดช้าลง · ไม่จ่าย/เงินไม่พอ = ชีวิตเดิมทุกอย่าง
+{
+  const content = loadContent();
+  const bare = { ...content, events: content.events.filter((e) => !e.illness_plan) };
+  const PLAN = content.events.find((e) => e.illness_plan).id;
+  // ช่องตัวเลือกบนการ์ดค่ายา: 0 = จ่ายเอง · 2 = ชุดฟรี · เงินถูกตั้งทับทุกใบหลังนัด ให้สองฝั่งต่างกันแค่เรื่องจ่าย
+  const play = (seed, pick, money, c = content) => {
+    const st = newLife(seed, c);
+    const bot = makeRng(seed ^ 0x5bd1e995);
+    const o = { st, T: 0, seen: 0, reloaded: null };
+    let next = null;
+    for (let guard = 0; guard < 400; guard++) {
+      // ตั้งเงินก่อนจั่ว: ปีขยับในการจั่ว และล็อกตัวเลือกคิดตอนจั่ว
+      if (o.T && money !== null && !next) st.money = money;
+      const card = next ?? nextCard(st);
+      next = null;
+      if (!o.T && st.age >= 40 && st.age <= 55 && !st.dead && !st.trip && !st.court && !st.terminal) { o.T = st.age + 3; st.terminal = { cause: 'heart', age: o.T, told: false }; }
+      if (card.kind === 'death') return o;
+      if (card.id === PLAN) {
+        o.seen++;
+        choose(st, pick);
+        next = nextCard(st);
+        o.reloaded = restore(snapshot({ st, card: next }, c), c)?.st.terminal ?? null;
+      } else if (card.choices?.length) choose(st, random(card, bot));
+    }
+    return o;
+  };
+  const sum = { pairs: 0, later: 0, earlier: 0, half: 0, twice: 0, kept: 0, untouched: 0, full: 0, sameFree: 0, sameBroke: 0 };
+  for (let k = 0; k < 400 && sum.pairs < 30; k++) {
+    const s = mixSeed(60, k);
+    const pay = play(s, 0, 1e9);
+    if (!pay.seen || !pay.T || pay.st.cause !== 'heart') continue; // !T = ป่วยเองก่อนถึงจุดตั้งนัด เงินไม่ได้ถูกตั้ง
+    const free = play(s, 2, 1e9), none = play(s, 2, 1e9, bare);
+    const broke = play(s, 0, -1e9), brokeNone = play(s, 2, -1e9, bare);
+    sum.pairs++;
+    if (pay.seen > 1) sum.twice++;
+    if (pay.st.age > free.st.age) sum.later++;
+    if (pay.st.age < free.st.age) sum.earlier++;
+    if (pay.st.terminal.eff === pay.st.terminal.rate * 0.5) sum.half++;
+    if (!free.st.terminal.care && free.st.terminal.eff === undefined) sum.untouched++;
+    if (broke.st.terminal.care && broke.st.terminal.eff === broke.st.terminal.rate) sum.full++;
+    if (pay.reloaded?.care?.slow > 0) sum.kept++;
+    if (free.st.age === none.st.age && free.st.cause === none.st.cause) sum.sameFree++;
+    if (broke.st.age === brokeNone.st.age && broke.st.cause === brokeNone.st.cause) sum.sameBroke++;
+  }
+  const all = (n) => sum.pairs >= 20 && n === sum.pairs;
+  check('ใบ 60 การ์ดค่ายาออกครั้งเดียวต่อชีวิต', sum.pairs >= 20 && sum.twice === 0, JSON.stringify(sum));
+  check('ใบ 60 จ่ายค่ายา = หลอดลดครึ่งอัตรา ไม่มีตายเร็วขึ้น ส่วนใหญ่ตายช้าลง', all(sum.half) && sum.earlier === 0 && sum.later / sum.pairs >= 0.8, JSON.stringify(sum));
+  check('ใบ 60 รับชุดฟรี = อัตราลดของโรคไม่ถูกแตะ', all(sum.untouched), JSON.stringify(sum));
+  check('ใบ 60 เลือกจ่ายแต่เงินไม่พอ = ทรุดเต็มอัตรา', all(sum.full), JSON.stringify(sum));
+  // การ์ดใบใหม่กินช่องสุ่มของชีวิตต่อจากนั้น จึงเทียบกับเกมที่ไม่มีการ์ดได้แค่ส่วนใหญ่
+  check('ใบ 60 ไม่ได้จ่าย ส่วนใหญ่ตายอายุเดียวกับเกมที่ไม่มีการ์ด', sum.sameFree / sum.pairs >= 0.8 && sum.sameBroke / sum.pairs >= 0.8, JSON.stringify(sum));
+  check('ใบ 60 เซฟแล้วโหลด ยังจ่ายอยู่', all(sum.kept), JSON.stringify(sum));
+}
 // ใบ 191 ปุ่มบนการ์ดผล (343) เป็นทางตายกลางปีอีกทาง — ปีนัดต้องรอตายขอบปีเหมือนปุ่มบนการ์ดปกติ ไม่งั้นข้ามการ์ดย้อนความทรงจำ
 {
   const content = loadContent();

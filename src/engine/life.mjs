@@ -595,6 +595,7 @@ function fixedFx(ev, c) {
   if (fx.edu_up) out.push('วุฒิ\u00a0↑');
   if (fx.severance) out.push('ได้เงินชดเชย');
   if (fx.retire) out.push('เกษียณ');
+  if (fx.care_plan) out.push('เงิน\u00a0↓\u00a0ทุกปี', 'ทรุดช้าลง');
   for (const [k, v] of Object.entries(fx.chronic ?? {})) out.push(`${STAT_LABELS[k]}\u00a0${v > 0 ? '↑' : '↓'}\u00a0ระยะยาว`);
   return out.join(' · ');
 }
@@ -701,7 +702,17 @@ function chronicDrain(st) {
   const t = st.terminal;
   if (!t?.told) return;
   t.rate ??= st.health / Math.max(1, t.age - st.age);
-  st.health = clamp(Math.max(st.health - t.rate, Math.min(st.health, CHRONIC_FLOOR)));
+  let drop = t.rate;
+  // จ่ายค่ายาเอง (ใบ 60): ปีไหนเงินไม่พอ ปีนั้นทรุดเต็มอัตรา ไม่เป็นหนี้ · eff = อัตราที่ลดจริงปีล่าสุด ด่านตายใช้ค่านี้
+  if (t.care) {
+    const fee = t.care.fee * spendBase(st);
+    if (st.money >= fee) {
+      st.money -= fee;
+      drop *= 1 - t.care.slow;
+    }
+    t.eff = drop;
+  }
+  st.health = clamp(Math.max(st.health - drop, Math.min(st.health, CHRONIC_FLOOR)));
 }
 
 /// ปีนัดขึ้นไปตายตอนขอบปีผ่าน chronicSpent — หลอดหมดกลางปีไม่สั่งตายกลางปี (ข้ามการ์ดย้อนความทรงจำ)
@@ -711,7 +722,7 @@ const chronicDue = (st) => !!st.terminal?.told && st.age >= st.terminal.age;
 // ปีที่ยืดได้จึง = หลอดที่บวก ÷ อัตราลด · เซฟเก่าที่ยังไม่มีอัตราตัดเฉพาะหลอดหมด
 const chronicSpent = (st) => {
   const t = st.terminal;
-  return !!t?.told && st.age >= t.age && (st.health <= CHRONIC_FLOOR || st.health < (t.rate ?? 0));
+  return !!t?.told && st.age >= t.age && (st.health <= CHRONIC_FLOOR || st.health < (t.eff ?? t.rate ?? 0));
 };
 
 function scheduleIllness(st) {
@@ -1071,6 +1082,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
     else delete st.chronic[k];
     st.chronicAge[k] = st.age;
   }
+  if (fx.care_plan && st.terminal) st.terminal.care = { ...fx.care_plan };
   if (fx.cond) addCond(st, fx.cond);
   if (fx.cond_end) endCond(st, fx.cond_end);
   return hit;
@@ -1526,6 +1538,12 @@ export function stepYear(st, catchUp = false) {
     st.terminal.rate = st.health / Math.max(1, st.terminal.age - st.age);
     if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
+    // ถามเรื่องค่ายาครั้งเดียวต่อชีวิต ต่อจากใบแจ้งโรค · ไม่หักโควตาการ์ดสุ่ม ทางไม่จ่ายจึงได้ชีวิตเดิม
+    const plan = st.content.events.find((e) => e.illness_plan && !st.done[e.id] && inYears(e, year) && awayOk(st, e) && whenOk(st, e.when));
+    if (plan) {
+      st.done[plan.id] = true;
+      st.due.push({ kind: 'eraEvent', ev: plan, age: st.age });
+    }
   }
   // ผลตอบแทนคิดกับเงินต้นปีก่อนเงินเก็บของปีนี้เข้า · ติดลบ = หนี้ ทบดอกเบี้ยเงินกู้ของปีนั้น
   const era = st.content.era;

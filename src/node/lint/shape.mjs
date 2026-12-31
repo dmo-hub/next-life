@@ -27,11 +27,12 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'illness_plan'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'care_plan'],
+  care_plan: ['fee', 'slow'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
   invest: ['asset', 'share'],
@@ -134,6 +135,7 @@ function* shaped(e) {
       if (isObj(node.effects.money)) yield ['money', node.effects.money, `${path}.effects.money`];
       if (isObj(node.effects.invest)) yield ['invest', node.effects.invest, `${path}.effects.invest`];
       if (isObj(node.effects.chronic)) yield ['chronic', node.effects.chronic, `${path}.effects.chronic`];
+      if (isObj(node.effects.care_plan)) yield ['care_plan', node.effects.care_plan, `${path}.effects.care_plan`];
       if (isObj(node.effects.cond)) {
         yield ['cond', node.effects.cond, `${path}.effects.cond`];
         if (isObj(node.effects.cond.chronic)) yield ['chronic', node.effects.cond.chronic, `${path}.effects.cond.chronic`];
@@ -965,6 +967,25 @@ export const rules = [
       if (!isObj(ill) || Object.keys(ill).some((k) => k !== 'causes' && k !== 'left')) return r('.when.illness', 'illness ต้องเป็น {causes?, left?}');
       if (ill.causes !== undefined && !(Array.isArray(ill.causes) && ill.causes.length && ill.causes.every((x) => CHRONIC.includes(x)))) r('.when.illness.causes', `causes ต้องเป็นรายการจาก ${CHRONIC.join(' ')}`);
       if (ill.left !== undefined && !isRange(ill.left, 0, ILL_YEARS[1] - 1)) r('.when.illness.left', `left ต้องเป็น [lo, hi] ใน 0–${ILL_YEARS[1] - 1}`);
+    },
+  },
+  {
+    id: 'illness-plan',
+    desc: `illness_plan = true เท่านั้น (ใบ 60) · การ์ดค่ายาออกต่อจากใบแจ้งโรคครั้งเดียว — ต้องมี when.illness · ห้ามมี weight/at_age/era/repeat/prelude/first_of/herald_of · effects.care_plan = {fee: มากกว่า 0 ไม่เกิน ${COND_MONEY_MAX * 3} เท่าของค่าใช้จ่ายต่อปี, slow: ระหว่าง 0 กับ 1} ใช้ได้เฉพาะการ์ดนี้`,
+    event(e, ctx, r) {
+      const plans = (e.choices ?? []).flatMap((c, i) => [[c, `.choices[${i}]`], ...(c.outcomes ?? []).map((o, j) => [o, `.choices[${i}].outcomes[${j}]`])]).filter(([n]) => n?.effects?.care_plan !== undefined);
+      if (e.illness_plan === undefined) {
+        for (const [, path] of plans) r(`${path}.effects.care_plan`, 'care_plan ใช้ได้เฉพาะการ์ด illness_plan');
+        return;
+      }
+      if (e.illness_plan !== true) r('.illness_plan', `illness_plan ต้องเป็น true (ได้ ${JSON.stringify(e.illness_plan)})`);
+      if (!isObj(e.when) || e.when.illness === undefined) r('.illness_plan', 'การ์ดค่ายาต้องมี when.illness');
+      if (['weight', 'at_age', 'era', 'repeat', 'prelude', 'first_of', 'herald_of'].some((k) => e[k] !== undefined)) r('.illness_plan', 'การ์ดค่ายาห้ามมี weight/at_age/era/repeat/prelude/first_of/herald_of — ออกได้ทางเดียวคือปีที่แจ้งโรค');
+      for (const [n, path] of plans) {
+        const p = n.effects.care_plan;
+        const ok = isObj(p) && typeof p.fee === 'number' && p.fee > 0 && p.fee <= COND_MONEY_MAX * 3 && typeof p.slow === 'number' && p.slow > 0 && p.slow < 1;
+        if (!ok) r(`${path}.effects.care_plan`, `care_plan ต้องเป็น {fee: เลขบวกไม่เกิน ${COND_MONEY_MAX * 3}, slow: เลขระหว่าง 0 กับ 1}`);
+      }
     },
   },
   {
