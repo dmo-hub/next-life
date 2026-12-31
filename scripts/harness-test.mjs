@@ -13,7 +13,7 @@ import { lintContext as lintCtx, lintDocs as lintAll } from '../src/node/lint/in
 import { netAid } from '../src/engine/career.mjs';
 import { heirWords, pickFocus, treePace, treePaceCtl, treeInvest, treeYearEnd, applyFamily, ageKin, spouseOf, spouseStatus, funeralWho, letterTo, lossOk, exPartnerOf, familyOf, lossText, becomePartner, parentSpouseOf, spouseOk, KIN_CUSTODY, DIVORCE_SPLIT, BOND_FLOOR, NOT_MINE } from '../src/engine/index.mjs';
 import { householdCost } from '../src/engine/life.mjs';
-import { playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
+import { fill, playLife, stepYear, levelValue, thaiEarn, goalNames, lifeTreeGoals, turningPoint, turningTry, newLife, mixSeed, makeRng, openChoices, familyOk, lifeGateOpen, GATE_FLAG, OFFICE_GATE, moneyTight, sinPicks, DARK_GATE, nextLife, playAfterlife, whenOk, choose, monthlyIncome, snapshot, restore, repairLife, netWorth, PAST_TALENT, picksAfter, CLASSES, focusYearEnd, focusOffers, dieMidYear, causeWords, causeBookWords, nextCard, moneyValue, chooseSpend, deathU, deathRoll, botRngFor, hashStr } from '../src/engine/index.mjs';
 import { loadContent, loadEvents, loadSkillMap, loadChildFates } from '../src/node/load.mjs';
 import { setAfterlifeHold, frailOf } from '../src/engine/index.mjs';
 import { gate3b, gate4, blame, compareBaseline, gate3bTol, GATE3B_Z, splitDeadChoices, secretUnreached, MIN_EXPECTED_PICKS, MIN_LIVES, AGE_TOL, CARD_MIN, CARD_MAX } from '../harness/gates.mjs';
@@ -3984,6 +3984,40 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const cc = chronicleLife('child');
   const pools = [...E.CHRONICLE_PAST, ...E.CHRONICLE_TEACHER];
   check('ใบ 22 ปุ่มเดิม (เฝ้าลูกหลาน): ไม่มีจดหมายเหตุ · heir ไม่มีช่อง kinGone', !cc.intro.story.some((s) => pools.includes(s) || s.startsWith('ญาติที่จากไปก่อน')) && !('kinGone' in cc.heir));
+}
+
+// ชื่อคู่หลังแยกทาง: คู่ที่แยกกันอยู่ไม่อยู่ในบ้าน แต่การ์ดแยกทาง/หย่า/คืนดียังต้องเรียกชื่อเขา
+{
+  const content = loadContent();
+  const st = newLife(7, content);
+  st.age = 30;
+  applyFamily(st, { sets_flags: ['married'], family: [{ add: 'spouse' }] });
+  const ex = st.kin.find((m) => m.role === 'spouse');
+  const called = () => fill('{ชื่อคู่}', st);
+  st.kinFocus = {};
+  check('ชื่อคู่: อยู่ด้วยกัน = ชื่อคู่', called() === ex.name, called());
+  applyFamily(st, { family: [{ separate: 'spouse' }] });
+  st.age = 33;
+  for (const id of ['fam_reconcile_01', 'fam_divorce_01', 'fam_divorce_kids_01']) {
+    pickFocus(st);
+    const text = fill(content.events.find((e) => e.id === id).text, st);
+    check(`ชื่อคู่: ${id} ตอนแยกทางเรียกชื่อ ไม่ใช่คำสำรอง`, text.includes(ex.name) && !text.includes('คู่ชีวิต'), text.slice(0, 60));
+  }
+  ex.alive = false;
+  st.kinFocus = {};
+  check('ชื่อคู่: คู่ที่แยกทางตายแล้ว = คำสำรอง', called() === 'คู่ชีวิต', called());
+  ex.alive = true;
+  applyFamily(st, { family: [{ divorce: 'spouse' }] });
+  st.kinFocus = {};
+  check('ชื่อคู่: หย่าแล้วยังโสด = คำสำรอง', called() === 'คู่ชีวิต', called());
+  applyFamily(st, { family: [{ add: 'spouse' }] });
+  const next = st.kin.findLast((m) => m.role === 'spouse');
+  next.name = `${ex.name}ใหม่`;
+  pickFocus(st);
+  check('ชื่อคู่: หย่าแล้วแต่งใหม่ = ชื่อคนใหม่', next !== ex && called() === next.name, called());
+  applyFamily(st, { family: [{ separate: 'spouse' }] });
+  st.kinFocus = {};
+  check('ชื่อคู่: แยกทางกับคนใหม่ = คนใหม่ ไม่ใช่คนที่หย่าไปแล้ว', called() === next.name, called());
 }
 
 // คืนดีกับคู่เก่าหลังหย่า (ใบ 97 B114 ข้อ 158 161 162): when.ex_spouse · op remarry · ครั้งเดียวต่อชีวิต
