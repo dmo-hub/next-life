@@ -50,7 +50,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 
 // blame: 40 คนเจอตอน 10 ตาย 20 (−10) · 40 คนเจอตอน 50 ตาย 70 (0) · 200 คนไม่เจอ ตาย 70 (0)
 // คนเจอตอน 10 เทียบคนไม่เจอที่ยังอยู่ที่ 10 = −10 · คนเจอตอน 50 = 0 ⇒ เฉลี่ย −5 × 80/280 = −1.4286
-{
+await (async () => {
   const L = [];
   for (let i = 0; i < 40; i++) L.push([20, -10, Int16Array.of(0), Uint8Array.of(10)]);
   for (let i = 0; i < 40; i++) L.push([70, 0, Int16Array.of(0), Uint8Array.of(50)]);
@@ -63,27 +63,27 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   for (let i = 0; i < 100; i++) L.push([15, -20, new Int16Array(), new Uint8Array()]);
   const [byAge] = blame(L, ['X'], -1);
   check('blame เทียบคนไม่เจอที่ยังอยู่ที่อายุเดียวกัน = −0.3509', byAge && near(byAge.push, -(10 / 3 / 2) * (80 / 380), 1e-4), byAge ? byAge.push.toFixed(4) : 'ไม่มีผล');
-}
+})();
 
 // ด่าน 4: สัดส่วนในช่วง CARD_MIN–CARD_MAX ต้อง ≥90%
-{
+await (async () => {
   const mid = Math.round((CARD_MIN + CARD_MAX) / 2);
   const pass = [...Array(95).fill(mid), ...Array(5).fill(CARD_MIN - 1)];
   const fail = [...Array(85).fill(mid), ...Array(15).fill(CARD_MAX + 1)];
   check('ด่าน 4 ผ่านที่ 95%', !gate4(pass).fail);
   check('ด่าน 4 ตกที่ 85%', gate4(fail).fail);
-}
+})();
 
 // ด่าน 3b: กลุ่มที่ชีวิตพอตัดสินแล้วห่างเกิน ±AGE_TOL ต้องตก · กลุ่มเล็กไม่ตัดสิน
-{
+await (async () => {
   const g = (diff, c) => new Map([['2500|ชาย', [(70 + diff) * c, 70 * c, 60 * c, c]]]);
   check('ด่าน 3b ตกเมื่อห่างเกิน', gate3b(g(AGE_TOL + 1, MIN_LIVES)).fail);
   check('ด่าน 3b ผ่านเมื่ออยู่ในกรอบ', !gate3b(g(AGE_TOL - 1, MIN_LIVES)).fail);
   check('ด่าน 3b กลุ่มเล็กไม่ตัดสิน', !gate3b(g(AGE_TOL * 3, MIN_LIVES - 1)).fail);
-}
+})();
 
 // ตัวเทียบฐาน: ของตายใหม่ · ด่าน 4 ลด · 3b ห่างขึ้น ต้องจับได้ · แกว่งในขอบไม่นับ
-{
+await (async () => {
   const base = { deadEvents: ['a'], deadChoices: [], deadFlags: [], statBad: 0, gate4Share: 0.99, gate3bWorst: 1 };
   check('ฐานเดิม = ไม่แย่กว่า', compareBaseline(base, { ...base }).length === 0);
   check('ของตายใหม่ = แย่ลง', compareBaseline(base, { ...base, deadChoices: ['x#0'] }).length === 1);
@@ -98,19 +98,19 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('3b ขยับเกิน noise ของกลุ่มใหญ่ = แย่ลง', compareBaseline(se(0.1), { ...se(0.1), gate3bWorst: 1.76 }).length === 1);
   check('3b ฐานไม่มี SE ใช้ SE รอบนี้', compareBaseline(base, { ...se(0.74), gate3bWorst: 1.76 }).length === 0);
   check('3b SE รวม = √(a²+b²)', near(gate3bTol(se(0.3), se(0.4)), GATE3B_Z * 0.5));
-}
+})();
 
 // 3b เก็บ SE ของกลุ่มที่ห่างสุดจากส่วนต่างรายชีวิต
-{
+await (async () => {
   const c = MIN_LIVES;
   // ครึ่งหนึ่ง +12 อีกครึ่ง −8 ⇒ เฉลี่ย +2 · SD 10 · SE 10/√c
   const g = new Map([['2500|ชาย', [72 * c, 70 * c, 60 * c, c, (144 + 64) / 2 * c]]]);
   const { worst, worstSe } = gate3b(g);
   check('3b worstSe = SD/√n', near(worst, 2) && near(worstSe, 10 / Math.sqrt(c)), `${f2(worst)} · ${f2(worstSe)}`);
-}
+})();
 
 // ตัวเลือกตาย: บอทสุ่มเจอการ์ดพอแต่ไม่มีใครเลือก = ตาย · บอทสุ่มเจอน้อย = ⚠ ไม่ตัดสิน แม้บอทบุคลิกเจอบ่อย · เลือกแล้ว = ไม่ตาย
-{
+await (async () => {
   const k = MIN_EXPECTED_PICKS;
   const ev = (id) => ({ id, choices: [{ id: 'a' }, { id: 'b' }, {}] });
   const fired = new Map([['busy', 100 * k], ['rare', 100 * k]]);
@@ -120,17 +120,17 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('บอทสุ่มเจอการ์ดพอ ไม่มีใครเลือก = ตาย', dead.join() === 'busy#b,busy#2', dead.join());
   check('บอทสุ่มเจอน้อยกว่าเกณฑ์ = ⚠ ไม่ตาย', thin.map((x) => x.id).join() === 'rare#b,rare#2', thin.map((x) => x.id).join());
   check('การ์ดไม่เคยขึ้น ไม่นับที่ตัวเลือก', ![...dead, ...thin.map((x) => x.id)].some((x) => x.startsWith('never')));
-}
+})();
 
 // การ์ดลับ (ใบ 149): ใบที่บอทไม่เคยถึงต้องถูกรายงาน · การ์ดธรรมดาไม่นับ
-{
+await (async () => {
   const events = [{ id: 'hit', secret_card: true }, { id: 'miss', secret_card: true }, { id: 'plain' }];
   const got = secretUnreached(events, new Set(['hit']));
   check('การ์ดลับที่บอทไม่เคยถึง = ตก · ถึงแล้วกับการ์ดธรรมดาไม่นับ', got.join() === 'miss', got.join());
-}
+})();
 
 // บอทอ่านป้ายที่ผู้เล่นเห็น
-{
+await (async () => {
   const fx = readFx('ชีวิต ↑ · เงิน ↓ · ความสัมพันธ์ ↑ ระยะยาว · ลงทุน');
   check('readFx แตกป้ายถูก', fx.stat.health === 1 && fx.stat.money === -1 && fx.stat.relations === 2 && fx.tags.join() === 'ลงทุน', JSON.stringify(fx));
   const card = { choices: ['ก', 'ข', 'ค'], fx: ['เงิน ↑', 'ชีวิต ↑', 'ความสัมพันธ์ ↑'], locked: [null, null, null] };
@@ -140,10 +140,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('สายครอบครัวเลือกความสัมพันธ์', BOTS['สายครอบครัว'](card, makeRng(1), h) === 2);
   const locked = { ...card, locked: ['เงินไม่พอ', null, null] };
   check('สายเงินไม่กดตัวที่ล็อก', BOTS['สายเงิน'](locked, makeRng(1), h) !== 0);
-}
+})();
 
 // บอททุกตัวบนแกนจริง: กดเฉพาะตัวเลือกที่เปิด · seed เดิมได้ชีวิตเดิมทุกการ์ด
-{
+await (async () => {
   const content = loadContent();
   for (const [name, bot] of Object.entries(BOTS)) {
     let closed = 0;
@@ -164,11 +164,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const a = play(), b = play();
     check(`บอท${name} เล่นซ้ำได้ผลเดิม + กดเฉพาะตัวที่เปิด`, a === b && closed === 0, closed ? `กดตัวปิด ${closed}` : '');
   }
-}
+})();
 
 // B138 ข้อความเอ่ยถึงคนในบ้าน: ไม่มีเงื่อนไข = ตก · เงื่อนไขพ่อแม่ไม่ระบุเพศไม่พอสำหรับคำว่าแม่ · ล็อกตัวเลือก/กั้นทั้งใบ = ผ่าน
 // · คำซ้อน (แม่ค้า · ลูกค้า) และญาติคนอื่นไม่นับ · ตอนเล่น: แม่ตายแล้วตัวเลือกที่เปิดอยู่ต้องถูกจับ ตัวที่ล็อกไม่นับ
-{
+await (async () => {
   const M = { role: 'parent', sex: 'หญิง', alive: true };
   const card = (extra = {}, c3 = {}) => ({ id: 'x', stage: 'เด็ก', text: 'ฝนตก', ...extra, choices: [{ text: 'ก' }, { text: 'ข' }, { text: 'ค' }, { text: 'ให้แม่แปรงฟันให้', ...c3 }] });
   check('B138 ตัวเลือกเอ่ยถึงแม่ไม่มีเงื่อนไข = ตก', kinGaps([card()]).length === 1);
@@ -185,11 +185,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const ev = card();
   check('B138 แกน familyOk แยกพ่อแม่ตามเพศ', !familyOk(st, M) && familyOk(st, { role: 'parent', sex: 'ชาย', alive: true }) && familyOk(st, { role: 'parent', alive: true }));
   check('B138 ตอนเล่น: แม่ตายแล้วตัวเลือกยังเปิด = จับได้ · ล็อกอยู่ = ไม่นับ', kinDeadRefs({ locked: [null, null, null, null] }, ev, st).length === 1 && kinDeadRefs({ locked: [null, null, null, 'แม่ไม่อยู่แล้ว'] }, ev, st).length === 0);
-}
+})();
 
 // ใบ tld393 คนรอบตัว: ศิษย์ · เพื่อนรุ่น ต้องกั้นด้วยคนนั้น · คู่อริยังไม่มีบทบาทจริง จึงตกแม้เขียนเงื่อนไข
 // เคสผ่านทุกข้อจับคู่กับข้อความเดียวกันแบบไม่กั้นที่ต้องตก — กันเขียวเพราะตัวจับไม่เคยถึง
-{
+await (async () => {
   const card = (text, extra = {}) => ({ id: 'x', stage: 'ชรา', text, ...extra, choices: [{ text: 'ก' }, { text: 'ข' }, { text: 'ค' }, { text: 'ง' }] });
   const alive = (role) => ({ when: { family: [{ role, alive: true }] } });
   const who = (c) => kinGaps([c]).map((g) => g.who).join();
@@ -208,11 +208,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const st = { parents: [], kin: [{ role: 'disciple', alive: false }] };
   const open = { locked: [null, null, null, null] };
   check('tld393 ตอนเล่น: ศิษย์ตายแล้วการ์ดยังเอ่ย = จับได้', kinDeadRefs(open, card('{ชื่อศิษย์}แวะมาหา'), st).length === 1);
-}
+})();
 
 // ใบ 384 เพดานหลอดแก่ (decisions 591): ปีที่ส่วนแก่ขยับ หลอดถูกกดไม่เกิน 0.75 ของสุขภาพธรรมชาติปีนั้น · ส่วนเกินไปเป็นโอกาสตาย other ตรง
 // วัดตอนขยับเท่านั้น — สุขภาพธรรมชาติลดทีหลังได้ ค่าสะสมเทียบตอนจบจึงเกินเพดานเอง · ตัวควบคุม: ต้องเจอปีที่ frailOf เกินเพดาน · mutant FRAIL_CAP=1 ต้องตก
-{
+await (async () => {
   const base = loadContent();
   let over = 0, worst = 0;
   for (let k = 0; k < 60 && over < 20; k++) {
@@ -226,11 +226,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     });
   }
   check('ใบ 384 เพดานหลอดแก่: ส่วนแก่กดหลอด ≤ 0.75 ของสุขภาพธรรมชาติ', over >= 20 && worst <= 0.75 + 1e-9, `ปีที่เกินเพดาน ${over} · สูงสุด ${worst.toFixed(3)}`);
-}
+})();
 
 // B159 ป้าย parentFrom: การ์ดที่ when.parent_flags.has ตรงธงที่ทายาทถือ = ป้าย [{flag, tier}] · ไม่ถือธง = การ์ดไม่ออกและไม่มีช่องบนใบไหนเลย
 // หน้าจอเช็กแค่ว่ามีช่อง ⇒ ช่องว่าง [] ก็นับว่าพัง
-{
+await (async () => {
   const base = loadContent();
   const src = base.events.find((e) => e.stage === 'วัยรุ่น' && e.type === 'A' && !e.when);
   // ตัดการ์ดจริงที่กั้นด้วย when.parent_flags ออก — pf_probe เป็นการ์ดเดียวที่ขึ้นป้าย (ใบที่มีแค่ตัวคูณไม่ขึ้นป้าย) ผลจึงไม่ขยับตามเนื้อหา
@@ -253,10 +253,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('B159 ตัวควบคุม: probe ต้องธงที่ไม่มีใครถือ ⇒ ไม่มี seed ไหนทำให้ออก', SEEDS.every((s) => runWith(dead, s, { smoker: 1 }).probe.length === 0));
   check('B159 ไม่มีธงพ่อแม่ = การ์ดอ่านธงไม่ออก · ไม่มีช่อง parentFrom', !none.probe.length && !none.keyed.length && !other.probe.length && !other.keyed.length);
   check('B159 ถือธงตรง = การ์ดออก ป้าย [{flag, tier}] เฉพาะใบนั้น', smoker.probe.length > 0 && smoker.keyed.length === smoker.probe.length && JSON.stringify(smoker.probe[0].parentFrom) === '[{"flag":"smoker","tier":1}]');
-}
+})();
 
 // เป้าชีวิต (life-goal ใบ 02 · ย้ายมาผูกต้นไม้ ft15): ปลดโหนดใหญ่ (b) หรือ keystone (k) ตัวแรกของแขนง = ได้ความสุข goal_joy ครั้งเดียวต่อแขนง · การ์ดตายเล่ารายการ · สกิลจาก skillMap.lifeGoal (id = แขนง)
-{
+await (async () => {
   const base = loadContent();
   const tr = base.tree;
   const joy = levelValue(tr.goal_joy);
@@ -284,10 +284,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   lifeTreeGoals(s);
   check('lg02 โหนดใหญ่ของอีกแขนง = ได้รางวัลอีกครั้ง · เล่าครบสองรายการ', s.happiness === 40 + 2 * joy && s.goalsDone.join() === 'money,rel' && goalNames(s).join() === [tr.nodes[m1].name, tr.nodes[r1].name].join(), `${s.happiness} · ${goalNames(s)}`);
   check('lg02 ไม่สำเร็จเลย = ไม่มีรายการบนตัว', !newLife(11, base).goalsDone);
-}
+})();
 
 // ความฝันวัยเด็กบนการ์ดตาย (ใบ 399 · decisions 646) · เดินถึงการ์ดตายจริง ไม่เรียกฟังก์ชันตรง
-{
+await (async () => {
   const base = loadContent();
   const end = (flags, ages = {}, cadetInfo) => {
     const s = newLife(11, base);
@@ -313,10 +313,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   is('399 สอบติดและรายงานตัว = ★', end({ cadet_passed: true }, { cadet_dream: 14 }, { tries: 1 }), 'cadet:1');
   is('399 สอบติดแต่สละสิทธิ์ = ★', end({}, { cadet_dream: 14 }, { tries: 1, cadetWon: true }), 'cadet:1');
   is('399 ฝันทั้งสองอย่าง = สองบรรทัด', end({ kru_dream: true }, { cadet_dream: 14 }, { tries: 1 }), 'kru:0,cadet:0');
-}
+})();
 
 // สกิลจากเป้าชีวิต (life-goal ใบ 03): skillMap.lifeGoal เทียบ id แขนงของต้นไม้ · thaiEarn ให้สกิลเมื่อ st.goalsDone มี id นั้น · ชื่อเป้าชุดเดียวกับการ์ดตายกับสมุด
-{
+await (async () => {
   const { writeFileSync, mkdtempSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -345,10 +345,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   // ตารางจริง (เจ้าของเคาะ): ทุกเป้ามีสกิล ≥1 และสกิลมีจริง — ทะเบียนตกด่านโหลดอยู่แล้ว ข้อนี้กันตารางว่างกลับมา
   const real = Object.keys(base.skillMap.lifeGoal ?? {});
   check('lg03 ตารางจริงครบ 5 แขนง', real.length === 5, real.join());
-}
+})();
 
 // โหนดต้นไม้ปลดตัวเลือก (tld 395 · 396): การ์ดเดิมได้ตัวเลือกต่อท้าย เห็นเฉพาะคนปลดโหนด · แถวในตารางผูกโหนดกับการ์ด ย้ายการ์ดต้องแก้ตรงนี้ด้วย
-{
+await (async () => {
   const base = loadContent();
   const UNLOCK = {
     m11: 'milestone_fourth_cycle', m12: 'career_midlife_restart_01', m13: 'age_pill_basket_74', m14: 'h196_checkup_old', m15: 'milestone_benchapet',
@@ -402,11 +402,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   };
   const [on, seen] = show(['m16', 's3']), [off, seen0] = show(['o1']);
   check('tld 395/396 ในชีวิตจริง ปุ่มขึ้นทุกครั้งที่มีโหนด ไม่ขึ้นเลยเมื่อไม่มี', seen >= 20 && seen0 >= 20 && on === seen && off === 0, `มีโหนด ${on}/${seen} · ไม่มี ${off}/${seen0}`);
-}
+})();
 
 // ประตูเข้าสาย (โฟกัสใบ 04): ตัวเลือกติดป้าย gate ซ่อน (hidden + locked) จนประตูเปิด — ไม่ตัดออก เลขลำดับจึงตรงเนื้อหา · ประตูเปิดจากโฟกัสครบ chain_years · ทายาท · ธงชวน
 // การ์ดชวนลงสมัครตอนยังไม่มีตำแหน่ง = ประตูการเมือง · บอทมีนโยบายโฟกัส ~1/3 ตามน้ำ
-{
+await (async () => {
   const base = loadContent();
   const byId = new Map(base.events.map((e) => [e.id, e]));
   const gated = base.events.filter((e) => e.choices.some((c) => c.gate));
@@ -474,10 +474,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 04 การ์ดชวนลงสมัครออกเฉพาะประตูการเมืองเปิด (ประตูปิดไม่ออก)', invitesClosed === 0, `ชวน ${invites} · ประตูปิดแต่ออก ${invitesClosed}`);
   check('ใบ 04 ประตูการเมืองเปิดแล้ว การ์ดชวนออกได้', openInvites > 0, `${openInvites} ครั้ง/60 ชีวิต`);
   check('ใบ 04 นักธุรกิจที่ยังไม่เปิดประตูการเมืองถูกชวนลงการเมือง > 0', bizInvite > 0, `${bizInvite}/${bizLives}`);
-}
+})();
 
 // ใบ 05a: อาชีพต่างโลกนับปีเต็มด้วยกติกากลาง — สคริปต์บังคับโฟกัสทีละตา ไม่ใช้บอท
-{
+await (async () => {
   const I = await import('../src/engine/isekai.mjs');
   const base = loadContent();
   // plan = [[โฟกัส, ตา], ...] นับตาตั้งแต่ตาที่เปลี่ยนเข้า (ตานั้นไม่นับปีเต็ม) · โฟกัสยังไม่เปิดในวัยนี้ = พักผ่อนรอ ไม่นับตา
@@ -635,11 +635,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const flat = newsRun();
   levy.near = keepNear;
   check('ใบ 88 ตัวควบคุม: ถอดรุ่นใกล้ ⇒ ผิด > 0', flat.wrong > 0, `ผิด ${flat.wrong}`);
-}
+})();
 
 // B41 ทายาทได้นิสัยเดียวกับพ่อแม่ ≤ 50% (ใบ: สืบทอดโอกาสเล็กน้อย ไม่ใช่ได้แน่) · นับเฉพาะทายาทที่พ่อแม่มีนิสัยและถึงอายุล็อก
 // ตัวควบคุม heir_nature 0 (คืนใน ft15): ทายาทรับแต้มนิสัยพ่อแม่ตอนเกิด (heir.nature × heir_nature) · seed เดียวกัน ปิดแต้ม ⇒ ทายาทนิสัยเดียวกันลดลง
-{
+await (async () => {
   const content = loadContent();
   const heirs = (n) => {
     let same = 0, all = 0;
@@ -666,10 +666,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const zero = heirs(160);
   content.nature.heir_nature = keep;
   check('B41 ตัวควบคุม: heir_nature 0 ⇒ ทายาทนิสัยเดียวกันลดลง', zero.all === real.all && zero.same < real.same, `${zero.same}/${zero.all} = ${f2(zero.pct)}% · จริง ${real.same}`);
-}
+})();
 
 // ใบ 06a: ด่านทวีปจับตัวสุ่ม/แผนที่ที่พังได้ (ตัวควบคุม) — ป้อนของพังเข้า contChecks ตรง ๆ ไม่แก้ข้อมูลจริง
-{
+await (async () => {
   const { contChecks } = await import('../harness/continent.mjs');
   const C = await import('../src/engine/continent.mjs');
   const failed = (o, label) => contChecks({ n: 300, ...o }).some((r) => !r.ok && r.label.startsWith(label));
@@ -678,10 +678,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 06a ตัวควบคุม: เส้นทางหายหนึ่งทิศ → ด่านสมมาตรตก', failed({ near: (id) => (id === 'coralis' ? [] : C.contNeighbors(id)) }, 'แผนที่สมมาตร'));
   check('ใบ 06a ตัวควบคุม: ไม่มีมหาอำนาจ → ด่านขั้วอำนาจตก', failed({ nation: (s) => { const x = C.contNation(s); return { ...x, powers: { ...x.powers, major: undefined } }; } }, 'ขั้วอำนาจ'));
   check('ใบ 06a ตัวควบคุม: เผ่านอกรายการแคว้น → ด่านเกิดตก', failed({ birth: (rng) => ({ ...C.contBirth(rng), race: 'dragonkin' }) }, 'เกิดได้ทุกแคว้น'));
-}
+})();
 
 // ค่าซ้อนทับ (โลกซ้อนทับ ใบ 08): เกิดกลับหลังชาติต่างโลก +1 · ทริปกลับบ้าน +1 · ไม่ข้ามโลก/เริ่มตระกูลใหม่ = 0 และไม่มีช่องในสถานะ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const fresh = newLife(mixSeed(1, 801), content);
@@ -714,10 +714,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const same = (x) => !!x && x[0] === x[1];
   check('ค่าซ้อนทับ: ทริปกลับบ้าน +1 · ทริปหลงไม่นับ · ทริปหลังเคยกลับ (เข้าซ้ำ) +1', same(tHome) && same(tLost) && same(tAgain), `กลับ ${tHome ?? 'ไม่เจอ'} · หลง ${tLost ?? 'ไม่เจอ'} · เข้าซ้ำ ${tAgain ?? 'ไม่เจอ'}`);
-}
+})();
 
 // ขั้นค่าซ้อนทับ (ใบ 09): การ์ดอ่านขั้น ไม่อ่านค่าดิบ · ขั้น 1 = ค่า 1 · ขึ้นขั้นกลางชีวิตแล้วเงื่อนไขเห็นทันที · ตัวคูณยกกำลังตามขั้น
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const st = newLife(mixSeed(1, 803), loadContent());
   const rumor = { overlap_stage: [1, 2] };
@@ -730,10 +730,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const edge = [0, 1, 2, 5, 6, 11, 12].map((v) => { st.overlap = v; return E.overlapStageOf(st); });
   st.overlap = 1e6;
   check('ขั้นค่าซ้อนทับ: เกณฑ์ใบ 16 [0,1,2,6,12] ขอบแต่ละขั้นถูก · ค่าสูงมาก = ขั้น 4', E.OVERLAP_STAGE_MIN.join() === '0,1,2,6,12' && edge.join() === '0,1,2,2,3,3,4' && E.overlapStageOf(st) === 4, `${edge.join()} · ${E.overlapStageOf(st)}`);
-}
+})();
 
 // โลกซ้อนทับ: การ์ดมอนสเตอร์หลงเข้าภูมิ + บรรทัดสภาพโลกบนการ์ดฉากภูมิ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { REALM_WORLD, REALM_WORLD_STAGE, REALMS } = await import('../src/engine/afterlife.mjs');
   const content = loadContent();
@@ -754,10 +754,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const bad = all.filter(({ r, k, c }) => c.note !== (k >= REALM_WORLD_STAGE && !RAID.test(c.id) ? REALM_WORLD[r] : undefined));
   check('สภาพโลกปรโลก: ขั้น 3 ขึ้นไปทุกฉากภูมิมีบรรทัดของภูมินั้น · ขั้นต่ำกว่าและการ์ดบุกไม่มี', !bad.length && all.some((x) => x.c.note), JSON.stringify(bad[0] ?? ''));
   check('สภาพโลกปรโลก: ทางเกิดเป็นลูกหลานไม่มีบรรทัดนี้', many('hell', 4, 'child').every((c) => c.note === undefined));
-}
+})();
 
 // บรรทัดสภาพโลก (world-overlap 17): ขั้น 3 ขึ้นไปเห็นบนการ์ดเปิดชีวิตและสรุปช่วงวัยตามช่วงที่เพิ่งจบ · ขั้นต่ำกว่าไม่มีช่อง
-{
+await (async () => {
   const content = loadContent();
   const BIRTH = 'ข่าวเกตเปิดเป็นเรื่องปกติแล้ว';
   // คำต้นของประโยคที่เจ้าของเคาะ เขียนซ้ำที่นี่โดยตั้งใจ: สลับช่วงหรือแก้ข้อความ ด่านต้องฟ้อง
@@ -788,10 +788,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const low = run(5);
   check('world-overlap 17 ค่าซ้อน 5 (ขั้น 2): ไม่มีบรรทัดและไม่มีช่อง world', low.intro === 0 && low.recaps.length > 0 && low.recaps.every((x) => !('world' in x)), `${low.intro} · ${low.recaps.length}`);
-}
+})();
 
 // ใบตามเกตที่ปล่อยไว้: นัดจากทาง pass ไม่ติดป้ายตารางซ้อน ⇒ ทอยตารางใหม่ไม่ล้าง ไม่กินโควตาซ้อน · ถึงคิวกินโควตาปี 1 · ขั้นไม่ใช่ 3–4 ตอนถึงคิว = ไม่ออก
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const BREACH = 'dungeon_breach_01';
@@ -838,11 +838,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   } finally {
     keep.forEach((v, i) => { E.OVERLAP_STAGE_MIN[i] = v; });
   }
-}
+})();
 
 // ตารางนัดซ้อนทับเคารพ when.age ของใบ (world-overlap ใบ 42): ยัดชีวิตขั้น 3–4 อายุ 14 หลาย seed · นัดนอกช่วงอายุของใบ = ใบไม่มีวันออก
 // ต้องมีนัดใบที่ติด when.age จริง (ใบดันเจียน 18+) ไม่งั้นด่านไม่ได้วัดอะไร
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const evOf = (id) => content.events.find((e) => e.id === id);
@@ -861,10 +861,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     }
   }
   check('ใบ 42 ตารางนัดซ้อนทับขั้น 3–4 อายุ 14: ทุกนัดอยู่ในช่วง when.age ของใบ · มีนัดใบที่ติด age จริง', out === 0 && aged > 0, `นัด ${plans} · ติด age ${aged} · นอกช่วง ${out}`);
-}
+})();
 
 // การ์ดจากโค้ดมีครบ 4 ปุ่ม และปุ่มที่เติมต่อท้าย: การ์ดชวนข้ามโลกกดปุ่มใหม่แล้วชีวิตเดินต่อเหมือนปฏิเสธ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const entries = Object.entries(E.ENTRY_EVENTS);
@@ -875,10 +875,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   st.pending = { entry: id, risk: true, choices: e.choices.map((text) => ({ text })) };
   E.choose(st, 3);
   check('ปุ่มการ์ดโค้ด: ปุ่มที่เติมไม่พาข้ามโลก', !st.dead && !st.trip && !st.flags.isekai_call);
-}
+})();
 
 // ใบ 200 ใบชวน: ตัวเสี่ยงไม่โดน = state เท่ากดปฏิเสธ · โดน = state เท่ากดรับ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const run = (s, id, age, idx) => {
@@ -956,10 +956,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const oldSave = twice((st) => delete st.pending.risk), newSave = twice(() => {});
   check('ใบ 200 เซฟเก่าโหลดแล้วบันทึกซ้ำ: การ์ดยังอยู่ ยังไม่มีปุ่มเสี่ยง', oldSave.entry === 'circle' && oldSave.buttons === 4 && !oldSave.risk, JSON.stringify(oldSave));
   check('ใบ 200 เซฟใหม่โหลดแล้ว: ปุ่มเสี่ยงยังอยู่', newSave.entry === 'circle' && newSave.risk, JSON.stringify(newSave));
-}
+})();
 
 // ใบ 188 ใบชวนตามยุค: ปีก่อนมีสมาร์ตโฟน ข้อความและปุ่มต้องไม่พูดถึงมือถือ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const show = (id, year) => {
@@ -972,10 +972,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const bad = Object.keys(E.ENTRY_EVENTS).filter((id) => [2549, 2550].some((y) => !show(id, y).title) || /มือถือ|แอป/.test(show(id, 2549).text + show(id, 2549).choices.join()));
   check('ใบ 188 ใบชวน: มีชื่อการ์ดทุกใบ · ปีก่อน 2550 ไม่พูดถึงมือถือ', !bad.length, bad.join(' '));
   check('ใบ 188 ใบปริศนา: ก่อน 2550 เป็นสมุด · ตั้งแต่ 2550 เป็นเกมในมือถือ', show('puzzle', 2549).text.includes('สมุด') && show('puzzle', 2550).text.includes('มือถือ'));
-}
+})();
 
 // ใบ 187 ลางก่อนใบชวน: 2–3 ใบ คนละปี ใน 1–3 ปีก่อนนัด ไม่ก่อน 13 · มีเฉพาะชีวิตที่มีใบชวน · ไม่แตะค่า
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const bad = [];
@@ -1036,10 +1036,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     if (got.some((g) => !plan.includes(g)) || new Set(got).size !== got.length) wrong.push(`${i}:${got}`);
   }
   check('ใบ 187 เล่นจริง: ลางออกตามตารางของชีวิตนั้น ไม่ซ้ำ', lives > 0 && !wrong.length, `${lives} ชีวิต ${shown} ใบ ${wrong.slice(0, 3).join(' ')}`);
-}
+})();
 
 // ไอเทมติดตัว (B78): ห้องบอสให้ชิ้นแรกที่ยังไม่มี · ช่องชนิดตรงว่างก่อน แล้วเป้ · เป้เต็มขาย · ครบแล้วไม่ได้เพิ่ม · ชีวิต/เซฟที่ไม่เคยได้ของไม่มีช่อง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const byId = (id) => content.events.find((e) => e.id === id);
@@ -1087,11 +1087,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ไอเทม: เป้ที่ทางออก → หน้าไม้เข้าเป้ (ช่องอาวุธเต็ม) · ปลอกแขนเจอเป้เต็มขายได้เงิน · เล่าเป็นการ์ดผลใบแรก', st.items.bag.join() === 'dg_fang,dg_crossbow' && a?.kind === 'result' && a.text.includes('เก็บเข้าเป้') && !!b?.text.includes('เป้เต็ม') && near(sold, E.moneyValue(st, content.items.list.dg_armband.sell), 1e-6), `${st.items.bag.join()} · ขายได้ ${sold.toFixed(0)}`);
   const old = E.restore(E.snapshot({ st: newLife(mixSeed(1, 2324), content) }, content), content).st;
   check('ไอเทม: เซฟก่อนมีระบบโหลดได้ ช่องว่าง', !!old && !('items' in old) && Object.values(E.itemsOf(old).wear).every((x) => x === null));
-}
+})();
 
 // นัดรอได้ (ใบ 145): ถึงปีแต่เงื่อนไขไม่ครบ = ค้างคิวจนครบ · คนในนัดตาย = การ์ดปิดสาย · ตายก่อนกำหนด = ทายาทรับการ์ดฝั่งทายาท
 // การ์ดทดสอบต่อท้ายสำเนากองเนื้อหา (ไม่มี weight/at_age จึงออกได้ทางนัดอย่างเดียว) · ตัวควบคุม = นัดเดียวกันไม่ติด wait
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const base = loadContent();
@@ -1156,10 +1156,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 145 ทายาทเจอการ์ดฝั่งทายาทจริง', first.length === 1, `อายุ ${first}`);
   const back = E.restore(E.snapshot({ st: pending.st }, content), content).st;
   check('ใบ 145 เซฟที่มีนัดค้างแล้วโหลด นัดยังรออยู่', back.scheduled.some((x) => x.event === 't145_due' && x.wait));
-}
+})();
 
 // ของใช้ครั้งเดียว (world-overlap 37): ปุ่มต่อท้ายลิสต์ เห็นเฉพาะตอนมีของ · กดแล้วหาย ได้ใหม่ได้ · เข้าเป้อย่างเดียว เป้เต็มขาย
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const byId = (id) => content.events.find((e) => e.id === id);
@@ -1197,11 +1197,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const money = st.money;
   press(mid, 'carry_out');
   check('ของใช้ครั้งเดียว: เป้เต็มขายทันที ไม่เข้าเป้', st.items.bag.join() === 'dg_flare' && st.money > money, `${st.items.bag.join()} · ${(st.money - money).toFixed(0)}`);
-}
+})();
 
 // ของตกทอด (ใบ 25): รุ่นก่อนถือธงพระ/ผ้ายันต์ หรือสวมของอยู่ → ทายาทในตระกูลได้ 1 ชิ้นในช่อง + บรรทัดที่มาในกล่องสืบทอด
 // ใส่ลูก + ธง/ของเอง ไม่ขึ้นกับว่าชีวิตบอทเจอการ์ดพระหรือไม่
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -1500,10 +1500,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ tld373 เซฟเก่าที่ค้างบนการ์ดส่งต่อ: ไปเกิดได้ ทายาทได้ของครบ ยกของย้อนหลังไม่ได้', threw && E.itemIds(nextLife(old.af).items).join() === 'dg_takrut,dg_knife');
   const kept = E.restore(E.snapshot({ st: near.st }, content), content).st;
   check('ใบ tld373 เซฟทายาทที่ยกของให้พี่น้องแล้วโหลด ความผูกพันคงเดิม', kept.kin.find((m) => m.role === 'sibling')?.bond === near.sib.bond && !kept.items);
-}
+})();
 
 // world-overlap 41 ขั้นนักล่า: เกตแรงตามขั้นนักล่าเท่านั้น · ตำแหน่งการเมืองไม่นับ · ขั้นแรกและคนไม่ใช่นักล่าน้ำหนักเท่าเดิม
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const at = (ladder, office) => Object.assign(newLife(mixSeed(1, 4100), content), { ladder, office });
@@ -1521,10 +1521,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('wo41 ห้องบอสทุกทางสู้: ทางตาย 1.3 · ชนะใหญ่ 1.2', fights.length === 3 && fights.every((c) => c.outcomes.every((o) => o.multipliers?.hunter_rank === (o.effects?.die ? 1.3 : o.ok ? 1.2 : undefined))), fights.map((c) => c.id).join(' '));
   const gates = content.events.filter((e) => e.id.startsWith('overlap_dungeon_'));
   check('wo41 ใบเข้าเกตทั้ง 4 ใบ: ทางถูกซุ่ม 1.3 · ทางอื่นไม่คูณ', gates.length === 4 && gates.every((e) => e.choices.every((c) => (c.outcomes ?? []).every((o) => o.multipliers?.hunter_rank === (c.id === 'hunt' && !o.ok ? 1.3 : undefined)))), String(gates.length));
-}
+})();
 
 // world-overlap 20 ร่างทรง: ใบรับธงออกขั้น 2 อย่างเดียว · อิสลาม/คริสต์ไม่มีปุ่มรับ · ธงต่อท้ายชื่องานทั้งตอนทำงานและเกษียณ · ลูกไม่สืบ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = content.events.find((e) => e.id === 'overlap_medium_01');
@@ -1552,10 +1552,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const marked = [E.jobText(st, 30), E.jobText(st, 70)];
   check('wo20 กดรับแล้วชื่องานต่อท้าย "ร่างทรง" ทั้งตอนทำงานและเกษียณ · ก่อนรับเท่าเดิม', st.flags.medium && marked.every((t, i) => t === `${plain[i]} · ร่างทรง`) && plain[1].startsWith('เกษียณ ('), marked.join(' | '));
   check('wo20 ลูกไม่สืบธง: ไม่อยู่ในทะเบียนธงทายาท', !Object.hasOwn(content.heir ?? {}, 'medium'));
-}
+})();
 
 // world-overlap 32 ชุดจบโลก: ค่าถึงขั้นสุดออก 4 ใบติดกันปีเดียว ไม่ก่อนอายุ 13 · ผลการ์ดฆ่ากลางชุดไม่ได้ · จบแบบหายตัว ไม่มีใบตามหา ไม่มีสาเหตุตาย
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const run = (seed, { value = E.OVERLAP_STAGE_MIN[4], raiseAt = 0, weak = false } = {}) => {
@@ -1610,10 +1610,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('wo32 การ์ดผลของชุดจบโลกไม่มีปุ่ม', low.length >= 150 && buttons === 0, `${buttons} ใบมีปุ่ม · ${low.length} ชีวิต`);
   const early = low.filter((st) => !st.worldEnded).length;
   check('wo32 หลอดเหลือน้อยตอนเข้าชุด: จบแบบโลกสิ้นทุกชีวิต', low.length >= 150 && early === 0, `${early}/${low.length} ชีวิตตายก่อน`);
-}
+})();
 
 // world-overlap 33 รอบใหม่: ปรโลกย่อใบเดียว 2 ปุ่ม · ค่าซ้อน 0 ไม่พกญาติตาย มรดก สกิล · โลกใหม่ลืมว่าเคยกลับ · เก็บคนที่เห็น
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   E.setAfterlifeHold(true);
@@ -1666,11 +1666,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const other = go(ended(lives[0].s), 1);
   E.setAfterlifeHold(false);
   check('wo33 ปุ่มตระกูลได้นิสัยกับข้อห้าม · ปุ่มนอกตระกูลไม่ได้', got[0].af.heir.nature?.bold === 2 && 'probe' in got[0].af.heir.taboos && !other.af.heir.nature && !Object.keys(other.af.heir.taboos).length, JSON.stringify([got[0].af.heir.taboos, other.af.heir.taboos]));
-}
+})();
 
 // world-overlap 34 ค่าถึงขั้นสุดตอนอยู่ต่างโลก: ที่นั่นไม่มีใบจบโลก · กลับบ้าน = โลกสิ้นในชีวิตเดิม · หลงทริปหรือปรโลกส่งข้าม = โลกสิ้นในชาติไทยถัดไป
 // ค่าเริ่มต่ำกว่าขั้นสุดหนึ่งแต้มในตระกูลที่เคยออกจากต่างโลก ⇒ เข้าซ้ำครั้งแรกถึงขั้นสุดตั้งแต่อยู่ที่นั่น
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const TOP = E.OVERLAP_STAGE_MIN[4];
@@ -1729,10 +1729,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const sentGrown = sent.filter((h) => h.state.age >= 13);
   check('wo34 ปรโลกส่งเข้าต่างโลกจนถึงขั้นสุด: ชาติไทยถัดไปได้ชุดครบที่อายุ 13', sentGrown.length >= 10 && sawTop === sent.length && sent.every((h) => !h.before && h.value === TOP + 1) && sentGrown.every((h) => full(h) && h.set.every((c) => c.age === 13)), `${sentGrown.filter(full).length}/${sentGrown.length} ทายาท`);
   check('wo34 ไม่มีใบจบโลกในต่างโลก', trips.length > 0 && sawTop > 0 && abroad === 0, `${abroad} ใบ · ทริป ${trips.length} · ปรโลกส่ง ${sawTop}`);
-}
+})();
 
 // ใบ 197 ของบำรุง: การ์ดสุขภาพ 3 ปุ่มให้ของ · สวมแล้วหลอดบวกทุกปี · ชิ้นบวกมากกว่าสวมแทน · ไม่ตกทอด · ปีที่หายไปต่างโลกไม่บวก
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const pick = (st, card, choice) => {
@@ -1778,11 +1778,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   old.age = 46;
   pick(old, 'h196_checkup_mid', 'private_full');
   check('ใบ 197 เซฟเก่าที่ไม่มีช่อง care ได้ของแล้วสวมได้', old.items.wear.care === 'care_book');
-}
+})();
 
 // ใบ B99a ประตูทางมืด: ใบ fixture dark_gate ในกองจริง · สายบาปต้องถูกชวน · ทุกครั้งที่ออกต้องเลือกบาปเองถึงเกณฑ์ ไม่ว่าเงินตึงหรือไม่
 // ตัวควบคุม: ถอด dark_gate จากใบเดียวกัน ⇒ ต้องออกกับคนที่ประตูปิดด้วย ไม่งั้นข้อ "ทุกครั้งประตูเปิด" ผ่านเพราะใบไม่ออกเลย
-{
+await (async () => {
   const base = loadContent();
   const dark = loadEvents('content-fixtures/good/').filter((e) => e.when?.dark_gate);
   // หนุนน้ำหนักใบ fixture ×100 ให้จั่วถึงตอนประตูเปิด · ตัวควบคุมใช้น้ำหนักเดียวกัน
@@ -1813,11 +1813,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ B99a ทุกครั้งที่ใบออก ประตูเปิด', sin.closed + merit.closed === 0, `ออก ${sin.shown + merit.shown} · ประตูปิด ${sin.closed + merit.closed}`);
   check('ใบ B99a สายบุญถูกชวนน้อยกว่าสายบาปมาก', merit.lives * 5 <= sin.lives, `${merit.lives} vs ${sin.lives}`);
   check('ใบ B99a ตัวควบคุม: ถอดประตู ⇒ ออกกับคนที่ประตูปิด', open.closed > 0, `ประตูปิด ${open.closed}`);
-}
+})();
 
 // วงปรโลก (ใบ 107): ทางเป็นลูก/เกิดใหม่เข้าวง เล่นครบปีหรือชีวิตทิพย์หมด แล้วการ์ดส่งต่อ · ถูกเรียกตัวข้ามวง
 // · เซฟกลางวงโหลดแล้วเดินต่อได้ผลเดิม · เซฟเก่า (steps ไม่มี loop) เล่นแบบเดิม · วงไม่แตะทายาท
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { snapshot, restore } = await import('../src/engine/save.mjs');
   const content = loadContent();
@@ -2057,10 +2057,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const after445 = startOf(0, () => {});
   check('ใบ 445 วงหลังต่างโลกไม่เติมบรรทัดจำนวนปีหน้าการ์ด', !!after445.loop && !intro.test(after445.text), after445.text);
-}
+})();
 
 // ใบ tld110 ปุ่มปล่อยวาง (decisions tld 765): สูตรตามปีที่เหลือ · ปุ่มเป็นช่องแยก เลขต่อท้ายตัวเลือก · บอทกด 1 ใน 4
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { snapshot, restore } = await import('../src/engine/save.mjs');
   const content = loadContent();
@@ -2137,11 +2137,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const off = bots(200);
   E.LETGO.rate = rate;
   check('ใบ tld110 ตัวควบคุม: ปิดบอท ⇒ ไม่มีใครปล่อยวาง · ชีวิตที่ไม่กดเท่าเดิมทุกไบต์', off.every((x) => x.end !== 'released') && on.every((x, i) => x.end === 'released' || x.heir === off[i].heir));
-}
+})();
 
 // ใบ 159 ความจำข้ามชาติ + พรสวรรค์ติดชาติ: ทุกชีวิตที่ 2 มีความจำครบช่อง · ชีวิตแรกไม่มีช่อง · เงื่อนไขการ์ดอ่านได้
 // · พรสวรรค์วัดบนทายาทคนเดียวกันต่างแค่ความจำ (ตัวควบคุม: ไม่มีชาติก่อน · งานอื่น · ทำไม่นานพอ ต้องได้ 1 เท่าเดิม) · เซฟเก่าไม่มีช่องโหลดได้
-{
+await (async () => {
   const content = loadContent();
   const bot = BOTS.สายบุญ;
   const KEYS = ['lives', 'province', 'job', 'jobYears', 'cause', 'realm', 'realms', 'jobs', 'treasures', 'wish', 'barami'];
@@ -2214,11 +2214,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const o2 = old(mk(craft)), o1 = old(s1);
   check('ใบ 159 เซฟเก่าชีวิตที่ 2 โหลดได้ มีความจำจากผังตระกูล', o2.past?.lives === heir.lineage.filter((l) => !l.isekai).length && o2.past.job === null && !o2.talent && KEYS.every((k) => k in o2.past), JSON.stringify(o2.past));
   check('ใบ 159 เซฟเก่าชีวิตแรกไม่มีช่องความจำ', !('past' in o1));
-}
+})();
 
 // ใบ 161 ฝังสมบัติไว้ชาติหน้า: ฝังตอนคำสั่งเสียหักเฉพาะมรดก ไม่เกินเพดาน · ทางเป็นลูกเกิดจังหวัดเดิม · ขุดแล้วก้อนหมด
 // ตัวควบคุม: ไม่ฝัง = ไม่มีสมบัติ · จังหวัดต่าง = การ์ดไม่ออก · ขุดแล้วไม่ออกซ้ำ
-{
+await (async () => {
   const content = loadContent();
   const wishes = content.events.find((e) => e.id === 'funeral_wishes_01');
   const buryAt = wishes.choices.findIndex((c) => c.id === 'bury');
@@ -2332,10 +2332,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const carry = pastOf({ ...sample, buried: 0, flags: {} }, 'human', false);
     check('ใบ 161 สมบัติที่ยังไม่ได้ขุดส่งต่อข้ามชาติ', carry.treasures.length === sample.past.treasures.length && carry.treasures[0].units === sample.past.treasures[0].units, '');
   }
-}
+})();
 
 // ใบ 192: ผลสั่งตายของห้องบอสไม่ตายตรง — กดหลอดแบบเหตุเฉียบพลัน · หลอดเต็มยังตายได้บ้าง หลอดต่ำตายบ่อยกว่า · รอดแล้วเป็นแผล ไม่ใช่มรณบัตร
-{
+await (async () => {
   const content = loadContent();
   const { HIT } = await import('../src/engine/death.mjs');
   const ev = content.events.find((e) => e.id === 'dungeon_hunt_boss_01');
@@ -2395,9 +2395,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 192 ผลสั่งตายล้วน คนรอดหลอดลดเท่าแผล', pf.hurt > 0 && pf.drift === 0 && pl.drift === 0 && po.drift === 0, `${pf.drift + pl.drift + po.drift}`);
   check('ใบ 192 ผลสั่งตายล้วน คนตายเห็นข้อความของการ์ด ไม่ใช่ข้อความรอด', pf.dead > 0 && pf.deadText + pl.deadText === 0, `${pf.deadText + pl.deadText}`);
   check('ใบ 192 การ์ดรอดเป็นผลร้ายด้านชีวิต ปุ่มจึงเป็นชุดคนเจ็บ', pf.hurt > 0 && pf.offTag + pl.offTag + po.offTag === 0, `${pf.offTag + pl.offTag + po.offTag}`);
-}
+})();
 // ใบ 442: การ์ดผลของการ์ดที่มีทางตาย พกสาเหตุของการ์ดแม่ — หลอดหมดจากปุ่มบนการ์ดผลไม่ตายด้วยโรคที่สุ่มตามอายุ
-{
+await (async () => {
   const kill = { text: 'ฝืนต่อ', effects: { health: -3 }, merit: [{ cat: 'neutral' }] };
   const sets = [{ choices: [kill, { ...kill, text: 'ฝืนอีกแบบ' }] }];
   const content = { ...loadContent(), resultChoices: { sets: { 'bad/health': sets, h442: sets } } };
@@ -2437,10 +2437,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 442 เซฟ/โหลดตอนค้างการ์ดผล สาเหตุยังอยู่', saved.reached > 0 && saved.assault === saved.reached, `ถึง ${saved.reached} · assault ${saved.assault}`);
   const old = run([die], 100, (st) => { delete st.pending.res.wound; return st; });
   check('ใบ 442 เซฟเก่าที่ค้างการ์ดผลไม่มีช่องสาเหตุ ยังกดต่อได้', old.reached > 0 && old.dead === old.reached && old.assault < old.dead / 2, `ถึง ${old.reached} · assault ${old.assault}`);
-}
+})();
 
 // ใบ 193: เหตุเฉียบพลันที่รอดแต่หลอดลด ≥ ครึ่งเส้น = การ์ดผลบอกเหตุใบเดียว · self_harm ไม่ขึ้นจอ · ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ
-{
+await (async () => {
   const content = loadContent();
   const { HURT_TEXT, HURT_CONGENITAL } = await import('../src/engine/life.mjs');
   const { isAcute, HIT } = await import('../src/engine/death.mjs');
@@ -2490,10 +2490,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 193 newborn อายุ 1 ปีขึ้นไปได้ข้อความโรคแต่กำเนิดเท่านั้น', same(n1, HURT_CONGENITAL) && same(n2, HURT_CONGENITAL), `${n1.size} · ${n2.size} แบบ`);
   const missing = content.era.causes.keys.filter((k) => isAcute(k) && k !== 'self_harm' && (HURT_TEXT[k]?.length ?? 0) < 2);
   check('ใบ 193 ทุกสาเหตุเฉียบพลันที่ขึ้นจอมีข้อความ ≥ 2 แบบ', missing.length === 0, missing.join(','));
-}
+})();
 // ป้ายหมวดการ์ดผล (ui-redo 60): ทุกการ์ดผลทุกแหล่งมีป้ายในรายการ · หมวดกลาง ≤ ครึ่ง · ผลตัวเลือกพกเหตุการณ์ต้นทาง
 // เซฟเก่า (การ์ดค้างไม่มีป้าย) โหลดได้ และจออ่านเป็นหมวดกลาง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const n = {};
@@ -2531,11 +2531,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     oldDetail = `ค้าง ${held.length} ใบ · เล่นต่อจบอายุ ${age}`;
   }
   check('ป้ายหมวดการ์ดผล: เซฟเก่าโหลดได้ การ์ดค้างตกหมวดกลาง', oldOk, oldDetail);
-}
+})();
 
 // ใบ 133 การ์ดบรรยากาศ (ambient): เลือกแล้วต้องไม่เข้าแกนแบบชีวิต (picksAfter) · ชีวิตเดียวกันเล่นทั้งสองชุด
 // ตัวควบคุม: ถอด ambient ⇒ ตัวเลือกของการ์ดชุดเดียวกันต้องโผล่ใน picksAfter ไม่งั้นข้อแรกผ่านเพราะการ์ดไม่ออก
-{
+await (async () => {
   const base = loadContent();
   const ids = new Set(base.events.filter((e) => e.ambient).map((e) => e.id));
   const bare = { ...base, events: base.events.map((e) => (e.ambient ? { ...e, ambient: undefined } : e)) };
@@ -2549,13 +2549,13 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   check('ใบ 133 การ์ด ambient ไม่ถูกนับในแบบชีวิต', ids.size > 0 && seen > 0 && kept === 0, `${ids.size} ใบ · เลือก ${seen} ครั้ง · นับเข้า ${kept}`);
   check('ใบ 133 ตัวควบคุม: ถอด ambient ⇒ นับเข้าแบบชีวิต', ctl > 0, `นับเข้า ${ctl}`);
-}
+})();
 
 // ใบ 278 ทางเลือกทายาทด้วยมือ (ปุ่มสายเลือด): เลือกคนไหนต้องได้คนนั้นหลัง snapshot/restore · บอทไม่กดปุ่มนี้ (manual) ⇒ ไม่มีด่านบอทตัวไหนครอบ
 // ผู้สืบสายเลือด ≥ 2 คนเกิดน้อย (~1% ของชีวิตบอทสายครอบครัว) ⇒ เติมลูกวัยรับมรดกเองหลังตาย ให้เคสนิ่งและเร็ว
 // ตัวควบคุม: เลือกคนแรกต้องได้คนแรก (ตัววัดแยกคนได้) · ไม่ส่ง heirId ต้อง throw (ไม่ใช่ได้คนแรกเงียบ)
 // ไม่ครอบ: เซฟแบบลำดับปุ่มของหน้าเว็บ (bloodPick ใน src/ui/app.mjs ผูก DOM)
-{
+await (async () => {
   const { startAfterlife, nextAfterCard, chooseAfter, heirCandidates, HEIR_AGE } = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -2608,10 +2608,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 278 ปุ่มสายเลือดเลือกคนสุดท้าย หลังเซฟ/โหลดได้คนที่เลือก', ok(last) && last.got === last.want.name && last.got !== last.heirs[0].name, last.err ?? `${last.heirs.length} คน · เลือก ${last.want.name} · ได้ ${last.got}`);
   check('ใบ 278 ตัวควบคุม: เลือกคนแรกได้คนแรก', ok(first) && first.got === first.heirs[0].name, first.err ?? `ได้ ${first.got}`);
   check('ใบ 278 ตัวควบคุม: ไม่ส่ง heirId ⇒ throw', ok(last) && last.threw);
-}
+})();
 
 // ใบ tld15 พื้นมรดกทางสายเลือด: ทายาทที่ส่วนเดิมต่ำกว่าส่วนเท่าบ้านลูก LEGACY.floorKids คน ได้เท่าพื้น · ส่วนที่สูงกว่าอยู่แล้วไม่ขยับ
-{
+await (async () => {
   const { startAfterlife, nextAfterCard, chooseAfter, legacyUnits, HEIR_AGE } = await import('../src/engine/index.mjs');
   const { LEGACY } = await import('../src/engine/afterlife.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
@@ -2651,11 +2651,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ tld15 หลานที่ส่วนเดิมต่ำกว่าพื้น ได้พื้น', !grand.err && grand.share < grand.floor && eq(grand.got, grand.floor), show(grand));
   check('ใบ tld15 บ้านลูก 5 คน ทายาทเป็นลูกได้พื้น', !five.err && five.share < five.floor && eq(five.got, five.floor), show(five));
   check('ใบ tld15 ลูกคนเดียว ส่วนสูงกว่าพื้นอยู่แล้วไม่ขยับ', !one.err && one.share > one.floor && eq(one.got, one.share), show(one));
-}
+})();
 
 // ใบ tld335 บ้านเกิดสืบทอด: บ้านที่ถือ home_owner ตกที่คนเล็กของบ้าน (ลูกเล็กสุดที่ยังอยู่ · หลานเล็กสุดในหมู่หลานพ่อ/แม่เดียวกัน) · ล้มละลาย/ไม่มีบ้าน = ไม่มีช่อง
 // ธงขึ้นเมื่อผู้ใหญ่ (≥19) พร้อม home_inherited · คนที่ไม่ใช่คนเล็กไม่ได้ธง (ได้การ์ดเลือกแทน)
-{
+await (async () => {
   const { startAfterlife, nextAfterCard, chooseAfter } = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -2701,10 +2701,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ tld335 ฝาแฝดลูก: ได้บ้านคนเดียว (คนหลังในลิสต์) อีกคนไม่ได้', !t2.err && !t3.err && !t2.hasKey && !t2.own && t3.house && t3.own, show(t2) + show(t3));
   check('ใบ tld335 ฝาแฝดหลานพ่อ/แม่เดียวกัน: ได้บ้านคนเดียว', !tg0.err && !tg1.err && !tg0.hasKey && !tg0.own && tg1.house && tg1.own, show(tg0) + show(tg1));
   check('ใบ tld335 หลานเล็กสุดในหมู่หลานพ่อ/แม่เดียวกันได้บ้าน · หลานคนโตไม่ได้', !gy.err && !go.err && gy.house && gy.own && !go.hasKey && !go.own, show(gy) + show(go));
-}
+})();
 
 // ใบ tld14 พี่น้องตามมาในชาติทายาท (เจ้าของเคาะ 11-23): ทายาทสายเลือด = ลูกคนอื่นที่ยังอยู่ตามมาเป็น sibling ชื่อเดิม · ไม่ดึง kinRng · ไม่เข้า KIN_HOUSEHOLD · ทางอื่นไม่มี
-{
+await (async () => {
   const { startAfterlife, nextAfterCard, chooseAfter, heirCandidates, HEIR_AGE } = await import('../src/engine/index.mjs');
   const { addMember, heirSibs, sibsAtBirth, kinAid, FUNERAL_WHO } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -2762,10 +2762,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     } else e2e = { err: 'ไม่มีปุ่มสายเลือด' };
   }
   check('ใบ tld14 ครบทาง: ตายมีลูก 3 → เลือกคนกลาง → ทายาทมีพี่ 1 น้อง 1 ชื่อเดิม', !e2e.err && e2e.name === e2e.mid && e2e.sibs === 2 && [...e2e.names].sort().join() === [...e2e.want].sort().join() && e2e.ranks.includes('elder') && e2e.ranks.includes('younger'), e2e.err ?? JSON.stringify(e2e));
-}
+})();
 
 // ใบ tld16 พี่น้องแย่งมรดก: ทายาทลูกสายเลือด + พี่น้อง + รุ่นก่อนไม่ทำพินัยกรรม + มีกอง = การ์ดออกช่วงแรกครั้งเดียว · ขาดข้อใดข้อหนึ่ง = ไม่ออก
-{
+await (async () => {
   const { startAfterlife, nextAfterCard, chooseAfter, HEIR_AGE } = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -2828,10 +2828,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const sites = cards.flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]));
   const over = sites.filter((x) => Math.abs(x.effects?.money?.amount ?? 0) > 0.5 || (x.family ?? []).some((o) => o.d > 10 || o.d < -15) || x.next || x.schedules);
   check('ใบ tld16 การ์ดแย่งมรดก 2 วัย · ผลอยู่ในเพดาน', cards.length === 2 && sites.length > 0 && over.length === 0, `${cards.length} ใบ · เกิน ${over.length}`);
-}
+})();
 
 // ใบ 410: สาเหตุ newborn ตายตอนอายุ 0 ได้ป้ายเดิม · อายุ 1+ ได้ป้ายใหม่ ทั้งการ์ดตายของผู้เล่น ญาติ และจดหมายคำฝาก
-{
+await (async () => {
   const content = loadContent();
   const baby = 'ด้วยภาวะแทรกซ้อนแรกเกิด', grown = 'ด้วยโรคที่เป็นมาแต่กำเนิด';
   const say = (cause, age) => (causeWords(cause, age) ?? []).join('');
@@ -2876,11 +2876,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 410 สมุดเคยจากไป: คำรวมสองวัย · สาเหตุอื่นใช้ป้ายเดิม', causeBookWords('newborn').join('') === 'ด้วยภาวะแรกเกิดหรือโรคที่เป็นมาแต่กำเนิด' && causeBookWords('other').join('') === 'ด้วยวัยชรา' && causeBookWords('heart').join('') === say('heart', 60));
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
   check('ใบ 410 หน้าสมุดใช้ป้ายของสมุด', app.slice(app.indexOf('function deathShelf'), app.indexOf('function lifeLine')).includes('causeBookWords'));
-}
+})();
 
 // เฟส 3 เตรียมทหาร ช่วง 2 (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16): ตายระหว่างฝึก = สาเหตุ training ผ่านด่านตายเดียว
 // การ์ดฉากสุดท้ายที่รอในคิวต้องเล่าก่อนงานศพ · สัญญารอดตายยังกันได้ · คำบนการ์ดตายต้องมี
-{
+await (async () => {
   const content = loadContent();
   const st = newLife(7, content);
   st.age = 16;
@@ -2895,11 +2895,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   sv.pact = { survive: true };
   const f2v = dieMidYear(sv, 'training');
   check('เฟส 3 ตายระหว่างฝึก: สัญญารอดตายยังกันได้', f2v === 'survive' && !sv.dead && sv.pact.survive === 'used' && sv.queue.at(-1)?.tag === 'survive', f2v);
-}
+})();
 
 // เฟส 3 ช่วง 3 (เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16): ชีวิตในโรงเรียนปี 1 เดินจากการ์ดรายงานตัวจนจบด้วยบอทสุ่ม
 // ฉากขึ้นแน่ครบ · ไม่มีวงเล็บค้าง · นตท. ตั้งแต่ SB-27b · ลาออกแล้วกลับ ม.ปลาย ไม่มีคำนำหน้า · บ้านจนลาออก = หนี้ลาออก ไม่ใช่หนี้ค่าติว
-{
+await (async () => {
   const content = loadContent();
   const parents = [{ sex: 'ชาย', alive: true }, { sex: 'หญิง', alive: true }];
   // อาชีพ/ภาค/รายได้ของบ้านเอาจากชีวิตจริงหนึ่งชีวิต: ฉากโรงเรียนที่ได้/เสียเงินคิดเงินจากรายได้ของบ้าน (ฮับเคาะ 2026-12-03)
@@ -2947,10 +2947,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   play(rich, () => 0.5, true);
   check('เฟส 3 ลาออก: กลับ ม.ปลาย ไม่มีคำนำหน้า', poor.school === 'upper' && !poor.title && !poor.cadet, `${poor.school} · ${poor.title}`);
   check('เฟส 3 ลาออก: บ้านจน = หนี้ลาออก ไม่ใช่หนี้ค่าติว · บ้านรวยไม่มีหนี้', !!poor.flags.cadet_resign_debt && !poor.flags.family_debt && !rich.flags.cadet_resign_debt);
-}
+})();
 
 // เฟส 3 ช่วง 5: ปี 2 ต้องเริ่มจริงเมื่อเดินผ่านลูปขึ้นปีของเกม (บั๊กที่เจอตอนวัดในเกมจริง 2026-11-16: กองปกติปิด → ปีที่รอไม่มีการ์ด → เกมข้ามปีจนพ้นช่วงเรียน)
-{
+await (async () => {
   const content = loadContent();
   let reached = 0, alive = 0;
   for (let i = 0; i < 40; i++) {
@@ -2972,11 +2972,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     if (y2) reached++;
   }
   check('เฟส 3 ปี 2 เริ่มจริงหลังขึ้นปี (เดินผ่านลูปขึ้นปีของเกม)', alive > 0 && reached === alive, `${reached}/${alive}`);
-}
+})();
 
 // เฟส 3 ช่วง 5b (ผลตรวจในเกมจริง 2026-11-16): ออกจากโรงเรียนกลางทางแล้วต้องได้การ์ดหางาน — ธงสอบติดยังอยู่ แต่ไม่ล้างคำขอหางานของคนที่ออกแล้ว
 // เดินลูปปีจริง: ลาออกตอน 18 · ลาออกตอน 16–17 แล้วเลือกหางานที่ด่านจบ ม.ปลาย · ออกเพราะบาดเจ็บ (ทำให้หอฝึกไม่ตายและไหล่หลุดต้องออกเสมอ)
-{
+await (async () => {
   const base = loadContent();
   const medContent = { ...base, cadet: { ...base.cadet, numbers: { ...base.cadet.numbers, school: { ...base.cadet.numbers.school, p_20: 0, p_medical_out: 1 } } } };
   const run = (content, age, mode, i) => {
@@ -3011,11 +3011,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('เฟส 3 ลาออกตอน 18 ได้การ์ดหางาน', q18.n > 0 && q18.ok === q18.n, `${q18.ok}/${q18.n}`);
   check('เฟส 3 ลาออกตอน 16–17 แล้วเลือกหางานได้การ์ดหางาน', q16.n + q17.n > 0 && q16.ok + q17.ok === q16.n + q17.n, `${q16.ok + q17.ok}/${q16.n + q17.n}`);
   check('เฟส 3 ออกเพราะบาดเจ็บแล้วได้การ์ดหางาน', med.n > 0 && med.ok === med.n, `${med.ok}/${med.n}`);
-}
+})();
 
 // เฟส 3 ช่วง 5b: ผู้เล่นชื่อเดียวกับเพื่อนในบท (ต้อม · แบงค์ · ดุ่ย) = เพื่อนคนนั้นใช้ชื่อสำรองจาก school.friendNames
 // เล่นสองชีวิต seed เดียวกัน ต่างแค่ชื่อ: ข้อความของชีวิตชื่อเพื่อน = ข้อความของชีวิตชื่อปกติที่แทนเพื่อนด้วยชื่อสำรอง แล้วแทนชื่อผู้เล่น
-{
+await (async () => {
   const content = loadContent();
   const parents = [{ sex: 'ชาย', alive: true }, { sex: 'หญิง', alive: true }];
   const home = newLife(1, content);   // อาชีพ/ภาคของบ้าน: ฉากที่ได้/เสียเงินคิดจากรายได้บ้าน
@@ -3045,10 +3045,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     }
   }
   check('เฟส 3 ชื่อผู้เล่นชนชื่อเพื่อน = เพื่อนใช้ชื่อสำรอง', Object.keys(fn).length > 0 && bad.length === 0, bad.join(' ') || `${Object.keys(fn).length} ชื่อ`);
-}
+})();
 
 // ใบ 449: ปีสอบซ้ำดึงการ์ดเข้าคิวโดยไม่จดว่าออกแล้ว — ใบเดียวกันออกสองครั้งในปีเดียว ได้ทั้งคิวก่อนนัด และนัดก่อนคิว
-{
+await (async () => {
   const content = loadContent();
   const RE = /^cadet_(slack|friends_call|chores|pt\d|train)/;
   const pool = content.events.filter((e) => RE.test(e.id)).map((e) => e.id);
@@ -3098,11 +3098,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 449 การ์ดที่ออกจากนัดแล้ว สอบซ้ำปีเดียวกันไม่ดึงอีก', ok(seen.dueFirst), seen.dueFirst.join('/'));
   check('ใบ 449 ปีสอบซ้ำครั้งถัดไปยังดึงการ์ดเดิมกลับมาได้', ok(seen.next), seen.next.join('/'));
   check('ใบ 449 เซฟกลางปีสอบซ้ำ โหลดแล้วเล่นต่อได้ ไม่ซ้ำ', ok(seen.saved), seen.saved.join('/'));
-}
+})();
 
 // คนจบโรงเรียนเตรียมทหาร (เฟส 3) ต้องไม่เจอการ์ดบวชเรียนต่อ ม.ปลาย (pali_late_01) — เดิมขึ้น ~17% ของคนจบ แล้วเลือกบวชจะค้าง นตท. ไม่ได้ติดยศ (S3 g-64 เจอ · ฮับ g-f3 เคาะ 2026-11-26)
 // เดินลูปปีจริงจากการ์ดรายงานตัวตอนอายุ 15 จนจบเฟส 3 (17) แล้วเล่นต่อถึงพ้นอายุของการ์ด (18)
-{
+await (async () => {
   const content = loadContent();
   let grads = 0, saw = 0;
   for (let i = 0; i < 60; i++) {
@@ -3124,13 +3124,13 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     if (pali) saw++;
   }
   check('เฟส 3 คนจบโรงเรียนเตรียมทหารไม่เจอการ์ดบวชเรียนต่อ ม.ปลาย', grads > 0 && saw === 0, `เจอ ${saw}/${grads}`);
-}
+})();
 
 // เฟส 3 เงินในฉากโรงเรียนมีผลจริง (ฮับเคาะ 2026-12-03): small = ได้เงิน · -small = เสียเงิน · ขนาด numbers.school.money_small
 // SB-27b เก็บเบี้ยเลี้ยง (+) · SB-N2 ต่อราคารถจ่า ทางซื้อจริง (−) · SB-10 ออกเงินซื้อนาฬิกาให้เพื่อน (−) · ยังไม่ทำงาน เงินไม่ติดลบ (บ้านจ่ายส่วนเกิน)
 // ธงเฟส 3 ล้างตอนจบ SB-25 และตอนออกกลางทาง ตามรายชื่อ school.endClearFlags · ธงที่เฟส 4 อ่าน ธงจ่าขม ประวัติบาดเจ็บ ยังอยู่
 // ละครส่งรุ่น SB-23 ยังอ่านธงพวกนี้ จึงต้องล้างหลังการ์ดนี้ (ร่าง T12 ของ S3 · ฮับเคาะ 2026-12-03)
-{
+await (async () => {
   const content = loadContent();
   const P2 = (b) => ({ steps: [['p2']], cur: null, p2: { branches: [b], written: { [b]: true }, reason: {}, body: { [b]: true }, final: [b], chosen: b, scores: { [b]: 20 }, askNs: {}, steps: [['arrive', b]] } });
   const PICK = { 'cadet:school:SB-27b': /เก็บไว้ใต้ล็อกเกอร์/, 'cadet:school:SB-N2': /ต่อราคา/, 'cadet:school:SB-10': /ออกเงินซื้อ/ };
@@ -3183,11 +3183,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     grads > 0 && quits > 0 && !gradBad && !quitBad,
     `จบ ${grads - gradBad}/${grads} · ลาออก ${quits - quitBad}/${quits}`);
   check('เฟส 3 ละครส่งรุ่น SB-23 ยังอ่านธงได้ (ล้างหลังการ์ดนี้)', sb23 > 0 && sb23late === 0, `${sb23late}/${sb23}`);
-}
+})();
 
 // หมวดบาปทรยศ (isekai ใบ 09): ยังไม่มีตัวเลือกจริงติดป้าย (ใบหลายคู่ใช้) ⇒ ฉีดการ์ดโพรบ — ป้ายลงบัญชีหมวดทรยศ · หน้าเฉลยขึ้นชื่อหมวด
 // อยู่ท้ายไฟล์เพราะ useIsekaiCards ต่อการ์ดเข้ากองกลางถาวร ข้ออื่นจะเห็นการ์ดโพรบ
-{
+await (async () => {
   const I = await import('../src/engine/isekai.mjs');
   const M = await import('../src/engine/merit.mjs');
   const { catalogHtml } = await import('../src/site/spoilers.mjs');
@@ -3202,10 +3202,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 09 หมวดทรยศ: เป็นบาปหมวดเกม (เบากว่าบาปตามคติระดับ 1) · ไม่นับในบาปตามคติ', M.SIN_CATS.includes('betrayal') && M.GAME_CATS.includes('betrayal') && M.ISEKAI_CATS.includes('betrayal') && M.meritName('betrayal') === 'ทรยศ' && M.meritId('ทรยศ') === 'betrayal' && M.SIN_CATS.filter((c) => !M.FLAG_CATS.includes(c) && !M.ISEKAI_CATS.includes(c)).length === 10);
   check('ใบ 09 หมวดทรยศ: ตัวเลือกติดป้ายลงบัญชีหมวดนี้ (ฉีดการ์ด)', led.byCat.betrayal === want && led.sin === want, JSON.stringify(led.byCat));
   check('ใบ 09 หมวดทรยศ: หน้าเฉลยขึ้น "บาป ทรยศ ระดับ 2" หลังฉีดการ์ด ก่อนฉีดไม่มี', !before && shown(catalogHtml(content)), `${before}`);
-}
+})();
 
 // ผีบรรพบุรุษ (ใบ 18): แถวชาติไทยล่าสุดในผัง ข้ามชาติต่างโลก/แถวไม่มีชื่อ · ไม่มีแถวไทย = เงื่อนไขไม่ผ่าน · ช่องแทนค่าอ่านจากแถวนั้น
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const st = newLife(mixSeed(1, 1801), loadContent());
   const want = { ancestor: true };
@@ -3220,10 +3220,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   st.lineage = [{ name: 'ก้อย', sex: 'หญิง', province: 'น่าน', age: 71 }];
   const old = E.fill('{บรรพบุรุษ}|{จังหวัดบรรพบุรุษ}', st);
   check('ผีบรรพบุรุษ: ช่องแทนค่า = เพศ/ชื่อ/จังหวัด/อายุตายของแถว', text === 'ผู้ชาย|ต้น|กรุงเทพมหานคร|40' && old === 'หญิงชรา|จ.น่าน', `${text} · ${old}`);
-}
+})();
 
 // ใบ 08 ตัวเร่ง/ชะลอการปลด: ความเร็วต่อปีคิดถูกบนตัวอย่างมือ · ปิดตัวเร่ง/ไม่มีค่า = 1 เป๊ะ · ปีเศษส่วนทำให้โหนด 5 ปีปลดเร็วขึ้นจริง
-{
+await (async () => {
   const cfg = { age_end: 75, age_end_mul: 0.6, teacher: 1.25, learn: 1.15, class_step: 0.02, class_mid: 4.5 };
   const only = (o) => Object.assign(treePaceCtl, { teacher: false, cls: false, learn: false, age: false }, o);
   const near = (a, b) => Math.abs(a - b) < 1e-9;
@@ -3261,11 +3261,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   } finally {
     Object.assign(treePaceCtl, { teacher: true, cls: true, learn: true, age: true });
   }
-}
+})();
 
 // ใบ 237 สถานะอยู่นอกบ้าน: ใบ fixture ในกองจริง · บอทเลือกตัวแรก ยกเว้นการ์ดโทรมาบอกที่กดปุ่มกลับบ้าน (ตัวท้าย) เมื่อ back = true
 // ตัวควบคุม: ไม่เข้าสถานะ ⇒ ใบติดป้ายต้องออกอายุเดิม และสถานะไม่เกิด
-{
+await (async () => {
   const base = loadContent();
   const ch = (extra = {}) => ({ text: 'ตัวเลือก', merit: [{ cat: 'neutral' }], ...extra });
   const card = (id, at_age, extra = {}, first = {}) => ({ id, type: 'A', category: 'family', stage: 'หนุ่มสาว', years: [2400, 2700], age: at_age, text: 'ข้อความ', choices: [ch(first), ch(), ch(), ch()], ...extra });
@@ -3298,11 +3298,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 237 กดกลับบ้าน: จบสถานะ', back.lives > 0 && back.awayAfterCall.length > 0 && back.awayAfterCall.every((a) => !a), `n ${back.awayAfterCall.length}`);
   check('ใบ 237 ใบที่เลื่อนออกปีแรกหลังกลับ (อายุ 25)', back.block.length > 0 && back.block.every((a) => a === 25), `อายุ ${[...new Set(back.block)]}`);
   check('ใบ 237 ตัวควบคุม: ไม่เข้าสถานะ ใบติดป้ายออกอายุเดิม 22 การ์ดโทรไม่แปลงร่าง', none.block.length > 0 && none.block.every((a) => a === 22) && none.call.every((c) => c.n === 4 && c.text === 'ข้อความ'), `อายุ ${[...new Set(none.block)]}`);
-}
+})();
 
 // ระดับใช้จ่าย (B29 · ใบ 52): ตัวคูณมีผลแค่เงินเก็บที่เข้ากระเป๋า — ราคาการ์ด income_x (ได้ · จ่าย · ค่าใช้จ่าย) ต้องเท่ากันทุกระดับ
 // บอทที่ประกาศนโยบายเลือกต่างกันจริง · บอทที่ไม่ประกาศไม่เคยแตะแถว (ตัวควบคุม: ไม่งั้นด่าน lifehash 0 ไม่ได้พิสูจน์อะไร)
-{
+await (async () => {
   const content = loadContent();
   const st = newLife(mixSeed(52, 1), content);
   st.age = 30;
@@ -3324,9 +3324,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     threw = true;
   }
   check('ใบ 52 เลือกระดับนอกการ์ดทบทวนเงินไม่ได้', threw);
-}
+})();
 // นิสัยใช้เงินจากวัยเด็ก (ใบ 57): ฐานะบ้าน + ทิศของนิสัยเด่น ไม่ดึงเลขสุ่ม · ล็อกที่นิสัยวัยเด็ก · ขยับได้ทีละขั้น
-{
+await (async () => {
   const content = loadContent();
   const habit = (cls, pts, seed = 57) => {
     const st = newLife(mixSeed(seed, 1), content);
@@ -3351,9 +3351,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const stepOk = (st, id) => { try { chooseSpend(st, id); return true; } catch { return false; } };
   check('ใบ 57 จากมือเติบข้ามไปประหยัดไม่ได้ ต้องผ่านปกติ', !stepOk(at('luxury'), 'frugal') && stepOk(at('luxury'), 'normal') && stepOk(at('luxury'), 'luxury'));
   check('ใบ 57 จากปกติเลือกได้ทั้งสามระดับ (เซฟเก่า/ไม่มีนิสัย = ปกติ)', ['frugal', 'normal', 'luxury'].every((id) => stepOk(at(null), id)));
-}
+})();
 // ค่าครองชีพตามขนาดบ้าน (ใบ 58): คิดเฉพาะหัวที่เกินบ้านขนาดฐาน · คู่ที่อยู่ด้วยกันช่วยหารได้ไม่เกินต้นทุน · จ่ายไม่ไหวโดนความสุข/สุขภาพ
-{
+await (async () => {
   const content = loadContent();
   const house = (kids, spouse = null, age = 35) => {
     const st = newLife(mixSeed(58, 1), content);
@@ -3390,9 +3390,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     check('ใบ 58 จ่ายไม่ไหวติดกัน: ความสุขลด · สุขภาพลดเมื่อครบทุก 3 ปี', tight.happiness < h && tight.hhShort >= 3 && tight.health < hp);
   }
   check('ใบ 58 ไม่ใช้ตัวเลขสุ่ม: คำนวณซ้ำได้ค่าเดิม', householdCost(house(3)) === householdCost(house(3)));
-}
+})();
 // สถานะบนตัวคู่ (ใบ 89 B114 ข้อ 145 164): แยกทาง = ยังมีคู่ · หย่า = ไม่นับในงานศพ/จดหมาย/สูญเสีย · คู่ปัจจุบันตามสถานะ · เซฟเก่าไม่มีช่อง = อยู่ด้วยกัน
-{
+await (async () => {
   const content = loadContent();
   const weddings = ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01'].map((id) => content.events.find((e) => e.id === id));
   const fresh = () => {
@@ -3443,10 +3443,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const f = fresh();
   delete f.kin.find((m) => m.role === 'spouse').status;
   check('ใบ 89 เซฟเก่าไม่มีช่อง status = อยู่ด้วยกัน', spouseStatus(f.kin.find((m) => m.role === 'spouse')) === 'together' && spouseOf(f) === f.kin.find((m) => m.role === 'spouse'));
-}
+})();
 
 // บทแฟน (ใบ 90 B114 ข้อ 146 165): แฟนเป็นคนมีชื่อในบ้าน · แต่งกับแฟน = คนเดิมเป็นคู่ · เลิกได้สองฝ่าย ชื่อยังอ้างได้ · เลิกแล้วตายไม่ลงสูญเสีย
-{
+await (async () => {
   const content = loadContent();
   const fresh = () => {
     const st = aloneLife(7, content);
@@ -3516,9 +3516,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   applyFamily(bare, {});
   check('ใบ 174 ธง married ที่ไม่เคยมีคู่: ถอดทั้งธงและอายุที่ได้ธง', !bare.flags.married && bare.flagAge.married === undefined);
   check('ใบ 174 ตัวควบคุม: หย่าแล้ว (มีแถวคู่) ถอดธงแต่ยังจำอายุที่แต่ง', (applyFamily(g, { family: [{ divorce: 'spouse' }] }), !g.flags.married && g.flagAge.married === 30));
-}
+})();
 // สินสอดตามเพศที่ใช้พูด (ใบ 174 C5 · Q4 ก): หญิงข้ามเพศเกิดชาย sex=ชาย แต่ speech=หญิง ⇒ ได้ตัวเลือกรับสินสอดแทนกู้จ่าย
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const card = content.events.find((e) => e.id === 'young_wedding_01');
@@ -3551,10 +3551,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 174 หม้ายมีแฟนแล้ว: การ์ดแม่สายหม้ายไม่ขึ้น (แฟนไม่ซ้อน)', MOM.every((id, i) => !E.whenOk(widow(true, [40, 50, 65][i]), mom(id))));
   check('ใบ 174 ตัวควบคุม: หม้ายไม่มีแฟน การ์ดแม่ทั้ง 3 ใบขึ้นตามเดิม', MOM.every((id, i) => E.whenOk(widow(false, [40, 50, 65][i]), mom(id))));
   check('ใบ 174 หม้ายที่แฟนตายไปแล้ว: การ์ดแม่ทั้ง 3 ใบยังขึ้น (กั้นเฉพาะแฟนที่ยังอยู่)', MOM.every((id, i) => { const st = widow(true, [40, 50, 65][i]); st.kin.find((m) => m.role === 'partner').alive = false; return E.whenOk(st, mom(id)); }));
-}
+})();
 
 // ใบ 369: การ์ดที่กรองอายุ/เพศลูกแล้วเรียกชื่อ ต้องได้ชื่อลูกคนที่ตรง ไม่ใช่คนที่สุ่มได้
-{
+await (async () => {
   const content = loadContent();
   const ev = content.events.find((e) => e.id === 'school_parade_costume_01');
   const seen = [];
@@ -3574,10 +3574,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     seen.push(card?.id === ev.id && st.kinFocus.child === kids[1].id && card.text.includes(kids[1].name));
   }
   check('ใบ 369 การ์ดลูกอายุ 8–15: เรียกชื่อลูกคนที่อายุตรง ทุก seed (ถอด focusChildFit ตัวนี้ต้องตก)', seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
-}
+})();
 
 // ใบ 379: การ์ดทางเรียนต้องเรียกลูกคนที่ถึงวัย และทางเรียนต้องลงที่คนนั้น · สลับลำดับพี่น้องกันตัวเลือก "คนแรก" ผ่านเอง
-{
+await (async () => {
   const content = loadContent();
   for (const [id, pick, step, age] of [['kidpath_primary_01', 'near', 'p1', 11], ['kidpath_lower_01', 'general', 'p2', 15]]) {
     const ev = content.events.find((e) => e.id === id);
@@ -3603,10 +3603,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     }
     check(`ใบ 379 ${id}: ลูกสองคนต่างวัย เรียกชื่อและลงทางเรียนที่คนถึงวัย ทุก seed`, seen.every(Boolean), `${seen.filter(Boolean).length}/${seen.length}`);
   }
-}
+})();
 
 // ใบ 404: ธง has_kids อย่างเดียวไม่พอ ต้องมีลูกที่ยังอยู่และอยู่วัยมหาลัย ไม่งั้นการ์ดเรียกชื่อลูกผิดวัย
-{
+await (async () => {
   const content = loadContent();
   const ev = content.events.find((e) => e.id === 'mid_kid_uni_01');
   // ages = อายุลูกตามลำดับเกิดในลิสต์ · dead = ลำดับคนที่ตายแล้ว
@@ -3639,10 +3639,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 404 ขอบอายุ: 17 และ 22 การ์ดออก · 16 และ 23 ไม่ออก', !!run(1, [17]).card && !!run(1, [22]).card && !run(1, [16]).card && !run(1, [23]).card);
   check('ใบ 404 ไม่มีลูกวัยมหาลัย (5 กับ 30): การ์ดไม่ออก', !run(1, [5, 30]).card);
   check('ใบ 404 ลูกวัยมหาลัยตายแล้ว เหลือคนวัย 5: การ์ดไม่ออก', !run(1, [19, 5], [0]).card);
-}
+})();
 
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ
-{
+await (async () => {
   const content = loadContent();
   const withCourters = (n) => {
     const st = aloneLife(7, content);
@@ -3749,10 +3749,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 172 familyOk: แฟนคบมา 4 ปี years [3,5] ผ่าน [5,9] ตก · แฟนไม่มี stage ตกเมื่อใส่ stage', familyOk(fk, { role: 'partner', years: [3, 5] }) && !familyOk(fk, { role: 'partner', years: [5, 9] }) && !familyOk(fk, { role: 'partner', stage: 'met' }));
   const moved = becomePartner(a, c);
   check('ใบ 172 คนจีบ → แฟน (becomePartner): id/ชื่อ/เพศ/ปีเกิดเดิม · เริ่มนับปีคบ · ไม่ใช่คนจีบอีก', moved === c && c.role === 'partner' && c.id >= 10000 && c.since === a.age && !familyOk(a, { role: 'courter' }) && familyOf(a).some((m) => m.id === c.id));
-}
+})();
 
 // แกนใบ 173: ชื่อคนจีบในข้อความ · คนจีบหลุดจากการ์ด · มีแฟน/คู่แล้วคนจีบไม่กลายเป็นแฟนซ้อน
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const life = () => { const st = aloneLife(7, content); st.age = 22; pickFocus(st); return st; };
@@ -3806,10 +3806,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const hit = named(stage);
     check(`ใบ 173 การ์ดขั้น ${stage} เรียกชื่อคนจีบที่อยู่ขั้นนั้นทุก seed`, hit.every(Boolean), `${hit.filter(Boolean).length}/${hit.length}`);
   }
-}
+})();
 
 // ใบ 336: โหนดที่มี meet ถ่วงการ์ดเจอคนถูกใจรายใบ · ไม่คูณซ้อนกับ card_mul ของแขนง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const T = content.tree;
@@ -3832,10 +3832,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 336 การ์ดครอบครัวใบอื่นได้แค่ card_mul', mul(rel, family) === T.card_mul);
   check('ใบ 336 แขนงอื่นปลดเท่ากัน: การ์ดเจอยังได้ตัวคูณ ใบอื่นไม่ได้', rival.length === 3 && cards.every((e) => mul([...rel, ...rival], e) === T.meet_mul) && mul([...rel, ...rival], family) === 1, rival.join(' '));
   check('ใบ 336 ตัวควบคุม meet_mul 1 = เหลือ card_mul เดิม', cards.every((e) => mul(rel, e, { ...T, meet_mul: 1 }) === T.card_mul));
-}
+})();
 
 // จดพ่อ/แม่บนตัวลูก (ใบ 91 B114 ข้อ 149 154 166): ลูกจด by = คู่ปัจจุบันตอนเกิด · พ่อ/แม่ของลูกคือคู่คนนั้นแม้หย่าไปแล้ว · เซฟเก่าไม่มี by คิดย้อนจากปีเกิด
-{
+await (async () => {
   const content = loadContent();
   const st = newLife(7, content);
   st.age = 22;
@@ -3869,10 +3869,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const ok = o.kin.find((m) => m.role === 'child');
   delete ok.by;
   check('ใบ 91 เซฟเก่าแต่งครั้งเดียว: ลูกไม่มี by ได้คู่คนเดียวนั้น (เท่าฐาน)', parentSpouseOf(o, ok) === o.kin.find((m) => m.role === 'spouse'));
-}
+})();
 
 // แยกทาง → คืนดี | หย่า (ใบ 92 B114 ข้อ 145 153 154 162): when.spouse · คืนดี · bond ลดไม่ทะลุพื้น · หย่าแบ่งสินสมรสครึ่ง · ลูกเล็กเลือกอยู่กับใคร (ยังเป็นทายาท)
-{
+await (async () => {
   const content = loadContent();
   const fresh = (age = 25) => {
     const st = newLife(7, content);
@@ -3971,10 +3971,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   j.kin.find((x) => x.role === 'child').born = j.birthYear + 20;
   const grownKid = [whenOk(j, kidsCard.when), whenOk(j, noKidCard.when)];
   check('ใบ 92 การ์ดหย่า: ไม่มีลูกเล็ก = การ์ดไม่มีลูก · มีลูกเล็ก = การ์ดเลือกผู้ปกครอง · ลูกโตแล้ว = การ์ดไม่มีลูก (ไม่ซ้อนกัน)', !noKids[0] && noKids[1] && withKid[0] && !withKid[1] && !grownKid[0] && grownKid[1], `${noKids} ${withKid} ${grownKid}`);
-}
+})();
 
 // ลูกไม่ใช่ลูก (ใบ 95 B114 ข้อ 149 166): ทอยตอนลูกเกิดช่วงคู่นอกใจ · ผู้เล่นชายเท่านั้น · when.child_not_mine · op paternity keep/cut
-{
+await (async () => {
   const content = loadContent();
   const born = (seed, { sex = 'ชาย', flag = true, at = 28, age = 29 } = {}) => {
     const st = newLife(seed, content);
@@ -4071,10 +4071,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const cc = chronicleLife('child');
   const pools = [...E.CHRONICLE_PAST, ...E.CHRONICLE_TEACHER];
   check('ใบ 22 ปุ่มเดิม (เฝ้าลูกหลาน): ไม่มีจดหมายเหตุ · heir ไม่มีช่อง kinGone', !cc.intro.story.some((s) => pools.includes(s) || s.startsWith('ญาติที่จากไปก่อน')) && !('kinGone' in cc.heir));
-}
+})();
 
 // ชื่อคู่หลังแยกทาง: คู่ที่แยกกันอยู่ไม่อยู่ในบ้าน แต่การ์ดแยกทาง/หย่า/คืนดียังต้องเรียกชื่อเขา
-{
+await (async () => {
   const content = loadContent();
   const st = newLife(7, content);
   st.age = 30;
@@ -4105,10 +4105,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   applyFamily(st, { family: [{ separate: 'spouse' }] });
   st.kinFocus = {};
   check('ชื่อคู่: แยกทางกับคนใหม่ = คนใหม่ ไม่ใช่คนที่หย่าไปแล้ว', called() === next.name, called());
-}
+})();
 
 // คืนดีกับคู่เก่าหลังหย่า (ใบ 97 B114 ข้อ 158 161 162): when.ex_spouse · op remarry · ครั้งเดียวต่อชีวิต
-{
+await (async () => {
   const content = loadContent();
   const cards = ['fam_reconcile_ex_work_01', 'fam_reconcile_ex_mid_01'].map((id) => content.events.find((e) => e.id === id));
   const divorced = (seed = 7) => {
@@ -4150,10 +4150,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const lock = (i) => c.choices.map((_, j) => (j === i ? 'ล็อก' : null));
     return chance(c) === 1 / 4 && chance(c, lock(yes ? 0 : 1)) === 1 / 3 && chance(c, lock(yes)) === 0;
   }) && chance({ choices: [{ text: 'ก' }, { text: 'ข' }] }) === 0 && reunionChance({ choices: [] }, undefined).p === 0);
-}
+})();
 
 // ใบ tld333 ผลรายปีของคู่ใจคูณตามความผูกพัน · kinCared กันความผูกพันลดรายปีก่อนคิดผล
-{
+await (async () => {
   const { addMember, PET_KINDS, HERD_KINDS } = await import('../src/engine/family.mjs');
   const content = loadContent();
   const year = (role, kind, bond) => {
@@ -4181,10 +4181,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ tld333 คู่ใจที่ไม่มีช่อง bond (เซฟเก่า) ใช้ค่าตั้งต้นของคู่ใจ', near(year('pet', 'แมว').happy, cat * 1.3));
   check('ใบ tld333 ฝูงไม่ขึ้นกับความผูกพัน', [38, 100].every((b) => { const r = year('herd', 'วัว', b); return near(r.money, HERD_KINDS['วัว'].net * 100) && r.happy === 0 && r.health === 0 && r.rel === 0; }));
   check('ใบ tld333 ผลรายปีของคู่ใจไม่ดึง kinRng', year('pet', 'แมว', 72).draws === 0);
-}
+})();
 
 // รักใหม่ของคนหย่า (ใบ 96 B114 ข้อ 157 163): when.love_free พักใจ 1 ปี · when.divorced เฉพาะคนหย่า · B165 เฉพาะคนม่าย
-{
+await (async () => {
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
   const wed = (age, seed = 7) => {
@@ -4250,10 +4250,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   if (vow) applyFamily(again, vow);
   const now = again.kin.filter((m) => m.role === 'spouse');
   check('ใบ 96 แต่งใหม่: ได้คู่คนใหม่ สถานะอยู่ด้วยกัน · คู่เก่ายังหย่า', !!vow && now.length === 2 && now[0].status === 'divorced' && now[1].alive && !now[1].left && (now[1].status ?? 'together') === 'together' && again.flags.married === true);
-}
+})();
 
 // ใบ tld334 ฉายามีบรรทัดเสียงคนรอบตัว · เป็นข้อความแสดงผลจากตารางฉายา ไม่เข้าผลของ titlesOf (การ์ด/เซฟไม่เปลี่ยน)
-{
+await (async () => {
   const { TITLES, FAMILY_TITLES, FAMILY_GOALS, titlesOf } = await import('../src/engine/titles.mjs');
   const content = loadContent();
   const all = [...TITLES, ...FAMILY_TITLES];
@@ -4267,10 +4267,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const dead = playLife(334, content, BOTS['สายครอบครัว']).state;
   const t = titlesOf(dead);
   check('ใบ tld334 ผลของ titlesOf ไม่มีช่องใหม่', t.titles.length > 0 && [...t.titles, ...t.family].every((x) => !('say' in x)), `${t.titles.length} ฉายา`);
-}
+})();
 
 // ชาเลนจ์ฉายา (ใบ 142): เลือกด้วย hash ไม่แตะ rng · ชาติประจำวันไม่กรองตามสมุด · ตรวจผลด้วยเงื่อนไขฉายาเดิมก่อนตัดเพดาน
-{
+await (async () => {
   const { TITLES, titlesOf, challengePick, challengeMet } = await import('../src/engine/titles.mjs');
   const ids = TITLES.map((t) => t.id);
   const a = challengePick(['hard_worker', 'boss'], 'k1');
@@ -4288,11 +4288,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const old = load({ seed: 334, log: '' });
   check('ใบ 142 เซฟเก่า (ไม่มีช่อง ch) โหลดได้ ไม่งอกชาเลนจ์ · ตรวจฉายาบนชีวิตที่โหลดได้ผลเดิม', !('ch' in old.ui.save) && TITLES.every((t) => challengeMet(old.st, t.id) === challengeMet(dead, t.id)));
   check('ใบ 142 เซฟที่รับชาเลนจ์ โหลดแล้วช่อง ch ยังอยู่', load({ seed: 334, log: '', ch: got[0].id }).ui.save.ch === got[0].id);
-}
+})();
 
 // ศาสนาตอนเกิด (ใบ 26 B93): ตารางศาสนาต่อจังหวัด · ทายาท/เซฟเก่าถือศาสนาเดิม · ไม่มีตาราง = พุทธ ไม่ขยับค่าอื่น
 // ตารางในเทสเป็นของสังเคราะห์ ไม่ใช่ตัวเลขจริงของ สสช.
-{
+await (async () => {
   const content = loadContent();
   const withTable = (provinces, def = 'พุทธ') => ({ ...content, era: { ...content.era, birth: { ...content.era.birth, religion: { default: def, provinces } } } });
   const { religion: realTable, ...noTable } = content.era.birth;
@@ -4358,10 +4358,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     if (af.heir.religion === parent.religion && nextLife(af).religion === parent.religion) kept++;
   }
   check('ศาสนา: ทายาททางเป็นลูก/สายเลือดถือศาสนาของบ้าน', child > 0 && kept === child, `${kept}/${child}`);
-}
+})();
 
 // รับบุตรบุญธรรม (ใบ 99 B114 ข้อ 147 160): op add child + adopted + age · เด็กเข้าบ้านเป็น child ทายาทเหมือนลูกทั่วไป · การ์ดขึ้นเฉพาะ ≥30 ไม่มีลูก เงินไม่ตึง
-{
+await (async () => {
   const content = loadContent();
   const E = await import('../src/engine/index.mjs');
   const adopt = (seed, age, { married = false, sex = 'ชาย' } = {}) => {
@@ -4402,10 +4402,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
       && gate(single, (() => { const s = base(); s.flags.in_debt = true; return s; })()) === false && gate(single, base({ money: 0 })) === false && gate(single, base({}, true)) === false);
   check('ใบ 99 การ์ดมีคู่: ออกเมื่อคู่อยู่ด้วยกัน · ไม่ออกเมื่อไม่มีคู่ · แยกทาง',
     gate(couple, base({}, true)) === true && gate(couple, base()) === false && gate(couple, (() => { const s = base({}, true); s.kin.find((m) => m.role === 'spouse').status = 'apart'; return s; })()) === false);
-}
+})();
 
 // แต่งครั้งแรกหลัง 30 (ใบ 100 B114 ข้อ 159 169): การ์ดคนโสด 31–50 · น้ำหนักลดตามอายุ · ตอบรับ = ธง married + คู่เข้าบ้าน + จดอายุตอนแต่ง · ไม่ออกเมื่อมีคู่แล้ว
-{
+await (async () => {
   const content = loadContent();
   const ids = ['late_wed_work_35_01', 'late_wed_work_45_01', 'late_wed_mid_01'];
   const evs = ids.map((id) => content.events.find((e) => e.id === id));
@@ -4432,10 +4432,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 100 ตัวเลือกที่ไม่ตอบรับไม่ตั้งธง married (ต้องเหลือ ≥3 ทาง ให้ผู้เล่นไม่แต่งได้)', decline.length >= 3);
   const wd = JSON.parse(readFileSync(new URL('../data/first-marriage-age.json', import.meta.url), 'utf8'));
   check('ใบ 100 data/first-marriage-age.json: 4 ช่วงยุคต่อกันไม่ทับ ครอบ 2500–2650 · ชายแต่งช้ากว่าหญิงทุกช่วง · 2560+ ยืมค่า 2550–59 (carry)', wd.bands.length === 4 && wd.bands[0].from === 2500 && wd.bands.at(-1).to === 2650 && wd.bands.every((b, i, a) => b.male > b.female && (i === 0 || b.from === a[i - 1].to + 1)) && wd.bands[3].carry === true && wd.bands[3].male === wd.bands[2].male && wd.bands[3].female === wd.bands[2].female);
-}
+})();
 
 // 05a ผู้นำท้องถิ่น: บันไดรวบผู้ใหญ่บ้าน/กำนัน · ชนะแล้วได้ชื่อย่อยแบบสุ่ม · หัวหน้าพรรคเป็นช่องว่างที่ชิงข้าม · เซฟเลขขั้นเก่าแปลงตอนโหลด
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const steps = content.era.careers.office.steps;
@@ -4509,10 +4509,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     bye = E.nextCard(old);
   }
   check('ผู้นำท้องถิ่น: อายุ 60 พ้นตำแหน่ง การ์ดผลป้าย retire', bye.text?.includes('ผู้นำท้องถิ่น (กำนัน)') && bye.tag === 'retire' && !old.office, `${bye.tag} · ${bye.text}`);
-}
+})();
 
 // ใบ 326: ป้ายนิสัยที่สืบมาบนการ์ดเปิดชีวิต · ขึ้นเฉพาะทายาทที่ได้แต้มจริง (ตัวควบคุม: พ่อแม่ไม่มีนิสัย · เริ่มเกินอายุล็อก · แต้ม 0)
-{
+await (async () => {
   const { introCard } = await import('../src/engine/intro.mjs');
   const content = loadContent();
   const bot = Object.values(BOTS)[0];
@@ -4528,11 +4528,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   content.nature.heir_nature = 0;
   check('ใบ 326 ตัวควบคุม: heir_nature 0 = ไม่มีป้าย', chip(born('bold')) === undefined);
   content.nature.heir_nature = keep;
-}
+})();
 
 // ใบ 29 วาระตามกฎหมาย: ผู้นำท้องถิ่นไม่มีเลือกตั้งซ้ำ · แพ้ตอนมีตำแหน่งได้ลงขั้นเดิมรอบหน้า · นายกฯ รวมไม่เกิน 8 ปี
 // บอทนักการเมืองลงสมัคร/ลงรักษาทุกครั้งที่กดได้ (ไม่ซื้อเสียง) — บอทสุ่มแทบไม่อยู่ถึงครบวาระ ตัวนับจึงว่างเปล่าแล้วผ่านเงียบ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const top = content.era.careers.office.steps.length - 1;
@@ -4618,10 +4618,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     }
   }
   check('ใบ 29 นายกฯ ครบ 8 ปี: การ์ดผลพ้นตำแหน่ง · ป้าย retire · ปิดสาย (ชวนลงอีกไม่ได้)', !!endCard && endCard.tag === 'retire' && pmYears === E.OFFICE.cap && !pm.office && pm.officeBack?.rank === -1 && !E.officeDue(pm), `${endCard?.text} · ${pmYears} ปี`);
-}
+})();
 
 // tld 35 ทะเบียนพรรค: บอทมาตรฐานไม่ได้ตำแหน่ง จึงบังคับพรรค ภาค และขั้น · ทุกตัวคูณมีตัวควบคุมไม่มีพรรค/นอกภาค
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { loadParties } = await import('../src/node/load.mjs');
   const content = loadContent();
@@ -4764,10 +4764,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const falls = (edit) => { const x = structuredClone(raw); edit(x); try { loadParties(x); return false; } catch { return true; } };
   const wrong = [(x) => { x.parties[0].good.win.regions[0] = 'อีสาน'; }, (x) => { x.parties[0].bad = { luck: 1 }; }, (x) => { x.parties[0].good.pay = 1; }, (x) => { x.reserve[0] = x.parties[0].name; }];
   check('tld 35 ทะเบียน 8 + สำรอง 6 · ภาคผิด คีย์แปลก ข้อดี 2 ข้อ ชื่อซ้ำ = ตกตอนโหลด', reg.list.length === 8 && reg.reserve.length === 6 && !falls(() => {}) && wrong.every(falls));
-}
+})();
 
 // tld 38 ระดับชุมชน: บังคับตำแหน่ง โครงการ และปี · ทุกข้อมีตัวควบคุม (โกง · ส.ส. · ไม่มีตำแหน่ง · ไม่โดนคดี)
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const steps = content.era.careers.office.steps;
@@ -4895,11 +4895,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const once = JSON.stringify(kept.comm);
   repairLife348(kept, null);
   check('tld 38 เซฟ: ไปกลับเท่าเดิม · เซฟเก่านับเฉพาะโครงการซื่อกับปีของวาระนี้ · ซ่อมซ้ำไม่เพิ่ม · เคยเป็น ส.ส. ไม่เดา', JSON.stringify(back.comm) === JSON.stringify(one.comm) && Object.keys(kept.comm.good).join() === 'road,dike' && kept.comm.years === 3 && JSON.stringify(kept.comm) === once && !('comm' in wasMp), once);
-}
+})();
 
 
 // tld 40 การ์ดวางมือ + ทายาทรับขั้น: บังคับตำแหน่งและขั้น · ทางส่งต่อเดินผ่านปรโลกจริง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const make = ({ age = 55, lvl = 1, rank = 1, comm = {} } = {}) => {
@@ -4958,10 +4958,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const kid = heir && newLife(heir.seed, content, heir);
   const line = (st) => (st.due.find((c) => c.kind === 'intro')?.story ?? []).filter((t) => t.includes('คนรุ่นก่อนปั้นไว้'));
   check('tld 40 เกิดเป็นลูกจริง: ได้ขั้นต้นแบบ ไม่มีรายได้ มีบรรทัดบนการ์ดเกิด · ชีวิตใหม่ธรรมดาไม่มี', !!kid && kid.comm.lvl === 2 && kid.comm.own === 0 && E.commPay(kid) === 0 && line(kid).length === 1 && !('comm' in newLife(mixSeed(4002, 0), content)), `${heir?.commLvl} ${kid && line(kid)}`);
-}
+})();
 
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { loadParties } = await import('../src/node/load.mjs');
   const content = loadContent();
@@ -5193,11 +5193,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 
   const held = ['found', 'good', 'poach', 'join'].map((k) => E.isOfficeCard({ id: `office_${k}_40` }));
   check('tld 36 ใบพรรคทุกใบนับเป็นใบของตำแหน่ง (ถูกจับโกงแล้วทิ้ง)', held.every(Boolean) && !E.isOfficeCard({ id: 'office_party_40' }));
-}
+})();
 
 // นิทานวัยชรา (thai-life-deep ใบ 23 · B96): ยัดเคสเองที่อายุ TALE_AGE−1 แล้วเดินขึ้นปีจริง — ไม่พึ่งว่าบอทได้หลาน/บุญเรื่องไหน
 // ตัวควบคุม: บุญเท่ากันเอาเรื่องแรก · บาปหนักกว่าไม่ถูกเล่า · ไม่มีหลาน/มีแต่บาป/อายุไม่ถึง = ไม่มีการ์ด ไม่มีช่อง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { addMember: addKin } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -5270,10 +5270,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 24 หลานที่เล่นต่อ: การ์ดนิทาน 1 ใบ เรื่องเดียวกับที่เล่า · คำเรียกตรงฝั่ง ปู่/ย่า/ตา/ยาย', heard.every(([word, cards]) => cards.length === 1 && cards[0].text.startsWith(`${word}เคยเล่า`) && cards[0].text.includes('“เรื่องแรก”') && cards[0].text.includes('อายุ 20')), heard.map(([w, c]) => `${w}: ${c[0]?.text ?? '-'}`).join(' · '));
   const child = bloodHeir({ role: 'child' }), silent = bloodHeir({ tale: false });
   check('ใบ 24 ตัวควบคุม: ลูกสายเลือด / หลานของคนที่ไม่ได้เล่า ไม่มีการ์ดนิทาน', Boolean(child && silent) && !retold(child).length && !retold(silent).length);
-}
+})();
 
 // ตัวเลือกฝืนใจ (dynasty-4): ขาดแค่ค่าสถานะไม่เกิน RELUCT.gap ทุกตัว = กดได้ + ป้าย · ขาดเกินเพดาน/ขาดธงด้วย/ไม่ติด reluctant = ล็อกเหมือนเดิม
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const PROBE = 'reluct_probe_01';
@@ -5301,9 +5301,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ฝืนใจ: ขาดสถานะพอดีเพดาน = กดได้ มีป้าย · ขาดธงด้วย/ไม่ติด reluctant ยังล็อก', near.locked[0] === null && near.reluctant?.[0]?.includes('ฝืนใจ') && near.locked[1] && near.locked[2] && !near.reluctant[1] && !near.reluctant[2], JSON.stringify([near.locked, near.reluctant]));
   check('ฝืนใจ: ขาดเกินเพดาน 1 = ล็อก (soft ไม่เท่า why)', far.locked[0] === 'ฝืนไปก่อน' && !far.reluctant, JSON.stringify([far.locked, far.reluctant]));
   check('ฝืนใจ: ถึงเกณฑ์แล้ว = ตัวเลือกปกติ ไม่มีป้าย', ok.locked[0] === null && !ok.reluctant, JSON.stringify([ok.locked, ok.reluctant]));
-}
+})();
 // ลูกติดของคู่ใหม่ (ใบ 101 · decisions ข้อ 155): บท stepchild ไม่ใช่ทายาทจนรับเป็นบุตรบุญธรรม · หย่าก่อนรับ = ตามคู่ไป
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const home = (age = 35) => {
@@ -5343,10 +5343,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     cards.length === 3 && intro.every((e) => e.when.flags.has.includes('remarried') && e.when.flags.not.includes('has_stepchild') && e.choices.every((c) => c.family.some((o) => o.add === 'stepchild') && c.sets_flags.includes('has_stepchild'))));
   const weds = content.events.filter((e) => /^(remarry|divlove)/.test(e.id)).flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])])).filter((c) => c.sets_flags?.includes('married'));
   check(`ใบ 101 การ์ดแต่งใหม่ทุกทางติดธง remarried (${weds.length} ทาง)`, weds.length > 0 && weds.every((c) => c.sets_flags.includes('remarried')));
-}
+})();
 
 // การ์ดล่อใจตอนมีแฟน (ใบ 179 · decisions 307 · กติกานอกใจ B114): ขึ้นเฉพาะมีแฟนที่ยังไม่แต่ง · ปฏิเสธได้ทุกใบ · ทางรับลง adultery + ธง date_cheated
-{
+await (async () => {
   const content = loadContent();
   const cards = ['date_tempt_young_01', 'date_tempt_work_01'].map((id) => content.events.find((e) => e.id === id));
   const found = content.events.find((e) => e.id === 'date_cheat_found_01');
@@ -5368,9 +5368,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const st = at('partner');
   applyFamily(st, { family: quit.family });
   check('ใบ 179 แฟนรู้: ทางขอเลิกเลิกจริง (ไม่มีแฟนในบ้านแล้ว) · ทุกทางบาปเป็นกลาง', !familyOk(st, { role: 'partner', alive: true }) && found.choices.every((c) => !adult(c) && (c.outcomes ?? []).every((o) => !adult(o))));
-}
+})();
 // ใบ 342 ลองจุดเปลี่ยนอีกทาง: ถ่ายก่อนเลือก → ทางเดิมได้การ์ดผลตรงที่เล่นจริง · ทางอื่นได้ผลของทางนั้น · ชีวิตจริงไม่ถูกแตะ
-{
+await (async () => {
   const content = loadContent();
   let points = 0, same = 0, withResult = 0, other = 0, otherDiff = 0, untouched = 0, tries = 0;
   const ids = new Set();
@@ -5433,10 +5433,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   applyFamily(solo, { family: [{ add: 'partner' }] });
   solo.kin.find((m) => m.role === 'partner').since = 24;
   check('ใบ 342 ตัวควบคุม: ไม่มีแฟน การ์ดแต่งถูกกั้น · คนเดิมมีแฟนคบ 1 ปีแล้วขึ้น', blocked && wedAny(solo));
-}
+})();
 
 // tld175 งานแต่งตามฐานะ: ฐานะหนึ่งเข้าได้ใบเดียว · เงื่อนไขอื่นกับปุ่มเท่ากันทั้ง 3 ใบ · ค่างานและสินสอดต่างตามฐานะ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const cards = ['young_wedding_poor_01', 'young_wedding_01', 'young_wedding_rich_01'].map((id) => content.events.find((e) => e.id === id));
@@ -5455,11 +5455,11 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const echo = back.map((id) => content.events.find((e) => e.id === id));
   check('tld175 ผลย้อน 3 ใบมีอยู่จริง ตัวเลือกและผลเท่ากัน', echo.every(Boolean) && echo.every((e) => JSON.stringify(e.choices) === JSON.stringify(echo[0].choices)));
   check('tld175 หญิงรับสินสอด 0.25/0.5/1', money('receive_dowry') === '0.25,0.5,1', money('receive_dowry'));
-}
+})();
 
 // ใบ 18 RNG แยกสาย: ด่านตายรายปี + บอทใน playLife สุ่มจากคีย์ ไม่พันกับ st.rng ของการ์ด
 // ปักค่า 3 ตัวแรก = ใครเปลี่ยนสูตรคีย์/salt ต้องรู้ตัวว่า lifehash จะต่างทั้งกอง
-{
+await (async () => {
   const content = loadContent();
   const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   check('ใบ 18 hashStr = FNV-1a ("" · "a")', hashStr('') === 0x811c9dc5 && hashStr('a') === 0xe40c292c);
@@ -5504,9 +5504,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   let lifeSame = 0;
   for (let i = 0; i < 20; i++) if (trace(mixSeed(18, i), random) === trace(mixSeed(18, i), greedy)) lifeSame++;
   check('ใบ 18 บอทดึงเลขเพิ่มบนการ์ดหนึ่ง → ชีวิตทั้งชีวิตเท่าเดิม', lifeSame === 20, `${lifeSame}/20`);
-}
+})();
 // ใบ 354 คำเรียกตามเพศที่ใช้เรียก (speechSex) 3 จุด · ผู้เล่นหญิงข้ามเพศ (เกิดชาย) ต้องได้คำฝั่งหญิง · ชายหญิงปกติคำเดิม
-{
+await (async () => {
   const content = loadContent();
   // 1) filialMirrorText = {ลูกดูแลแบบเรา} การ์ด old_kids_care_01
   const mirror = (sex, identity) => filialMirrorText({ sex, identity, filial: { way: 'self' } });
@@ -5562,9 +5562,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     check(`ใบ 354 คำเรียกผู้ให้ของตกทอด (${name}) = ${want}`, !r.err && r.tier === 2 && r.from === want, r.err ?? `tier=${r.tier} from=${r.from}`);
   }
   check('ใบ 354 speechSex หญิงข้ามเพศ = หญิง · ไม่มีอัตลักษณ์ = เพศกาย', speechSex({ sex: 'ชาย', identity: 'หญิงข้ามเพศ' }) === 'หญิง' && speechSex({ sex: 'ชาย' }) === 'ชาย');
-}
+})();
 // ใบ 331 ตัวอย่างมือ: stratum เดียว ข้อ a อันดับรวม +4 จาก 10 · ข้อ b −4 จาก 10 ⇒ เฉลี่ย 0 · shrink 10 ⇒ ±4/20 · stratum ข้อเดียวไม่มีอะไรให้เทียบ
-{
+await (async () => {
   check('ใบ 331 อันดับกลางศูนย์ ค่าเท่ากันได้อันดับเฉลี่ย', centeredRanks([5, 1, 5, 9]).join() === [0, -0.5, 0, 0.5].join(), centeredRanks([5, 1, 5, 9]).join());
   const table = {};
   for (let i = 0; i < 10; i++) { addSample(table, 'c|a b', 'a', 0.4); addSample(table, 'c|a b', 'b', -0.4); addSample(table, 'd|only', 'only', 0.5); }
@@ -5577,9 +5577,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 331 ตาตามตารางกดคะแนนสูงสุดและไม่จด · ตาสำรวจจด', greedy === 1 && quiet && log.length === 1);
   const dyn = { id: 'gen', choices: ['จ่าย 1,200 บาท', 'ไม่จ่าย'] };
   check('ใบ 331 คีย์ตัวเลือก: การ์ดเนื้อหาใช้ลำดับ · การ์ดประกอบสดใช้ข้อความ', choiceKey(dyn, 0, new Set(['gen'])) === 'gen#0' && choiceKey(dyn, 0, new Set()) === 'gen#จ่าย # บาท');
-}
+})();
 // ใบ 127 การ์ดต่อวัยเด็กไม่หักโควตา: quota_free + อายุ < CHAIN_QUOTA_FROM = ไม่หัก · ตั้งแต่อายุตัดหักเหมือนเดิม · ไม่ติดช่องหักเหมือนเดิม (ทั้งเรื่องต่อ next และนัด)
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const four = [0, 1, 2, 3].map((i) => ({ text: `ตัวเลือก${i}`, merit: [{ cat: 'neutral' }] }));
@@ -5608,9 +5608,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     check(`ใบ 127 ${how}: ติดช่องแต่อายุถึงเลขตัด (${E.CHAIN_QUOTA_FROM}) หักเหมือนเดิม`, grown.ok && grown.owed === 1, JSON.stringify(grown));
     check(`ใบ 127 ${how}: อายุก่อนเลขตัด 1 ปียังไม่หัก`, edge.ok && edge.owed === 0, JSON.stringify(edge));
   }
-}
+})();
 // ชะตารุ่นลูกบนการ์ดตาย (ใบ 338): ลูกที่ยังอยู่ทุกคน ไม่รวมหลาน/ลูกที่ตายแล้ว · กองตามวัย/ลูกบุญธรรม/ลูกอยู่ไกล · พี่น้องกองเดียวกันไม่ซ้ำ · ไม่แตะ state/rng
-{
+await (async () => {
   const content = loadContent();
   const cf = content.childFates;
   const flat = (l) => l.map((x) => (typeof x === 'string' ? x : x.t));
@@ -5670,9 +5670,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 338 ตัวตรวจโหลด: ไฟล์จริงผ่าน', loadMut('ok', (s) => s) === 'ผ่าน');
   check('ใบ 338 ตัวตรวจโหลด: ข้อความมีเลข = ตก', loadMut('digit', (s) => s.replace('พอโตพอจะช่วยงานได้', 'พออายุ 9 ก็ช่วยงานได้')).includes('ห้ามมีตัวเลข'));
   check('ใบ 338 ตัวตรวจโหลด: กองเหลือบรรทัดไม่ติดยุคไม่ถึง 3 = ตก', loadMut('thin', (s) => s.replace(/ +- "โตมาพร้อมของของคุณไม่กี่ชิ้น ที่ย้ายตามไปทุกที่"\r?\n/, '')).includes('บรรทัดไม่ติดยุค'));
-}
+})();
 // ใบ 358: ตารางล่อให้ไม่ส่งใบสมัครสอบเหล่าแล้วกด "อ่านเกณฑ์อีกรอบ" ซ้ำ — ปีไม่ขยับ ชีวิตต้องจบได้ด้วยเพดานการตัดสิน
-{
+await (async () => {
   const content = loadContent();
   const ids = new Set(content.events.map((e) => e.id));
   const adv = { 'cadet:apply#ส่งใบสมัคร (# เหล่า)': -1, 'cadet:apply#อ่านเกณฑ์ท้ายใบอีกรอบ': 1 };
@@ -5692,9 +5692,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   let err = '';
   try { learnedLife(seed, content, { ...opt, cap: Infinity, hard: 1500 }); } catch (e) { err = e.message; }
   check('ใบ 358 ตัวควบคุม: เพดานแข็ง throw พร้อม seed', err.includes(`seed ${seed}`) && err.includes('cadet:apply'), err || 'ไม่ throw');
-}
+})();
 // ใบ 356 หญิงข้ามเพศ: แถว lineage เก็บเพศที่ใช้เรียก · ไม่เจอลูกไม่ใช่ลูกเรา (ธง notMine + การ์ด 4 ใบ) · ชายหญิงปกติเท่าเดิม
-{
+await (async () => {
   const content = loadContent();
   const bot356 = BOTS['สายครอบครัว'];
   // 1) lineage: เดินหลังความตายจนได้ทายาท แล้วอ่านแถวล่าสุด
@@ -5757,9 +5757,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   // 3) การ์ด fam_not_mine_* 4 ใบกั้น identity ตามเพศกำเนิด
   const nm = content.events.filter((e) => e.id.startsWith('fam_not_mine_'));
   check('ใบ 356 การ์ด fam_not_mine 4 ใบ when.identity = [ตามเพศกำเนิด]', nm.length === 4 && nm.every((e) => e.when.identity?.join() === 'ตามเพศกำเนิด'), nm.map((e) => e.id).join());
-}
+})();
 // ใบ 257 สายหมอพาความรู้แพทย์ข้ามโลก: ค่าตามธง · ทั้งทางไปกลับและปรโลก · ติดทุกชาติต่อเนื่อง · ทริปกลับนับเฉพาะที่เรียนเพิ่ม
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const T = E.ISEKAI_KNOW_T;
@@ -5814,9 +5814,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const bag = (medic, medic0) => E.tripCarry({ st: { fame: 0 }, know: { medic, trade: 0 }, ...(medic0 && { medic0 }) }).knowledge;
   check('ใบ 257 ทริปกลับ: นับเฉพาะที่เรียนเพิ่ม · ไม่เรียน = 0 · ต่ำกว่าค่าตั้งต้นไม่ติดลบ', bag(20, 20) === 0 && bag(25, 20) === bag(5) && bag(25, 20) > 0 && bag(3, 20) === 0, `${bag(20, 20)} · ${bag(25, 20)} vs ${bag(5)} · ${bag(3, 20)}`);
   check('ใบ 257 ทริปกลับ ตัวควบคุม: เซฟไม่มีช่องใหม่นับรวมเหมือนเดิม', bag(20) > 0, `${bag(20)}`);
-}
+})();
 // ใบ 128 ตัวเลือกผลตายตัวต่อเรื่องได้: result + next = การ์ดผลแล้วตามด้วยการ์ดต่อ · ไม่มี next หรือ when ไม่ผ่าน = จบที่การ์ดผล
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const four = [0, 1, 2, 3].map((i) => ({ text: `ตัวเลือก${i}`, merit: [{ cat: 'neutral' }] }));
@@ -5842,9 +5842,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 128 result+next: การ์ดผลแล้วตามด้วยการ์ดต่ออายุเดียวกัน', chained.first === 'fixed128_parent' && chained.result === 'ผลตายตัว' && chained.after === 'fixed128_follow' && chained.fired === 1 && chained.age === 30, JSON.stringify(chained));
   check('ใบ 128 ตัวควบคุม: result ไม่มี next ไม่ออกการ์ดต่อ', plain.result === 'ผลตายตัว' && plain.after !== 'fixed128_follow' && plain.fired === 0, JSON.stringify(plain));
   check('ใบ 128 result+next: when ของการ์ดต่อไม่ผ่าน = จบที่การ์ดผล', blocked.result === 'ผลตายตัว' && blocked.after !== 'fixed128_follow' && blocked.fired === 0, JSON.stringify(blocked));
-}
+})();
 // ใบ 370 เครื่องใหม่ไม่เด้งแผงอัปเดต · แผ่นอยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดช่วงโค้ดมารันกับที่เก็บปลอม
-{
+await (async () => {
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const code = app.slice(app.indexOf('const NOTES_KEY = '), app.indexOf('// เซฟเก่าไม่มี since'));
   const tail = app.slice(app.indexOf('\ntextApply();'));
@@ -5877,9 +5877,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   // ตัวควบคุม: ถอดทางข้ามเครื่องใหม่ ⇒ เซฟว่างต้องเด้ง
   const mutant = code.replace('if (newDevice) return notesMark();', '');
   check('ใบ 370 ตัวควบคุม: ถอดทางข้าม = เครื่องใหม่เด้ง', mutant !== code && open({}, mutant) === 1);
-}
+})();
 // ใบ 365: ข่าวเศรษฐกิจที่ถูกข้ามเพราะ ERA_GAP ไม่ทำให้พอร์ตขาดทุนปีนั้น · กำไร หนี้ และข่าวชนิดอื่นเท่าเดิม
-{
+await (async () => {
   const base = loadContent();
   const START = 1_000_000;
   const retOf = (seed) => {
@@ -5909,9 +5909,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const debt = { money: -START, workFrom: 0 };
   const owed = firstYear(down, 'economy', debt), owedBase = firstYear(down, null, debt);
   check('ใบ 365 ดอกหนี้ไม่แตะ', owed.money < 0 && owed.money === owedBase.money, `${owed.money} / ${owedBase.money}`);
-}
+})();
 // ใบ tld18 ศิษย์จากอาชีพ ข้อ 1 บทบาท disciple: id นับแยก · ไม่ดึง kinRng/kinSeq/kinCauseRng · เพดานนับคนตายด้วย · ไม่เข้า KIN_HOUSEHOLD
-{
+await (async () => {
   const { DISCIPLE, BOND_START, FUNERAL_WHO, LETTER_TO } = await import('../src/engine/family.mjs');
   const content = loadContent();
   const mk = (n, role = 'disciple') => { const st = aloneLife(7, content); st.age = 45; if (n) applyFamily(st, { family: [{ add: role, n }] }); return st; };
@@ -5944,9 +5944,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const first = letterTo(will)?.role;
   applyFamily(will, { family: [{ add: 'child' }] });
   check('ใบ tld18 จดหมายคำฝาก: ลูกก่อนศิษย์ · ศิษย์ก่อนเพื่อนรุ่น/คู่', first === 'disciple' && letterTo(will)?.role === 'child' && LETTER_TO[1][0] === 'disciple', `${first} → ${letterTo(will)?.role}`);
-}
+})();
 // ใบ tld18 ข้อ 2–3 การ์ดรับศิษย์ + เล่นต่อเป็นศิษย์
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { DISCIPLE, DISCIPLE_ASK, addMember } = await import('../src/engine/family.mjs');
   const { DISCIPLE_HEIR, LEGACY } = await import('../src/engine/afterlife.mjs');
@@ -6062,9 +6062,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const low = at(27, -100);
   const shown = JSON.stringify([still, ...grads, low].map((s) => [s.age, Math.round(s.knowledge), s.school, s.edu, job(s)]));
   check('ใบ tld18 ศิษย์อายุเกินวัยเรียน: ความรู้ถึง = จบอุดมศึกษา หางาน · ไม่ถึง = จบมัธยม · 20 ยังเรียน', still.school === 'uni' && grads.every((s) => s.school === null && s.edu === 'อุดมศึกษา' && job(s)) && low.knowledge < 55 && low.school === null && low.edu === 'มัธยม' && job(low), shown);
-}
+})();
 // ใบ tld392 ศิษย์มีเรื่องต่อ: รับแล้วผูกพันกับคนใหม่ + นัดมาหา · การ์ดมาเยี่ยมไม่ออกเมื่อศิษย์ตาย
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { BOND_START, addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -6112,9 +6112,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const gain = ds.map((m) => m.bond - BOND_START.disciple);
     check(`ใบ tld392 ${id} ศิษย์อายุ ${ages.join('+')} เรียกและลง bond คนที่ ${want + 1}`, card.id === id && named.join() === ds.map((_, i) => i === want).join() && gain.join() === ds.map((_, i) => (i === want ? 8 : 0)).join(), JSON.stringify({ shown: card.id, named, gain }));
   }
-}
+})();
 // tld451 นัดของศิษย์คนไหน การ์ดเรียกชื่อและลง bond คนนั้น · คนนั้นตายก่อน = เงียบ (tld 983) · เดินผ่านการรับศิษย์กับตารางนัดจริง ไม่ยัดการ์ดเข้าคิว
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { addMember } = await import('../src/engine/family.mjs');
   const content = loadContent();
@@ -6173,9 +6173,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const waits = st.scheduled.filter((x) => x.event === 'pupil_visit_02');
   check('tld451 × ใบ 145 นัดรอได้ไม่ถูกใส่ชื่อศิษย์', waits.length === 2 && waits.every((x) => x.wait && !('who' in x)), JSON.stringify(waits));
-}
+})();
 // ใบ 83 บรรทัดคนในการ์ด "เข้าสู่ช่วง…" (decisions 709): อ่าน state ล้วน · ข้อความตามที่เจ้าของเคาะ · ไม่มีเลขในบรรทัด
-{
+await (async () => {
   const E83 = await import('../src/engine/index.mjs');
   const { stagePeople } = E83;
   const mk = (parents, kin, outside) => ({ birthYear: 2000, parents, kin, outside });
@@ -6240,10 +6240,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     }
   }
   check('ใบ 83 การ์ด stage จริงมี people 1–2 บรรทัดทุกใบ', seen >= 6 && bad === 0, `seen ${seen} bad ${bad}`);
-}
+})();
 
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const holder = (rank, i = 0) => {
@@ -6312,10 +6312,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
       check(`ใบ 34 ตัวควบคุม: ${crack.id} ถือตำแหน่งแล้ว ${id} ถูกแฉ/ยอมรับ = พ้นตำแหน่ง`, !!st && st.office === null);
     }
   }
-}
+})();
 
 // tld 137 เรื่องต่อประจำอาชีพ: รูปของสาย (ตรวจทุกสาย job_*) + เปลี่ยนงานกลางเรื่องแล้วยังจบ
-{
+await (async () => {
   const content = loadContent();
   const cards = content.events.filter((e) => e.arc?.startsWith('job_'));
   const arcs = [...new Set(cards.map((e) => e.arc))];
@@ -6361,9 +6361,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   check('tld137 เปลี่ยนงานหลังตอน 1 แล้วเรื่องยังจบ', opened >= 3 && closed === opened, `${closed}/${opened}`);
   check('tld137 ตอนห่างกันตามตัวคุมสาย', gaps.length > 0 && gaps.every((g) => g >= 4), gaps.join(' '));
-}
+})();
 // ---------- ใบ 360: คำใต้ชื่อบนปุ่มเลือกผู้สืบสกุล ----------
-{
+await (async () => {
   const kid = (id, born, extra) => ({ id, role: 'child', born, alive: true, bond: 50, ...extra });
   const home = (a, b, c) => ({ kin: [kid(1, 2000, a), kid(2, 2002, b), kid(3, 2004, c), { id: 9, role: 'grandchild', of: 1, alive: true }] });
   const say = (st, id) => heirWords(st, id).join(' · ');
@@ -6372,10 +6372,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const hid = home({ bond: 90, notMine: true }, { bond: 10, far: true, notMine: true }, { notMine: true, paternity: true });
   check('ใบ 360 notMine ไม่เปลี่ยนคำสักตัว', [1, 2, 3].every((i) => say(hid, i) === say(st, i)));
   check('ใบ 360 ลูกคนเดียวไม่บอกลำดับ · ไม่มีเลขในคำ', say({ kin: [kid(1, 2000)] }, 1) === 'คุ้นเคย' && ![1, 2, 3].some((i) => /[0-9๐-๙]/.test(say(st, i))));
-}
+})();
 
 // ---------- ใบ 131: ธงหนีทหารในการ์ดราชการ ----------
-{
+await (async () => {
   const { jobCard, DRAFT_EVADED } = await import('../src/engine/career.mjs');
   const { recruitCard } = await import('../src/engine/rank.mjs');
   const content = loadContent();
@@ -6388,10 +6388,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const r1 = recruitCard(flagged).choices, r0 = recruitCard(clean).choices;
   check('ใบ 131 ประกาศรับสมัคร: ติดธง = ทุกทางสมัครไม่ผ่าน ค่าเท่าทางตกเดิม', joins(r1) === 0 && r0.slice(0, 4).every((c, i) => r1[i].outcomes.length === 1 && JSON.stringify(r1[i].outcomes[0].effects) === JSON.stringify(c.outcomes[1].effects)));
   check('ใบ 131 ตัวควบคุม: ไม่มีธง = ยังผ่านได้', joins(r0) === 4 && joins([gov(clean)]) === 1);
-}
+})();
 // ใบ 375: การ์ดให้รู้สึกถึงผลนิสัยสุขภาพ (felt_health) · ทุกใบขึ้นเฉพาะมีธงของตัวเอง · ผลตัวเลือกเล็ก ไม่แตะตัวคูณ
 // ตัวเลือกเลิกล้างได้เฉพาะธงของใบนั้น · ใบออกกำลังไม่ตั้ง/ล้างธง · เล่นผ่านท่อจริงแล้วทุกใบต้องออกอย่างน้อยหนึ่งครั้ง
-{
+await (async () => {
   const content = loadContent();
   const felt = content.events.filter((e) => e.id.startsWith('felt_'));
   const FLAG = { felt_sporty_stairs_01: 'sporty', felt_sporty_fall_01: 'sporty', felt_smoker_breath_01: 'smoker', felt_drinker_morning_01: 'heavy_drinker' };
@@ -6423,9 +6423,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     });
   }
   check('ใบ 375 เล่นผ่านท่อจริง: ทุกใบออกอย่างน้อยหนึ่งครั้ง ไม่มีใบไหนออกตอนไม่มีธง', Object.values(seen).every((n) => n > 0) && bad === 0, `${JSON.stringify(seen)} ไม่มีธง ${bad}`);
-}
+})();
 // ใบ 367 fam-1: ได้ลูกคนแรก → นัดถามคนที่สองปีที่ 3 · คนมีคู่แยกใบตามอายุตอนถึงปี ไม่มีนัดสำรอง · รับเลี้ยงเดี่ยวมีใบ "รับอีกคน" ของตัวเอง
-{
+await (async () => {
   const content = loadContent();
   const PAIR = ['30', '35', '40'].map((k) => `fam_second_baby_${k}_01`);
   const SINGLE = 'fam_second_adopt_01';
@@ -6548,9 +6548,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     rich = force(st, SINGLE);
   }
   check('ใบ 367 เงินตึง: ปุ่มรับอีกคนล็อก · เงินพอไม่ล็อก (ตัวควบคุม)', !!tight && !!rich && !!tight.card.locked[adoptIdx] && !rich.locked[adoptIdx] && !openChoices(tight.card).includes(adoptIdx) && openChoices(rich).includes(adoptIdx), tight ? `${tight.seed} ${tight.occupation}` : 'ไม่พบสถานะเงินตึงที่ใบเปิด');
-}
+})();
 // สภาวะชั่วคราวมีวันหมด (59a): จดส่วนของตัวเองบน st.chronic · หมดแล้วถอนเท่าที่ใส่จริง · ส่วนสภาวะไม่จาง · เซฟกลางสภาวะเดินต่อได้ผลเดิม
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const mk = () => { const s = newLife(mixSeed(1, 590), content); s.age = 30; s.chronic = {}; s.chronicAge = {}; delete s.conds; return s; };
@@ -6683,9 +6683,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const nm = mm(true);
   check('สภาวะป้าย: ไม่มีชื่อในตาราง = ไม่ขึ้นป้าย', E.condLabels(nm).length === 0 && E.condLabels(mm(false)).length === 0);
   check('สภาวะป้าย: ตารางชื่อจริงโหลดได้ (ว่างได้ แต่ต้องเป็นอ็อบเจ็กต์)', content.conds && typeof content.conds === 'object' && !Array.isArray(content.conds));
-}
+})();
 // ใบ 372: when.family bond + การ์ดคนใกล้ตัวมาขอให้ช่วย (close_asks)
-{
+await (async () => {
   const content = loadContent();
   const card = (id) => content.events.find((e) => e.id === id);
   const mk = (age) => { const s = newLife(7, content); s.age = age; return s; };
@@ -6755,9 +6755,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const deadSp = mk(40);
   const dm = addMember(deadSp, 'spouse'); dm.bond = 90; dm.since = deadSp.age - 15; dm.alive = false;
   check('ใบ 372 คู่ตายผูกพัน 90 อยู่ด้วยกัน 15 ปี = การ์ดคู่ไม่ออก (ใบทำงาน/ใบชรา/ใบถามซ้ำ)', ['close_ask_spouse_work_01', 'close_ask_spouse_old_01', 'close_ask_spouse_again_01'].every((id) => !whenOk(deadSp, { ...card(id).when, age: undefined })));
-}
+})();
 // ใบ 65-18: บรรทัด "เพราะ…" บนการ์ดผล — เหตุเดียวที่แรงเกินขั้นต่ำและชนะกรรม · ช่องแยกจากข้อความการ์ด
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const P = (karma, ...rest) => [{ id: 'karma', push: karma }, ...rest.map(([id, push]) => ({ id, push }))];
   check('ใบ 65-18 เลือกเหตุแรงสุดตัวเดียว', E.pickWhy(P(0, ['stat:health', 0.3], ['stat:knowledge', 0.5])) === 'stat:knowledge');
@@ -6801,9 +6801,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 65-18 เคสกรรมติดลบดันสวนจริง: karma ติดลบและแรงกว่าความรู้', sinPush.find((x) => x.id === 'karma').push < -sinPush.find((x) => x.id === 'stat:knowledge').push, JSON.stringify(sinPush));
   const bare = sit(90, { c: { ...content, nature: { ...content.nature, why: undefined } } });
   check('ใบ 65-18 ตัวควบคุม: ถอดคำ why = ไม่มีบรรทัด', 'สอบผ่าน' in bare && bare['สอบผ่าน'] === null, JSON.stringify(bare));
-}
+})();
 // ใบ 195: ปุ่มไปหาหมอบนการ์ดเตือน — จ่าย 1 เท่า income_x แลกหลอด +20 · เงินไม่พอล็อก · บอท seek กดหมอ ที่เหลือกดช่างมันเหมือนก่อนมีปุ่ม
-{
+await (async () => {
   const content = loadContent();
   const warnAt = (money, health) => {
     const st = newLife(7001, content);
@@ -6846,9 +6846,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   };
   const seek = run(way('seek')), avoid = run(way('avoid'));
   check('ใบ 195 ท่อจริง: บอท seek กดหมอ ≥1 · avoid 0 · มีการ์ดเตือนออก', seek.docs >= 1 && avoid.docs === 0 && avoid.warns >= 1, `seek ${seek.docs}/${seek.warns} · avoid ${avoid.docs}/${avoid.warns}`);
-}
+})();
 // ใบ 166 ฝันปู่: ชาติก่อนเคยเทวดาเท่านั้นที่เจอ · ออกครั้งเดียว · ฟังฝัน (heed) ตั้งธง + ใบข่าวปีถัดไป · ตัวเลือกอื่นไม่ตั้งธงไม่เจอใบข่าว
-{
+await (async () => {
   const content = loadContent();
   const D = 'bel_ancestor_dream_01', S = 'bel_ancestor_dream_spared_01';
   const choiceIds = content.events.find((e) => e.id === D).choices.map((c) => c.id);
@@ -6886,9 +6886,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 166 ไม่เคยเทวดา ไม่เจอใบฝัน (ชีวิตเดียวกัน ถอด deva)', plainShown === 0 && hits > 0, `เจอ ${plainShown}`);
   check('ใบ 166 ฟังฝัน (heed) ตั้งธง dream_spared และเจอใบข่าวปีถัดไป', hits > 0 && heedFlag && heedNews);
   check('ใบ 166 ตัวควบคุม: โทรเตือน (call_home) ไม่ตั้งธง ไม่เจอใบข่าว', hits > 0 && !callFlag && !callNews);
-}
+})();
 // ใบ 376 health-3: การ์ดสิทธิรักษา 3 ใบ ออกเฉพาะหลังปีเริ่มระบบ · อาชีพ/สายงานไม่ตรงไม่ออก
-{
+await (async () => {
   const content = loadContent();
   const IDS = ['workh_social_security_01', 'workh_gold_card_01', 'workh_civil_benefit_01'];
   const force = (st, id) => {
@@ -6939,9 +6939,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const GOLD_KEEP = Object.keys(JSON.parse(readFileSync(new URL('../data/careers.json', import.meta.url), 'utf8')).ladders).filter((l) => !['gov', 'police', 'army'].includes(l));
   check('ใบ 376 บัตรทองออกครบ 25-100 กับทุกสายที่ไม่ใช่ gov/police/army (private · trade · hunter ฯลฯ)', GOLD_KEEP.length >= 3 && GOLD_KEEP.every((l) => reach(GOLDF, { ladder: l, occupation: 'farmer' }) === '25-100'), GOLD_KEEP.map((l) => `${l}:${reach(GOLDF, { ladder: l, occupation: 'farmer' })}`).join(' '));
   check('ใบ 376 ใบที่แตกต่อวัยทุกใบประกาศ years', [...SSF, ...GOLDF, ...CIVILF].every((id) => content.events.find((e) => e.id === id)?.years));
-}
+})();
 // ใบ 381: when.working + when.not (ยกเว้นทั้งก้อน) · บัตรทองไม่ออกกับลูกจ้างประกันสังคมที่ทำงานอยู่ (เงื่อนไขชุดเดียวกับการ์ดประกันสังคม)
-{
+await (async () => {
   const content = loadContent();
   const GOLDF = ['workh_gold_card_01', 'workh_gold_card_02', 'workh_gold_card_03', 'workh_gold_card_04'];
   const evs = GOLDF.map((id) => content.events.find((e) => e.id === id));
@@ -6973,9 +6973,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const st = life(35, { ladder: 'private' });
   check('ใบ 381 when.not ผ่านครบ = ไม่ออก · ผ่านไม่ครบ = ออก', !whenOk(st, { not: { occupation: ['factory'], ladder: ['private'] } }) && whenOk(st, { not: { occupation: ['factory'], ladder: ['trade'] } }) && whenOk(st, { not: { occupation: ['farmer'] } }));
   check('ใบ 381 when.working true/false ตามช่วงทำงาน', whenOk(st, { working: true }) && !whenOk(st, { working: false }) && whenOk(life(70), { working: false }) && whenOk(life(30, { workFrom: null }), { working: false }));
-}
+})();
 // ใบ 196 สุขภาพเชิงรุก: การ์ดนัดอายุออกแน่ · ทุกทางที่บวกหลอดมีต้นทุน · ทางถูกบวกน้อยกว่าทางแพง · ทางที่ล้างธงล้างจริง · ใบธงออกเฉพาะคนมีธง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const cards = content.events.filter((e) => e.id.startsWith('h196_'));
@@ -7050,10 +7050,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 196 ออกกำลัง: ทุกทางที่เริ่มตั้งธง sporty · ไม่เริ่มไม่ตั้ง', ['gym', 'park', 'football'].every((id) => pick(ex, id, {}).flags.sporty) && !pick(ex, 'not_now', {}).flags.sporty);
   const h = (card, id) => { const st = pick(card, id, {}); return st; };
   check('ใบ 196 ตรวจ 46: ทางแพงจ่ายเงินแล้วหลอดขึ้นมากกว่าทางร้านยา', (() => { const a = h(byId('h196_checkup_mid'), 'private_full'), b = h(byId('h196_checkup_mid'), 'pharmacy'); return a.money < b.money && a.health > b.health; })());
-}
+})();
 
 // ใบ 379 พ่อแม่เลือกทางเรียนให้ลูก: ช่อง path บนลูก (ใส่เมื่อมีค่า) → ทายาทสายเลือด (ค่าเริ่ม + startSchool)
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -7165,10 +7165,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   // ตัวควบคุม: ถอดช่อง/ตารางออก = กลับเป็นเดิม
   check('ใบ 379 ตัวควบคุม: ไม่มีตาราง kidPath ในเนื้อหา → ค่าเริ่มไม่ขยับ', Object.keys(E.kidPathBonus({}, { p1: 'far' })).length === 0 && Object.keys(E.kidPathBonus(kp, null)).length === 0);
-}
+})();
 
 // ใบ 348: ชุดการ์ดผลแยกตามผล · ลำดับ รหัสตรง+หมวด → รหัสตรง → คีย์รวม+หมวด → คีย์รวม → ชุดตามหมวด · ไม่ใส่ on = เลือกเท่าเดิมทุกไบต์
-{
+await (async () => {
   const v = (name, on) => ({ name, ...(on && { on }), choices: [] });
   const pick = (data, key, evId, age = 30, seed = 7) => resultVariant(data, key, evId, age, seed)?.name ?? null;
   const data = {
@@ -7200,10 +7200,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 348 ไม่มีแบบ on = เลือกเท่าสูตรเดิมทุกไบต์ (40 seed × 3 วัย × 3 คู่)', same);
   const st = { content: { resultChoices: data }, age: 30, seed: 7 };
   check('ใบ 348 ช่อง rc ใส่เมื่อมีชุดที่ตรงผลเท่านั้น ไม่มีชุด = ไม่มีช่อง', resultSlot(st, 'good/happiness', 'promo_gov_1').rc === 'good/happiness' && !('rc' in resultSlot(st, 'bad/health', 'zzz')) && !('rc' in resultSlot({ ...st, content: { resultChoices: { cards: { a: [v('x', 'good')] } } } }, 'mid', 'a')));
-}
+})();
 
 // ใบ 348 ชุดแรก: promo_*/office_* ได้ชุดตามผลจากการ์ดที่ engine สร้างจริง · เซฟที่ค้างการ์ดผลโหลดเล่นต่อได้ตรงปุ่มเดิม
-{
+await (async () => {
   const content = loadContent();
   const FIRST = { good: 'เลี้ยงทีมที่ช่วยกันมา', mid: 'ใช้เย็นไปอ่านเพิ่ม', bad: 'เล่าเรื่องนี้ให้คนไว้ใจฟัง' };
   const catOf = (rc) => (rc.startsWith('good') ? 'good' : rc.startsWith('bad') ? 'bad' : rc);
@@ -7238,10 +7238,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     rv('good/happiness', 'promo_gov_1') === FIRST.good && rv('mid', 'promo_gov_1') === FIRST.mid && rv('bad/happiness', 'promo_gov_1') === FIRST.bad && rv('bad/money', 'promo_gov_1') === FIRST.bad && rv('good/money', 'promo_gov_1') === FIRST.good);
   check('ใบ 348 office_0..5 ชนะ=mid แพ้=bad คนละชุด · นอกรอบ office_budget_* ไม่โดนทับ',
     [0, 1, 2, 3, 4, 5].every((i) => rv('mid', `office_${i}`) === 'ออกรถขอบคุณคนที่เลือก' && rv('bad/happiness', `office_${i}`) === 'ไปขอบคุณคนที่ยังเลือกคุณ') && rv('mid', 'office_budget_1') !== 'ออกรถขอบคุณคนที่เลือก');
-}
+})();
 
 // ใบ 348 ชุดสอง: รหัสการ์ดจริงของ fam_try_baby_*/late_wed_* ได้ชุดถูกหมวด · คีย์รวมไม่กินรหัสตรง (ตรวจจากเนื้อหาจริง ทุก seed/อายุ)
-{
+await (async () => {
   const content = loadContent();
   const cards = content.resultChoices.cards;
   const firsts = (key, cat) => new Set(cards[key].filter((v) => v.on === undefined || [].concat(v.on).some((o) => cat.startsWith(o))).map((v) => v.choices[0].text));
@@ -7253,10 +7253,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const own = firsts('late_wed_mid_01', 'good/money'), wild = new Set(cards['late_wed_work_*'].map((v) => v.choices[0].text));
   check('ใบ 348 late_wed_mid_01 ไม่ถูกคีย์ late_wed_work_* กิน · late_wed_work_35_01 ไม่ได้ชุดของ mid_01',
     seeds.every((sd) => ['good/money', 'bad/health'].every((cat) => !wild.has(pick(cat, 'late_wed_mid_01', sd)) || firsts('late_wed_mid_01', cat).has(pick(cat, 'late_wed_mid_01', sd))) && own.has(pick('good/money', 'late_wed_mid_01', sd)) && !cards['late_wed_mid_01'].some((v) => v.choices[0].text === pick('good/money', 'late_wed_work_35_01', sd))));
-}
+})();
 
 // ใบ 394: ตัวเลือกบนการ์ดผล (chooseResult) พาชีวิตข้ามเกณฑ์สุขภาพ = การ์ดเตือนเข้าคิว · ชุดตัวเลือกฉีดเอง ไม่พึ่งเนื้อหา/สุ่ม
-{
+await (async () => {
   const hurt = { text: 'ฝืนต่อ', effects: { health: -1 }, merit: [{ cat: 'neutral' }] };
   const content = { ...loadContent(), resultChoices: { sets: { h394: [{ choices: [hurt, { ...hurt, text: 'ฝืนอีกแบบ' }] }] } } };
   const run = (health) => {
@@ -7278,10 +7278,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 394 ใบถัดไปเป็นการ์ดเตือน กดแล้วเกมเดินต่อได้', next.kind === 'warn' && !thrown, thrown || next.kind);
   const high = run(90);
   check('ใบ 394 ตัวควบคุม: หลอดลดแต่ไม่ข้ามเกณฑ์ = ไม่มีการ์ดเตือน', high.reached && high.st.health > WARN.human && high.warns === 0, `ถึง ${high.reached} · หลอด ${high.st.health} · เตือน ${high.warns}`);
-}
+})();
 
 // ใบ 347: ชุดตัวเลือกการ์ดผลหมวดระบบ + แบบเด็ก/ผู้ใหญ่ตัดที่ 13
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { resultVariant } = await import('../src/engine/results.mjs');
   const content = loadContent();
@@ -7343,12 +7343,12 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const miss = sys.filter((k) => !rc.sets[k]?.length);
   const adultOnly = ['inherit', 'retire'].filter((k) => !rc.sets[k].every((v) => v.ages?.[0] === 18 && v.ages[1] === 120) || resultVariant(rc, k, undefined, 17, 1) !== null);
   check('ใบ 347 ระบบ 9 หมวดมีชุดครบ · inherit/retire ออกเฉพาะ 18+', !miss.length && !adultOnly.length, `ขาด ${miss.join()} · ผิดอายุ ${adultOnly.join()}`);
-}
+})();
 
 import { isWorking as isWorking364, RETIRE_AGE as RETIRE_AGE364 } from '../src/engine/life.mjs';
 import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
 // tld 364 นายพลถูกจับตา: ใบใบ้ตั้งธงได้เฉพาะยศสูงสายทหาร · ใบเรียกสอบออกทางนัดเท่านั้นและล้างธงทุกทาง · ไม่มีคำยึดอำนาจ
-{
+await (async () => {
   const content = loadContent();
   const hint = content.events.find((e) => e.id === 'army_hint_01');
   const summon = content.events.find((e) => e.id === 'army_summon_01');
@@ -7429,7 +7429,7 @@ import { earlyCard as earlyCard364 } from '../src/engine/rank.mjs';
   check('tld364 ใบใบ้อายุสูงสุด: นัดใบเรียกสอบไกลสุดก่อนอายุ 60 (decisions 634)', late.length > 0 && Math.max(...late) < RETIRE_AGE364, `นัด ${late.join(',')}`);
   const flaggedWays = hint.choices.filter((c) => c.sets_flags?.includes('army_watched')).length;
   check('tld364 ใบใบ้: ตั้งธง ⇔ นัดใบเรียกสอบใน 2–5 ปี', bad.length === 0 && flaggedWays > 0 && flaggedWays < hint.choices.length, bad.join(' · ') || `ตั้งธง ${flaggedWays}/${hint.choices.length} ทาง`);
-}
+})();
 
 // ใบ 371 ป้าย "ยังไม่เคยลอง" · ที่เก็บข้ามชีวิตเป็น object ล้วน (ห้าม Map/Set) · ไม่มีที่เก็บ = ไม่ขึ้นป้ายเท็จ
 // โยน error กลางเทส = ตกเป็นข้อ ไม่ใช่ทำให้ทั้งไฟล์ล้ม (mutant ที่ทำที่เก็บพังจะเห็นเป็นข้อที่ตก)
@@ -7626,7 +7626,7 @@ try {
   check('tld413 เทสวุฒิไม่โยน error', false, String(e.message).slice(0, 120));
 }
 // ใบ 397: ธงจากหมุด 6 · 17 · 48 เปิดตัวเลือกเสริมบนการ์ดเดิม
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -7661,9 +7661,9 @@ try {
   const quiet = rows.map((r) => r[1]);
   const others = ['school_start', 'milestone_teen_crossroad', 'milestone_fourth_cycle'].flatMap((id) => ev(id).choices.map((c, i) => [ev(id), c, i])).filter(([, c]) => !quiet.includes(c.text) && !c.show_if?.tree); // ตัวเลือกโหนดต้นไม้ (395/396) ล็อกเมื่อยังไม่ปลด กดไม่ได้
   check('ใบ 397 ตัวควบคุม: ตัวเลือกหมุดข้ออื่นไม่ตั้งธง', others.length > 0 && others.every(([pin, , i]) => after(pin, i) === ''), String(others.length));
-}
+})();
 // ใบ 380 ยกวุฒิหลังทำงาน: effects.edu_up ยกทีละขั้น · ไม่เกินอุดมศึกษา · ไม่ลดวุฒิ · ตัวเลือกที่ไม่ผูกไม่ขยับ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -7711,9 +7711,9 @@ try {
   }
   check('ใบ 380 ใบเรียนต่อ: ไม่ออกให้คนวุฒิอุดมศึกษา (และเคสนี้เกิดจริงในตัวอย่าง)', shown === 0 && degreeInWindow > 0, `ออกให้จบอุดม ${shown} · ชีวิตเข้าเคส ${degreeInWindow}/${NL}`);
   check('ใบ 380 ใบเรียนต่อ: ออกจริงในชีวิตบอทสุ่ม ≥ 8%', seen / NL >= 0.08, `${seen}/${NL}`);
-}
+})();
 // หมดไฟ (ใบ 398): เดินปีผ่าน lifeTreeYear ของจริง · ต้นไม้ย่อ: long/other ยาวไม่มีการ์ด · short ปีเต็มแล้วรอการ์ด
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const B = base.tree.burnout;
@@ -7775,10 +7775,10 @@ try {
   };
   check('ใบ 398 พักอยู่แล้วตอบการ์ดด่าน = ปลดโหนด แต่ยังพัก', answer(true) === 'true|null' && answer(false) === 'true|long', `${answer(true)} · ${answer(false)}`);
   check('ใบ 398 ทุ่มใหม่ = เลิกพัก', (() => { const { st } = walk(30, 1, go('long')); E.lifeTreeRest(st); const on = st.tree.rest; E.treeInvestNode(st, 'other'); return on === true && !('rest' in st.tree) && st.tree.cur === 'other'; })());
-}
+})();
 
 // ---------- ใบ 132: เนื้อหาเกณฑ์ทหาร ----------
-{
+await (async () => {
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
   const lot = ev('sex_lottery_01');
@@ -7805,9 +7805,9 @@ try {
   const evadeRun = play('evade'), rotcRun = play('rotc');
   check('ใบ 132 หลบหนี: ทุกคนที่เจอการ์ดจับติดธง ไม่มีการ์ดปลด', evadeRun.lot > 0 && evadeRun.flag === evadeRun.lot && evadeRun.disch === 0, JSON.stringify(evadeRun));
   check('ใบ 132 รด. ครบ: ไม่เจอการ์ดจับเลย', rotcRun.rotc > 0 && rotcRun.lot < evadeRun.lot, JSON.stringify(rotcRun));
-}
+})();
 // ---------- ใบ 405: ถูกจับทุจริตแล้วพ้นตำแหน่งทันที ----------
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const holder = (rank = 1) => {
@@ -7881,19 +7881,19 @@ try {
   gone.dead = true;
   repairLife(gone, null);
   check('ใบ 405 เซฟชีวิตที่จบแล้ว: ตำแหน่งตอนตายคงเดิม', gone.office?.rank === 1 && lines(gone).length === 0);
-}
+})();
 // ใบ tld402 ป้ายผลหาไอคอนจากชื่อบนจอ — เปลี่ยนชื่อค่าแล้วลืมคีย์ จอจะแสดงเป็นคำแทนไอคอนโดยไม่มี error
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { fxIconRow, ISEKAI_HP } = await import('../src/ui/labels.mjs');
   const WORD_ONLY = ['บารมี'];
   const names = [...Object.values(E.STAT_LABELS), ...Object.values(E.ISEKAI_FX), ISEKAI_HP, 'รายได้'];
   const bare = [...new Set(names)].filter((n) => !WORD_ONLY.includes(n) && !fxIconRow([n]));
   check('ใบ tld402 ชื่อค่าบนจอทั้งชาติไทยและต่างโลกมีไอคอนครบ', bare.length === 0, bare.join(' '));
-}
+})();
 
 // tld 33 ข้อเสนองานที่อื่น (decisions 712): สายบำนาญขั้น 1..ก่อนบนสุด · รับแล้วรายได้ไม่ตก · ปฏิเสธเลื่อนเร็วขึ้น · ครั้งเดียว/ชีวิต · เซฟค้างการ์ดโหลดได้
-{
+await (async () => {
   const content = loadContent();
   const R33 = await import('../src/engine/rank.mjs');
   const L33 = await import('../src/engine/life.mjs');
@@ -7985,10 +7985,10 @@ try {
     if (met) met33++;
   }
   check('tld33 สัดส่วนคนสายบำนาญขั้น 1+ ที่เจอข้อเสนอ (n เล็ก) มีและอยู่ 10–45%', met33 > 0 && pool33 >= 5 && met33 / pool33 >= 0.1 && met33 / pool33 <= 0.45, `${met33}/${pool33} (ทุกชีวิต ${N33})`);
-}
+})();
 
 // ใบ 406: การ์ดตามมาหลังใบผ่านงานปลอม — นัดจากผลเลิกจ้างของ pay_damage ผลเดียว · อยู่นอกบ้านต้องเลื่อนจนกลับ ไม่ออกผิดที่และไม่หาย
-{
+await (async () => {
   const content = loadContent();
   const ASK = 'risky_cert_asked_01';
   const caught = content.events.find((e) => e.id === 'risky_cert_caught_01');
@@ -8080,9 +8080,9 @@ try {
   const leaked = Object.keys(shut).filter((k) => open(shut[k]));
   check('ใบ 406 ลูกจ้างได้ใบ · มีกิจการเอง รับราชการ หรืออาชีพนอกรายการไม่ได้', open({}) && leaked.length === 0, leaked.join(' '));
   check('ใบ 406 ทุกทางเลือกของการ์ดตามมาไม่ล็อกและไม่ตั้งธง', asked.choices.length === 4 && asked.choices.every((c) => !c.requires && !c.sets_flags && !(c.outcomes ?? []).some((o) => o.sets_flags)));
-}
+})();
 // ใบ 423: ล้างโหนดตอนการ์ดเปิดอยู่ — ปุ่มที่โหนดนั้นปลดไว้ต้องหายจากการ์ดใบเดิม ไม่ใช่ยังโชว์แล้ว choose throw
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const N = [{ cat: 'neutral' }];
@@ -8124,9 +8124,9 @@ try {
   let got = 0, miss = 0;
   const { state } = playLife(mixSeed(1, 42301), base, Object.assign((...x) => random(...x), { tree: (st, card) => { if (card?.kind) got++; else miss++; } }));
   check('ใบ 423 playLife ส่งการ์ดที่เปิดอยู่ให้ hook ต้นไม้ทุกครั้ง', state.dead && got > 20 && miss === 0, `${got}/${miss}`);
-}
+})();
 // ใบ 117 ธุดงค์: ผลตายของการ์ดนอกดันเจียนต้องจบชีวิตจริง · lint ยอม die เฉพาะการ์ดของคนถือโหนด o5 (accident) หรือตัวเลือกของนักล่า
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { RULES } = await import('../src/node/lint/index.mjs');
   const content = loadContent();
@@ -8166,9 +8166,9 @@ try {
   const rule = RULES.find((r) => r.id === 'dungeon-die');
   const hits = (when, die) => { let n = 0; rule.event({ when, choices: [{ id: 'a', outcomes: [{ weight: 1, effects: { die } }] }] }, {}, () => n++); return n; };
   check('ใบ 117 lint: o5 + accident ผ่าน · ไม่มี o5/hunter หรือสาเหตุอื่นตก', hits({ tree: ['o5'] }, 'accident') === 0 && hits({}, 'accident') === 1 && hits({ tree: ['o2'] }, 'accident') === 1 && hits({ tree: ['o5'] }, 'assault') === 1);
-}
+})();
 // ใบ 439 ธุดงค์/แม่ชีทั้งปี: ปีนั้นไม่จั่วกองสุ่มต่อ · ตัวควบคุม = การ์ดเดียวกันถอด pool_stop แล้วต้องมีใบกองตามมา
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const inPool = new Set(content.events.filter((e) => e.weight !== undefined).map((e) => e.id));
@@ -8199,10 +8199,10 @@ try {
     const on = run(true), off = run(false);
     check(`ใบ 439 ${pick} ทั้งปีไม่มีใบกองสุ่มตาม · ตัวควบคุมมี`, stay.effects.pool_stop === true && on.drawn === 0 && off.drawn > 0, ` on ${on.drawn} off ${off.drawn}`);
   }
-}
+})();
 // ใบ 439 อีกฝั่ง: นัดของปีนั้นยังออก · เซฟกลางปีแล้วโหลดยังไม่จั่ว · ปีใหม่จั่วตามปกติ
 // ใบ tld112 ศาลยมต้นวง: ก่อนศาลไม่ลงบัญชี · กรวดน้ำ/สารภาพ/ปฏิเสธขยับค่าเริ่มวง · ปฏิเสธ = พญายมเล่าบาปหนักสุด
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { snapshot, restore } = await import('../src/engine/save.mjs');
   const content = loadContent();
@@ -8234,10 +8234,10 @@ try {
     if (seen) dueSeen++;
   }
   check('ใบ 439 นัดปีนั้นยังออก · โหลดเซฟกลางปีแล้วไม่จั่ว · ปีใหม่จั่วได้', lives >= 10 && dueSeen === lives && sameYear === 0 && nextYear > 0, ` due ${dueSeen}/${lives} same ${sameYear} next ${nextYear}`);
-}
+})();
 // ใบ 204 รายชื่อคนรู้จักในวงนรก: เจอคนในการ์ด meet → ปีถัดไปใบ again เรียกชื่อเดิม + เรื่องที่เลือกไว้ · คนละไม่เกิน 2 ครั้งต่อวง
 // · ไม่เลือกทางที่มี memo = ไม่มีใบต่อ · หายเมื่อจบวง · เซฟเก่ากลางวง (ไม่มีช่อง known) โหลดแล้วเล่นจนจบวงได้ · ภูมิอื่นไม่เห็นใบ meet/again
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const { snapshot, restore } = await import('../src/engine/save.mjs');
   const content = loadContent();
@@ -8327,10 +8327,10 @@ try {
   }
   const saved = withRoster && back(withRoster);
   check('ใบ 204 เซฟกลางวงที่มีรายชื่อ: โหลดแล้วรายชื่อเท่าเดิม', !!saved && JSON.stringify(saved.af.loop.known) === JSON.stringify(withRoster.af.loop.known) && saved.af.loop.known.length > 0);
-}
+})();
 
 // แกนทักษะไทย (tld 68 · tld 754): ฝึกใช้ช่องเดียวกับต้นไม้ · ตัวนับปีของต้นไม้ไม่ขยับ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const cfg = base.craft;
@@ -8383,10 +8383,10 @@ try {
   const none = open();
   years(none, 5);
   check('ใบ 68 ชีวิตไม่เคยฝึก ไม่มี st.craft', none.craft === undefined && E.craftLevel(none, cfg, 'music', none.age) === 0);
-}
+})();
 
 // ลางถี่ขึ้นตอนทุ่มทางวัด (bitlife-5 ใบ 78 · ข้อ 716): เดินปีผ่าน stepYear ของจริง · โทนบัญชีพลิกจากดีเป็นร้าย ห่างลางก่อน gap ปี
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const defs = content.tree.nodes;
@@ -8421,11 +8421,11 @@ try {
   check('ใบ 78 โทนเดิมไม่พลิก = ไม่มีลาง แม้ทุ่มอยู่', !same.st.due.some((d) => d.kind === 'omen') && same.st.omenTone === 'good');
   const bare = { ...content, tree: { ...content.tree, omen: undefined } };
   check('ใบ 78 ตัวควบคุม: ไม่มีบล็อก omen = ทุ่มก็เว้น 5 ปี', !step('o3', 4, { c: bare }).out && step('o3', 5, { c: bare }).out);
-}
+})();
 
 // ใบ 191 เลน B: โรคเรื้อรังที่ตรวจเจอแล้วลดหลอดเท่ากันทุกปี หมดตรงปีนัด — การ์ดดูแลที่บวกหลอดยืดชีวิตได้เอง
 // นัดบังคับตอนอายุ 40–55 ด้วย st.terminal แบบเดียวกับที่ scheduleIllness ตั้ง (ยังไม่ told · แกนบอกต่อตอนขึ้นปี)
-{
+await (async () => {
   // ตัดการ์ดค่ายา (ใบ 60): บอทที่เลือกจ่ายทำให้หลอดลดช้าลง อายุตายเลยนัดเอง — ที่นี่วัดแบบไม่มีใครดูแล
   const all = loadContent();
   const content = { ...all, events: all.events.filter((e) => !e.illness_plan) };
@@ -8483,9 +8483,9 @@ try {
   const calm = (cause, termCause, at) => memoryEligible({ dead: true, age: 70, cause, terminal: { cause: termCause, age: at, told: true } }, () => false);
   check('ใบ 191 ตายก่อนนัด 1 ปีด้วยโรคที่บอก = ตายสงบ', calm('heart', 'heart', 71) && calm('heart', 'heart', 70));
   check('ใบ 191 ตัวควบคุม: ตายด้วยสาเหตุอื่นจากโรคที่บอก/อุบัติเหตุ = ไม่ตายสงบ', !calm('road', 'heart', 71) && !calm('road', 'road', 70));
-}
+})();
 // ใบ 191 เซฟเก่า: เซฟก่อน 191 มี terminal {cause, age, told} แต่ไม่มี rate — โหลดแล้วเล่นต่อต้องได้ผลเท่าเซฟใหม่ที่มี rate (ตั้งตอนหลอดลดปีแรกหลังโหลด)
-{
+await (async () => {
   // ตัดการ์ดค่ายา (ใบ 60): บอทที่เลือกจ่ายทำให้หลอดลดช้าลง อายุตายเลยนัดเอง — ที่นี่วัดแบบไม่มีใครดูแล
   const all = loadContent();
   const content = { ...all, events: all.events.filter((e) => !e.illness_plan) };
@@ -8530,9 +8530,9 @@ try {
   check('ใบ 191 เซฟเก่า (terminal ไม่มี rate · บอกแล้ว) โหลดแล้วเล่นต่อจนตาย', pairs >= 20 && dead === pairs, `${dead}/${pairs}`);
   check('ใบ 191 เซฟเก่า: ตั้ง rate ให้เองหลังโหลด (จำกัด · > 0)', pairs >= 20 && rated === pairs, `${rated}/${pairs}`);
   check('ใบ 191 เซฟเก่า: ผลใกล้เซฟใหม่ที่มี rate (สาเหตุเดิม · อายุตายห่างไม่เกิน 1 ปี ≥90%)', pairs >= 20 && same / pairs >= 0.9, `${same}/${pairs} ${JSON.stringify(hist)}`);
-}
+})();
 // ใบ 60: ค่ายาของโรคเรื้อรัง — ถามครั้งเดียว · จ่าย = หักทุกปี หลอดลดช้าลง · ไม่จ่าย/เงินไม่พอ = ชีวิตเดิมทุกอย่าง
-{
+await (async () => {
   const content = loadContent();
   const bare = { ...content, events: content.events.filter((e) => !e.illness_plan) };
   const card = content.events.find((e) => e.illness_plan);
@@ -8594,9 +8594,9 @@ try {
   check('ใบ 60 รับชุดฟรี อายุตายไม่เอียงจากเกมที่ไม่มีการ์ด', sum.pairs >= 200 && Math.abs(sum.freeLater - sum.freeEarlier) / sum.pairs <= 0.1 && Math.abs(sum.freeShift) / sum.pairs <= 0.5, JSON.stringify(sum));
   check('ใบ 60 เงินไม่พอ ส่วนใหญ่ตายอายุเดียวกับเกมที่ไม่มีการ์ด', sum.sameBroke / sum.pairs >= 0.8, JSON.stringify(sum));
   check('ใบ 60 เซฟแล้วโหลด ยังจ่ายอยู่', all(sum.kept, sum), JSON.stringify(sum));
-}
+})();
 // ใบ 191 ปุ่มบนการ์ดผล (343) เป็นทางตายกลางปีอีกทาง — ปีนัดต้องรอตายขอบปีเหมือนปุ่มบนการ์ดปกติ ไม่งั้นข้ามการ์ดย้อนความทรงจำ
-{
+await (async () => {
   const content = loadContent();
   const resultCard = { res: { key: 'mid' }, choices: [{ text: 'ก', effects: { health: -3 } }, { text: 'ข' }] };
   const plainCard = { id: 't191_plain', type: 'A', stage: 'ทำงาน', text: 't', choices: [{ id: 'a', text: 'ก', effects: { health: -3 }, merit: [{ cat: 'neutral' }] }, { id: 'b', text: 'ข', merit: [{ cat: 'neutral' }] }] };
@@ -8634,10 +8634,10 @@ try {
   const plainDue = press(0, plainCard), plainBefore = press(5, plainCard);
   check('ใบ 191 การ์ดธรรมดาทำหลอดหมดในปีนัด = ไม่ตายกลางปี ตายขอบปีนัดด้วยโรคที่บอก', plainDue.lives >= 10 && plainDue.mid === 0 && plainDue.edge === plainDue.lives, JSON.stringify(plainDue));
   check('ใบ 191 ตัวควบคุม: การ์ดธรรมดาทำหลอดหมดก่อนปีนัด = ตายทันที', plainBefore.lives >= 10 && plainBefore.mid === plainBefore.lives, JSON.stringify(plainBefore));
-}
+})();
 
 // ใบ 355: การ์ดเจอแบบเป็นแฟนเลย (add: partner) ต้องได้แฟนที่ถึงเกณฑ์อายุ เท่าคนจีบ
-{
+await (async () => {
   const { applyFamily } = await import('../src/engine/family.mjs');
   const content = loadContent();
   const rows355 = [];
@@ -8652,9 +8652,9 @@ try {
   check('ใบ 355 add: partner ตอนอายุ 18 → แฟนอายุ ≥18 ทุกชีวิต', young >= 18, `ต่ำสุด ${young}`);
   check('ใบ 355 add: partner มีชื่อ และเริ่มนับปีคบที่อายุตอนเจอ', rows355.every((r) => r.name && r.since === 18));
   check('ใบ 355 ตัวควบคุม: แฟนที่อายุมากกว่าเกณฑ์ยังสุ่มกระจาย ไม่ถูกบีบเป็นอายุเดียว', new Set(rows355.map((r) => r.age)).size >= 5);
-}
+})();
 // ใบ 355: การ์ดเจอนัดใบขอแต่ง ช่วงอายุต้องไปถึงใบขอ ไม่งั้นนัดหายเงียบ
-{
+await (async () => {
   const content = loadContent();
   const byId = new Map(content.events.map((e) => [e.id, e]));
   const links = content.events.filter((e) => !e.id.startsWith('meet_ask_'))
@@ -8679,9 +8679,9 @@ try {
   alone.age = 48;
   applyFamily(alone, { family: [{ marry: 'partner' }] });
   check('ใบ 174 op marry ตอนไม่มีแฟน: ไม่สร้างคู่ลอย ไม่ได้ธง married', !alone.kin.some((m) => m.role === 'spouse') && !alone.flags.married);
-}
+})();
 // tld102 หนีตามกัน: ปุ่มตามเพศที่ใช้พูด · ผลสองฝั่ง · การ์ดขอขมาตามนัด 4–7 ปี เงียบเมื่อคู่หรือพ่อแม่ไม่อยู่ หรือเป็นคู่คนใหม่
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -8801,10 +8801,10 @@ try {
   check('ใบ tld112 × 120 วงหลังต่างโลกไม่บวกคำให้การของศาลชาติไทยซ้ำ', !!ay && !!an && ay.from && an.from && ay.court.happiness !== an.court.happiness && ay.start.happiness === an.start.happiness && ay.start.knowledge === an.start.knowledge, JSON.stringify([ay?.court, ay?.start.happiness, an?.court, an?.start.happiness]));
   const saved = drive(life(), 'confess', { save: true });
   check('ใบ tld112 เซฟกลางศาลโหลดแล้วค่าไม่หาย', JSON.stringify(saved.court) === JSON.stringify(yes.court), JSON.stringify(saved.court));
-}
+})();
 
 // ใบ 53 บรรทัดราคาเป็นเดือนของรายได้ (decisions 1215–1218)
-{
+await (async () => {
   const content = loadContent();
   const worker = () => {
     const st = newLife(5300, content);
@@ -8847,10 +8847,10 @@ try {
     check(`ใบ 53 ${name}: บรรทัดตรงกับยอดที่หัก`, paid >= income && line === priceWords({ ...s, pending: null }, paid), `${line} · หัก ${Math.round(paid)} · รายได้ ${Math.round(income)}`);
     check(`ใบ 53 ${name}: ปุ่มที่ไม่จ่ายไม่มีบรรทัด`, choicePriceWords({ ...s, pending: ev }, 1) === null);
   }
-}
+})();
 
 // ใบ 52 ตลาดในชีวิต
-{
+await (async () => {
   const content = loadContent();
   const shopper = (money = 1e9) => {
     const st = newLife(5200, content);
@@ -8973,10 +8973,10 @@ try {
     const bare = bases(name, false), owned = bases(name, true);
     check(`ใบ 52 เกษียณ: ของในตลาดไม่ขยับฐานรายได้ (${name ?? 'ไม่มีตำแหน่ง'})`, bare.every((v, i) => v !== 0 && Math.abs(owned[i] / v - 1) < 1e-9), `ไม่ถือ ${bare.map(Math.round)} · ถือ ${owned.map(Math.round)}`);
   }
-}
+})();
 
 // tld 75 ต้มยาสมุนไพรเอง
-{
+await (async () => {
   const content = loadContent();
   const { toll, brew } = content.market.items.herb;
   check('tld 75 ด่านฝีมืออยู่ในทะเบียน: ทักษะสมุนไพร ขั้นชำนาญ', content.craft.skills[brew.skill]?.name === 'สมุนไพร' && content.craft.levels[brew.rank - 1].word === 'ชำนาญ', JSON.stringify(brew));
@@ -9019,10 +9019,10 @@ try {
   rusty.craft = { sel: null, yrs: { herb: 3 }, last: { herb: 30 - content.craft.rust_years } };
   check('tld 75 สนิมลดต่ำกว่าชำนาญ = ต้มไม่ได้', row(rusty).brew === false);
   check('tld 75 ของอื่นในตลาดไม่มีปุ่มต้ม', shopList52(two).filter((r) => r.id !== 'herb').every((r) => r.brew === undefined));
-}
+})();
 
 // ใบ 54 ยาสมุนไพรบำรุง
-{
+await (async () => {
   const content = loadContent();
   const after = content.market.items.herb.toll.after;
   const eater = () => {
@@ -9108,10 +9108,10 @@ try {
   const caught = [rejects(/after: \d+/, 'after: 1'), rejects('chronic: {health: -1}', 'chronic: {health: 1}'), rejects(/(\n\s+text: )"ต้มยา[^"]*"/, '$1""')];
   unlinkSync(tmp);
   check('ใบ 54 ตัวโหลดตีกลับ toll ผิดรูป (after · chronic · text)', caught.every(Boolean), JSON.stringify(caught));
-}
+})();
 
 // ใบ 465 ปีที่ไม่มีการ์ดไม่นับว่าขาด
-{
+await (async () => {
   const content = loadContent();
   const holder = (id) => {
     const st = newLife(6500, content);
@@ -9193,9 +9193,9 @@ try {
 
   const plain = playLife(6501, content, BOTS['สายสุขภาพ']).state;
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
-}
+})();
 // ใบ 176 (decisions 1057–1059): งานแต่งตามภาค/ศาสนา เป็นปุ่มท้ายใบขอแต่ง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -9218,10 +9218,10 @@ try {
   const asker = ['meet_ask_us_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01'];
   const lead = (id) => [...new Set(ev(id).choices.filter((c) => c.id.startsWith('wed_')).map((c) => c.text.split(' ')[0]))].join();
   check('ใบ 176 ใบที่ผู้เล่นเป็นฝ่ายขอขึ้นต้น "ขอ" · ใบที่ถูกขอขึ้นต้น "ตกลง"', CARDS.every((id) => lead(id) === (asker.includes(id) ? 'ขอ' : 'ตกลง')), CARDS.map((id) => `${id}:${lead(id)}`).join(' '));
-}
+})();
 
 // ใบ 176 หญิงข้ามเพศแต่งกับคู่ชาย: ไม่เห็นนิกาห์/โบสถ์ · คนอื่นศาสนาเดียวกันยังเห็น · ซ่อน ไม่ลบ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const CARDS = content.events.filter((e) => e.choices?.some((c) => c.id === 'wed_nikah'));
@@ -9246,10 +9246,10 @@ try {
   const broke = CARDS.flatMap((ev) => Object.keys(RITE).map((religion) => look(ev, religion, 'ชาย', 'หญิงข้ามเพศ', 0)));
   check('ใบ 176 หญิงข้ามเพศคู่ชาย ไม่มีเงินเลย: ทุกใบยังเหลือทางแต่ง', broke.every((r) => r.ways.length >= 1), JSON.stringify(broke.filter((r) => !r.ways.length).slice(0, 4)));
   check('ใบ 176 คนอื่นศาสนาเดียวกันยังเห็นนิกาห์/โบสถ์', others.every((r) => r.shown), JSON.stringify(others.filter((r) => !r.shown).slice(0, 3)));
-}
+})();
 
 // tld177 คลุมถุงชน: แต่งกับคนที่ผู้ใหญ่พามาเท่านั้น แม้มีคนจีบที่มาทีหลัง
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -9281,10 +9281,10 @@ try {
   pressed(b.st, day.id, 'arr_cancel');
   check('tld177 ยกเลิก: หลุดเฉพาะคนที่พามา', b.brought.left === true && !b.other.left);
   check('tld177 คนที่พามาหลุดแล้ว: เหลือคนจีบอื่นก็ไม่ผ่านเงื่อนไข', !whenOk(b.st, day.when));
-}
+})();
 
 // tld177 ปุ่มยุค: โผล่ตามปี กดแล้วแต่งกับแฟน
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const CARDS = ['meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01', 'young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01'];
@@ -9306,10 +9306,10 @@ try {
   check('tld177 ปุ่มยุค 11 ใบขอ: โผล่ตามปี', seenBad.length === 0, JSON.stringify(seenBad.slice(0, 4)));
   const wedBad = CARDS.flatMap((id) => ['era_prewed', 'era_live', 'era_covid'].map((pick) => ({ pick, ...run(id, 2563, pick) }))).filter((r) => !r.wed);
   check('tld177 ปุ่มยุค กดแล้วได้แต่งทุกใบ', wedBad.length === 0, JSON.stringify(wedBad.slice(0, 4)));
-}
+})();
 
 // ใบ 87: ข่าวน้ำท่วมใหญ่เล่าตามสื่อของปีเกมและภาคที่อยู่ · เหตุอื่นใช้ข้อความเดิม
-{
+await (async () => {
   const { eraStory } = await import('../src/engine/intro.mjs');
   const content = loadContent();
   const { media, events } = content.era;
@@ -9337,9 +9337,9 @@ try {
     });
   }
   check('ใบ 87 ชีวิตจริงเจอข่าวน้ำท่วมด้วยข้อความตรงปีและภาค', met >= 10 && wrong === 0, `${met}/${wrong}`);
-}
+})();
 // ---------- ใบ 84: ค่าดิบคะแนนชีวิต (B24) ----------
-{
+await (async () => {
   const { lifeScore, LIFE_SCORE } = await import('../src/engine/results.mjs');
   const { legacyUnits } = await import('../src/engine/index.mjs');
   const st0 = { statTrail: [{ age: 0, happiness: 10, health: 90, relations: 40 }, { age: 1, happiness: 30, health: 80, relations: 41 }] };
@@ -9363,8 +9363,8 @@ try {
     if (s.estate > 0) rich++;
   }
   check('ใบ 84 ชีวิตจริงได้ตัวเลขครบทุกด้าน ไม่แตะ state', finite === lives && clean === lives && netOk === lives && rich > 0, `${lives} ชีวิต · มีทรัพย์ ${rich}`);
-}
-{
+})();
+await (async () => {
   const { LIFE_SCORE, lifeRank, lifeTotal, lifeRow, lifePercent } = await import('../src/engine/results.mjs');
   const line = Array.from({ length: 101 }, (_, i) => i * 2);
   check('ใบ 84 ตำแหน่งในจุดตัด: ตรงจุด · ระหว่างจุด · นอกขอบ', near(lifeRank(line, 60), 30) && near(lifeRank(line, 61), 30.5) && lifeRank(line, -1) === 0 && lifeRank(line, 999) === 100 && lifeRank(line, 0) === 0 && lifeRank(line, 200) === 100);
@@ -9407,8 +9407,8 @@ try {
   const stopped = broken.filter((b) => { try { loadLifePct({ ...full, ...b }); return false; } catch (e) { return e.message.includes('life-pct.json'); } }).length;
   check('ใบ 84 ตารางผิดรูปหยุดตอนโหลด', stopped === broken.length, `${stopped}/${broken.length}`);
   check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, 0, raw), 29.5) && near(lifePercent(table, 2590, 0, raw), 59) && near(lifePercent(table, 2500, 5, raw), 88.5), `${lifePercent(table, 2590, 0, raw)} ${lifePercent(table, 2500, 5, raw)}`);
-}
-{
+})();
+await (async () => {
   // รัน --check ตัวจริงแยก process เพราะผลที่ต้องกันคือ rc · แทนเฉพาะ play() ด้วยชีวิตที่รู้การกระจาย (ชุดบอทที่ใหญ่พอให้ KS ผ่านใช้เวลาหลายนาที)
   const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
   const { join } = await import('node:path');
@@ -9435,9 +9435,9 @@ try {
   rmSync(dir, { recursive: true, force: true });
   // เช็กค่า KS คู่กับ rc: สคริปต์ที่ล้มเองก็ได้ rc 1 เหมือนกัน
   check('ใบ 84 --check: KS ผ่านเกณฑ์ rc 0 · เกิน 0.03 หรือ NaN rc 1', src.includes(head) && even.rc === 0 && Number(even.ks) < 0.03 && skew.rc === 1 && Number(skew.ks) > 0.03 && Number(skew.ks) < 0.05 && nan.rc === 1 && nan.ks === 'NaN', JSON.stringify({ even, skew, nan }));
-}
+})();
 // ใบ 343 ป้ายช่วงชุดวิกฤต: ครบ 32 ใบตามชื่อที่เจ้าของเคาะ · ใบเดี่ยว/กิ่งข้างไม่มี · การ์ดที่ออกจริงพก crisisStep
-{
+await (async () => {
   const content = loadContent();
   const STEPS = [
     ['น้ำขึ้น', 'flood_kid_01 flood_adult_01 flood_factory_01'],
@@ -9482,10 +9482,10 @@ try {
     if (card.id !== id || card.crisisStep !== step) lost.push(`${id}→${card.id}:${card.crisisStep}`);
   }
   check('ใบ 343 การ์ดที่ออกจริงพก crisisStep (ใบไม่มีป้าย = ไม่มีช่อง)', lost.length === 0, lost.slice(0, 4).join(' · '));
-}
+})();
 
 // ---------- ใบ 32: เหตุยุคมีตัวเลือกเข้าร่วม + การ์ดต่อ ----------
-{
+await (async () => {
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
   const SRC = [
@@ -9521,9 +9521,9 @@ try {
       st.queue.some((x) => x.ev?.id === 'era_econ_gfc_temple_01') === want && JSON.stringify(st.queue).includes(old.result));
   }
   check('ใบ 32 gfc_old: ผลเดิมไม่ถูกทับ ใส่แค่ next', old.text === 'ไม่ดูข่าว ไปช่วยงานวัดทุกวันพระ' && old.result.startsWith('ที่ศาลาวัด คนนั่งข้างกันเล่าว่าเงินก้อนสุดท้ายหายไป'));
-}
+})();
 // ---------- ใบ 61: บัตรเครดิต ----------
-{
+await (async () => {
   const { newDebt, payDebt } = await import('../src/engine/finance.mjs');
   const content = loadContent();
   const ev = (id) => content.events.find((e) => e.id === id);
@@ -9619,11 +9619,11 @@ try {
   const mul = (lv) => poolMultiplier(Object.assign(at('debt_card_swipe_01'), { spendLevel: lv }), m);
   check('ใบ 61 โอกาสรูดตามระดับใช้จ่าย: หรูหรา 2.5 ปกติ 1 ประหยัด 0.5', mul('luxury') === 2.5 && mul('normal') === 1 && mul(undefined) === 1 && mul('frugal') === 0.5);
   check('ใบ 61 การ์ดบัตรเครดิตเริ่มปี 2515', ['debt_card_swipe_01', 'debt_card_minimum_01'].every((id) => ev(id).years[0] === 2515));
-}
+})();
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
-{
+await (async () => {
   const content = loadContent();
   const id = 'past_recall_01';
   // ดันน้ำหนักให้สูงเฉพาะในเทส ไม่งั้นใบชั้นตำนานโผล่น้อยเกินจะวัด
@@ -9651,10 +9651,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 165 ชีวิตแรกไม่เจอระลึกชาติ (ดันน้ำหนัก)', first === 0, `เจอ ${first}/${N}`);
   check('ใบ 165 ชีวิตที่มีชาติก่อนเจอได้ ครั้งเดียว', past > 0 && once, `${past}/${N}`);
   check('ใบ 165 ตัวควบคุม: ถอดความจำชาติก่อน = ไม่เจอ', plain === 0, `เจอ ${plain}/${N}`);
-}
+})();
 
 // ใบ tld 140: ความสูงภาพแชร์กรณียาวสุด · shareBlob ผูก DOM → ตัดโค้ดมาวาดบน canvas ปลอมที่วัดความกว้างเผื่อเกินจริง
-{
+await (async () => {
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const cut = (from, to) => app.slice(app.indexOf(from), app.indexOf(to));
   const code = `${cut('const SHARE_URL = ', 'function downloadBlob(')}\n${cut('function shareFacts(card)', '// สรุปเป็นข้อความ (B38)')}\n${cut('const oneIn = ', '// ป้ายที่มาตัวเลข (B140)')}`;
@@ -9701,9 +9701,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   })(), r.facts.who);
   const old = await draw({ title: long, who: { ...st, province: undefined } });
   check('tld140 เซฟเก่าไม่มีจังหวัด: บรรทัดเดิม ฐานะปัจจุบัน', old.facts.who.endsWith(`· ฐานะ${CLASSES.at(-1)}`) && !old.facts.who.includes('1 ใน'), old.facts.who);
-}
+})();
 // ใบ keep-choices: การ์ดที่ค้างในเซฟต้องรอดเมื่อปุ่มเพิ่มท้าย/เกลาคำ และถูกทิ้งเมื่อปุ่มเดิมขยับหรือหาย
-{
+await (async () => {
   const { snapshot, restore, repairLife, turningPoint, turningOk } = await import('../src/engine/save.mjs');
   const { whenOk } = await import('../src/engine/life.mjs');
   const content = loadContent();
@@ -9817,9 +9817,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     };
     check(`keep-choices ${name}: ลองอีกทาง — เพิ่มท้าย/มีคนรัก ได้ · แทรกกลาง/ไม่มีคนรัก ไม่ได้`, turn([c1, c2, c3, c4, c5, extra]) && turn(old.choices, WED, partner) && !turn([c1, extra, c2, c3, c4, c5]) && !turn(old.choices, WED));
   }
-}
+})();
 // world-overlap เซฟเก่า: ชีวิตที่ค้างจากรุ่นก่อนมีชุดจบโลกเล่นต่อจนจบปกติ ชุดจบโลกเริ่มชีวิตถัดไป
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const pick = (rng) => (card) => openChoices(card)[rng.int(0, openChoices(card).length - 1)];
@@ -9875,10 +9875,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     return { inherited, state };
   }).filter((n) => n.state.age >= 13);
   check('wo รุ่นถัดจากชีวิตที่เลื่อน: ไม่สืบช่อง และเข้าชุดจบโลก', nexts.length >= 10 && nexts.every((n) => !n.inherited && n.state.worldEnded), `${nexts.filter((n) => n.state.worldEnded).length}/${nexts.length}`);
-}
+})();
 
 // ใบ 474 ตระกูลที่โลกต้องสิ้น: ปุ่มสายเลือด/ผู้สืบทอดล็อก · เกิดใหม่ยังเปิด
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const BLOOD = E.PATHS.findIndex((p) => p.id === 'blood');
@@ -9927,10 +9927,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     check(`474 ${role}: เซฟเก่าบนจอเลือกทาง โหลดแล้วล็อก โหลดซ้ำยังล็อก`, !!once.card.locked[BLOOD] && locked(load(once)));
     check(`474 ${role}: ตัวควบคุม โหลดตระกูลไม่ถึงคิว ปุ่มยังเปิด`, load(at(k, top - 1)).card.locked[BLOOD] === null);
   }
-}
+})();
 
 // tld 06: ชีวิตเพื่อนรุ่น = ฟังก์ชันล้วนจาก seed+id+ปีเกิด+เพศ
-{
+await (async () => {
   const era = loadContent().era;
   const f = { id: 40001, sex: 'หญิง', born: 2525 };
   const lives = Array.from({ length: 4000 }, (_, i) => cohortLife(era, i + 1, f));
@@ -9956,9 +9956,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld06 เพื่อนรุ่น: ปีเกิดนอกตารางใช้รุ่นขอบ', cohortKey(era.cohort, 2493) === '2500' && cohortKey(era.cohort, 2578) === '2540');
   const kid = cohortAt(era, 1, f, 10), old = cohortAt(era, 1, f, 70);
   check('tld06 เพื่อนรุ่น: เด็กยังไม่มีงาน · แก่เลิกทำงานแต่ยังจำงานได้', kid.job === null && kid.payRatio === null && !old.working && old.job !== null);
-}
+})();
 // tld 06 ขั้น 1: เพื่อนรุ่นเกิดพร้อมเราทุกชีวิต โดยคนอื่นในบ้านต้องเท่าชีวิตที่ไม่มีเขา
-{
+await (async () => {
   const content = loadContent();
   const bare = (st) => { st.kin = st.kin.filter((m) => !m.cohort); return st; };
   const sts = Array.from({ length: 200 }, (_, i) => newLife(mixSeed(6, i), content));
@@ -10096,9 +10096,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const hit = (rule, when, family) => lintCard('cohort_lint', when, family).includes(rule);
   const F = (o) => ({ family: [{ role: 'peer', alive: true, ...o }] });
   check('tld06 lint: tie ผิดค่า/ผิดบทบาทตก · ถูกแบบผ่าน', hit('family-ops', F({}), [{ tie: 'friend' }]) && !hit('family-ops', F({}), [{ tie: 'rival' }]) && hit('when-shape', F({ tie: 'friend' })) && hit('when-shape', F({ tie: [] })) && hit('when-shape', F({ role: 'child', tie: 'rival' })) && !hit('when-shape', F({ tie: ['rival', 'apart'] })));
-}
+})();
 // tld 06 (decisions tld 773): นัดวัยหนุ่มสาวไม่หักโควตาการ์ดสุ่มของปี · นัดอื่นของชุดและการ์ดผู้ใหญ่ที่ติด quota_free: true ยังหัก 1
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const owedBy = (id, age, edit) => {
@@ -10118,9 +10118,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld06 โควตา: เฉพาะนัดวัยหนุ่มสาวไม่หัก นัดอื่นหัก 1', got.every((g) => g.owed === (g.id === 'cohort_young' ? 0 : 1)), JSON.stringify(got));
   const plain = owedBy('cohort_young', 25, ({ quota_free, ...e }) => e), kidOnly = owedBy('cohort_young', 25, (e) => ({ ...e, quota_free: true }));
   check('tld06 โควตา: ตัวควบคุม ใบเดิมไม่ติดช่องหรือติดแบบวัยเด็ก หัก 1', [plain, kidOnly].every((g) => g.id === 'cohort_young' && g.owed === 1), JSON.stringify([plain, kidOnly]));
-}
+})();
 // tld 06: ค่าที่เจ้าของเคาะเขียนเป็นเลขตรง ๆ ไม่อ่านจาก COHORT_PLAN หรือ yaml เพราะแก้ต้นทางแล้วเทสต้องตก (decisions tld 506 อายุนัด · 670 ความผูกพันและปิดสาย)
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const base = loadContent();
   const MEET_AGES = { cohort_child: [7, 13], cohort_young: [22, 28], cohort_mid: [39, 45], cohort_old: [57, 63] };
@@ -10151,9 +10151,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld06 ค่าเคาะ: ความผูกพัน แข่ง +20 เคารพ +25 ห่าง -10 ตัวเลือกที่ 4 +20 ทุกใบ', plays.length === 16 && !badBond.length, JSON.stringify(badBond));
   const badEnd = plays.filter((p) => p.end !== (p.id === 'cohort_old'));
   check('tld06 ค่าเคาะ: ใบวัย 60 ปิดสายทุกตัวเลือก ใบก่อนหน้าไม่ปิด', !badEnd.length, JSON.stringify(badEnd));
-}
+})();
 // ---------- ใบ 429: ด่าน arcs แยก "คนของการ์ดตายก่อน" ออกจาก "นัดหาย" ----------
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const c = loadContent();
   const ev = c.events.find((e) => e.id === 'pupil_pass_02');
@@ -10199,9 +10199,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 429 เล่นจริง ตัวควบคุม: ศิษย์อยู่ นัดอยู่ การ์ดออก', ok?.fired === true, JSON.stringify(ok));
   check('ใบ 429 เล่นจริง: ศิษย์ตายก่อนนัด การ์ดไม่ออกและไม่นับว่าหาย', die?.fired === false && die.gone === true, JSON.stringify(die));
   check('ใบ 429 เล่นจริง: ศิษย์ยังอยู่แต่นัดหลุด ยังนับว่าหาย', drop?.fired === false && drop.gone === false, JSON.stringify(drop));
-}
+})();
 // tld 07: นิสัยเพื่อน 1 คำ — ลำดับคำกับตารางการ์ดเขียนตรง ๆ ไม่อ่านจาก yaml หรือ cohortNature เพราะสลับลำดับที่ต้นทางแล้วเทสต้องตก
-{
+await (async () => {
   const content = loadContent();
   const WORDS = ['เข้ากับคนง่าย', 'ใฝ่รู้', 'ขยันรับผิดชอบ', 'ใจกล้า', 'สงบใจ'];
   const LINES = {
@@ -10239,9 +10239,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   none.kin = none.kin.filter((m) => !m.cohort);
   check('tld07 เพื่อนตาย: แผงไม่มีคำ', word(gone) === undefined);
   check('tld07 เซฟเก่าไม่มีเพื่อน: แผงไม่มีคำ การ์ดเว้นว่าง', word(none) === undefined && fillText(`[${mark}]`, none) === '[]');
-}
+})();
 // ใบ world-overlap 30 คนไทยแปลกหน้าหลงมิติ: ขั้น 0–1 ไม่เจอ · ขั้น 2 และ 4 เจอได้ทั้งสองใบ เฉพาะแคว้นเมืองใหญ่
-{
+await (async () => {
   const I = await import('../src/engine/isekai.mjs');
   loadContent();
   const LOST = ['cp_lost_winrider', 'cp_lost_lottery'];
@@ -10290,10 +10290,10 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const open = run(0);
   cards.forEach((e, i) => { e.overlap_stage = keep[i]; });
   check('ใบ wo30 ตัวควบคุม: ถอดเกณฑ์ขั้น ⇒ ขั้น 0 เจอ', cards.length === 2 && open.total > 0, `${open.total} ครั้ง`);
-}
+})();
 
 // ญาติหลงมิติ (ใบ world-overlap/27): การ์ด kin ออกเฉพาะชาติที่มีชื่อจากรายชื่อคนตาย และหนึ่งชาติออกใบเดียว
-{
+await (async () => {
   const I = await import('../src/engine/isekai.mjs');
   loadContent();
   const kinCards = I.ISEKAI_EVENTS.filter((e) => e.kin);
@@ -10369,12 +10369,12 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     playAfterlife(state, Object.assign(toIsekai, bot, { isekai: true }), (card, af) => { born ??= af.isekai; });
   }
   check('ใบ wo27 เกิดต่างโลกจากปรโลกได้ชื่อคนตายติดไป', !!born?.kin?.name, JSON.stringify(born?.kin ?? null));
-}
+})();
 
 import { choose as choose30, nextCard as nextCard30, stepYear as stepYear30 } from '../src/engine/life.mjs';
 import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
 // tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
-{
+await (async () => {
   const content = loadContent();
   const REGIONS30 = ['กรุงเทพฯ และปริมณฑล', 'กลาง', 'ตะวันออก', 'ตะวันตก', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ใต้'];
   const mk = (occupation, rank, extra = {}) => Object.assign(newLife(1, content), { age: 40, workFrom: 20, occupation, occupationName: occupation, ladder: { id: 'trade', rank, since: 30, prog: 0, from: 20 }, ...extra });
@@ -10440,11 +10440,11 @@ import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, steps
   check('tld30 ขั้น 2→3 ไม่นัดการ์ดเงินก้อน', !JSON.stringify(promoCard30(mk('farmer', 1))).includes('rank_cash'));
   const cashMax = content.events.filter((e) => e.id.startsWith('rank_cash_')).map((e) => Math.max(...e.choices.map((c) => c.effects?.money?.amount ?? 0)));
   check('tld30 เงินก้อนไม่เกิน +2.0 เท่ารายได้ (decisions 714)', cashMax.every((m) => m <= 2), cashMax.join());
-}
+})();
 
 import { whenOk as whenOk31 } from '../src/engine/index.mjs';
 // tld 31 การ์ดภาค: ชาวนา/ค้าขายทุกภาคมีของตัวเองหนึ่งใบ ไม่เห็นของภาคอื่น · อาชีพอื่นไม่เห็น
-{
+await (async () => {
   const content = loadContent();
   const cards = content.events.filter((e) => e.id.startsWith('region_'));
   const seen = (occupation, region) => cards.filter((e) => whenOk31(Object.assign(newLife(1, content), { age: 38, workFrom: 20, occupation, region, ladder: { id: 'trade', rank: 1, since: 30, prog: 0, from: 20 } }), e.when)).map((e) => e.id);
@@ -10454,10 +10454,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('tld31 ชาวนา/ค้าขาย 7 ภาค เจอการ์ดภาคของตัวเองภาคละหนึ่งใบไม่ซ้ำกัน', regions.length === 7 && !bad.length && new Set(got.map((g) => g[2][0])).size === cards.length, bad.map((g) => g.join('/')).slice(0, 4).join(' '));
   check('tld31 แรงงาน/โรงงาน/ช่างไม่เจอการ์ดภาค', ['labor', 'factory', 'craft'].every((o) => regions.every((r) => !seen(o, r).length)));
   check('tld31 การ์ดภาคไม่ตั้งให้ออกซ้ำ', cards.every((e) => !e.repeat));
-}
+})();
 
 // ใบ 153 · ค่าความเชื่อซ่อน: ตั้งต้นตามศาสนา+ธงบ้านจาก stream แยก ขยับตาม belief_shift ติดเพดาน 0–100 · เซฟเก่าได้ค่าเดิม · ไม่กินเลขสุ่มโลก
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const c153 = loadContent();
   const mk = (seed = 153) => newLife(seed, c153);
@@ -10496,10 +10496,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   o2.religion = old.religion;
   repairLife(o2, null);
   check('ใบ 153 เซฟเก่าที่มี belief แต่ไม่มี faith เติมค่าตั้งต้นเดิมตอนโหลด', o2.belief.faith === f0, `${o2.belief.faith} vs ${f0} (want ${want})`);
-}
+})();
 
 // ขั้นแขนง (ใบ 69 · tld 771): นับโหนดที่ปลดต่อแขนง 1/3/5 · คำขั้นชุดเดียวกับทักษะ
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const defs = content.tree.nodes;
@@ -10515,10 +10515,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   st.tree = done(of('occ').slice(0, 3)).tree;
   const ok = (w) => whenOk(st, { tree_tier: w });
   check('ใบ 69 when.tree_tier: ถึงขั้นขึ้นไปผ่าน ไม่ถึงไม่ผ่าน ต้องครบทุกแขนง', ok({ occ: 1 }) && ok({ occ: 2 }) && !ok({ occ: 3 }) && !ok({ occ: 1, money: 1 }));
-}
+})();
 
 // ใบ tld20 ส่งวิชาลับก่อนตาย (tld 783): ได้วิชาเทียบไม่ได้ ต้องต่างกันเฉพาะคนที่เรียนไว้
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const cfg = content.craft;
@@ -10610,10 +10610,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   live.queue = [{ kind: 'eraEvent', ev, age: 65 }];
   const shown = E.nextCard(live);
   check('tld20 ลูกคนเดียว ไม่มีศิษย์: มี 4 ข้อ ข้อคนเล็กกับศิษย์ขึ้นล็อกพร้อมเหตุผล', shown.choices?.length === 4 && E.openChoices(shown).join() === '0,3' && shown.locked[1] === 'คุณมีลูกคนเดียว' && shown.locked[2] === 'ไม่มีศิษย์ให้เรียก', JSON.stringify([shown.evId, shown.choices, shown.locked]));
-}
+})();
 
 // ใบ tld70 ครูฝึกทักษะ (tld 877-879): เทียบคนฝึกเองด้านเดียวกัน ต่างกันเฉพาะครู
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const cfg = content.craft;
@@ -10679,10 +10679,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const fee = cfg.teachers.master.months * monthlyIncome(live), before = live.money;
   E.lifeTreeYear(live);
   check('tld70 ปิดปีในชีวิตจริง: ค่าครูคิดจากรายได้บ้าน ได้ 2 ปี', fee > 0 && near(before - live.money, fee) && live.craft.yrs.music === 2, JSON.stringify([fee, before - live.money, live.craft.yrs]));
-}
+})();
 
 // tld72 แข่ง/สอบวัดระดับ: สอบคิดจากสถานะ ไม่ดึงเลขสุ่ม · แชมป์ประเทศเพิ่มแต้มชื่อเสียงตระกูล
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const cfg = content.craft;
@@ -10700,10 +10700,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const cards = content.events.filter((e) => e.id.startsWith('contest_'));
   const open = cards.filter((e) => !['abroad', 'monk'].every((k) => e.away_block?.includes(k))).map((e) => e.id);
   check('tld72 อยู่นอกบ้าน: คนบวชหรืออยู่ต่างแดนไม่ได้ใบแข่ง/สอบ', cards.length === 17 && !open.length, `${cards.length} ใบ ค้าง ${open}`);
-}
+})();
 
 // tld74 ทักษะตรงสายเร่งเลื่อนขั้น: ชำนาญ +0.25 · เชี่ยวชาญ +0.5 · ไม่ตรงสาย/ไม่ฝึก = 0
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const who = (id, occupation, yrs = {}, last = 30) => ({ ...E.newLife(74, content), age: 30, occupation, ladder: { id, rank: 0, since: 25, prog: 0 }, craft: { sel: null, yrs, last: Object.fromEntries(Object.keys(yrs).map((k) => [k, last])) } });
@@ -10723,10 +10723,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const [slow, fast] = [left(who('gov', 'officer')), left(who('gov', 'officer', { lang: 8 }))];
   const n = (t) => Number(/อีกราว ([0-9]+) ปี/.exec(t)?.[1]);
   check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่ทั้งสองจุด', n(slow[0]) === years && n(fast[0]) === Math.ceil(years / 1.5) && n(fast[1]) < n(slow[1]), JSON.stringify([slow, fast]));
-}
+})();
 
 // tld74 requires.craft: ฝีมือไม่ถึง = ซ่อนและล็อกคู่กัน (บอทอ่านแค่ locked) · ถึง = กดได้พร้อมป้าย
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const choices = ['ก', 'ข', 'ค', 'ง'].map((t) => ({ text: t, merit: [{ cat: 'neutral' }] }));
@@ -10744,10 +10744,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const [low, high] = [card(1), card(3)];
   check('tld74 requires.craft ไม่ถึงขั้น: ปุ่มซ่อนและล็อก บอทไม่เห็น', low.hidden?.[4] === true && !!low.locked[4] && !E.openChoices(low).includes(4), JSON.stringify([low.hidden, low.locked]));
   check('tld74 requires.craft ถึงขั้น: กดได้ มีป้าย "ใช้ดนตรี" เฉพาะข้อนั้น', high.hidden?.[4] === false && high.locked[4] === null && high.uses?.join() === ',,,,ใช้ดนตรี', JSON.stringify([high.hidden, high.locked, high.uses]));
-}
+})();
 
 // tld74 ศิษย์จำวิชาที่สอน: any = ด้านขั้นสูงสุด · ศิษย์ทางอาชีพไม่มีช่อง · taught เรียกคนที่สอนวิชา
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const st = { ...E.newLife(74, content), age: 45, craft: { sel: null, yrs: { music: 3, cook: 8 }, last: { music: 45, cook: 45 } } };
@@ -10759,10 +10759,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   st.kinFocus = {};
   E.focusDisciple(st, [{ role: 'disciple', taught: true }]);
   check('tld74 taught: เรียกศิษย์ที่สอนวิชา ไม่ใช่คนแรก · นับ 2 จาก 3', st.kinFocus.disciple === got[1].id && E.familyOk(st, { role: 'disciple', taught: true, count: [2, 2] }) && E.familyOk(st, { role: 'disciple', taught: false, count: [1, 1] }), JSON.stringify(st.kinFocus));
-}
+})();
 
 // ใบ 431: การ์ดเลื่อนขั้นใบเดิมออกครบ PROMO_ASK ครั้งแล้วไม่ถามอีก แกนประเมินเงียบด้วยน้ำหนักปุ่มแรก
-{
+await (async () => {
   const content = loadContent();
   const R = await import('../src/engine/rank.mjs');
   const L = await import('../src/engine/life.mjs');
@@ -10862,12 +10862,12 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
     });
   }
   check('ใบ 431 ทั้งชีวิต: ใบเลื่อนขั้นใบเดิมออกไม่เกิน 2 ครั้ง และมีชีวิตที่ได้เลื่อนเงียบจริง', most === R.PROMO_ASK && silent > 0, `สูงสุด ${most} · เลื่อนเงียบ ${silent}`);
-}
+})();
 
 // ใบ 143: ล้มละลายอายุ b ⇒ engine นัดใบ after_bankrupt ตามปี · bk_morning ออกที่ b (ปีเดียวกัน หลัง stepYear) · bk_restart ออกที่ b+1
 // บังคับล้มด้วยหนี้มหาศาลตอนอายุ at แล้วเล่นต่อด้วยบอทสุ่ม · ตัวควบคุม = เนื้อหาเดียวกันที่ถอด after_bankrupt ออก ต้องไม่เจอใบนัดเลย
 // mutant: ถอดบรรทัดนัดใน checkBankrupt (life.mjs) บล็อกนี้ต้องตก
-{
+await (async () => {
   const content = loadContent();
   const timed = content.events.filter((e) => e.after_bankrupt !== undefined);
   const plain = { ...content, events: content.events.map((e) => { if (e.after_bankrupt === undefined) return e; const c = { ...e }; delete c.after_bankrupt; return c; }) };
@@ -10908,10 +10908,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
     check(`ใบ 143 ล้มละลายอายุ ${at + 1}: ใบนัดทุกใบออกครั้งเดียวตรงปี (bk_morning ปีเดียวกัน · bk_restart ปีถัดมา)`, n === 5 && !bad.length, bad.slice(0, 4).join(' ') || `${n} ชีวิต`);
     check(`ใบ 143 อายุ ${at + 1} ตัวควบคุมไม่มี after_bankrupt = ไม่เจอใบนัด`, n > 0 && control === 0, `เจอ ${control}`);
   }
-}
+})();
 
 // ใบ 426: ตัวคูณรายได้ไม่มีผลกับคนที่เลิกทำงานแล้ว ทั้งเงินที่ได้และเงินที่จ่ายตามรายได้
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const full = content.era.careers.office.steps.findIndex((s) => s.full);
@@ -10944,10 +10944,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   // ค่าตอบแทนตำแหน่งชนะค่างานที่ตัวคูณปกติ จึงต้องดันตัวคูณให้ค่างานชนะ ถึงจะเห็นว่าตัวคูณยังถูกใช้
   const officer = { age: 65, workFrom: 22, office: { rank: full, since: 60, next: 68 } };
   check('ใบ 426 ตำแหน่งเต็มเวลา 65: ตัวคูณสูงยังดันเงินเก็บขึ้น', money(officer, 100)[0] > money(officer, 1)[0]);
-}
+})();
 
 // ใบ 55 ซ่อมของสึก — เดินปีจริงด้วย nextCard ไม่เรียกตัวสร้างการ์ดเอง
-{
+await (async () => {
   const content = loadContent();
   const own = (id, seed = 5500) => {
     const st = newLife(seed, content);
@@ -11030,11 +11030,11 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
     }
   }
   check('ใบ 55 ใบซ่อมไม่กินโควตาการ์ดของปี', shown > 0 && shared > 0, `${shared}/${shown}`);
-}
+})();
 
 // ใบ 426 + 52: monthlyIncome(st, year, mult, market) สองตัวคูณคนละเรื่อง สลับกันแล้วไม่มี error
 // mult = รายได้ถาวรจากเหตุการณ์ · market = ของในตลาด ใช้กับค่าจ้างงานเท่านั้น
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const gain = content.market.items.tool.income;
@@ -11064,12 +11064,12 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
     const none = E.yearlySaving(Object.assign(life(65, false, 1), patch));
     check(`ใบ 426 ${label}: ของในตลาดและตัวคูณเหตุการณ์ไม่เพิ่มเงินเก็บ`, none > 0 && near(has, none), `${f2(has)} · คาด ${f2(none)}`);
   }
-}
+})();
 
 import { friendCap as friendCap62, loanOptions as loanOptions62, debtLabel as debtLabel62, friendMissed as friendMissed62, stepYear as stepYear62 } from '../src/engine/life.mjs';
 import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engine/finance.mjs';
 // tld 62: ยืมเพื่อนรุ่น (decisions 1065–1068)
-{
+await (async () => {
   const content = loadContent();
   const life = (bond) => {
     const st = newLife(mixSeed(62, 1), content);
@@ -11126,9 +11126,9 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   buyer.pending = { id: 'tld62_buy', type: 'A', age: buyer.age, stage: 'ทำงาน', category: 'money', text: 'ซื้อ', choices: [{ text: 'จ่าย', requires: { money: 1000 }, effects: {} }] };
   choose(buyer, 0, 'friend');
   check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
-}
+})();
 // ขบวน 23: การ์ดดูแลโรค (374) · อัตราลดของโรคที่นัด (191) · ของบำรุง (197) อยู่ด้วยกัน — บวกกันตรง ๆ ไม่ตัวไหนลบล้างหรือคูณอีกตัว
-{
+await (async () => {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const card = content.events.find((e) => e.id === 'ill_treat_heart_01');
@@ -11152,9 +11152,9 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ขบวน 23 ของบำรุงบวก +0.5 ต่อปีให้คนที่แจ้งโรคแล้ว (decisions 1133) · อัตราลดยังหักปีละครั้ง', near(worn.after - plain.after, 0.5) && plain.before - plain.after >= rate, `${f2(worn.after - plain.after)} · ลด ${f2(plain.before - plain.after)}`);
   check('ขบวน 23 สามอย่างรวมกัน = ผลของการ์ดบวกของบำรุง', near(both.after - plain.after, (treated.after - plain.after) + 0.5), `${f2(both.after - plain.after)} = ${f2(treated.after - plain.after)} + 0.5`);
   check('ขบวน 23 การ์ดกับของบำรุงไม่เลื่อนปีนัดและไม่เปลี่ยนอัตรา', [plain, worn, treated, both].every((r) => r.terminal.age === 72 && r.terminal.rate === rate));
-}
+})();
 // ใบ 470 (tld 1214): การ์ดที่มีทั้งได้และเสีย ยอดรับใช้ฐานและเพดานเดียวกับยอดจ่าย · การ์ดที่ให้อย่างเดียวยังโตตามรายได้
-{
+await (async () => {
   const content = loadContent();
   const ix = (amount) => ({ money: { unit: 'income_x', amount } });
   const play = (choices) => {
@@ -11176,10 +11176,10 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 470 การ์ดได้/เสีย: ตัวเลือกได้แน่บนใบเดียวกันติดเพดานด้วย', near(beside.got, beside.capped, 1e-3), `${beside.got} / ${beside.capped}`);
   const pure = play([sure, { text: 'จ่าย', effects: ix(-1) }]);
   check('ใบ 470 การ์ดที่ไม่มีตัวเลือกเสี่ยงได้/เสีย: ยอดรับยังโตตามรายได้', near(pure.got, pure.full, 1e-3), `${pure.got} / ${pure.full}`);
-}
+})();
 
 // ใบ 81 เงินล้นมือ: การ์ดออกเฉพาะเงินสดถึงเกณฑ์ของช่วงวัย · มุมละครั้งต่อชีวิต · ไม่มีผลถึงตาย
-{
+await (async () => {
   const { moneyRatios } = await import('../src/engine/life.mjs');
   const content = loadContent();
   const cards = content.events.filter((e) => e.id.startsWith('stats_high_money_'));
@@ -11214,9 +11214,9 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   };
   const got = [seen(null), seen('monk'), seen('abroad')];
   check('ใบ 81 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 6 ใบ', got.join() === '6,0,0', got.join());
-}
+})();
 // ใบ 136 คนรวยบนสุด: ต้องทั้งเงินสดถึงเกณฑ์ช่วงวัยและรายได้สูง · ใบละครั้ง · ดีลที่ดินพึ่งเพดานยอดรับของใบ 470
-{
+await (async () => {
   const { moneyRatios, monthlyIncome } = await import('../src/engine/life.mjs');
   const content = loadContent();
   const cards = content.events.filter((e) => e.id.startsWith('stats_high_rich_'));
@@ -11278,7 +11278,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   };
   const home = [seen(null), seen('monk'), seen('abroad')];
   check('ใบ 136 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 11 รายการ', home.join() === '11,0,0', home.join());
-}
+})();
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
