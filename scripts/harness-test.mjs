@@ -6039,6 +6039,59 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 165 ตัวควบคุม: ถอดความจำชาติก่อน = ไม่เจอ', plain === 0, `เจอ ${plain}/${N}`);
 }
 
+// ญาติหลงมิติ (ใบ world-overlap/27): การ์ด kin ออกเฉพาะชาติที่มีชื่อจากรายชื่อคนตาย และหนึ่งชาติออกใบเดียว
+{
+  const I = await import('../src/engine/isekai.mjs');
+  loadContent();
+  const kinCards = I.ISEKAI_EVENTS.filter((e) => e.kin);
+  const kin = { name: 'สมปอง', word: 'บรรพบุรุษ' };
+  const run = (opt, mutate = () => {}, n = 600) => {
+    const out = { seen: 0, twice: 0, bad: [], field: 0 };
+    for (let s = 1; s <= n; s++) {
+      const isk = I.startIsekai({ seed: s, ...opt });
+      if ('kin' in isk) out.field++;
+      let got = 0;
+      for (let g = 0; g < 400; g++) {
+        mutate(isk, g);
+        const c = I.nextIsekaiCard(isk);
+        if (c.step === 'end') break;
+        if (c.step === 'event' && kinCards.some((e) => e.id === c.id)) {
+          got++;
+          if (!c.text.includes(kin.name) || /[{}]/.test(c.text)) out.bad.push(c.id);
+        }
+        if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+      }
+      if (got) out.seen++;
+      if (got > 1) out.twice++;
+    }
+    return out;
+  };
+  const real = run({ kin, overlapStage: 2 });
+  check('ใบ wo27 มีชื่อ + ขั้น 2 ได้เจอการ์ดญาติ ข้อความแทนชื่อครบ', kinCards.length === 2 && real.seen > 0 && !real.bad.length, `เจอ ${real.seen}/600 · ผิด ${real.bad.length}`);
+  check('ใบ wo27 หนึ่งชาติออกใบเดียว', real.twice === 0, `เจอซ้ำ ${real.twice}`);
+  const none = run({ overlapStage: 2 });
+  check('ใบ wo27 รายชื่อว่าง = การ์ดไม่ออก ไม่มีช่อง kin', none.seen === 0 && none.field === 0, `เจอ ${none.seen}`);
+  const zero = run({ kin });
+  check('ใบ wo27 ตระกูลค่าซ้อน 0 = ไม่เก็บ kin การ์ดไม่ออก', zero.seen === 0 && zero.field === 0, `เจอ ${zero.seen}`);
+  const oldSave = run({ kin, overlapStage: 2 }, (isk) => { delete isk.kin; });
+  check('ใบ wo27 เซฟเก่ากลางต่างโลก (ไม่มีช่อง kin) เล่นต่อจบ ไม่เจอการ์ด', oldSave.seen === 0, `เจอ ${oldSave.seen}`);
+  const marks = kinCards.map((e) => e.kin);
+  kinCards.forEach((e) => { delete e.kin; });
+  const open = I.ISEKAI_EVENTS.filter((e) => /^cp_kin_/.test(e.id));
+  let twice = 0;
+  for (let s = 1; s <= 600; s++) {
+    const isk = I.startIsekai({ seed: s, kin, overlapStage: 2 });
+    for (let g = 0; g < 400; g++) {
+      const c = I.nextIsekaiCard(isk);
+      if (c.step === 'end') break;
+      if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    if (open.filter((e) => isk.used.includes(e.id)).length > 1) twice++;
+  }
+  kinCards.forEach((e, i) => { e.kin = marks[i]; });
+  check('ใบ wo27 ตัวควบคุม: ถอดกติกากลุ่ม = มีชาติที่เจอทั้งสองใบ', twice > 0, `${twice}/600`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

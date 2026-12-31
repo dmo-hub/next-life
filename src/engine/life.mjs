@@ -2977,6 +2977,7 @@ export function choose(st, idx, loan) {
         hints: st.content.nearHints,
         carry: st.skills ?? [],
         overlapStage: overlapStageOf(st),
+        kin: pickKinGhost(st),
         medic0: isekaiThaiMedic(st.flags),
       });
       return;
