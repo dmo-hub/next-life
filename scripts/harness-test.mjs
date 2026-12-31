@@ -8050,7 +8050,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ wo27 เกิดต่างโลกจากปรโลกได้ชื่อคนตายติดไป', !!born?.kin?.name, JSON.stringify(born?.kin ?? null));
 }
 
-import { choose as choose30, nextCard as nextCard30 } from '../src/engine/life.mjs';
+import { choose as choose30, nextCard as nextCard30, stepYear as stepYear30 } from '../src/engine/life.mjs';
 import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, stepsOf as stepsOf30, stepName as stepName30, promoCard as promoCard30, promoDue as promoDue30, ageRank as ageRank30 } from '../src/engine/rank.mjs';
 // tld 30 บันไดภาค: ชาวนา/ค้าขายไต่ 4 ขั้นตามภาค · แรงงาน/โรงงาน/ช่างคงเดิม 3 ขั้น
 {
@@ -8102,6 +8102,14 @@ import { PROMO as PROMO30, PROMO_OCC as PROMO_OCC30, promoOf as promoOf30, steps
     check(`tld30 ${occ} การ์ดเงินก้อนออกตามนัด`, !!due && Object.assign(wins[0], { age: due.age }) && drain30(wins[0], `rank_cash_${occ}`), due ? `age ${due.age}` : 'ไม่มีนัด');
     const mutant = pressed((c) => ({ ...c, choices: c.choices.map((ch) => ({ ...ch, outcomes: ch.outcomes.map(({ schedules, ...o }) => (schedules ? { ...o, effects: { ...o.effects, schedules } } : o)) })) }));
     check(`tld30 ${occ} ตัวควบคุม: ใส่ schedules กลับใน effects = ไม่นัด`, mutant.length > 0 && mutant.every((s) => !s.scheduled.some((x) => x.event === `rank_cash_${occ}`)));
+    // รอบประเมินเงียบ (ใบ 431) ผ่านเข้าขั้น 4 ต้องได้การ์ดเงินก้อนเท่าคนที่กดปุ่ม
+    const quiet30 = [];
+    for (let i = 0; i < 60; i++) {
+      const s = Object.assign(newLife(mixSeed(3031, i), content), { age: 40, workFrom: 20, occupation: occ, occupationName: occ, ladder: { id: 'trade', rank: 2, since: 30, prog: 99, from: 20 }, promoSeen: { promo_trade_2: 2 } });
+      stepYear30(s);
+      if (s.ladder?.rank === 3) quiet30.push(s.scheduled.filter((x) => x.event === `rank_cash_${occ}` && x.age >= s.age && x.age <= s.age + 1).length);
+    }
+    check(`tld30 × ใบ 431 ${occ} ผ่านเงียบเข้าขั้น 4 นัดการ์ดเงินก้อนครั้งเดียว`, quiet30.length > 0 && quiet30.every((n) => n === 1), quiet30.join());
     st.ladder.rank = 3;
     check(`tld30 ${occ} ขั้น 4 ไม่มีช่วงต่อ`, promoOf30(st) === undefined);
   }
