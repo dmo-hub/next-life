@@ -3148,7 +3148,8 @@ export function choose(st, idx, loan) {
     // ปฏิเสธ = ไม่แตะอะไรเลย · เสี่ยงแล้วไม่โดน = การ์ดบอกผล 1 ใบ ไม่แตะค่า/เลขสุ่ม · ได้ไป = จบชีวิตตรงนี้ แล้วปรโลกส่งข้ามโลก (ธง isekai_call) · ตาย = งานศพตามปกติ · หายตัว = ใบคนที่บ้านตามหาแทน (B137)
     // ทางที่ได้กลับ (B68m) = ไปต่างโลกทั้งตัวกลางชีวิต ไม่ตั้งธง · บัญชีบุญบาปส่งตัวเดียวกันเข้าไป
     const n = st.trips?.length ?? 0;
-    const go = entryGoes(st.seed, st.age, idx);
+    const risky = idx === ENTRY.risk && !!ev.risk;
+    const go = (idx !== ENTRY.risk || risky) && entryGoes(st.seed, st.age, idx);
     const trip = go && tripRoll(st.seed, ev.entry, n);
     if (trip) {
       if (overlapLeftIsekai(st)) overlapStep(st);
@@ -3173,7 +3174,7 @@ export function choose(st, idx, loan) {
       st.log.push({ id: `isekai_${ev.entry}`, age: st.age, choice: idx, text: ev.choices[idx].text });
       st.dead = true;
       if (!isGone(st)) queueFuneral(st);
-    } else if (idx === ENTRY.risk) {
+    } else if (risky) {
       st.queue.push({ kind: 'result', type: 'B', age: st.age, stage: stageOf(st.age), text: ENTRY_EVENTS[ev.entry].missed, tag: 'isekai_miss' });
     }
     return;
