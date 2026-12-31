@@ -14130,14 +14130,22 @@ function yearDelta(age, s) {
 // อ่านเหตุการณ์ดิบจาก st.pending (ตัวที่การ์ดนี้ตั้งไว้) · ไม่มีเหตุการณ์ดิบแต่ป้ายผลขึ้น ? = ซ่อนทั้งแถบ ดีกว่าเผยค่าที่ซ่อน
 // ป้ายยังไม่เคยลอง: เฉพาะการ์ดเหตุการณ์ที่มีทางให้เลือกมากกว่าหนึ่ง · จำชีวิตด้วย lifeKey (seed:รุ่น) ไม่ใช่เลขชีวิต
 // เก็บข้ามชีวิตในคีย์ของตัวเอง ไม่เข้าเซฟ ⇒ ไม่แตะสุ่ม · ไม่มีที่เก็บ/เซฟเก่า = ไม่ขึ้นป้าย
+// เบราว์เซอร์ปิดที่เก็บ: แค่อ่านตัวแปร localStorage ก็ throw ก่อนถึง try ในฟังก์ชันปลายทาง — หยิบผ่านตัวนี้
+const untriedStore = () => {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+};
 const untriedCard = (card) => card.kind === 'event' && !!card.id && card.choices?.length > 1;
 function untriedFor(card) {
   if (!untriedCard(card)) return new Set();
-  return new Set(untriedMarks(untriedRead(localStorage), card.id, card.choices.length, lifeKey()));
+  return new Set(untriedMarks(untriedRead(untriedStore()), card.id, card.choices.length, lifeKey()));
 }
 function untriedPick(card, i) {
   if (!untriedCard(card)) return;
-  untriedWrite(localStorage, untriedNote(untriedRead(localStorage), card.id, i, lifeKey()));
+  untriedWrite(untriedStore(), untriedNote(untriedRead(untriedStore()), card.id, i, lifeKey()));
 }
 function veil(card, i) {
   // การ์ดผลที่มีตัวเลือก (343) ตั้ง pending.res ตอนออก — อ่านค่าซ่อนจากตัวเลือกดิบชุดเดียวกับการ์ดเหตุการณ์
