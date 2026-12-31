@@ -20,7 +20,7 @@ import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeach
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic, entryGoes, ENTRY_EVENTS } from './isekai.mjs';
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
-import { recordPaths } from './paths.mjs';
+import { noteUpperDone, recordPaths } from './paths.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
@@ -1564,6 +1564,7 @@ function startSchool(st, year, kp = null) {
     return;
   }
   st.edu = TRACKS[lower].edu;
+  if (lower === 'upper') noteUpperDone(st);
   if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
     if (st.age <= TRACKS.uni.until) {
       st.school = 'uni';
@@ -1595,6 +1596,7 @@ export function leaveCadetSchool(st) {
   if (CADET_TITLES.includes(st.title)) delete st.title;
   if (st.age < TRACKS.upper.until) st.school = 'upper';
   else {
+    noteUpperDone(st);
     st.school = null;
     dueJob(st);
   }

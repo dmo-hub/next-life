@@ -16,6 +16,7 @@ export const LIFE_PATHS = [
 ];
 
 const OFFICE_LADDERS = ['gov', 'army', 'police'];
+const UPPER_SCHOOLS = ['upper', 'cadet', 'police_cadet'];
 const OFFICE_STEP = [1, 1, 2, 3, 4];
 // เรียกตอนใช้: paths กับ life อ้างกันเป็นวง อ่าน CLASSES ตอนโหลดโมดูลจะพัง
 const rich = () => CLASSES.length - 2;   // ร่ำรวย ขึ้นไป
@@ -25,10 +26,10 @@ const openedHere = (st, id) => st.tree?.done?.[id] !== undefined || !!st.flags[G
 
 // ขั้นที่ถึง "ตอนนี้" ต่อสาย (0 = ยังไม่ถึง)
 const NOW = {
-  // วุฒิ "มัธยม" ได้ตั้งแต่จบ ม.ต้น — ม.ปลายนับเมื่อยังเห็นว่าเรียนถึง (กำลังจบ ม.ปลาย/เข้ามหาวิทยาลัย)
+  // ยังอยู่ ม.ปลาย/นายร้อยตอนอายุ 18 = ผ่าน ม.ปลายแล้ว · คนที่ไม่อยู่โรงเรียนแล้วจดด้วย noteUpperDone
   learn: (st) => {
     if (st.edu === 'อุดมศึกษา') return 3;
-    if (st.edu === 'อาชีวะ' || st.school === 'uni' || (st.school === 'upper' && st.age >= 18)) return 2;
+    if (st.edu === 'อาชีวะ' || st.school === 'uni' || (UPPER_SCHOOLS.includes(st.school) && st.age >= 18)) return 2;
     return st.edu ? 1 : 0;
   },
   office: (st) => (st.ladder && OFFICE_LADDERS.includes(st.ladder.id) ? OFFICE_STEP[st.ladder.rank] ?? 0 : 0),
@@ -66,6 +67,11 @@ const NOW = {
     return st.dead && !st.flags.caught_fraud ? 3 : 2;
   },
 };
+// วุฒิ "มัธยม" แยก ม.ต้น กับ ม.ปลายไม่ได้ ⇒ life.mjs จดตรงจุดที่จบ ม.ปลาย
+export function noteUpperDone(st) {
+  if ((st.paths?.learn ?? 0) < 2) (st.paths ??= {}).learn = 2;
+}
+
 export function recordPaths(st) {
   for (const { id } of LIFE_PATHS) {
     const step = NOW[id](st);
