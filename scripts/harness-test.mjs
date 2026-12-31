@@ -37,7 +37,12 @@ import { snapshot as snapshot348, restore as restore348, repairLife as repairLif
 
 const fails = [];
 const rows = [];
+let lastCheck = Date.now();
 const check = (label, ok, detail = '') => {
+  // เขียนทันทีลง stderr ไม่รอตารางท้ายไฟล์ — รอบที่ CI ตัดเพราะหมดเวลายังต้องเห็นว่าก้อนไหนช้า
+  const spent = (Date.now() - lastCheck) / 1000;
+  if (spent >= 2) process.stderr.write(`[ht-time] ${spent.toFixed(1)}s บรรทัด ${new Error().stack.split('\n')[2].match(/:(\d+):\d+/)?.[1]} · ${label}\n`);
+  lastCheck = Date.now();
   rows.push([label, `${ok ? 'ผ่าน' : 'ตก'}${detail ? ` · ${detail}` : ''}`]);
   if (!ok) fails.push(`${label}${detail ? ` (${detail})` : ''}`);
 };
