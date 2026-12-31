@@ -5921,7 +5921,7 @@ function rollHomeFlags(content, seed, clsIdx) {
   return out;
 }
 
-function newLife(seed, content, heir = null) {
+function newLife(seed, content, heir = null, quick = !!heir?.quick) {
   const era = content.era;
   const rng = makeRng(seed);
   let birthYear = pickBirthYear(rng, era);
@@ -5963,6 +5963,8 @@ function newLife(seed, content, heir = null) {
     religion,
     ses: region.ses,
     cls,
+    // โหมดด่วน: ไม่มีคีย์ = โหมดปกติ เซฟและ hash ของชีวิตปกติจึงไม่ขยับ
+    ...(quick && { quick: true }),
     // ก่อนได้งาน occupation = อาชีพของครอบครัว เป็นฐานของเงินในผลการ์ด (income_x) · ได้งานแล้วเปลี่ยนเป็นงานของตัวเอง
     occupation: occupation.id,
     occupationName: occupation.name,
@@ -7304,7 +7306,8 @@ function stepYear(st, catchUp = false) {
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(partyPickDue(st) ? partyPickCard(st) : officeCard(st));
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
-  if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
+  // โหมดด่วนไม่ถามทบทวนเงิน: สัดส่วนสินทรัพย์และระดับใช้จ่ายคงเดิมตลอดชีวิต
+  if (!st.quick && isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
   if (news.length) {
     st.lastEraAge = st.age;
     for (const e of news) {
@@ -7879,7 +7882,8 @@ const openChoices = (card) => card.choices.map((_, i) => i).filter((i) => !card.
 // ตัวเลือกบนการ์ดผล (ui-redo 343): ปุ่มสร้างตอนการ์ดออก · ชุดหาย · เหลือไม่ถึง 2 ข้อ · กดไม่ได้สักข้อ = ปุ่มถัดไปเหมือนเดิม
 // pending เก็บตัวเลือกดิบเรียงตรงการ์ด — เซฟที่ค้างการ์ดนี้จึงเล่นต่อได้แม้ชุดในเนื้อหาเปลี่ยน
 function openResult(st, card) {
-  if (card.kind !== 'result' || !card.rc || st.dead || st.court || st.trip || worldEnding(st)) return card;
+  // โหมดด่วน: การ์ดผลขึ้นให้อ่านอย่างเดียว ไม่ถามต่อ (เจ้าของเคาะ 2026-12-26)
+  if (card.kind !== 'result' || !card.rc || st.quick || st.dead || st.court || st.trip || worldEnding(st)) return card;
   const v = resultVariant(st.content.resultChoices, card.rc, card.evId, st.age, st.seed);
   if (!v) return card;
   // ก่อนเริ่มทำงานเด็กไม่มีกระเป๋าจ่าย — ข้อที่เสียเงินไม่ขึ้น
@@ -8267,13 +8271,18 @@ function arcFired(st, ev) {
 // หน้าจบ: ทุกสายที่เปิดในชีวิตนี้ · ชื่อจากทะเบียน content.arcs
 const arcSummary = (st) => Object.entries(st.arcs ?? {}).map(([key, a]) => ({ key, name: st.content.arcs?.[key]?.name ?? key, n: a.n, end: !!a.end }));
 
+// โหมดด่วนคัดเฉพาะกองสุ่ม · หลักไมล์ นัด เรื่องต่อ และใบระบบมาทางเดิม อัตราตายจึงไม่ถูกแตะ
+// ป้าย quick แยกจาก turning เพราะ turning เปิดปุ่มลองอีกทางหลังตายในโหมดปกติด้วย
+const quickTagged = (e) => !!e.heavy?.some((t) => t === 'turning' || t === 'quick');
+const quickOk = (st, e) => !st.quick || quickTagged(e);
+
 // กองสุ่ม (B14): เหตุการณ์ไม่มี at_age แต่มี weight · ใบเดิมไม่ซ้ำในชีวิต เว้นแต่ตั้ง repeat · ไม่มีใบที่เกิดได้ = ไม่ดึงเลขสุ่ม
 // ชีวิตที่เนื้อหาไม่มีกองจึงได้ชะตาเดิมทุกหลัก
 function drawPool(st, year) {
   // เฟส 3 ชีวิตในโรงเรียนเตรียมทหาร (ฮับเคาะ P6): ระหว่าง 2 ปีนี้ขึ้นเฉพาะฉากโรงเรียน การ์ดกองปกติพักไว้
   if (st.cadet?.school) return null;
   const stage = stageOf(st.age);
-  let pool = (lifeEventIndex(st.content.events).pool.get(stage) ?? []).filter((e) => (!st.done[e.id] || canRepeat(st, e)) && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && arcPoolOk(st, e) && awayOk(st, e));
+  let pool = (lifeEventIndex(st.content.events).pool.get(stage) ?? []).filter((e) => (!st.done[e.id] || canRepeat(st, e)) && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && arcPoolOk(st, e) && awayOk(st, e) && quickOk(st, e));
   // เส้นเตรียมทหาร (เจ้าของ 2026-11-06): ถือธงนี้อยู่ = จั่วเฉพาะใบที่ต้องมีธงนี้ เรื่องชีวิตวัยรุ่นทั่วไปพักไว้ก่อน
   // ถือธงอยู่: จั่วถี่ขึ้นตาม numbers.dream_pool_chance (รอบต่อปีตั้งใน poolTurn) · กองเฉพาะว่าง = กลับไปกองปกติ ด้วยโอกาสและรอบของชีวิตปกติ
   let chance = POOL_CHANCE[stage];
@@ -13280,7 +13289,8 @@ function makeHeir(af, r) {
 function nextLife(af, carry = [], book = {}, offered = false) {
   if (!af.heir) throw new Error('ยังไม่ถึงการ์ดส่งต่อ');
   // บัญชีบุญบาปถูกชีวิตใหม่เขียนทับในที่ — คัดลอกก่อน ไม่งั้นเรียกซ้ำบน af เดิมได้ชีวิตที่เริ่มจากบัญชีของรอบก่อน
-  const heir = { ...af.heir, skills: af.heir.newWorld ? [] : carryPick(carry, book), ...(af.heir.ledger && { ledger: structuredClone(af.heir.ledger) }) };
+  // โหมดด่วนเป็นของทั้งตระกูล รุ่นถัดไปรับต่อ
+  const heir = { ...af.heir, ...(af.st.quick && { quick: true }), skills: af.heir.newWorld ? [] : carryPick(carry, book), ...(af.heir.ledger && { ledger: structuredClone(af.heir.ledger) }) };
   const spare = offered ? SKILL.carry - carry.length : 0;
   if (!spare) return newLife(heir.seed, af.st.content, heir);
   // ค่าเข้าเกณฑ์ดูจากค่าเริ่มสุดท้ายของชีวิตเดียวกันที่ยังไม่ได้ค่าเพิ่ม (ฐาน+jitter+bonus หลัง clamp)
@@ -20030,12 +20040,12 @@ function dlcSync() {
   dlcNotice(fresh);
 }
 
-function begin(seed, dlc = dlcDevice()) {
+function begin(seed, dlc = dlcDevice(), quick = false) {
   // ค่าเริ่มของแกนใช้เฉพาะชีวิตแรกของตระกูล · ทายาทรับ st.dlc ต่อจากรุ่นก่อน
   setDlcDefault(dlc);
-  st = newLife(seed, CONTENT);
+  st = newLife(seed, CONTENT, null, quick);
   af = null;
-  save = { seed, log: '' };
+  save = { seed, log: '', ...(quick && { quick: 1 }) };
   curAge = null;
   bookReset();
   tvReset();
@@ -20055,19 +20065,22 @@ function linkSeed() {
     return null;
   }
 }
+const MODE_PARAM = 'mode';
+const linkQuick = () => new URLSearchParams(location.search).get(MODE_PARAM) === 'quick';
 // อ่านแล้วลบออกจากแถบที่อยู่ — ไม่งั้นรีโหลดกลางชีวิตจะถามซ้ำ หรือเริ่มชีวิตจากลิงก์ทับชีวิตที่เล่นไปแล้ว
 function dropLinkSeed() {
   try {
     const u = new URL(location.href);
     if (!u.searchParams.has(SEED_PARAM)) return;
     u.searchParams.delete(SEED_PARAM);
+    u.searchParams.delete(MODE_PARAM);
     history.replaceState(history.state, '', u);
   } catch {
     // แก้แถบที่อยู่ไม่ได้ ก็แค่ถามซ้ำตอนรีโหลด
   }
 }
 // ชาติแรกเท่านั้นที่ seed กำหนดชีวิตทั้งหมด รุ่นถัดไปขึ้นกับทางที่เลือก ลิงก์จึงชวนได้แค่ชีวิตแรกของตระกูล
-const inviteUrl = () => `https://${SHARE_URL}/play.html?${SEED_PARAM}=${save.seed}`;
+const inviteUrl = () => `https://${SHARE_URL}/play.html?${SEED_PARAM}=${save.seed}${save.quick ? `&${MODE_PARAM}=quick` : ''}`;
 // ชาติประจำวัน: seed จากวันที่ตามเวลาไทย ไม่ใช่เวลาของเครื่อง — ทั้งประเทศได้ชีวิตเดียวกันในวันนั้น
 function thaiDay() {
   const d = new Date(Date.now() + 7 * 3600e3);
@@ -20076,13 +20089,13 @@ function thaiDay() {
 }
 
 // from อยู่ในเซฟ หน้าจบจึงบอกได้ว่าเกิดจากลิงก์/ชาติประจำวัน แม้รีโหลดกลางชีวิต · ไม่ใช่ token ใน log ผลเกมจึงเท่าเดิม
-function start(seed = freshSeed(), from = null) {
-  const card = begin(seed);
+function start(seed = freshSeed(), from = null, quick = false) {
+  const card = begin(seed, dlcDevice(), quick);
   if (from) save.from = from;
   saveWrite(card);
   render(card);
 }
-const startLink = (seed) => start(seed, { link: 1 });
+const startLink = (seed, quick) => start(seed, { link: 1 }, quick);
 function startDay() {
   const d = thaiDay();
   start(d.seed, { day: d.label });
@@ -20093,7 +20106,7 @@ function startDay() {
 const canReroll = () => st.gen === 1 && !af && save.log === '' && !save.rr;
 function reroll() {
   if (!canReroll()) return;
-  const card = begin(freshSeed());
+  const card = begin(freshSeed(), dlcDevice(), !!save.quick);
   save.rr = 1;
   saveWrite(card);
   render(card);
@@ -20103,7 +20116,7 @@ function reroll() {
 function resume(s) {
   try {
     // เซฟ v1 เกิดก่อนมีสวิตช์ = ปลดครบ · เล่นซ้ำบนค่าเครื่องที่ล็อกจะได้การ์ดคนละชุดจนลำดับปุ่มเพี้ยน
-    let card = begin(s.seed, { ...DLC_OPEN });
+    let card = begin(s.seed, { ...DLC_OPEN }, !!s.quick);
     if (s.rr) save.rr = 1;
     for (const tok of tokens(s.log)) card = apply(tok);
     save.log = s.log;
@@ -20142,9 +20155,9 @@ function confirmNew(back, go = () => start(), title = 'เริ่มตระ�
 }
 
 // เปิดลิงก์เพื่อนตอนมีตระกูลค้าง: ถามก่อนทับ · Enter = เล่นต่อของเดิม กดพลาดจะได้ไม่เสียตระกูล
-function linkAsk(card, seed) {
+function linkAsk(card, seed, quick) {
   const choices = homeCard('ลิงก์จากเพื่อน', ['เพื่อนชวนเกิดชีวิตเดียวกัน', `มีชีวิตที่เล่นค้างไว้ (${genLabel()}${st.name}) · เกิดตามลิงก์ = ลบตระกูลนี้ทั้งหมด สมุดในชั้นสมุดยังอยู่ครบ`, ...overlapWarnLines()]);
-  choices.append(enter(button(BTN.resume, null, () => home(card))), button('ลบแล้วเกิดตามลิงก์', null, () => startLink(seed)));
+  choices.append(enter(button(BTN.resume, null, () => home(card))), button('ลบแล้วเกิดตามลิงก์', null, () => startLink(seed, quick)));
 }
 
 function home(card) {
@@ -20155,10 +20168,10 @@ function home(card) {
 
 // เซฟจากเวอร์ชันที่เนื้อหาต่างกัน (B122): เซฟคือ seed + ลำดับปุ่ม เล่นซ้ำบนเนื้อหาใหม่ไม่ได้ชีวิตเดิม จึงเริ่มชีวิตใหม่
 // สมุดทุกเล่มในชั้นสมุดและบันทึกชีวิตแยก key ไว้ ไม่โดนล้าง
-function staleSave(seed) {
+function staleSave(seed, quick) {
   notesSkip = true;
   const choices = homeCard('เกมอัปเดตแล้ว', ['ชีวิตที่ค้างไว้เล่นต่อไม่ได้', 'เนื้อเรื่องเปลี่ยนตั้งแต่เล่นครั้งก่อน เริ่มชีวิตใหม่ในเวอร์ชันนี้ได้เลย · สมุดในชั้นสมุดยังอยู่ครบ']);
-  choices.append(enter(button(seed === null ? 'เริ่มชีวิตใหม่' : 'เกิดตามลิงก์เพื่อน', null, () => (seed === null ? start() : startLink(seed)))), button(BTN.shelf, null, () => openShelf()));
+  choices.append(enter(button(seed === null ? 'เริ่มชีวิตใหม่' : 'เกิดตามลิงก์เพื่อน', null, () => (seed === null ? start() : startLink(seed, quick)))), button(BTN.shelf, null, () => openShelf()));
 }
 
 // ลิงก์ท้ายหน้าเปิดชั้นสมุดได้ทุกหน้าที่ยังไม่มีเมนูล่าง (หน้า "เล่นต่อ" ขึ้นเฉพาะตอนมีเซฟ) · เปิดซ้อนตัวเองไม่ได้ ไม่งั้นปุ่มกลับพากลับมาที่ชั้นสมุด
@@ -20300,18 +20313,19 @@ function boot() {
   // ทายาทของตระกูลที่โหลดจากเซฟรับค่าเครื่องผ่านค่าเริ่มของแกน — ไม่ตั้งไว้ = ปลดหมดตามค่าเริ่มของแกน
   setDlcDefault(dlcDevice());
   const seed = linkSeed();
+  const quick = seed !== null && linkQuick();
   dropLinkSeed();
   let card = snapRead();
   if (!card) {
     const s = saveRead();
-    if (!s && !snapExists()) return seed === null ? start() : startLink(seed);
+    if (!s && !snapExists()) return seed === null ? start() : startLink(seed, quick);
     card = s && resume(s);
-    if (!card) return staleSave(seed);
+    if (!card) return staleSave(seed, quick);
     saveWrite(card);
   }
   savedMark(true);
   if (seed === null) home(card);
-  else linkAsk(card, seed);
+  else linkAsk(card, seed, quick);
 }
 
 // สถานะจอเป็น JSON ให้สคริปต์เทส/AI อ่านแทนดูภาพ (ui-redo 137) — อ่านจาก DOM ที่วาดอยู่เท่านั้น ไม่แตะ st/แกน
