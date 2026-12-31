@@ -10615,6 +10615,104 @@ try {
   check('ใบ 432 ทุนครูพาเข้าคณะระหว่างด่านค้าง: ยังเรียนอยู่ ด่านเก่าหลุด', kru.school === 'uni' && kru.trackWait === false, `school ${kru.school} trackWait ${kru.trackWait}`);
 }
 
+// ---------- ใบ 84: ค่าดิบคะแนนชีวิต (B24) ----------
+{
+  const { lifeScore, LIFE_SCORE } = await import('../src/engine/results.mjs');
+  const { legacyUnits } = await import('../src/engine/index.mjs');
+  const st0 = { statTrail: [{ age: 0, happiness: 10, health: 90, relations: 40 }, { age: 1, happiness: 30, health: 80, relations: 41 }] };
+  const got = lifeScore(st0, { net: -2.5 }, Math.E - 1);
+  check('ใบ 84 ค่าดิบตัวอย่างมือ', near(got.happiness, 20) && near(got.health, 85) && near(got.relations, 40.5) && near(got.estate, 1) && got.merit === -2.5, JSON.stringify(got));
+  check('ใบ 84 ยังไม่ผ่านศาล = null', lifeScore(st0, null, 1) === null);
+  check('ใบ 84 ทรัพย์ติดลบหรือศูนย์ = 0', lifeScore(st0, { net: 0 }, -3).estate === 0 && lifeScore(st0, { net: 0 }, 0).estate === 0);
+  const w = LIFE_SCORE.weights;
+  check('ใบ 84 น้ำหนักรวม 1 และครบทุกด้าน', near(Object.values(w).reduce((a, b) => a + b, 0), 1) && Object.keys(w).sort().join() === Object.keys(got).sort().join());
+  const content = loadContent();
+  let lives = 0, finite = 0, clean = 0, netOk = 0, rich = 0;
+  for (let i = 0; i < 12; i++) {
+    const { state } = playLife(mixSeed(84, i), content, random);
+    const af = playAfterlife(state, random);
+    const before = JSON.stringify({ ...state, content: null });
+    const s = lifeScore(state, af.thaiVerdict, legacyUnits(state, 1));
+    lives++;
+    if (Object.values(s).every(Number.isFinite)) finite++;
+    if (JSON.stringify({ ...state, content: null }) === before) clean++;
+    if (s.merit === af.thaiVerdict.net) netOk++;
+    if (s.estate > 0) rich++;
+  }
+  check('ใบ 84 ชีวิตจริงได้ตัวเลขครบทุกด้าน ไม่แตะ state', finite === lives && clean === lives && netOk === lives && rich > 0, `${lives} ชีวิต · มีทรัพย์ ${rich}`);
+}
+{
+  const { LIFE_SCORE, lifeRank, lifeTotal, lifeRow, lifePercent } = await import('../src/engine/results.mjs');
+  const line = Array.from({ length: 101 }, (_, i) => i * 2);
+  check('ใบ 84 ตำแหน่งในจุดตัด: ตรงจุด · ระหว่างจุด · นอกขอบ', near(lifeRank(line, 60), 30) && near(lifeRank(line, 61), 30.5) && lifeRank(line, -1) === 0 && lifeRank(line, 999) === 100 && lifeRank(line, 0) === 0 && lifeRank(line, 200) === 100);
+  const flat = line.map((v, i) => (i <= 40 ? 0 : v));
+  check('ใบ 84 ค่าซ้ำหลายจุดตัดได้กลางช่วง', near(lifeRank(flat, 0), 20) && near(lifeRank(line.map(() => 5), 5), 50), `${lifeRank(flat, 0)}`);
+  const dims = Object.keys(LIFE_SCORE.weights);
+  const cuts = Object.fromEntries([...dims, 'total'].map((k) => [k, Array.from({ length: 101 }, (_, i) => i)]));
+  const raw = { happiness: 10, health: 20, estate: 30, merit: 40, relations: 50 };
+  check('ใบ 84 คะแนนรวมถ่วงตามน้ำหนัก', near(lifeTotal(cuts, raw), 29.5), `${lifeTotal(cuts, raw)}`);
+  const low = { ...cuts, total: cuts.total.map((v) => v / 2) };
+  const third = { ...cuts, total: cuts.total.map((v) => v / 3) };
+  const table = { groups: LIFE_SCORE.groups.map((cls, i) => ({ cls, rows: [{ from: 2500, to: 2568, cuts: i === 1 ? third : cuts }, { from: 2569, to: 2569, cuts: low }] })) };
+  const { CLASSES } = await import('../src/engine/index.mjs');
+  check('ใบ 84 กลุ่มฐานะเรียงขึ้นและครอบทุกฐานะ', LIFE_SCORE.groups.every((c, i, g) => !i || c > g[i - 1]) && LIFE_SCORE.groups.at(-1) === CLASSES.length - 1);
+  const [g0, g1, g2] = table.groups.map((g) => g.rows);
+  check('ใบ 84 แถวตามปีเกิด · เลยปีสุดท้ายใช้แถวยุคอนาคต', lifeRow(table, 2568, 0) === g0[0] && lifeRow(table, 2569, 0) === g0[1] && lifeRow(table, 2590, 0) === g0[1]);
+  check('ใบ 84 กลุ่มฐานะเกิด 0–3 · 4–6 · 7–9', CLASSES.every((_, c) => lifeRow(table, 2500, c) === (c <= 3 ? g0 : c <= 6 ? g1 : g2)[0]));
+  const { loadLifePct } = await import('../src/node/load.mjs');
+  const full = { scoreVersion: LIFE_SCORE.version, weights: { ...LIFE_SCORE.weights }, sha: 'x', groups: table.groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, n: 9 })) })) };
+  const got = loadLifePct(full);
+  check('ใบ 84 ตัวโหลดฝังเฉพาะช่วงปีกับจุดตัด และอ่าน % ได้เท่าตารางเต็ม', Object.keys(got).join() === 'groups' && got.groups.every((g) => Object.keys(g).join() === 'cls,rows' && g.rows.every((r) => Object.keys(r).join() === 'from,to,cuts')) && near(lifePercent(got, 2500, 5, raw), lifePercent(full, 2500, 5, raw)));
+  check('ใบ 84 ไม่มีไฟล์ หรือสูตรคนละรุ่น = null', loadLifePct(null) === null && loadLifePct({ ...full, scoreVersion: LIFE_SCORE.version + 1 }) === null);
+  const { happiness, ...fewer } = LIFE_SCORE.weights;
+  const offWeights = [undefined, fewer, { ...LIFE_SCORE.weights, happiness: happiness + 0.05 }, { ...LIFE_SCORE.weights, extra: 0.1 }];
+  check('ใบ 84 น้ำหนักไม่ตรงโค้ดทั้งที่เลขรุ่นตรง = null', loadLifePct(full) !== null && offWeights.every((weights) => loadLifePct({ ...full, weights }) === null));
+  const [r0, r1] = full.groups[0].rows;
+  const last = (rows) => ({ groups: full.groups.map((g, i) => (i === 2 ? { ...g, rows } : g)) });
+  const broken = [
+    { groups: undefined },
+    { groups: full.groups.slice(0, 2) },
+    { groups: full.groups.map((g, i) => (i === 1 ? { ...g, cls: 5 } : g)) },
+    last([]),
+    last([r0, { ...r1, from: 2570, to: 2570 }]),
+    last([{ ...r0, from: 2569 }]),
+    last([{ ...r0, cuts: { ...cuts, merit: undefined } }]),
+    last([{ ...r0, cuts: { ...cuts, total: cuts.total.slice(1) } }]),
+    last([{ ...r0, cuts: { ...cuts, total: [...cuts.total].reverse() } }]),
+    last([{ ...r0, cuts: { ...cuts, estate: cuts.estate.map((v, i) => (i === 0 ? null : v)) } }]),
+  ];
+  const stopped = broken.filter((b) => { try { loadLifePct({ ...full, ...b }); return false; } catch (e) { return e.message.includes('life-pct.json'); } }).length;
+  check('ใบ 84 ตารางผิดรูปหยุดตอนโหลด', stopped === broken.length, `${stopped}/${broken.length}`);
+  check('ใบ 84 % เทียบในแถวของตัวเอง', near(lifePercent(table, 2500, 0, raw), 29.5) && near(lifePercent(table, 2590, 0, raw), 59) && near(lifePercent(table, 2500, 5, raw), 88.5), `${lifePercent(table, 2590, 0, raw)} ${lifePercent(table, 2500, 5, raw)}`);
+}
+{
+  // รัน --check ตัวจริงแยก process เพราะผลที่ต้องกันคือ rc · แทนเฉพาะ play() ด้วยชีวิตที่รู้การกระจาย (ชุดบอทที่ใหญ่พอให้ KS ผ่านใช้เวลาหลายนาที)
+  const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { spawn } = await import('node:child_process');
+  const { LIFE_SCORE } = await import('../src/engine/results.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'pct84-'));
+  const line = Array.from({ length: 101 }, (_, i) => i);
+  const cuts = Object.fromEntries([...Object.keys(LIFE_SCORE.weights), 'total'].map((k) => [k, line]));
+  const table = join(dir, 'table.json');
+  writeFileSync(table, JSON.stringify({ scoreVersion: LIFE_SCORE.version, weights: LIFE_SCORE.weights, seed: 1, lives: 200, groups: LIFE_SCORE.groups.map((cls) => ({ cls, rows: [{ from: 2500, to: 2569, cuts }] })) }));
+  const src = readFileSync(new URL('../harness/life-pct.mjs', import.meta.url), 'utf8');
+  const head = 'function play() {';
+  const base = new URL('../harness/', import.meta.url);
+  const run = (name, value) => new Promise((done) => {
+    const file = join(dir, `${name}.mjs`);
+    const fake = `${head} return Array.from({ length: 200 }, (_, i) => { const v = ${value}; return { bot: Object.keys(BOTS)[i % 6], birthYear: 2530, cls: i % 10, raw: Object.fromEntries(DIMS.map((k) => [k, v])) }; });`;
+    writeFileSync(file, src.replace(head, () => fake).replace(/from '(\.\.?\/[^']+)'/g, (_, p) => `from '${new URL(p, base).href}'`));
+    let out = '';
+    const p = spawn(process.execPath, [file, '--check', '--out', table]);
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('close', (rc) => done({ rc, ks: out.match(/KS D (\S+)/)?.[1] }));
+  });
+  const [even, skew, nan] = await Promise.all([run('even', '(i + 0.5) / 2'), run('skew', '((i + 0.5) / 2) * 0.96'), run('nan', 'i ? (i + 0.5) / 2 : NaN')]);
+  rmSync(dir, { recursive: true, force: true });
+  // เช็กค่า KS คู่กับ rc: สคริปต์ที่ล้มเองก็ได้ rc 1 เหมือนกัน
+  check('ใบ 84 --check: KS ผ่านเกณฑ์ rc 0 · เกิน 0.03 หรือ NaN rc 1', src.includes(head) && even.rc === 0 && Number(even.ks) < 0.03 && skew.rc === 1 && Number(skew.ks) > 0.03 && Number(skew.ks) < 0.05 && nan.rc === 1 && nan.ks === 'NaN', JSON.stringify({ even, skew, nan }));
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
@@ -12455,6 +12553,22 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const err = topError(readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'));
   check('app.mjs: ประกาศชิดซ้ายอยู่ระดับบนสุดของไฟล์ทุกชื่อ', !err, err);
   check('ตัวควบคุม: ประกาศชิดซ้ายที่อยู่ในปีกกาต้องฟ้อง', topError('function a() {\nconst hidden = 1;\n}').includes('hidden'));
+}
+
+// ใบ 86 กล่องสรุปชีวิตบนการ์ดส่งไปเกิด
+{
+  const R = await import('../src/engine/results.mjs');
+  // จุดตัด 0..100 ทุกด้าน = ตำแหน่งเท่าค่าดิบ · คะแนนรวมของชีวิตตัวอย่าง = 41.8
+  const flat = (mul) => Array.from({ length: 101 }, (_, i) => i * mul);
+  const row = (mul) => ({ from: 2400, to: 2700, cuts: { happiness: flat(1), health: flat(1), estate: flat(1), merit: flat(1), relations: flat(1), total: flat(mul) } });
+  const table = { groups: [{ cls: 3, rows: [row(1)] }, { cls: 6, rows: [row(1)] }, { cls: 9, rows: [row(2)] }] };
+  const life = (cls) => ({ statTrail: [{ happiness: 21.2, health: 40, relations: 60 }], birthYear: 2540, standing: [{ cls }] });
+  const sum = (cls) => R.lifeSummary(table, life(cls), { net: 80 }, Math.expm1(10));
+  const a = sum(1), b = sum(8);
+  check('ใบ 86 X ปัดลง คะแนนรวมปัดใกล้', a.percent === 41 && a.total === 42 && !a.low, JSON.stringify(a));
+  check('ใบ 86 แท่ง 5 ด้านคือตำแหน่งของแต่ละด้าน', Object.entries({ happiness: 21.2, health: 40, estate: 10, merit: 80, relations: 60 }).every(([k, v]) => Math.abs(a.sides[k] - v) < 1e-6), JSON.stringify(a.sides));
+  check('ใบ 86 เทียบแถวฐานะเกิดของตัวเอง · ต่ำกว่า 30 ขึ้นคำเห็นใจ', b.percent === 20 && b.total === 42 && b.low, JSON.stringify(b));
+  check('ใบ 86 ไม่มีตาราง หรือยังไม่เฉลยบัญชี = ไม่มีกล่อง', R.lifeSummary(null, life(1), { net: 80 }, 0) === null && R.lifeSummary(table, life(1), null, 0) === null);
 }
 
 if (fails.length) {

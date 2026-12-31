@@ -448,6 +448,14 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .recap { display:flex; flex-direction:column; gap:8px; padding:12px; }
 .recap .h { font-size:calc(13px * var(--ts, 1)); font-weight:600; }
 .recap .picks { overflow-wrap:anywhere; }
+/* กล่องสรุปชีวิต (ใบ 86): เลขใหญ่ + แท่ง 5 ด้านไม่มีเลข */
+.lifebox .pct { font:700 calc(40px * var(--ts, 1))/1.1 var(--fh); text-align:center; }
+.lifebox p { margin:0; text-align:center; }
+.lifebox ul { display:grid; grid-template-columns:max-content 1fr; gap:6px 10px; align-items:center; margin:0; padding:0; list-style:none; }
+.lifebox li { display:contents; }
+.lifebox li > span:first-child { font-size:calc(13px * var(--ts, 1)); }
+.lifebox .bar { display:block; height:8px; border-radius:99px; background:var(--rule2); overflow:hidden; }
+.lifebox .bar i { display:block; height:100%; background:var(--blue); }
 /* ช่วยจริง (B145): เบอร์เป็นลิงก์ tel: แตะแล้วโทรได้บนมือถือ · ลิงก์สูง 44px เท่าปุ่มอื่น */
 .help .help-row { display:flex; flex-direction:column; gap:2px; }
 .help .help-call, .help > a { display:inline-flex; align-items:center; min-height:44px; overflow-wrap:anywhere; }
