@@ -26,7 +26,7 @@ import { stagePeople } from './stagepeople.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
 import { resultKey, resultMoneyLevel, resultSlot, resultVariant } from './results.mjs';
-import { marketList, marketBuy, marketDose, marketExpire, marketSee, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
+import { marketList, marketBuy, marketBrew, marketDose, marketExpire, marketSee, marketIncomeMult, marketDoctorMult, marketWarnLine, marketInsured, marketPayout, marketRepairable, marketRepairCards, marketRepair } from './market.mjs';
 
 export const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
@@ -333,6 +333,7 @@ function marketCtx(st) {
 }
 export const shopList = (st) => marketList(st, marketCtx(st));
 export const shopBuy = (st, id) => marketToll(st, marketBuy(st, id, marketCtx(st)));
+export const shopBrew = (st, id) => marketToll(st, marketBrew(st, id, marketCtx(st)));
 // โทษของของที่ใช้ติดกันนาน (ใบ 54): ลงเป็นค่าเรื้อรังเดิม บอกด้วยการ์ดผลครั้งเดียวปีที่เริ่มเสีย
 function marketToll(st, toll) {
   if (!toll) return;
@@ -1199,6 +1200,38 @@ export const giveAndTake = (card) => !!card?.choices?.some((c) => {
   return amounts.some((a) => a > 0) && amounts.some((a) => a < 0);
 });
 const cardFx = (card, fx) => (ixAmount(fx) > 0 && giveAndTake(card) ? { ...fx, money: { ...fx.money, cap: true } } : fx);
+
+// ใบ 53 (decisions 1215–1218): บอกราคาเป็นเดือนของรายได้จริง · ทำงาน = ค่าจ้าง · เกษียณ = บำนาญ · ไม่มีรายได้ = ไม่บอก
+// อ่านอย่างเดียว จอเรียกตอนวาด — ไม่เก็บลง state หรือการ์ด เซฟและลำดับสุ่มจึงไม่ขยับ
+function incomeMonths(st, baht) {
+  const monthly = isWorking(st) ? monthlyIncome(st) : ((st.pension ?? 0) * st.price) / 12;
+  return monthly > 0 ? baht / monthly : null;
+}
+const monthsWords = (n) => `≈ ${Math.round(n)} เดือนของรายได้คุณ`;
+
+// ของในตลาดมีบรรทัดทุกชิ้น · เกือบครบเดือน (0.75 ขึ้นไป) บอกว่า 1 เดือน — บอก "ครึ่งเดือน" จะต่ำกว่าจริงมาก (เจ้าของเคาะ)
+export function priceWords(st, baht) {
+  const n = incomeMonths(st, baht);
+  if (n === null) return null;
+  if (n >= 0.75) return monthsWords(n);
+  return n >= 0.5 ? '≈ ครึ่งเดือนของรายได้คุณ' : 'ไม่ถึงครึ่งเดือนของรายได้คุณ';
+}
+
+// ปุ่มบนการ์ดมีบรรทัดเมื่อยอดถึงหนึ่งเดือน · ยอดที่จ่ายแน่นอนตอนกดก่อน แล้วยอดกู้ แล้วยอดที่ต้องมี · จ่ายตามผลทอยไม่นับ
+export function choicePriceWords(st, i) {
+  const p = st.pending;
+  const c = p?.choices?.[i];
+  if (!c || typeof c !== 'object') return null;
+  // ตัวหรี่เดียวกับที่ choose ใช้ (การ์ดผลตามการ์ดแม่) — ยอดในบรรทัดต้องตรงกับที่หักจริง
+  const src = p.res ? resultSource(st, p.res.key, p.res.evId).parent : p;
+  const s = src?.weight && src.age === undefined && !src.era ? poolEffectScale(stageOf(st.age)) : 1;
+  const paid = c.effects?.money ? -moneyValue(st, c.effects.money) * s : 0;
+  let baht = paid > 0 ? paid : 0;
+  if (!baht && c.effects?.debt) baht = moneyValue(st, c.effects.debt.amount, true) * s;
+  if (!baht && c.requires?.money) baht = moneyValue(st, c.requires.money, true);
+  const n = baht > 0 ? incomeMonths(st, baht) : null;
+  return n !== null && n >= 1 ? monthsWords(n) : null;
+}
 
 // ผลสุ่มที่เป็นผลร้าย = ไม่ใช่ทางสำเร็จ และมีค่าหรือเงินติดลบ — ญาติช่วยได้เฉพาะแบบนี้
 function hurts(st, fx) {

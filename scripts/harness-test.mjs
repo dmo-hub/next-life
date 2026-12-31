@@ -33,7 +33,7 @@ import { humanWarnCard, warnPick, WARN, choiceHidden } from '../src/engine/index
 import { poolMultiplier } from '../src/engine/index.mjs';
 import { crossedLow } from '../src/engine/warn.mjs';
 import { resultVariant, resultSlot } from '../src/engine/results.mjs';
-import { shopList as shopList52, shopBuy as shopBuy52, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52 } from '../src/engine/index.mjs';
+import { shopList as shopList52, shopBuy as shopBuy52, shopBrew as shopBrew75, lifeCraftTrain as train75, lifeTreeYear as year75, shopRefresh, marketExpire, marketSee, marketInsured, marketDoctorMult, marketWarnLine, marketIncomeMult, riskOf as riskOf52, priceWords, choicePriceWords, isWorking } from '../src/engine/index.mjs';
 import { applyEffects as applyEffects54 } from '../src/engine/life.mjs';
 import { snapshot as snapshot348, restore as restore348, repairLife as repairLife348 } from '../src/engine/save.mjs';
 
@@ -9341,6 +9341,52 @@ try {
   check('ใบ tld112 เซฟกลางศาลโหลดแล้วค่าไม่หาย', JSON.stringify(saved.court) === JSON.stringify(yes.court), JSON.stringify(saved.court));
 }
 
+// ใบ 53 บรรทัดราคาเป็นเดือนของรายได้ (decisions 1215–1218)
+{
+  const content = loadContent();
+  const worker = () => {
+    const st = newLife(5300, content);
+    st.age = 30; st.money = 1e9;
+    st.occupation = 'farmer'; st.workFrom = 18;
+    return st;
+  };
+  const st = worker();
+  const pay = monthlyIncome(st);
+  const word = (x) => priceWords(st, x);
+  check('ใบ 53 ตัวควบคุม: คนทำงานมีรายได้', isWorking(st) && pay > 0, `${pay}`);
+  check('ใบ 53 คำราคา: หลายเดือน · ครึ่งเดือน · ไม่ถึงครึ่ง',
+    word(pay * 2) === '≈ 2 เดือนของรายได้คุณ' && word(pay) === '≈ 1 เดือนของรายได้คุณ' && word(pay * 0.6) === '≈ ครึ่งเดือนของรายได้คุณ' && word(pay * 0.2) === 'ไม่ถึงครึ่งเดือนของรายได้คุณ',
+    [2, 1, 0.6, 0.2].map((k) => word(pay * k)).join(' | '));
+
+  check('ใบ 53 ขอบคำราคา: 0.74 ครึ่งเดือน · 0.75 · 0.94 · 1 = หนึ่งเดือน',
+    word(pay * 0.74) === '≈ ครึ่งเดือนของรายได้คุณ' && [0.75, 0.94, 1].every((k) => word(pay * k) === '≈ 1 เดือนของรายได้คุณ'),
+    [0.74, 0.75, 0.94, 1].map((k) => word(pay * k)).join(' | '));
+
+  const kid = newLife(5300, content);
+  kid.age = 8;
+  check('ใบ 53 ไม่มีรายได้: ไม่มีบรรทัด', priceWords(kid, 5000) === null);
+  const retired = worker();
+  Object.assign(retired, { workFrom: null, occupation: null, ladder: null, office: null, retireBase: 1000, pension: 500 });
+  const pension = (retired.pension * retired.price) / 12;
+  check('ใบ 53 เกษียณ: หารด้วยบำนาญจริง', !isWorking(retired) && priceWords(retired, pension * 3) === '≈ 3 เดือนของรายได้คุณ', `${priceWords(retired, pension * 3)}`);
+  retired.pension = 0;
+  check('ใบ 53 เกษียณไม่มีบำนาญ: ไม่มีบรรทัด', priceWords(retired, 5000) === null);
+
+  // ยอดในบรรทัดต้องตรงกับยอดที่หักจริงตอนกด — ทั้งการ์ดปกติและการ์ดกองสุ่มที่ผลถูกหรี่
+  for (const [name, extra] of [['การ์ดปกติ', { era: true }], ['การ์ดกองสุ่ม', { weight: 1 }]]) {
+    const s = worker();
+    const ev = { id: 'tld53_probe', category: 'work_money', type: 'A', title: 'x', text: 'x', ...extra, choices: [{ text: 'จ่าย', effects: { money: { unit: 'income_x', amount: -5 } } }, { text: 'ไม่จ่าย', effects: {} }] };
+    s.pending = ev;
+    const line = choicePriceWords(s, 0);
+    const before = s.money;
+    const income = monthlyIncome(s);
+    choose(s, 0);
+    const paid = before - s.money;
+    check(`ใบ 53 ${name}: บรรทัดตรงกับยอดที่หัก`, paid >= income && line === priceWords({ ...s, pending: null }, paid), `${line} · หัก ${Math.round(paid)} · รายได้ ${Math.round(income)}`);
+    check(`ใบ 53 ${name}: ปุ่มที่ไม่จ่ายไม่มีบรรทัด`, choicePriceWords({ ...s, pending: ev }, 1) === null);
+  }
+}
+
 // ใบ 52 ตลาดในชีวิต
 {
   const content = loadContent();
@@ -9465,6 +9511,52 @@ try {
     const bare = bases(name, false), owned = bases(name, true);
     check(`ใบ 52 เกษียณ: ของในตลาดไม่ขยับฐานรายได้ (${name ?? 'ไม่มีตำแหน่ง'})`, bare.every((v, i) => v !== 0 && Math.abs(owned[i] / v - 1) < 1e-9), `ไม่ถือ ${bare.map(Math.round)} · ถือ ${owned.map(Math.round)}`);
   }
+}
+
+// tld 75 ต้มยาสมุนไพรเอง
+{
+  const content = loadContent();
+  const { toll, brew } = content.market.items.herb;
+  check('tld 75 ด่านฝีมืออยู่ในทะเบียน: ทักษะสมุนไพร ขั้นชำนาญ', content.craft.skills[brew.skill]?.name === 'สมุนไพร' && content.craft.levels[brew.rank - 1].word === 'ชำนาญ', JSON.stringify(brew));
+  const at30 = () => {
+    const st = newLife(7500, content);
+    st.age = 30; st.money = 0; st.health = 50;
+    return st;
+  };
+  const row = (st) => shopList52(st).find((r) => r.id === 'herb');
+  const tryBrew = (st) => { try { shopBrew75(st, 'herb'); } catch (e) { return e.message; } return ''; };
+  const pass = (st) => { st.age += 1; marketExpire(st); marketSee(st); };
+  // เซฟเก่า: มีวิชาอื่นอยู่แล้วแต่ไม่มีช่อง herb
+  const old = at30();
+  old.craft = { sel: null, yrs: { cook: 8 }, last: { cook: 29 } };
+  check('tld 75 เซฟเก่าไม่มีทักษะที่ 6: ปุ่มล็อก ต้มไม่ได้ ซื้อได้เหมือนเดิม', row(old).brew === false && row(old).can && tryBrew(old) !== '' && !old.market, JSON.stringify([row(old), old.market]));
+  const two = at30();
+  train75(two, 'herb');
+  for (let i = 0; i < 2; i++) { year75(two); two.age += 1; }
+  const short = row(two).brew;
+  year75(two);
+  two.age += 1;
+  check('tld 75 ฝึกสองปียังไม่ได้ ปีที่สามต้มได้', short === false && row(two).brew === true, JSON.stringify([short, two.craft]));
+  const free = tryBrew(two);
+  check('tld 75 ต้มเองได้แม้ไม่มีเงิน ไม่หักเงิน หลอดขึ้น', free === '' && two.money === 0 && two.health > 50 && two.market.herb.end === two.age + 1, JSON.stringify([free, two.money, two.health]));
+  two.money = 1e9;
+  check('tld 75 ปีเดียวกันต้มซ้ำหรือซื้อซ้ำไม่ได้', !row(two).can && tryBrew(two) !== '');
+  const mix = at30();
+  mix.money = 1e9;
+  mix.craft = { sel: null, yrs: { herb: 3 }, last: { herb: 29 } };
+  const chronic = [];
+  for (let i = 0; i < toll.after; i++) {
+    if (i % 2) shopBuy52(mix, 'herb');
+    else shopBrew75(mix, 'herb');
+    chronic.push(mix.chronic.health ?? 0);
+    pass(mix);
+    mix.craft.last.herb = mix.age - 1;
+  }
+  check('tld 75 ยาต้มกับยาซื้อนับปีกินติดรวมกัน', chronic.slice(0, -1).every((c) => c === 0) && chronic.at(-1) < 0, chronic.join());
+  const rusty = at30();
+  rusty.craft = { sel: null, yrs: { herb: 3 }, last: { herb: 30 - content.craft.rust_years } };
+  check('tld 75 สนิมลดต่ำกว่าชำนาญ = ต้มไม่ได้', row(rusty).brew === false);
+  check('tld 75 ของอื่นในตลาดไม่มีปุ่มต้ม', shopList52(two).filter((r) => r.id !== 'herb').every((r) => r.brew === undefined));
 }
 
 // ใบ 54 ยาสมุนไพรบำรุง
