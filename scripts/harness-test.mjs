@@ -8285,8 +8285,9 @@ try {
     }
     return o;
   };
-  const sum = { pairs: 0, later: 0, earlier: 0, half: 0, twice: 0, kept: 0, untouched: 0, full: 0, sameFree: 0, sameBroke: 0 };
-  for (let k = 0; k < 400 && sum.pairs < 30; k++) {
+  const sum = { pairs: 0, later: 0, earlier: 0, half: 0, twice: 0, kept: 0, untouched: 0, full: 0, freeLater: 0, freeEarlier: 0, freeShift: 0, sameBroke: 0 };
+  let head; // 30 คู่แรก: เช็กรายคู่ใช้ตัวอย่างเท่าเดิม ส่วน 200 คู่ใช้วัดความเอียง
+  for (let k = 0; k < 800 && sum.pairs < 200; k++) {
     const s = mixSeed(60, k);
     const pay = play(s, 0, 1e9);
     if (!pay.seen || !pay.T || pay.st.cause !== 'heart') continue; // !T = ป่วยเองก่อนถึงจุดตั้งนัด เงินไม่ได้ถูกตั้ง
@@ -8300,17 +8301,23 @@ try {
     if (!free.st.terminal.care && free.st.terminal.eff === undefined) sum.untouched++;
     if (broke.st.terminal.care && broke.st.terminal.eff === broke.st.terminal.rate) sum.full++;
     if (pay.reloaded?.care?.slow > 0) sum.kept++;
-    if (free.st.age === none.st.age && free.st.cause === none.st.cause) sum.sameFree++;
+    if (free.st.age > none.st.age) sum.freeLater++;
+    if (free.st.age < none.st.age) sum.freeEarlier++;
+    sum.freeShift += free.st.age - none.st.age;
     if (broke.st.age === brokeNone.st.age && broke.st.cause === brokeNone.st.cause) sum.sameBroke++;
+    if (sum.pairs === 30) head = { ...sum };
   }
-  const all = (n) => sum.pairs >= 20 && n === sum.pairs;
+  head ??= sum;
+  const all = (n, of = head) => of.pairs >= 20 && n === of.pairs;
   check('ใบ 60 การ์ดค่ายาออกครั้งเดียวต่อชีวิต', sum.pairs >= 20 && sum.twice === 0, JSON.stringify(sum));
-  check('ใบ 60 จ่ายค่ายา = หลอดลดครึ่งอัตรา ไม่มีตายเร็วขึ้น ส่วนใหญ่ตายช้าลง', all(sum.half) && sum.earlier === 0 && sum.later / sum.pairs >= 0.8, JSON.stringify(sum));
-  check('ใบ 60 รับชุดฟรี = อัตราลดของโรคไม่ถูกแตะ', all(sum.untouched), JSON.stringify(sum));
-  check('ใบ 60 เลือกจ่ายแต่เงินไม่พอ = ทรุดเต็มอัตรา', all(sum.full), JSON.stringify(sum));
-  // การ์ดใบใหม่กินช่องสุ่มของชีวิตต่อจากนั้น จึงเทียบกับเกมที่ไม่มีการ์ดได้แค่ส่วนใหญ่
-  check('ใบ 60 ไม่ได้จ่าย ส่วนใหญ่ตายอายุเดียวกับเกมที่ไม่มีการ์ด', sum.sameFree / sum.pairs >= 0.8 && sum.sameBroke / sum.pairs >= 0.8, JSON.stringify(sum));
-  check('ใบ 60 เซฟแล้วโหลด ยังจ่ายอยู่', all(sum.kept), JSON.stringify(sum));
+  check('ใบ 60 จ่ายค่ายา = หลอดลดครึ่งอัตรา ไม่มีตายเร็วขึ้น ส่วนใหญ่ตายช้าลง', all(head.half) && head.earlier === 0 && head.later / head.pairs >= 0.8, JSON.stringify(head));
+  check('ใบ 60 รับชุดฟรี = อัตราลดของโรคไม่ถูกแตะ', all(sum.untouched, sum), JSON.stringify(sum));
+  check('ใบ 60 เลือกจ่ายแต่เงินไม่พอ = ทรุดเต็มอัตรา', all(head.full), JSON.stringify(head));
+  // การ์ดใบใหม่กินช่องสุ่มของชีวิตต่อจากนั้น ราว 1 ใน 5 ชีวิตจึงตายคนละปีกับเกมที่ไม่มีการ์ด
+  // ชุดฟรีจึงวัดว่าไม่เอียง: ตายช้าลงกับเร็วขึ้นต้องใกล้กัน และอายุตายเฉลี่ยไม่ขยับ
+  check('ใบ 60 รับชุดฟรี อายุตายไม่เอียงจากเกมที่ไม่มีการ์ด', sum.pairs >= 200 && Math.abs(sum.freeLater - sum.freeEarlier) / sum.pairs <= 0.1 && Math.abs(sum.freeShift) / sum.pairs <= 0.5, JSON.stringify(sum));
+  check('ใบ 60 เงินไม่พอ ส่วนใหญ่ตายอายุเดียวกับเกมที่ไม่มีการ์ด', sum.sameBroke / sum.pairs >= 0.8, JSON.stringify(sum));
+  check('ใบ 60 เซฟแล้วโหลด ยังจ่ายอยู่', all(sum.kept, sum), JSON.stringify(sum));
 }
 // ใบ 191 ปุ่มบนการ์ดผล (343) เป็นทางตายกลางปีอีกทาง — ปีนัดต้องรอตายขอบปีเหมือนปุ่มบนการ์ดปกติ ไม่งั้นข้ามการ์ดย้อนความทรงจำ
 {
