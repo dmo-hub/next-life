@@ -115,7 +115,7 @@ const skipIdx = (card, h) => {
 // กดตามปกติก่อนแล้วกดใหม่เฉพาะตอนได้ยา: ชีวิตที่ไม่ได้กดยาใช้เลขสุ่มเท่าเดิมทุกตัว
 const herbless = (bot, card, a) => {
   const i = bot(card, ...a);
-  const cs = a[1]?.pending?.id === card.id ? a[1].pending.choices : null;
+  const cs = a[1]?.pending?.id === card.id ? a[1]?.pending?.choices : null;
   if (cs?.[i]?.effects?.market !== 'herb') return i;
   return bot({ ...card, locked: card.choices.map((_, j) => card.locked?.[j] || cs[j]?.effects?.market === 'herb') }, ...a);
 };
