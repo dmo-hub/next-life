@@ -2752,11 +2752,14 @@ const COMM = {
     { name: 'ตำบลต้นแบบ', projects: 2, years: 8, share: 1, text: 'รถบัสดูงานจอดเต็มลานหน้าที่ทำการ คนต่างจังหวัดเดินจดกันทั้งบ่าย ชุมชนของคุณเป็นตำบลต้นแบบแล้ว รายได้ชุมชนเพิ่มขึ้น' },
   ],
   after: 0.5,
+  retireAge: 55,
 };
 
 const commLocal = (st) => !!st.office && !officeFull(st);
 const commLevel = (st) => COMM.levels[st.comm?.lvl ?? 0];
 const commOf = (st) => (st.comm ??= { good: {}, years: 0, lvl: 0, pay: 0 });
+// ขั้นที่จ่าย = ขั้นที่สร้างเองตอนมีตำแหน่ง · ช่อง own มีเฉพาะคนที่รับขั้นต่อมา ไม่มีช่อง = สร้างเองทุกขั้น
+const commOwn = (st) => Math.min(st.comm?.own ?? st.comm?.lvl ?? 0, st.comm?.lvl ?? 0);
 
 // โครงการโกงไม่ผ่านที่นี่เลย · ส.ส. ทำโครงการชุดเดียวกันได้แต่ไม่ได้ระดับชุมชน
 function commProject(st, id) {
@@ -2771,6 +2774,7 @@ function commYear(st) {
   c.pay = officeBasePay(st);
   const n = Object.keys(c.good).length;
   const lvl = COMM.levels.findLastIndex((l) => n >= (l.projects ?? 0) && c.years >= (l.years ?? 0));
+  if (c.own !== undefined && lvl > c.own) c.own = lvl;
   if (lvl <= c.lvl) return null;
   c.lvl = lvl;
   return COMM.levels[lvl];
@@ -2778,9 +2782,33 @@ function commYear(st) {
 
 // รายได้ชุมชน/เดือน: อยู่ในตำแหน่งได้เต็มส่วน พ้นแล้วเหลือครึ่งตลอดชีวิต · โดนคดีโกงเมื่อไรก็หยุด รวมคดีที่มาหลังพ้นตำแหน่ง
 function commPay(st, year = st.birthYear + st.age) {
-  const { share } = commLevel(st);
+  const { share } = COMM.levels[commOwn(st)];
   if (!share || st.flags.caught_fraud) return 0;
   return scaled(st, st.comm.pay, year) * share * (commLocal(st) ? 1 : COMM.after);
+}
+
+// ส่งถึงชั้นลูกแล้วจบ · ลูกที่ไม่เคยมีตำแหน่ง ขั้นที่รับมารอให้หลานอีกชั้นเดียว (relay กันต่อถึงเหลน) · คดีโกง = ไม่เหลือให้ต่อ
+function commHeir(st, tier) {
+  if (tier !== 1 || !st.comm || st.flags.caught_fraud) return null;
+  if (st.comm.own === 0 && !st.comm.relay && !(st.officeTop >= 0)) return st.comm.lvl > 0 ? { commLvl: st.comm.lvl, commRelay: true } : null;
+  const own = commOwn(st);
+  return own > 0 ? { commLvl: own } : null;
+}
+
+// ออกครั้งเดียว · ปีครบวาระปล่อยให้ใบเลือกตั้งออกก่อน ไม่งั้นวางมือแล้วใบเลือกตั้งยังค้างให้ลงได้
+const commRetireDue = (st) => commLocal(st) && st.comm?.lvl > 0 && !st.comm.asked && st.age >= COMM.retireAge && st.age < st.office.next;
+function commRetireCard(st) {
+  const half = commPay(st) > 0 ? ' รายได้ชุมชนยังเข้าครึ่งหนึ่ง' : '';
+  return {
+    id: `office_retire_${st.office.rank}`,
+    category: 'society',
+    type: 'A',
+    text: `เสียงตามสายดังตั้งแต่เช้ามืด คุณรู้ตัวว่าลุกมาพูดเองไม่ไหวทุกวันแล้ว คนหนุ่มสาวใน${commLevel(st).name}ถามอ้อม ๆ ว่าปีหน้าจะเอายังไง`,
+    choices: [
+      { text: 'วางมือ ให้คนรุ่นใหม่ทำต่อ', effects: { office_out: true, rerun: -1, happiness: 1 }, result: `คุณส่งกุญแจที่ทำการให้คนที่เคยเดินตาม${half}` },
+      { text: 'อยู่ต่อจนครบอายุ', result: 'คุณบอกว่ายังไหว แล้วตั้งนาฬิกาปลุกเช้ากว่าเดิม' },
+    ],
+  };
 }
 
 // เซฟก่อนมีระดับชุมชน: โครงการที่ทำตามแบบรู้จากการ์ดผลบวกที่นัดไว้หรือออกแล้ว · เคยขึ้นถึง ส.ส. = แยกไม่ได้ว่าทำตอนไหน จึงเริ่มนับใหม่
@@ -6069,6 +6097,8 @@ function newLife(seed, content, heir = null) {
     gen: heir?.gen ?? 1,
     // ชื่อเสียงตระกูล 0–3 (B95b) ส่งต่อจากรุ่นก่อน · การ์ดเอียงตาม multipliers.family_fame
     fame: heir?.fame ?? 0,
+    // ขั้นชุมชนที่รับต่อ (commHeir) · own 0 = ยังไม่ได้สร้างเอง จึงไม่มีรายได้
+    ...(heir?.commLvl && { comm: { good: {}, years: 0, lvl: heir.commLvl, own: 0, pay: 0, ...(heir.commRelay && { relay: true }) } }),
     // ค่าซ้อนทับของตระกูล (overlapOf) — ใส่ช่องเฉพาะเมื่อ > 0 ⇒ ตระกูลที่ไม่เคยข้ามโลกได้สถานะเท่าเดิมทุกไบต์ · เซฟเก่าไม่มีช่อง = 0
     ...(heir?.overlap && { overlap: heir.overlap }),
     ...(heir?.worldSeen && { worldSeen: heir.worldSeen }),
@@ -7369,6 +7399,10 @@ function stepYear(st, catchUp = false) {
   }
   // ทอยเลขสุ่มของการ์ดชวนก่อนเสมอ แล้วจึงดูประตู — ชีวิตที่ประตูปิดดึงเลขเท่าเดิม เส้นทางอื่นจึงไม่ขยับ
   if (officeDue(st) && (st.office || lifeGateOpen(st, OFFICE_GATE))) officeDueCard(partyPickDue(st) ? partyPickCard(st) : officeCard(st));
+  if (commRetireDue(st)) {
+    st.comm.asked = true;
+    officeDueCard(commRetireCard(st));
+  }
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
   if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
@@ -8747,7 +8781,7 @@ function raiseFlag(st, f) {
 }
 
 // การ์ดเลือกตั้ง/งบ/พรรคที่แกนสร้าง (officeCard · budgetCard · partyCardDue)
-const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_)?\d+$/.test(ev?.id ?? '');
+const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_|retire_)?\d+$/.test(ev?.id ?? '');
 
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ
@@ -12360,6 +12394,7 @@ const isekaiLineage = (isk, gen) => ({ gen, name: isk.name, isekai: true, world:
 
 
 
+
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
 // จุดอิ่มของตัวคูณการตายมาก — ใช้ ref เดียวกันแล้วเกือบทุกคนชนเพดาน ภูมิกับฐานะชาติหน้าจะไม่แยกคน
 const VERDICT_REF = 30;
@@ -13329,6 +13364,7 @@ function makeHeir(af, r) {
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
     fame: heirFame,
+    ...commHeir(st, tier?.tier),
     ...(overlap && { overlap }),
     // newWorld = เกิดหลังโลกสิ้น: สกิลต่างโลกไม่ตามไป (decisions 88)
     ...(st.worldEnded && { newWorld: true }),
@@ -13390,6 +13426,7 @@ function playAfterlife(st, pickChoice, onCard) {
 
 // การ์ดเปิดชีวิต (B16) + บรรทัดเล่าของการ์ดบ้านเมือง — อ่าน state ล้วน ไม่ดึงเลขสุ่มของโลก ลำดับสุ่มของชีวิตจึงเหมือนก่อนมีการ์ดนี้
 // ไม่มีค่าบัญชีบุญบาป: กรรมที่ติดมาเล่าเป็นปริมาณคำเดียวกับการ์ดส่งต่อ ฐานะ/ญาติบอกแค่ทิศ ↑/↓
+
 
 
 
@@ -13592,6 +13629,8 @@ const BIRTHMARKS = {
 // รับช่วงชีวิตกลางวัยไม่ใช่การเกิด จึงไม่มีบรรทัดปาน
 const markLines = (st) => (st.age === 0 && BIRTHMARKS[st.past?.cause] ? [BIRTHMARKS[st.past.cause]] : []);
 
+const commLines = (st) => (st.comm?.own === 0 ? [`บ้านคุณอยู่ใน${commLevel(st).name}ที่คนรุ่นก่อนปั้นไว้ ตำแหน่งไม่ได้ตามมา`] : []);
+
 function introCard(st, heir) {
   const heirNature = heirNatureText(st, heir);
   return {
@@ -13603,7 +13642,7 @@ function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
+    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...commLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),
