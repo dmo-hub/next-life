@@ -9660,6 +9660,29 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   }
 }
 
+// ใบ 81 เงินล้นมือ: การ์ดออกเฉพาะเงินสดถึงเกณฑ์ของช่วงวัย · มุมละครั้งต่อชีวิต · ไม่มีผลถึงตาย
+{
+  const { moneyRatios } = await import('../src/engine/life.mjs');
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('stats_high_money_'));
+  const want = { ทำงาน: [12, 35], กลางคน: [20, 52], ชรา: [50, 70] };
+  check('ใบ 81 มีสองมุม มุมละสามช่วงวัย เกณฑ์ 12/20/50', cards.length === 6 && cards.every((c) => c.when.money_x.min === want[c.stage]?.[0]), cards.map((c) => `${c.id}:${c.when.money_x?.min}`).join());
+  const bad = [];
+  for (const card of cards) {
+    const [min, age] = want[card.stage];
+    const st = newLife(81, content);
+    st.age = age;
+    st.money = 1e6;
+    const base = st.money / moneyRatios(st).money_x;
+    const at = (x, flags = {}) => whenOk({ ...st, money: base * x, flags: { ...st.flags, ...flags } }, card.when);
+    const [own, other] = card.id.includes('_kin_') ? ['money_kin_asked', 'money_eyed_asked'] : ['money_eyed_asked', 'money_kin_asked'];
+    if (!at(min * 1.01) || at(min * 0.99) || at(min * 1.01, { [own]: true }) || !at(min * 1.01, { [other]: true })) bad.push(card.id);
+    if (!card.choices.every((c) => c.sets_flags?.includes(own))) bad.push(`${card.id} ปุ่มไม่ตั้งธง`);
+  }
+  check('ใบ 81 ออกเมื่อเงินถึงเกณฑ์เท่านั้น และมุมเดิมไม่ออกซ้ำ', !bad.length, bad.join());
+  const keys = new Set(cards.flatMap((c) => c.choices.flatMap((x) => [x, ...(x.outcomes ?? [])].flatMap((o) => Object.keys(o.effects ?? {})))));
+  check('ใบ 81 ผลมีแต่เงินกับค่าชีวิต ไม่มีผลถึงตาย', [...keys].every((k) => ['money', 'relations', 'happiness', 'knowledge', 'health'].includes(k)), [...keys].join());
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

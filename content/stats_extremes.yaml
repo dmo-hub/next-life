@@ -143,3 +143,216 @@ events:
         text: "ไปปฏิบัติธรรมที่วัดสักพรรษา"
         effects: {happiness: 2}
         merit: [{cat: bhavana, level: 1}]
+
+  # เงินล้นมือ (ใบ 81 · decisions 132 718 865 1139): money_x = เงินสดเป็นกี่เท่าของรายได้ปี · เกณฑ์แยกตามช่วงวัยจึงต้องมีใบละ stage
+  # ธง money_*_asked กันมุมเดิมออกซ้ำข้ามช่วงวัย
+
+  - id: stats_high_money_kin_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 10
+    when: {money_x: {min: 12}, flags: {not: [money_kin_asked]}}
+    title: "ญาติที่จำชื่อไม่ได้"
+    text: "ข่าวว่าคุณมีเงินเก็บก้อนโตไปถึงงานแต่งญาติที่บ้านเกิด เดือนเดียวมีญาติมาหาถึงบ้านห้าคน คนหนึ่งจะเปิดร้าน คนหนึ่งขอค่าเทอมหลาน อีกคนบอกแค่ว่าช่วงนี้ลำบาก บางคนคุณนึกชื่อไม่ออกด้วยซ้ำ"
+    choices:
+      - id: give_all
+        text: "ให้ทุกคนที่มาขอ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ร้านของญาติไปรอด กระเช้าปีใหม่มาส่งถึงบ้านทุกปีไม่เคยขาด", effects: {relations: 3, happiness: 1, money: {unit: income_x, amount: -2}}, merit: [{cat: help_others, level: 1}]}
+          - {weight: 2, text: "ไม่มีใครคืนสักบาท เดือนต่อมามีคนใหม่มาอีกสาม", effects: {relations: 1, happiness: -2, money: {unit: income_x, amount: -2}}, merit: [{cat: help_others, level: 1}]}
+        merit: [{cat: help_others, level: 1}]
+        sets_flags: [money_kin_asked]
+      - id: school_only
+        text: "ช่วยแค่ค่าเทอมหลาน"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: help_others, level: 1}]
+        sets_flags: [money_kin_asked]
+      - id: contract
+        text: "ให้ยืม แต่ต้องเซ็นสัญญา"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "ส่วนใหญ่ถอยไปเอง คนที่ยอมเซ็นผ่อนคืนตรงทุกเดือน", effects: {knowledge: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: ญาติลือกันทั้งหมู่บ้านว่าคุณเห็นเงินดีกว่าคน, effects: {relations: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_kin_asked]
+      - id: say_locked
+        text: "บอกว่าเงินติดฝากประจำอยู่"
+        effects: {relations: -1, happiness: -1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_kin_asked]
+
+  - id: stats_high_money_kin_02
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 10
+    when: {money_x: {min: 20}, flags: {not: [money_kin_asked]}}
+    title: "ญาติที่จำชื่อไม่ได้"
+    text: "ข่าวว่าคุณมีเงินเก็บก้อนโตไปถึงงานแต่งญาติที่บ้านเกิด เดือนเดียวมีญาติมาหาถึงบ้านห้าคน คนหนึ่งจะเปิดร้าน คนหนึ่งขอค่าเทอมหลาน อีกคนบอกแค่ว่าช่วงนี้ลำบาก บางคนคุณนึกชื่อไม่ออกด้วยซ้ำ"
+    choices:
+      - id: give_all
+        text: "ให้ทุกคนที่มาขอ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ร้านของญาติไปรอด กระเช้าปีใหม่มาส่งถึงบ้านทุกปีไม่เคยขาด", effects: {relations: 3, happiness: 1, money: {unit: income_x, amount: -2}}, merit: [{cat: help_others, level: 1}]}
+          - {weight: 2, text: "ไม่มีใครคืนสักบาท เดือนต่อมามีคนใหม่มาอีกสาม", effects: {relations: 1, happiness: -2, money: {unit: income_x, amount: -2}}, merit: [{cat: help_others, level: 1}]}
+        merit: [{cat: help_others, level: 1}]
+        sets_flags: [money_kin_asked]
+      - id: school_only
+        text: "ช่วยแค่ค่าเทอมหลาน"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: help_others, level: 1}]
+        sets_flags: [money_kin_asked]
+      - id: contract
+        text: "ให้ยืม แต่ต้องเซ็นสัญญา"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "ส่วนใหญ่ถอยไปเอง คนที่ยอมเซ็นผ่อนคืนตรงทุกเดือน", effects: {knowledge: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: ญาติลือกันทั้งหมู่บ้านว่าคุณเห็นเงินดีกว่าคน, effects: {relations: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_kin_asked]
+      - id: say_locked
+        text: "บอกว่าเงินติดฝากประจำอยู่"
+        effects: {relations: -1, happiness: -1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_kin_asked]
+
+  - id: stats_high_money_kin_03
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 10
+    when: {money_x: {min: 50}, flags: {not: [money_kin_asked]}}
+    title: "ญาติที่จำชื่อไม่ได้"
+    text: "ข่าวว่าคุณมีเงินเก็บก้อนโตไปถึงงานแต่งญาติที่บ้านเกิด เดือนเดียวมีญาติมาหาถึงบ้านห้าคน คนหนึ่งจะเปิดร้าน คนหนึ่งขอค่าเทอมหลาน อีกคนบอกแค่ว่าช่วงนี้ลำบาก บางคนคุณนึกชื่อไม่ออกด้วยซ้ำ"
+    choices:
+      - id: give_all
+        text: "ให้ทุกคนที่มาขอ"
+        outcomes:
+          - {weight: 1, ok: true, text: "ร้านของญาติไปรอด กระเช้าปีใหม่มาส่งถึงบ้านทุกปีไม่เคยขาด", effects: {relations: 3, happiness: 1, money: {unit: income_x, amount: -2}}, merit: [{cat: help_others, level: 1}]}
+          - {weight: 2, text: "ไม่มีใครคืนสักบาท เดือนต่อมามีคนใหม่มาอีกสาม", effects: {relations: 1, happiness: -2, money: {unit: income_x, amount: -2}}, merit: [{cat: help_others, level: 1}]}
+        merit: [{cat: help_others, level: 1}]
+        sets_flags: [money_kin_asked]
+      - id: school_only
+        text: "ช่วยแค่ค่าเทอมหลาน"
+        effects: {relations: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: help_others, level: 1}]
+        sets_flags: [money_kin_asked]
+      - id: contract
+        text: "ให้ยืม แต่ต้องเซ็นสัญญา"
+        outcomes:
+          - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.5}}, text: "ส่วนใหญ่ถอยไปเอง คนที่ยอมเซ็นผ่อนคืนตรงทุกเดือน", effects: {knowledge: 1, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {weight: 1, text: ญาติลือกันทั้งหมู่บ้านว่าคุณเห็นเงินดีกว่าคน, effects: {relations: -2, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_kin_asked]
+      - id: say_locked
+        text: "บอกว่าเงินติดฝากประจำอยู่"
+        effects: {relations: -1, happiness: -1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_kin_asked]
+
+  - id: stats_high_money_eyed_01
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 10
+    when: {money_x: {min: 12}, flags: {not: [money_eyed_asked]}}
+    title: "กระบะที่จอดปากซอย"
+    text: "สองอาทิตย์มานี้มีกระบะสีเทาจอดปากซอยแทบทุกเย็น คนขายข้าวแกงหน้าบ้านกระซิบว่ามีคนมาถามว่าบ้านหลังนี้อยู่กันกี่คน ออกจากบ้านกี่โมง หลังวันที่คุณไปถอนเงินก้อนที่ธนาคาร"
+    choices:
+      - id: window_bars
+        text: "ติดเหล็กดัดกับเปลี่ยนกุญแจบ้าน"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: police
+        text: "แจ้งตู้ยามให้มาวนตรวจ"
+        outcomes:
+          - {weight: 2, ok: true, text: "ตำรวจมาเรียกตรวจ กระบะคันนั้นไม่โผล่มาอีก", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตำรวจมาครั้งเดียวแล้วหายไป คุณนอนไม่ค่อยหลับไปหลายเดือน", effects: {happiness: -1, health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: bank_all
+        text: "เอาเงินสดเข้าธนาคารให้หมด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: ignore
+        text: "คิดมากไปเอง ช่างมัน"
+        outcomes:
+          - {weight: 2, ok: true, text: ผ่านไปเดือนเดียวกระบะก็เลิกมาเอง, effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "กลับจากต่างจังหวัด ประตูหลังบ้านถูกงัด ทองกับเงินสดในตู้หายเกลี้ยง", effects: {happiness: -2, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+
+  - id: stats_high_money_eyed_02
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 10
+    when: {money_x: {min: 20}, flags: {not: [money_eyed_asked]}}
+    title: "กระบะที่จอดปากซอย"
+    text: "สองอาทิตย์มานี้มีกระบะสีเทาจอดปากซอยแทบทุกเย็น คนขายข้าวแกงหน้าบ้านกระซิบว่ามีคนมาถามว่าบ้านหลังนี้อยู่กันกี่คน ออกจากบ้านกี่โมง หลังวันที่คุณไปถอนเงินก้อนที่ธนาคาร"
+    choices:
+      - id: window_bars
+        text: "ติดเหล็กดัดกับเปลี่ยนกุญแจบ้าน"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: police
+        text: "แจ้งตู้ยามให้มาวนตรวจ"
+        outcomes:
+          - {weight: 2, ok: true, text: "ตำรวจมาเรียกตรวจ กระบะคันนั้นไม่โผล่มาอีก", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตำรวจมาครั้งเดียวแล้วหายไป คุณนอนไม่ค่อยหลับไปหลายเดือน", effects: {happiness: -1, health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: bank_all
+        text: "เอาเงินสดเข้าธนาคารให้หมด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: ignore
+        text: "คิดมากไปเอง ช่างมัน"
+        outcomes:
+          - {weight: 2, ok: true, text: ผ่านไปเดือนเดียวกระบะก็เลิกมาเอง, effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "กลับจากต่างจังหวัด ประตูหลังบ้านถูกงัด ทองกับเงินสดในตู้หายเกลี้ยง", effects: {happiness: -2, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+
+  - id: stats_high_money_eyed_03
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 10
+    when: {money_x: {min: 50}, flags: {not: [money_eyed_asked]}}
+    title: "กระบะที่จอดปากซอย"
+    text: "สองอาทิตย์มานี้มีกระบะสีเทาจอดปากซอยแทบทุกเย็น คนขายข้าวแกงหน้าบ้านกระซิบว่ามีคนมาถามว่าบ้านหลังนี้อยู่กันกี่คน ออกจากบ้านกี่โมง หลังวันที่คุณไปถอนเงินก้อนที่ธนาคาร"
+    choices:
+      - id: window_bars
+        text: "ติดเหล็กดัดกับเปลี่ยนกุญแจบ้าน"
+        effects: {happiness: 1, money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: police
+        text: "แจ้งตู้ยามให้มาวนตรวจ"
+        outcomes:
+          - {weight: 2, ok: true, text: "ตำรวจมาเรียกตรวจ กระบะคันนั้นไม่โผล่มาอีก", effects: {happiness: 1, relations: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "ตำรวจมาครั้งเดียวแล้วหายไป คุณนอนไม่ค่อยหลับไปหลายเดือน", effects: {happiness: -1, health: -1}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: bank_all
+        text: "เอาเงินสดเข้าธนาคารให้หมด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
+      - id: ignore
+        text: "คิดมากไปเอง ช่างมัน"
+        outcomes:
+          - {weight: 2, ok: true, text: ผ่านไปเดือนเดียวกระบะก็เลิกมาเอง, effects: {happiness: 1}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "กลับจากต่างจังหวัด ประตูหลังบ้านถูกงัด ทองกับเงินสดในตู้หายเกลี้ยง", effects: {happiness: -2, money: {unit: income_x, amount: -1.5}}, merit: [{cat: neutral}]}
+        merit: [{cat: neutral}]
+        sets_flags: [money_eyed_asked]
