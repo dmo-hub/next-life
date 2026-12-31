@@ -4546,6 +4546,32 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 }
 
 
+// ใบ 491: การ์ดเลือกตั้ง/งบไม่เอ่ย กกต. ป.ป.ช. ก่อนปี 2543 · ขั้นท้องถิ่นไม่เอ่ยใบแดงทุกปี
+// mutant: ถอดเงื่อนไขปีหรือเงื่อนไขขั้นใน rank.mjs แล้วต้องตก
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const at = (year, rank) => {
+    const st = newLife(mixSeed(491, 1), content);
+    st.age = year - st.birthYear;
+    if (rank >= 0) E.setOffice(st, rank);
+    return st;
+  };
+  const buy = (year, rank) => E.officeCard(at(year, rank)).choices.find((c) => /แจกเงินซื้อเสียง/.test(c.text)).outcomes.at(-1).text;
+  const budget = (year, rank) => E.budgetCard(at(year, rank)).choices[1].outcomes?.at(-1).text ?? '';
+  const mp = [buy(2542, 1), buy(2543, 1)];
+  check('ใบ 491 ชิง ส.ส. ปี 2542 ไม่เอ่ย กกต. · ปี 2543 เอ่ย', !mp[0].includes('กกต.') && mp[0].startsWith('มีคนมาสอบเรื่องแจกเงิน') && mp[1].startsWith('กกต. แจกใบแดง'), mp.join(' | '));
+  const local = [buy(2560, -1), buy(2560, 0)];
+  check('ใบ 491 ชิงผู้ใหญ่บ้านกับนายก อบต. หลังปี 2543 ไม่เอ่ยใบแดง', local.every((t) => t.startsWith('มีคนมาสอบเรื่องแจกเงิน')), local.join(' | '));
+  // ตำแหน่งที่ครบทุกโครงการแล้วการ์ดงบใช้ผลสุ่ม (ข้อความจับได้อยู่บนการ์ด)
+  const road = [2542, 2543].map((year) => {
+    const st = at(year, 2);
+    st.projects = Object.fromEntries(Object.keys(E.PROJECTS).map((id) => [id, st.age]));
+    return E.budgetCard(st).choices[1].outcomes.at(-1).text;
+  });
+  check('ใบ 491 การ์ดงบปี 2542 ไม่เอ่ย ป.ป.ช. · ปี 2543 เอ่ย', !road[0].includes('ป.ป.ช.') && road[0].includes('มีคำสั่งให้พ้นจากตำแหน่ง') && road[1].includes('ป.ป.ช. มาสอบ'), road.join(' | '));
+}
+
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
 {
   const E = await import('../src/engine/index.mjs');
