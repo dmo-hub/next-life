@@ -1,0 +1,69 @@
+# drift_event บนการ์ดที่ไม่ใช่ drift_ + ชื่อเหตุว่าง/ไม่ขึ้นต้น drift_ + สองใบในเหตุเดียวกันช่วงอายุทับ
+events:
+  - id: bad_drift_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    drift_event: drift_bad_a
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไป", merit: [{cat: neutral}]}
+      - {text: "ไม่ไป", merit: [{cat: neutral}]}
+      - {text: "รอก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามที่บ้าน", merit: [{cat: neutral}]}
+  - id: drift_bad_02
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    proto_year: 2551
+    drift_event: ""
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไป", merit: [{cat: neutral}]}
+      - {text: "ไม่ไป", merit: [{cat: neutral}]}
+      - {text: "รอก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามที่บ้าน", merit: [{cat: neutral}]}
+  - id: drift_bad_05
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    proto_year: 2551
+    drift_event: quake
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไป", merit: [{cat: neutral}]}
+      - {text: "ไม่ไป", merit: [{cat: neutral}]}
+      - {text: "รอก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามที่บ้าน", merit: [{cat: neutral}]}
+  - id: drift_bad_03
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    proto_year: 2551
+    drift_event: drift_bad_b
+    when: {age: [18, 40]}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไป", merit: [{cat: neutral}]}
+      - {text: "ไม่ไป", merit: [{cat: neutral}]}
+      - {text: "รอก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามที่บ้าน", merit: [{cat: neutral}]}
+  - id: drift_bad_04
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    proto_year: 2551
+    drift_event: drift_bad_b
+    when: {age: [40, 60]}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "ไป", merit: [{cat: neutral}]}
+      - {text: "ไม่ไป", merit: [{cat: neutral}]}
+      - {text: "รอก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามที่บ้าน", merit: [{cat: neutral}]}

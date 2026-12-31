@@ -9737,7 +9737,21 @@ function cohortPlan(st) {
 // ขั้น 4 ได้จำนวนเท่าขั้น 3 (เจ้าของเคาะ world-drift ข้อ 34) · ตัดที่แถวสุดท้ายกันค่าซ้อนทับเพิ่มขั้นในอนาคตแล้วอ่านแถวที่ไม่มี
 const DRIFT_PLAN = { salt: 0x510e527f, prefix: 'drift_', ages: [15, 70], quota: [[0, 0], [1, 1], [2, 3], [4, 6], [4, 6]] };
 const driftStageOf = (st) => ((st.gen ?? 1) < 2 ? 0 : Math.min(Math.max(1, overlapStageOf(st)), DRIFT_PLAN.quota.length - 1));
-const driftFired = (st) => Object.keys(st.done).filter((id) => id.startsWith(DRIFT_PLAN.prefix)).length;
+// เหตุ = drift_event ของใบ (ไม่ใส่ = ใบนั้นเป็นเหตุของตัวเอง) · โควตาและ "ออกไปแล้ว" นับต่อเหตุ
+function driftEvents(st) {
+  const events = new Map();
+  for (const e of st.content.events) {
+    if (!e.id.startsWith(DRIFT_PLAN.prefix)) continue;
+    const key = e.drift_event ?? e.id;
+    if (!events.has(key)) events.set(key, []);
+    events.get(key).push(e);
+  }
+  return [...events.values()];
+}
+const driftFired = (st, events) => {
+  const of = new Map(events.flatMap((cards) => cards.map((c) => [c.id, c.drift_event ?? c.id])));
+  return new Set(Object.keys(st.done).filter((id) => id.startsWith(DRIFT_PLAN.prefix)).map((id) => of.get(id) ?? id)).size;
+};
 // เหตุแต่งเป็นการ์ดนัด: ลง st.scheduled ⇒ กินโควตาปีแบบผลย้อน ไม่ผ่านทางเหตุบ้านเมือง (lastEraAge · ฉายา storm/survivor ไม่เห็น)
 // stream แยกจาก seed ไม่ดึง st.rng · ขั้น 0 ไม่เพิ่มช่องใด ⇒ ชีวิตแรกเดินเท่าเดิมทุกหลัก
 // st.drift = ขั้นตอนวางแผน · ชีวิตจากเซฟเก่าไม่มีช่องนี้ ⇒ ทริปกลับบ้านไม่วางแผนให้ชีวิตที่เล่นค้าง (เซฟเก่าเริ่มนับชีวิตถัดไป)
@@ -9750,17 +9764,31 @@ function driftPlan(st, run = 0, stage = driftStageOf(st)) {
   for (const y of Object.keys(st.pins ?? {})) if (Number(y) > st.birthYear + st.age) delete st.pins[y];
   const rng = makeRng(mixSeed(st.seed ^ DRIFT_PLAN.salt, run));
   const [lo, hi] = DRIFT_PLAN.quota[stage];
-  const pool = st.content.events.filter((e) => e.id.startsWith(DRIFT_PLAN.prefix) && !st.done[e.id]);
-  for (let left = rng.int(lo, hi) - driftFired(st); left > 0 && pool.length; left--) {
-    const [ev] = pool.splice(rng.int(0, pool.length - 1), 1);
-    // ช่วงอายุของการ์ดตัดกับช่วงแผน ⇒ นัดตกปีที่ when.age ผ่าน การ์ดออกตรงปีที่นัด
-    const [a0, a1] = ev.when?.age ?? DRIFT_PLAN.ages;
-    const from = Math.max(st.age + 1, DRIFT_PLAN.ages[0], a0), to = Math.min(DRIFT_PLAN.ages[1], a1);
-    if (from > to) continue;
-    const span = to - from + 1, roll = rng.int(from, to);
+  const events = driftEvents(st);
+  // กรองด้วยค่าเดียวกับที่ใช้ตรวจ when.overlap_stage / when.region ตอนออก (ขั้นไม่ใช่ stage ของแผน ซึ่งดันขั้น 0 เป็น 1) · นัดใบที่ออกไม่ได้ = เสียโควตา
+  const now = overlapStageOf(st);
+  const open = (c) => inRange(now, c.when?.overlap_stage) && (!c.when?.region || c.when.region.includes(st.region));
+  const pool = events
+    .filter((cards) => !cards.some((c) => st.done[c.id]))
+    .map((cards) => cards.filter(open))
+    .filter((cards) => cards.length);
+  const covers = (c, age) => {
+    const [a0, a1] = c.when?.age ?? DRIFT_PLAN.ages;
+    return age >= a0 && age <= a1;
+  };
+  for (let left = rng.int(lo, hi) - driftFired(st, events); left > 0 && pool.length; left--) {
+    const [cards] = pool.splice(rng.int(0, pool.length - 1), 1);
+    // สุ่มปีจากปีที่มีใบรองรับ แล้วหยิบใบที่ when.age ผ่าน ⇒ การ์ดออกตรงปีที่นัด · ช่วงว่างระหว่างใบไม่ถูกนัด
+    const years = [];
+    for (let age = Math.max(st.age + 1, DRIFT_PLAN.ages[0]); age <= DRIFT_PLAN.ages[1]; age++) {
+      if (cards.some((c) => covers(c, age))) years.push(age);
+    }
+    if (!years.length) continue;
     // ปีเกมหนึ่งยืมปีจริงได้ปีเดียว — ชนปีที่เหตุอื่นหมุดแล้วเลื่อนไปปีว่างถัดไป ไม่มีปีว่างก็ไม่นัด
-    const age = Array.from({ length: span }, (_, i) => from + ((roll - from + i) % span)).find((a) => !st.pins?.[st.birthYear + a]);
+    const roll = rng.int(0, years.length - 1);
+    const age = years.map((_, i) => years[(roll + i) % years.length]).find((a) => !st.pins?.[st.birthYear + a]);
     if (age === undefined) continue;
+    const ev = cards.find((c) => covers(c, age));
     st.scheduled.push({ event: ev.id, age, drift: true });
     if (ev.proto_year) (st.pins ??= {})[st.birthYear + age] = ev.proto_year;
   }

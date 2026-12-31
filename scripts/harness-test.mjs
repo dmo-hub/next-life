@@ -963,6 +963,72 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 42 ตารางนัดซ้อนทับขั้น 3–4 อายุ 14: ทุกนัดอยู่ในช่วง when.age ของใบ · มีนัดใบที่ติด age จริง', out === 0 && aged > 0, `นัด ${plans} · ติด age ${aged} · นอกช่วง ${out}`);
 }
 
+// เหตุแต่งหนึ่งเหตุหลายใบตามวัย (world-drift ใบ 489): นัดเป็นเหตุ แล้วหยิบใบตามอายุในปีที่นัด
+{
+  const E = await import('../src/engine/index.mjs');
+  const real = loadContent();
+  const proto = real.events.find((e) => e.id.startsWith('drift_'));
+  const BANDS = [[15, 29], [35, 49], [50, 70]];
+  const cards = BANDS.map((age, k) => ({ ...proto, id: `drift_t489_0${k + 1}`, drift_event: 'drift_t489', when: { age } }));
+  const content = { ...real, events: [...real.events.filter((e) => !e.id.startsWith('drift_')), ...cards] };
+  const plan = (i, { age = 14, stage = 1, done } = {}) => {
+    const st = newLife(mixSeed(489, i), content);
+    st.age = age;
+    st.drift = stage;
+    if (done) st.done[done] = true;
+    E.driftPlan(st, 1, stage);
+    return st.scheduled.filter((x) => x.drift);
+  };
+  let many = 0, wrong = 0, late = 0, again = 0;
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const got = plan(i, { stage: 4 });
+    if (got.length !== 1) many++;
+    for (const x of got) {
+      seen.add(x.event);
+      const band = BANDS[cards.findIndex((c) => c.id === x.event)];
+      if (!band || x.age < band[0] || x.age > band[1]) wrong++;
+    }
+    if (plan(i, { age: 55, stage: 4 }).some((x) => x.event !== cards[2].id || x.age <= 55)) late++;
+    again += plan(i, { stage: 4, done: cards[i % 3].id }).length;
+  }
+  check('ใบ 489 เหตุเดียวสามใบ: ชีวิตละหนึ่งนัด ใบตรงวัยปีที่นัด · ช่วงว่างไม่ถูกนัด · ออกครบสามใบ', many === 0 && wrong === 0 && seen.size === 3, `หลายนัด/ไม่มีนัด ${many} · ผิดวัย ${wrong} · ใบที่เห็น ${seen.size}`);
+  check('ใบ 489 อายุ 55 นัดได้เฉพาะใบวัยปลายหลังปีปัจจุบัน', late === 0, `ผิด ${late}`);
+  check('ใบ 489 เหตุที่ออกใบหนึ่งแล้วไม่นัดใบอื่นของเหตุเดิม (ทางทริปกลับบ้าน)', again === 0, `นัดซ้ำ ${again}`);
+  // การ์ดขั้น 3: ชีวิตขั้นต่ำกว่าต้องไม่นัด และโควตาไปลงเหตุที่ออกได้ · กรองด้วยขั้นจริงของชีวิต ไม่ใช่ stage ของแผน
+  const plain = { ...proto, id: 'drift_t489_plain', drift_event: undefined, when: { age: [15, 70] } };
+  const high = { ...proto, id: 'drift_t489_high', drift_event: undefined, when: { age: [15, 70], overlap_stage: [3, 4] } };
+  const two = { ...real, events: [...real.events.filter((e) => !e.id.startsWith('drift_')), plain, high] };
+  const ids = (i, overlap, stage) => {
+    const st = newLife(mixSeed(489, i), two);
+    st.overlap = overlap;
+    E.driftPlan(st, 0, stage);
+    return st.scheduled.filter((x) => x.drift).map((x) => x.event).sort().join();
+  };
+  let lost = 0, reached = 0;
+  for (let i = 0; i < 200; i++) {
+    for (const stage of [1, 4]) if (ids(i, 1, stage) !== plain.id) lost++;
+    if (ids(i, E.OVERLAP_STAGE_MIN[3], 1) === high.id) reached++;
+  }
+  check('ใบ 489 ชีวิตขั้นต่ำกว่าไม่นัดใบขั้น 3 และไม่เสียโควตา · ถึงขั้น 3 แล้วนัดได้', lost === 0 && reached > 0, `ผิด ${lost} · ถึงขั้นแล้วได้ใบขั้น 3 ${reached}/200`);
+  // การ์ดเฉพาะภูมิภาค: ชีวิตนอกภูมิภาคไม่นัดและไม่เสียโควตา
+  const region = newLife(mixSeed(489, 0), two).region;
+  const local = { ...proto, id: 'drift_t489_local', drift_event: undefined, when: { age: [15, 70], region: [region] } };
+  const geo = { ...real, events: [...real.events.filter((e) => !e.id.startsWith('drift_')), plain, local] };
+  let off = 0, inside = 0, outside = 0;
+  for (let i = 0; i < 400; i++) {
+    const st = newLife(mixSeed(489, i), geo);
+    E.driftPlan(st, 0, 1);
+    const got = st.scheduled.filter((x) => x.drift).map((x) => x.event).join();
+    if (st.region === region) inside += got === local.id ? 1 : 0;
+    else {
+      outside++;
+      if (got !== plain.id) off++;
+    }
+  }
+  check('ใบ 489 ชีวิตนอกภูมิภาคไม่นัดใบเฉพาะถิ่นและไม่เสียโควตา · ในภูมิภาคนัดได้', off === 0 && inside > 0 && outside > 0, `ผิด ${off}/${outside} · ในภูมิภาคได้ใบเฉพาะถิ่น ${inside}`);
+}
+
 // การ์ดจากโค้ดมีครบ 4 ปุ่ม และปุ่มที่เติมต่อท้าย: การ์ดชวนข้ามโลกกดปุ่มใหม่แล้วชีวิตเดินต่อเหมือนปฏิเสธ
 {
   const E = await import('../src/engine/index.mjs');
