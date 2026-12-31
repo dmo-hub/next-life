@@ -1,7 +1,7 @@
 import { worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, workIncome, commPay, commLevel, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, treeTier, craftWorkYears, craftTeacherOf, giveHeirloom } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
-import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
+import { BTN, STAT_HELP, NATURE_STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
 import { UNTRIED_KEY, UNTRIED_TEXT, untriedRead, untriedWrite, untriedNote, untriedMarks } from './untried.mjs';
 import { mergedLines } from './merged.mjs';
 import { treeViewSvg, treeViewBranches, TREE_VIEW_BRANCH, treeViewNeed, treeViewNeedText } from './treeview.mjs';
@@ -722,7 +722,7 @@ function mePanel(card) {
   // คำชุดเดียวกับใต้ผังตระกูล · ขั้น 0 ไม่ขึ้น
   const veil = overlapVeil(st);
   if (veil) wrap.append(el('p', 'me-rel', veil));
-  wrap.append(hh, ul, dl, el('h3', null, 'เงิน'), moneyBox(card, hp));
+  wrap.append(hh, ul, dl, ...natureBox(), el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
   wrap.append(el('h3', null, 'ฐานะและงาน'), meta);
@@ -733,6 +733,16 @@ function mePanel(card) {
   if (itemsVisible(st)) wrap.append(el('h3', null, 'ของติดตัว'), kitList());
   setOpen(meHelpOpen());
   return wrap;
+}
+// ยังเด็กหรือโตมาไม่มีนิสัยเด่น = ไม่ขึ้นหัวข้อ · นิสัยรองได้แค่เปิดตัวเลือก จึงบอกแต่ชื่อ ไม่อ้างผล
+function natureBox() {
+  const c = st.content.nature;
+  const n = c?.natures?.[st.nature];
+  if (!n) return [];
+  const jobs = (n.jobs ?? []).map((id) => st.content.era.finance.occupations.find((o) => o.id === id)?.name).filter(Boolean);
+  const also = (st.natureAlso ?? []).map((id) => c.natures[id]?.name).filter(Boolean);
+  const fx = [NATURE_STAT_HELP[n.stat], jobs.length && `งานที่เข้าทาง ${jobs.join(' ')}`, also.length && `มีนิสัย${also.join(' ')}ติดตัวด้วย`].filter(Boolean).join(' · ');
+  return [el('h3', null, 'นิสัย'), el('p', 'me-rel', n.name), el('p', 'me-nat-p', fx)];
 }
 const MONEY_HELP = 'เงิน · หนี้';
 // พับ/กางคำอธิบายจำในเครื่อง ไม่ลงเซฟเกม (ข้อ 230) · ไม่เคยกด = พับ · storage ปิด = พับทุกครั้ง ไม่พัง
