@@ -6129,7 +6129,9 @@ try {
 // ใบ 191 เลน B: โรคเรื้อรังที่ตรวจเจอแล้วลดหลอดเท่ากันทุกปี หมดตรงปีนัด — การ์ดดูแลที่บวกหลอดยืดชีวิตได้เอง
 // นัดบังคับตอนอายุ 40–55 ด้วย st.terminal แบบเดียวกับที่ scheduleIllness ตั้ง (ยังไม่ told · แกนบอกต่อตอนขึ้นปี)
 {
-  const content = loadContent();
+  // ตัดการ์ดค่ายา (ใบ 60): บอทที่เลือกจ่ายทำให้หลอดลดช้าลง อายุตายเลยนัดเอง — ที่นี่วัดแบบไม่มีใครดูแล
+  const all = loadContent();
+  const content = { ...all, events: all.events.filter((e) => !e.illness_plan) };
   const run = (cause, kAhead, id) => {
     const o = { lives: 0, rateBad: 0, zeroBad: 0, delta: {}, early: 0 };
     for (let i = 0; i < 300 && o.lives < 40; i++) {
@@ -6187,7 +6189,9 @@ try {
 }
 // ใบ 191 เซฟเก่า: เซฟก่อน 191 มี terminal {cause, age, told} แต่ไม่มี rate — โหลดแล้วเล่นต่อต้องได้ผลเท่าเซฟใหม่ที่มี rate (ตั้งตอนหลอดลดปีแรกหลังโหลด)
 {
-  const content = loadContent();
+  // ตัดการ์ดค่ายา (ใบ 60): บอทที่เลือกจ่ายทำให้หลอดลดช้าลง อายุตายเลยนัดเอง — ที่นี่วัดแบบไม่มีใครดูแล
+  const all = loadContent();
+  const content = { ...all, events: all.events.filter((e) => !e.illness_plan) };
   // เล่นถึงการ์ดแรกหลังบอก → ภาพถ่าย → (ถอด rate ตามเซฟเก่า) → restore → เล่นต่อจนตาย · สายสุ่ม/บอทเท่ากันทั้งสองทาง
   const play = (s, stripRate) => {
     let st = newLife(s, content), T = 0, i = 0, snapped = false;
