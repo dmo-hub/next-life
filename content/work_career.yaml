@@ -11,7 +11,7 @@ events:
     when: {occupation: [clerk, technician, professional, manager], ladder: [none, private], flags: {not: [own_business]}}
     multipliers: {stats: {network: 1.5}, occupation: {technician: 1.3, professional: 1.3}}
     title: "สายลับจากบริษัทคู่แข่ง"
-    text: "เบอร์แปลกโทรมาตอนพักเที่ยง เป็นบริษัทคู่แข่งที่แย่งลูกค้ากันมาตลอด เสนอเงินเดือนเพิ่มเกือบครึ่ง ขอคำตอบภายในสัปดาห์นี้"
+    text: "เบอร์แปลกโทรมาตอนพักเที่ยง เป็นบริษัทคู่แข่งที่แย่งลูกค้ากันมาตลอด เสนอเงินเดือนเพิ่มอีกราวหนึ่งในสาม ขอคำตอบภายในสัปดาห์นี้"
     choices:
       - id: jump_ship
         text: "ย้ายไปเลย ไม่ลังเล"

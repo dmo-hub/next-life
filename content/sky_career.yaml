@@ -149,7 +149,7 @@ events:
       - id: pay
         text: "กู้เพิ่มมาจ่ายค่าฝึก"
         outcomes:
-          - {weight: 2, ok: true, text: "ได้บินจริง แต่เงินเดือนครึ่งหนึ่งหายไปกับค่างวด", sets_flags: [sky_pilot, sky_air], effects: {job: professional, happiness: 1, debt: {kind: bank_loan, amount: {unit: income_x, amount: 2}}, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
+          - {weight: 2, ok: true, text: "ได้บินจริง แต่ค่างวดกินเงินเดือนแรกไปกว่าครึ่ง", sets_flags: [sky_pilot, sky_air], effects: {job: professional, happiness: 1, debt: {kind: bank_loan, amount: {unit: income_x, amount: 2}}, money: {unit: income_x, amount: -0.5}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ธนาคารไม่อนุมัติ ที่นั่งไปตกเป็นของคนต่อแถว", effects: {happiness: -2}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
       - id: refuse
