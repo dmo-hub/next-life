@@ -9006,6 +9006,25 @@ const roleInfo = (id) => {
   return r.world ? { ...ISEKAI_WORLDS[r.world], ...r, stat: ISEKAI_WORLDS[r.world].start } : r;
 };
 
+// ฝ่ายเทพ/ปีศาจ (ใบ 155 · เจ้าของเคาะ decisions 1258–1261): พรบวกโอกาสตัวเลือกตามแท็กเท่ากันทุกฝ่าย
+const ISEKAI_SIDES = {
+  goddess: { name: 'ฝ่ายเทพธิดา', bless: 'พรเทพธิดา', tags: ['talk'], hint: 'พรเรื่องเจรจา' },
+  war: { name: 'ฝ่ายกาลดัน', bless: 'พรกาลดัน', tags: ['fight'], hint: 'พรเรื่องต่อสู้' },
+  craft: { name: 'ฝ่ายโอรัน', bless: 'พรโอรัน', tags: ['trade', 'cook'], hint: 'พรเรื่องค้าขายกับทำครัว' },
+  demon: { name: 'ฝ่ายปีศาจ', bless: 'พรปีศาจ', tags: ['magic', 'sneak'], hint: 'พรเรื่องเวทกับลอบเร้น' },
+};
+// invite = โอกาสที่ชาตินั้นจะมีคำชวนรออยู่ (วัดให้ 25–35% ของชาติที่มีเทพได้เห็นจริง) · lureFrom/lureSpan = อายุที่คำชวนมาถึง
+// follow* = การ์ดตามของฝ่ายปีศาจ: ห่างกันกี่ปี · โอกาสออกแต่ละใบ · แคว้นที่จอมมารฟื้นออกแน่นอน
+const ISEKAI_SIDE = { bless: 10, invite: 0.29, lureFrom: 20, lureSpan: 20, followGap: 5, followP: 0.5, dispute: 'demon_lord' };
+const SIDE_SALT = 0x51de5;
+// ทอยของฝ่ายทั้งหมดตอนเกิดจากคีย์ของมันเอง — ไม่ขยับเลขสุ่มของชาติ
+function sideRolls(seed, run) {
+  const r = makeRng(mixSeed(seed ^ SIDE_SALT, run));
+  const hit = r.next() < ISEKAI_SIDE.invite;
+  const at = ISEKAI_SIDE.lureFrom + Math.floor(r.next() * ISEKAI_SIDE.lureSpan);
+  return { lure: hit ? at : 0, follow: [r.next(), r.next()] };
+}
+
 // ช่วงวัยของชาติต่างโลก · ch = ชั้นเหตุการณ์ (ช่อง ch ของ ISEKAI_EVENTS) ที่สุ่มได้ในช่วงนี้ · rate = ความไวในการฝึก
 const ISEKAI_STAGES = [
   { id: 'child', name: 'วัยเด็ก', from: 0, ch: [1], rate: 1.2 },
@@ -10106,6 +10125,42 @@ const ISEKAI_EVENTS = [
       { t: 'ขอกลับบ้าน', fx: {}, home: true, text: 'เธอดีดนิ้วหนึ่งที ห้องทั้งห้องกลายเป็นสีขาว' },
       { t: 'ขออยู่ที่นี่ต่อ', fx: { luk: 2 }, text: 'เธอยักไหล่ บอกว่าคิวหน้าไม่รู้เมื่อไร แล้วหายไปพร้อมกลิ่นดอกไม้' },
     ] },
+  // ─── เลือกข้างเทพ/ปีศาจ (ใบ 155) — ใบบังคับจาก isekaiDue/isk.later ไม่อยู่ในกองสุ่ม (follow) ───
+  { id: 'side_patron', follow: true, ch: [1, 2, 3], title: 'แท่นบูชากลางลาน',
+    text: 'เทศกาลปีนี้ตั้งแท่นบูชาเรียงกันกลางลาน แท่นของเทพธิดาผมสีเงินมีดอกไม้ขาว แท่นของกาลดันมีดาบหักปักอยู่ แท่นของโอรันวางค้อนพาดบนตาชั่ง ส่วนตะเกียงดวงที่สี่จุดอยู่ในตรอกหลังลาน ไม่มีใครเฝ้า',
+    choices: [
+      { t: 'วางดอกไม้ให้เทพธิดาผมสีเงิน', side: 'goddess', fx: {}, text: 'กลีบดอกไม้กลีบหนึ่งปลิวย้อนลมมาติดผมคุณ หญิงชราข้างแท่นยิ้มแล้วบอกว่าเธอรับแล้ว' },
+      { t: 'ก้มหัวให้กาลดัน เจ้าสนามรบ', side: 'war', fx: {}, text: 'นักรบเฒ่าหน้าแท่นจุ่มนิ้วลงในขี้เถ้า ป้ายหน้าผากคุณหนึ่งขีด ไม่พูดอะไรสักคำ' },
+      { t: 'หยอดเหรียญให้โอรัน เจ้าค้อนกับตาชั่ง', side: 'craft', fx: {}, text: 'เหรียญตกลงบนจานตาชั่ง คานเอียงแล้วค่อย ๆ กลับมาตรง ช่างตีเหล็กข้างแท่นพยักหน้าให้' },
+      { t: 'เดินเข้าตรอกไปหาตะเกียงดวงที่สี่', side: 'demon', fx: {}, text: 'เปลวไฟเอนมาหาคุณทั้งที่ไม่มีลม มีเสียงเรียกชื่อคุณ ถูกตั้งแต่ครั้งแรก' },
+      { t: 'ไม่ไหว้ใคร เดินไปดูร้านขนม', fx: {}, text: 'ขนมปีนี้อร่อยดี คุณกินหมดสองไม้ก่อนถึงบ้าน' },
+    ] },
+  { id: 'side_invite', follow: true, ch: [1, 2, 3], title: 'เสียงจากตะเกียง',
+    text: 'สามคืนแล้วที่ตะเกียงข้างเตียงติดขึ้นเอง คืนนี้มีเสียงพูดจากในเปลวไฟ "ของที่เจ้ากราบอยู่ให้ได้แค่นั้นแหละ ทางข้ามีอย่างอื่น แต่ต้องทิ้งของเก่าไว้หน้าประตู"',
+    choices: [
+      { t: 'รับคำ ทิ้งเทพองค์เดิม', side: 'demon', betray: true, fx: {}, text: 'ไฟเปลี่ยนเป็นสีม่วง เครื่องรางที่ห้อยคอมานานแตกเป็นสองซีก' },
+      { t: 'ดับตะเกียงแล้วนอนต่อ', fx: {}, text: 'ไส้ตะเกียงยังอุ่นอยู่ตอนคุณหลับตา คืนต่อมามันก็เป็นแค่ตะเกียง' },
+    ] },
+  { id: 'side_envoy', follow: true, ch: [1, 2, 3], title: 'ทูตจอมมาร',
+    text: 'คนแปลกหน้าในผ้าคลุมเปียกฝนวางกล่องไม้สีดำลงบนโต๊ะ "จอมมารรู้ว่าเจ้าอยู่ข้างไหน ของในกล่องต้องถึงป้อมเหนือก่อนเดือนดับ"',
+    choices: [
+      { t: 'รับกล่องไปส่งเอง', stat: 'luk', tag: 'sneak', dc: 12,
+        win: { fx: { gold: 200, goal: 5 }, text: 'คุณลอดด่านตรวจไปตอนยามเปลี่ยนเวร นายป้อมรับกล่องแล้วจดชื่อคุณลงสมุดปกดำ' },
+        lose: { fx: { hp: -20 }, text: 'ยามค้นเจอกล่อง คุณหนีลงคูน้ำ มีลูกธนูปักไหล่กลับมาด้วย' } },
+      { t: 'แกะผนึกดูข้างในก่อน', stat: 'mag', tag: 'magic', dc: 14,
+        win: { fx: { mag: 3, fame: 5 }, text: 'ผนึกคลายออกแล้วปิดกลับได้สนิท ข้างในเป็นรายชื่อเจ้าเมืองที่รับเงินจอมมาร คุณจำไว้สามชื่อ' },
+        lose: { fx: { hp: -15 }, text: 'ผนึกกัดนิ้ว แขนชาไปหลายวัน ทูตกลับมาเก็บกล่องโดยไม่ถามสักคำ' } },
+      { t: 'ไม่รับ บอกให้หาคนอื่น', fx: {}, text: 'ทูตเก็บกล่องเข้าใต้ผ้าคลุมแล้วเดินออกไป เหลือรอยน้ำเป็นวงบนโต๊ะ' },
+    ] },
+  { id: 'side_offer', follow: true, ch: [1, 2, 3], title: 'ตำแหน่งที่ว่างอยู่',
+    text: 'ทูตจอมมารเอาตราเหล็กมาวางให้ "มีเก้าอี้แม่ทัพว่างอยู่ตัวหนึ่ง คนที่นั่งก่อนหน้าไม่ได้ลุกเอง"',
+    choices: [
+      { t: 'รับตรา', fx: { fame: 15, str: 2, goal: 5 }, text: 'ตราเหล็กเย็นจนแทบติดฝ่ามือ ทหารปีศาจทั้งแถวคุกเข่าให้คุณ' },
+      { t: 'ขอเป็นที่ปรึกษาแทน', stat: 'cha', tag: 'talk', dc: 14,
+        win: { fx: { gold: 400 }, text: 'ได้เบี้ยหวัดเป็นทองหนึ่งหีบ ส่วนเรื่องออกรบมีคนอื่นรับไป' },
+        lose: { fx: { fame: -5 }, text: 'ทูตบอกว่าท้องพระโรงไม่มีเก้าอี้ให้คนลังเล แล้วเก็บตรากลับไป' } },
+      { t: 'คืนตรา', fx: {}, text: 'ทูตรับตราใส่ถุง ถามว่าแน่ใจไหมครั้งเดียว แล้วไม่ถามอีก' },
+    ] },
 ];
 const isekaiById = Object.fromEntries(ISEKAI_EVENTS.map((e) => [e.id, e]));
 // การ์ดทวีปจาก content/isekai/*.yaml (06c-2) ต่อท้ายกองใน JS — ตัวโหลดฝั่ง node กับหน้าเกม (CONTENT.isekai) เรียกก่อนเล่น
@@ -10128,6 +10183,7 @@ function useIsekaiCards(cards = []) {
 // ปกป้องคน (ฆ่าหรือไม่ฆ่า) = ช่วยคน 1 · ล่า/ค้นเพื่อตัวเองไม่มีใครต้องปกป้อง = กลาง · ชื่อเสียง (fame) เป็นอีกแกน ไม่ลงบัญชีนี้
 const M = (cat, level) => ({ cat, level });
 const ISEKAI_MERIT = {
+  side_invite: { 0: [M('betrayal', 1)] },
   h2: { 0: [M('help_others', 2)], 1: [M('help_others', 1)], 2: [M('greed_harm', 1)] },
   h3: { 0: [M('help_others', 1)], 1: [M('help_others', 2)], 2: [M('help_others', 1)] },
   h4: { 1: [M('kill_for_gain', 3)] },
@@ -10361,6 +10417,8 @@ function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, bless
     ...(overlapStage && { overlapStage }),
     // เก็บเฉพาะเมื่อ > 0 ด้วยเหตุเดียวกัน
     ...(medic0 > 0 && { medic0 }),
+    // ฝ่ายเทพ/ปีศาจ: ทริปอยู่สั้นไม่มีให้เลือก · ชาติเก่าที่เล่นซ้ำจากลำดับปุ่ม (legacy) ต้องได้การ์ดชุดเดิม
+    ...(!trip && !legacy && { side: sideRolls(seed, run) }),
   };
   // ขั้วอำนาจ · ข้อพิพาท · ดันเจียนลับของชาตินี้ (stream ของทวีปเอง) — 06c เริ่มใช้
   if (!legacy) isk.nation = contNation(mixSeed(seed, run));
@@ -10407,13 +10465,18 @@ const isekaiDc = (isk, c) => c.dc + (isk.karma < 0 ? Math.round(-isk.karma * ISE
 // สกิลที่ตรงสายของตัวเลือก — ป้าย % กับบันทึก "ช่วยไว้" ใช้ชุดเดียวกับที่บวกโอกาสจริง (B107b)
 const isekaiAids = (isk, c) => isk.skills.filter((s) => ISEKAI_SKILLS[s].tag && ISEKAI_SKILLS[s].tag === c.tag);
 
-// withSkills = false คือโอกาสถ้าไม่มีสกิล — ใช้เทียบว่าสกิลเพิ่มจริงเท่าไรหลังตัดเพดาน 5–95
+// พรของฝ่ายที่ตรงแท็ก — นับรวมกับสกิลทั้งในป้าย % และบันทึก "ช่วยไว้"
+const sideAid = (isk, c) => (isk.faith && ISEKAI_SIDES[isk.faith].tags.includes(c.tag) ? ISEKAI_SIDES[isk.faith] : null);
+const isekaiAidNames = (isk, c) => [...isekaiAids(isk, c).map((s) => ISEKAI_SKILLS[s].name), ...(sideAid(isk, c) ? [sideAid(isk, c).bless] : [])].join(' + ');
+
+// withSkills = false คือโอกาสถ้าไม่มีสกิลและพร — ใช้เทียบว่าสกิลเพิ่มจริงเท่าไรหลังตัดเพดาน 5–95
 // ตัวเลือกความรู้ (c.know = หมวด) ทอยด้วยความรู้หมวดนั้น + ความรู้ทั่วไปส่วนหนึ่ง แทนค่าสถานะ
 function isekaiChance(isk, c, withSkills = true) {
   if (!c.stat && !c.know) return null;
   const base = c.know ? isk.know[c.know] + isk.inner.wit * ISEKAI_KNOW_T.wit : isk.st[c.stat];
   let v = 50 + (base - isekaiDc(isk, c)) * 4;
   if (withSkills) for (const s of isekaiAids(isk, c)) v += skillAdd(isk, s);
+  if (withSkills && sideAid(isk, c)) v += ISEKAI_SIDE.bless;
   for (const b of [c.bonus, c.bonus2]) if (b && isk.flags[b.flag]) v += b.add;
   if (c.stat === 'cha') v += isekaiFameCha(isk);
   return isekaiClamp(Math.round(v), 5, 95);
@@ -10736,6 +10799,9 @@ function isekaiDue(isk) {
   }
   const li = isk.later.findIndex((l) => l.age <= isk.age);
   if (li >= 0) return take(isk.later.splice(li, 1)[0].id);
+  // ฝ่ายเทพ/ปีศาจ (ใบ 155) — ใบบังคับ ไม่ดึงเลขสุ่ม · เซฟก่อนมีฝ่ายไม่มี isk.side จึงไม่ได้การ์ด
+  if (isk.side && !isk.used.includes('side_patron') && isk.age >= ISEKAI_STAGES[1].from * isekaiPace(isk)) return take('side_patron');
+  if (isk.side?.lure && isk.faith && isk.faith !== 'demon' && !isk.used.includes('side_invite') && isk.age >= isk.side.lure * isekaiPace(isk)) return take('side_invite');
   const roll = isk.rng.next();
   if (isk.age < T.quiet * isekaiPace(isk) || roll >= T.eventP) return null;
   const stage = isekaiStageOf(isk);
@@ -10750,12 +10816,22 @@ function isekaiDue(isk) {
   return take(pool[Math.max(0, wt.findIndex((v) => (x -= v) < 0))].id);
 }
 
+function sideJoin(isk, id) {
+  if (isk.faith) isk.fallen = true;
+  isk.faith = id;
+  if (id !== 'demon') return;
+  const sure = isk.nation?.dispute === ISEKAI_SIDE.dispute;
+  ['side_envoy', 'side_offer'].forEach((card, i) => {
+    if (sure || isk.side.follow[i] < ISEKAI_SIDE.followP) isk.later.push({ id: card, age: isk.age + ISEKAI_SIDE.followGap * (i + 1) * isekaiPace(isk) });
+  });
+}
+
 function isekaiStatus(isk) {
   if (!isk.st) return null;
   const r = isekaiFrame(isk);
   // ค่าภายในเก็บทศนิยม (ฝึกทีละนิด) — หน้าต่างสถานะเห็นจำนวนเต็ม · HP ปัดขึ้น ยังไม่ตายไม่เห็น 0
   const st = Object.fromEntries(Object.entries(isk.st).map(([k, v]) => [k, k === 'hp' ? Math.ceil(v) : Math.round(v)]));
-  return { name: isk.name, world: r.name, goalName: r.goal, ...(isk.race && { race: CONT_RACES[isk.race].name }), ...st, skills: isk.skills.map((s) => ISEKAI_SKILLS[s].name), age: isekaiShownAge(isk.age), stage: isekaiStageOf(isk).name, focus: isk.focus ? isekaiFocusDef(isk, isk.focus).name : null, careers: (isk.careers ?? []).map((c) => ISEKAI_CAREERS[c].name) };
+  return { name: isk.name, world: r.name, goalName: r.goal, ...(isk.race && { race: CONT_RACES[isk.race].name }), ...(isk.faith && { side: ISEKAI_SIDES[isk.faith].name }), ...st, skills: isk.skills.map((s) => ISEKAI_SKILLS[s].name), age: isekaiShownAge(isk.age), stage: isekaiStageOf(isk).name, focus: isk.focus ? isekaiFocusDef(isk, isk.focus).name : null, careers: (isk.careers ?? []).map((c) => ISEKAI_CAREERS[c].name) };
 }
 
 const ISEKAI_HIGHLIGHTS = 3;
@@ -10989,9 +11065,10 @@ function isekaiEventCard(isk, ev) {
     fx: ev.choices.map((c) => {
       if (c.need && isk.st.gold < c.need.gold) return '';
       const p = isekaiChance(isk, c);
+      if (p === null && c.side) return `${c.betray ? 'เสียพรเดิม · ' : ''}${ISEKAI_SIDES[c.side].hint} +${ISEKAI_SIDE.bless}%`;
       if (p === null) return c.need ? `ใช้ทอง ${c.need.gold}` : '';
       const aid = p - isekaiChance(isk, c, false);
-      const names = isekaiAids(isk, c).map((s) => ISEKAI_SKILLS[s].name).join(' + ');
+      const names = isekaiAidNames(isk, c);
       // บอกแค่โอกาส ไม่บอกชื่อค่าที่ทอย — บารมีกับความรู้เป็นค่าซ่อน ถ้าบอกเฉพาะค่าที่เห็นก็เดาค่าซ่อนออกจากปุ่มที่ไม่มีชื่อ
       return `${p}%${aid > 0 ? ` · ${names} +${aid}%` : ''}`;
     }),
@@ -11103,7 +11180,7 @@ function chooseIsekai(isk, idx) {
     ok = roll < isekaiChance(isk, c);
     out = ok ? c.win : c.lose;
     if (ok && roll >= isekaiChance(isk, c, false)) {
-      aid = isekaiAids(isk, c).map((s) => ISEKAI_SKILLS[s].name).join(' + ');
+      aid = isekaiAidNames(isk, c);
       isk.saves = (isk.saves ?? 0) + 1;
     }
   }
@@ -11134,6 +11211,7 @@ function chooseIsekai(isk, idx) {
   // ลงบัญชีที่ดวงวิญญาณพกมา (ไม่ดึงเลขสุ่ม ⇒ ลำดับเหตุการณ์เท่าเดิม) · ธงคำบนที่ผิดติดเป็นธงของรอบต่างโลก
   for (const f of recordMerit(isk.ledger, tags, ev.id)) isk.flags[f] = true;
   vowTrack(isk, tags);
+  if (out.side) sideJoin(isk, out.side);
   if (out.potion) sys = isekaiDrink(isk, ev.id);
   // เรื่องต่อมาถึงอีกไม่กี่ปีให้หลัง ไม่ดึงเลขสุ่ม
   // เรื่องต่อที่คิดค้นของที่โลกนี้จำอยู่แล้วไม่ต้องนัด (B68h) — นัดข้ามตัวกรองกอง จึงกันที่นี่
@@ -18177,7 +18255,7 @@ function isekaiMePanel(s) {
   dl.append(el('dt', null, 'ทอง'), el('dd', null, s.gold.toLocaleString('en-US')), el('dt', null, 'ชื่อเสียง'), el('dd', null, String(s.fame)));
   const who = el('p', 'meta');
   // โฟกัสอยู่แท็บของตัวเอง ไม่ซ้ำในบรรทัดตัวตน
-  metaLine(who, [s.race, s.world, `อายุ ${s.age}`, s.stage].filter(Boolean));
+  metaLine(who, [s.race, s.world, `อายุ ${s.age}`, s.stage, s.side].filter(Boolean));
   wrap.append(el('h3', null, 'ค่าสถานะ'), ul, dl, el('h3', null, 'ตัวตน'), who);
   // อาชีพตามโฟกัส (05a) — เซฟก่อนมีอาชีพไม่มีช่องนี้
   if (s.careers?.length) {

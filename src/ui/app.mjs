@@ -4020,7 +4020,7 @@ function isekaiMePanel(s) {
   dl.append(el('dt', null, 'ทอง'), el('dd', null, s.gold.toLocaleString('en-US')), el('dt', null, 'ชื่อเสียง'), el('dd', null, String(s.fame)));
   const who = el('p', 'meta');
   // โฟกัสอยู่แท็บของตัวเอง ไม่ซ้ำในบรรทัดตัวตน
-  metaLine(who, [s.race, s.world, `อายุ ${s.age}`, s.stage].filter(Boolean));
+  metaLine(who, [s.race, s.world, `อายุ ${s.age}`, s.stage, s.side].filter(Boolean));
   wrap.append(el('h3', null, 'ค่าสถานะ'), ul, dl, el('h3', null, 'ตัวตน'), who);
   // อาชีพตามโฟกัส (05a) — เซฟก่อนมีอาชีพไม่มีช่องนี้
   if (s.careers?.length) {

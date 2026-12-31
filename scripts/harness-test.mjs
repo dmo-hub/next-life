@@ -731,6 +731,73 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 42 ตารางนัดซ้อนทับขั้น 3–4 อายุ 14: ทุกนัดอยู่ในช่วง when.age ของใบ · มีนัดใบที่ติด age จริง', out === 0 && aged > 0, `นัด ${plans} · ติด age ${aged} · นอกช่วง ${out}`);
 }
 
+// ใบ 155 เลือกข้างเทพ/ปีศาจ: ใบเลือกมาตอนวัยรุ่น · พร +10 ตามแท็ก · คำชวน = เสียพรเดิม + บาปทรยศ · การ์ดตามฝ่ายปีศาจ
+{
+  const I = await import('../src/engine/isekai.mjs');
+  // เล่นจนถึงใบ id (กดตัวเลือกแรก · การ์ดเตือนกดฝืน) · จบก่อน = null
+  const reach = (isk, id) => {
+    for (let g = 0; g < 2000; g++) {
+      const c = I.nextIsekaiCard(isk);
+      if (c.step === 'end') return null;
+      if (c.id === id) return c;
+      if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return null;
+  };
+  const born = (opt = {}, lure = 0) => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const isk = I.startIsekai({ seed, ...opt });
+      if (isk.side) isk.side.lure = lure;
+      const c = reach(isk, 'side_patron');
+      if (c) return { isk, c, seed };
+    }
+    return null;
+  };
+  const picks = Object.keys(I.ISEKAI_SIDES).map((side, i) => {
+    const { isk, c } = born();
+    const teen = isk.age;
+    I.chooseIsekai(isk, i);
+    return { side, ok: isk.faith === side && I.isekaiStatus(isk).side === I.ISEKAI_SIDES[side].name && c.choices.length === 5, teen, isk };
+  });
+  check('ใบ 155 ใบเลือกที่พึ่ง: 4 ฝ่ายเลือกได้ สถานะบอกฝ่าย', picks.every((p) => p.ok), picks.map((p) => `${p.side}:${p.ok}@${p.teen}`).join(' '));
+  const none = born();
+  I.chooseIsekai(none.isk, 4);
+  check('ใบ 155 ไม่ไหว้ใคร: ไม่มีช่องฝ่าย · ใบเลือกไม่กลับมา', !('faith' in none.isk) && !('side' in I.isekaiStatus(none.isk)) && reach(none.isk, 'side_patron') === null);
+
+  const war = picks[1].isk;
+  const fight = { stat: 'str', tag: 'fight', dc: 12 }, talk = { stat: 'str', tag: 'talk', dc: 12 };
+  const gain = (c) => I.isekaiChance(war, c) - I.isekaiChance(war, c, false) - I.isekaiChance({ ...war, faith: undefined }, c) + I.isekaiChance({ ...war, faith: undefined }, c, false);
+  check('ใบ 155 พรบวกเฉพาะแท็กของฝ่าย', gain(fight) === I.ISEKAI_SIDE.bless && gain(talk) === 0, `fight ${gain(fight)} · talk ${gain(talk)}`);
+
+  const lured = (pick) => {
+    const { isk } = born({}, 1);
+    I.chooseIsekai(isk, 0);
+    const c = reach(isk, 'side_invite');
+    if (!c) return null;
+    const before = isk.ledger.byCat.betrayal ?? 0;
+    I.chooseIsekai(isk, pick);
+    return { isk, sin: (isk.ledger.byCat.betrayal ?? 0) - before, c };
+  };
+  const yes = lured(0), no = lured(1);
+  check('ใบ 155 รับคำชวน: ย้ายฝ่าย · บาปทรยศระดับ 1', !!yes && yes.isk.faith === 'demon' && yes.isk.fallen === true && yes.sin === 0.5, yes ? `${yes.isk.faith} ${yes.sin}` : 'ไม่ถึงใบชวน');
+  check('ใบ 155 ปฏิเสธคำชวน: ฝ่ายเดิม ไม่มีบาป ไม่ชวนซ้ำ', !!no && no.isk.faith === 'goddess' && !('fallen' in no.isk) && no.sin === 0 && reach(no.isk, 'side_invite') === null);
+
+  const demon = (dispute, roll) => {
+    const { isk } = born();
+    isk.nation = { ...isk.nation, dispute };
+    isk.side.follow = [roll, roll];
+    I.chooseIsekai(isk, 3);
+    return isk.later.filter((l) => l.id.startsWith('side_')).map((l) => l.id).join(' ');
+  };
+  check('ใบ 155 การ์ดตามฝ่ายปีศาจ: จอมมารฟื้นมาแน่ · แคว้นอื่นตามโอกาส', demon('demon_lord', 0.99) === 'side_envoy side_offer' && demon('border', 0.99) === '' && demon('border', 0) === 'side_envoy side_offer');
+
+  const plain = (opt) => { const isk = I.startIsekai({ seed: 1, ...opt }); return !('side' in isk) && reach(isk, 'side_patron') === null; };
+  check('ใบ 155 ทริปกับชาติเก่าที่เล่นซ้ำไม่มีฝ่าย', plain({ legacy: true }) && !('side' in I.startIsekai({ seed: 1, trip: { years: 2 } })));
+  const old = I.startIsekai({ seed: none.seed });
+  delete old.side;
+  check('ใบ 155 เซฟก่อนมีฝ่ายไม่ได้การ์ดเลือก', reach(old, 'side_patron') === null);
+}
+
 // การ์ดจากโค้ดมีครบ 4 ปุ่ม และปุ่มที่เติมต่อท้าย: การ์ดชวนข้ามโลกกดปุ่มใหม่แล้วชีวิตเดินต่อเหมือนปฏิเสธ
 {
   const E = await import('../src/engine/index.mjs');
