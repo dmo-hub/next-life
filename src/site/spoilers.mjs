@@ -89,7 +89,9 @@ function labels(content, flags, systems) {
     return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
   };
   const spend = (id) => content.spending?.levels?.[id]?.name ?? id;
-  return { spend, craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const parties = content.era.careers?.office?.parties?.list ?? [];
+  const party = (id) => (id === 'own' ? 'พรรคที่ตั้งเอง' : ((n) => (n.startsWith('พรรค') ? n : `พรรค${n}`))(parties.find((p) => p.id === id)?.name ?? id));
+  return { spend, party, craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -229,7 +231,8 @@ function conditions(e, L) {
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
-  if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  if (w.in_office !== undefined) out.push(w.in_office ? 'ยังอยู่ในตำแหน่ง' : 'ไม่ได้ถือตำแหน่ง');
+  if (w.party) out.push(`สังกัด${any(w.party.map((id) => esc(L.party(id))))}`);
   for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
   if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
   if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
