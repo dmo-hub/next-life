@@ -2239,6 +2239,19 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     check('ใบ 116 หลังต่างโลกไม่ตัดพรหมซ้ำ', seen[0] === 'ไทย:brahma' && seen[1]?.startsWith('กลับ:') && seen[1] !== 'กลับ:brahma', seen.join(' · '));
     const ledger = { sin: 0, merit: 10 };
     check('ใบ 116 คำใบ้ศาลของคนมุ่งพรหมสว่างสุด แม้บุญไม่ถึงเกณฑ์เทวดา', E.hintLevel(ledger, true) === 'bright2' && E.hintLevel(ledger) !== 'bright2', `${E.hintLevel(ledger, true)} · ${E.hintLevel(ledger)}`);
+    // ผ่านการ์ดจริง: เรียก hintLevel ตรง ๆ ไม่คุมว่าศาลส่งภาวนาเข้าไป
+    const { courtCard } = await import('../src/engine/court.mjs');
+    const hintOf = (bhavana) => {
+      const near = playLife(mixSeed(1, 1071), content, BOTS.สุ่ม).state;
+      Object.assign(near.ledger, { sin: 0, merit: 10 });
+      near.ledger.byCat = { bhavana };
+      near.bhavanaIn = 0;
+      near.religion = 'พุทธ';
+      near.court = { mode: 'visit', steps: ['hint'], i: 0, wait: false };
+      return courtCard(near).text;
+    };
+    const bright = content.nearHints.bright2;
+    check('ใบ 116 การ์ดคำใบ้เกือบตายของคนมุ่งพรหมใช้ชุดสว่างสุด', bright.includes(hintOf(6)) && !bright.includes(hintOf(0)));
     const { FAMILY_TITLES } = await import('../src/engine/titles.mjs');
     const t = FAMILY_TITLES.find((x) => x.id === 'fam_deva');
     check('ใบ 116 ฉายาตระกูลมีเทวดานับพรหมทั้ง realm และ realm2', t.test(null, [{ realm: 'พรหม' }, { realm: 'นรก', realm2: 'พรหม' }]) && !t.test(null, [{ realm: 'พรหม' }, { realm: 'มนุษย์' }]));
