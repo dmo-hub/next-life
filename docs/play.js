@@ -7672,6 +7672,8 @@ function eventCard(st, ev, news = null, echoFrom = undefined, who = undefined) {
     ...(echoFrom !== undefined && { echoFrom }),
     // สายเรื่องรายคน: ตอนที่เท่าไร ห่างตอนก่อนกี่ปี — ป้ายบนการ์ด · harness นับระยะจากช่องนี้
     ...(ev.arc && { arc: { key: ev.arc, n: st.arcs[ev.arc].n, ...(st.arcs[ev.arc].gap && { gap: st.arcs[ev.arc].gap }) } }),
+    // ป้ายช่วงของชุดวิกฤต (ใบ 343) — ข้อความบนจอเท่านั้น อ่านจากการ์ดทุกครั้ง ไม่เก็บลง state
+    ...(ev.crisis_step && { crisisStep: ev.crisis_step }),
     ...parentFrom(st, ev),
     ...homeFrom(st, ev),
     funeral: ev.id === FUNERAL.wishes || ev.id === FUNERAL.rite,
@@ -18585,6 +18587,8 @@ function render(card) {
     }
     // สายเรื่องรายคน (krung-1): ตอนแรกไม่มีระยะห่างให้บอก
     if (card.kind === 'event' && card.arc) body.append(el('span', 'ef', `เรื่องต่อเนื่อง ตอนที่ ${card.arc.n}${card.arc.gap ? ` · ผ่านมา ${card.arc.gap} ปีจากตอนก่อน` : ''}`));
+
+    if (card.kind === 'event' && card.crisisStep) body.append(el('span', 'ef', card.crisisStep));
 
     if (card.kind === 'intro') {
       // ผู้สืบสายเลือด (B76) เริ่มกลางวัย ไม่ได้เกิดใหม่
