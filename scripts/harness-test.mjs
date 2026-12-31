@@ -1729,6 +1729,25 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const oi = back(oldIsk);
   const oiDone = walk(oi.af, reborn, { card: oi.card });
   check('ใบ 120 เซฟเก่าค้างกลางปรโลกหลังต่างโลก โหลดแล้วเล่นจบแบบเดิม ไม่เข้าวง', oiDone.card.done && !!oiDone.af.heir && oiDone.af.loop === null && oiDone.seq.every((c) => !c.loop), '');
+  // เซฟก่อนมีวงที่ยังไม่ได้ไปต่างโลก (หรือค้างกลางชาติต่างโลก) ตายกลับมาต้องไม่มีวง · ตัวควบคุม: ดวงวิญญาณใหม่ยังได้วง
+  // เซฟ main ที่ค้างปรโลกรอบสองมีขั้นชุดไม่มี loop อยู่แล้ว จึงเล่นแบบเดิมจนเกิดด้วย (ยอมรับตามที่ตัดสิน)
+  const oldSoul = (make) => () => {
+    const af = make();
+    af.steps = af.steps.filter((s) => s !== 'loop');
+    return af;
+  };
+  const thaiButton = () => E.startAfterlife(life(0));
+  const fromIsekai = (make, path) => {
+    const inIsk = walk(make(), path, { stop: (c, af) => !!af.isekai });
+    const loaded = back(inIsk);
+    const done = walk(loaded.af, path, { card: loaded.card });
+    return { loops: done.seq.filter((c) => c.loop).length, lives: done.af.isekaiLives.length, done: !!done.card.done };
+  };
+  const once = (af) => (af.from ? 'reborn' : 'isekai');
+  const oldOnes = [fromIsekai(oldSoul(summoned), reborn), fromIsekai(oldSoul(thaiButton), once)];
+  const newOnes = [fromIsekai(summoned, reborn), fromIsekai(thaiButton, once)];
+  check('ใบ 120 เซฟก่อนมีวงไปต่างโลกแล้วตาย ไม่เข้าวง', oldOnes.every((r) => r.done && r.lives > 0 && r.loops === 0), JSON.stringify(oldOnes));
+  check('ใบ 120 ตัวควบคุม: ดวงวิญญาณใหม่ตายในต่างโลกยังได้วง', newOnes.every((r) => r.done && r.lives > 0 && r.loops > 0), JSON.stringify(newOnes));
   // ปล่อยวางวงแรกแล้วไปต่างโลกอีกรอบ: บัญชีที่พกไปต้องหักแบบเดียวกับตอนเกิดใหม่
   const again = (letGo) => {
     const af = summoned();
