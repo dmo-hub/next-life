@@ -16188,7 +16188,7 @@ function marketPurchase(card, id) {
 // แผงตัวฉัน: ค่าเต็มคู่คำอธิบาย · เงิน · ฐานะและงาน (ย้ายมาจากใต้แถบสถานะของการ์ด) · ไม่มีลูกศรปีนี้ —
 // โฟกัสย้ายไปแท็บของตัวเองแล้ว (ui-redo 50) · การ์ดตายเปิดได้เหมือนกัน เห็นค่าตอนจากไป
 // คำอธิบาย "เงิน · หนี้" อยู่ใต้เงินที่เดียว (ui-redo 131 · ข้อ 229) · ประวัติงานท้ายฐานะและงาน
-function mePanel(card) {
+function mePanel(card, nature = true) {
   const s = statsOf(st);
   const help = new Map(STAT_HELP);
   const wrap = el('div', 'me');
@@ -16223,7 +16223,7 @@ function mePanel(card) {
   // คำชุดเดียวกับใต้ผังตระกูล · ขั้น 0 ไม่ขึ้น
   const veil = overlapVeil(st);
   if (veil) wrap.append(el('p', 'me-rel', veil));
-  wrap.append(hh, ul, dl, ...natureBox(), el('h3', null, 'เงิน'), moneyBox(card, hp));
+  wrap.append(hh, ul, dl, ...(nature ? natureBox() : []), el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
   wrap.append(el('h3', null, 'ฐานะและงาน'), meta);
@@ -18911,7 +18911,7 @@ function pastPanel() {
   const why = causeOf(st.cause ?? 'other', st.age);
   const head = el('p', 'meta');
   metaLine(head, [fullName(), `${lifeEndWord(goneKind(st))} ${st.age}`, why && `จากไป${why.join('')}`].filter(Boolean));
-  const wrap = mePanel({ kind: 'death', job: jobText(st) });
+  const wrap = mePanel({ kind: 'death', job: jobText(st) }, false);
   const kin = familyOf(st);
   const fam = el('div', 'fam');
   fam.append(...kinParts(kin.filter((m) => !ANIMAL_ROLES.includes(m.role))), ...kinParts(kin.filter((m) => ANIMAL_ROLES.includes(m.role)), true));
