@@ -9,6 +9,15 @@ const UNTRIED_CAP = 4000;
 const fresh = () => ({ v: 1, c: {} });
 
 // แถวของการ์ด: { l: ชีวิตล่าสุดที่เจอ, r: 1 = เคยเจอก่อนชีวิต l, p: [index ตัวเลือกที่เคยกด] }
+// เบราว์เซอร์ปิดที่เก็บ: แค่อ่านตัวแปร localStorage ก็ throw ก่อนถึง try ของตัวอ่าน/เขียน — ผู้เรียกส่งทางอ่านมาแทนตัวแปร
+export function untriedStore(get) {
+  try {
+    return get();
+  } catch {
+    return null;
+  }
+}
+
 export function untriedRead(storage) {
   try {
     const o = JSON.parse(storage.getItem(UNTRIED_KEY));
