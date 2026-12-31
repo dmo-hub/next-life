@@ -4,7 +4,7 @@
 // · การ์ดศาลไม่เผยบัญชี (ชุดเดียวกับ harness/isekai)
 // อายุตาย/ทางเดินชีวิตเท่าฐานรายชีวิตตรวจด้วย life-hash เทียบต้นไม้ฐาน — ที่นี่ตรวจได้แค่ภายในต้นไม้เดียว
 // ตัวควบคุม: --ctl-flag-age ⇒ ธงติดตอน 30 แทนแรกเกิด ชีวิตที่ตายก่อน 30 ต้องไม่ถูกเรียกตัว (ตัวนับ summons ต้องลดลง)
-import { playLife, newLife, mixSeed, NEAR_DEATH, hintLevel } from '../src/engine/index.mjs';
+import { playLife, newLife, mixSeed, NEAR_DEATH, hintLevel, brahmaBound, courtCard, setAfterlifeHold } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { random } from './bots.mjs';
 
@@ -17,7 +17,11 @@ const n = opt('n', 20000);
 const seed = opt('seed', 1);
 // เป้าสัดส่วนชีวิตที่ถึง 30 แล้วเคยเฉียดตาย (ค่าตั้งของเกม)
 const TARGET = [0.03, 0.08];
+// ปรโลกถูกพักไว้ใน engine (AFTERLIFE_HOLD) — ไม่ปิด ก็ไม่มีเฉียดตายให้ตรวจเลย
+setAfterlifeHold(false);
 const content = loadContent();
+// ชั้นต้องคิดแบบเดียวกับ courtCard — คนมุ่งพรหมได้ชุดสว่างสุดแม้บัญชีบุญยังไม่ถึง
+const levelOf = (st) => hintLevel(st.ledger, brahmaBound(st));
 
 const LEAK = /ledger|merit|sin|karma|byCat|broken|omenTone|omenAge|^joy$|^wit$|^inner$|^know$|^knowLast$/i;
 const LEAK_TEXT = /(บุญ|บาป)\s*[+\-−]?\s*\d/;
@@ -33,7 +37,7 @@ function* strings(v) {
 }
 const leakOf = (card) => [...keys(card)].filter((k) => LEAK.test(k)).length + [...strings(card)].filter((s) => LEAK_TEXT.test(s)).length;
 
-let reach30 = 0, near30 = 0, nearLives = 0, twice = 0, badOrder = 0, leaks = 0, courtCards = 0, wrongCause = 0;
+let reach30 = 0, near30 = 0, nearLives = 0, twice = 0, badOrder = 0, leaks = 0, courtCards = 0, wrongCause = 0, wrongLevel = 0;
 const levels = {};
 const base = [];
 const cardFlag = [], cardSummons = new Set();
@@ -53,7 +57,11 @@ for (let i = 0; i < n; i++) {
         const ev = content.events.find((e) => e.id === card.id);
         if (ev.near !== st.court.near) wrongCause++;
       }
-      if (card.id === 'court_hint') levels[hintLevel(st.ledger)] = (levels[hintLevel(st.ledger)] ?? 0) + 1;
+      if (card.id === 'court_hint') {
+        const lv = levelOf(st);
+        levels[lv] = (levels[lv] ?? 0) + 1;
+        if (!content.nearHints[lv].includes(card.text)) wrongLevel++;
+      }
     }
   });
   const st = r.state;
@@ -114,6 +122,13 @@ for (let i = 0; i < n; i++) {
   if (r.age !== base[i].age || r.state.cause !== base[i].cause) ageMoved++;
 }
 
+// บอทสุ่มแทบไม่ได้คนมุ่งพรหมที่เฉียดตาย จึงบังคับ 1 ชีวิต: ภาวนาถึงเกณฑ์ บุญยังไม่ถึงเกณฑ์เทวดา
+const bound = playLife(mixSeed(1, 1071), content, random).state;
+Object.assign(bound.ledger, { sin: 0, merit: 10, byCat: { bhavana: 6 } });
+Object.assign(bound, { bhavanaIn: 0, religion: 'พุทธ', court: { mode: 'visit', steps: ['hint'], i: 0, wait: false } });
+const boundText = courtCard(bound).text;
+const boundLevel = levelOf(bound);
+
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(2)}%`;
 const share = near30 / Math.max(1, reach30);
 let fail = 0;
@@ -125,6 +140,7 @@ console.log(`[near-death] n ${n} seed ${seed} · band ${NEAR_DEATH.band} · minA
 check('เฉียดตาย ≤1 ครั้งต่อชีวิต', twice === 0, `เกิน 1 ครั้ง ${twice} ชีวิต · เคยเฉียดตาย ${nearLives} ชีวิต`);
 check(`สัดส่วนเฉียดตายในชีวิตที่ถึง 30 อยู่ในกรอบ ${TARGET.map((x) => `${x * 100}%`).join('–')}`, share >= TARGET[0] && share <= TARGET[1], `${near30}/${reach30} = ${pct(near30, reach30)}`);
 check('ทริปเฉียดตายออกครบลำดับ near → visit → คำใบ้', badOrder === 0, `ผิดลำดับ ${badOrder} · ใบ near สาเหตุไม่ตรง ${wrongCause} · ระดับคำใบ้ ${JSON.stringify(levels)}`);
+check('ชั้นคำใบ้ที่นับตรงกับข้อความบนการ์ด', wrongLevel === 0 && content.nearHints[boundLevel].includes(boundText), `ไม่ตรง ${wrongLevel} ใบ · ตัวอย่างคนมุ่งพรหมนับ ${boundLevel}`);
 check(`ได้ธงจากการ์ด (${setterChoices.join(' · ') || 'ไม่มีตัวเลือกตั้งธง'}) ⇒ ถูกเรียกตัวทุกชีวิต`, setterChoices.length > 0 && cardFlag.length > 0 && cardMiss === 0, `${cardFlag.length - cardMiss}/${cardFlag.length}`);
 check('ได้ธงจากการ์ดแล้วตายอายุ+สาเหตุเดิม', cardMoved === 0, `ต่างจากชีวิตเดียวกันที่ตัวเลือกไม่ตั้งธง ${cardMoved}/${cardFlag.length}`);
 check('สองเล่มถึงเกณฑ์ ⇒ คำใบ้บอกว่ามีทั้งสองทาง', bothSeen > 0 && bothBad === 0, `ตรง ${bothSeen - bothBad}/${bothSeen}`);
