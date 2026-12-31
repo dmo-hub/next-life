@@ -9,7 +9,7 @@ import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, ass
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
 import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
 import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
-import { partyOf, partyTerm, partyDissolveDue, joinParty, leaveParty, foundParty } from './party.mjs';
+import { partyOf, partyTerm, partyDissolveDue, joinParty, leaveParty, foundParty, setLeader } from './party.mjs';
 import { beliefOk, beliefFired, beliefChoice } from './belief.mjs';
 import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './court.mjs';
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
@@ -1210,6 +1210,7 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.party) joinParty(st, fx.party);
   if (fx.party_leave) leaveParty(st);
   if (fx.party_found) foundParty(st, fx.party_found);
+  if (fx.party_lead !== undefined) setLeader(st, fx.party_lead);
   if (fx.office !== undefined) {
     setOffice(st, fx.office);
     // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
@@ -3150,7 +3151,7 @@ function raiseFlag(st, f) {
 }
 
 // การ์ดเลือกตั้ง/งบ/พรรคที่แกนสร้าง (officeCard · budgetCard · partyCardDue)
-export const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_)?\d+$/.test(ev?.id ?? '');
+export const isOfficeCard = (ev) => /^office_(budget_|pick_|found_|good_|poach_|join_|lead_)?\d+$/.test(ev?.id ?? '');
 
 // คนโกงที่ถูกจับพ้นตำแหน่งทันที · การ์ดเลือกตั้ง/งบที่รออยู่ทิ้งทั้งคนมีและไม่มีตำแหน่ง ไม่งั้นตอบแล้วได้ตำแหน่ง
 // การ์ดที่ถอดตำแหน่งในผลของตัวเอง (ใบแดง · งบ) ลงผลก่อนติดธง จึงไม่ได้บรรทัดซ้ำ

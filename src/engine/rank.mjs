@@ -5,7 +5,7 @@ import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
 import { DRAFT_EVADED } from './career.mjs';
 import { craftPromoGain } from './craft.mjs';
-import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers, partySuitor, OWN_PARTY } from './party.mjs';
+import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers, partySuitor, partyOf, setLeader, OWN_PARTY, LEADER } from './party.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -114,7 +114,10 @@ export const stepName = (st, rank) => {
 export function rankName(st) {
   const job = st.ladder ? stepName(st, st.ladder.rank) : st.occupationName;
   if (!st.office) return job;
-  return officeFull(st) ? officeName(st) : `${job} · ${officeName(st)}`;
+  if (!officeFull(st)) return `${job} · ${officeName(st)}`;
+  const steps = st.content.era.careers.office.steps;
+  const mp = mpRank(steps);
+  return st.office.rank === mp && st.party?.leader ? `${officeName(st)} · ${steps[mp + 1].name}` : officeName(st);
 }
 
 // B5 (เจ้าของเคาะ Q3 2026-11-10): เข้าสายยศทหาร/ตำรวจ = ตั้งธงทายาทให้ลูก (army_family / police_family · flags.yaml heir: tier 1)
@@ -205,6 +208,7 @@ export const officeCapDue = (st) => !!st.office && st.office.rank === st.content
 export function officeCapEnd(st) {
   st.office = null;
   st.officeBack = { rank: -1, at: st.age };
+  if (st.party?.leader) setLeader(st, false);
 }
 
 // สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา · ฝีมือตรงสายบวกเพิ่ม (tld 74)
@@ -313,7 +317,7 @@ export const partyPickCard = (st) => ({
   choices: partyOffers(st).map((p) => ({ text: `คุยกับพรรค${p.name}`, effects: { party: p.id } })),
 });
 
-// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36): ตั้งพรรคปีแรกของวาระ · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
+// การ์ดพรรคของ ส.ส. ที่นั่งอยู่ (tld 36 37): ตั้งพรรคปีแรกของวาระ · โหวตหัวหน้าพรรคปีที่สอง · ถูกดูดหรือถูกชวนปีสุดท้ายก่อนเลือกตั้ง
 export const POACH_PAY = 3;
 const foundPrice = (st) => rankCash(st.content.era.careers.office.parties.found.cost);
 const needFound = (st) => ({ money: foundPrice(st), reason: 'เงินไม่พอตั้งพรรค' });
@@ -321,10 +325,42 @@ export function partyCardDue(st, money) {
   if (st.office?.rank !== mpRank(st.content.era.careers.office.steps)) return null;
   const year = st.age - st.office.since;
   if (year === 1 && st.party?.id !== OWN_PARTY && st.money >= money(foundPrice(st))) return foundCard(st);
+  if (year === 2 && leadVoteDue(st)) return leadCard(st);
   if (year !== OFFICE.term - 1) return null;
   if (!st.party) return inviteCard(st);
-  return st.party.id !== OWN_PARTY && !st.poached ? poachCard(st) : null;
+  return st.party.id !== OWN_PARTY && !st.party.leader && !st.poached ? poachCard(st) : null;
 }
+// พรรคที่ตั้งเองไม่โหวต · หัวหน้าโหวตใหม่เมื่อครบ 4 ปีนับจากได้รับเลือก · คนอื่นลงชิงได้เมื่อครบ 1 สมัย
+function leadVoteDue(st) {
+  const p = st.party;
+  if (!p || p.id === OWN_PARTY) return false;
+  return p.leader ? st.age - p.leaderAt >= OFFICE.term : p.streak >= LEADER.voteStreak;
+}
+const leadCard = (st) => {
+  const sitting = !!st.party.leader;
+  const name = partyOf(st).name;
+  // น้ำหนักชนะ: เส้นสายกับชื่อเสียงตระกูล (แบบเดียวกันทั้งตอนขึ้นและตอนป้องกัน)
+  const run = (win) => [
+    { weight: LEADER.odds * (1 + OFFICE.fame * (st.fame ?? 0)), ok: true, multipliers: { stats: { network: 1.6 } }, text: win, effects: { party_lead: true } },
+    { weight: 1, text: 'นับคะแนนแล้วเป็นของอีกคน คุณยังเป็น ส.ส. ของพรรคต่อ', effects: { happiness: -1, ...(sitting && { party_lead: false }) } },
+  ];
+  return {
+    id: `office_lead_${st.age}`,
+    category: 'society',
+    text: sitting
+      ? `ครบวาระหัวหน้าพรรค${name}แล้ว ที่ประชุมใหญ่จะโหวตกันใหม่ และมีคนยกมือขอลงแข่งกับคุณ`
+      : `พรรค${name}นัดประชุมใหญ่เลือกหัวหน้าคนใหม่ มีคนกระซิบว่าชื่อคุณอยู่ในวง`,
+    choices: sitting
+      ? [
+        { text: 'ลงป้องกันเก้าอี้หัวหน้า', outcomes: run('ที่ประชุมเลือกคุณกลับมานั่งหัวโต๊ะอีกวาระ') },
+        { text: 'วางมือจากหัวหน้าพรรค', effects: { party_lead: false } },
+      ]
+      : [
+        { text: 'ลงชิงหัวหน้าพรรค', outcomes: run('ที่ประชุมยกคุณขึ้นเป็นหัวหน้าพรรค') },
+        { text: 'ไม่ลง ยกมือให้คนอื่น' },
+      ],
+  };
+};
 const foundCard = (st) => ({
   id: `office_found_${st.age}`,
   category: 'society',

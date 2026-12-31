@@ -4488,7 +4488,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     if (n > 1) twice++;
   }
   const years = [...ages].sort().join();
-  check('tld 35 ยุบพรรคราว 20% ทุกวาระ ปีที่ 1–3 ครั้งเดียว ไม่ดึงเลขสุ่มของชีวิต · พรรคอื่น ขั้นท้องถิ่น และนายกฯ ไม่โดน', Math.abs(hit / N - 0.2) < 0.03 && perTerm.every((v) => Math.abs(v / (N / 4) - 0.2) < 0.05) && twice + other + local + pm === 0 && years === '1,2,3' && d.rng.state === rngBefore, `${f2((hit / N) * 100)}% · รายวาระ ${perTerm.join(' ')} · ปี ${years}`);
+  check('tld 35 ยุบพรรคราว 20% ทุกวาระ ปีที่ 1–3 ครั้งเดียว ไม่ดึงเลขสุ่มของชีวิต · พรรคอื่น ขั้นท้องถิ่น ไม่โดน · นายกฯ โดนในอัตราเดียวกัน', Math.abs(hit / N - 0.2) < 0.03 && perTerm.every((v) => Math.abs(v / (N / 4) - 0.2) < 0.05) && twice + other + local === 0 && pm === hit && years === '1,2,3' && d.rng.state === rngBefore, `${f2((hit / N) * 100)}% · รายวาระ ${perTerm.join(' ')} · ปี ${years}`);
 
   // เดินปีจริงจนการ์ดผลออก
   let gone = null, saved = null;
@@ -4779,6 +4779,84 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
 
   const held = ['found', 'good', 'poach', 'join'].map((k) => E.isOfficeCard({ id: `office_${k}_40` }));
   check('tld 36 ใบพรรคทุกใบนับเป็นใบของตำแหน่ง (ถูกจับโกงแล้วทิ้ง)', held.every(Boolean) && !E.isOfficeCard({ id: 'office_party_40' }));
+}
+
+// tld 37 หัวหน้าพรรค: บังคับตำแหน่งผ่าน setOffice จริง แล้วเช็กสถานะกับน้ำหนักบนใบเลือกตั้ง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const steps = content.era.careers.office.steps;
+  const top = steps.length - 1;
+  const mp = E.mpRank(steps);
+  const reg = content.era.careers.office.parties;
+  const make = (terms = 0, id = 'pheuathaithai', seed = mixSeed(3701, 1)) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { ses: 'rural', age: 40, region: 'กลาง', network: 50, relations: 50, happiness: 50, money: 1e9 });
+    E.joinParty(st, id);
+    for (let i = 0; i < terms; i++) { st.age += E.OFFICE.term; E.setOffice(st, mp); }
+    return st;
+  };
+  const lead = (st) => !!st.party?.leader;
+  const auto = [1, 2, 3].map((n) => lead(make(n)));
+  const three = make(3);
+  check('tld 37 ส.ส. ครบ 2 สมัยในพรรคเดิม = หัวหน้าเอง · ตำแหน่งสูงสุดขยับ · บนจอเป็นคำ', auto.join() === 'false,false,true' && three.officeTop === mp + 1 && E.rankName(three).includes(steps[mp + 1].name) && !/\d/.test(E.rankName(three)), `${auto.join()} ${E.rankName(three)}`);
+
+  const dueAt = (st, year = 2) => { st.age = st.office.since + year; return E.partyCardDue(st, () => 0); };
+  const isLead = (c) => !!c?.id.startsWith('office_lead_');
+  const own = make(0);
+  E.foundParty(own, { name: reg.reserve[0], good: 'cheap' });
+  for (let i = 0; i < 3; i++) { own.age += E.OFFICE.term; E.setOffice(own, mp); }
+  const lone = make(2);
+  delete lone.party;
+  const gate = [isLead(dueAt(make(2))), isLead(dueAt(make(1))), isLead(dueAt(make(2), 1)), isLead(dueAt(own)), isLead(dueAt(lone))];
+  check('tld 37 ใบโหวตหัวหน้า: ครบ 1 สมัยได้ปีที่สอง · สมัยแรก พรรคตั้งเอง ไม่มีพรรค ไม่ได้ · นับเป็นใบของตำแหน่ง', gate.join() === 'true,false,false,false,false' && E.isOfficeCard(dueAt(make(2))), gate.join());
+
+  const vote = (st, won) => {
+    const c = dueAt(st).choices[0];
+    E.applyEffects(st, c.outcomes.find((o) => !!o.ok === won).effects);
+    return st;
+  };
+  const [up, down] = [vote(make(2), true), vote(make(2), false)];
+  check('tld 37 ชนะโหวตได้เป็นหัวหน้า · แพ้ยังเป็น ส.ส. พรรคเดิม', lead(up) && !lead(down) && down.office.rank === mp && down.party.id === 'pheuathaithai');
+
+  const early = vote(make(2), true);
+  const soon = isLead(dueAt(early, 3));
+  early.age = early.party.leaderAt + E.OFFICE.term - 2;
+  E.setOffice(early, mp);
+  const again = dueAt(early);
+  const [kept, fallen] = [true, false].map((won) => { const st = make(2); vote(st, true); st.age += E.OFFICE.term - 2; E.setOffice(st, mp); vote(st, won); return lead(st); });
+  check('tld 37 โหวตใหม่ทุกวาระ 4 ปี แพ้หลุดได้', !soon && isLead(again) && again.choices.some((c) => c.effects?.party_lead === false) && kept && !fallen, `${kept} ${fallen}`);
+
+  const served = make(3);
+  served.age += E.OFFICE.term;
+  E.setOffice(served, mp);
+  const dropped = vote(served, false);
+  dropped.age = dropped.office.since + E.OFFICE.term;
+  E.setOffice(dropped, mp);
+  check('tld 37 แพ้โหวตหลังได้ตำแหน่งอัตโนมัติ: ชนะ ส.ส. รอบหน้าไม่ได้คืนเอง ต้องลงชิงใหม่', !lead(dropped) && isLead(dueAt(dropped)));
+
+  const weight = (st, re) => E.officeCard(st).choices.find((c) => re.test(String(c.text))).outcomes.find((o) => o.ok).weight;
+  const RUN = new RegExp(`^ลงสมัคร${steps[top].name}.*ผลงาน`);
+  const KEEP = /^ลงรักษา/;
+  const plain = (st) => { E.setLeader(st, false); return st; };
+  const pm = () => { const st = make(3); E.setOffice(st, top); return st; };
+  const ratios = [weight(make(3), RUN) / weight(plain(make(3)), RUN), weight(pm(), KEEP) / weight(plain(pm()), KEEP), weight(make(3), KEEP) / weight(plain(make(3)), KEEP)];
+  check('tld 37 หัวหน้าพรรคชิงและรักษานายกฯ ได้น้ำหนัก 2 เท่า · สนาม ส.ส. ไม่เพิ่ม', near(ratios[0], 2) && near(ratios[1], 2) && near(ratios[2], 1), ratios.join(' '));
+
+  const gone = (st, rank) => { E.setOffice(st, rank); return lead(st); };
+  const ladder = [gone(make(3), top), gone(make(3), -1), gone(make(3), 1), gone(pm(), -1)];
+  const capped = pm();
+  E.officeCapEnd(capped);
+  check('tld 37 ขึ้นนายกฯ ยังเป็นหัวหน้า · แพ้เลือกตั้ง ลงท้องถิ่น ครบเพดาน = หลุด', ladder.join() === 'true,false,false,false' && !lead(capped), `${ladder.join()} ${lead(capped)}`);
+
+  const risky = reg.list.find((p) => p.good.dissolve !== undefined || p.bad.dissolve !== undefined);
+  const falls = (rank) => Array.from({ length: 200 }, (_, i) => {
+    const st = make(0, risky.id, mixSeed(3702, i));
+    E.setOffice(st, rank);
+    return [1, 2, 3].some((y) => { st.age = st.office.since + y; return E.partyDissolveDue(st, E.OFFICE.term); });
+  }).filter(Boolean).length;
+  const dissolved = [falls(mp), falls(top), falls(1)];
+  check('tld 37 นายกฯ ก็โดนยุบพรรคได้ · ตำแหน่งท้องถิ่นไม่โดน', dissolved[0] > 0 && dissolved[1] > 0 && dissolved[2] === 0, dissolved.join(' '));
 }
 
 // นิทานวัยชรา (thai-life-deep ใบ 23 · B96): ยัดเคสเองที่อายุ TALE_AGE−1 แล้วเดินขึ้นปีจริง — ไม่พึ่งว่าบอทได้หลาน/บุญเรื่องไหน
