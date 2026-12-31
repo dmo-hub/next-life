@@ -8,6 +8,7 @@ import { isekaiCatalogHtml, isekaiNav, isekaiBoxes } from './otherworld.mjs';
 import { careerHtml, careerSim } from './career.mjs';
 import { cadetHtml, cadetNav, readCadet } from './cadet-cards.mjs';
 import { filterUi } from './catalog-ui.mjs';
+import { TREE_VIEW_BRANCH } from '../ui/treeview.mjs';
 
 const YEAR_ALL = [2400, 2700];
 // เว็บไม่เฉลยการ์ดลับ (ข้อ 266) บอกแค่ว่ามี — ข้อความเจ้าของเคาะ
@@ -78,7 +79,16 @@ function labels(content, flags, systems) {
   // นิสัยจากวัยเด็ก (B41) อยู่ในกติกาทุ่มเท content.nature.natures
   const nature = (id) => content.nature?.natures?.[id]?.name ?? id;
   const node = (id) => content.tree?.nodes?.[id]?.name ?? id;
-  return { occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const tier = (b, n) => `แขนง${TREE_VIEW_BRANCH[b]?.name ?? b}ขั้น${content.craft.levels[n - 1].word}ขึ้นไป`;
+  const craft = ({ skill, min }) => `ฝีมือ${content.craft.skills[skill].name}ถึงขั้น${content.craft.levels[min - 1].word}`;
+  const craftWhen = ({ skill, min, max }) => {
+    if (skill === 'any' && min === undefined && max === 1) return 'ยังไม่มีวิชาเด่น';
+    const name = skill === 'any' ? 'ฝีมือด้านที่ฝึก' : `ฝีมือ${content.craft.skills[skill].name}`;
+    const word = (n) => content.craft.levels[n - 1].word;
+    const cap = max === undefined ? '' : max === 0 ? 'ยังไม่เคยฝึก' : `ไม่เกินขั้น${word(max)}`;
+    return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
+  };
+  return { craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
@@ -181,7 +191,8 @@ function famCond(f) {
   const tie = f.tie === undefined ? '' : ` ที่${[].concat(f.tie).map((x) => COHORT_TIE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
-  const who = `${role}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
+  const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
+  const who = `${role}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
@@ -214,6 +225,11 @@ function conditions(e, L) {
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
   if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
+  if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
+  if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
+  if (w.craft) out.push(L.craftWhen(w.craft));
+  if (w.craft_exam) out.push(w.craft_exam === 'pass' ? 'ความรู้กับฝีมือถึงเกณฑ์สอบ' : 'ความรู้กับฝีมือยังไม่ถึงเกณฑ์สอบ');
   if (w.dark_gate) out.push('ชาตินี้เลือกทางบาปเองมาแล้วหลายครั้ง');
   if (w.class) out.push(`ฐานะ${any(w.class.map(esc))}`);
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
@@ -269,6 +285,7 @@ function locks(q, L) {
   for (const f of q.family ?? []) out.push(famCond(f));
   if (q.nature) out.push(`เป็นคน${esc(L.nature(q.nature))}`);
   if (q.isekai_lineage) out.push('ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยข้ามไปแล้วกลับบ้าน');
+  if (q.craft) out.push(`${L.craft(q.craft)} (ไม่ถึง = ไม่เห็นปุ่ม)`);
   out.push(...flagCond(q.flags, L));
   const own = Object.entries(q.reasons ?? {}).map(([k, t]) => `ไม่ผ่าน${esc(k)}จอบอก "${esc(t)}"`).join(' · ');
   return [`เลือกได้เมื่อ ${out.join(' · ')}${q.reason ? ` · ไม่ผ่านจอบอก "${esc(q.reason)}"` : ''}${own ? ` · ${own}` : ''}`];

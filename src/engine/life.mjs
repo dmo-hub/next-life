@@ -14,8 +14,8 @@ import { nearMiss, summonsCourt, courtCard, chooseCourt, courtPick } from './cou
 import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.mjs';
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
-import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
-import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
+import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch, treeTier } from './tree.mjs';
+import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeacherIs, craftTeacherOp, craftIn, craftExam } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
@@ -471,6 +471,11 @@ export function newLife(seed, content, heir = null) {
   sibsAtBirth(st, heir);
   cohortAtBirth(st);
   if (heir?.start) skipToAge(st, heir.start.age);
+  // วิชาลับที่ได้รับมา (tld 783): เริ่มกลางวัยได้ทันที · เกิดเป็นทารกได้ตอนถึงอายุเริ่มฝึก
+  if (heir?.secret) {
+    if (heir.start) craftGift(st, st.content.craft, heir.secret, st.age);
+    else st.secretDue = heir.secret;
+  }
   // บ้านที่รับมาเป็นของผู้ใหญ่ ไม่ใช่ของเด็ก — ธงขึ้นเมื่ออายุถึง · ช่องมีเฉพาะทายาทที่ได้บ้าน
   if (heir?.house) st.houseDue = true;
   inheritHouse(st);
@@ -958,7 +963,16 @@ export function heirCase(st) {
 export const campusName = (st) => (st.birthYear + st.age < (cadetNum(st).campus_nayok_year ?? 2543) ? 'กรุงเทพฯ' : 'นครนายก');
 
 // ตัวเลือกที่แทนกัน show_if / hide_if (B1): เงื่อนไขแบบ when · ไม่ตรง = ซ่อน (ไม่โชว์ล็อก) · ยังอยู่ในรายการตามเลขลำดับเดิม (เซฟ/ผลย้อนจับเลขลำดับ) แต่ล็อก + hidden
-export const choiceHidden = (st, c) => (c.show_if !== undefined && !whenOk(st, c.show_if)) || (c.hide_if !== undefined && whenOk(st, c.hide_if));
+export const choiceHidden = (st, c) => (c.show_if !== undefined && !whenOk(st, c.show_if)) || (c.hide_if !== undefined && whenOk(st, c.hide_if)) || craftShut(st, c);
+// requires.craft (tld 74 · เจ้าของเคาะ tld 919): ฝีมือไม่ถึง = ไม่เห็นปุ่ม ไม่ใช่เห็นแบบล็อก — คนไม่ฝึกเห็นจอเท่าเดิม
+const craftShut = (st, c) => !!c.requires?.craft && !(st.content.craft && craftIn(st, st.content.craft, c.requires.craft, st.age));
+const mayHide = (c) => !!(c.gate || c.show_if || c.hide_if || c.only_sex || c.use_item || c.requires?.craft);
+
+// ป้าย "ใช้<ทักษะ>" บนปุ่มที่ผูกฝีมือ · การ์ดที่ไม่มีข้อแบบนี้ไม่มีช่องนี้
+function craftField(st, ev) {
+  if (!ev.choices.some((c) => c.requires?.craft)) return {};
+  return { uses: ev.choices.map((c) => (c.requires?.craft ? `ใช้${st.content.craft.skills[c.requires.craft.skill].name}` : null)) };
+}
 const HIDE_LOCK = 'ไม่ใช่ทางของชีวิตนี้';
 
 export function levelValue(level) {
@@ -1949,13 +1963,13 @@ function goneSearchCard(st) {
 export const ERA_NEWS = { merge: true };
 
 // news = ข่าวบ้านเมืองที่รวมมาเป็นบรรทัดนำ (B58) — การ์ดยังเป็นของเหตุการณ์ ตัวเลือก/เซฟเดินเหมือนเดิม
-function eventCard(st, ev, news = null, echoFrom = undefined) {
+function eventCard(st, ev, news = null, echoFrom = undefined, who = undefined) {
   ev = awayCallCard(st, ev);
   pickFocus(st);
   if (ev.when?.child_far) focusChildFar(st, ev.when.child_far);
   if (ev.when?.child_not_mine) focusChildNotMine(st, ev.when.child_not_mine);
   if (ev.when?.ex_spouse) focusExSpouse(st, ev.when.ex_spouse);
-  if (ev.when?.family) { focusCourter(st, ev.when.family); focusBonded(st, ev.when.family); focusDisciple(st, ev.when.family); }
+  if (ev.when?.family) { focusCourter(st, ev.when.family); focusBonded(st, ev.when.family); focusDisciple(st, ev.when.family, who); }
   // เฉพาะใบที่เรียกชื่อลูก: ใบที่ไม่เอ่ยชื่อแต่ผลลงที่ลูกยังทอยตามเดิม
   if (ev.when?.family && JSON.stringify([ev.title, ev.text, ev.choices]).includes('{ชื่อลูก}')) focusChildFit(st, ev.when.family);
   if (ev.id.startsWith(SIB_FEUD)) focusFeudSib(st);
@@ -1998,9 +2012,10 @@ function choiceLocks(st, ev) {
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
     // เพราะ harness/เซฟ/ผลย้อนจับตัวเลือกด้วยเลขลำดับในเนื้อหา · ใบที่ไม่มีป้ายไม่มีช่องนี้
-    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex || c.use_item) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c) || itemShut(st, c)) }),
+    ...(ev.choices.some(mayHide) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c) || itemShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
+    ...craftField(st, ev),
   };
 }
 
@@ -2010,7 +2025,7 @@ function relockCard(st, card) {
   const ev = st.pending;
   if (!ev?.choices || !card || card.cadet || card.entry || card.court) return;
   if (card.kind === 'event' ? card.id !== ev.id : !(card.kind === 'result' && ev.res)) return;
-  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant']) delete card[k];
+  for (const k of ['hidden', 'moneyGap', 'loans', 'reluctant', 'uses']) delete card[k];
   Object.assign(card, choiceLocks(st, ev));
 }
 
@@ -2209,9 +2224,10 @@ function openResult(st, card) {
     ...choiceHints(ev, st),
     fx: choices.map((c) => choiceFx(st, ev, c)),
     locked,
-    ...(choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(choices.some(mayHide) && { hidden: choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
+    ...craftField(st, ev),
   };
 }
 
@@ -2433,7 +2449,7 @@ function drawCard(st) {
     arcDefer(st);
     awayDefer(st);
     waitDefer(st, year);
-    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e));
+    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
     // ผลย้อนที่นัดไว้ปีนี้กินโควตาแบบเรื่องต่อ — หลักไมล์ที่ออกจาก dueAt เหมือนกันไม่หัก
     if (ev && !quotaFree(st, ev) && st.scheduled.some((x) => x.event === ev.id && x.age === st.age && !x.milestone)) takeYearQuota(st, ev.id.startsWith('cadet_') ? 0.5 : 1);
     // กองสุ่มจับได้ปีละ poolRounds รอบ หลังหลักไมล์/นัดของปีนั้นหมดแล้ว · การ์ดที่จับได้อาจนัดตอนต่อปีเดียวกัน — ค้นนัดก่อนรอบถัดไป
@@ -2454,7 +2470,7 @@ function drawCard(st) {
     }
     // ผลย้อนพกอายุตอนเลือกไปให้หน้าจอบอกที่มา — อ่านก่อนกรองนัดที่ใช้แล้วทิ้ง · นัดจากเซฟเก่าไม่มี from = ไม่มีป้าย
     // นัดปีเดียวกัน (after_years [0, 0]) ไม่ส่ง — ป้ายจะบอกอายุเดียวกับการ์ดเอง
-    const due = ev ? st.scheduled.find((x) => x.event === ev.id && x.age === st.age) : undefined;
+    const due = ev ? st.scheduled.find((x) => x.event === ev.id && x.age === st.age && whoHere(st, x)) : undefined;
     const from = due?.from;
     const echoFrom = from < st.age ? from : undefined;
     // คู่เหตุและผลให้หน้าจบ (gameslash-4) — ข้อความตัวเลือกกับชื่อการ์ดที่ผู้เล่นเห็นมาแล้ว · นัดจากเซฟเก่าไม่มี pick = ไม่เก็บ
@@ -2463,7 +2479,7 @@ function drawCard(st) {
     if (ev) {
       // อายุนี้อาจมีเหตุการณ์อื่นรออยู่ (หลักไมล์ชนกับนัด) — ค้นอายุเดิมอีกรอบก่อนเดินปี
       st.advance = false;
-      return eventCard(st, ev, null, echoFrom);
+      return eventCard(st, ev, null, echoFrom, due?.who);
     }
   }
 }
@@ -2698,7 +2714,11 @@ export const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tr
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 export const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
 export function lifeTreeYear(st) {
-  craftYearEnd(st, st.age);
+  craftYearEnd(st, st.content.craft, st.age, monthlyIncome(st));
+  if (st.secretDue && st.age >= st.content.craft.min_age) {
+    craftGift(st, st.content.craft, st.secretDue, st.age);
+    delete st.secretDue;
+  }
   const c = st.content.tree;
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
@@ -2800,6 +2820,17 @@ function lifeEventIndex(events) {
   });
   lifeEventCache.set(events, ix);
   return ix;
+}
+
+// นัดที่จดชื่อศิษย์ไว้ (tld 451): คนนั้นไม่อยู่แล้ว = นัดนั้นเงียบ ไม่ให้คนอื่นมาแทน (tld 983) · นัดไม่มีชื่อผ่านเสมอ · นัดรอได้ (ใบ 145) สลับเป็นการ์ดปิดสายเองใน waitDefer
+const whoHere = (st, x) => x.wait || x.who === undefined || st.kin.some((m) => m.id === x.who && m.alive && !m.left);
+const nomOk = (st, e) => {
+  const noms = st.scheduled.filter((x) => x.event === e.id && x.age === st.age);
+  return !noms.length || noms.some((x) => whoHere(st, x));
+};
+function forPupil(st, id) {
+  const e = st.content.events[lifeEventIndex(st.content.events).pos.get(id)];
+  return !!e?.when?.family?.some((f) => f.role === 'disciple');
 }
 
 // เหตุการณ์ที่ถึงกำหนดอายุนี้: หลักไมล์ของอายุนี้ + ใบที่นัดไว้ปีนี้ เรียงตามลำดับในเนื้อหา
@@ -2921,6 +2952,13 @@ export function whenOk(st, when) {
   if (when.past_life && !pastLifeOk(st, when.past_life)) return false;
   if (when.cond && !when.cond.every((id) => condActive(st, id))) return false;
   if (when.tree && !when.tree.every((id) => st.tree?.done?.[id] !== undefined)) return false;
+  // ขั้นแขนง (ใบ 69): ทุกแขนงที่ระบุต้องถึงขั้นขั้นต่ำ
+  if (when.tree_tier && !Object.entries(when.tree_tier).every(([b, min]) => treeTier(st, st.content.tree?.nodes ?? {}, b) >= min)) return false;
+  // มีวิชาถึงขั้นที่ส่งต่อได้ (tld 783)
+  if (when.secret_skill && !(st.content.craft && craftSecret(st, st.content.craft, st.age))) return false;
+  if (when.teacher && !craftTeacherIs(st, when.teacher)) return false;
+  if (when.craft && !(st.content.craft && craftIn(st, st.content.craft, when.craft, st.age))) return false;
+  if (when.craft_exam && !(st.content.craft && craftExam(st, st.content.craft, st.age) === when.craft_exam)) return false;
   return !when.flags || flagsOk(st, when.flags);
 }
 
@@ -2984,7 +3022,13 @@ function applyChoice(st, ev, c, text) {
   });
   const told = (c.sets_flags ?? []).flatMap((f) => raiseFlag(st, f));
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
+  // นัดที่เกิดตอนรับศิษย์เป็นเรื่องของคนนั้น (tld 451) — คนเดียวไม่มีใครให้เรียกผิด จึงเริ่มจดเมื่อรับคนที่สอง พร้อมเติมชื่อให้นัดที่ค้างของคนแรก
+  // นัดไม่มีชื่อทั้งที่มีศิษย์หลายคน = เซฟก่อนมีช่องนี้ ไม่รู้ว่าของใคร
+  const pupils = c.family?.some((o) => o.add === 'disciple') ? st.kin.filter((m) => m.role === 'disciple') : [];
+  const who = pupils.length > 1 ? pupils.at(-1).id : undefined;
+  if (pupils.length === 2) for (const x of st.scheduled) if (!x.wait && x.who === undefined && forPupil(st, x.event)) x.who = pupils[0].id;
   for (const s of c.schedules ?? []) {
     const age = st.age + st.rng.int(s.after_years[0], s.after_years[1]);
     // ผลย้อนมีโอกาส (gameslash-2): ไม่ใส่ chance หรือ chance 1 = ไม่สุ่มเพิ่ม เลขสุ่มของชีวิตเดิมไม่ขยับ
@@ -2994,9 +3038,9 @@ function applyChoice(st, ev, c, text) {
       const target = st.content.events.find((e) => e.id === s.event);
       (st.echoes ??= []).push({ from: st.age, age, pick: text, title: target?.title ? fill(target.title, st) : null, missed: true });
     } else {
-      // คนในนัดจดเป็น id ของคนที่การ์ดใบนี้พูดถึง · บทนั้นยังไม่มีใคร = นัดไม่ผูกคน
-      const who = s.who && focusOf(st, s.who)?.id;
-      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(who !== undefined && who !== null && { who, closed: s.closed }), ...(s.heir && { heir: s.heir }) });
+      // คนในนัดจดเป็น id · นัดรอได้ = คนที่การ์ดใบนี้พูดถึง (บทนั้นยังไม่มีใคร = ไม่ผูกคน) · นัดธรรมดา = ศิษย์ที่เพิ่งรับ (tld 451) ห้ามลงนัดรอได้ เพราะไม่มี closed ให้สลับตอนคนตาย
+      const bound = s.wait ? s.who && focusOf(st, s.who)?.id : who;
+      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(bound !== undefined && bound !== null && { who: bound, ...(s.wait && { closed: s.closed }) }), ...(s.heir && { heir: s.heir }) });
     }
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้

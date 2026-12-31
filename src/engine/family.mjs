@@ -5,6 +5,7 @@ import { makeRng, mixSeed } from './rng.mjs';
 import { pickName } from './birth.mjs';
 import { cohortNature } from './cohort.mjs';
 import { kinDeathRoll, kinCause, inherit, KIN_ILL_TEXT } from './death.mjs';
+import { craftSecret, craftTop } from './craft.mjs';
 
 export const KIN_ROLES = ['partner', 'spouse', 'child', 'grandchild'];
 export const FAMILY_ROLE_NAMES = { parent: 'พ่อแม่', partner: 'แฟน', spouse: 'คู่ครอง', child: 'ลูก', grandchild: 'หลาน', pet: 'สัตว์คู่ใจ', sibling: 'พี่น้อง', herd: 'ฝูงสัตว์', peer: 'เพื่อนรุ่น', courter: 'คนจีบ', stepchild: 'ลูกติด', disciple: 'ศิษย์' };
@@ -189,6 +190,8 @@ export function addMember(st, role, extra = {}) {
     const kids = st.kin.filter((x) => x.role === 'child' && x.alive);
     m.of = extra.of ?? (kids.length ? kids[st.kinRng.int(0, kids.length - 1)].id : null);
   }
+  // วิชาที่ศิษย์เรียนจากเรา (tld 74) — ใส่ช่องเมื่อมีค่าเท่านั้น ศิษย์ทางอาชีพไม่มี
+  if (extra.craft) m.craft = extra.craft;
   st.kin.push(m);
   // คนที่เพิ่งเข้าบ้านในการ์ดนี้คือคนที่ข้อความพูดถึง ("ได้ลูกชื่อ {ชื่อลูก}")
   if (st.kinFocus && !cohort) st.kinFocus[role] = id;
@@ -436,6 +439,18 @@ function bondAdd(st, list, d) {
   if (d > 0 && list.some((m) => !m.cohort)) st.kinCared = true;
 }
 
+// ส่งวิชาลับ (tld 783): จดที่คนรับ (makeHeir อ่านตอนได้เล่นเป็นคนนั้น) · ลูก/ศิษย์คนอื่นที่ยังอยู่น้อยใจ
+function passSecret(st, who) {
+  const heirs = st.kin.filter((m) => (m.role === 'child' || m.role === 'disciple') && m.alive && !m.left);
+  // เกิดก่อนก่อน · ปีเดียวกันคงลำดับใน st.kin
+  const kids = heirs.filter((m) => m.role === 'child').sort((a, b) => a.born - b.born);
+  const pick = who === 'disciple' ? focusOf(st, 'disciple') : who === 'eldest' ? kids[0] : kids.at(-1);
+  const secret = craftSecret(st, st.content.craft, st.age);
+  if (!pick || !secret) return;
+  pick.secret = secret;
+  bondAdd(st, heirs.filter((m) => m !== pick), st.content.craft.secret.others_bond);
+}
+
 // ผลครอบครัวของตัวเลือก/ผลสุ่ม: family = [{add, n?} | {leave: spouse} | {die: role} | {bond: role|all, d}] + ธงเดิมที่ตั้ง
 // ธงครอบครัวที่ตั้งโดยไม่มี add ของบทบาทนั้น = มีสมาชิกเพิ่ม 1 คน (เนื้อหาเดิมที่เขียนก่อนมีระบบ)
 // care = แต้ม bond ที่คนในบ้านได้จากการ์ดหมวด family ที่ตัวเลือกให้ความสัมพันธ์บวก (ผู้เรียกคิดจากระดับผล)
@@ -445,8 +460,9 @@ export function applyFamily(st, c, care = 0) {
     // คู่ใจทีละ 1 ตัว — เนื้อหากั้นด้วย when อยู่แล้ว ตรงนี้กันเผื่อหลุด (ไม่เพิ่มตัวที่สอง)
     if (op.add === 'pet' && livingOf(st, 'pet').length) continue;
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
-    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age });
+    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
+    if (op.teach) passSecret(st, op.teach);
     // ทางเรียนของลูกเป้า: ใส่ช่องเมื่อมีค่า · p3 บันทึกเฉพาะลูกอายุในช่วง p3_age (ไม่งั้นทางที่ทายาทไม่มีวันถึง)
     if (op.path) {
       const m = focusOf(st, 'child');
@@ -769,10 +785,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, craft: m.craft, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.taught === undefined || !!m.craft === f.taught) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
 export function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
@@ -786,10 +802,12 @@ export function focusBonded(st, conds) {
   }
 }
 // การ์ดที่มี when.family ศิษย์ เรียกคนที่รับมาก่อนสุดซึ่งผ่านทุกเงื่อนไข · ไม่อยู่ใน pickFocus เพราะใบรับศิษย์ต้องให้ bond ลงคนที่เพิ่งเพิ่ม · ไม่ดึงเลขสุ่ม
-export function focusDisciple(st, conds) {
+// who = คนที่นัดการ์ดนี้ไว้ ได้ก่อนถ้ายังผ่านเงื่อนไข
+export function focusDisciple(st, conds, who) {
   const need = conds.filter((f) => f.role === 'disciple');
   if (!need.length) return;
-  const m = famPool(st, need[0]).find((x) => need.every((f) => famFit(x, f)));
+  const fit = famPool(st, need[0]).filter((x) => need.every((f) => famFit(x, f)));
+  const m = fit.find((x) => x.id === who) ?? fit[0];
   if (m) st.kinFocus.disciple = m.id;
 }
 

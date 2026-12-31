@@ -132,6 +132,12 @@ events:
         schedules: [{event: abroad_remit_01, after_years: [1, 2]}]
         effects: {away_enter: abroad, relations: 1, happiness: 1, money: {unit: income_x, amount: 0.6}}
         merit: [{cat: neutral}]
+      - id: interpret
+        text: "เป็นล่ามให้คนทั้งหอ"
+        requires: {craft: {skill: lang, min: 2}}
+        schedules: [{event: abroad_remit_01, after_years: [1, 2]}]
+        effects: {away_enter: abroad, relations: 1, network: 1, money: {unit: income_x, amount: 0.5}}
+        merit: [{cat: neutral}]
 
   - id: abroad_ghost_01
     away_only: [abroad]

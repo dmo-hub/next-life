@@ -4,6 +4,7 @@
 import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
 import { DRAFT_EVADED } from './career.mjs';
+import { craftPromoGain } from './craft.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
@@ -184,9 +185,10 @@ export function officeCapEnd(st) {
   st.officeBack = { rank: -1, at: st.age };
 }
 
-// สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา
+// สุขต่ำทำให้ปีในขั้นนับช้าลง (ตัวคูณเดียวกับการเรียน) — ผู้เรียกส่งตัวคูณเข้ามา · ฝีมือตรงสายบวกเพิ่ม (tld 74)
+export const promoRate = (st, mood) => mood + craftPromoGain(st, st.content.craft, st.age);
 export function ageRank(st, mood) {
-  if (promoOf(st)) st.ladder.prog += mood;
+  if (promoOf(st)) st.ladder.prog += promoRate(st, mood);
 }
 
 // ปีนี้ถึงคิวการ์ดเลื่อนขั้นไหม (ไม่ดึงเลขสุ่ม)
@@ -200,7 +202,7 @@ export function promoText(st, mood) {
   const p = promoOf(st);
   if (!p) return null;
   const short = Object.entries(p.need).some(([k, v]) => st[k] < v);
-  const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / mood));
+  const n = Math.max(1, Math.ceil((p.years - st.ladder.prog) / promoRate(st, mood)));
   return short ? `ต้องเก่งขึ้นอีกหน่อยถึงจะมีลุ้นเลื่อนขั้น` : `อีกราว ${n} ปีมีลุ้นเลื่อนขั้น`;
 }
 

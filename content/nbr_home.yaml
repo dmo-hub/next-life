@@ -379,6 +379,11 @@ events:
           - {weight: 1, ok: true, text: "แกงหม้อใหญ่ของคุณหมดก่อนหลังคาเสร็จ คนในซอยพูดถึงกันไปทั้งปี", effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.03}}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ใส่พริกมือหนักไปหน่อย คนบนหลังคาต้องลงมากินน้ำทุกสิบนาที งานช้าไปครึ่งวัน", effects: {relations: -1, happiness: 1}, merit: [{cat: neutral}]}
         merit: [{cat: neutral}]
+      - id: home_kitchen
+        text: "ยกครัวบ้านตัวเองมาเลี้ยงซอย"
+        requires: {craft: {skill: cook, min: 2}}
+        effects: {relations: 2, happiness: 1, money: {unit: income_x, amount: -0.05}}
+        merit: [{cat: neutral}]
 
   - id: nbr_tap_01
     type: A

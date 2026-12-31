@@ -4807,6 +4807,67 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     check(`ใบ tld392 ${id} ศิษย์อายุ ${ages.join('+')} เรียกและลง bond คนที่ ${want + 1}`, card.id === id && named.join() === ds.map((_, i) => i === want).join() && gain.join() === ds.map((_, i) => (i === want ? 8 : 0)).join(), JSON.stringify({ shown: card.id, named, gain }));
   }
 }
+// tld451 นัดของศิษย์คนไหน การ์ดเรียกชื่อและลง bond คนนั้น · คนนั้นตายก่อน = เงียบ (tld 983) · เดินผ่านการรับศิษย์กับตารางนัดจริง ไม่ยัดการ์ดเข้าคิว
+{
+  const E = await import('../src/engine/index.mjs');
+  const { addMember } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const accept = content.events.find((c) => c.id === 'disciple_trade_01');
+  // ages = อายุที่รับศิษย์แต่ละคน · นัดถูกตั้งเป็นอายุ 62 กับ 65 ตามลำดับ · older = มีศิษย์ที่ไม่มีนัดอยู่ก่อน
+  const visits = ({ ages = [45], older = false, before }) => {
+    const st = newLife(7, content);
+    Object.assign(st, { occupation: 'craft', workFrom: 25 });
+    if (older) addMember(st, 'disciple', { born: st.birthYear + 20 });
+    for (const age of ages) {
+      Object.assign(st, { age, queue: [{ kind: 'eraEvent', ev: accept, age }], due: [], discAsk: age });
+      st.done[accept.id] = true;
+      E.nextCard(st);
+      E.choose(st, 0);
+    }
+    const noms = st.scheduled.filter((x) => x.event === 'pupil_visit_02').sort((a, b) => a.from - b.from);
+    noms.forEach((x, i) => { x.age = [62, 65][i]; });
+    const ds = st.kin.filter((m) => m.role === 'disciple');
+    before?.(noms, ds);
+    const who = noms.map((x) => 'who' in x);
+    const seen = [];
+    for (const { age } of noms) {
+      Object.assign(st, { age, queue: [], due: [], advance: false, poolAge: age, poolLeft: 0 });
+      for (let i = 0; i < 20 && st.age === age; i++) {
+        const card = E.nextCard(st);
+        const bond = ds.map((m) => m.bond);
+        if (card.choices?.length) E.choose(st, 0);
+        if (card.id === 'pupil_visit_02') seen.push([age, ds.findIndex((m) => card.text.includes(m.name)), ...ds.map((m, k) => m.bond - bond[k])].join());
+      }
+    }
+    return { seen: seen.join(' | '), who };
+  };
+  const die = (k) => (noms, ds) => { ds[k].alive = false; };
+  const strip = (then) => (noms, ds) => { for (const x of noms) delete x.who; then?.(noms, ds); };
+  for (const [name, opt, want, who] of [
+    ['ศิษย์สองคน นัดของคนหลัง: เรียกชื่อและลง bond คนหลัง', { older: true }, '62,1,0,8', [true]],
+    ['คนที่นัดตายก่อน: เงียบ ไม่ให้คนอื่นมาแทน', { older: true, before: die(1) }, '', [true]],
+    ['คนแรกตาย: นัดของคนแรกเงียบ คนที่สองมาตามนัดของตัวเอง', { ages: [45, 48], before: die(0) }, '65,1,0,8', [true, true]],
+    ['ศิษย์สองคนยังอยู่: ออกครั้งเดียวตามนัดของคนแรก', { ages: [45, 48] }, '62,0,8,0', [true, true]],
+    ['ศิษย์คนเดียว: นัดไม่มีช่องเพิ่ม ชีวิตเดิมไม่ขยับ', {}, '62,0,8', [false]],
+    ['เซฟเก่าที่นัดไม่มีชื่อคน: เรียกคนที่รับมาก่อนแบบเดิม', { older: true, before: strip() }, '62,0,8,0', [false]],
+    ['เซฟเก่าที่นัดไม่มีชื่อคน คนแรกตาย: คนที่ยังอยู่มาแบบเดิม', { older: true, before: strip(die(0)) }, '62,1,0,8', [false]],
+  ]) {
+    const got = visits(opt);
+    check(`tld451 ${name}`, got.seen === want && got.who.join() === who.join(), JSON.stringify(got));
+  }
+  // นัดรอได้ (ใบ 145) ผูกคนได้เฉพาะคู่กับ closed · รับศิษย์คนที่สองต้องไม่ใส่ชื่อให้ ไม่งั้นคนตายแล้วนัดสลับไปการ์ดที่ไม่มีอยู่
+  const waitEv = JSON.parse(JSON.stringify(accept).replaceAll('"event":"pupil_visit_02"', '"wait":true,"event":"pupil_visit_02"'));
+  const st = newLife(7, content);
+  Object.assign(st, { occupation: 'craft', workFrom: 25 });
+  for (const age of [45, 48]) {
+    Object.assign(st, { age, queue: [{ kind: 'eraEvent', ev: waitEv, age }], due: [], discAsk: age });
+    st.done[accept.id] = true;
+    E.nextCard(st);
+    E.choose(st, 0);
+  }
+  const waits = st.scheduled.filter((x) => x.event === 'pupil_visit_02');
+  check('tld451 × ใบ 145 นัดรอได้ไม่ถูกใส่ชื่อศิษย์', waits.length === 2 && waits.every((x) => x.wait && !('who' in x)), JSON.stringify(waits));
+}
 // ใบ 34 โครงการของตำแหน่ง: การ์ดงบกลางวาระนัดผลย้อน 2–8 ปี · ตัวเลือกเดิมคงลำดับ
 {
   const E = await import('../src/engine/index.mjs');
@@ -8099,6 +8160,269 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   o2.religion = old.religion;
   repairLife(o2, null);
   check('ใบ 153 เซฟเก่าที่มี belief แต่ไม่มี faith เติมค่าตั้งต้นเดิมตอนโหลด', o2.belief.faith === f0, `${o2.belief.faith} vs ${f0} (want ${want})`);
+}
+
+// ขั้นแขนง (ใบ 69 · tld 771): นับโหนดที่ปลดต่อแขนง 1/3/5 · คำขั้นชุดเดียวกับทักษะ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const defs = content.tree.nodes;
+  const of = (br) => Object.keys(defs).filter((id) => defs[id].branch === br && !defs[id].and);
+  const done = (ids) => ({ tree: { done: Object.fromEntries(ids.map((id) => [id, 20])) } });
+  const got = [0, 1, 2, 3, 4, 5].map((n) => E.treeTier(done(of('occ').slice(0, n)), defs, 'occ'));
+  check('ใบ 69 ขั้นแขนงที่ 1/3/5 โหนด', got.join() === '0,1,1,2,2,3', got.join());
+  const mids = Object.keys(defs).filter((id) => defs[id].and);
+  check('ใบ 69 โหนดกลางไม่นับเป็นขั้นของแขนงใด', ['money', 'rel', 'know', 'skill', 'occ', 'mid'].every((br) => E.treeTier(done(mids), defs, br) === 0));
+  check('ใบ 69 ทุกแขนงมีโหนดพอถึงขั้นสูงสุด', ['money', 'rel', 'know', 'skill', 'occ'].every((br) => of(br).length >= E.TREE_TIER.at(-1)));
+  check('ใบ 69 จำนวนขั้นเท่าคำขั้นของทักษะ', E.TREE_TIER.length === content.craft.levels.length);
+  const st = newLife(69, content);
+  st.tree = done(of('occ').slice(0, 3)).tree;
+  const ok = (w) => whenOk(st, { tree_tier: w });
+  check('ใบ 69 when.tree_tier: ถึงขั้นขึ้นไปผ่าน ไม่ถึงไม่ผ่าน ต้องครบทุกแขนง', ok({ occ: 1 }) && ok({ occ: 2 }) && !ok({ occ: 3 }) && !ok({ occ: 1, money: 1 }));
+}
+
+// ใบ tld20 ส่งวิชาลับก่อนตาย (tld 783): ได้วิชาเทียบไม่ได้ ต้องต่างกันเฉพาะคนที่เรียนไว้
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cfg = content.craft;
+  const bot = BOTS['สายครอบครัว'];
+  const died = () => { for (let i = 0; i < 50; i++) { const { state } = E.playLife(mixSeed(0x20, i), content, bot); if (state.kin && !state.tripLost) return state; } throw new Error('ไม่มีชีวิตที่มีครอบครัว'); };
+  // ล้างของที่บอทฝึก/สอนไว้เอง แล้วตั้งครอบครัวให้รู้ลำดับพี่น้อง
+  const setup = ({ kids = 3, pupil = false, skill = true } = {}) => {
+    const st = died();
+    for (const m of st.kin) { delete m.secret; if (m.role === 'child' || m.role === 'disciple') { m.alive = false; m.diedAge = 30; } }
+    delete st.craft;
+    delete st.secretDue;
+    st.workFrom = null;
+    if (skill) st.craft = { sel: null, yrs: { music: cfg.levels[1].years }, last: { music: st.age } };
+    const year = st.birthYear + st.age;
+    const list = Array.from({ length: kids }, (_, i) => addMember(st, 'child', { born: year - E.HEIR_AGE[1] + i * 2 }));
+    const disc = pupil ? addMember(st, 'disciple', { age: 18 }) : null;
+    for (const m of [...list, ...(disc ? [disc] : [])]) m.bond = 70;
+    // ธง has_kids ต้องเท่ากันทั้งฝั่งที่สอนและฝั่งเทียบ ไม่งั้นการ์ดปรโลกใบแรกต่างกัน
+    applyFamily(st, { family: [] });
+    return { st, list, disc };
+  };
+  const teach = (st, who) => applyFamily(st, { family: [{ teach: who }] });
+  const heirOf = (st, path, id = null) => {
+    const af = E.startAfterlife(st);
+    for (let g = 0; g < 400 && !af.heir; g++) {
+      const card = E.nextAfterCard(af);
+      if (card.done) break;
+      if (af.pending?.path) E.chooseAfter(af, E.PATHS.findIndex((p) => p.id === path), id);
+      else if (card.choices?.length) E.chooseAfter(af, bot(card, af.botRng, af));
+    }
+    if (!af.heir) throw new Error('ไม่ถึงการ์ดส่งต่อ');
+    return af;
+  };
+
+  const { st, list, disc } = setup({ pupil: true });
+  teach(st, 'eldest');
+  const bonds = [...list, disc].map((m) => m.bond);
+  check('tld20 สอนคนโต: คนเรียนจดวิชา ลูกและศิษย์อื่นผูกพันลดตามที่เคาะ', list[0].secret?.skill === 'music' && bonds.join() === [70, 64, 64, 64].join(), JSON.stringify([list[0].secret, bonds]));
+  const young = setup();
+  teach(young.st, 'youngest');
+  check('tld20 สอนคนเล็ก: ลงคนที่เกิดหลังสุด', young.list.at(-1).secret?.skill === 'music' && !young.list[0].secret);
+  const none = setup({ skill: false });
+  teach(none.st, 'eldest');
+  check('tld20 ไม่มีวิชา: ไม่จดอะไร ไม่ลดผูกพัน · การ์ดไม่ออก', !none.list[0].secret && none.list.every((m) => m.bond === 70) && !whenOk(none.st, { secret_skill: true }) && whenOk(young.st, { secret_skill: true }));
+
+  const play = (who, pick) => { const s = setup(); if (who) teach(s.st, who); const af = heirOf(s.st, 'blood', s.list[pick].id); return { af, nl: E.nextLife(af) }; };
+  const got = play('eldest', 0), ctl = play(null, 0), other = play('eldest', 1);
+  const diff = (a, b) => ['health', 'happiness', 'relations', 'network', 'knowledge'].map((k) => a.af.heir.bonus[k] - b.af.heir.bonus[k]);
+  check('tld20 เล่นต่อเป็นคนที่เรียน: ค่าตรงสาย +8 ค่าเดียว · ขั้นชำนาญติดตัว', diff(got, ctl).join() === '0,8,0,0,0' && E.craftLevel(got.nl, cfg, 'music', got.nl.age) === cfg.secret.rank, JSON.stringify([diff(got, ctl), got.nl.craft]));
+  check('tld20 เล่นต่อเป็นคนอื่น: ไม่ได้โบนัสไม่ได้วิชา', !other.af.heir.secret && !other.nl.craft && !ctl.nl.craft && !('secretDue' in ctl.nl));
+
+  const s = setup({ kids: 0, pupil: true });
+  teach(s.st, 'disciple');
+  const p = heirOf(s.st, 'blood', s.disc.id);
+  const pl = E.nextLife(p);
+  check('tld20 ทางศิษย์: วิชาติดตัว', p.heir.secret?.skill === 'music' && E.craftLevel(pl, cfg, 'music', pl.age) === cfg.secret.rank);
+
+  // ฝีมืองาน: ได้ขั้นติดตัว แต่ไม่นับเป็นปีทำงานจริง (ประวัติงาน · อาชีพหลัก)
+  const { pastMainJob } = await import('../src/engine/past.mjs');
+  const job = content.era.finance.occupations[0].id;
+  const { years } = cfg.levels[cfg.secret.rank - 1];
+  const w = setup({ kids: 0, pupil: true, skill: false });
+  Object.assign(w.st, { workFrom: 20, occupation: job, workYears: { [job]: years } });
+  teach(w.st, 'disciple');
+  const wp = heirOf(w.st, 'blood', w.disc.id);
+  const wl = E.nextLife(wp);
+  const rank = E.craftRank(cfg, E.craftWorkYears(wl, job));
+  const main = pastMainJob(wl).job;
+  const again = E.craftSecret({ ...wl, craft: undefined, workFrom: wl.age, occupation: job }, cfg, wl.age);
+  check('tld20 ส่งฝีมืองาน: ได้ขั้นชำนาญ สอนต่อได้เมื่อทำงานนั้น · ปีทำงานจริงไม่ขยับ', wp.heir.secret?.work === job && rank === cfg.secret.rank && again?.work === job && !wl.workYears?.[job] && main !== job, JSON.stringify([wp.heir.secret, rank, again, wl.workYears, main]));
+
+  // ปุ่มเกิดเป็นลูกสุ่มคน: หาชีวิตที่ลงชั้นลูก แล้วเกิดเป็นทารก ได้วิชาตอนถึงอายุเริ่มฝึก
+  const c = setup({ kids: 1 });
+  teach(c.st, 'eldest');
+  const af = heirOf(c.st, 'child');
+  if (af.heir.tier === 1) {
+    const baby = E.nextLife(af);
+    const before = baby.secretDue?.skill === 'music' && !baby.craft;
+    baby.age = cfg.min_age;
+    E.lifeTreeYear(baby);
+    check('tld20 เกิดเป็นลูก: ได้ขั้นตอนอายุเริ่มฝึก แล้วช่องรอถูกลบ', before && E.craftLevel(baby, cfg, 'music', baby.age) === cfg.secret.rank && !('secretDue' in baby), JSON.stringify([before, baby.craft, baby.secretDue]));
+  } else check('tld20 เกิดเป็นลูก: ชีวิตทดสอบต้องลงชั้นลูก', false, `tier ${af.heir.tier}`);
+
+  const ev = content.events.find((e) => e.id === 'old_secret_child_01');
+  const live = newLife(20, content);
+  live.age = 65;
+  addMember(live, 'child', { born: live.birthYear + 30 });
+  live.craft = { sel: null, yrs: { music: cfg.levels[1].years }, last: { music: 65 } };
+  live.queue = [{ kind: 'eraEvent', ev, age: 65 }];
+  const shown = E.nextCard(live);
+  check('tld20 ลูกคนเดียว ไม่มีศิษย์: มี 4 ข้อ ข้อคนเล็กกับศิษย์ขึ้นล็อกพร้อมเหตุผล', shown.choices?.length === 4 && E.openChoices(shown).join() === '0,3' && shown.locked[1] === 'คุณมีลูกคนเดียว' && shown.locked[2] === 'ไม่มีศิษย์ให้เรียก', JSON.stringify([shown.evId, shown.choices, shown.locked]));
+}
+
+// ใบ tld70 ครูฝึกทักษะ (tld 877-879): เทียบคนฝึกเองด้านเดียวกัน ต่างกันเฉพาะครู
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cfg = content.craft;
+  const month = 1000;
+  // ฝึกดนตรี n ปี ด้วยครู tier (null = ฝึกเอง) · ops = คำสั่งครูเพิ่มหลังจ้าง
+  const train = (tier, n, { money = month * 100, ops = [] } = {}) => {
+    const h = { money };
+    E.craftTrain(h, cfg, 'music', 'ทำงาน', 30);
+    if (tier) E.craftTeacherOp(h, { teacher: tier });
+    for (const op of ops) E.craftTeacherOp(h, op);
+    for (let i = 0; i < n; i++) E.craftYearEnd(h, cfg, 30 + i, month);
+    return { h, years: h.craft.yrs.music, paid: money - h.money };
+  };
+  const got = (r) => JSON.stringify([r.years, r.paid]);
+  const is = (r, want) => got(r) === JSON.stringify(want);
+  const self = train(null, 2), plain = train('plain', 2), master = train('master', 1);
+  check('tld70 ฝึกเอง: 2 ปีได้ 2 · เงินไม่ขยับ', is(self, [2, 0]), got(self));
+  check('tld70 ครูธรรมดา: 2 ปีได้ 3 จ่ายปีละ 1 เดือน', is(plain, [3, 2 * month]), got(plain));
+  check('tld70 ครูมือเก่า: 1 ปีได้ 2 จ่าย 2 เดือน', is(master, [2, 2 * month]), got(master));
+  const poor = train('master', 1, { money: 2 * month - 1 });
+  check('tld70 เงินไม่พอค่าครู: ได้ 1 ไม่หักเงิน', is(poor, [1, 0]), got(poor));
+  const cut = train('master', 1, { ops: [{ cut: true }] });
+  const back = train('master', 1, { ops: [{ cut: true }, { forgive: true }] });
+  check('tld70 ถูกตัดศิษย์: ได้ 1 ไม่จ่าย · ขอขมาแล้วเร็วเท่าเดิม', is(cut, [1, 0]) && is(back, [2, 2 * month]), got(cut) + got(back));
+  const state = (h) => ['none', 'has', 'cut'].filter((w) => whenOk({ ...newLife(70, content), craft: h.craft }, { teacher: w })).join();
+  const states = [self.h, plain.h, cut.h].map(state).join('|');
+  check('tld70 when.teacher: ไม่มีครู · มีครู · ถูกตัด แยกกัน', states === 'none|has|cut', states);
+
+  // ครูติดกับด้านที่จ้าง: สลับด้านจ้างคนใหม่ ของเดิมไม่หาย · ขอขมาคืนคนที่เพิ่งตัด
+  const two = train('master', 0, { ops: [{ cut: true }] }).h;
+  E.craftTrain(two, cfg, 'sport', 'ทำงาน', 31);
+  const fresh = whenOk({ ...newLife(70, content), craft: two.craft }, { teacher: 'none' });
+  E.craftTeacherOp(two, { teacher: 'plain' });
+  const kept = E.craftTeacherOf(two, 'music')?.cut === true && whenOk({ ...newLife(70, content), craft: two.craft }, { teacher: 'cut' });
+  E.craftTeacherOp(two, { forgive: true });
+  check('tld70 ครูแยกด้าน: จ้างด้านใหม่ไม่ล้างการถูกตัด · ขอขมาคืนถูกด้าน', fresh && kept && !E.craftTeacherOf(two, 'music').cut && E.craftTeacherOf(two, 'sport')?.tier === 'plain', JSON.stringify(two.craft));
+
+  // การ์ดจริง: ข้อครูมือเก่าล็อกตามเส้นสาย · เลือกแล้วได้ครู · ไปดูสำนักอื่นแล้วถูกตัด · ยกขันครูแล้วคืน
+  const live = newLife(70, content);
+  live.age = 30;
+  live.money = 1e9;
+  E.lifeCraftTrain(live, 'music');
+  const play = (id, choice) => {
+    const ev = content.events.find((e) => e.id === id);
+    live.queue = [{ kind: 'eraEvent', ev, age: live.age }];
+    const card = E.nextCard(live);
+    const open = E.openChoices(card);
+    const i = ev.choices.findIndex((c) => c.id === choice);
+    if (open.includes(i)) E.choose(live, i);
+    return { open, card };
+  };
+  live.network = 49;
+  const locked = play('teacher_find_work_01', 'master');
+  check('tld70 เส้นสายไม่ถึง: ครูมือเก่าขึ้นล็อกพร้อมเหตุผล', !locked.open.includes(1) && locked.card.locked[1] === 'ยังไม่มีใครพาไปหาครูมือเก่า', JSON.stringify([locked.open, locked.card.locked]));
+  live.pending = null;
+  live.network = 50;
+  play('teacher_find_work_01', 'master');
+  const hired = whenOk(live, { teacher: 'has' });
+  play('teacher_rival_work_01', 'go');
+  const banned = whenOk(live, { teacher: 'cut' });
+  play('teacher_forgive_01', 'offer');
+  check('tld70 การ์ด: จ้าง → ถูกตัด → ยกขันครูคืน', hired && banned && whenOk(live, { teacher: 'has' }), JSON.stringify([hired, banned, live.craft]));
+  const fee = cfg.teachers.master.months * monthlyIncome(live), before = live.money;
+  E.lifeTreeYear(live);
+  check('tld70 ปิดปีในชีวิตจริง: ค่าครูคิดจากรายได้บ้าน ได้ 2 ปี', fee > 0 && near(before - live.money, fee) && live.craft.yrs.music === 2, JSON.stringify([fee, before - live.money, live.craft.yrs]));
+}
+
+// tld72 แข่ง/สอบวัดระดับ: สอบคิดจากสถานะ ไม่ดึงเลขสุ่ม · แชมป์ประเทศเพิ่มแต้มชื่อเสียงตระกูล
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cfg = content.craft;
+  const who = (age, knowledge, yrs = {}) => ({ ...E.newLife(72, content), age, knowledge, craft: { sel: null, yrs, last: Object.fromEntries(Object.keys(yrs).map((k) => [k, age])) } });
+  const exam = (age, knowledge, yrs) => E.craftExam(who(age, knowledge, yrs), cfg, age);
+  const got = [exam(11, 100), exam(12, 74), exam(12, 75), exam(12, 55, { music: 3 }), exam(15, 84), exam(15, 75, { music: 1 })];
+  check('tld72 สอบ: ก่อนอายุ 12 ไม่มีผล · เกณฑ์ 75/85 · ฝีมือขั้นละ 10', got.join() === ',fail,pass,pass,fail,pass', JSON.stringify(got));
+  const none = who(20, 50, { music: 1 }), pro = who(20, 50, { music: 3 }), top = who(20, 50, { music: 8 });
+  const when = (w) => [none, pro, top].map((h) => +E.craftIn(h, cfg, w, 20)).join('');
+  const bands = [when({ skill: 'any', max: 1 }), when({ skill: 'music', min: 2, max: 2 }), when({ skill: 'music', min: 3 }), when({ skill: 'sport', min: 2 })];
+  check('tld72 when.craft: ไม่มีวิชาเด่น · ชำนาญ · เชี่ยวชาญ แยกกัน', bands.join() === '100,010,001,000', bands.join());
+  const st = E.newLife(72, content);
+  const gain = E.famePoints({ ...st, flags: { national_champion: true } }, 0) - E.famePoints(st, 0);
+  check('tld72 แชมป์ประเทศ: ชื่อเสียงตระกูล +1', gain === 1, String(gain));
+  const cards = content.events.filter((e) => e.id.startsWith('contest_'));
+  const open = cards.filter((e) => !['abroad', 'monk'].every((k) => e.away_block?.includes(k))).map((e) => e.id);
+  check('tld72 อยู่นอกบ้าน: คนบวชหรืออยู่ต่างแดนไม่ได้ใบแข่ง/สอบ', cards.length === 17 && !open.length, `${cards.length} ใบ ค้าง ${open}`);
+}
+
+// tld74 ทักษะตรงสายเร่งเลื่อนขั้น: ชำนาญ +0.25 · เชี่ยวชาญ +0.5 · ไม่ตรงสาย/ไม่ฝึก = 0
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const who = (id, occupation, yrs = {}, last = 30) => ({ ...E.newLife(74, content), age: 30, occupation, ladder: { id, rank: 0, since: 25, prog: 0 }, craft: { sel: null, yrs, last: Object.fromEntries(Object.keys(yrs).map((k) => [k, last])) } });
+  const gain = (h) => E.craftPromoGain(h, content.craft, h.age);
+  const got = [1, 3, 8].map((n) => gain(who('gov', 'officer', { lang: n })));
+  check('tld74 ขั้นฝีมือ: เริ่ม 0 · ชำนาญ 0.25 · เชี่ยวชาญ 0.5', got.join() === '0,0.25,0.5', got.join());
+  const table = [['gov', 'officer', 'lang'], ['private', 'clerk', 'lang'], ['army', 'officer', 'sport'], ['police', 'officer', 'sport'], ['hunter', 'service', 'sport'], ['trade', 'craft', 'mech'], ['trade', 'service', 'cook']];
+  const wrong = table.filter(([id, occ, skill]) => Object.keys(content.craft.skills).some((s) => gain(who(id, occ, { [s]: 8 })) !== (s === skill ? 0.5 : 0)));
+  check('tld74 สาย↔ด้าน: เร่งเฉพาะด้านตรงสาย ดนตรีไม่เร่งสายใด', !wrong.length, wrong.map((r) => r.join('/')).join(' '));
+  const rusty = gain(who('gov', 'officer', { lang: 8 }, 25));
+  check('tld74 สนิมลดขั้น ส่วนเร่งลดตาม', rusty === 0.25, String(rusty));
+  const prog = (h) => { E.ageRank(h, 1); return h.ladder.prog; };
+  const none = who('gov', 'officer'); delete none.craft;
+  check('tld74 ageRank: ไม่ฝึกนับเท่าตัวคูณความสุข · ฝึกแล้วบวกเพิ่ม', prog(none) === 1 && prog(who('gov', 'officer', { lang: 8 })) === 1.5);
+  const years = E.PROMO.gov[0].years;
+  const left = (h) => [E.promoText({ ...h, knowledge: 100 }, 1), E.nextGoal({ ...h, knowledge: 100, happiness: 50, workFrom: 25, school: null })];
+  const [slow, fast] = [left(who('gov', 'officer')), left(who('gov', 'officer', { lang: 8 }))];
+  const n = (t) => Number(/อีกราว ([0-9]+) ปี/.exec(t)?.[1]);
+  check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่ทั้งสองจุด', n(slow[0]) === years && n(fast[0]) === Math.ceil(years / 1.5) && n(fast[1]) < n(slow[1]), JSON.stringify([slow, fast]));
+}
+
+// tld74 requires.craft: ฝีมือไม่ถึง = ซ่อนและล็อกคู่กัน (บอทอ่านแค่ locked) · ถึง = กดได้พร้อมป้าย
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const choices = ['ก', 'ข', 'ค', 'ง'].map((t) => ({ text: t, merit: [{ cat: 'neutral' }] }));
+  choices.push({ text: 'เล่นดนตรี', requires: { craft: { skill: 'music', min: 2 } }, merit: [{ cat: 'neutral' }] });
+  const ev = { id: 'tld74_need', type: 'A', stage: 'ทำงาน', years: [2400, 2900], weight: 1, text: 'งานวัด', choices };
+  // บางเมล็ดเจอการ์ดระบบแทรกก่อน จึงไล่เมล็ดจนได้ใบที่ทดสอบ
+  const card = (yrs) => {
+    for (let seed = 1; seed < 40; seed++) {
+      const st = E.newLife(seed, { ...content, events: [ev] });
+      Object.assign(st, { age: 30, craft: { sel: null, yrs: { music: yrs }, last: { music: 30 } } });
+      for (let g = 0; g < 3; g++) { const c = E.nextCard(st); if (c.id === ev.id) return c; }
+    }
+    return {};
+  };
+  const [low, high] = [card(1), card(3)];
+  check('tld74 requires.craft ไม่ถึงขั้น: ปุ่มซ่อนและล็อก บอทไม่เห็น', low.hidden?.[4] === true && !!low.locked[4] && !E.openChoices(low).includes(4), JSON.stringify([low.hidden, low.locked]));
+  check('tld74 requires.craft ถึงขั้น: กดได้ มีป้าย "ใช้ดนตรี" เฉพาะข้อนั้น', high.hidden?.[4] === false && high.locked[4] === null && high.uses?.join() === ',,,,ใช้ดนตรี', JSON.stringify([high.hidden, high.locked, high.uses]));
+}
+
+// tld74 ศิษย์จำวิชาที่สอน: any = ด้านขั้นสูงสุด · ศิษย์ทางอาชีพไม่มีช่อง · taught เรียกคนที่สอนวิชา
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const st = { ...E.newLife(74, content), age: 45, craft: { sel: null, yrs: { music: 3, cook: 8 }, last: { music: 45, cook: 45 } } };
+  E.applyFamily(st, { family: [{ add: 'disciple' }] });
+  E.applyFamily(st, { family: [{ add: 'disciple', craft: 'any' }] });
+  E.applyFamily(st, { family: [{ add: 'disciple', craft: 'mech' }] });
+  const got = st.kin.filter((m) => m.role === 'disciple');
+  check('tld74 ศิษย์จำวิชา: ทางอาชีพไม่มีช่อง · any = ด้านขั้นสูงสุด · ระบุด้านได้', !('craft' in got[0]) && got[1].craft === 'cook' && got[2].craft === 'mech', JSON.stringify(got.map((m) => m.craft ?? null)));
+  st.kinFocus = {};
+  E.focusDisciple(st, [{ role: 'disciple', taught: true }]);
+  check('tld74 taught: เรียกศิษย์ที่สอนวิชา ไม่ใช่คนแรก · นับ 2 จาก 3', st.kinFocus.disciple === got[1].id && E.familyOk(st, { role: 'disciple', taught: true, count: [2, 2] }) && E.familyOk(st, { role: 'disciple', taught: false, count: [1, 1] }), JSON.stringify(st.kinFocus));
 }
 
 if (fails.length) {

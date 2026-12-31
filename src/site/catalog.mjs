@@ -13,7 +13,7 @@ export const AFTER = 'ระหว่างชาติ';
 export const CARD_GROUPS = [
   { name: 'สุขภาพ', files: ['*_health', 'stats_extremes'] },
   { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'pageant'] },
-  { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'office_projects', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad', 'disciple', 'rank_cash'] },
+  { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'office_projects', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad', 'disciple', 'rank_cash', 'teacher', 'contest'] },
   { name: 'สายเตรียมทหาร', files: ['cadet_*'] },
   { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
   { name: 'ชีวิตประจำวัน', files: ['daily_*', 'life_*', 'street_*', 'tour_local'] },
@@ -21,7 +21,7 @@ export const CARD_GROUPS = [
   { name: 'วัฒนธรรม', files: ['culture_*', 'meme', 'festivals'] },
   { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap', 'world_end'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_debt', 'sex_roles', 'sin_deeds'] },
-  { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes', 'past_life', 'past_treasure'] },
+  { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes', 'past_life', 'past_treasure', 'tree_rare'] },
   { name: 'ความเชื่อ', files: ['belief', 'religion_practice'] },
   { name: 'การเรียน', files: ['teen', 'scholarship_bond', 'pali_monk'] },
   { name: AFTER, files: ['afterlife'] },

@@ -92,6 +92,14 @@ events:
         nature: duty
         effects: {relations: 2, happiness: -1}
         merit: [{cat: help_others, level: 1}]
+      - text: "เลี้ยงลูกหลบหมาให้โค้ชดู"
+        requires: {craft: {skill: sport, min: 2}}
+        nature: bold
+        effects: {health: 1, happiness: 2, knowledge: -1}
+        sets_flags: [sporty]
+        result: "โค้ชจดชื่อคุณลงสมุดก่อนใคร แล้วบอกให้มาหกโมงเย็น"
+        next: kid_sport_school_01
+        merit: [{cat: neutral}]
 
   - id: kid_bullied_01
     away_block: [monk]

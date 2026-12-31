@@ -2,7 +2,7 @@
 // อ่านอย่างเดียว ไม่ดึงเลขสุ่ม ไม่เขียน state — ชีวิตเดินเหมือนไม่มีป้าย
 // บอกทิศ ไม่บอกเลขเกณฑ์ ไม่บอกโอกาส · ด่านที่ตัดสินด้วยน้ำหนัก (สอบมหาวิทยาลัย เลือกตั้ง) ไม่บอกเงื่อนไข · บุญบาปไม่ขึ้นป้าย
 import { TRACKS } from './career.mjs';
-import { promoOf, OFFICE, officeFull, officeNext, stepName, stepsOf } from './rank.mjs';
+import { promoOf, OFFICE, officeFull, officeNext, stepName, stepsOf, promoRate } from './rank.mjs';
 import { isWorking, moodMul, schoolOf } from './life.mjs';
 
 // ข้อความสั้นแบบ "ขาด…" — ป้ายต้องไม่ทำให้แถบหัวการ์ดตกบรรทัดเพิ่ม (เจ้าของเคาะ B89 A6)
@@ -43,7 +43,7 @@ function ladderGoal(st) {
   const next = `ขึ้น${step.name ? stepName(st, st.ladder.rank + 1) : step.suffix ?? stepName(st, st.ladder.rank + 1)}`;
   const short = shortText(st, p.need);
   if (short) return `${next} · ${short}`;
-  return `${next} · อีกราว ${Math.max(1, Math.ceil((p.years - st.ladder.prog) / moodMul(st)))} ปี`;
+  return `${next} · อีกราว ${Math.max(1, Math.ceil((p.years - st.ladder.prog) / promoRate(st, moodMul(st))))} ปี`;
 }
 
 // ลำดับเมื่อเข้าหลายสาย: เรียน > การเมืองเต็มเวลา > ยศ > การเมืองท้องถิ่น (ทำควบงาน)

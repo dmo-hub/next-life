@@ -1,4 +1,4 @@
-import { worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob } from '../engine/index.mjs';
+import { worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob, treeTier, craftWorkYears, craftTeacherOf } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -431,7 +431,8 @@ function treeScreen(card) {
   wrap.append(bar);
   if (!full && brs.length > 1) {
     const tabs = el('div', 'tv-tabs');
-    for (const b of brs) tabs.append(btn(TREE_VIEW_BRANCH[b]?.name ?? b, b === tvUi.br, () => { tvUi.br = b; redraw(); }));
+    const tierWord = (b) => st.content.craft.levels[treeTier(st, defs, b) - 1]?.word;
+    for (const b of brs) tabs.append(btn([TREE_VIEW_BRANCH[b]?.name ?? b, tierWord(b)].filter(Boolean).join(' · '), b === tvUi.br, () => { tvUi.br = b; redraw(); }));
     const burnt = lifeTreeBurnt(st);
     if (burnt) tabs.children[brs.indexOf(burnt)]?.append(tvBurnTag());
     wrap.append(tabs);
@@ -533,6 +534,15 @@ function craftBox(card, panel) {
   box.append(row);
   const sel = cfg.skills[st.craft?.sel];
   if (sel) box.append(el('p', 'ft-note', `กำลังฝึก${sel.name} · แตะอีกครั้งเพื่อหยุด`));
+  let paid = false;
+  for (const [id, s] of Object.entries(cfg.skills)) {
+    const t = craftTeacherOf(st, id);
+    if (!t) continue;
+    paid ||= !t.cut;
+    const who = cfg.teachers[t.tier].name;
+    box.append(el('p', 'ft-note', t.cut ? `${s.name} · ${who}ตัดศิษย์แล้ว เรียนได้เท่าฝึกเอง` : `${s.name} · เรียนกับ${who}`));
+  }
+  if (paid) box.append(el('p', 'ft-note', 'ค่าครูจ่ายทุกปีที่ฝึก ปีไหนเงินไม่พอก็ฝึกเอง'));
   return box;
 }
 // แผ่นตัวละคร: ทักษะที่เคยฝึกจนได้ขั้น + ฝีมืองานของอาชีพที่ทำอยู่ · บอกเป็นคำ ไม่มีตัวเลข
@@ -549,7 +559,7 @@ function craftList() {
   for (const [id, s] of Object.entries(cfg.skills)) add(s.name, craftWord(cfg, craftLevel(st, cfg, id, st.age)));
   if (!st.dead && isWorking(st)) {
     const job = st.content.era.finance.occupations.find((o) => o.id === st.occupation)?.name;
-    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, st.workYears?.[st.occupation] ?? 0)));
+    if (job) add(`${cfg.work} (${job})`, craftWord(cfg, craftRank(cfg, craftWorkYears(st, st.occupation))));
   }
   return ul.children.length ? ul : null;
 }
@@ -3272,7 +3282,7 @@ function render(card) {
             untriedPick(card, i);
             play(spendAt ? spendPick(spendAt(), i) : lifePick(i));
             if (card.kind === 'upgrade') upgradeFx(card, i);
-          }, card.hints?.[i], !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
+          }, [card.uses?.[i], card.hints?.[i]].filter(Boolean).join(' · ') || null, !why && untried.has(i) ? UNTRIED_TEXT : null), ++n);
           if (card.kind === 'upgrade' && card.desc?.[i]) b.firstChild.append(el('small', 'idesc', card.desc[i]));
           if (why) b.disabled = true;
           return [b, ...loanButtons(card, i)];

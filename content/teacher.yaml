@@ -1,0 +1,207 @@
+# ครู/สำนัก (tld 70 · ค่าเคาะ tld 877-881): กติกาค่าครู/ความเร็วอยู่ content/rules/craft.yaml + src/engine/craft.mjs
+# when.teacher: none = กำลังฝึกด้านที่ยังไม่มีครู · has = ฝึกกับครูอยู่ · cut = ถูกตัดศิษย์
+events:
+  - id: teacher_find_teen_01
+    away_block: [abroad, monk]
+    type: A
+    category: study
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    weight: 4
+    when: {teacher: none}
+    title: "ครูข้างซอย"
+    text: "คนแถวบ้านบอกว่าซอยถัดไปมีครูรับสอนวิชาที่คุณฝึกอยู่ ค่าครูปีละราวรายได้บ้านหนึ่งเดือน ถ้าจะไปหาครูมือเก่าก็สองเดือน"
+    choices:
+      - id: plain
+        text: "ยกมือไหว้ฝากตัวกับครูคนนี้"
+        craft: {teacher: plain}
+        effects: {happiness: 1, relations: 1}
+        result: "ครูให้เริ่มใหม่ตั้งแต่ข้อแรก ของที่คุณคิดว่าเป็นแล้วถูกแก้ทีละอย่าง"
+        merit: [{cat: neutral}]
+      - id: master
+        text: "ขอให้พาไปหาครูมือเก่า"
+        requires: {stats: {network: {min: 50}}, reason: "ยังไม่มีใครพาไปหาครูมือเก่า"}
+        craft: {teacher: master}
+        effects: {happiness: 1, network: 1}
+        result: "ครูมือเก่าดูคุณทำรอบเดียว แล้วบอกว่าติดตรงไหนก่อนคุณจะรู้ตัว"
+        merit: [{cat: neutral}]
+      - id: ask_once
+        text: "ขอนั่งดูครูสอนคนอื่นสักวัน"
+        effects: {knowledge: 1}
+        result: "คุณได้เคล็ดกลับมาข้อหนึ่ง กับเบอร์ร้านก๋วยเตี๋ยวหน้าบ้านครู"
+        merit: [{cat: neutral}]
+      - id: self
+        text: "ฝึกเองต่อไป"
+        effects: {happiness: 1}
+        result: "คุณกลับมาฝึกที่มุมเดิม ผิดตรงไหนก็แก้เอาเอง"
+        merit: [{cat: neutral}]
+
+  - id: teacher_find_young_01
+    away_block: [abroad, monk]
+    type: A
+    category: study
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 4
+    when: {teacher: none}
+    title: "ฝีมือเริ่มตัน"
+    text: "ฝึกเองมาถึงจุดที่ทำกี่รอบก็ได้เท่าเดิม เพื่อนที่เคยเรียนมาแนะครูให้คนหนึ่ง ค่าครูปีละราวรายได้บ้านหนึ่งเดือน ถ้าจะไปหาครูมือเก่าก็สองเดือน"
+    choices:
+      - id: plain
+        text: "ยกมือไหว้ฝากตัวกับครูคนนี้"
+        craft: {teacher: plain}
+        effects: {happiness: 1, relations: 1}
+        result: "ครูให้เริ่มใหม่ตั้งแต่ข้อแรก ของที่คุณคิดว่าเป็นแล้วถูกแก้ทีละอย่าง"
+        merit: [{cat: neutral}]
+      - id: master
+        text: "ขอให้พาไปหาครูมือเก่า"
+        requires: {stats: {network: {min: 50}}, reason: "ยังไม่มีใครพาไปหาครูมือเก่า"}
+        craft: {teacher: master}
+        effects: {happiness: 1, network: 1}
+        result: "ครูมือเก่าดูคุณทำรอบเดียว แล้วบอกว่าติดตรงไหนก่อนคุณจะรู้ตัว"
+        merit: [{cat: neutral}]
+      - id: ask_once
+        text: "ขอนั่งดูครูสอนคนอื่นสักวัน"
+        effects: {knowledge: 1}
+        result: "คุณได้เคล็ดกลับมาข้อหนึ่ง กับเบอร์ร้านก๋วยเตี๋ยวหน้าบ้านครู"
+        merit: [{cat: neutral}]
+      - id: self
+        text: "หาทางของตัวเองต่อ"
+        effects: {happiness: 1}
+        result: "คุณลองสลับลำดับอยู่หลายคืน บางคืนก็ดีขึ้นจริง"
+        merit: [{cat: neutral}]
+
+  - id: teacher_find_work_01
+    away_block: [abroad, monk]
+    type: A
+    category: study
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 4
+    when: {teacher: none}
+    title: "เสาร์ที่ยังว่าง"
+    text: "งานกินวันธรรมดาไปหมด เหลือเสาร์ให้วิชาที่ฝึกอยู่ มีครูรับสอนวันนั้นพอดี ค่าครูปีละราวรายได้บ้านหนึ่งเดือน ถ้าจะไปหาครูมือเก่าก็สองเดือน"
+    choices:
+      - id: plain
+        text: "ยกมือไหว้ฝากตัวกับครูคนนี้"
+        craft: {teacher: plain}
+        effects: {happiness: 1, relations: 1}
+        result: "ครูให้เริ่มใหม่ตั้งแต่ข้อแรก ของที่คุณคิดว่าเป็นแล้วถูกแก้ทีละอย่าง"
+        merit: [{cat: neutral}]
+      - id: master
+        text: "ขอให้พาไปหาครูมือเก่า"
+        requires: {stats: {network: {min: 50}}, reason: "ยังไม่มีใครพาไปหาครูมือเก่า"}
+        craft: {teacher: master}
+        effects: {happiness: 1, network: 1}
+        result: "ครูมือเก่าดูคุณทำรอบเดียว แล้วบอกว่าติดตรงไหนก่อนคุณจะรู้ตัว"
+        merit: [{cat: neutral}]
+      - id: ask_once
+        text: "ขอนั่งดูครูสอนคนอื่นสักวัน"
+        effects: {knowledge: 1}
+        result: "คุณได้เคล็ดกลับมาข้อหนึ่ง กับเบอร์ร้านก๋วยเตี๋ยวหน้าบ้านครู"
+        merit: [{cat: neutral}]
+      - id: self
+        text: "เก็บเสาร์ไว้ฝึกคนเดียว"
+        effects: {happiness: 1}
+        result: "เสาร์ไหนไม่มีธุระแทรก คุณก็ได้ฝึกจนค่ำ"
+        merit: [{cat: neutral}]
+
+  - id: teacher_rival_young_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 3
+    when: {teacher: has}
+    title: "อีกสำนักมาชวน"
+    text: "คนจากสำนักฝั่งตรงข้ามมาดักรอหน้าปากซอย บอกว่าฝีมืออย่างคุณไปได้ไกลกว่านี้ถ้าย้ายมา ครูรู้เรื่องก่อนคุณถึงบ้าน บอกสั้น ๆ ว่าใครก้าวเข้าบ้านนั้นไม่ต้องกลับมา"
+    choices:
+      - id: stay
+        text: "บอกปัดไป อยู่กับครูคนเดิม"
+        effects: {relations: 1}
+        result: "ครูไม่พูดถึงเรื่องนี้อีก แต่วันนั้นสอนเลยเวลา"
+        merit: [{cat: neutral}]
+      - id: tell
+        text: "เล่าให้ครูฟังเองว่าเขาพูดอะไร"
+        effects: {relations: 1, knowledge: 1}
+        result: "ครูฟังจนจบ แล้วเล่าว่าสองบ้านนี้ผิดใจกันเรื่องอะไร"
+        merit: [{cat: neutral}]
+      - id: go
+        text: "ไปดูสำนักนั้นให้เห็นกับตา"
+        craft: {cut: true}
+        schedules: [{event: teacher_forgive_01, after_years: [1, 1]}]
+        effects: {knowledge: 2, relations: -2}
+        result: "ได้ดูของใหม่หลายอย่าง วันรุ่งขึ้นประตูบ้านครูปิด มีคนเอาของของคุณมาวางไว้ให้ข้างรั้ว"
+        merit: [{cat: neutral}]
+      - id: refuse_both
+        text: "บอกทั้งสองฝั่งว่าไม่อยากยุ่ง"
+        effects: {happiness: -1}
+        result: "คนชวนยักไหล่กลับไป ครูมองคุณนานกว่าปกติ"
+        merit: [{cat: neutral}]
+
+  - id: teacher_rival_work_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {teacher: has}
+    title: "อีกสำนักมาชวน"
+    text: "คนจากสำนักฝั่งตรงข้ามมาดักรอหน้าปากซอย บอกว่าฝีมืออย่างคุณไปได้ไกลกว่านี้ถ้าย้ายมา ครูรู้เรื่องก่อนคุณถึงบ้าน บอกสั้น ๆ ว่าใครก้าวเข้าบ้านนั้นไม่ต้องกลับมา"
+    choices:
+      - id: stay
+        text: "บอกปัดไป อยู่กับครูคนเดิม"
+        effects: {relations: 1}
+        result: "ครูไม่พูดถึงเรื่องนี้อีก แต่วันนั้นสอนเลยเวลา"
+        merit: [{cat: neutral}]
+      - id: tell
+        text: "เล่าให้ครูฟังเองว่าเขาพูดอะไร"
+        effects: {relations: 1, knowledge: 1}
+        result: "ครูฟังจนจบ แล้วเล่าว่าสองบ้านนี้ผิดใจกันเรื่องอะไร"
+        merit: [{cat: neutral}]
+      - id: go
+        text: "ไปดูสำนักนั้นให้เห็นกับตา"
+        craft: {cut: true}
+        schedules: [{event: teacher_forgive_01, after_years: [1, 1]}]
+        effects: {knowledge: 2, relations: -2}
+        result: "ได้ดูของใหม่หลายอย่าง วันรุ่งขึ้นประตูบ้านครูปิด มีคนเอาของของคุณมาวางไว้ให้ข้างรั้ว"
+        merit: [{cat: neutral}]
+      - id: refuse_both
+        text: "บอกทั้งสองฝั่งว่าไม่อยากยุ่ง"
+        effects: {happiness: -1}
+        result: "คนชวนยักไหล่กลับไป ครูมองคุณนานกว่าปกติ"
+        merit: [{cat: neutral}]
+
+  - id: teacher_forgive_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {teacher: cut}
+    title: "ยกขันครู"
+    text: "ผ่านมาปีหนึ่ง ฝีมือคุณขยับช้าลงอย่างรู้สึกได้ วันไหว้ครูของบ้านเดิมใกล้เข้ามา ดอกไม้กับธูปเทียนหาได้ที่ตลาดตอนเช้า"
+    choices:
+      - id: offer
+        text: "ยกขันครูไปขอขมา"
+        craft: {forgive: true}
+        effects: {happiness: 2, relations: 2}
+        result: "ครูปล่อยให้คุณคุกเข่าอยู่พักใหญ่ แล้วรับขันไปวางบนหิ้ง บอกว่าพรุ่งนี้มาแต่เช้า"
+        merit: [{cat: neutral}]
+      - id: send
+        text: "ฝากของไปกับคนอื่น"
+        effects: {happiness: -1}
+        result: "ของถูกส่งกลับมาทั้งถาด ดอกไม้ยังสดอยู่"
+        merit: [{cat: neutral}]
+      - id: watch
+        text: "ไปยืนดูอยู่นอกรั้ว"
+        effects: {happiness: -1}
+        result: "คุณได้ยินเสียงไหว้ครูจนจบ แล้วเดินกลับก่อนมีใครออกมา"
+        merit: [{cat: neutral}]
+      - id: no
+        text: "ไม่ไป"
+        effects: {}
+        result: "คุณฝึกเองต่อ วิชายังอยู่กับมือ แค่ไม่มีใครคอยแก้"
+        merit: [{cat: neutral}]
