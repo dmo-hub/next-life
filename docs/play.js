@@ -5356,6 +5356,56 @@ function resultVariant(data, key, evId, age, seed) {
 // ช่องบนการ์ดผลตอนสร้าง: มีชุดเท่านั้นถึงมีช่อง ⇒ เนื้อหาไม่มีชุด = state เท่าเดิม
 const resultSlot = (st, key, evId) => (resultVariant(st.content.resultChoices, key, evId, st.age, st.seed) ? { rc: key } : {});
 
+// คะแนนชีวิต (ใบ 84 · B24): น้ำหนักถ่วง percentile ของแต่ละด้านในแถวปีเกิดเดียวกัน ไม่ใช่ถ่วงค่าดิบ (หน่วยคนละแบบ)
+// groups = ฐานะเกิดสูงสุดของแต่ละกลุ่ม (ดัชนี CLASSES) เทียบกันเฉพาะคนเกิดฐานะใกล้กัน ไม่งั้นฐานะเกิดชี้ขาดคะแนน (decisions 713)
+// version ขยับทุกครั้งที่แก้ค่าดิบ น้ำหนัก หรือกลุ่ม — ตารางใน data/ ที่สร้างจากรุ่นเก่าใช้เทียบต่อไม่ได้
+const LIFE_SCORE = { version: 2, groups: [3, 6, 9], weights: { happiness: 0.25, health: 0.2, estate: 0.15, merit: 0.15, relations: 0.25 } };
+
+// ค่าดิบ 5 ด้านของชีวิตที่จบแล้ว · units = legacyUnits(st, 1) ผู้เรียกส่งมา (import afterlife ที่นี่ = วนกลับมา life)
+// verdict = คำตัดสินของชาติไทย (af.thaiVerdict) · ยังไม่ผ่านศาล = null เพราะบัญชีบุญบาปห้ามรั่วก่อนเฉลย
+function lifeScore(st, verdict, units) {
+  if (!verdict) return null;
+  const avg = (k) => st.statTrail.reduce((s, p) => s + p[k], 0) / st.statTrail.length;
+  return { happiness: avg('happiness'), health: avg('health'), estate: Math.log1p(Math.max(0, units)), merit: verdict.net, relations: avg('relations') };
+}
+
+// ตำแหน่ง 0–100 ของค่าในจุดตัด p0–p100 · ค่าที่ซ้ำหลายจุดตัด (เช่นไม่มีทรัพย์) = กลางช่วงที่ซ้ำ ไม่ใช่ขอบ
+function lifeRank(cuts, v) {
+  const top = cuts.length - 1;
+  if (v < cuts[0]) return 0;
+  if (v > cuts[top]) return 100;
+  // จำนวนจุดตัดที่น้อยกว่า v (strict) หรือไม่เกิน v
+  const count = (strict) => {
+    let lo = 0;
+    let hi = cuts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (strict ? cuts[mid] < v : cuts[mid] <= v) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const first = count(true);
+  const last = count(false) - 1;
+  const at = first <= last ? (first + last) / 2 : last + (v - cuts[last]) / (cuts[first] - cuts[last]);
+  return (at / top) * 100;
+}
+
+// คะแนนรวม = ผลถ่วงน้ำหนักของตำแหน่งแต่ละด้าน
+const lifeTotal = (cuts, raw) => Object.entries(LIFE_SCORE.weights).reduce((s, [k, w]) => s + w * lifeRank(cuts[k], raw[k]), 0);
+
+// แถวของกลุ่มฐานะเกิด + ปีเกิดในตาราง data/life-pct.json · cls = st.standing[0].cls · เลยปีสุดท้าย = แถวท้าย (ยุคอนาคต)
+function lifeRow(table, birthYear, cls) {
+  const { rows } = table.groups.find((g) => cls <= g.cls);
+  return rows.find((r) => birthYear <= r.to) ?? rows.at(-1);
+}
+
+// ชีวิตนี้อยู่เหนือกี่ % ของคนเกิดช่วงเดียวกันที่ฐานะเกิดใกล้กันในตาราง
+function lifePercent(table, birthYear, cls, raw) {
+  const { cuts } = lifeRow(table, birthYear, cls);
+  return lifeRank(cuts.total, lifeTotal(cuts, raw));
+}
+
 // กระเป๋าใบเดียวของสองโลก (world-overlap 24): ชีวิตไทยถือที่ st.items ชาติต่างโลกถือที่ isk.items รูปเดียวกัน · ไม่ดึงเลขสุ่มทุกตัว
 // reg = content.items (ทะเบียน content/rules/items.yaml)
 const emptyItems = (reg) => ({ wear: Object.fromEntries(Object.keys(reg.slots).map((k) => [k, null])), bag: [], cap: reg.cap });
