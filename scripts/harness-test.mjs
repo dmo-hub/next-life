@@ -11271,6 +11271,26 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 ศิษย์กับคนแปลกหน้าไม่ขึ้นบรรทัดขยับ · สายเลือดยังขึ้น', pupil === null && move(2, 0, { path: 'stranger' }) === null && child === 'ชื่อบ้านนี้เงียบหายไปจากปากคน', JSON.stringify([pupil, child]));
   const titles = new Set([...E.TITLES, ...E.FAMILY_TITLES, ...E.FAMILY_GOALS].map((t) => t.name));
   check('ใบ 156 ชื่อขั้นไม่ซ้ำฉายา', E.FAME.names.every((n) => !titles.has(n)), E.FAME.names.filter((n) => titles.has(n)).join());
+  // สามบรรทัดบนจออยู่ใน src/ui/app.mjs (ผูก DOM · import ตรงไม่ได้) → ตัดโค้ดจริงมารันกับ el ปลอม
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const el = (tag, cls, text) => ({ textContent: text ?? '', kids: [], append(...k) { this.kids.push(...k); } });
+  const texts = (nodes) => nodes.flatMap((n) => (n ? [n.textContent, ...texts(n.kids ?? [])] : [])).filter(Boolean);
+  const run = (code, env) => new Function(...Object.keys(env), code)(...Object.values(env));
+  const between = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
+  const viewSrc = app.match(/\nfunction lineageView\([\s\S]*?\n\}\n/)[0];
+  const view = (fame) => texts([run(`${viewSrc}\nreturn lineageView;`, { el, shelfLineageArt: () => null, lineageList: () => null, overlapVeil: () => null, fameWord: E.fameWord, CLASSES: E.CLASSES, ResizeObserver: undefined })([], 0, 0, '', { fame })]);
+  check('ใบ 156 ใต้ผังตระกูลมีคำชื่อเสียง · ขั้น 0 ไม่มีบรรทัด', view(3).includes('ชื่อเสียงตระกูล: ตระกูลที่รู้จักทั้งจังหวัด') && !view(0).some((t) => t.includes('ชื่อเสียง')), JSON.stringify([view(3), view(0)]));
+  const deathSrc = between('if (card.goals?.length)', 'if (card.cohort)');
+  const death = (fame) => { const sum = []; run(deathSrc, { el, sum, card: {}, st: { fame }, fameWord: E.fameWord }); return texts(sum); };
+  check('ใบ 156 การ์ดตายมีคำชื่อเสียง · ขั้น 0 ไม่มีบรรทัด', death(2).join() === 'ชื่อเสียงตระกูล: ตระกูลมีบารมีในถิ่น' && !death(0).length, JSON.stringify([death(2), death(0)]));
+  const handSrc = between('if (card.lineage) {', 'if (card.keep)');
+  const hand = (was, now) => {
+    const body = el('div');
+    const af = { path: 'child', st: { fame: was, kin: [] }, heir: { fame: now, lineage: [], cls: E.CLASSES[0] } };
+    run(handSrc, { el, body, af, card: { lineage: [] }, lineageView: () => null, list: () => null, standingChart: () => null, standingGens: () => [], CLASSES: E.CLASSES, fameMoveLine: E.fameMoveLine });
+    return texts(body.kids);
+  };
+  check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
 if (fails.length) {
