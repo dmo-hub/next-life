@@ -308,8 +308,8 @@ function closeIsekai(af) {
   af.from = { name: isk.name, run: isk.run, memory: isekaiMemory(isk), real: isk.real };
   af.isekai = null;
   af.path = null;
-  // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด (เจ้าของเคาะ) · เซฟค้างหลังต่างโลกเก็บ steps ชุดเดิมไว้ จึงเล่นแบบเดิม
-  af.steps = ['verdict', 'loop', 'path', 'scene', 'carry'];
+  // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด (เจ้าของเคาะ) · ดวงวิญญาณจากเซฟก่อนมีวงไม่มีขั้น loop ติดมา จึงเล่นแบบเดิมจนเกิด
+  af.steps = ['verdict', ...(af.steps.includes('loop') ? ['loop'] : []), 'path', 'scene', 'carry'];
   af.loop = null;
   af.i = 0;
 }
