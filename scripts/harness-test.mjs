@@ -10452,8 +10452,19 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const late = life(80);
   late.debts.push({ ...newDebt62(content.era, late.seed, 'friend', max, year), lender: cohortOf(late).id });
   late.money = -1e9;
+  late.workFrom = 25;
   stepYear62(late);
   check('tld62 ผิดนัด: ขึ้นปีแล้วเงินติดลบ ก้อนยืมเพื่อนถูกนับผิดนัดเอง', late.debts.find((d) => d.lender !== undefined)?.missed === true && late.due.some((c) => c.text.includes(cohortOf(late).name)));
+  // ยังไม่เคยทำงาน บ้านจ่ายส่วนขาดครบ: เทียบกับชีวิตเดียวกันที่เงินพอ ความผูกพันต้องเท่ากัน
+  const yearUp = (money) => {
+    const s = life(80);
+    s.debts.push({ ...newDebt62(content.era, s.seed, 'friend', max, year), lender: cohortOf(s).id });
+    s.money = money;
+    stepYear62(s);
+    return s;
+  };
+  const kid = yearUp(-1e9), rich = yearUp(1e9);
+  check('tld62 ผิดนัด: บ้านจ่ายส่วนขาดให้ครบ ผูกพันเท่าเดิม ไม่มีข้อความ', kid.workFrom === null && kid.money === 0 && cohortOf(kid).bond === cohortOf(rich).bond && !kid.debts.some((d) => d.missed) && !kid.due.some((c) => c.text?.includes('มีเงินไม่ครบ')));
   const buyer = life(80);
   buyer.money = 0;
   buyer.pending = { id: 'tld62_buy', type: 'A', age: buyer.age, stage: 'ทำงาน', category: 'money', text: 'ซื้อ', choices: [{ text: 'จ่าย', requires: { money: 1000 }, effects: {} }] };
