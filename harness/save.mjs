@@ -78,8 +78,9 @@ console.log(`การ์ดฉากที่โหลดคืน (${lifted ? 
 }
 setAfterlifeHold(held);
 // ตัวควบคุม: รอบปลดต้องตัดโดนการ์ดฉากทั้งสองกลุ่ม ไม่งั้นรอบนั้นไม่ได้วัดอะไร
-if (!(scenes.story > 0)) fail.push('ไม่มีการ์ดฉากเรื่องเล่าที่โหลดคืน');
-if (!(scenes.loop > 0)) fail.push('ไม่มีการ์ดฉากวงที่โหลดคืน');
+const uncovered = [];
+if (!(scenes.story > 0)) uncovered.push('ไม่มีการ์ดฉากเรื่องเล่าที่โหลดคืน');
+if (!(scenes.loop > 0)) uncovered.push('ไม่มีการ์ดฉากวงที่โหลดคืน');
 // เนื้อหาเปลี่ยนระหว่างเซฟกับโหลด (จำลอง bump): ตัดการ์ดที่ค้างอยู่ออกจากเนื้อหา + ตัวเลือกการ์ดอื่นถูกลบหนึ่งทาง → ต้องเล่นต่อจนตายได้ ไม่พัง
 let bumped = 0, bumpFail = 0, hadPending = 0;
 for (let k = 0; k < 30; k++) {
@@ -156,8 +157,9 @@ if (rcPairs < 10) fail.push(`result-choices: เจอการ์ดผลม�
 sizes.sort((a, b) => a - b);
 const kb = (x) => (x / 1024).toFixed(1);
 console.log(`เซฟกลางทางแล้วเล่นต่อ ${pairs} คู่ · ไม่เท่าเล่นรวด ${fail.length}${fail.length ? ' · ' + fail.slice(0, 5).join(' · ') : ''}`);
+if (uncovered.length) console.log(`ด่านยังไม่ได้วัด · ${uncovered.join(' · ')}`);
 console.log(`ขนาดเซฟ มัธยฐาน ${kb(sizes[Math.floor(sizes.length / 2)])} KB · p95 ${kb(sizes[Math.floor(sizes.length * 0.95)])} KB · สูงสุด ${kb(sizes.at(-1))} KB`);
 console.log(`ตัวควบคุม (เลื่อนตัวสุ่มหลังโหลด) จับได้ ${ctlCaught}/${ctlRuns}`);
-const ok = !fail.length && ctlCaught === ctlRuns;
+const ok = !fail.length && !uncovered.length && ctlCaught === ctlRuns;
 console.log(ok ? 'ผ่าน' : 'ตก');
 process.exit(ok ? 0 : 1);
