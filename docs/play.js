@@ -5413,6 +5413,16 @@ function markStage(st) {
   return { age: st.age, stage: stageOf(st.age), price: st.price, money: st.money, ...Object.fromEntries(STAT_KEYS.map((k) => [k, st[k]])) };
 }
 
+// บรรทัดสภาพโลกของสรุปช่วงวัย (โลกซ้อนทับขั้น 3 ขึ้นไป) เลือกตามช่วงที่เพิ่งจบ ไม่สุ่ม
+const WORLD_RECAP = {
+  'เด็ก': 'เด็กในซอยเล่นเป็นนักล่ากันจนเย็น ไม่มีใครยอมเป็นตัวมอนสเตอร์',
+  'วัยรุ่น': 'ใต้ป้ายรับสมัครนักล่ามีชื่อคนที่ไม่ได้กลับออกมาเขียนต่อกันยาว เพื่อนบางคนยืนอ่านอยู่นาน',
+  'หนุ่มสาว': 'ป้ายบ้านเช่าเขียนว่าห่างจากเกตกี่ป้ายรถ คนมาดูถามข้อนี้ก่อนถามค่าเช่า',
+  'ทำงาน': 'เกตเปิดขวางทางไปทำงาน คนก็แค่ฝากบอกกันว่าวันนี้เข้าสาย',
+  'กลางคน': 'แม่ค้าตั้งแผงหน้าเกตแต่เช้า ขายข้าวห่อให้ทีมที่รอเข้า',
+  'ชรา': 'ตกค่ำมีเงาคนมานั่งที่ชานบ้าน ทุกคนเห็น จึงตักข้าวเผื่อไว้อีกจาน',
+};
+
 // สรุปช่วงวัยที่เพิ่งจบ: ตัวเลือกที่เลือก + ค่าสถานะ/เงินต้นช่วง → ตอนนี้ · อ่าน state ล้วน ไม่ดึงเลขสุ่มของโลก
 // ไม่มีค่าบัญชีบุญบาป — การ์ดทุกใบถูก harness ตรวจรั่ว
 // lastAge = อายุสุดท้ายของช่วง: การ์ดเปลี่ยนช่วงออกตอนขึ้นอายุแรกของช่วงใหม่แล้ว
@@ -5424,6 +5434,7 @@ function stageRecap(st, lastAge) {
     items,
     moneySeries: st.trail.filter((p) => p.year >= st.birthYear + m.age),
     stage: m.stage,
+    ...(overlapStageOf(st) >= 3 && { world: WORLD_RECAP[m.stage] }),
     fromAge: m.age,
     toAge: lastAge,
     picks: st.log.filter((x) => x.age >= m.age).map(({ age, text }) => ({ age, text })),
@@ -12018,6 +12029,9 @@ function eraText(st) {
   return `${cohortText(st.content.era, st.birthYear)} · ยุคนั้นทารก${st.sex}ไทยราว ${Math.round(imr)} คนในทุก 1,000 คน ไม่รอดถึงขวบปีแรก`;
 }
 
+// บรรทัดสภาพโลกบนการ์ดเปิดชีวิต (โลกซ้อนทับขั้น 3 ขึ้นไป) — ขั้นต่ำกว่านั้นไม่มีบรรทัด
+const WORLD_BIRTH = 'ข่าวเกตเปิดเป็นเรื่องปกติแล้ว เสียงหวอดังเมื่อไร คนทั้งซอยก็แค่เก็บผ้าที่ตากไว้เข้าบ้าน';
+
 function legacyText(legacy, who) {
   if (legacy.units > 0) {
     const size = legacy.units >= LEGACY.richUnits[1] ? 'ก้อนมหาศาล' : legacy.units >= LEGACY.richUnits[0] ? 'ก้อนใหญ่' : legacy.units >= 1 ? 'พอประมาณ' : 'ก้อนเล็ก';
@@ -12179,7 +12193,7 @@ function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
+    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),
@@ -15199,6 +15213,7 @@ function lineageView(all, now, brief = all.length, youWord, src) {
 function recap(r) {
   const box = el('div', 'recap');
   box.append(el('div', 'h', `ช่วง${r.stage} · อายุ ${r.fromAge}–${r.toAge}`));
+  if (r.world) box.append(el('p', 'sub', r.world));
   const grid = el('div', 'delta');
   for (const s of r.stats.filter((x) => SHOWN_STATS.includes(x.key))) {
     const row = el('div');
@@ -16995,6 +17010,8 @@ function render(card) {
     const rest = el('div', 'body d-rest');
     after.push(rest);
     const sum = [];
+    // ช่วงชราไม่มีการ์ดเปลี่ยนช่วงมาปิด บรรทัดสภาพโลกจึงมาขึ้นที่นี่ · ช่วงอื่นไม่ขึ้นบนใบมรณะ · คนหายยังไม่จบช่วง
+    if (!gone && card.recap.stage === 'ชรา' && card.recap.world) sum.push(el('p', 'sub', card.recap.world));
     // คนหายไม่รู้อายุตาย จึงเทียบรุ่นไม่ได้ (B142) · ตายในขวบแรกไม่มีใคร "จากไปก่อน" ให้นับ
     if (!gone && card.age > 0) sum.push(sourced(el('p', 'sub', outliveLine(card.age)), outliveSrc(card.age)));
     if (card.summary.debt) sum.push(el('p', 'sub', `หนี้ผ่อนค้าง ${baht(card.summary.debt)}`));
