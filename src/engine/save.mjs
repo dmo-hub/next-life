@@ -3,7 +3,7 @@
 // object ที่ถูกอ้างหลายที่ (af.st = st · kinLoss ชี้คนใน kin · thaiVerdict) เก็บครั้งเดียวแล้วอ้างด้วยเลข — ต่อกลับเป็นตัวเดียวกัน
 import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
-import { REALMS } from './afterlife.mjs';
+import { REALMS, relockPaths } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
 import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard, redrawCard, fill, overlapOf, OVERLAP_STAGE_MIN, WORLD_END } from './life.mjs';
 import { familyOk, addMember, memberAge } from './family.mjs';
@@ -69,6 +69,7 @@ export function restore(text, content) {
   const root = dec(snap.root);
   if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
   if (snap.w === undefined) holdWorldEnd(root.st);
+  if (root.af?.pending?.path && root.card?.kind === 'path') relockPaths(root.af, root.card);
   return root;
 }
 

@@ -2267,8 +2267,9 @@ export function nextCard(st) {
 // st.worldEnd = ใบที่ออกไปแล้ว · ชีวิตที่ไม่ถึงขั้นสุดไม่มีช่องนี้ ⇒ เดินเท่าเดิมทุกไบต์
 export const WORLD_END = { ids: ['world_end_01', 'world_end_02', 'world_end_03', 'world_end_04'], stage: 4, from: 13 };
 const worldEnding = (st) => st.worldEnd !== undefined;
+export const worldDue = (st) => overlapStageOf(st) >= WORLD_END.stage;
 function worldEndCard(st) {
-  if (!worldEnding(st) && (st.worldHold || st.age < WORLD_END.from || overlapStageOf(st) < WORLD_END.stage)) return null;
+  if (!worldEnding(st) && (st.worldHold || st.age < WORLD_END.from || !worldDue(st))) return null;
   const k = st.worldEnd ?? 0;
   st.advance = false;
   if (k >= WORLD_END.ids.length) {

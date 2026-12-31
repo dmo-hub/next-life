@@ -7287,6 +7287,58 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('wo รุ่นถัดจากชีวิตที่เลื่อน: ไม่สืบช่อง และเข้าชุดจบโลก', nexts.length >= 10 && nexts.every((n) => !n.inherited && n.state.worldEnded), `${nexts.filter((n) => n.state.worldEnded).length}/${nexts.length}`);
 }
 
+// ใบ 474 ตระกูลที่โลกต้องสิ้น: ปุ่มสายเลือด/ผู้สืบทอดล็อก · เกิดใหม่ยังเปิด
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const BLOOD = E.PATHS.findIndex((p) => p.id === 'blood');
+  const REBORN = E.PATHS.findIndex((p) => p.id === 'reborn');
+  const top = E.OVERLAP_STAGE_MIN[E.WORLD_END.stage];
+  const life = (k) => playLife(mixSeed(k, 4740), content, BOTS.สุ่ม).state;
+  const toPath = (st) => {
+    const af = E.startAfterlife(st);
+    for (let card = E.nextAfterCard(af); !card.done; card = E.nextAfterCard(af)) {
+      if (card.kind === 'path') return { af, card };
+      if (card.choices?.length) E.chooseAfter(af, openChoices(card)[0]);
+    }
+    return null;
+  };
+  const found = (role) => {
+    for (let k = 0; k < 3000; k++) {
+      const st = life(k);
+      const heirs = st.dead && !st.worldEnded ? E.heirCandidates(st) : [];
+      if (heirs.length && heirs.every((h) => (h.role === 'disciple') === (role === 'disciple')) && toPath({ ...life(k), overlap: 0 })) return k;
+    }
+    return null;
+  };
+  const at = (k, overlap, extra) => toPath({ ...life(k), overlap, ...extra });
+  const refused = (p) => {
+    try { E.chooseAfter(p.af, BLOOD, p.card.heirs[0].id); return false; } catch { return true; }
+  };
+  const locked = (p) => !!p.card.locked[BLOOD] && !p.card.locked[REBORN] && refused(p);
+  for (const role of ['kin', 'disciple']) {
+    const k = found(role);
+    check(`474 ${role}: หาชีวิตที่มีผู้สืบได้`, k !== null);
+    if (k === null) continue;
+    const due = at(k, top), under = at(k, top - 1);
+    check(`474 ${role}: ถึงขั้นสุด ปุ่มล็อก กดแล้วโยน เกิดใหม่เปิด`, locked(due), String(due.card.locked));
+    E.chooseAfter(due.af, REBORN);
+    check(`474 ${role}: เกิดใหม่กดได้จริง`, due.af.path === 'reborn');
+    check(`474 ${role}: ต่ำกว่าขั้นสุดหนึ่งแต้ม ปุ่มเปิดและกดได้`, under.card.locked[BLOOD] === null && !refused(under));
+    check(`474 ${role}: ชีวิตที่ถูกเลื่อนโลกสิ้น ตายแล้วล็อก`, locked(at(k, top, { worldHold: true })));
+    // เซฟจากรุ่นก่อนมีกติกา: การ์ดที่ค้างจำช่องว่าง
+    const old = at(k, top);
+    old.card.locked[BLOOD] = null;
+    const load = (p) => {
+      const r = restore(snapshot({ st: p.af.st, af: p.af, card: p.card, ui: {} }, content), content);
+      return { af: r.af, card: r.card };
+    };
+    const once = load(old);
+    check(`474 ${role}: เซฟเก่าบนจอเลือกทาง โหลดแล้วล็อก โหลดซ้ำยังล็อก`, !!once.card.locked[BLOOD] && locked(load(once)));
+    check(`474 ${role}: ตัวควบคุม โหลดตระกูลไม่ถึงคิว ปุ่มยังเปิด`, load(at(k, top - 1)).card.locked[BLOOD] === null);
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
