@@ -1,15 +1,15 @@
 // หลักไมล์ต่อสาย (ใบ 487 · ตาราง 8 สายของ adopt-study 37): จำขั้นสูงสุดที่ชีวิตนี้เคยถึง
 // อ่านจากช่องและธงที่มีอยู่ ไม่ดึงเลขสุ่ม ไม่มีอะไรในชีวิตอ่านกลับ
 // st.paths = { <id>: ขั้น 1..n } · สายที่ยังไม่ถึงขั้นแรกไม่มีคีย์ · ชีวิตที่ไม่ถึงสักสายไม่มี st.paths
-// ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง
-import { CLASSES, standingOf, lifeGateOpen } from './life.mjs';
+// ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง (เลขขั้นอยู่ใน unreached)
+import { CLASSES, GATE_FLAG, standingOf } from './life.mjs';
 
 export const LIFE_PATHS = [
-  { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'] },
+  { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'], unreached: [4] },
   { id: 'office', name: 'ราชการ/ยศ', steps: ['เข้ารับราชการ', 'ขั้นกลาง', 'ขั้นสูง', 'ยอดสาย'] },
-  { id: 'politics', name: 'การเมือง', steps: ['ผู้นำท้องถิ่น', 'นายก อบต.', 'ส.ส.', 'หัวหน้าพรรค', 'นายกฯ'] },
-  { id: 'business', name: 'ธุรกิจ', steps: ['ค้าขาย', 'เปิดกิจการ', 'มีลูกจ้าง/ลงทุน', 'เศรษฐี'] },
-  { id: 'dharma', name: 'ธรรม/มู', steps: ['ทำบุญสม่ำเสมอ', 'บวช/เข้าสำนัก', 'คนนับถือ', 'ผู้มีบารมี'] },
+  { id: 'politics', name: 'การเมือง', steps: ['ผู้นำท้องถิ่น', 'นายก อบต.', 'ส.ส.', 'หัวหน้าพรรค', 'นายกฯ'], unreached: [4] },
+  { id: 'business', name: 'ธุรกิจ', steps: ['ค้าขาย', 'เปิดกิจการ', 'มีลูกจ้าง/ลงทุน', 'เศรษฐี'], unreached: [3] },
+  { id: 'dharma', name: 'ธรรม/มู', steps: ['ทำบุญสม่ำเสมอ', 'บวช/เข้าสำนัก', 'คนนับถือ', 'ผู้มีบารมี'], unreached: [1, 3, 4] },
   { id: 'family', name: 'ครอบครัว', steps: ['แต่งงาน', 'มีลูก', 'มีหลาน', 'สี่รุ่นพร้อมหน้า'] },
   { id: 'wealth', name: 'มั่งคั่ง', steps: ['มีบ้าน', 'ฐานะขยับ 2 ขั้น', 'มั่งคั่ง'] },
   { id: 'shortcut', name: 'ทางลัด', steps: ['เงินก้อนแรก', 'รวยทางลัด', 'รอดจนตายไม่โดนจับ'] },
@@ -19,6 +19,9 @@ const OFFICE_LADDERS = ['gov', 'army', 'police'];
 const OFFICE_STEP = [1, 1, 2, 3, 4];
 // เรียกตอนใช้: paths กับ life อ้างกันเป็นวง อ่าน CLASSES ตอนโหลดโมดูลจะพัง
 const rich = () => CLASSES.length - 2;   // ร่ำรวย ขึ้นไป
+
+// ไม่ใช้ lifeGateOpen: มันนับ st.gates ที่รุ่นก่อนเปิดไว้ ทายาทจะได้ขั้นตั้งแต่เกิด
+const openedHere = (st, id) => st.tree?.done?.[id] !== undefined || !!st.flags[GATE_FLAG + id];
 
 // ขั้นที่ถึง "ตอนนี้" ต่อสาย (0 = ยังไม่ถึง)
 const NOW = {
@@ -36,7 +39,7 @@ const NOW = {
     if (own) return 2;
     return st.workYears?.service ? 1 : 0;
   },
-  dharma: (st) => (st.flags.pali_novice || st.flags.pali_monk || st.flags.pali_left || st.flags.medium || lifeGateOpen(st, 'o5') ? 2 : 0),
+  dharma: (st) => (st.flags.pali_novice || st.flags.pali_monk || st.flags.pali_left || st.flags.medium || openedHere(st, 'o5') ? 2 : 0),
   family: (st) => {
     const kin = st.kin ?? [];
     const has = (role) => kin.some((m) => m.role === role);
@@ -57,7 +60,7 @@ const NOW = {
   },
   shortcut: (st) => {
     const had = st.paths?.shortcut ?? 0;
-    if (!had && !lifeGateOpen(st, 'mo7')) return 0;
+    if (!had && !openedHere(st, 'mo7')) return 0;
     const got = had >= 2 || (st.workFrom !== null && standingOf(st) >= rich());
     if (!got) return 1;
     return st.dead && !st.flags.caught_fraud ? 3 : 2;
