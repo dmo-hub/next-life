@@ -627,7 +627,7 @@ events:
     lore_ref: lore-afterlife.md#6
     when: {stats: {relations: {min: 60}}}
     title: "เพื่อนเก่ามาเยี่ยมวิมาน"
-    text: "เทวดาอีกองค์แวะมา ปรากฏว่าเป็นคนรู้จักจากโลกมนุษย์ ต่างคนต่างหัวเราะว่าไม่คิดว่าจะได้เจอกันที่นี่ เขาบอกว่าผ้าทิพย์ของเขาเริ่มหมองแล้ว อีกไม่นานต้องจากไปเกิดใหม่"
+    text: "เทวดาอีกองค์แวะมา ปรากฏว่าเป็นคนรู้จักจากโลกมนุษย์ ต่างคนต่างหัวเราะว่าไม่คิดว่าจะได้เจอกันที่นี่"
     choices:
       - text: "แบ่งผ้าทิพย์ของตัวเองให้เพื่อน"
         merit: [{cat: dana, level: 1}]
@@ -2881,4 +2881,259 @@ events:
         merit: [{cat: neutral}]
       - text: "จดตัวเล็ก ๆ ให้อ่านยาก"
         effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # ---- กองการ์ดสวรรค์ (ใบ 114) · ข้อความตาม build/lane-b-114-draft.md (decisions 960–963)
+  # loop_cat = ป้ายหมวดให้โฟกัสถ่วง (ใบ 134) · omen = นิมิตก่อนจุติ บังคับออกใน 2 ปีท้าย ไม่เข้ากองสุ่ม
+  # ---- เสวยสุข ----
+  - id: after_loop_deva_feast_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: health
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "ถาดทองลอยมา"
+    text: "ถาดทองลอยมาหยุดตรงหน้า ข้าวในถาดรสเหมือนข้าวที่เคยกินตอนเด็ก เทวดาองค์หนึ่งยืนมองอยู่ห่าง ๆ มือเปล่า"
+    choices:
+      - text: "กินให้หมดถาด"
+        effects: {happiness: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "แบ่งให้องค์นั้นครึ่งหนึ่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งนึกว่าใครเคยหุงให้กิน"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กินคำเดียวแล้ววางช้อน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_music_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: study
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "คนธรรพ์ตั้งวง"
+    text: "ใต้ต้นปาริชาตมีคนธรรพ์ตั้งวง เล่นเพลงที่คุณเคยได้ยินจากวิทยุของบ้านข้าง ๆ แต่ไม่มีคลื่นแทรกเลยสักนิด"
+    choices:
+      - text: "ฟังจนลืมนับวัน"
+        effects: {happiness: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ชวนเทวดาใหม่มานั่งฟัง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ฟังว่าเนื้อเพลงพูดถึงอะไร"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินเลี่ยงไปหาที่เงียบ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # ---- วิมาน ----
+  - id: after_loop_deva_vimana_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: family
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "วิมานมีห้องเพิ่ม"
+    text: "เช้านี้วิมานมีห้องเพิ่มมาหนึ่งห้อง ในห้องมีตั่งตัวเตี้ยหน้าตาเหมือนตัวที่เคยอยู่ใต้ถุนบ้าน แต่ขาไม่โยก"
+    choices:
+      - text: "นั่งเล่นทั้งวัน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ลองโยกดูให้แน่ใจ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "โยกเท่าไรก็นิ่ง คุณนั่งคิดถึงตัวเก่าที่ต้องเอาเศษกระดาษรองขาอยู่นาน", effects: {knowledge: 1}}
+          - {weight: 1, text: "ออกแรงจนตัวเองหัวเราะ เทวดาข้างวิมานชะโงกมาถามว่าทำอะไร", effects: {relations: 1}}
+      - text: "เปิดห้องให้คนผ่านมาพัก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ปิดประตูไว้ ยังไม่ต้องการ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_pond_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: family
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "สระบัวหน้าวิมาน"
+    text: "น้ำในสระใสจนเห็นโลกข้างล่าง หลังคาบ้านเรียงกันเล็ก ๆ หลังหนึ่งตากผ้าค้างไว้ ฝนกำลังมา"
+    choices:
+      - text: "มองจนเห็นคนออกมาเก็บผ้า"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "โปรยกลีบบัวลงไป"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ดูว่าข้างล่างเปลี่ยนไปแค่ไหน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "กวนน้ำให้ภาพหายไป"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # ---- หลงสุข ----
+  - id: after_loop_deva_lost_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: society
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "งานรื่นเริงไม่มีวันเลิก"
+    text: "งานเลี้ยงที่สวนจัดต่อกันมานานจนไม่มีใครจำได้ว่าฉลองอะไร เทวดาองค์หนึ่งกวักมือ บอกว่าอยู่อีกเดี๋ยวเดียว"
+    choices:
+      - text: "อยู่อีกเดี๋ยวเดียว"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "รู้ตัวอีกทีดอกบัวในสระบานแล้วโรยไปหลายรอบ", effects: {happiness: 2, health: -2}}
+          - {weight: 1, text: "เจอคนคุยถูกคอ นั่งคุยกันจนคนอื่นเปลี่ยนวงไปหมด", effects: {relations: 2, health: -1}}
+      - text: "ถามว่าฉลองอะไรกันอยู่"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งริมงาน ดูเฉย ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ขอตัวกลับวิมาน"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_lost_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: work_money
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "อยากได้อะไรก็ได้"
+    text: "แค่นึก ของก็มาวางตรงหน้า ตอนนี้กองสูงถึงหน้าต่างวิมาน ในกองมีรองเท้าแบบที่เคยอยากได้สามคู่"
+    choices:
+      - text: "นึกต่อไปเรื่อย ๆ"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองใส่รองเท้าแล้วออกเดิน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ยกให้เทวดาข้างวิมาน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "หยุดนึก แล้วนั่งหลับตา"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ---- งานเทวดา (ไม่มีชั้น) ----
+  - id: after_loop_deva_job_gate_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: society
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "เวรประตูเมือง"
+    text: "ปีนี้ถึงเวรเฝ้าประตู คนเพิ่งมาถึงยืนกอดห่อผ้าถามว่าที่นี่ที่ไหน อีกคนกำลังจะไปเกิด ยืนเกาะเสาประตูไม่ยอมก้าว"
+    choices:
+      - text: "พาคนมาใหม่เดินดูรอบเมือง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนเป็นเพื่อนคนที่เกาะเสา"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนเวรเงียบ ๆ จนครบกะ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ฝากเวรแล้วไปเที่ยว"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_job_court_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: belief
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "เวรจดบัญชีในสุธรรมา"
+    text: "ได้เวรจดเรื่องดีที่คนข้างล่างทำ วันนี้มีเรื่องคนเอาร่มไปวางไว้ที่ป้ายรถเมล์ แล้วเดินตากฝนกลับบ้าน"
+    choices:
+      - text: "จดให้ครบ ลงชื่อถนนด้วย"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "อ่านให้เทวดาข้าง ๆ ฟัง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "วางพู่กัน นั่งยิ้มอยู่คนเดียว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "อยู่ฟังธรรมต่อหลังเลิกเวร"
+        effects: {knowledge: 2, happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ---- นิมิตก่อนจุติ ----
+  - id: after_loop_deva_omen_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: health
+    omen: 1
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "มาลัยเริ่มช้ำ"
+    text: "มาลัยที่คล้องคอมาตั้งแต่วันแรกกลีบช้ำ ผ้าทิพย์หมอง ซักน้ำในสระเท่าไรก็ไม่ใส ใต้วงแขนมีเหงื่อซึมเป็นครั้งแรก"
+    choices:
+      - text: "เปลี่ยนมาลัยพวงใหม่"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "พวงใหม่ช้ำตั้งแต่ยังไม่ทันคล้อง คุณถือค้างไว้อย่างนั้น", effects: {happiness: -1, knowledge: 1}}
+          - {weight: 1, text: "พวงใหม่หอมอยู่ได้พักเดียว พอให้ยิ้มกับตัวเองในสระ", effects: {happiness: 1, health: -1}}
+      - text: "นั่งดูกลีบที่ร่วงทีละกลีบ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ไปลาเทวดาที่สนิทกัน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไปงานเลี้ยง ทำเป็นไม่เห็น"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_omen_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: belief
+    omen: 2
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "ทิพยอาสน์นั่งไม่สบาย"
+    text: "รัศมีรอบตัวหรี่ลง เทวดาข้างวิมานมองแล้วรีบหลบตา ที่นั่งตัวเดิมนั่งเท่าไรก็ไม่สบาย ใจลอยลงไปข้างล่าง"
+    choices:
+      - text: "เรียกเขาไว้ บอกว่าไม่เป็นไร"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ลุกมานั่งพื้น หลับตาลง"
+        effects: {knowledge: 2}
+        merit: [{cat: neutral}]
+      - text: "มองลงไปหาบ้านที่เคยอยู่"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กำที่วางแขนไว้แน่น"
+        effects: {happiness: -1}
         merit: [{cat: neutral}]
