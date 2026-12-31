@@ -8522,21 +8522,25 @@ try {
   const content = loadContent();
   const CARDS = content.events.filter((e) => e.choices?.some((c) => c.id === 'wed_nikah'));
   const RITE = { อิสลาม: 'wed_nikah', คริสต์: 'wed_church' };
-  const look = (ev, religion, sex, identity) => {
+  const weds = (c) => [c, ...(c.outcomes ?? [])].some((x) => x.sets_flags?.includes('married') || (x.family ?? []).some((f) => f.marry));
+  const look = (ev, religion, sex, identity, money = 1e9) => {
     const st = newLife(7, content);
     Object.assign(st, { age: 24, sex, identity, religion });
     applyFamily(st, { family: [{ add: 'partner' }] });
-    Object.assign(st, { age: 26, money: 1e9, queue: [{ kind: 'eraEvent', ev, age: 26 }], due: [] });
+    Object.assign(st, { age: 26, money, queue: [{ kind: 'eraEvent', ev, age: 26 }], due: [] });
     st.done[ev.id] = true;
     const card = E.nextCard(st);
     const i = ev.choices.findIndex((c) => c.id === RITE[religion]);
-    return { id: ev.id, religion, sex, shown: !card.hidden?.[i], size: card.choices.length === ev.choices.length, mate: st.kin.find((m) => m.role === 'partner')?.sex };
+    const ways = ev.choices.filter((c, j) => weds(c) && !card.hidden?.[j] && !card.locked?.[j]).map((c) => c.id);
+    return { ways, id: ev.id, religion, sex, shown: !card.hidden?.[i], size: card.choices.length === ev.choices.length, mate: st.kin.find((m) => m.role === 'partner')?.sex };
   };
   const all = (sex, identity) => CARDS.flatMap((ev) => Object.keys(RITE).map((religion) => look(ev, religion, sex, identity)));
   const trans = all('ชาย', 'หญิงข้ามเพศ');
   check('ใบ 176 หญิงข้ามเพศคู่ชาย: ไม่เห็นนิกาห์/โบสถ์ ครบ 11 ใบ', CARDS.length === 11 && trans.every((r) => r.mate === 'ชาย' && !r.shown), JSON.stringify(trans.filter((r) => r.shown).slice(0, 3)));
   check('ใบ 176 หญิงข้ามเพศ: ปุ่มถูกซ่อน ไม่ถูกลบ (เลขลำดับในเซฟเท่าเดิม)', trans.every((r) => r.size));
   const others = [...all('ชาย'), ...all('หญิง')];
+  const broke = CARDS.flatMap((ev) => Object.keys(RITE).map((religion) => look(ev, religion, 'ชาย', 'หญิงข้ามเพศ', 0)));
+  check('ใบ 176 หญิงข้ามเพศคู่ชาย ไม่มีเงินเลย: ทุกใบยังเหลือทางแต่ง', broke.every((r) => r.ways.length >= 1), JSON.stringify(broke.filter((r) => !r.ways.length).slice(0, 4)));
   check('ใบ 176 คนอื่นศาสนาเดียวกันยังเห็นนิกาห์/โบสถ์', others.every((r) => r.shown), JSON.stringify(others.filter((r) => !r.shown).slice(0, 3)));
 }
 
