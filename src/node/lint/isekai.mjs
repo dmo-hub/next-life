@@ -18,7 +18,7 @@ export const ISEKAI_RULES = [
   { id: 'isekai-overlap', desc: `overlap_stage = [จาก, ถึง] ขั้นค่าซ้อนทับ 0–${OVERLAP_STAGE_MIN.length - 1} จำนวนเต็ม (รูปเดียวกับ when.overlap_stage ฝั่งไทย)` },
 ];
 
-const CARD_KEYS = ['id', 'ch', 'title', 'text', 'choices', 'minFame', 'adult', 'follow', 'overlap_stage', ...Object.keys(CONT_DECK)];
+const CARD_KEYS = ['id', 'ch', 'title', 'text', 'choices', 'minFame', 'adult', 'follow', 'overlap_stage', 'lost', ...Object.keys(CONT_DECK)];
 const CHOICE_KEYS = ['t', 'fx', 'text', 'stat', 'dc', 'tag', 'win', 'lose', 'flag', 'next', 'need', 'merit', 'upgrade'];
 const OUT_KEYS = ['fx', 'text', 'flag', 'next', 'upgrade'];
 const POWERS = ['major', 'falling', 'rising'];
@@ -53,7 +53,7 @@ export function lintIsekai(docs) {
       if (!Array.isArray(e.ch) || !e.ch.length || !e.ch.every((c) => CH.has(c))) bad(id, 'isekai-shape', `ch ต้องเป็นรายการชั้นของช่วงวัย (${[...CH].join(' ')})`);
       if (e.minFame !== undefined && !(isInt(e.minFame) && e.minFame > 0)) bad(id, 'isekai-shape', 'minFame ต้องเป็นจำนวนเต็มบวก');
       if (e.overlap_stage !== undefined && !isRange(e.overlap_stage, 0, OVERLAP_STAGE_MIN.length - 1)) bad(id, 'isekai-overlap', `overlap_stage ต้องเป็น [จาก, ถึง] ขั้น 0–${OVERLAP_STAGE_MIN.length - 1} จำนวนเต็ม ได้ ${JSON.stringify(e.overlap_stage)}`);
-      for (const k of ['adult', 'follow']) if (e[k] !== undefined && e[k] !== true) bad(id, 'isekai-shape', `${k} ใส่ได้แค่ true`);
+      for (const k of ['adult', 'follow', 'lost']) if (e[k] !== undefined && e[k] !== true) bad(id, 'isekai-shape', `${k} ใส่ได้แค่ true`);
       if (!Array.isArray(e.choices) || e.choices.length < 2 || e.choices.length > 4) bad(id, 'isekai-shape', 'ตัวเลือก 2–4 ข้อ');
 
       const decks = Object.keys(CONT_DECK).filter((k) => e[k] !== undefined);

@@ -5,6 +5,7 @@ cards:
     regions: [helvard, verdani, marishaven, red_sands]
     ch: [2, 3]
     overlap_stage: [2, 4]
+    lost: true
     title: เสื้อกั๊กสีส้ม
     text: 'ชายใส่เสื้อกั๊กสีส้มติดเบอร์ยืนอยู่ข้างถนนใหญ่ของ{land} ถือหมวกกันน็อกใบเดียว ไม่มีรถ เห็นคุณเดินมาก็ถามเป็นภาษาที่คุณไม่ได้ยินมานาน "ไปไหนครับพี่"'
     choices:
@@ -28,6 +29,7 @@ cards:
     regions: [helvard, verdani, marishaven, red_sands]
     ch: [2, 3]
     overlap_stage: [2, 4]
+    lost: true
     title: แผงสลากกลางตลาด
     text: 'หญิงวัยกลางคนสะพายแผงไม้เดินตลาดของ{land} แผ่นกระดาษเลขหกหลักเรียงเต็มแผง เธอถามทุกคนที่เดินผ่านว่า "งวดนี้ออกหรือยังจ๊ะ" ไม่มีใครตอบได้'
     choices:
