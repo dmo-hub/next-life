@@ -7228,6 +7228,65 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     check(`keep-choices ${name}: ลองอีกทาง — เพิ่มท้าย/มีคนรัก ได้ · แทรกกลาง/ไม่มีคนรัก ไม่ได้`, turn([c1, c2, c3, c4, c5, extra]) && turn(old.choices, WED, partner) && !turn([c1, extra, c2, c3, c4, c5]) && !turn(old.choices, WED));
   }
 }
+// world-overlap เซฟเก่า: ชีวิตที่ค้างจากรุ่นก่อนมีชุดจบโลกเล่นต่อจนจบปกติ ชุดจบโลกเริ่มชีวิตถัดไป
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const pick = (rng) => (card) => openChoices(card)[rng.int(0, openChoices(card).length - 1)];
+  // ชีวิตค่า 0 เดินถึงอายุ 30 แล้วตั้งค่าซ้อน ถ่ายตอนการ์ดรอเลือก
+  const saved = (seed, overlap) => {
+    let text = null;
+    playLife(seed, content, pick(makeRng(seed)), (card, st) => {
+      if (text || st.age < 30 || !card.choices?.length || !st.pending || st.pending.alloc) return;
+      st.overlap = overlap;
+      text = snapshot({ st, card }, content);
+      st.overlap = 0;
+    });
+    return text;
+  };
+  const older = (text) => {
+    const raw = JSON.parse(text);
+    delete raw.w;
+    return JSON.stringify(raw);
+  };
+  const go = (text, seed) => {
+    const { st, card } = restore(text, content);
+    const age = st.age;
+    choose(st, openChoices(card)[0]);
+    playLife(seed, content, pick(makeRng(seed)), undefined, st);
+    return { st, age };
+  };
+  const texts = Array.from({ length: 60 }, (_, i) => mixSeed(i, 3600)).map((seed) => ({ seed, text: saved(seed, E.OVERLAP_STAGE_MIN[4]) })).filter((x) => x.text);
+  const held = texts.map((x) => go(older(x.text), x.seed));
+  check('wo เซฟเก่าขั้นสุด: ชีวิตที่ค้างเล่นต่อจนจบ ไม่โลกสิ้น', texts.length >= 40 && held.every((h) => h.st.worldHold && h.st.dead && !h.st.worldEnded) && held.some((h) => h.st.age > h.age), `${held.filter((h) => h.st.worldEnded).length}/${texts.length} โลกสิ้น`);
+  const now = texts.map((x) => go(x.text, x.seed));
+  check('wo เซฟของรุ่นนี้เอง: ไม่ถูกเลื่อน โลกสิ้นปีเดิม', now.every((n) => !('worldHold' in n.st) && n.st.worldEnded && n.st.age === n.age), `${now.filter((n) => n.st.worldEnded).length}/${texts.length}`);
+  const again = (text) => {
+    const r = restore(text, content);
+    return snapshot({ st: r.st, card: r.card }, content);
+  };
+  const thrice = texts.slice(0, 10).map((x) => go(again(again(older(x.text))), x.seed));
+  check('wo เซฟเก่าโหลดซ้ำหลายรอบ: ยังเลื่อนอยู่', thrice.every((h) => h.st.worldHold && !h.st.worldEnded));
+  const low = restore(older(saved(texts[0].seed, E.OVERLAP_STAGE_MIN[4] - 1)), content).st;
+  const tripping = JSON.parse(older(saved(texts[0].seed, E.OVERLAP_STAGE_MIN[4] - 1)));
+  const mid = restore(JSON.stringify(tripping), content);
+  mid.st.trip = { probe: true };
+  const midHeld = restore(older(snapshot({ st: mid.st, card: mid.card }, content)), content).st;
+  check('wo ตัวควบคุม: ต่ำกว่าขั้นสุดหนึ่งแต้มไม่เพิ่มช่อง · มีทริปค้างอยู่จึงเลื่อน', !('worldHold' in low) && midHeld.worldHold === true);
+  const dead = held[0].st;
+  check('wo เซฟเก่าหน้าหลังตาย: ไม่เพิ่มช่อง', (() => {
+    const st = restore(older(snapshot({ st: { ...dead, worldHold: undefined } }, content)), content).st;
+    return !st.worldHold;
+  })());
+  const nexts = held.slice(0, 20).map((h, i) => {
+    const heir = nextLife(playAfterlife(h.st, (card) => card.choices.findIndex((_, k) => !card.locked?.[k])));
+    const inherited = 'worldHold' in heir;
+    const { state } = playLife(mixSeed(i, 3601), content, pick(makeRng(i)), undefined, heir);
+    return { inherited, state };
+  }).filter((n) => n.state.age >= 13);
+  check('wo รุ่นถัดจากชีวิตที่เลื่อน: ไม่สืบช่อง และเข้าชุดจบโลก', nexts.length >= 10 && nexts.every((n) => !n.inherited && n.state.worldEnded), `${nexts.filter((n) => n.state.worldEnded).length}/${nexts.length}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

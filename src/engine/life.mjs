@@ -2268,7 +2268,7 @@ export function nextCard(st) {
 export const WORLD_END = { ids: ['world_end_01', 'world_end_02', 'world_end_03', 'world_end_04'], stage: 4, from: 13 };
 const worldEnding = (st) => st.worldEnd !== undefined;
 function worldEndCard(st) {
-  if (!worldEnding(st) && (st.age < WORLD_END.from || overlapStageOf(st) < WORLD_END.stage)) return null;
+  if (!worldEnding(st) && (st.worldHold || st.age < WORLD_END.from || overlapStageOf(st) < WORLD_END.stage)) return null;
   const k = st.worldEnd ?? 0;
   st.advance = false;
   if (k >= WORLD_END.ids.length) {
