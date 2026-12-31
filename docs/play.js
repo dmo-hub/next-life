@@ -18799,6 +18799,7 @@ const ART_AHEAD = 3;
 let cardArt = null;
 const artAsked = new Set();
 const askArt = (age) => askArtSrc([ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]);
+const askArtFile = (src) => askArtSrc([src]);
 function askArtSrc(list) {
   for (const src of list) {
     if (!src || artAsked.has(src)) continue;
@@ -18809,7 +18810,6 @@ function askArtSrc(list) {
     sc.onload = () => (cardArt = self.NL_CARD_ART ?? null);
     document.head.append(sc);
   }
-const askArtFile = (src) => askArtSrc([src]);
 }
 function cpSvg(cls, w, h, parts) {
   const svg = svgEl('svg', { class: cls, viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
