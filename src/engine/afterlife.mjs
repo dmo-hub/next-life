@@ -10,7 +10,7 @@ import { newLedger, recordMerit, netLedger, SIN_CATS } from './merit.mjs';
 import { goalsMet, titlesOf } from './titles.mjs';
 import { heirPets, heirSibs, isDivorced, letterTo, deadKinOf, speechSex, spouseOf, parentSpouseOf, kidPathBonus } from './family.mjs';
 import { CHRONIC } from './death.mjs';
-import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenOk, poolMultiplier, fill, reckoning, weighted, AFTERLIFE_STAGE, disputes, choiceHints, noteDeed, standingOf, funeralGuests, realAt, netWorth, lifeTreeMain, lifeGatesOpen, overlapOf, overlapStep, overlapLeftIsekai, overlapStageOf, OVERLAP_STAGE_MIN, TABOO, worldDue } from './life.mjs';
+import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenOk, poolMultiplier, fill, reckoning, weighted, AFTERLIFE_STAGE, disputes, choiceHints, noteDeed, standingOf, funeralGuests, realAt, netWorth, lifeTreeMain, lifeGatesOpen, overlapOf, overlapStep, overlapLeftIsekai, overlapStageOf, OVERLAP_STAGE_MIN, TABOO, worldDue, WORLD_END } from './life.mjs';
 import { goneKind, ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
 import { ladderOf } from './rank.mjs';
 import { warnPick } from './warn.mjs';
@@ -305,6 +305,8 @@ const pathLocked = (af, id) => {
 };
 // ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0) · ชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
 const heirOverlap = (af) => (af.st.worldEnded ? 0 : overlapOf(af.st) + (af.isekaiLives.length && dlcOpen(af.st, 'overlap') ? 1 : 0));
+// ทายาทที่จะเจอชุดจบโลก (ใบ 476) · โตเกินอายุเริ่มชุดแล้ว (เซฟที่เลือกสืบต่อก่อนปุ่มล็อก) ไม่นับ คำเตือนบอกอายุผิด
+export const heirWorldDue = (heir) => worldDue(heir) && !(heir.start?.age >= WORLD_END.from);
 // การ์ดเลือกทางที่ค้างในเซฟเก่าคำนวณช่องล็อกไว้ก่อนมีกติกา
 export function relockPaths(af, card) {
   const i = PATHS.findIndex((p) => p.id === 'blood');

@@ -1,4 +1,4 @@
-// ด่านคำใบ้กำแพงโลกบนผังตระกูล (โลกซ้อนทับ ใบ 11): คำตามขั้น 1/2/3 · ขั้น 0 ไม่มีบรรทัด · ไม่มีตัวเลขในคำใบ้
+// ด่านคำใบ้กำแพงโลกบนผังตระกูล (โลกซ้อนทับ ใบ 11): คำตามขั้น 1–4 · ขั้น 0 ไม่มีบรรทัด · ขั้น 4 การ์ดส่งต่อมีคำเตือนโลกสิ้น (ใบ 476) · ไม่มีตัวเลขในคำใบ้
 // ครบ 3 จุดที่วาดผังตระกูล (การ์ดจบปรโลก · การ์ดแรกเกิดรุ่นถัดไป · แผงครอบครัว) · จอ 390/1280 ไม่ล้น · error 0
 // ขั้นต้องเดินข้ามโลกจริงถึงจะสูง ซึ่งกดผ่านหน้าเว็บไม่ไหว ⇒ ตัดตัวอ่านขั้นในบันเดิลให้อ่านจาก localStorage แทน
 // (ไม่ผูกเลขเกณฑ์ใน life.mjs — เกณฑ์เปลี่ยนด่านนี้ไม่ต้องแก้)
@@ -15,7 +15,8 @@ try {
   console.error('ไม่พบ playwright-core — ติดตั้งตามหัวไฟล์ scripts/shots.mjs หรือตั้ง PW_CORE');
   process.exit(2);
 }
-const WORDS = { 1: 'ม่านระหว่างโลก: บาง', 2: 'ม่านระหว่างโลก: ขาด', 3: 'ม่านระหว่างโลก: ฉีกกว้าง' };
+const WORDS = { 1: 'ม่านระหว่างโลก: บาง', 2: 'ม่านระหว่างโลก: ขาด', 3: 'ม่านระหว่างโลก: ฉีกกว้าง', 4: 'ม่านระหว่างโลก: ใกล้ทลาย' };
+const WARN = 'พญายมพลิกสมุดถึงชาติหน้า';
 const ANY = 'ม่านระหว่างโลก';
 const STAGE_DEF = 'const overlapStageOf = (st) => OVERLAP_STAGE_MIN.findLastIndex((min) => overlapOf(st) >= min);';
 const docs = new URL('../docs/', import.meta.url);
@@ -45,7 +46,7 @@ async function playToEnd(page) {
 }
 
 let fail = 0;
-for (const stage of [0, 1, 2, 3]) {
+for (const stage of [0, 1, 2, 3, 4]) {
   const want = WORDS[stage] ?? null;
   const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
   const errors = [];
@@ -60,6 +61,7 @@ for (const stage of [0, 1, 2, 3]) {
   const seen = {};
   let worst = await over(page);
   seen.endCard = veilLines(await body(page));
+  const warned = (await body(page)).includes(WARN);
   if (reached) {
     await btn(page, 'ไปเกิด').click();
     await page.waitForTimeout(800);
@@ -82,6 +84,7 @@ for (const stage of [0, 1, 2, 3]) {
     const ok = want ? lines.length === 1 && lines[0].trim() === want : lines.length === 0;
     if (!ok) bad.push(`${k}=${JSON.stringify(lines)}`);
   }
+  if (reached && warned !== (stage === 4)) bad.push(`คำเตือนโลกสิ้น ${warned ? 'ขึ้นผิดขั้น' : 'ไม่ขึ้น'}`);
   if (Object.values(seen).flat().some((l) => /\d/.test(l))) bad.push('คำใบ้มีตัวเลข');
   if (worst > 0) bad.push(`ล้น ${worst}px`);
   if (errors.length) bad.push(`error ${errors.length}`);

@@ -7339,6 +7339,51 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   }
 }
 
+// ใบ 476 คำเตือนก่อนรุ่นที่ต้องเจอโลกสิ้น: อ่านจากทายาท · ชาติต่างโลกคั่นดันขั้นได้หลังเลือกทาง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const top = E.OVERLAP_STAGE_MIN[E.WORLD_END.stage];
+  const ISEKAI = E.PATHS.findIndex((p) => p.id === 'isekai');
+  const REBORN = E.PATHS.findIndex((p) => p.id === 'reborn');
+  const open = (card) => card.choices.findIndex((_, i) => !card.locked?.[i]);
+  const run = (k, overlap, path, extra) => {
+    const af = E.startAfterlife({ ...playLife(mixSeed(k, 4760), content, BOTS.สุ่ม).state, overlap, ...extra });
+    let took = false;
+    for (let i = 0; i < 500; i++) {
+      const card = E.nextAfterCard(af);
+      if (card.done) {
+        af.last = card;
+        return af;
+      }
+      if (card.kind === 'path' && !took) {
+        if (card.locked?.[path]) return null;
+        took = true;
+        E.chooseAfter(af, path);
+      } else if (card.choices?.length) E.chooseAfter(af, open(card));
+    }
+    return null;
+  };
+  const k = Array.from({ length: 400 }, (_, i) => i).find((i) => run(i, 0, ISEKAI) && run(i, 0, REBORN));
+  check('476 หาชีวิตที่เลือกได้ทั้งต่างโลกและเกิดใหม่', k !== undefined);
+  if (k !== undefined) {
+    const seen = (af) => `${af.heir.overlap ?? 0}/${E.heirWorldDue(af.heir)}`;
+    const is = (name, af, want) => check(`476 ${name}`, seen(af) === want, `${seen(af)} ≠ ${want}`);
+    is('ต่างโลกดันจากแต้มรองสุดท้ายถึงขั้นสุด', run(k, top - 1, ISEKAI), `${top}/true`);
+    is('ตัวควบคุม เกิดใหม่แต้มเดียวกันไม่เตือน', run(k, top - 1, REBORN), `${top - 1}/false`);
+    is('ต่ำกว่าสองแต้ม ไม่เคยออกจากต่างโลก ต่างโลกดันไม่ถึง', run(k, top - 2, ISEKAI), `${top - 1}/false`);
+    const left = { lineage: [{ gen: 1, name: 'ปู่', sex: 'ชาย', province: 'เลย', cls: 'พออยู่พอกิน', age: 60, realm: 'มนุษย์', path: 'isekai', isekai: true, standing: [] }] };
+    is('ตระกูลเคยออกจากต่างโลก สองแต้มถึงขั้นสุด', run(k, top - 2, ISEKAI, left), `${top}/true`);
+    is('เกิดใหม่ขั้นสุดอยู่แล้ว เตือน', run(k, top, REBORN), `${top}/true`);
+    is('ชีวิตจากเซฟเก่าที่ถูกเลื่อน ทายาทได้คำเตือน', run(k, top, REBORN, { worldHold: true }), `${top}/true`);
+    is('โลกสิ้นไปแล้ว โลกใหม่ไม่เตือน', run(k, top, REBORN, { worldEnded: true }), '0/false');
+    const af = run(k, top, REBORN);
+    const back = restore(snapshot({ st: af.st, af, card: af.last, ui: {} }, content), content);
+    check('476 เซฟที่ค้างบนการ์ดส่งต่อ โหลดแล้วยังเตือน', E.heirWorldDue(back.af.heir));
+    check('476 ทายาทโตเกินอายุเริ่มชุด ไม่เตือนอายุผิด', !E.heirWorldDue({ ...af.heir, start: { age: E.WORLD_END.from } }) && E.heirWorldDue({ ...af.heir, start: { age: E.WORLD_END.from - 1 } }));
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
