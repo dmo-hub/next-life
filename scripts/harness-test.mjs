@@ -8368,6 +8368,30 @@ try {
   check('ใบ 176 ใบที่ผู้เล่นเป็นฝ่ายขอขึ้นต้น "ขอ" · ใบที่ถูกขอขึ้นต้น "ตกลง"', CARDS.every((id) => lead(id) === (asker.includes(id) ? 'ขอ' : 'ตกลง')), CARDS.map((id) => `${id}:${lead(id)}`).join(' '));
 }
 
+// ใบ 176 หญิงข้ามเพศแต่งกับคู่ชาย: ไม่เห็นนิกาห์/โบสถ์ · คนอื่นศาสนาเดียวกันยังเห็น · ซ่อน ไม่ลบ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const CARDS = content.events.filter((e) => e.choices?.some((c) => c.id === 'wed_nikah'));
+  const RITE = { อิสลาม: 'wed_nikah', คริสต์: 'wed_church' };
+  const look = (ev, religion, sex, identity) => {
+    const st = newLife(7, content);
+    Object.assign(st, { age: 24, sex, identity, religion });
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    Object.assign(st, { age: 26, money: 1e9, queue: [{ kind: 'eraEvent', ev, age: 26 }], due: [] });
+    st.done[ev.id] = true;
+    const card = E.nextCard(st);
+    const i = ev.choices.findIndex((c) => c.id === RITE[religion]);
+    return { id: ev.id, religion, sex, shown: !card.hidden?.[i], size: card.choices.length === ev.choices.length, mate: st.kin.find((m) => m.role === 'partner')?.sex };
+  };
+  const all = (sex, identity) => CARDS.flatMap((ev) => Object.keys(RITE).map((religion) => look(ev, religion, sex, identity)));
+  const trans = all('ชาย', 'หญิงข้ามเพศ');
+  check('ใบ 176 หญิงข้ามเพศคู่ชาย: ไม่เห็นนิกาห์/โบสถ์ ครบ 11 ใบ', CARDS.length === 11 && trans.every((r) => r.mate === 'ชาย' && !r.shown), JSON.stringify(trans.filter((r) => r.shown).slice(0, 3)));
+  check('ใบ 176 หญิงข้ามเพศ: ปุ่มถูกซ่อน ไม่ถูกลบ (เลขลำดับในเซฟเท่าเดิม)', trans.every((r) => r.size));
+  const others = [...all('ชาย'), ...all('หญิง')];
+  check('ใบ 176 คนอื่นศาสนาเดียวกันยังเห็นนิกาห์/โบสถ์', others.every((r) => r.shown), JSON.stringify(others.filter((r) => !r.shown).slice(0, 3)));
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ

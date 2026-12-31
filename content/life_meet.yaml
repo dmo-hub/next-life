@@ -67,6 +67,7 @@ events:
       - id: wed_nikah
         text: "ตกลง แล้วเข้าพิธีนิกาห์"
         show_if: {religion: [อิสลาม]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -74,6 +75,7 @@ events:
       - id: wed_church
         text: "ตกลง แล้วแต่งกันในโบสถ์"
         show_if: {religion: [คริสต์]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -127,6 +129,7 @@ events:
       - id: wed_nikah
         text: "ขอ แล้วเข้าพิธีนิกาห์"
         show_if: {religion: [อิสลาม]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -134,6 +137,7 @@ events:
       - id: wed_church
         text: "ขอ แล้วแต่งกันในโบสถ์"
         show_if: {religion: [คริสต์]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -203,6 +207,7 @@ events:
       - id: wed_nikah
         text: "ตกลง แล้วเข้าพิธีนิกาห์"
         show_if: {religion: [อิสลาม]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -210,6 +215,7 @@ events:
       - id: wed_church
         text: "ตกลง แล้วแต่งกันในโบสถ์"
         show_if: {religion: [คริสต์]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -263,6 +269,7 @@ events:
       - id: wed_nikah
         text: "ตกลง แล้วเข้าพิธีนิกาห์"
         show_if: {religion: [อิสลาม]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
@@ -270,6 +277,7 @@ events:
       - id: wed_church
         text: "ตกลง แล้วแต่งกันในโบสถ์"
         show_if: {religion: [คริสต์]}
+        hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
