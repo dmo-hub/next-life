@@ -1,5 +1,5 @@
 // กติกาฉากช่วงที่ 7 (B06): ฉากระหว่างชาติอ่านโดย afterlife.mjs ไม่ใช่ลูปชีวิต — ฟิลด์ที่ลูปชีวิตใช้จึงไม่มีผลที่นี่
-import { AFTERLIFE_STAGE, STAT_KEYS } from './vocab.mjs';
+import { AFTERLIFE_STAGE, STAT_KEYS, CATEGORIES } from './vocab.mjs';
 import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS, BRAHMA } from '../../engine/afterlife.mjs';
 import { COURT_SCENES, NEAR_DEATH } from '../../engine/court.mjs';
 import { meritId, SIN_CATS } from '../../engine/merit.mjs';
@@ -51,6 +51,25 @@ export const rules = [
         if (!hell) r(`.${k}`, `${k} ใช้ได้เฉพาะ scene loop realm [hell]`);
         if (!(Array.isArray(e[k]) && e[k].length && e[k].every((x) => ok.includes(x)))) r(`.${k}`, `${k} ต้องเป็นรายการจาก ${ok.join(' ')}`);
       }
+    },
+  },
+  {
+    id: 'loop-cat',
+    desc: `loop_cat = หมวดที่โฟกัสปรโลกถ่วง (${CATEGORIES.join(' ')}) ใช้ได้เฉพาะ scene loop (tld114)`,
+    event(e, ctx, r) {
+      if (e.loop_cat === undefined) return;
+      if (e.scene !== 'loop') r('.loop_cat', 'loop_cat ใช้ได้เฉพาะ scene loop');
+      if (!CATEGORIES.includes(e.loop_cat)) r('.loop_cat', `loop_cat ต้องเป็นหนึ่งใน ${CATEGORIES.join(' ')}`);
+    },
+  },
+  {
+    id: 'deva-omen',
+    desc: 'omen = นิมิตก่อนจุติ (1 = ปีรองสุดท้าย · 2 = ปีสุดท้าย) ใช้ได้เฉพาะ scene loop realm [deva] และไม่มี when (tld114)',
+    event(e, ctx, r) {
+      if (e.omen === undefined) return;
+      if (!(e.scene === 'loop' && list(e.realm).join() === 'deva')) r('.omen', 'omen ใช้ได้เฉพาะ scene loop realm [deva]');
+      if (e.omen !== 1 && e.omen !== 2) r('.omen', 'omen ต้องเป็น 1 หรือ 2');
+      if (e.when !== undefined) r('.when', 'ใบ omen ไม่มี when — บังคับออกทุกคนที่อยู่ถึงท้ายวง');
     },
   },
   {
