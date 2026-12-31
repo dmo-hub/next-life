@@ -8,6 +8,7 @@
 // ตัวควบคุม (รันทุกครั้ง): ตัด id 1 ตัว → ก ต้องเห็น · ตัดการ์ดที่เซฟค้าง → ค ต้องเห็น stale · เซฟรูปแบบอื่น → restore ต้องพัง
 // --save (ผู้รวมงานรันหลัง bump): เขียนฐานใหม่ทั้งสองไฟล์จากเวอร์ชันนี้ · ไม่มีฐาน = ตก ไม่ใช่ผ่านเงียบ
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { newLife, nextCard, choose, makeRng, mixSeed, TITLES, FAMILY_TITLES, startAfterlife, nextAfterCard, chooseAfter, nextLife, lifeGateOpen } from '../src/engine/index.mjs';
 import { snapshot, restore, repairLife, SNAP_V } from '../src/engine/save.mjs';
 import { ERA_PICS } from '../src/ui/art.mjs';
@@ -38,6 +39,12 @@ const content = loadContent();
 const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
 const { version } = readVersion();
 
+// ปุ่มต่อการ์ด: เซฟที่ค้างชี้ปุ่มด้วยเลขลำดับ ⇒ ของเดิมต้องเป็นส่วนต้นของรายการใหม่ · ปุ่มไม่มี id จำด้วยแฮชของคำ
+const choiceKey = (c) => c.id ?? `#${createHash('sha1').update(c.text).digest('hex').slice(0, 8)}`;
+const choiceKeys = (events) => Object.fromEntries(events.map((e) => [e.id, (e.choices ?? []).map(choiceKey)]));
+// เงื่อนไข+ผลของการ์ด (ไม่รวมคำปุ่ม): เปลี่ยนโดยจำนวนปุ่มเท่าเดิม = การ์ดค้างอาจถูกทิ้งหรือกดแล้วได้ผลคนละอย่าง
+const cardMark = (e) => createHash('sha1').update(JSON.stringify([e.when ?? null, (e.choices ?? []).map(({ text, ...c }) => c)])).digest('hex').slice(0, 8);
+const movedCards = (base, now) => Object.keys(base).filter((id) => now[id] && base[id].some((k, i) => now[id][i] !== k));
 // การ์ดที่ของอื่นอ้างถึง: ผลย้อน/การ์ดต่อจากตัวเลือก + การ์ดที่ปลดภาพในสมุดภาพ (ช่อง era ของการ์ด · PIC_FOLLOW ของหน้าเว็บ)
 function referencedEvents() {
   const ref = new Set();
@@ -60,6 +67,8 @@ function collect() {
     picSlots: Object.entries(ERA_PICS).flatMap(([id, slots]) => [`e:${id}`, ...slots.map(([k]) => `s:${id}:${k}`)]),
     refEvents: referencedEvents(),
     events: content.events.map((e) => e.id),
+    choices: choiceKeys(content.events),
+    marks: Object.fromEntries(content.events.filter((e) => e.choices?.length).map((e) => [e.id, cardMark(e)])),
     storage: [...new Set([...app.matchAll(/'(next-life-[\w-]+)'/g)].map((m) => m[1]))].sort(),
   };
 }
@@ -180,6 +189,11 @@ check('ก. id ของสะสม/การ์ดที่ถูกอ้า�
 if (lost.events.length) console.log(`  ⚠ การ์ดหายที่ไม่มีใครอ้าง ${lost.events.length} ใบ (เตือน ไม่ตก · เซฟที่ค้างการ์ดเหล่านี้จั่วใหม่): ${lost.events.join(' ')}`);
 check('ข. key ที่เก็บในเครื่องผู้เล่น ห้ามหาย', lost.storage.length, lost.storage.length ? ` · ${lost.storage.join(' ')}` : ` (${now.storage.length} key)`);
 
+const moved = movedCards(base.choices ?? {}, now.choices);
+check('ก′ ปุ่มเดิมของทุกการ์ดอยู่ตำแหน่งเดิม (เพิ่มได้เฉพาะต่อท้าย)', base.choices ? moved.length : 1, base.choices ? (moved.length ? ` · ${moved.join(' ')}` : ` (${Object.keys(base.choices).length} ใบ)`) : ' · ฐานไม่มีรายการปุ่ม (npm run keep -- --save)');
+const changed = Object.keys(base.marks ?? {}).filter((id) => now.marks[id] && now.marks[id] !== base.marks[id] && now.choices[id].length === base.choices?.[id]?.length);
+if (changed.length) console.log(`  ⚠ การ์ดที่เงื่อนไขหรือผลเปลี่ยนโดยจำนวนปุ่มเท่าเดิม ${changed.length} ใบ (เตือน ไม่ตก · เซฟที่ค้างการ์ดเหล่านี้ตอนโหลดตรวจแค่คนใน when.family · ช่องอื่นไม่ตรวจ): ${changed.join(' ')}`);
+
 const { snaps, version: snapsVer } = JSON.parse(readFileSync(SNAPS_FILE, 'utf8'));
 const kb = readFileSync(SNAPS_FILE).length / 1024;
 const sum = { restoreFail: 0, stale: 0, keptBad: 0, playFail: 0 };
@@ -241,6 +255,10 @@ check(`  เซฟฐานไม่เกิน ${SNAPS_MAX_KB} KB`, kb > SNAPS
   // คิวไม่มีวันหมด = เดินผ่าน nextCard จริงแต่ไปไม่ถึงความตาย ต้องจบที่เพดาน ไม่ใช่ผ่านหรือค้าง
   const endless = replay(snaps.find((s) => !s.after), content, 1, (st) => st.queue.push({ kind: 'result', type: 'B', age: st.age, text: 'วน' }));
   check(`  ตัวควบคุม: เซฟที่วนไม่จบ → ถูกจับที่เพดาน ${PLAY_MAX} การ์ด`, endless.err?.includes(`ไม่จบใน ${PLAY_MAX}`) ? 0 : 1);
+  const two = Object.keys(now.choices).find((id) => now.choices[id].length > 1);
+  const [a, b, ...rest] = now.choices[two];
+  const seen = (list) => movedCards({ [two]: now.choices[two] }, { [two]: list }).length;
+  check('  ตัวควบคุม: แทรกกลาง · ตัดปุ่ม · สลับ → ก′ เห็น · ต่อท้าย → ไม่เห็น', seen([a, 'x', b, ...rest]) && seen([b, ...rest]) && seen([b, a, ...rest]) && !seen([a, b, ...rest, 'x']) ? 0 : 1);
   check('  ตัวควบคุม: ตัดฉายา 1 · key 1 → ก/ข เห็น · ตัดการ์ดที่เซฟค้าง → stale · เซฟรูปแบบอื่น → restore พัง', (cl.titles.length >= 1 ? 0 : 1) + (cl.storage.length >= 1 ? 0 : 1) + (st ? 0 : 1) + (vBad ? 0 : 1));
 }
 process.exitCode = fail ? 1 : 0;
