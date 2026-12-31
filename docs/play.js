@@ -17312,10 +17312,10 @@ function worldShelf(body, fresh) {
 
 // จุดแดงที่ทางเข้าชั้นสมุด (B116 → B130): ชีวิตใหม่ในสมุดอนุสรณ์ · ฉายาใหม่ · ภาพใหม่ ที่ยังไม่เปิดดู
 // ลิงก์ท้ายหน้าซ่อนในฉากที่มีเมนู แต่ยังเป็นทางเข้าของต่างโลก/ปรโลก ⇒ ติดจุดทั้งสองที่ · หน้าเคยจากไปไม่มีจุด (d ว่างเสมอ)
-const shelfFresh = () => ({ m: memoUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [], w: worldsRead().n });
+const shelfFresh = () => ({ m: memoUnseen(), s: soulUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [], w: worldsRead().n });
 function shelfDot() {
   const f = shelfFresh();
-  const n = f.m.length + f.t.length + f.p.length + f.k.length + f.d.length + f.w.length;
+  const n = f.m.length + f.s.length + f.t.length + f.p.length + f.k.length + f.d.length + f.w.length;
   for (const a of document.querySelectorAll('#shelfLink, .mnav [data-menu="shelf"]')) {
     a.querySelector('.new-dot')?.remove();
     if (n) a.append(newDot(`มีของใหม่ในชั้นสมุด ${n}`));
@@ -17828,7 +17828,7 @@ async function shareBlob(facts) {
     }
     text(facts.name, '700 72px Srisakdi, serif', c('cream'), 84, 4, 1);
     text(`${lifeEndWord(goneKind(st))} ${facts.age}`, '700 96px Srisakdi, serif', c('gold2'), 110, 16, 1);
-    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58);
+    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58, 0, 1);
     text(facts.job, '400 36px Sarabun, sans-serif', c('sand'), 52);
     rule(44);
     if (facts.title) {
