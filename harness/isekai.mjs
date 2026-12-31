@@ -6,6 +6,7 @@ import { startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocus
 import { CONT_LIFE, CONT_REGIONS, CONT_RACES, CONT_END, CONT_MOVE, contNeighbors } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, isekaiBot } from './bots.mjs';
+import { GODDESS_VOWS } from '../src/engine/index.mjs';
 import { contDeckWrong } from './continent.mjs';
 
 // ล็อก DLC (NL_DLC=locked): ด่านนี้พาผู้เล่นเข้าต่างโลก/ซ้อนทับโดยตั้งใจ ล็อกแล้วทำไม่ได้ — รายงานแทนด้วยด่าน dlc (ชีวิตเข้าต่างโลก = 0 · ค่าซ้อนทับ = 0)
@@ -411,6 +412,27 @@ for (const [k, m] of Object.entries(reach)) check(`${k}มีบอทถึง`
 // ต้องได้ชาติต่างโลกติดกัน = stay + 1 พอดี · ปรโลกตัดสินทุกชาติ · ผังตระกูลต่อแถวต่างโลกครบ · ขากลับเกิดเป็นคน
 const PATH_ISEKAI = 2, PATH_REBORN = 1;
 let stayBad = 0, backBad = 0, loreCarryBad = 0, legendCarryBad = 0, legendRows = 0, stayMax = 0;
+// คำสัญญา: เทพธิดาโผล่ = ผู้เล่นเลือกเองหลังห้องสีขาว · ไม่โผล่ = ไม่มีใบ · เซฟที่มีคำสัญญาแล้วไม่ถามซ้ำ
+let vowBad = 0;
+for (let i = 0; i < lives; i++) {
+  const cfg = { seed: mixSeed(seed, 0x27 + i), past: 'สมชาย' };
+  const enter = (isk) => { nextIsekaiCard(isk); chooseIsekai(isk, 0); return isk; };
+  const isk = enter(startIsekai({ ...cfg, blessed: true }));
+  const card = nextIsekaiCard(isk);
+  const k = i % GODDESS_VOWS.length;
+  if (card.step !== 'vow' || isk.vow !== null || card.choices.length !== GODDESS_VOWS.length || GODDESS_VOWS.length < 2) vowBad++;
+  if (JSON.stringify(nextIsekaiCard(isk)) !== JSON.stringify(card)) vowBad++;
+  try { chooseIsekai(isk, GODDESS_VOWS.length); vowBad++; } catch { /* ต้องโยน */ }
+  chooseIsekai(isk, k);
+  if (isk.vow !== GODDESS_VOWS[k].id || nextIsekaiCard(isk).step !== 'skill') vowBad++;
+  const plain = enter(startIsekai(cfg));
+  if (plain.vow !== null || nextIsekaiCard(plain).step !== 'skill') vowBad++;
+  const old = startIsekai({ ...cfg, blessed: true });
+  old.vow = GODDESS_VOWS[k].id;
+  if (enter(old).step !== 'skill') vowBad++;
+}
+check('เทพธิดาโผล่ = เลือกคำสัญญาเองในห้องสีขาว', vowBad, `${lives} ชาติ`);
+
 // เพดานการ์ดของลูปอยู่ต่อ: ทุกชาติติดกันจบในเพดานของชาติเดียว + การ์ดปรโลกรอบละไม่ถึงร้อย — ชนเพดาน = บอทวนไม่จบ
 const STAY_GUARD = (ISEKAI.stay + 1) * (CARD_CAP + 100);
 const stayPick = (card, rng, af) => (af.pending?.path ? (card.locked?.[PATH_ISEKAI] ? PATH_REBORN : PATH_ISEKAI) : BOTS.สุ่ม(card, rng));

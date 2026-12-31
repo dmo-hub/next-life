@@ -15,7 +15,7 @@ import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
 import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
-import { entryCard, ENTRY, lifeEndWord, isGone, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
+import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
@@ -201,7 +201,12 @@ export const schoolOf = (st, age = st.age) => (st.school && age >= SCHOOL_FROM ?
 // คำนำหน้าของนักเรียนเตรียมทหาร: "นรม." ตั้งแต่วันรายงานตัว แล้วเป็น "นตท." เมื่อได้ชุดปกติ (เจ้าของเคาะ 2026-11-11)
 const CADET_TITLES = ['นรม.', 'นตท.'];
 // ป้ายสถานะงานบนจอ: ก่อนมีงานไม่โชว์อาชีพ (อาชีพตอนเกิดเป็นของครอบครัว ใช้คิดเงินติดตัวเท่านั้น)
+// ร่างทรง (world-overlap 20) เป็นธงนอกบันได: ต่อท้ายชื่องานจุดเดียว หัวการ์ด แผง สรุป และภาพแชร์จึงได้ครบ
+export const sideJob = (st) => (st.flags?.medium ? ' · ร่างทรง' : '');
 export function jobText(st, age = st.age) {
+  return mainJobText(st, age) + sideJob(st);
+}
+function mainJobText(st, age) {
   if (st.workFrom === null) {
     // นตท. (สอบติดเตรียมทหาร) ใช้ track โรงเรียนนายร้อยชั่วคราว — ป้ายบนจอต้องเป็นนักเรียนเตรียมทหาร (เจ้าของเคาะ A 2026-11-06)
     // ช่วงแรกเป็น "นรม." (นักเรียนใหม่) ได้ชุดปกติแล้วเป็น "นตท." ทั้งสองแบบคือนักเรียนเตรียมทหาร (เจ้าของเคาะ 2026-11-11)
@@ -384,6 +389,7 @@ export function newLife(seed, content, heir = null) {
     fame: heir?.fame ?? 0,
     // ค่าซ้อนทับของตระกูล (overlapOf) — ใส่ช่องเฉพาะเมื่อ > 0 ⇒ ตระกูลที่ไม่เคยข้ามโลกได้สถานะเท่าเดิมทุกไบต์ · เซฟเก่าไม่มีช่อง = 0
     ...(heir?.overlap && { overlap: heir.overlap }),
+    ...(heir?.worldSeen && { worldSeen: heir.worldSeen }),
     // ก้อน DLC ที่ล็อกของตระกูลนี้ · ทายาทรับต่อจากรุ่นก่อน · ปลดครบ = ไม่มีช่อง (ไบต์เท่าเดิม) · ทายาทที่ไม่ส่ง dlc ใช้ค่าเริ่ม
     ...(dlc && { dlc }),
     // ความจำข้ามชาติ (past.mjs) + อาชีพที่ติดพรสวรรค์มา — ชีวิตแรกไม่มีช่อง
@@ -503,6 +509,16 @@ function markStage(st) {
   return { age: st.age, stage: stageOf(st.age), price: st.price, money: st.money, ...Object.fromEntries(STAT_KEYS.map((k) => [k, st[k]])) };
 }
 
+// บรรทัดสภาพโลกของสรุปช่วงวัย (โลกซ้อนทับขั้น 3 ขึ้นไป) เลือกตามช่วงที่เพิ่งจบ ไม่สุ่ม
+const WORLD_RECAP = {
+  'เด็ก': 'เด็กในซอยเล่นเป็นนักล่ากันจนเย็น ไม่มีใครยอมเป็นตัวมอนสเตอร์',
+  'วัยรุ่น': 'ใต้ป้ายรับสมัครนักล่ามีชื่อคนที่ไม่ได้กลับออกมาเขียนต่อกันยาว เพื่อนบางคนยืนอ่านอยู่นาน',
+  'หนุ่มสาว': 'ป้ายบ้านเช่าเขียนว่าห่างจากเกตกี่ป้ายรถ คนมาดูถามข้อนี้ก่อนถามค่าเช่า',
+  'ทำงาน': 'เกตเปิดขวางทางไปทำงาน คนก็แค่ฝากบอกกันว่าวันนี้เข้าสาย',
+  'กลางคน': 'แม่ค้าตั้งแผงหน้าเกตแต่เช้า ขายข้าวห่อให้ทีมที่รอเข้า',
+  'ชรา': 'ตกค่ำมีเงาคนมานั่งที่ชานบ้าน ทุกคนเห็น จึงตักข้าวเผื่อไว้อีกจาน',
+};
+
 // สรุปช่วงวัยที่เพิ่งจบ: ตัวเลือกที่เลือก + ค่าสถานะ/เงินต้นช่วง → ตอนนี้ · อ่าน state ล้วน ไม่ดึงเลขสุ่มของโลก
 // ไม่มีค่าบัญชีบุญบาป — การ์ดทุกใบถูก harness ตรวจรั่ว
 // lastAge = อายุสุดท้ายของช่วง: การ์ดเปลี่ยนช่วงออกตอนขึ้นอายุแรกของช่วงใหม่แล้ว
@@ -514,6 +530,7 @@ function stageRecap(st, lastAge) {
     items,
     moneySeries: st.trail.filter((p) => p.year >= st.birthYear + m.age),
     stage: m.stage,
+    ...(overlapStageOf(st) >= 3 && { world: WORLD_RECAP[m.stage] }),
     fromAge: m.age,
     toAge: lastAge,
     picks: st.log.filter((x) => x.age >= m.age).map(({ age, text }) => ({ age, text })),
@@ -1162,7 +1179,7 @@ function gainLoot(st, ids) {
   st.items = it;
   const item = reg.list[id];
   let where;
-  if (!it.wear[item.slot]) {
+  if (!item.use && !it.wear[item.slot]) {
     it.wear[item.slot] = id;
     where = ` ใส่ช่อง${reg.slots[item.slot]}`;
   } else if (it.bag.length < it.cap) {
@@ -1980,7 +1997,7 @@ function choiceLocks(st, ev) {
     locked: ev.choices.map((c) => lockReason(st, c)),
     // ตัวเลือกที่พาเข้าสาย (ป้าย gate) ซ่อนจนประตูเปิด — ล็อกไว้ด้วย (กดไม่ได้ · บอทข้าม) แต่ไม่ตัดออก
     // เพราะ harness/เซฟ/ผลย้อนจับตัวเลือกด้วยเลขลำดับในเนื้อหา · ใบที่ไม่มีป้ายไม่มีช่องนี้
-    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c)) }),
+    ...(ev.choices.some((c) => c.gate || c.show_if || c.hide_if || c.only_sex || c.use_item) && { hidden: ev.choices.map((c) => gateShut(st, c) || choiceHidden(st, c) || sexShut(st, c) || itemShut(st, c)) }),
     ...moneyShort(ev, st),
     ...reluctantField(st, ev),
   };
@@ -2083,6 +2100,7 @@ function lockReason(st, c, extra = 0) {
   if (gateShut(st, c)) return GATE_LOCK;
   if (choiceHidden(st, c)) return HIDE_LOCK;
   if (sexShut(st, c)) return SEX_LOCK;
+  if (itemShut(st, c)) return ITEM_LOCK;
   if (c.effects?.grey_launder) {
     const g = greyLaunderLock(st);
     if (g) return g;
@@ -2170,7 +2188,7 @@ export const openChoices = (card) => card.choices.map((_, i) => i).filter((i) =>
 // ตัวเลือกบนการ์ดผล (ui-redo 343): ปุ่มสร้างตอนการ์ดออก · ชุดหาย · เหลือไม่ถึง 2 ข้อ · กดไม่ได้สักข้อ = ปุ่มถัดไปเหมือนเดิม
 // pending เก็บตัวเลือกดิบเรียงตรงการ์ด — เซฟที่ค้างการ์ดนี้จึงเล่นต่อได้แม้ชุดในเนื้อหาเปลี่ยน
 function openResult(st, card) {
-  if (card.kind !== 'result' || !card.rc || st.dead || st.court || st.trip) return card;
+  if (card.kind !== 'result' || !card.rc || st.dead || st.court || st.trip || worldEnding(st)) return card;
   const v = resultVariant(st.content.resultChoices, card.rc, card.evId, st.age, st.seed);
   if (!v) return card;
   // ก่อนเริ่มทำงานเด็กไม่มีกระเป๋าจ่าย — ข้อที่เสียเงินไม่ขึ้น
@@ -2244,6 +2262,30 @@ export function nextCard(st) {
   const text = st.because;
   delete st.because;
   return { ...card, because: text };
+}
+// ชุดจบโลก (world-overlap 32): ออกตามลำดับในปีเดียว ระหว่างชุดไม่เดินปีและผลการ์ดฆ่าไม่ได้ จบใบสุดท้าย = หายไปพร้อมโลก
+// st.worldEnd = ใบที่ออกไปแล้ว · ชีวิตที่ไม่ถึงขั้นสุดไม่มีช่องนี้ ⇒ เดินเท่าเดิมทุกไบต์
+export const WORLD_END = { ids: ['world_end_01', 'world_end_02', 'world_end_03', 'world_end_04'], stage: 4, from: 13 };
+const worldEnding = (st) => st.worldEnd !== undefined;
+export const worldDue = (st) => overlapStageOf(st) >= WORLD_END.stage;
+function worldEndCard(st) {
+  if (!worldEnding(st) && (st.worldHold || st.age < WORLD_END.from || !worldDue(st))) return null;
+  const k = st.worldEnd ?? 0;
+  st.advance = false;
+  if (k >= WORLD_END.ids.length) {
+    st.dead = true;
+    st.worldEnded = true;
+    // ไม่มีใครเหลือตามหา และไม่มีปีถัดไปให้เรื่องนัด
+    st.searched = true;
+    st.due = [];
+    st.scheduled = [];
+    return deathCard(st);
+  }
+  st.worldEnd = k + 1;
+  const ev = st.content.events.find((e) => e.id === WORLD_END.ids[k]);
+  st.done[ev.id] = true;
+  st.fired[ev.id] = { n: 1, age: st.age };
+  return eventCard(st, ev);
 }
 function drawCard(st) {
   // ทริปศาล (B153) ช่องแยกจาก st.trip — st.trip ผูกก้อนต่างโลกทั้งก้อน
@@ -2332,6 +2374,9 @@ function drawCard(st) {
     if (st.queue.length) return nextCard(st);
   }
   for (;;) {
+    // ก่อนทอยตาย: ชุดที่เริ่มแล้วต้องจบ และปีที่ถึงขั้นสุดไม่เดินต่อ
+    const last = !st.dead && worldEndCard(st);
+    if (last) return last;
     if (st.advance) {
       // สุ่มตายของปีที่อายุ st.age ก่อนขึ้นปีใหม่ — ทารกจึงตายได้ตั้งแต่ขวบปีแรกตามอัตราตายทารกจริง และอายุบนการ์ดตายเป็นปีเต็ม
       // สุขภาพหมดตัว = ตายด้วยสาเหตุตามสัดส่วนของอายุนั้น ไม่มีช่วงป่วย
@@ -2360,6 +2405,9 @@ function drawCard(st) {
       st.advance = false;
       return nextCard(st);
     }
+    // ปีที่เพิ่งขึ้นถึงวัยของชุดจบโลก: โลกสิ้นมาก่อนใบชวน หนีไม่ได้ (decisions 1118)
+    const end = !st.dead && worldEndCard(st);
+    if (end) return end;
     // การ์ดชวนไปต่างโลก (B68d) ออกต้นปี ใบถัดไปต้องไม่เดินเวลา
     const offer = entryCard(st, stageOf(st.age));
     if (offer) {
@@ -2727,6 +2775,9 @@ const GATE_LOCK = 'ยังไม่เคยทุ่มเทกับทา�
 // ซ่อนจากเพศอื่น ไม่ใช่แค่ล็อก เพราะผู้เล่นทำให้เปิดไม่ได้ · เลขลำดับตัวเลือกยังคงเดิม
 const sexShut = (st, c) => !!c.only_sex && !c.only_sex.includes(st.sex);
 const SEX_LOCK = 'ไม่ใช่ทางของคุณ';
+// ของใช้ครั้งเดียว (world-overlap 37): ปุ่มมีเฉพาะตอนของอยู่ในเป้ ซ่อนแบบเดียวกับ only_sex
+const itemShut = (st, c) => !!c.use_item && !st.items?.bag.includes(c.use_item);
+const ITEM_LOCK = 'ไม่มีของชิ้นนี้';
 export function lifeFocusMul(st, e) {
   const T = st.tree && st.content.tree;
   if (!T) return 1;
@@ -2784,6 +2835,8 @@ export function poolMultiplier(st, m, drop) {
   for (const [f, v] of Object.entries(m.home_flags ?? {})) if (st.homeFlags?.[f]) x *= v;
   if (m.occupation && st.workFrom !== null) x *= m.occupation[st.occupation] ?? 1;
   if (m.rank) x *= m.rank ** rankLevel(st);
+  // เกตแรงตามขั้นนักล่าเท่านั้น (world-overlap 41) — rankLevel บวกตำแหน่งการเมืองด้วย จึงใช้ไม่ได้
+  if (m.hunter_rank && st.ladder?.id === 'hunter') x *= m.hunter_rank ** st.ladder.rank;
   // ตัวคูณเงิน {min, max, v}: อัตราส่วนอยู่ในช่วง = คูณ v · คำนวณเฉพาะการ์ดที่ใช้ เพราะกองสุ่มเรียกทุกใบทุกปี
   if (MONEY_KEYS.some((k) => m[k])) {
     const r = moneyRatios(st);
@@ -3082,6 +3135,8 @@ export function choose(st, idx, loan) {
   const c = ev.choices[idx];
   markTaboo(st, ev);
   payReluctance(st, c);
+  // ใช้แล้วหายก่อนผลลง ได้ชิ้นเดิมใหม่ได้ในชาติเดียวกัน (decisions 1078)
+  if (c.use_item) st.items.bag.splice(st.items.bag.indexOf(c.use_item), 1);
   if (ev.id === FUNERAL.rite) {
     st.funeral = { id: c.id, text, cost: c.effects?.money ? -moneyValue(st, c.effects.money) : 0 };
     // คนมาส่งทำบุญอุทิศให้ — ลงบัญชีก่อนถึงปรโลก
@@ -3177,14 +3232,14 @@ export function choose(st, idx, loan) {
   // ผลที่สั่งตาย (ดันเจียนของนักล่า) เดินทางเดียวกัน แต่สาเหตุมาจากการ์ด ไม่ใช่โรคตามสุขภาพ
   // โรคที่ถึงคิวกลางรอบรอให้รอบจบก่อน (ตัดกลางรอบ = ผู้เล่นไม่รู้ว่าออกจากเกตหรือไม่) แล้วตายด้วยโรคที่ใบสุดท้าย — บาดแผลของห้องบอสไม่ใช่เหตุ
   const runOn = ill && !doom && after.some((x) => x.kind === 'eraEvent' && x.ev.run === ev.run);
-  if (!st.dead && !st.court && !runOn && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), after);
+  if (!st.dead && !st.court && !runOn && !worldEnding(st) && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? (ill ? undefined : wound) ?? healthCause(st), after);
   // ผลที่ให้อัปเกรด (06s) → การ์ดอัปเกรดต่อจากการ์ดผล ก่อนเรื่องต่อ · ไม่ได้พกสกิลมา = ไม่มีการ์ด
   if (st.skills?.length && (c.upgrade || o?.upgrade)) {
     const at = after.findIndex((x) => x.kind !== 'result');
     after.splice(at < 0 ? after.length : at, 0, { kind: 'upgrade', age: st.age, stage: stageOf(st.age) });
   }
   // เตือนต่อท้ายการ์ดผลของตัวเลือกนี้ ก่อนเรื่องต่อ — เรื่องต่อที่ทำชีวิตหมดล้างคิว การ์ดเตือนที่อยู่หลังจะไม่เคยออก
-  if (!st.dead && crossedLow(st, st.health, WARN.human)) {
+  if (!st.dead && !worldEnding(st) && crossedLow(st, st.health, WARN.human)) {
     const at = after.findIndex((x) => x.kind !== 'result');
     after.splice(at < 0 ? after.length : at, 0, humanWarnCard(st.age, stageOf(st.age)));
   }
@@ -3215,7 +3270,7 @@ function deathCard(st) {
   const card = {
     kind: 'death',
     age: st.age,
-    text: `${lifeEndWord(isGone(st))} ${st.age}`,
+    text: `${lifeEndWord(goneKind(st))} ${st.age}`,
     cause: st.cause ?? 'other',
     ...(careHelp(st.cause) && { help: careHelp(st.cause) }),
     // money = ทรัพย์สุทธิหลังหักหนี้รายก้อน · debt = ยอดหนี้รายก้อนที่ค้าง (ระหว่างชาติ B06 อ่านแยก)
@@ -3336,7 +3391,9 @@ export const OVERLAP_STAGE_MIN = [0, 1, 2, 6, 12];
 export const overlapStageOf = (st) => OVERLAP_STAGE_MIN.findLastIndex((min) => overlapOf(st) >= min);
 // ตระกูลเคยออกจากต่างโลกมาแล้ว = มีชาติต่างโลกลงผัง (กลับมาเกิดแล้ว) หรือทริปที่กลับถึงบ้าน · ทริปหลงตายในต่างโลก ไม่นับว่าออก
 // เข้าต่างโลกอีกเมื่อจริง = กลับเข้าโลกที่เคยออกไป +1 (เกิด · ถูกเรียก · ทริป)
-export const overlapLeftIsekai = (st) => [...(st.lineage ?? []), { trips: st.trips }].some((l) => l.isekai || l.trips?.some((t) => t.home));
+// โลกใหม่หลังโลกสิ้นจำการข้ามของรอบก่อนไม่ได้ (decisions 1116) — นับเฉพาะแถวหลังแถว newWorld ล่าสุด
+const thisWorld = (lineage = []) => lineage.slice(lineage.findLastIndex((l) => l.newWorld) + 1);
+export const overlapLeftIsekai = (st) => [...thisWorld(st.lineage), { trips: st.trips }].some((l) => l.isekai || l.trips?.some((t) => t.home));
 // ผีบรรพบุรุษ (when.ancestor): แถวชาติไทยล่าสุดในผังตระกูล = ชาติก่อนของตัวเราเอง ไม่ใช่วิญญาณอื่น ⇒ การ์ดเล่า/เตือนได้ ทวงบุญบาปไม่ได้
 // เลือกแถวตายตัว ไม่ดึงเลขสุ่ม · ชาติต่างโลกไม่มีจังหวัด/อายุแบบผังไทยจึงข้าม · ข้ามโลกด้วยทริปตั้งแต่ชาติแรก = ยังไม่มีแถว ไม่มีผีให้ขึ้น
 export const ancestorOf = (st) => (st.lineage ?? []).findLast((l) => !l.isekai && l.name);

@@ -1,23 +1,26 @@
 // งานหนึ่งชิ้นของ harness เต็ม: บอทหนึ่งตัว × seed หนึ่งชุด × n ชีวิต (เล่นต่อถึงระหว่างชาติ) แล้วคืนผลรวม
 // แยก worker ต่อชิ้นเพราะ 20,000 ชีวิตใช้ราวนาทีครึ่งต่อชิ้น — 12 ชิ้นต่อกันเกิน 15 นาที
 import { parentPort, workerData } from 'node:worker_threads';
-import { playLife, playAfterlife, mixSeed } from '../src/engine/index.mjs';
+import { playLife, playAfterlife, mixSeed, newLife, overlapPlan, OVERLAP_PLAN, OVERLAP_STAGE_MIN } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS } from './bots.mjs';
-import { addGroup, groupKey, cardsInRange } from './gates.mjs';
+import { addGroup, groupKey, cardsInRange, reachChain, CHAIN_ROOTS } from './gates.mjs';
 import { setAfterlifeHold } from '../src/engine/dlc.mjs';
 // ความครอบคลุมนับการ์ดระหว่างชาติ · วัดชุดเต็ม (ปิด hold ds05)
 setAfterlifeHold(false);
 
-const { bot, seed, n } = workerData;
+// stage > 0 = ชุดตระกูลค่าซ้อนทับสูง: ชีวิตเดียวกันแต่เกิดมาในขั้นนั้น (ค่าเริ่มของขั้น + ตารางนัดการ์ดซ้อน)
+const { bot, seed, n, stage = 0 } = workerData;
 const content = loadContent();
 const era = content.era;
 const INDEX = new Map(content.events.map((e, i) => [e.id, i]));
+// การ์ดทั้งโซ่ซ้อนทับ (ใบนัด + ใบตาม) ไม่นับในเป้าแฟนตาซี · โควตาซ้อนนับเฉพาะใบในตารางนัด (ดันเจียน 1 รอบ = 1 ใบ)
+const OVERLAP_CHAIN = reachChain(content.events, CHAIN_ROOTS.overlap).events;
 const STAT_KEYS = ['health', 'happiness', 'knowledge', 'relations', 'network'];
 
 const inc = (m, k, v = 1) => m.set(k, (m.get(k) ?? 0) + v);
 const r = {
-  bot, seed, n,
+  bot, seed, n, stage,
   ageSum: 0, statBad: 0,
   groups: new Map(),
   cardsOver60: [],
@@ -29,6 +32,8 @@ const r = {
   // การ์ดเหตุการณ์ในชีวิต (ไม่นับระหว่างชาติ) ต่อ ช่วงวัย|หมวด · แฟนตาซีต่อชีวิต (แนว B + ลางบัญชี + ลางภัยยุค) และหวยสายลี้ลับ
   // fantasyParts = ผลรวมใบแยกชนิด — ส่วน b ต้องเท่าตัวนับแบบเดิม (B อย่างเดียว) ที่ sha เดียวกัน
   cells: new Map(), fantasy: new Map(), fantasyParts: { b: 0, omen: 0, herald: 0 }, numen: 0,
+  // ใบนัดซ้อนทับต่อชีวิต (จำนวนใบ → ชีวิต) · fantasyOverlap = ใบในโซ่ซ้อนที่เจอ (ตัวควบคุม: ถ้านับรวมเป็นแฟนตาซี ค่าเฉลี่ยจะเป็นเท่าไร)
+  overlap: new Map(), fantasyOverlap: 0,
 };
 const t0 = Date.now();
 const pick = BOTS[bot];
@@ -37,6 +42,7 @@ for (let i = 0; i < n; i++) {
   const seenAt = new Map();
   const seen = new Set();
   let fantasy = 0;
+  let overlap = 0;
   const choose = (card, rng, h) => {
     const idx = pick(card, rng, h);
     if (card.id) inc(r.picks, `${card.id}#${idx}`);
@@ -59,20 +65,32 @@ for (let i = 0; i < n; i++) {
     // หาจากเนื้อหาด้วย id — การ์ดเล่าเรื่อง (0 ตัวเลือก) ไม่ตั้ง st.pending · การ์ดที่แกนสร้างเอง (หางาน) ไม่อยู่ในเนื้อหา
     const ev = content.events[INDEX.get(card.id)] ?? {};
     inc(r.cells, `${card.stage}|${ev.category ?? '-'}`);
-    if (card.type === 'B') {
-      fantasy++;
-      r.fantasyParts.b++;
-    }
-    // ลางภัยยุคเป็นแนว A แต่เจ้าของเคาะให้นับในเป้า · ใบลางที่ติดแนว B นับไปแล้วข้างบน ไม่นับซ้ำ
-    if (ev.herald_of) {
-      r.fantasyParts.herald++;
-      if (card.type !== 'B') fantasy++;
+    if (card.id?.startsWith(OVERLAP_PLAN.prefix)) overlap++;
+    if (OVERLAP_CHAIN.has(card.id)) {
+      r.fantasyOverlap++;
+    } else {
+      if (card.type === 'B') {
+        fantasy++;
+        r.fantasyParts.b++;
+      }
+      // ลางภัยยุคเป็นแนว A แต่เจ้าของเคาะให้นับในเป้า · ใบลางที่ติดแนว B นับไปแล้วข้างบน
+      if (ev.herald_of) {
+        r.fantasyParts.herald++;
+        if (card.type !== 'B') fantasy++;
+      }
     }
     if (ev.belief?.kind === 'lottery_numen') r.numen++;
   };
-  const { age, cards, state } = playLife(mixSeed(seed, i), content, choose, onCard);
+  let born;
+  if (stage) {
+    born = newLife(mixSeed(seed, i), content);
+    born.overlap = OVERLAP_STAGE_MIN[stage];
+    overlapPlan(born);
+  }
+  const { age, cards, state } = playLife(mixSeed(seed, i), content, choose, onCard, born);
   r.ageSum += age;
   inc(r.fantasy, fantasy);
+  inc(r.overlap, overlap);
   const diff = addGroup(r.groups, era, state, age);
   if (age > 60) r.cardsOver60.push(cards);
   if (bot === 'สุ่ม') {

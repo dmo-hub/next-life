@@ -19,7 +19,7 @@ export const CARD_GROUPS = [
   { name: 'ชีวิตประจำวัน', files: ['daily_*', 'life_*', 'street_*', 'tour_local'] },
   { name: 'คนรอบตัว', files: ['people_*', 'nbr_home'] },
   { name: 'วัฒนธรรม', files: ['culture_*', 'meme', 'festivals'] },
-  { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap'] },
+  { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap', 'world_end'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_debt', 'sex_roles'] },
   { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes', 'past_life', 'past_treasure'] },
   { name: 'ความเชื่อ', files: ['belief', 'religion_practice'] },

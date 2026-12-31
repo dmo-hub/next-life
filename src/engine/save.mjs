@@ -3,9 +3,9 @@
 // object ที่ถูกอ้างหลายที่ (af.st = st · kinLoss ชี้คนใน kin · thaiVerdict) เก็บครั้งเดียวแล้วอ้างด้วยเลข — ต่อกลับเป็นตัวเดียวกัน
 import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
-import { REALMS } from './afterlife.mjs';
+import { REALMS, relockPaths } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
-import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard, redrawCard, fill } from './life.mjs';
+import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard, redrawCard, fill, overlapOf, OVERLAP_STAGE_MIN, WORLD_END } from './life.mjs';
 import { familyOk, addMember, memberAge } from './family.mjs';
 import { OFFICE_V1 } from './rank.mjs';
 
@@ -40,7 +40,7 @@ export function snapshot(root, content) {
     const body = Array.isArray(v) ? v.map(enc) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)]));
     return shared ? { $id: ids.get(v), $v: body } : body;
   };
-  return JSON.stringify({ v: SNAP_V, o: OFFICE_SCHEME, root: enc(root) });
+  return JSON.stringify({ v: SNAP_V, o: OFFICE_SCHEME, w: WORLD_SCHEME, root: enc(root) });
 }
 
 // การ์ดเนื้อหาที่ id หายจากเนื้อหาใหม่ = null (ผู้เรียกทิ้งแล้วจั่วใหม่) · ตัวสุ่มคืนเป็นตัวใหม่ที่เดินต่อจากเลขเดิม
@@ -68,7 +68,17 @@ export function restore(text, content) {
   };
   const root = dec(snap.root);
   if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
+  if (snap.w === undefined) holdWorldEnd(root.st);
+  if (root.af?.pending?.path && root.card?.kind === 'path') relockPaths(root.af, root.card);
   return root;
+}
+
+// w = ภาพถ่ายจากรุ่นที่มีชุดจบโลกแล้ว · ไม่มี w = ถ่ายก่อนหน้านั้น: ชีวิตไทยที่เล่นค้างอยู่ขั้นสุดแล้ว (หรือทริปที่ค้างกลับมาจะถึง) เล่นต่อจนจบปกติ
+// ชุดจบโลกเริ่มที่ชีวิตถัดไป · st.worldHold มีเฉพาะชีวิตที่ถูกเลื่อน และไม่สืบไปทายาท
+export const WORLD_SCHEME = 1;
+function holdWorldEnd(st) {
+  if (!st || st.dead || st.worldEnd !== undefined) return;
+  if (overlapOf(st) + (st.trip ? 1 : 0) >= OVERLAP_STAGE_MIN[WORLD_END.stage]) st.worldHold = true;
 }
 
 // เลขขั้นการเมืองของเซฟเก่าอยู่ 3 ที่: ตำแหน่งตอนนี้ (office.rank) · ตำแหน่งสูงสุด (officeTop) · ผังตระกูล/ผลการ์ดเลือกตั้งที่ค้าง (office เป็นเลข)
