@@ -508,6 +508,34 @@ events:
         family: [{marry: partner}]
         schedules: [{event: elope_inlaw_01, after_years: [4, 7]}]
         merit: [{cat: neutral}]
+      - id: wed_khwan_isan
+        text: "ตกลง แล้วบายศรีสู่ขวัญ"
+        show_if: {region: [ตะวันออกเฉียงเหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ผู้เฒ่าเรียกขวัญเสียงยาน ญาติต่อคิวมาผูกฝ้าย จนข้อมือทั้งสองคนขาวไปหมด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_khwan_north
+        text: "ตกลง แล้วมัดมือแบบบ้านเหนือ"
+        show_if: {region: [เหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ฝ้ายขาวพันข้อมือทีละเส้น ในครัวยังตักแกงเลี้ยงแขกไม่หยุด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_nikah
+        text: "ตกลง แล้วเข้าพิธีนิกาห์"
+        show_if: {religion: [อิสลาม]}
+        result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_church
+        text: "ตกลง แล้วแต่งกันในโบสถ์"
+        show_if: {religion: [คริสต์]}
+        result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: court_ask_us_dinner_01
     away_block: [abroad, monk]
@@ -541,6 +569,34 @@ events:
         effects: {happiness: -3, knowledge: 1}
         family: [{breakup: partner}]
         merit: [{cat: neutral}]
+      - id: wed_khwan_isan
+        text: "ขอ แล้วบายศรีสู่ขวัญ"
+        show_if: {region: [ตะวันออกเฉียงเหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ผู้เฒ่าเรียกขวัญเสียงยาน ญาติต่อคิวมาผูกฝ้าย จนข้อมือทั้งสองคนขาวไปหมด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_khwan_north
+        text: "ขอ แล้วมัดมือแบบบ้านเหนือ"
+        show_if: {region: [เหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ฝ้ายขาวพันข้อมือทีละเส้น ในครัวยังตักแกงเลี้ยงแขกไม่หยุด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_nikah
+        text: "ขอ แล้วเข้าพิธีนิกาห์"
+        show_if: {religion: [อิสลาม]}
+        result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_church
+        text: "ขอ แล้วแต่งกันในโบสถ์"
+        show_if: {religion: [คริสต์]}
+        result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: court_ask_us_plain_01
     away_block: [abroad, monk]
@@ -571,6 +627,34 @@ events:
         text: "ยอมรับว่าคงไม่แต่ง แล้วแยกกัน"
         effects: {happiness: -3, knowledge: 1}
         family: [{breakup: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_khwan_isan
+        text: "ขอ แล้วบายศรีสู่ขวัญ"
+        show_if: {region: [ตะวันออกเฉียงเหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ผู้เฒ่าเรียกขวัญเสียงยาน ญาติต่อคิวมาผูกฝ้าย จนข้อมือทั้งสองคนขาวไปหมด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_khwan_north
+        text: "ขอ แล้วมัดมือแบบบ้านเหนือ"
+        show_if: {region: [เหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ฝ้ายขาวพันข้อมือทีละเส้น ในครัวยังตักแกงเลี้ยงแขกไม่หยุด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_nikah
+        text: "ขอ แล้วเข้าพิธีนิกาห์"
+        show_if: {religion: [อิสลาม]}
+        result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_church
+        text: "ขอ แล้วแต่งกันในโบสถ์"
+        show_if: {religion: [คริสต์]}
+        result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
         merit: [{cat: neutral}]
 
   - id: court_ask_them_paper_01
@@ -603,4 +687,32 @@ events:
         text: "บอกเลิกตรง ๆ"
         effects: {happiness: -2, knowledge: 1}
         family: [{breakup: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_khwan_isan
+        text: "ตกลง แล้วบายศรีสู่ขวัญ"
+        show_if: {region: [ตะวันออกเฉียงเหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ผู้เฒ่าเรียกขวัญเสียงยาน ญาติต่อคิวมาผูกฝ้าย จนข้อมือทั้งสองคนขาวไปหมด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_khwan_north
+        text: "ตกลง แล้วมัดมือแบบบ้านเหนือ"
+        show_if: {region: [เหนือ], religion: [พุทธ, อื่น ๆ]}
+        result: "ฝ้ายขาวพันข้อมือทีละเส้น ในครัวยังตักแกงเลี้ยงแขกไม่หยุด"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_nikah
+        text: "ตกลง แล้วเข้าพิธีนิกาห์"
+        show_if: {religion: [อิสลาม]}
+        result: "คำเสนอกับคำรับจบในไม่กี่ประโยค พยานพยักหน้า มะฮัรวางอยู่ตรงกลาง"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: wed_church
+        text: "ตกลง แล้วแต่งกันในโบสถ์"
+        show_if: {religion: [คริสต์]}
+        result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
         merit: [{cat: neutral}]

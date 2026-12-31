@@ -2105,7 +2105,7 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 174 speech: when.speech ตรงตาม speechSex ไม่ใช่ sex', E.whenOk(trans, { speech: ['หญิง'] }) && E.whenOk(woman, { speech: ['หญิง'] }) && !E.whenOk(man, { speech: ['หญิง'] }) && E.whenOk(man, { speech: ['ชาย'] }) && !E.whenOk(trans, { speech: ['ชาย'] }));
   check('ใบ 174 speech: ผู้ชายปกติเห็นกู้จ่ายสินสอด ไม่เห็นรับสินสอด', shown(man, 'borrow_dowry') && !shown(man, 'receive_dowry'));
   check('ใบ 174 speech: หญิง/หญิงข้ามเพศเห็นรับสินสอด ไม่เห็นกู้จ่าย', [woman, trans].every((s) => !shown(s, 'borrow_dowry') && shown(s, 'receive_dowry')));
-  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join() === 'big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him');
+  check('ใบ 174 speech: ตัวเลือกใหม่ต่อท้ายลิสต์ (เลขลำดับเดิมไม่ขยับ)', card.choices.map((c) => c.id).join() === 'big_wedding,quiet_wedding,borrow_dowry,wait,refuse,big_wedding_rite,receive_dowry,elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church');
 
   // หม้ายที่มีแฟนอยู่แล้ว: การ์ดแม่ remarry_love_* ต้องไม่ขึ้น (ไม่งั้น add partner ทำแฟนซ้อน 2 คน การ์ดแต่งปิด)
   const widow = (withPartner, age = 40) => {
@@ -3379,7 +3379,7 @@ const f2 = (v) => v.toFixed(2);
   const rest = cards.map((k) => JSON.stringify({ ...k.when, class: 0 }) + k.weight);
   check('tld175 เงื่อนไขนอกจากฐานะและน้ำหนักเท่ากัน', rest.every((r) => r === rest[0]));
   const ids = cards.map((k) => k.choices.map((c) => c.id).join());
-  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].endsWith('elope_her,elope_him'), ids.join(' / '));
+  check('tld175 รหัสและลำดับตัวเลือกเท่ากัน (เลขลำดับใน log เดิมไม่ขยับ)', ids.every((x) => x === ids[0]) && ids[0].endsWith('elope_her,elope_him,wed_khwan_isan,wed_khwan_north,wed_nikah,wed_church'), ids.join(' / '));
   const at = (k, id) => k.choices.find((c) => c.id === id);
   const money = (id) => cards.map((k) => at(k, id).effects.money.amount).join();
   const need = (id) => cards.map((k) => at(k, id).requires.money.amount).join();
@@ -5945,7 +5945,7 @@ try {
   };
   const her = ASK.map((id) => play(id, 'หญิง'));
   const him = ASK.map((id) => play(id, 'ชาย'));
-  check('tld102 ปุ่มท้ายลิสต์ เห็นเฉพาะของเพศตัวเอง ครบ 4 ใบ', ASK.every((id, i) => her[i].card === id && her[i].show === 'true,false' && him[i].show === 'false,true' && ev(id).choices.slice(-2).map((c) => c.id).join() === 'elope_her,elope_him'), JSON.stringify([her, him].map((r) => r.map((x) => x.show))));
+  check('tld102 ปุ่มท้ายลิสต์ เห็นเฉพาะของเพศตัวเอง ครบ 4 ใบ', ASK.every((id, i) => her[i].card === id && her[i].show === 'true,false' && him[i].show === 'false,true' && ev(id).choices.filter((c) => c.id?.startsWith('elope_')).map((c) => c.id).join() === 'elope_her,elope_him'), JSON.stringify([her, him].map((r) => r.map((x) => x.show))));
   check('tld102 หญิง: ได้แต่ง ไม่เสียเงิน ผูกพันพ่อแม่ −10 คู่ +8', her.every((r) => r.wed && r.money === 0 && r.parent.every((d) => d === -10) && r.mate === 8), JSON.stringify(her[0]));
   check('tld102 ชาย: ได้แต่ง ไม่เสียเงิน ความสัมพันธ์ลด พ่อแม่ไม่ขยับ', him.every((r) => r.wed && r.money === 0 && r.rel === -1 && r.parent.every((d) => d === 0)), JSON.stringify(him[0]));
   check('tld102 นัดขอขมา 4–7 ปี แล้วออกจริง คนละใบตามเพศ', her.every((r) => r.nom === 'elope_own_01' && r.back === r.nom) && him.every((r) => r.nom === 'elope_inlaw_01' && r.back === r.nom) && [...her, ...him].every((r) => r.gap >= 4 && r.gap <= 7), JSON.stringify([...her, ...him].map((r) => [r.gap, r.back])));
@@ -5956,6 +5956,32 @@ try {
   const remarried = (st, m) => { divorced(st, m); st.age = 29; applyFamily(st, { family: [{ add: 'spouse' }] }); };
   check('tld102 พ่อแม่ตายหมดก่อนถึงปีนัด: ใบของหญิงเงียบ ใบของชายยังออก', play(ASK[0], 'หญิง', { before: orphaned }).back === '' && play(ASK[0], 'ชาย', { before: orphaned }).back === 'elope_inlaw_01');
   check('tld102 คู่ตาย หย่า หรือแต่งใหม่ก่อนถึงปีนัด: เงียบทั้งสองเพศ', ['หญิง', 'ชาย'].every((s) => [widowed, divorced, remarried].every((f) => play(ASK[1], s, { before: f }).back === '')));
+}
+
+// ใบ 176 (decisions 1057–1059): งานแต่งตามภาค/ศาสนา เป็นปุ่มท้ายใบขอแต่ง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const CARDS = ['young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01', 'meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01'];
+  const WHO = [['ตะวันออกเฉียงเหนือ', 'พุทธ', 'wed_khwan_isan'], ['ตะวันออกเฉียงเหนือ', 'อื่น ๆ', 'wed_khwan_isan'], ['เหนือ', 'พุทธ', 'wed_khwan_north'], ['เหนือ', 'อื่น ๆ', 'wed_khwan_north'], ['ใต้', 'อิสลาม', 'wed_nikah'], ['เหนือ', 'อิสลาม', 'wed_nikah'], ['ตะวันออกเฉียงเหนือ', 'คริสต์', 'wed_church'], ['กลาง', 'พุทธ', '']];
+  const run = (id, region, religion) => {
+    const st = newLife(7, content);
+    st.age = 24;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    Object.assign(st, { age: 26, region, religion, queue: [{ kind: 'eraEvent', ev: ev(id), age: 26 }], due: [] });
+    st.done[id] = true;
+    const card = E.nextCard(st);
+    const seen = ev(id).choices.map((c, i) => [c.id, i]).filter(([k, i]) => k.startsWith('wed_') && !card.hidden?.[i]);
+    if (seen.length) E.choose(st, seen[0][1]);
+    return { id, got: seen.map(([k]) => k).join(), wed: !!st.flags.married && !!st.kin.find((m) => m.role === 'spouse') };
+  };
+  const bad = CARDS.flatMap((id) => WHO.map(([region, religion, want]) => ({ region, religion, want, ...run(id, region, religion) })))
+    .filter((r) => r.got !== r.want || r.wed !== !!r.want);
+  check('ใบ 176 ทุกใบขอ: แต่ละภาค/ศาสนาเห็นปุ่มของตัวเองปุ่มเดียว กดแล้วได้แต่ง · นอกกลุ่มไม่เห็น', bad.length === 0, JSON.stringify(bad.slice(0, 4)));
+  const asker = ['meet_ask_us_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01'];
+  const lead = (id) => [...new Set(ev(id).choices.filter((c) => c.id.startsWith('wed_')).map((c) => c.text.split(' ')[0]))].join();
+  check('ใบ 176 ใบที่ผู้เล่นเป็นฝ่ายขอขึ้นต้น "ขอ" · ใบที่ถูกขอขึ้นต้น "ตกลง"', CARDS.every((id) => lead(id) === (asker.includes(id) ? 'ขอ' : 'ตกลง')), CARDS.map((id) => `${id}:${lead(id)}`).join(' '));
 }
 
 const w = Math.max(...rows.map((r) => r[0].length));
