@@ -1970,9 +1970,11 @@ function isekaiDrink(isk, id) {
 
 // เหตุการณ์ความรู้มาหาเมื่อรู้ถึงขั้นของเรื่อง · ความรู้อันตรายเฉพาะวัยผู้ใหญ่ขึ้นไป · ของที่โลกนี้จำแล้วไม่ต้องคิดค้นซ้ำ
 const ISEKAI_ADULT = ['adult', 'middle', 'old'];
-const isekaiKnowOpen = (isk, e, stage) => (!e.know || isk.know[e.know.cat] >= e.know.min) && (!e.adult || ISEKAI_ADULT.includes(stage.id)) && (!e.loreOf || !isk.worldLore.includes(e.loreOf)) && (!e.legend || isekaiLegends(isk).some((l) => isekaiLegendKind(l) === e.legend)) && (!e.bless || isk.karma > 0 || isk.blessed) && isekaiOverlapOk(isk, e);
+const isekaiKnowOpen = (isk, e, stage) => (!e.know || isk.know[e.know.cat] >= e.know.min) && (!e.adult || ISEKAI_ADULT.includes(stage.id)) && (!e.loreOf || !isk.worldLore.includes(e.loreOf)) && (!e.legend || isekaiLegends(isk).some((l) => isekaiLegendKind(l) === e.legend)) && (!e.bless || isk.karma > 0 || isk.blessed) && isekaiOverlapOk(isk, e) && isekaiLostOk(isk, e);
 // การ์ดอ่านแค่ขั้นค่าซ้อนทับ [จาก, ถึง] เหมือน when.overlap_stage ฝั่งไทย · กรองในกองเท่านั้น ไม่ดึงเลขสุ่ม
 const isekaiOverlapOk = (isk, e) => !e.overlap_stage || ((isk.overlapStage ?? 0) >= e.overlap_stage[0] && (isk.overlapStage ?? 0) <= e.overlap_stage[1]);
+// คนแปลกหน้าหลงมิติ: หนึ่งทริปออกใบเดียวจากทั้งกลุ่ม ไม่งั้นการเจอไม่เหลือความบังเอิญ
+const isekaiLostOk = (isk, e) => !e.lost || !isk.used.some((id) => isekaiById[id]?.lost);
 
 // ขั้วอำนาจที่ผู้เล่นอยู่หรืออยู่ติด (ขาลง/มาแรงมีได้ 2 แคว้น) — ไม่มี = null
 const contPowerAt = (isk, kind) => {

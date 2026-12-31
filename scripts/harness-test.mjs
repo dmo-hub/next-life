@@ -7442,19 +7442,22 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const run = (overlapStage, n = 200) => {
     const seen = Object.fromEntries(LOST.map((id) => [id, 0]));
     let outside = 0;
+    let most = 0;
     for (let seed = 1; seed <= n; seed++) {
       const isk = I.startIsekai({ seed, overlapStage });
+      let inTrip = 0;
       for (let g = 0; g < 400; g++) {
         const c = I.nextIsekaiCard(isk);
         if (c.step === 'end') break;
         if (c.step === 'event' && LOST.includes(c.id)) {
           seen[c.id]++;
+          most = Math.max(most, ++inTrip);
           if (!BIG.includes(isk.region)) outside++;
         }
         if (c.choices.length) I.chooseIsekai(isk, c.step === 'warn' ? 1 : Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
       }
     }
-    return { seen, total: LOST.reduce((t, id) => t + seen[id], 0), outside };
+    return { seen, total: LOST.reduce((t, id) => t + seen[id], 0), outside, most };
   };
   for (const stage of [0, 1]) {
     const r = run(stage);
@@ -7465,6 +7468,14 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     check(`ใบ wo30 ขั้น ${stage} เจอได้ทั้งสองใบ`, LOST.every((id) => r.seen[id] > 0), JSON.stringify(r.seen));
     check(`ใบ wo30 ขั้น ${stage} ออกเฉพาะแคว้นเมืองใหญ่`, r.outside === 0, `นอกแคว้น ${r.outside}`);
   }
+  // หนึ่งทริปใบเดียว · ตัวควบคุมถอดป้าย lost แล้วต้องมีทริปที่เจอสองใบ ไม่งั้นข้อบนผ่านเพราะบังเอิญ
+  const many = run(2, 1000);
+  check('ใบ wo30 หนึ่งทริปเจอคนหลงมิติใบเดียว', many.most === 1, `มากสุด ${many.most} ใบ`);
+  const tagged = I.ISEKAI_EVENTS.filter((e) => LOST.includes(e.id));
+  for (const e of tagged) delete e.lost;
+  const loose = run(2, 1000);
+  for (const e of tagged) e.lost = true;
+  check('ใบ wo30 ตัวควบคุม: ถอดป้าย lost ⇒ มีทริปเจอสองใบ', loose.most === 2, `มากสุด ${loose.most} ใบ`);
   // ตัวควบคุม: ถอดเกณฑ์ขั้นแล้วขั้น 0 ต้องเจอ — ไม่งั้น "ขั้น 0 = 0" ผ่านเพราะการ์ดไปไม่ถึงเอง
   const cards = I.ISEKAI_EVENTS.filter((e) => LOST.includes(e.id));
   const keep = cards.map((e) => e.overlap_stage);
