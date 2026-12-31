@@ -78,6 +78,28 @@ events:
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "รับกุญแจ แล้วนัดช่างภาพ"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1}, reason: "เงินเก็บยังไม่พอ"}
+        result: "รูปที่ตั้งหน้างานคือมือสองคนถือกุญแจดอกเดียวกัน ถ่ายอยู่หลายสิบรอบเพราะมีคนมือสั่น"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "รับกุญแจ จัดงานแล้วไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "ช่างปั๊มกุญแจมาไม่ได้ เลยดูผ่านจอจากหน้าร้าน พิมพ์มาว่าดอกต่อไปปั๊มให้ฟรี"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -0.6}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "รับกุญแจ แต่งกันในบ้าน"
+        show_if: {year: [2563, 2564]}
+        result: "งานจัดในบ้านหลังที่กุญแจดอกนั้นไขได้ แขกล้างมือหน้าประตูทีละคน คนสุดท้ายกลับก่อนฟ้ามืด"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.25}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: meet_ask_us_01
     away_block: [abroad, monk]
@@ -136,6 +158,28 @@ events:
         show_if: {religion: [คริสต์]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ขอ แล้วชวนถ่ายรูปคู่"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.2}, reason: "เงินเก็บยังไม่พอ"}
+        result: "นัดช่างตอนกลางวันจะได้เห็นหน้ากันชัด ๆ แต่รูปที่{ชื่อแฟน}เลือกคือใบที่ถือเทียนกันคนละเล่ม"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -1.2}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ขอ แล้วบอกว่าจะถ่ายทอดสด"
+        show_if: {year: [2560, 2650]}
+        result: "ถ่ายทอดสดได้ครึ่งงานไฟในซอยก็ดับอีกรอบ จอมืดไปพักใหญ่ ญาติพิมพ์ถามว่าแต่งเสร็จหรือยัง"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.8}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ขอ แล้วจัดกันเองเล็ก ๆ"
+        show_if: {year: [2563, 2564]}
+        result: "ผู้ใหญ่สองบ้านนั่งกันคนละฝั่งห้อง คืนนั้นไฟไม่ดับเลย แต่{ชื่อแฟน}ก็ยังวางเทียนเตรียมไว้"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.35}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
 
@@ -214,6 +258,28 @@ events:
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ตกลง แล้วนัดช่างถ่ายก่อนงาน"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.1}, reason: "เงินเก็บยังไม่พอ"}
+        result: "รูปคู่กลางทุ่งดอกไม้ถูกส่งเข้ากลุ่มญาติ มีคนถามทันทีว่าฤกษ์ได้หรือยังถึงรีบถ่าย"
+        effects: {happiness: 2, relations: 3, money: {unit: income_x, amount: -1.1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ตกลงแต่ง จะไลฟ์ให้ดูด้วย"
+        show_if: {year: [2560, 2650]}
+        result: "ญาติที่ไม่ได้อยู่ในวงข้าววันนั้นดูผ่านจอ คนหนึ่งยังเถียงเรื่องจำนวนโต๊ะต่อในช่องข้อความ"
+        effects: {happiness: 2, relations: 3, money: {unit: income_x, amount: -0.7}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ตกลงแต่ง จัดเท่าวงข้าว"
+        show_if: {year: [2563, 2564]}
+        result: "ผู้ใหญ่เถียงเรื่องฤกษ์กันได้เต็มที่ แต่จำนวนคนมีเพดาน งานจบในวงข้าววงเดียว ช้อนกลางคนละคัน"
+        effects: {happiness: 1, relations: 2, money: {unit: income_x, amount: -0.3}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: meet_ask_paper_01
     away_block: [abroad, monk]
@@ -272,6 +338,28 @@ events:
         show_if: {religion: [คริสต์]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ตกลง แล้วไปถ่ายรูปคู่กัน"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 0.9}, reason: "เงินเก็บยังไม่พอ"}
+        result: "ในรูปใบหนึ่ง{ชื่อแฟน}ชูแบบกรอกใบเดิมที่ติ๊กช่องใหม่แล้ว ช่างบอกว่าเพิ่งเคยถ่ายพรีเวดดิ้งกับเอกสาร"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.9}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ตกลง จัดงานแล้วไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "กลางงานมีคนถามในจอว่าไปเปลี่ยนช่องสถานภาพหรือยัง {ชื่อแฟน}ยกใบทะเบียนขึ้นชูให้กล้องดู"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ตกลง จดแล้วแจกข้าวกล่อง"
+        show_if: {year: [2563, 2564]}
+        result: "เพื่อนฝูงได้ข้าวกล่องคนละกล่องแทนโต๊ะจีน บนฝาติดกระดาษเขียนว่า \"เปลี่ยนช่องแล้ว\""
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.2}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
 
