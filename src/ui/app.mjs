@@ -1,4 +1,4 @@
-import { newLife, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk } from '../engine/index.mjs';
+import { newLife, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob } from '../engine/index.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -58,11 +58,11 @@ function yearDelta(age, s) {
 const untriedCard = (card) => card.kind === 'event' && !!card.id && card.choices?.length > 1;
 function untriedFor(card) {
   if (!untriedCard(card)) return new Set();
-  return new Set(untriedMarks(untriedRead(localStorage), card.id, card.choices.length, lifeKey()));
+  return new Set(untriedMarks(untriedRead(untriedStore(() => localStorage)), card.id, card.choices.length, lifeKey()));
 }
 function untriedPick(card, i) {
   if (!untriedCard(card)) return;
-  untriedWrite(localStorage, untriedNote(untriedRead(localStorage), card.id, i, lifeKey()));
+  untriedWrite(untriedStore(() => localStorage), untriedNote(untriedRead(untriedStore(() => localStorage)), card.id, i, lifeKey()));
 }
 function veil(card, i) {
   // การ์ดผลที่มีตัวเลือก (343) ตั้ง pending.res ตอนออก — อ่านค่าซ่อนจากตัวเลือกดิบชุดเดียวกับการ์ดเหตุการณ์
@@ -708,6 +708,9 @@ function mePanel(card) {
   };
   hh.append(el('h3', null, 'ค่าสถานะ'), fold);
   if (st.religion) wrap.append(el('p', 'me-rel', `ศาสนา · ${st.religion}`));
+  // คำชุดเดียวกับใต้ผังตระกูล · ขั้น 0 ไม่ขึ้น
+  const veil = overlapVeil(st);
+  if (veil) wrap.append(el('p', 'me-rel', veil));
   wrap.append(hh, ul, dl, el('h3', null, 'เงิน'), moneyBox(card, hp));
   const meta = el('p', 'meta');
   metaLine(meta, standParts(card));
@@ -1487,6 +1490,8 @@ function memoWrite(m) {
 function memoAdd(t) {
   const m = memoRead();
   const k = `${save.seed}:${st.gen}`;
+  // จดก่อนแถวใหม่ลงสมุดอนุสรณ์ — ครั้งแรกที่ตั้งต้นจากสมุด ชีวิตนี้ต้องยังนับเป็นของใหม่
+  soulPut([{ k, n: fullName(), a: st.age, j: soulJob(pastMainJob(st).job) }]);
   if (m.l.some((x) => x.k === k)) return 'ok';
   m.l.push({ k, n: st.name, r: fullName(), g: st.gen, a: st.age, p: provinceLabel(st), t: t.titles[0]?.name ?? '', ...(st.goalsDone?.length && { o: goalNames(st) }) });
   for (const x of eraSeen) if (!m.e.includes(x.id)) m.e.push(x.id);
@@ -1657,10 +1662,10 @@ function deathAdd(card) {
 
 // จุดแดงที่ทางเข้าชั้นสมุด (B116 → B130): ชีวิตใหม่ในสมุดอนุสรณ์ · ฉายาใหม่ · ภาพใหม่ ที่ยังไม่เปิดดู
 // ลิงก์ท้ายหน้าซ่อนในฉากที่มีเมนู แต่ยังเป็นทางเข้าของต่างโลก/ปรโลก ⇒ ติดจุดทั้งสองที่ · หน้าเคยจากไปไม่มีจุด (d ว่างเสมอ)
-const shelfFresh = () => ({ m: memoUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [] });
+const shelfFresh = () => ({ m: memoUnseen(), s: soulUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [] });
 function shelfDot() {
   const f = shelfFresh();
-  const n = f.m.length + f.t.length + f.p.length + f.k.length + f.d.length;
+  const n = f.m.length + f.s.length + f.t.length + f.p.length + f.k.length + f.d.length;
   for (const a of document.querySelectorAll('#shelfLink, .mnav [data-menu="shelf"]')) {
     a.querySelector('.new-dot')?.remove();
     if (n) a.append(newDot(`มีของใหม่ในชั้นสมุด ${n}`));
@@ -1690,11 +1695,87 @@ function memoFull(card) {
   return box;
 }
 
-// ชั้นสมุด (B130): เล่มเดียว 4 แท็บ อนุสรณ์ · ฉายา · ภาพบ้านเมือง · เคยจากไป · เปิดทับหน้าที่อยู่ แล้วคืนหน้าเดิมทั้งก้อนตอนกลับ — ไม่แตะ st ไม่ลงเซฟ
+// สถิติวิญญาณ (ข้อ 280): ชีวิตทุกชาติข้ามตระกูล · จอจดเองคีย์แยก ไม่แตะเซฟเกม จึงไม่ขยับผลเกม · ไม่มีบัญชีบุญบาป
+// อยู่ต่อเมื่อล้างตระกูลหรือลบสมุดอนุสรณ์ แบบเดียวกับฉายาและสมุดภาพ
+const SOUL_KEY = 'next-life-soul-v1';
+const SOUL_AWAY = 'ต่างโลก';
+const soulJob = (id) => CONTENT.era.finance.occupations.find((o) => o.id === id)?.name ?? null;
+function soulRead() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SOUL_KEY));
+    if (Array.isArray(s?.l)) return { l: s.l, seen: Array.isArray(s.seen) ? s.seen : [] };
+  } catch {
+    // อ่านไม่ออก = ตั้งต้นใหม่แบบผู้เล่นเดิม
+  }
+  // ผู้เล่นเดิม: ตั้งต้นจากสมุดอนุสรณ์ (ไม่มีภูมิกับอาชีพ) · ของเก่าไม่ขึ้นเป็นของใหม่
+  const l = memoRead().l.map((x) => ({ k: x.k, n: x.r || x.n, a: x.a }));
+  return { l, seen: l.map((x) => x.k) };
+}
+function soulWrite(s) {
+  try {
+    localStorage.setItem(SOUL_KEY, JSON.stringify(s));
+  } catch {
+    // ที่เก็บเต็ม/ไม่มี: สถิติเป็นของเสริม เกมเล่นต่อได้
+  }
+}
+// ชีวิตเดียว = แถวเดียว (ตระกูล:รุ่น) · เติมเฉพาะช่องที่ยังว่าง ค่าแรกชนะแบบสมุดอนุสรณ์ — เล่นลิงก์เดิมซ้ำไม่ทับของเก่า
+function soulPut(rows) {
+  const s = soulRead();
+  let changed = false;
+  for (const row of rows) {
+    let x = s.l.find((y) => y.k === row.k);
+    if (!x) {
+      s.l.push((x = { k: row.k }));
+      changed = true;
+    }
+    for (const [key, v] of Object.entries(row)) {
+      if (v === null || v === undefined || x[key] !== undefined) continue;
+      x[key] = v;
+      changed = true;
+    }
+  }
+  if (changed) soulWrite(s);
+}
+// รุ่นก่อนจากผังตระกูล: ภูมิที่ไป · อาชีพรู้เฉพาะชาติไทยล่าสุด (st.past ของทายาท)
+function soulSync() {
+  if (!save || !st?.lineage?.length) return;
+  const last = st.lineage.findLastIndex((l) => !l.isekai);
+  soulPut(st.lineage.map((l, i) => ({ k: `${save.seed}:${l.gen}`, n: l.name, a: l.age, r: l.isekai ? SOUL_AWAY : l.realm, j: i === last ? soulJob(st.past?.job) : null })));
+}
+let soulSynced = null;
+const soulUnseen = () => {
+  const s = soulRead();
+  return s.l.map((x) => x.k).filter((k) => !s.seen.includes(k));
+};
+function soulShelf(body, fresh) {
+  const s = soulRead();
+  soulWrite({ l: s.l, seen: s.l.map((x) => x.k) });
+  const intro = el('p', 'bk-intro', 'ชีวิตทุกชาติของวิญญาณดวงนี้ นับข้ามตระกูล');
+  if (fresh.length) intro.append(' ', newTag());
+  body.append(intro);
+  if (!s.l.length) {
+    body.append(el('p', 'sub', 'ยังไม่มีชีวิตที่จบลงสมุด'));
+    return;
+  }
+  const uniq = (key) => [...new Set(s.l.map((x) => x[key]).filter(Boolean))].join(' · ');
+  const dl = el('dl', 'soul');
+  const age = s.l.reduce((sum, x) => sum + (x.a ?? 0), 0);
+  // ช่องที่ไม่มีข้อมูลซ่อนทั้งแถว — ขึ้นว่า "ไม่มี" แล้วอ่านเหมือนตกงาน
+  for (const [term, value] of [['เกิดมาแล้ว', `${s.l.length} ชาติ`], ['อายุรวม', `${age.toLocaleString('th-TH')} ปี`], ['ภูมิที่เคยไป', uniq('r')], ['อาชีพที่เคยเป็น', uniq('j')]]) if (value) dl.append(el('dt', null, term), el('dd', null, value));
+  const sec = el('section', 'bk-sec');
+  sec.append(el('div', 'h', 'รายชาติ'));
+  const ul = el('ul', 'soul-lives');
+  for (const [i, x] of [...s.l.entries()].reverse()) ul.append(el('li', null, [`ชาติที่ ${i + 1}`, x.n, x.a !== undefined && `อายุ ${x.a} ปี`, x.j, x.r && (x.r === SOUL_AWAY ? SOUL_AWAY : `ไปภูมิ${x.r}`)].filter(Boolean).join(' · ')));
+  sec.append(ul);
+  body.append(dl, sec);
+}
+
+// ชั้นสมุด (B130): เล่มเดียว อนุสรณ์ · สถิติวิญญาณ · ฉายา · สกิล · ภาพบ้านเมือง · เคยจากไป · เปิดทับหน้าที่อยู่ แล้วคืนหน้าเดิมทั้งก้อนตอนกลับ — ไม่แตะ st ไม่ลงเซฟ
 // fresh = ของใหม่ตอนเปิดชั้นครั้งแรก — เปิดแท็บแล้วล้างจุดในที่เก็บ แต่ป้าย "ใหม่" ยังอยู่จนออกจากชั้น สลับแท็บไปมาก็ยังหาเจอ
-const SHELF_TABS = [['m', 'อนุสรณ์'], ['t', 'ฉายา'], ['k', 'สกิล'], ['p', 'ภาพบ้านเมือง'], ['d', 'เคยจากไป']];
+const SHELF_TABS = [['m', 'อนุสรณ์'], ['s', 'สถิติวิญญาณ'], ['t', 'ฉายา'], ['k', 'สกิล'], ['p', 'ภาพบ้านเมือง'], ['d', 'เคยจากไป']];
 const SHELF_ICON = {
   m: '<path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M6 17a2 2 0 0 1 2-2h10"/><path d="M10 8h5"/>',
+  s: '<circle cx="12" cy="12" r="3"/><path d="M12 4a8 8 0 0 1 8 8"/><path d="M12 20a8 8 0 0 1-8-8"/>',
   t: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5-1.5-7.5"/>',
   k: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/>',
   p: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
@@ -1751,7 +1832,10 @@ function openShelf(tab, prev = shelfCardNodes(), onBack, fresh = shelfFresh()) {
     tabs.append(x);
   }
   body.append(tabs);
-  if (tab === 't') titleShelf(body, fresh.t);
+  if (tab === 's') {
+    soulSync();
+    soulShelf(body, fresh.s);
+  } else if (tab === 't') titleShelf(body, fresh.t);
   else if (tab === 'p') picShelf(body, fresh.p);
   else if (tab === 'k') skillShelf(body, fresh.k);
   else if (tab === 'd') deathShelf(body);
@@ -1775,6 +1859,7 @@ function memoShelf(body, choices, fresh, again) {
     const del = el('button', 'more', 'ลบ');
     del.setAttribute('aria-label', `ลบ ${x.r || x.n} ออกจากสมุด`);
     del.onclick = () => {
+      soulWrite(soulRead());
       const now = memoRead();
       now.l = now.l.filter((y) => y.k !== x.k);
       memoWrite(now);
@@ -1786,9 +1871,10 @@ function memoShelf(body, choices, fresh, again) {
   body.append(m.l.length ? ul : el('p', 'sub', 'ยังไม่มีชีวิตที่จบลงสมุด'));
   if (!m.l.length && !m.e.length) return;
   choices.append(button('ลบสมุดอนุสรณ์ทั้งเล่ม', null, () => {
-    const c = homeCard('ชั้นสมุด', ['ลบสมุดอนุสรณ์ทั้งเล่ม?', 'ชีวิตที่จบแล้วจะหายทั้งหมด กู้คืนไม่ได้ · ฉายา ภาพบ้านเมือง และชีวิตที่เล่นค้างไว้ไม่หาย']);
+    const c = homeCard('ชั้นสมุด', ['ลบสมุดอนุสรณ์ทั้งเล่ม?', 'ชีวิตที่จบแล้วจะหายทั้งหมด กู้คืนไม่ได้ · สถิติวิญญาณ ฉายา ภาพบ้านเมือง และชีวิตที่เล่นค้างไว้ไม่หาย']);
     root.firstChild.classList.add('shelf-view');
     c.append(button('ลบทั้งเล่ม', null, () => {
+      soulWrite(soulRead());
       memoWrite({ l: [], e: [] });
       again('m');
     }), enter(button('ยกเลิก', null, () => again('m'))));
@@ -1911,10 +1997,12 @@ function lifeLine(age) {
 // ภาพแชร์รับเฉพาะช่องที่ไล่ชื่อไว้ตรงนี้ — บัญชีบุญบาปบนการ์ดตายหลุดลงภาพไม่ได้ แม้แกนเกมจะเติมช่องใหม่ให้การ์ด
 function shareFacts(card) {
   const { titles } = lifeTitles(card);
+  const n = birthOneIn();
   return {
     age: card.age,
     name: st.name,
-    who: `${st.sex} · ${provinceLabel(st)} · ฐานะ${classNow(st)}`,
+    // ตัวเลขโอกาสเป็นของฐานะตอนเกิด จึงต้องคู่กับฐานะตอนเกิด · คิดไม่ได้ = บรรทัดฐานะปัจจุบัน
+    who: `${st.sex} · ${provinceLabel(st)} · ${n ? `เกิดฐานะ${st.cls} · 1 ใน ${n}` : `ฐานะ${classNow(st)}`}`,
     job: `${card.job}${st.edu ? ` · วุฒิ${st.edu}` : ''}`,
     // ไม่มีฉายา = หัวภาพเป็นประโยคตามช่วงวัย/สาเหตุตาย (ข้อความที่ผู้เล่นเห็นบนการ์ดตายอยู่แล้ว)
     line: lifeLine(card.age),
@@ -2087,7 +2175,7 @@ async function shareBlob(facts) {
     }
     text(facts.name, '700 72px Srisakdi, serif', c('cream'), 84, 4, 1);
     text(`${lifeEndWord(isGone(st))} ${facts.age}`, '700 96px Srisakdi, serif', c('gold2'), 110, 16, 1);
-    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58);
+    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58, 0, 1);
     text(facts.job, '400 36px Sarabun, sans-serif', c('sand'), 52);
     rule(44);
     if (facts.title) {
@@ -2199,6 +2287,12 @@ function loanButtons(card, i) {
     const b = button(`กู้${o.name}มาจ่าย: `, `ดอก ${pct(o.rate)} · ${pay}`, () => (veil(card, i), untriedPick(card, i), play(loanPick(i, o.kind))));
     b.firstChild.append(el('span', 'of', card.choices[i]));
     b.classList.add('loan');
+    const payTag = [...b.querySelectorAll('.fx > span')].find((s) => s.textContent.includes('ปีละ '));
+    // ตัดด้วย indexOf ไม่ใช้ lookbehind — iOS Safari ก่อน 16.4 อ่าน regex แบบนั้นเป็น syntax error ทั้งไฟล์
+    const text = payTag.textContent;
+    const at = text.indexOf('ปีละ ') + 'ปีละ'.length;
+    payTag.className = 'pay';
+    payTag.replaceChildren(el('span', null, text.slice(0, at)), ' ', el('span', null, text.slice(at + 1)));
     return b;
   });
 }
@@ -2329,8 +2423,9 @@ function artSvg(cls, w, h, parts) {
 const ART_AHEAD = 3;
 let cardArt = null;
 const artAsked = new Set();
-function askArt(age) {
-  for (const src of [ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]) {
+const askArt = (age) => askArtSrc([ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]);
+function askArtSrc(list) {
+  for (const src of list) {
     if (!src || artAsked.has(src)) continue;
     artAsked.add(src);
     const sc = document.createElement('script');
@@ -2368,8 +2463,9 @@ function fitPic(box) {
   const over = () => {
     const last = [...box.querySelectorAll('.choices button')].filter((b) => b.offsetParent).pop();
     if (!last) return 0;
-    const nav = document.querySelector('.mnav');
-    return last.getBoundingClientRect().bottom + scrollY - (nav ? nav.getBoundingClientRect().top : innerHeight);
+    // จอกว้างเมนูเป็นรางซ้าย ขอบบนอยู่หัวจอ — ขอบล่างจอแรกจึงเป็นขอบหน้าต่าง
+    const nav = document.querySelector('.mnav')?.getBoundingClientRect();
+    return last.getBoundingClientRect().bottom + scrollY - (nav && nav.top > innerHeight / 2 ? nav.top : innerHeight);
   };
   const cut = over();
   box.dataset.fit = 'full';
@@ -2502,7 +2598,8 @@ function outliveLine(age) {
 // โอกาสเกิดแบบนี้ (B141) — คูณตามลำดับที่ newLife สุ่มจริง: ภาค×จังหวัดตามประชากร แล้วฐานะตามรายได้ของภาคนั้นในปีเกิด
 // อ่านตารางอย่างเดียว ไม่แตะ rng · เซฟเก่าที่ไม่มีจังหวัดไม่แสดง
 const oneIn = (n) => (n < 100 ? `${Math.round(n)}` : n < 1e6 ? Number(n.toPrecision(2)).toLocaleString('en-US') : `${Number((n / 1e6).toPrecision(2))} ล้าน`);
-function birthOddsLine() {
+// N ของ "1 ใน N" — การ์ดแรกเกิดกับภาพแชร์ใช้ตัวเดียวกัน
+function birthOneIn() {
   const birth = st.content.era.birth;
   const region = birth.regions.find((r) => r.name === st.region);
   const prov = region?.provinces.find((p) => p.name === st.province);
@@ -2510,7 +2607,11 @@ function birthOddsLine() {
   if (!prov || cls < 0) return null;
   const total = birth.regions.reduce((s, r) => s + r.w, 0);
   const p = (prov.w / total) * classOdds(birth, regionRatio(birth, region.ses, st.birthYear))[cls].p;
-  return p > 0 ? `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${oneIn(1 / p)} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})` : null;
+  return p > 0 ? oneIn(1 / p) : null;
+}
+function birthOddsLine() {
+  const n = birthOneIn();
+  return n && `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${n} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})`;
 }
 
 // ป้ายที่มาตัวเลข (B140): 📎 อ่านจากข้อมูลจริง · 🎲 ค่าประมาณของเกม (ปีที่ใช้ไม่มีข้อมูลจริง เกมยืมค่าปีที่ใกล้สุด)
@@ -3977,6 +4078,8 @@ function renderIsekai(card) {
   }
   const body = el('div', 'body');
   const choices = el('div', 'choices');
+  const pic = card.step === 'event' && cardPic(card.id);
+  if (pic) body.append(pic);
   body.append(el('span', 'kicker', card.step === 'event' ? `${card.finale ? 'เหตุการณ์สุดท้าย' : 'เหตุการณ์'} · อายุ ${card.age}` : card.warn ? ISEKAI_KICKER.focus : ISEKAI_KICKER[card.step]));
   body.append(el('h3', null, card.title), el('p', null, card.text));
   if (card.step === 'result' && card.ok !== null) body.append(el('p', card.ok ? 'iok' : 'ibad', card.ok ? 'สำเร็จ' : 'พลาด'));
@@ -4026,8 +4129,11 @@ function renderIsekai(card) {
   if (!card.choices.length) choices.append(enter(button(BTN.next, null, () => play(nextTok))));
   box.append(head, body, choices);
   root.append(panels(box, false), lifeMenu(card, box));
+  fitPic(box);
   shelfDot();
   fxCard(box, card);
+  // ขอตั้งแต่ใบแรกที่ข้ามมา ใบเลือกร่าง/โฟกัสมาก่อนใบเหตุการณ์ ภาพจึงทันใบแรกที่ต้องใช้
+  askArtSrc([ART_SRC.isekai]);
 }
 
 // เซฟรุ่นเก่า (v1) = seed ต้นตระกูล + ลำดับปุ่มที่กด แล้วเล่นซ้ำตอนโหลด — เนื้อหาเปลี่ยนแล้วเล่นซ้ำได้คนละชีวิต
@@ -4102,6 +4208,11 @@ let save = null;
 let curAge = null;
 function track(card) {
   // อายุบนการ์ดทริปเป็นอายุร่างกายในต่างโลก ไม่ใช่อายุชีวิตไทย
+  // ทายาทเพิ่งเกิด = ผังตระกูลมีแถวใหม่ จดครั้งเดียวต่อชีวิต
+  if (save && st?.lineage?.length && soulSynced !== turnLife()) {
+    soulSynced = turnLife();
+    soulSync();
+  }
   if (af || card.kind === 'isekai') return card;
   prevAge = curAge;
   curAge = card.age;
@@ -4532,6 +4643,9 @@ function linkAsk(card, seed) {
 }
 
 function home(card) {
+  // เปิดเกมใหม่ยังไม่มีไฟล์ภาพ และการ์ดไม่วาดซ้ำเมื่อภาพมาถึง — ขอตั้งแต่หน้านี้ ภาพจึงทันใบที่กด "เล่นต่อ"
+  askArt(st.age);
+  if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);
   const where = af ? `ระหว่างชาติ หลัง${lifeEndWord(isGone(st))} ${st.age}` : `อายุ ${st.age} · ${provinceLabel(st)}`;
   const choices = homeCard('เล่นต่อ', ['มีชีวิตที่เล่นค้างไว้', `${genLabel()}${st.name} · ${where}`]);
   choices.append(enter(button(BTN.resume, null, () => show(card))), button(BTN.newFamily, null, () => confirmNew(() => home(card))), button(BTN.shelf, null, () => openShelf()));

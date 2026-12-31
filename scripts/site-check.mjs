@@ -713,10 +713,17 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     ...list.filter((f) => !ART_FILES.includes(f)).map((f) => `ไฟล์ภาพค้าง ${f}`),
   ];
   const drawn = (src) => /const pic = !scene && card\.kind === 'event' && cardPic\(card\.id\);/.test(src) && /else if \(pic\) body\.append\(pic\);/.test(src) && /\n  fitPic\(box\);/.test(src) && /\n  askArt\(st\.age\);/.test(src) && /ART_SRC\[stageOf\(age\)\], ART_SRC\[stageOf\(age \+ ART_AHEAD\)\]/.test(src);
+  const isk = (src) => src.replace(/\r\n/g, '\n').match(/\nfunction renderIsekai\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
+  const drawnIsk = (src) => /\n  const pic = card\.step === 'event' && cardPic\(card\.id\);\n  if \(pic\) body\.append\(pic\);/.test(isk(src)) && /\n  fitPic\(box\);/.test(isk(src)) && /\n  askArtSrc\(\[ART_SRC\.isekai\]\);/.test(isk(src));
+  // หน้า "เล่นต่อ" ต้องขอไฟล์ภาพเอง: การ์ดใบแรกหลังเปิดเกมใหม่วาดก่อนใบอื่นได้ขอ
+  const resumed = (src) => {
+    const home = src.replace(/\r\n/g, '\n').match(/\nfunction home\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
+    return /\n  askArt\(st\.age\);\n/.test(home) && /\n  if \(card\.kind === 'isekai'\) askArtSrc\(\[ART_SRC\.isekai\]\);\n/.test(home);
+  };
   const gaps = cardPicGaps(pics, ids);
   const appNow = read(PLAY_FILES.app), swNow = read(PLAY_FILES.sw);
   const holes = catHoles(pics);
-  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ'])];
+  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ']), ...(drawnIsk(appSrc) ? [] : ['renderIsekai ไม่วาดภาพการ์ด/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพต่างโลก']), ...(resumed(appSrc) ? [] : ['home() ไม่ขอไฟล์ภาพ — กด "เล่นต่อ" แล้วการ์ดไม่มีภาพ'])];
   const one = Object.keys(pics)[0];
   const [g0, g1] = art.groups;
   const moved = one && (() => {
@@ -734,7 +741,9 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     'hash เก่า': artGap(fileNow, appNow.replace(g1.src, artFile(g1.id) + '?h=0000000000'), swNow, ART_FILES).length > 0,
     'ภาพผิดไฟล์วัย': !one || misplaced(moved).some((x) => x.startsWith(`${one} `)),
     'ไฟล์ภาพเก่าค้าง': artGap(fileNow, appNow, swNow, [...ART_FILES, 'play-art.js']).length > 0,
-    'ถอดการวาด': !drawn(appSrc.replace('else if (pic) body.append(pic);', '')) && !drawn(appSrc.replace('askArt(st.age);', 'askArt();')),
+    'ถอดการวาด': !drawn(appSrc.replace('else if (pic) body.append(pic);', '')) && !drawn(appSrc.replaceAll('askArt(st.age);', 'askArt();')),
+    'ถอดการขอภาพหน้าเล่นต่อ': !resumed(appSrc.replaceAll('askArt(st.age);', 'askArt();')) && !resumed(appSrc.replace("if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);", '')),
+    'ถอดการวาดต่างโลก': !drawnIsk(appSrc.replace(/\n  if \(pic\) body\.append\(pic\);/, '')) && !drawnIsk(appSrc.replace('askArtSrc([ART_SRC.isekai]);', '')),
   };
   const ctlBad = Object.entries(ctl).filter(([, v]) => !v).map(([k]) => k);
   check('ภาพประจำการ์ด: ทุกภาพมีการ์ด วาดได้ · หมวดที่มีแฟ้มครบ · ไฟล์แยกตามวัย ภาพตรงวัย · hash ไม่อยู่ CORE · หน้าเล่นวาด+กฎ 429 ขอไฟล์ตามอายุ', miss.length || ctlBad.length,
