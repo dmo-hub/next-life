@@ -12610,7 +12610,20 @@ const STAND_MIX = 0.5;
 const deathStanding = (st) => ((st.estate?.money ?? 0) < 0 ? 0 : standingOf(st));
 // ชื่อเสียงตระกูล (B95b · เจ้าของเคาะ 4 ขั้น) — แต้มของรุ่นที่เพิ่งจบ บวกกับครึ่งหนึ่งของขั้นเดิม ปัดครึ่งลง (ปัดขึ้นแล้วขั้น 1 ไม่จางเลย) ⇒ ไม่ทำอะไรต่อสองสามรุ่นก็จางเอง
 // office = แต้มตามตำแหน่งสูงสุดที่เคยได้ (ผู้นำท้องถิ่น นายก อบต. ส.ส. หัวหน้าพรรค นายกฯ) · rich = ฐานะตอนตายตั้งแต่ระดับ 8 (index 7) · guests = แขกงานศพที่นับว่างานใหญ่ · network = คอนเน็คชั่นตั้งต้นของทายาทต่อขั้น
-const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ผู้มีบารมีในถิ่น', 'ตระกูลใหญ่'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
+const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ตระกูลมีบารมีในถิ่น', 'ตระกูลที่รู้จักทั้งจังหวัด'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
+// ชื่อขั้นที่ขึ้นจอ (ใบ 156) · ขั้น 0 ไม่มีคำ · ชาติต่างโลกมี st.fame คนละความหมาย ห้ามส่งเข้ามา
+const fameWord = (s) => (s?.fame > 0 ? FAME.names[s.fame] : null);
+// บรรทัดตอนส่งต่อรุ่น · ศิษย์กับคนแปลกหน้าออกจากบ้านไป ชื่อบ้านเดิมไม่ได้ตก จึงไม่พูด (decisions 1325)
+function fameMoveLine(af) {
+  const heir = af.heir;
+  if (!heir || af.path === 'stranger') return null;
+  if (af.path === 'blood' && af.st.kin?.find((m) => m.id === af.blood)?.role === 'disciple') return null;
+  const was = af.st.fame ?? 0;
+  const now = heir.fame ?? 0;
+  if (now === was) return null;
+  if (!now) return 'ชื่อบ้านนี้เงียบหายไปจากปากคน';
+  return now > was ? `คนเริ่มพูดถึงบ้านนี้ว่า "${FAME.names[now]}"` : `ชื่อบ้านนี้เบาลง เหลือแค่ "${FAME.names[now]}"`;
+}
 const famePoints = (st, death) => (FAME.office[st.officeTop ?? -1] ?? 0) - (st.flags?.caught_fraud ? 1 : 0) + (st.flags?.national_champion ? 1 : 0) + (death >= FAME.rich ? 1 : 0) + (funeralGuests(st) >= FAME.guests ? 1 : 0) - (st.bankruptcies > 0 ? 1 : 0) - ((st.estate?.money ?? 0) < 0 ? 1 : 0);
 const nextFame = (st, death) => Math.max(0, Math.min(FAME.names.length - 1, Math.ceil((st.fame ?? 0) * FAME.decay + famePoints(st, death) - 0.5)));
 const mixStanding = (death, fate) => clampIdx(Math.round(STAND_MIX * death + (1 - STAND_MIX) * fate));
@@ -16985,6 +16998,8 @@ function lineageView(all, now, brief = all.length, youWord, src) {
   const d = el('details', 'lineage-text');
   d.append(el('summary', null, 'อ่านเป็นข้อความ'), lineageList(all, brief));
   box.append(d);
+  const fame = fameWord(src);
+  if (fame) box.append(el('p', 'sub', `ชื่อเสียงตระกูล: ${fame}`));
   const veil = src && overlapVeil(src);
   if (veil) box.append(el('p', 'sub', veil));
   // การ์ดสร้างก่อนติดหน้า (และจอหมุน/ย่อได้ภายหลัง) ภาพที่วาดไว้ถูก CSS ยืดจนวงกลมเป็นวงรี — วาดใหม่ทุกครั้งที่ความกว้างจริงเปลี่ยน
@@ -18942,6 +18957,8 @@ function render(card) {
     if (card.memo === 'full') sum.push(memoFull(card));
     // ปณิธานที่สำเร็จ (life-goal 02): ไม่มีสักอัน = ไม่มีบรรทัด
     if (card.goals?.length) sum.push(el('p', 'sub', `ปณิธานที่ทำสำเร็จ: ${card.goals.join(' · ')}`));
+    // ชื่อเสียงที่บ้านมีตอนชีวิตนี้ ไม่ใช่ค่าที่คิดใหม่ให้รุ่นถัดไปในแถวผัง
+    if (fameWord(st)) sum.push(el('p', 'sub', `ชื่อเสียงตระกูล: ${fameWord(st)}`));
     if (card.cohort) sum.push(cohortBox(card.cohort));
     sum.push(helpBox());
     // บัญชีบุญบาปเฉลยที่ปรโลกในระหว่างชาติ ไม่ใช่การ์ดตาย · กราฟทั้งชีวิตแทนสรุปช่วงวัยสุดท้าย (B38a) ชีวิตสั้นก็มีกราฟ
@@ -19795,6 +19812,8 @@ function renderAfter(card) {
     // การ์ดส่งต่อ (B95): ผังตระกูลรวมชีวิตที่เพิ่งจบแล้ว + จุดฐานะบ้านที่รุ่นถัดไปจะเกิด
     const chart = af.heir && standingChart(standingGens(af.heir.lineage), CLASSES.indexOf(af.heir.cls));
     if (chart) body.append(chart);
+    const moved = fameMoveLine(af);
+    if (moved) body.append(el('p', 'sub', moved));
   }
   if (card.keep) body.append(el('p', 'sub', `พกไปด้วย: ${card.keep}`));
   if (card.note) body.append(el('p', 'note', card.note));
