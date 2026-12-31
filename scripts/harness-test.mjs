@@ -1231,6 +1231,18 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const haf = E.startAfterlife(ended((p) => { p.items = withCare(['dg_flare', 'care_shoes']); }));
     const only = until(haf, 'reborn', (c) => !!c.done);
     check('ใบ 197 ไปเกิดมีของอื่นชิ้นเดียว: พกชิ้นนั้น ไม่พกของบำรุง', !only.ask && haf.heir.keep?.id === 'dg_flare', `${only.ask ?? 'ไม่ถาม'} · ${haf.heir.keep?.id}`);
+    const lone = () => {
+      const items = kit({});
+      items.wear.care = 'care_book';
+      return items;
+    };
+    const laf = E.startAfterlife(ended((p) => { p.items = lone(); }));
+    const sentOn = until(laf, 'reborn', (c) => !!c.done);
+    check('ใบ 197 มีแต่ของบำรุงชิ้นเดียว: ผู้สืบไม่ได้อะไร', !sentOn.ask && !laf.heir.keep && !laf.heir.heirloom, `${sentOn.ask ?? 'ไม่ถาม'} · ${laf.heir.keep?.id} ${laf.heir.heirloom?.id}`);
+    const lif = E.startAfterlife(ended((p) => { p.items = lone(); }));
+    asked = false;
+    until(lif, 'isekai', watch(lif));
+    check('ใบ 197 มีแต่ของบำรุงชิ้นเดียว: ไปต่างโลกมือเปล่า ไม่ถาม', !asked && E.itemIds(lif.isekai.items).length === 0, `ถาม ${asked} · ${E.itemIds(lif.isekai.items).join()}`);
     const goneVia = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].gone);
     const waf = E.startAfterlife(ended((p) => { p.items = three(); p.flags.isekai_call = true; p.isekaiVia = goneVia; }));
     const whole = E.isGone(waf.st);
