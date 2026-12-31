@@ -7856,7 +7856,9 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
-  const pick = (rng) => (card) => openChoices(card)[rng.int(0, openChoices(card).length - 1)];
+  // เทสนี้วัดการจบโลก: รับคำชวนประตูคือออกจากโลกก่อนจบ บอทของเทสนี้จึงปฏิเสธ (ดึงเลขสุ่มเท่าเดิม)
+  const stay = (card, i) => (card.id === 'isekai_door' && i === E.ENTRY.accept ? E.ENTRY.decline : i);
+  const pick = (rng) => (card) => stay(card, openChoices(card)[rng.int(0, openChoices(card).length - 1)]);
   // ชีวิตค่า 0 เดินถึงอายุ 30 แล้วตั้งค่าซ้อน ถ่ายตอนการ์ดรอเลือก
   const saved = (seed, overlap) => {
     let text = null;
@@ -7876,7 +7878,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const go = (text, seed) => {
     const { st, card } = restore(text, content);
     const age = st.age;
-    choose(st, openChoices(card)[0]);
+    choose(st, stay(card, openChoices(card)[0]));
     playLife(seed, content, pick(makeRng(seed)), undefined, st);
     return { st, age };
   };
