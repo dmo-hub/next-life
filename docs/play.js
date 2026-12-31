@@ -20417,7 +20417,7 @@ function renderAfter(card) {
     );
   } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
-    choices.append(button(BTN.newFamily, null, start));
+    choices.append(button(BTN.newFamily, null, () => start()));
   } else if (card.choices.length) {
     // ปุ่มที่ซ่อนตอนล็อก DLC (card.hidden) ไม่วาด แต่ i ยังเป็นลำดับเดิมในแถว — เลขที่ afterPick เขียนลงเซฟไม่เลื่อน
     const offer = () => choices.replaceChildren(...card.choices.flatMap((c, i) => {
