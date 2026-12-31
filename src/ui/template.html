@@ -472,6 +472,11 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .bk-bar { height:6px; border-radius:3px; background:var(--rule2); overflow:hidden; }
 .bk-bar i { display:block; height:100%; background:var(--bronze2); }
 .bk-tier { font-size:calc(12px * var(--ts, 1)); font-weight:700; color:var(--bronze2); margin-top:4px; }
+.soul { margin:0; display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:6px 14px; font-size:calc(14px * var(--ts, 1)); color:var(--ink2); }
+.soul dt { font-weight:700; color:var(--ink); white-space:nowrap; }
+.soul dd { margin:0; overflow-wrap:anywhere; }
+.soul-lives { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; font-size:calc(13px * var(--ts, 1)); color:var(--ink2); }
+.soul-lives li { padding-bottom:4px; border-bottom:1px dashed var(--rule); overflow-wrap:anywhere; }
 .bk-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; font-size:calc(13px * var(--ts, 1)); }
 .bk-list li { padding:6px 10px; border-radius:6px; overflow-wrap:anywhere; }
 .bk-list .got { background:var(--paper2); color:var(--ink); font-weight:600; }
