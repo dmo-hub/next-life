@@ -16922,12 +16922,39 @@ function pinLong(box) {
   choices.classList.add('pin');
   choices.dataset.auto = '1';
 }
+// ใบ 430/440: ปุ่มที่ติดล่างจอทับชื่อ เรื่อง รายการผลตอบแทน หรือแถวรายจ่ายไหม · คิดจากตำแหน่งบนสุดของหน้า ผลจึงไม่ขึ้นกับว่าเลื่อนอยู่ตรงไหน
+function pinCovers(box) {
+  const choices = box.querySelector('.choices');
+  // การ์ดตาย (มี .d-rest) ตรึงปุ่มไปต่อไว้เสมอ: เรื่องจบแล้ว ปุ่มหลุดจอเสียกว่าฉายาถูกบัง
+  if (!choices?.dataset.auto || box.querySelector('.d-rest')) return false;
+  const story = [...box.querySelectorAll('.body > :is(h3, p:not(.note), ul, div:not(.whisper))')].filter((e) => e.offsetParent);
+  const top = innerHeight - parseFloat(getComputedStyle(choices).bottom) - choices.offsetHeight;
+  return story.some((e) => e.getBoundingClientRect().bottom + scrollY > top);
+}
+// ปุ่มที่ติดล่างจอทับเรื่องเมื่อไรปล่อยให้ไหลตามเนื้อ · การ์ดที่มีกล่องยายลองพับกล่องเหลือบรรทัดเดียวก่อน (เจ้าของเคาะแบบ A ทั้งสองใบ)
+// ตัดสินจากที่ทับจริง ไม่ใช่ขนาดจอ
+function settlePin(box) {
+  // พับการ์ดไปดูสถานะอยู่ (foldLater) วัดอะไรไม่ได้
+  if (box.querySelector('.body')?.hidden) return;
+  const tip = box.querySelector('.whisper');
+  tip?.classList.remove('shut');
+  pinLong(box);
+  if (!pinCovers(box)) return;
+  if (tip && !tip.dataset.read) {
+    tip.classList.add('shut');
+    pinLong(box);
+  }
+  const choices = box.querySelector('.choices');
+  if (!choices.dataset.auto) return;
+  choices.classList.remove('pin');
+  delete choices.dataset.auto;
+}
 let pinTimer = 0;
 addEventListener('resize', () => {
   clearTimeout(pinTimer);
   pinTimer = setTimeout(() => {
     const box = root.querySelector('.card');
-    if (box) pinLong(box);
+    if (box) settlePin(box);
   }, 150);
 });
 function artDraw(ctx, parts, x, y, size) {
@@ -17605,7 +17632,7 @@ function render(card) {
       };
       // การ์ดเล่าเรื่อง (choices: []) ไม่มีปุ่มให้เลือก — ต้องมีทางไปใบถัดไป
       if (!card.choices.length) choices.append(enter(button(BTN.next, null, next)));
-      const tip = whisperFor(card);
+      const tip = whisperFor(card, () => settlePin(box));
       if (tip) body.append(tip);
       if (card.choices.length > 1) choices.append(foldLater(box, body, choices, card));
     }
@@ -17613,7 +17640,7 @@ function render(card) {
   box.append(body, choices, ...after);
   root.append(panels(box, false), lifeMenu(card, box));
   fitPic(box);
-  pinLong(box);
+  settlePin(box);
   shelfDot();
   fxCard(box, card);
   askArt(st.age);
@@ -17650,7 +17677,7 @@ function whisperWrite(w) {
 // เก็บชาติที่ปิดไว้แค่ไม่กี่ชาติล่าสุด — ชาติเก่ากว่านั้นไม่มีทางกลับไปเล่นแล้ว
 const WHISPER_OFF_KEEP = 8;
 const lifeKey = () => `${save?.seed}:${st.gen}`;
-function whisperFor(card) {
+function whisperFor(card, closed) {
   const w = whisperRead();
   if (w.off.includes(lifeKey())) return null;
   const hit = WHISPERS.find(([id, when]) => !w.seen.includes(id) && when(card));
@@ -17660,16 +17687,29 @@ function whisperFor(card) {
   whisperWrite(w);
   const box = el('aside', 'whisper');
   box.setAttribute('aria-label', 'ยายกระซิบ');
-  box.append(el('div', 'h', 'ยายกระซิบ'), el('p', null, hit[2]));
+  // บรรทัดเดียวตอนพับ (ใบ 430) โชว์เฉพาะเมื่อ settlePin ใส่ .shut
+  const line = el('button', 'whisper-line');
+  line.setAttribute('aria-expanded', 'false');
+  line.append(el('span', null, 'ยายกระซิบ'), el('span', 'go', 'แตะเพื่ออ่าน'));
+  box.append(line, el('div', 'h', 'ยายกระซิบ'), el('p', null, hit[2]));
   const row = el('div', 'whisper-row');
   const ok = el('button', 'more', 'รู้แล้ว');
-  ok.onclick = () => box.remove();
+  const close = () => {
+    box.remove();
+    closed();
+  };
+  ok.onclick = close;
+  line.onclick = () => {
+    box.dataset.read = '1';
+    box.classList.remove('shut');
+    ok.focus({ preventScroll: true });
+  };
   const mute = el('button', 'more', 'ชาตินี้ไม่ต้องแนะนำแล้ว');
   mute.onclick = () => {
     const now = whisperRead();
     now.off = [...now.off.filter((k) => k !== lifeKey()), lifeKey()].slice(-WHISPER_OFF_KEEP);
     whisperWrite(now);
-    box.remove();
+    close();
   };
   row.append(ok, mute);
   box.append(row);
@@ -17691,6 +17731,8 @@ function foldLater(box, body, choices, card) {
       folds.forEach((d, i) => (d.open = was[i]));
       bar.remove();
       body.hidden = choices.hidden = false;
+      // จอหมุนตอนพับอยู่ วัดไม่ได้จึงข้ามไป — คิดใหม่ตอนคืนการ์ด
+      settlePin(box);
       choices.querySelector('button.choice:not(:disabled)')?.focus();
     }));
     bar.append(back);
