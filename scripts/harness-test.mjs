@@ -12075,67 +12075,6 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const home = [seen(null), seen('monk'), seen('abroad')];
   check('ใบ 136 บวชหรืออยู่ต่างแดนไม่ออก อยู่บ้านออกครบ 11 รายการ', home.join() === '11,0,0', home.join());
 }
-import { friendCap as friendCap62, loanOptions as loanOptions62, debtLabel as debtLabel62, friendMissed as friendMissed62, stepYear as stepYear62 } from '../src/engine/life.mjs';
-import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engine/finance.mjs';
-// tld 62: ยืมเพื่อนรุ่น (decisions 1065–1068)
-{
-  const content = loadContent();
-  const life = (bond) => {
-    const st = newLife(mixSeed(62, 1), content);
-    st.age = 35;
-    cohortOf(st).bond = bond;
-    return st;
-  };
-  const cap = (bond) => friendCap62(life(bond));
-  check('tld62 วงเงิน: ผูกพันต่ำกว่า 60 ยืมไม่ได้', cap(59) === 0);
-  check('tld62 วงเงิน: 60–79 ครึ่งปีรายได้เพื่อน · 80+ หนึ่งปี', cap(60) > 0 && cap(79) === cap(60) && near(cap(80), cap(60) * 2), `${cap(60)} ${cap(80)}`);
-  const offer = (st, gap) => loanOptions62(st, gap).find((o) => o.kind === 'friend');
-  const st = life(80), max = cap(80);
-  check('tld62 ปุ่ม: ยอดพอดีวงเงินมีทางยืม ชื่อเพื่อน ผ่อน 3 ปี', offer(st, max)?.name === cohortOf(st).name && offer(st, max).years === 3);
-  check('tld62 ปุ่ม: ยอดเกินวงเงินไม่มีทางยืม', !offer(st, max + 1));
-  const year = st.birthYear + st.age;
-  check('tld62 ดอก: เท่าดอกเงินกู้ปีนั้น', near(offer(st, 1).rate, lendingRate62(content.era, st.seed, year)));
-  const dead = life(80);
-  cohortOf(dead).alive = false;
-  check('tld62 ปุ่ม: เพื่อนตายแล้วไม่มีทางยืม', !offer(dead, 1));
-  const owing = life(80);
-  const loan = () => ({ ...newDebt62(content.era, owing.seed, 'friend', max, year), lender: cohortOf(owing).id });
-  owing.debts.push({ ...newDebt62(content.era, owing.seed, 'coop', 1000, year) });
-  check('tld62 หนี้แหล่งอื่นค้าง ยังยืมเพื่อนได้', !!offer(owing, 1));
-  owing.debts = [{ ...newDebt62(content.era, owing.seed, 'friend', 1000, year), lender: cohortOf(owing).id }];
-  check('tld62 มีหนี้เพื่อนค้าง ยืมเพิ่มไม่ได้แม้ยังไม่เต็มวงเงิน', max > 1001 && !offer(owing, 1));
-  owing.debts = [loan()];
-  check('tld62 ชื่อหนี้: ก้อนยืมเพื่อนใช้ชื่อเพื่อน · ก้อนเก่าชื่อเดิม', debtLabel62(owing, owing.debts[0]) === `ยืม${cohortOf(owing).name}` && debtLabel62(owing, { kind: 'coop' }) === 'กองทุนหมู่บ้าน/สหกรณ์');
-  const tick = (money) => { owing.money = money; friendMissed62(owing); return cohortOf(owing).bond; };
-  check('tld62 ผิดนัด: เงินไม่ติดลบ ผูกพันไม่ตก', tick(0) === 80 && !('missed' in owing.debts[0]));
-  check('tld62 ผิดนัด: ติดลบครั้งแรกตก 20 พร้อมการ์ด', tick(-1) === 60 && owing.due.some((c) => c.text.includes(cohortOf(owing).name)));
-  check('tld62 ผิดนัด: ก้อนเดิมไม่หักซ้ำ', tick(-1) === 60);
-  cohortOf(owing).alive = false;
-  owing.debts.push(loan());
-  check('tld62 ผิดนัด: เพื่อนตายแล้วไม่มีผลผูกพัน หนี้ยังอยู่', tick(-1) === 60 && owing.debts.length === 2);
-  // สองข้อล่างเดินทางจริง — ข้อบนเรียก friendMissed และใส่ lender เอง จับไม่ได้ถ้าจุดต่อใน engine หลุด
-  const late = life(80);
-  late.debts.push({ ...newDebt62(content.era, late.seed, 'friend', max, year), lender: cohortOf(late).id });
-  late.money = -1e9;
-  late.workFrom = 25;
-  stepYear62(late);
-  check('tld62 ผิดนัด: ขึ้นปีแล้วเงินติดลบ ก้อนยืมเพื่อนถูกนับผิดนัดเอง', late.debts.find((d) => d.lender !== undefined)?.missed === true && late.due.some((c) => c.text.includes(cohortOf(late).name)));
-  // ยังไม่เคยทำงาน บ้านจ่ายส่วนขาดครบ: เทียบกับชีวิตเดียวกันที่เงินพอ ความผูกพันต้องเท่ากัน
-  const yearUp = (money) => {
-    const s = life(80);
-    s.debts.push({ ...newDebt62(content.era, s.seed, 'friend', max, year), lender: cohortOf(s).id });
-    s.money = money;
-    stepYear62(s);
-    return s;
-  };
-  const kid = yearUp(-1e9), rich = yearUp(1e9);
-  check('tld62 ผิดนัด: บ้านจ่ายส่วนขาดให้ครบ ผูกพันเท่าเดิม ไม่มีข้อความ', kid.workFrom === null && kid.money === 0 && cohortOf(kid).bond === cohortOf(rich).bond && !kid.debts.some((d) => d.missed) && !kid.due.some((c) => c.text?.includes('มีเงินไม่ครบ')));
-  const buyer = life(80);
-  buyer.money = 0;
-  buyer.pending = { id: 'tld62_buy', type: 'A', age: buyer.age, stage: 'ทำงาน', category: 'money', text: 'ซื้อ', choices: [{ text: 'จ่าย', requires: { money: 1000 }, effects: {} }] };
-  choose(buyer, 0, 'friend');
-  check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
-}
 // ใบ 205 การ์ดสังคมนรก: 8 ใบอยู่กองนรกนอกกองทัณฑ์ · สองคู่คนรู้จักต่อเรื่องกับคนเดิม · เดินวงยาวเจอครบทุกใบ
 {
   const E = await import('../src/engine/index.mjs');
