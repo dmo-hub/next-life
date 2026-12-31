@@ -8431,6 +8431,31 @@ try {
   check('tld177 คนที่พามาหลุดแล้ว: เหลือคนจีบอื่นก็ไม่ผ่านเงื่อนไข', !whenOk(b.st, day.when));
 }
 
+// tld177 ปุ่มยุค: โผล่ตามปี กดแล้วแต่งกับแฟน
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const CARDS = ['meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01'];
+  const YEARS = [[2554, ''], [2555, 'era_prewed'], [2560, 'era_prewed,era_live'], [2563, 'era_prewed,era_live,era_covid'], [2565, 'era_prewed,era_live']];
+  const run = (id, year, pick) => {
+    const ev = content.events.find((e) => e.id === id);
+    const st = newLife(7, content);
+    st.age = 24;
+    applyFamily(st, { family: [{ add: 'partner' }] });
+    Object.assign(st, { age: 26, birthYear: year - 26, money: 1e9, queue: [{ kind: 'eraEvent', ev, age: 26 }], due: [] });
+    st.done[id] = true;
+    const card = E.nextCard(st);
+    const seen = ev.choices.map((c, i) => [c.id, i]).filter(([k, i]) => k.startsWith('era_') && !card.hidden?.[i]);
+    const hit = seen.find(([k]) => k === pick);
+    if (hit) E.choose(st, hit[1]);
+    return { id, year, got: seen.map(([k]) => k).join(), wed: !!st.flags.married && !!st.kin.find((m) => m.role === 'spouse') };
+  };
+  const seenBad = CARDS.flatMap((id) => YEARS.map(([year, want]) => ({ want, ...run(id, year) }))).filter((r) => r.got !== r.want);
+  check('tld177 ปุ่มยุค 8 ใบขอ: โผล่ตามปี', seenBad.length === 0, JSON.stringify(seenBad.slice(0, 4)));
+  const wedBad = CARDS.flatMap((id) => ['era_prewed', 'era_live', 'era_covid'].map((pick) => ({ pick, ...run(id, 2563, pick) }))).filter((r) => !r.wed);
+  check('tld177 ปุ่มยุค กดแล้วได้แต่งทุกใบ', wedBad.length === 0, JSON.stringify(wedBad.slice(0, 4)));
+}
+
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
