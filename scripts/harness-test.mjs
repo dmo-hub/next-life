@@ -5998,7 +5998,7 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   const badEnd = plays.filter((p) => p.end !== (p.id === 'cohort_old'));
   check('tld06 ค่าเคาะ: ใบวัย 60 ปิดสายทุกตัวเลือก ใบก่อนหน้าไม่ปิด', !badEnd.length, JSON.stringify(badEnd));
 }
-import { friendCap as friendCap62, loanOptions as loanOptions62, debtLabel as debtLabel62, friendMissed as friendMissed62 } from '../src/engine/life.mjs';
+import { friendCap as friendCap62, loanOptions as loanOptions62, debtLabel as debtLabel62, friendMissed as friendMissed62, stepYear as stepYear62 } from '../src/engine/life.mjs';
 import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engine/finance.mjs';
 // tld 62: ยืมเพื่อนรุ่น (decisions 1065–1068)
 {
@@ -6033,6 +6033,17 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   cohortOf(owing).alive = false;
   owing.debts.push(loan());
   check('tld62 ผิดนัด: เพื่อนตายแล้วไม่มีผลผูกพัน หนี้ยังอยู่', tick(-1) === 60 && owing.debts.length === 2);
+  // สองข้อล่างเดินทางจริง — ข้อบนเรียก friendMissed และใส่ lender เอง จับไม่ได้ถ้าจุดต่อใน engine หลุด
+  const late = life(80);
+  late.debts.push({ ...newDebt62(content.era, late.seed, 'friend', max, year), lender: cohortOf(late).id });
+  late.money = -1e9;
+  stepYear62(late);
+  check('tld62 ผิดนัด: ขึ้นปีแล้วเงินติดลบ ก้อนยืมเพื่อนถูกนับผิดนัดเอง', late.debts.find((d) => d.lender !== undefined)?.missed === true && late.due.some((c) => c.text.includes(cohortOf(late).name)));
+  const buyer = life(80);
+  buyer.money = 0;
+  buyer.pending = { id: 'tld62_buy', type: 'A', age: buyer.age, stage: 'ทำงาน', category: 'money', text: 'ซื้อ', choices: [{ text: 'จ่าย', requires: { money: 1000 }, effects: {} }] };
+  choose(buyer, 0, 'friend');
+  check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
