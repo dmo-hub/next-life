@@ -1249,21 +1249,15 @@ function gainLoot(st, ids) {
   if (!id) return null;
   st.items = it;
   const item = reg.list[id];
-  // ของบำรุง (ใบ 197): ชิ้นที่บวกมากกว่าสวมแทน ชิ้นเก่าลงเป้ เป้เต็มขายต่อ
-  const worn = it.wear[item.slot];
-  let where;
-  if (worn && item.yearly && item.yearly.health > reg.list[worn].yearly.health) {
-    it.wear[item.slot] = id;
-    where = ` ใส่ช่อง${reg.slots[item.slot]}แทน${reg.list[worn].name}`;
-    if (!placeItem(reg, it, worn)) {
-      st.money += moneyValue(st, reg.list[worn].sell);
-      where += ' ของเดิมขายต่อเพราะเป้เต็ม';
-    }
-  } else {
-    const put = placeItem(reg, it, id);
-    if (!put) st.money += moneyValue(st, item.sell);
-    where = put === 'wear' ? ` ใส่ช่อง${reg.slots[item.slot]}` : put ? ' เก็บเข้าเป้' : ' แต่เป้เต็ม เลยขายต่อได้เงินแทน';
+  const old = it.wear[item.slot];
+  const put = placeItem(reg, it, id);
+  let where = put === 'wear' ? ` ใส่ช่อง${reg.slots[item.slot]}` : put === 'bag' ? ' เก็บเข้าเป้' : ' แต่เป้เต็ม เลยขายต่อได้เงินแทน';
+  if (put === 'swap' || put === 'swap-sold') where = ` ใส่ช่อง${reg.slots[item.slot]}แทน${reg.list[old].name}`;
+  if (put === 'swap-sold') {
+    st.money += moneyValue(st, reg.list[old].sell);
+    where += ' ของเดิมขายต่อเพราะเป้เต็ม';
   }
+  if (!put) st.money += moneyValue(st, item.sell);
   return `${item.text} · ได้${item.name}${where}`;
 }
 

@@ -1311,6 +1311,24 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     sold.st.gold = 100;
     E.chooseIsekai(sold, 0, big);
     check('wo24 เป้เต็ม: ทองที่ได้คิดจากเงินเก็บหนึ่งปี', sold.st.gold === 90 + Math.round(content.era.birth.saveRate * E.LINK.gold), `ทอง ${sold.st.gold} · อัตราเก็บ ${content.era.birth.saveRate}`);
+    // ใบ 197 × wo24: กติกา "ของบำรุงที่ดีกว่าสวมแทน" อยู่ใน placeItem จึงได้ผลเดียวกันทั้งสองโลก
+    const I = await import('../src/engine/items.mjs');
+    const careIt = (bag) => ({ wear: { ...I.emptyItems(content.items).wear, care: 'care_shoes' }, bag, cap: content.items.cap });
+    const six = ['dg_takrut', 'dg_knife', 'dg_vest', 'dg_fang', 'dg_potion', 'dg_flare'];
+    const roomy = careIt([]), packed = careIt([...six]), worse = careIt([]);
+    const putRoomy = I.placeItem(content.items, roomy, 'care_book'), putPacked = I.placeItem(content.items, packed, 'care_book'), putWorse = I.placeItem(content.items, worse, 'care_compress');
+    check('ใบ 197 placeItem: บวกมากกว่าสวมแทน ชิ้นเก่าลงเป้ · เป้เต็มบอกให้ขายชิ้นเก่า · บวกเท่ากันลงเป้', putRoomy === 'swap' && roomy.wear.care === 'care_book' && roomy.bag.join() === 'care_shoes' && putPacked === 'swap-sold' && packed.wear.care === 'care_book' && packed.bag.length === six.length && putWorse === 'bag' && worse.wear.care === 'care_shoes', `${putRoomy} ${putPacked} ${putWorse}`);
+    const careLoot = { ...content, items: { ...content.items, list: { ...content.items.list, md_lighter: { ...content.items.list.md_lighter, slot: 'care', yearly: { health: 0.5 } } } } };
+    const swapped = E.startIsekai({ seed: 24, items: careIt([]), overlapStage: 2 });
+    for (let i = 0; i < 2; i++) {
+      E.nextIsekaiCard(swapped);
+      E.chooseIsekai(swapped, 0);
+    }
+    swapped.skills = [];
+    Object.assign(swapped, { step: 'event', due: 'cr_modern_lighter' });
+    swapped.st.gold = 100;
+    E.chooseIsekai(swapped, 0, careLoot);
+    check('ใบ 197 เก็บของในต่างโลกได้กติกาเดียวกัน', swapped.items.wear.care === 'md_lighter' && swapped.items.bag.join() === 'care_shoes', `${swapped.items.wear.care} · ${swapped.items.bag.join()}`);
     const modern = E.ISEKAI_EVENTS.filter((e) => e.id.startsWith('cr_modern_'));
     check('wo24 การ์ดของสมัยใหม่ 4 ใบออกตั้งแต่ขั้น 2', modern.length === 4 && modern.every((e) => e.overlap_stage[0] === 2));
     check('wo24 ไม่มีของ = ชาติต่างโลกไม่มีช่อง items', !('items' in E.startIsekai({ seed: 24 })));
@@ -4487,7 +4505,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     return null;
   };
   const both = [];
-  for (let i = 0; i < 120 && both.length < 3; i++) { const jailed = promoYear(i, true); if (jailed) both.push([jailed, promoYear(i, false)]); }
+  for (let i = 0; i < 600 && both.length < 3; i++) { const jailed = promoYear(i, true); if (jailed) both.push([jailed, promoYear(i, false)]); }
   check('tld 35 ถูกจับโกงก่อนการ์ดยุบพรรคปีเดียวกัน: ใบยุบพรรคไม่ออก · ตัวควบคุมไม่ถูกจับยังออก', both.length === 3 && both.every(([a, b]) => !a.office && a.ousted && !a.said && b.office && b.said && !b.ousted), JSON.stringify(both));
 
   const raw = JSON.parse(readFileSync(new URL('../data/parties.json', import.meta.url), 'utf8'));
