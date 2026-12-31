@@ -3050,7 +3050,7 @@ const HINT_TITLE = 'ก่อนลืมตา';
 // ปฏิกิริยาล้วน ไม่มีผลลงบัญชี — ใบนี้ห้ามขยับ karmaMultiplier เหมือนใบเยือนอื่น
 const HINT_CHOICES = ['นิ่งฟังจนเสียงจางไป', 'ถามกลับว่าหมายความว่าอะไร', 'ยกมือไหว้ทั้งที่ยังมองไม่เห็นใคร', 'พยายามลืมตาให้เร็วที่สุด'];
 const COURT_SCENES = ['near', 'visit', 'summons'];
-// ระดับคำใบ้จากบัญชีสุทธิ (ช่วงเดียวกับ verdictLevel −1..1) · ขอบตามภูมิที่ปรโลก: นรก ≤ −0.5 · เปรต/ดิรัจฉาน < 0 · เทวดา > 2/3
+// ระดับคำใบ้ตามภูมิช่วงแรกที่ศาลจะตัดจาก 2 เล่ม · มนุษย์รอเกิดแยกเอียงบุญด้วยสุทธิ (upTo ใช้เฉพาะตรงนั้น)
 const NEAR_HINT_LEVELS = [
   { id: 'dark2', upTo: -0.5 },
   { id: 'dark1', upTo: -0.01 },
@@ -3059,8 +3059,10 @@ const NEAR_HINT_LEVELS = [
   { id: 'bright2', upTo: Infinity },
 ];
 const hintLevel = (ledger) => {
-  const x = Math.max(-1, Math.min(1, netLedger(ledger) / VERDICT_REF));
-  return NEAR_HINT_LEVELS.find((l) => x <= l.upTo).id;
+  const [first] = segmentsOf(ledger);
+  if (first.book === 'sin') return first.realm === 'hell' ? 'dark2' : 'dark1';
+  if (first.book === 'merit') return 'bright2';
+  return netLedger(ledger) / VERDICT_REF <= NEAR_HINT_LEVELS[2].upTo ? 'even' : 'bright1';
 };
 
 // เรียกจาก deathRoll ตอนรอด: over = u − ผลรวมโอกาสตาย (≥ 0) · now = โอกาสรายสาเหตุของปีนี้
@@ -5223,7 +5225,7 @@ const addOnce = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 // ความจำที่ชีวิตที่เพิ่งจบฝากให้ชาติถัดไป · realm = id ภูมิที่ปรโลกชี้ให้ชาตินี้ · gone = หายไปต่างโลก
 // รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = ช่องของกิมมิคข้อ 7 10 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
-function pastOf(st, realm, gone) {
+function pastOf(st, realm, gone, realm2) {
   const prev = st.past;
   const { job, years } = pastMainJob(st);
   return {
@@ -5233,7 +5235,7 @@ function pastOf(st, realm, gone) {
     jobYears: years,
     cause: gone ? PAST_GONE : st.cause ?? 'other',
     realm,
-    realms: addOnce(prev?.realms ?? [], realm),
+    realms: addOnce(addOnce(prev?.realms ?? [], realm), realm2),
     jobs: addOnce(prev?.jobs ?? [], job),
     treasures: [...(prev?.treasures ?? []), ...(st.buried > 0 ? [{ province: st.province, units: st.buried }] : [])],
     wish: null,
@@ -5275,8 +5277,7 @@ function pastFromLineage(lineage, realmId) {
   if (!last) return undefined;
   const realms = [];
   for (const l of rows) {
-    const r = realmId(l.realm);
-    if (r && !realms.includes(r)) realms.push(r);
+    for (const r of [realmId(l.realm), realmId(l.realm2)]) if (r && !realms.includes(r)) realms.push(r);
   }
   return { lives: rows.length, province: last.province ?? null, job: null, jobYears: 0, cause: last.gone ? PAST_GONE : last.cause ?? 'other', realm: realmId(last.realm), realms, jobs: [], treasures: [], wish: null, barami: 0 };
 }
@@ -12297,7 +12298,7 @@ const isekaiLineage = (isk, gen) => ({ gen, name: isk.name, isekai: true, world:
 // จุดอิ่มของตัวคูณการตายมาก — ใช้ ref เดียวกันแล้วเกือบทุกคนชนเพดาน ภูมิกับฐานะชาติหน้าจะไม่แยกคน
 const VERDICT_REF = 30;
 const verdictLevel = (ledger) => Math.max(-1, Math.min(1, netLedger(ledger) / VERDICT_REF));
-// ภูมิปลายทาง (lore-afterlife หัวข้อ 2 ชุดที่เกมออกแบบเอง) ชี้จากบัญชีสุทธิ ณ ปรโลก — ฝ่ายใดหนักก็ไปฝ่ายนั้น
+// ภูมิปลายทาง (lore-afterlife หัวข้อ 2 ชุดที่เกมออกแบบเอง) · คำตัดสินตัดจาก segmentsOf · upTo ด้านล่างเหลือใช้กับปรโลกย่อหลังโลกสิ้นและการตัดสินในเซฟเก่า
 // upTo = ขอบบนของระดับกรรม · เกณฑ์เป็นค่าตั้งของเกม ไม่มีคัมภีร์ให้แปลงเป็นตัวเลข · บุญบาปเสมอ (0) ไปเกิดเป็นมนุษย์
 // เทวดาตั้งสูงกว่าฝั่งบาป: เนื้อหามีทางบุญมากกว่าทางบาป บอทสุ่มจึงเอียงบวกเอง (สุทธิมัธยฐาน ~+11) — ขอบ 2/3 ให้เทวดาเหลือราวหนึ่งในสิบ
 const REALMS = [
@@ -12324,7 +12325,7 @@ const REALM_WORLD = {
 
 // วงปรโลก (03a): หลังฉากภูมิปลายทาง อยู่ในภูมิปีละ 1 การ์ด จนครบปีหรือชีวิตทิพย์หมด แล้วไปการ์ดส่งต่อ
 // 4 ค่าบนจอใช้คีย์ค่าสถานะเดิม สเกล 0–100 แบบแถบชีวิต — การ์ดวงเขียน effects ชุดเดียวกับฉากอื่นได้ แต่ผลลงค่าวง ไม่ใช่ค่าเริ่มชาติหน้า
-// ปีทิพย์ = base + |สุทธิ| ÷ div เพดาน cap · ชีวิตทิพย์ลดเองปีละ drain + ผลการ์ด · ปัญญาธรรม/ความผูกพันเริ่มที่ inherit × ความรู้/ความสัมพันธ์ตอนตาย
+// ปีทิพย์คิดรายช่วงจาก segmentsOf (base/cap ร่วมกัน · div ของวงนี้ใช้กับเซฟเก่า) · ชีวิตทิพย์ลดเองปีละ drain + ผลการ์ด · ปัญญาธรรม/ความผูกพันเริ่มที่ inherit × ความรู้/ความสัมพันธ์ตอนตาย
 // ชาติไทยเข้าวงเฉพาะทางเป็นลูก/เกิดใหม่ — คนถูกเรียกตัวและทางต่างโลกไปเล่นชาติต่างโลกแทน · จบชาติต่างโลกแล้วเข้าวงทุกครั้งก่อนเลือกทาง (ใบ 120)
 // วงใช้ stream สุ่มของตัวเองและไม่แตะบัญชี/ค่าเริ่มชาติหน้า ⇒ ทายาทเกิดเหมือนก่อนมีวงทุกไบต์
 const LOOP = {
@@ -12343,6 +12344,24 @@ const PLEA = { confess: { happiness: 10, knowledge: 10 }, deny: { happiness: -10
 // ปุ่มปล่อยวาง (tld 110 · decisions 765) — บอทกดในสัดส่วน rate ปีสุ่มของวง · stream ของตัวเอง ชีวิตที่ไม่กดจึงเท่าเดิม
 const LETGO = { rate: 0.25, seed: 0x1f83d9ab };
 const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math.abs(net) / LOOP.div));
+// ศาลดู 2 เล่ม (tld 108 · decisions 799 800 815): เล่มไหนถึงเกณฑ์ at ได้ช่วงของเล่มนั้น บาปก่อนบุญ · ปี = base + ส่วนที่เกิน ÷ div รวมไม่เกิน cap
+// ภูมิทุกข์ตัดจากบาปส่วนที่เกิน · loopYears กับ REALMS.upTo ยังใช้กับเซฟที่ตัดสินไว้ก่อนมีช่อง segments (decisions 187)
+const BOOKS = { sin: { at: 8, div: 2 }, merit: { at: 25, div: 3 } };
+const SIN_REALMS = [{ id: 'beast', under: 6 }, { id: 'peta', under: 15 }, { id: 'hell', under: Infinity }];
+function segmentsOf(ledger) {
+  const out = [];
+  let left = LOOP.cap;
+  for (const [book, b] of Object.entries(BOOKS)) {
+    const excess = ledger[book] - b.at;
+    if (excess < 0) continue;
+    const realm = book === 'merit' ? 'deva' : SIN_REALMS.find((r) => excess < r.under).id;
+    const years = Math.min(left, LOOP.base + Math.floor(excess / b.div));
+    if (years) out.push({ book, realm, years });
+    left -= years;
+  }
+  return out.length ? out : [{ book: null, realm: 'human', years: LOOP.base }];
+}
+const realmById = (id) => REALMS.find((r) => r.id === id);
 
 // ส่งต่อข้ามชาติ (ใบ 09): ฝั่งที่ชี้ปลายทางถูกหักไปส่วนหนึ่งก่อน แล้วสุ่มส่งต่อ min–max ของที่เหลือ
 const CARRY = { spend: 0.5, min: 0.3, max: 0.7 };
@@ -12429,7 +12448,8 @@ const DISCIPLE_HEIR = { age: [16, 35], legacy: 0.2 };
 
 // ฉากของช่วงที่ 7: เนื้อหาที่ตรงเงื่อนไขของผู้ตาย สุ่มตามน้ำหนัก · ด่าน afterlife-coverage รับประกันว่ามีใบไม่มีเงื่อนไขเสมอ
 function pickScene(af, scene, rng = af.rng) {
-  const realm = af.verdict?.realm.id;
+  // ในวง 2 ช่วง ภูมิของการ์ดคือช่วงที่กำลังอยู่ ไม่ใช่ช่วงแรกบนคำตัดสิน
+  const realm = scene === 'loop' ? af.loop.realm : af.verdict?.realm.id;
   const pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
@@ -12485,16 +12505,21 @@ function thaiEarn(st) {
 function verdictCard(af) {
   const ledger = af.st.ledger;
   const x = verdictLevel(ledger);
-  const realm = realmOf(x);
+  const segments = segmentsOf(ledger);
+  const realm = realmById(segments[0].realm);
+  const next = segments[1] && realmById(segments[1].realm);
+  const total = segments.reduce((n, s) => n + s.years, 0);
   // กำหนดเวลาในภูมิ (ใบ 02: โทษมีกำหนดเวลา) เป็นสีสันของการ์ด — เวลานรกเทียบเวลามนุษย์ไม่ได้ จึงไม่ผูกปีเกิดชาติหน้า
   // รอบที่มีวงต่อ (steps มี loop) กำหนดเท่าปีทิพย์ที่จะเล่นจริง — คำบนการ์ดกับจำนวนปีในวงต้องตรงกัน
   const loops = af.steps.includes('loop') && (af.from || !af.st.flags?.isekai_call) && dlcOpen(af.st, 'afterlife');
-  const term = loops ? loopYears(netLedger(ledger)) : realm.id === 'human' ? 0 : Math.max(1, Math.round(Math.abs(netLedger(ledger)) * 10));
-  af.verdict = { x, net: netLedger(ledger), realm, term };
+  const term = loops ? total : realm.id === 'human' ? 0 : Math.max(1, Math.round(Math.abs(netLedger(ledger)) * 10));
+  af.verdict = { x, net: netLedger(ledger), realm, term, segments };
   af.thaiVerdict ??= af.verdict;
   // ชาติไทยตอนปรโลกเปิดยังไม่บอกจำนวนปี (decisions 977 978): คนที่ไม่เข้าวงต้องไม่เห็นตัวเลข · รวมคนถูกเรียกตัว
   const untold = !af.from && af.steps.includes('loop') && dlcOpen(af.st, 'afterlife') && (loops || term > 0);
-  const where = untold ? (realm.id === 'human' ? 'รอเกิดเป็นมนุษย์' : `ไปภูมิ${realm.name}`) : loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`;
+  // 2 ช่วง = บาปก่อนเสมอ · ชาติไทยยังไม่บอกจำนวนปี (decisions 977)
+  const both = next && (untold ? `ไปภูมิ${realm.name}ก่อน แล้วจึงขึ้นภูมิ${next.name}` : loops ? `ไปภูมิ${realm.name} กำหนด ${segments[0].years} ปีทิพย์ แล้วขึ้นภูมิ${next.name}อีก ${segments[1].years} ปีทิพย์` : `ไปภูมิ${realm.name}ก่อน แล้วจึงขึ้นภูมิ${next.name}`);
+  const where = both || (untold ? (realm.id === 'human' ? 'รอเกิดเป็นมนุษย์' : `ไปภูมิ${realm.name}`) : loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`);
   const back = af.from ? `ดวงวิญญาณของ${af.from.name}ถูกดึงกลับจากต่างโลกมายืนหน้าปรโลกอีกครั้ง ` : '';
   // ชาติต่างโลกให้สกิลบนการ์ดจบของมันแล้ว — ตอนกลับมาปรโลกจึงไม่ให้ซ้ำจากชีวิตไทยเดิม
   const earn = af.from ? [] : thaiEarn(af.st);
@@ -12503,8 +12528,8 @@ function verdictCard(af) {
   return emitAfter(af, {
     kind: 'verdict',
     type: 'B',
-    realm: realm.name,
-    text: `${back}เทวดาผู้ถือบัญชีชักบุญกับบาปมาดูทั้งสองฝ่าย ฝ่ายใดหนักก็ไปฝ่ายนั้น พญายมชี้ว่า${where}`,
+    realm: next ? `${realm.name} แล้วภูมิ${next.name}` : realm.name,
+    text: `${back}เทวดาผู้ถือบัญชีกางบุญกับบาปดูทีละเล่ม พญายมชี้ว่า${where}`,
     reckoning: reckoning(ledger),
     note: 'กติกาแฟนตาซีของเกม ได้แรงบันดาลใจจากไตรภูมิพระร่วงและคติไทย',
     ...(earn.length && { earn }),
@@ -12664,7 +12689,7 @@ function packHeir(af, card, keep) {
 }
 
 // ผังตระกูล (ใบ 05: เลิกเมื่อไรก็ดูได้) — หน้าจอวาดระหว่างชีวิตจาก st.lineage และบนการ์ดส่งต่อ
-const lineageText = (lineage) => lineage.map((l) => l.isekai ? `รุ่นที่ ${l.gen} · ${l.name} · ต่างโลก (${l.world}) · ${l.ending}` : `รุ่นที่ ${l.gen} · ${l.name ? `${l.name} · ` : ''}${l.sex} · ${l.province ? `${placeName(l.province)} · ` : ''}ฐานะ${l.cls} · ${lifeEndWord(l.gone)} ${l.age}${l.newWorld ? '' : ` · ไปภูมิ${l.realm}`}${l.path === 'child' ? ` · กลับมาเกิดเป็น${kinTier(l.tier).name}` : l.path === 'blood' ? ` · เล่นต่อเป็น${kinTier(l.tier).name}` : l.path === 'disciple' ? ' · เล่นต่อเป็นศิษย์' : ''}${l.trips?.some((t) => t.home) ? ` · เคยไปต่างโลกแล้วกลับมา ${l.trips.filter((t) => t.home).length} ครั้ง` : ''}`);
+const lineageText = (lineage) => lineage.map((l) => l.isekai ? `รุ่นที่ ${l.gen} · ${l.name} · ต่างโลก (${l.world}) · ${l.ending}` : `รุ่นที่ ${l.gen} · ${l.name ? `${l.name} · ` : ''}${l.sex} · ${l.province ? `${placeName(l.province)} · ` : ''}ฐานะ${l.cls} · ${lifeEndWord(l.gone)} ${l.age}${l.newWorld ? '' : ` · ไปภูมิ${l.realm}${l.realm2 ? ` แล้วภูมิ${l.realm2}` : ''}`}${l.path === 'child' ? ` · กลับมาเกิดเป็น${kinTier(l.tier).name}` : l.path === 'blood' ? ` · เล่นต่อเป็น${kinTier(l.tier).name}` : l.path === 'disciple' ? ' · เล่นต่อเป็นศิษย์' : ''}${l.trips?.some((t) => t.home) ? ` · เคยไปต่างโลกแล้วกลับมา ${l.trips.filter((t) => t.home).length} ครั้ง` : ''}`);
 
 // ชาติต่างโลกจบ (การ์ดตอนจบออกไปแล้ว): ลงผังตระกูลเป็นรุ่นของตัวเอง แล้วเปิดปรโลกรอบใหม่ให้ชาตินั้น
 // ยมทูต/เทวทูตเป็นฉากของชีวิตไทย (เนื้อหาอ่านค่าชาติไทย) จึงเริ่มที่คำตัดสิน
@@ -12712,7 +12737,7 @@ function sendToIsekai(af) {
     karma: af.verdict.x,
     past: af.st.name,
     // ปล่อยวางมีผลทุกวง (decisions 956): บาปที่ค้างตามไป บุญที่เหลือหาย แบบเดียวกับตอนเกิดใหม่
-    ledger: whole ? af.st.ledger : carryLedger(af.st.ledger, af.verdict.net, r, unservedShare(af.loop)),
+    ledger: whole ? af.st.ledger : carryAfter(af, r),
     blessed: !prev && af.blessed,
     fated: !prev && !!af.st.flags?.isekai_call,
     run: prev ? prev.run + 1 : 0,
@@ -12770,18 +12795,32 @@ const clamp100 = (v) => Math.max(0, Math.min(100, v));
 
 function startLoop(af) {
   const st = af.st;
-  const realm = af.verdict.realm.id;
+  const { segments } = af.verdict;
+  const realm = segments?.[0].realm ?? af.verdict.realm.id;
   // หลังต่างโลกเริ่มจากค่าที่ชาติต่างโลกสะท้อนกลับมา (decisions 976) · เซฟไม่มี real ใช้ค่าชาติไทย
   const from = af.from?.real?.stats ?? st;
   const half = (k) => Math.round(clamp100(from[k] ?? 50) * LOOP.inherit);
   // วงหลังต่างโลกผสมเลขรอบ ไม่ให้การ์ดเรียงซ้ำทุกรอบ · วงชาติไทยใช้คีย์เดิม
   const key = st.seed ^ 0x3c6ef372;
-  const l = { rng: makeRng(af.from ? mixSeed(key, af.from.run + 1) : key), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
+  const l = { rng: makeRng(af.from ? mixSeed(key, af.from.run + 1) : key), realm, year: 0, years: segments?.[0].years ?? loopYears(af.verdict.net), ...(segments && { segs: structuredClone(segments), at: 0 }), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
   // คำให้การเป็นของศาลชาติไทย (tld112) · หลังต่างโลกไม่มีศาลถามใหม่ ไม่กันไว้จะบวกคำตอบเดิมซ้ำทุกวง
   if (!af.from) for (const [k, v] of Object.entries(af.court ?? {})) l[k] = clamp100(l[k] + v);
   return l;
 }
 const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <= 0;
+// จบช่วงแรก (ครบปีหรือชีวิตทิพย์หมด) เข้าช่วงสอง · ชีวิตทิพย์กับสุขทุกข์เริ่มใหม่ ปัญญาธรรม/ผูกพันติดต่อ (decisions 186)
+// คนรู้จักเป็นของภูมิเดิม จึงไม่ตามขึ้นไป · ปล่อยวาง = จบทุกช่วง
+function nextSegment(l) {
+  const seg = l.end !== 'released' && l.segs?.[l.at + 1];
+  if (!seg) return false;
+  l.segs[l.at].lived = l.year;
+  l.at++;
+  Object.assign(l, { realm: seg.realm, years: seg.years, year: 0 }, LOOP.start[seg.realm]);
+  if (l.known) l.known = [];
+  return true;
+}
+// ปีที่อยู่จริงของช่วงที่ i (ช่วงที่ยังไม่ถึง = 0)
+const livedIn = (l, i) => (i < l.at ? l.segs[i].lived : i === l.at ? l.year : 0);
 
 // การ์ดในวงไม่นับใน af.cards (เหมือนการ์ดต่างโลก) — ความยาววงขึ้นกับปีทิพย์ แยกจากด่านความยาวฉากระหว่างชาติ
 // ทุกใบพกค่าวงตอนนั้นไปให้จอวาดแถบ · year = ปีของใบนั้น (การ์ดปีใหม่ = ปีที่กำลังเล่น · การ์ดผล/จบวง = ปีที่เพิ่งผ่าน)
@@ -12801,8 +12840,14 @@ function loopFx(c) {
 // ชาติไทยรู้จำนวนปีตอนเข้าวง (decisions 979) · วงหลังต่างโลกการ์ดคำตัดสินบอกไปแล้ว
 function loopIntro(af) {
   const l = af.loop;
-  if (af.from || l.year > 0) return '';
-  const { realm } = af.verdict;
+  if (l.year > 0) return '';
+  const realm = realmById(l.realm);
+  if (l.at > 0) {
+    const prev = l.segs[l.at - 1];
+    const how = prev.lived < prev.years ? `ชีวิตทิพย์ในภูมิ${realmById(prev.realm).name}หมดลง` : `ครบกำหนดในภูมิ${realmById(prev.realm).name}แล้ว`;
+    return `${how} ต่อไปภูมิ${realm.name} ${l.years} ปีทิพย์ `;
+  }
+  if (af.from) return '';
   return realm.id === 'human' ? `ต้องรอเกิดเป็นมนุษย์อีก ${l.years} ปีทิพย์ ` : `กำหนดในภูมิ${realm.name}ครั้งนี้ ${l.years} ปีทิพย์ `;
 }
 
@@ -12830,10 +12875,10 @@ function loopEndCard(af) {
   dlcEarn(af.st, 'isekai');
   l.end ??= l.health <= 0 ? 'spent' : 'served';
   const text = l.end === 'released'
-    ? `ดวงวิญญาณปล่อยวางจากภูมิ${af.verdict.realm.name}ก่อนครบ ${l.years} ปีทิพย์ แล้วไปรอเกิด`
+    ? `ดวงวิญญาณปล่อยวางจากภูมิ${realmById(l.realm).name}ก่อนครบ ${l.years} ปีทิพย์ แล้วไปรอเกิด`
     : l.end === 'spent'
     ? `ชีวิตทิพย์หมดลงในปีที่ ${l.year} ก่อนครบกำหนด ${l.years} ปี ดวงวิญญาณจึงถูกพาไปรอเกิดเร็วกว่าที่ชี้ไว้`
-    : `ครบกำหนด ${l.years} ปีทิพย์ในภูมิ${af.verdict.realm.name} ดวงวิญญาณถูกพาไปรอเกิด`;
+    : `ครบกำหนด ${l.years} ปีทิพย์ในภูมิ${realmById(l.realm).name} ดวงวิญญาณถูกพาไปรอเกิด`;
   return loopEmit(af, { kind: 'loopEnd', type: 'B', text, choices: [] });
 }
 
@@ -12887,7 +12932,7 @@ function nextAfterCard(af) {
     // หลังต่างโลกยังไม่ได้เลือกทาง (path ว่าง) เข้าวงเลย · ชาติไทยเข้าเฉพาะทางใน LOOP.paths
     if (!LOOP.paths.includes(af.path) && !(af.from && !af.path)) return nextAfterCard(af);
     af.loop ??= startLoop(af);
-    if (loopOver(af.loop)) return loopEndCard(af);
+    if (loopOver(af.loop) && !nextSegment(af.loop)) return loopEndCard(af);
     // ค้างที่ขั้นวงจนจบวง — เซฟกลางวงเก็บ i ชี้ขั้นนี้
     af.i--;
     return loopCard(af);
@@ -12977,13 +13022,33 @@ function carryLedger(ledger, net, r, u = 0) {
   const side = net >= 0 ? 'merit' : 'sin';
   keep[side] = Math.max(0, keep[side] - Math.abs(net) * CARRY.spend * (side === 'sin' ? 1 - u : 1));
   keep.merit *= 1 - u;
+  return passOn(ledger, keep, r);
+}
+
+// ศาล 2 เล่ม (decisions 801): เล่มที่มีช่วงถูกหักส่วนที่เกินเกณฑ์ × สัดส่วนปีที่อยู่จริง · อยู่ครบ = ชดใช้/เสวยส่วนเกินหมด · บาป FULL_CARRY ไม่ลด
+// ปล่อยวาง: บุญที่ยังไม่เสวยหายตามสัดส่วน — กดตั้งแต่ช่วงบาป ช่วงบุญยังไม่เริ่ม จึงหายหมด
+function settleBooks(ledger, r, l) {
+  const served = (book) => {
+    const i = l.segs.findIndex((s) => s.book === book);
+    return i < 0 ? null : livedIn(l, i) / l.segs[i].years;
+  };
+  const excess = (book) => Math.max(0, ledger[book] - BOOKS[book].at) * (served(book) ?? 0);
+  const full = FULL_CARRY.reduce((n, id) => n + (ledger.byCat[id] ?? 0), 0);
+  const keep = { sin: ledger.sin - Math.min(ledger.sin - full, excess('sin')), merit: ledger.merit - excess('merit') };
+  if (l.end === 'released') keep.merit *= served('merit') ?? l.year / l.years;
+  return passOn(ledger, keep, r, full);
+}
+
+// แบ่ง keep กลับลงหมวดตามสัดส่วนแล้วคูณ r · kept = บาป FULL_CARRY ที่ไม่ให้การหักแตะ (ทางสุทธิเดิมส่ง 0 = จางได้ทางส่วน spend)
+function passOn(ledger, keep, r, kept = 0) {
   const out = newLedger();
   out.merit = keep.merit * r;
   out.sin = keep.sin * r;
   for (const [id, v] of Object.entries(ledger.byCat)) {
     const s = SIN_CATS.includes(id) ? 'sin' : 'merit';
-    const f = ledger[s] ? keep[s] / ledger[s] : 0;
     const full = FULL_CARRY.includes(id);
+    const spared = s === 'sin' ? kept : 0;
+    const f = full && spared ? 1 : ledger[s] > spared ? (keep[s] - spared) / (ledger[s] - spared) : 0;
     if (v * f * (full ? 1 : r)) out.byCat[id] = v * f * (full ? 1 : r);
     if (full) out[s] += v * f * (1 - r);
   }
@@ -13071,6 +13136,8 @@ function heirTaboos(st, tier) {
 }
 
 const unservedShare = (l) => (l?.end === 'released' ? (l.years - l.year) / l.years : 0);
+// ชีวิตที่เข้าวง 2 เล่มคิดรายเล่ม · ไม่เข้าวงหรือเซฟเก่ากลางวงคิดจากสุทธิเดิม (decisions 187 192)
+const carryAfter = (af, r) => (af.loop?.segs ? settleBooks(af.st.ledger, r, af.loop) : carryLedger(af.st.ledger, af.verdict.net, r, unservedShare(af.loop)));
 
 function makeHeir(af, r) {
   const st = af.st;
@@ -13204,9 +13271,10 @@ function makeHeir(af, r) {
   // ชีวิตต่างโลกต่อท้ายเป็นรุ่นของตัวเอง (B68) — แถวชาติไทยบันทึกทางว่าไปต่างโลกกับภูมิที่ปรโลกชี้ให้ชาติไทย แม้ขากลับจะเกิดใหม่ตามกรรมของชาติต่างโลก
   // tale = นิทานที่เล่าให้หลานฟัง (ใบ 23 · หลานที่เล่นต่อเล่าซ้ำได้ตรงเรื่อง) · ไม่ได้เล่า = ไม่มีช่อง เพราะ lineage ถูก hash
   const thai = af.thaiVerdict ?? af.verdict;
-  const lineage = [...(st.lineage ?? []), { gen, name: st.name, sex: speechSex(st), province: st.province, cls: st.cls, age: st.age, ...(isGone(st) ? { gone: goneKind(st) } : { cause: st.cause ?? 'other' }), realm: thai.realm.name, path: af.isekaiLives.length ? 'isekai' : pupil ? 'disciple' : af.path, ...(tier && { tier: tier.tier }), broke: (st.estate?.money ?? 0) < 0, standing: [...(st.standing ?? []), { age: st.age, cls: death }], fame, ...(st.worldEnded && { newWorld: true }), ...(goals.length && { goals }), ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }), ...(st.trips?.length && { trips: st.trips }), ...(st.tale && { tale: { age: st.tale.age, text: st.tale.text } }) }, ...af.isekaiLives];
+  const second = thai.segments?.[1] && realmById(thai.segments[1].realm);
+  const lineage = [...(st.lineage ?? []), { gen, name: st.name, sex: speechSex(st), province: st.province, cls: st.cls, age: st.age, ...(isGone(st) ? { gone: goneKind(st) } : { cause: st.cause ?? 'other' }), realm: thai.realm.name, ...(second && { realm2: second.name }), path: af.isekaiLives.length ? 'isekai' : pupil ? 'disciple' : af.path, ...(tier && { tier: tier.tier }), broke: (st.estate?.money ?? 0) < 0, standing: [...(st.standing ?? []), { age: st.age, cls: death }], fame, ...(st.worldEnded && { newWorld: true }), ...(goals.length && { goals }), ...(st.officeTop >= 0 && { office: st.officeTop }), ...(ladderOf(st)?.pension && { service: true }), ...(st.trips?.length && { trips: st.trips }), ...(st.tale && { tale: { age: st.tale.age, text: st.tale.text } }) }, ...af.isekaiLives];
   const carried = r * (tier?.carry ?? 1);
-  const ledger = carryLedger(af.st.ledger, net, carried, unservedShare(af.loop));
+  const ledger = carryAfter(af, carried);
   // ทายาทเกิดในโลกปกติเสมอ — รอบนี้มีชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ชาติต่างโลกติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
   // ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0)
   const overlap = st.worldEnded ? 0 : overlapOf(st) + (af.isekaiLives.length && dlcOpen(st, 'overlap') ? 1 : 0);
@@ -13269,7 +13337,7 @@ function makeHeir(af, r) {
     // ก้อน DLC ของตระกูลไปกับทายาททุกทาง · ตระกูลที่ไม่มีช่อง = ปลดครบ ต้องส่ง DLC_OPEN ตรง ๆ ไม่งั้น newLife ใช้ค่าเริ่มของเครื่อง
     dlc: dlcNext(st),
     // ความจำข้ามชาติไปกับทุกทางเกิด · ภูมิ = ภูมิที่ปรโลกชี้ให้ชาติไทย (แบบแถวผังตระกูล)
-    past: pastOf(st, thai.realm.id, isGone(st)),
+    past: pastOf(st, thai.realm.id, isGone(st), second?.id),
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
   };
@@ -13313,7 +13381,13 @@ function playAfterlife(st, pickChoice, onCard) {
   for (;;) {
     const card = nextAfterCard(af);
     onCard?.(card, af);
-    if (lets && card.letGo !== undefined && card.loop.year - 1 === Math.floor(at * card.loop.years)) chooseAfter(af, card.letGo);
+    const segs = card.loop?.segs;
+    const total = segs ? segs.reduce((n, s) => n + s.years, 0) : card.loop?.years;
+    const done = segs ? segs.slice(0, card.loop.at).reduce((n, s) => n + s.lived, 0) : 0;
+    const planned = segs ? segs.slice(0, card.loop.at).reduce((n, s) => n + s.years, 0) : 0;
+    const press = Math.floor(at * total);
+    // ช่วงแรกจบก่อนกำหนด (ชีวิตทิพย์หมด) แล้วปีที่สุ่มไว้ตกในส่วนที่ข้ามไป = กดปีแรกของช่วงสอง
+    if (lets && card.letGo !== undefined && (done + card.loop.year - 1 === press || (card.loop.year === 1 && press > done && press < planned))) chooseAfter(af, card.letGo);
     else if (card.choices?.length) chooseAfter(af, warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, af.botRng, af));
     // ชาติต่างโลกไม่มีใบทุ่มเทเข้าช่วงวัยแล้ว (ui-redo 83) — บอทตั้งโฟกัสตาแรกของช่วงจากใบเลือกรูปเดิม
     else if (card.entered && af.isekai) isekaiFocusPick(af.isekai, pickChoice({ stage: card.stage, ...isekaiFocusCard(af.isekai) }, af.botRng, af));
@@ -13872,7 +13946,7 @@ const FAMILY_TITLES = [
   { id: 'fam_long', name: 'ตระกูลอายุยืน', hint: 'สามรุ่นติดกันอยู่ถึงแปดสิบ', say: 'ใครผ่านไปก็ว่าบ้านนี้คนแก่นั่งเต็มแคร่', test: (ch) => lastN(ch, 3, (l) => l.age >= 80) },
   { id: 'fam_guardian', name: 'ผีบรรพบุรุษเฝ้าบ้าน', hint: 'รุ่นก่อนกลับมาเกิดเป็นลูกหลานของตัวเอง', say: 'ยายข้างบ้านทักว่าเด็กคนนี้ท่าทางเหมือนคนรุ่นก่อนไม่มีผิด', test: (ch, lin) => lastN(lin, 1, (l) => l.path === 'child') },
   { id: 'fam_wander', name: 'ดวงวิญญาณพเนจร', hint: 'สองรุ่นติดกันไปเกิดใหม่ที่อื่น', say: 'คนแถวบ้านว่าตระกูลนี้ใครจากไปก็ไม่หันกลับมา', test: (ch, lin) => lastN(lin, 2, (l) => l.path === 'reborn') },
-  { id: 'fam_deva', name: 'ตระกูลมีเทวดา', hint: 'มีบรรพบุรุษไปเกิดเป็นเทวดาอย่างน้อยสองรุ่น', say: 'คนเฒ่าคนแก่ยกให้บ้านนี้เป็นเชื้อสายคนมีบารมี', test: (ch, lin) => lin.filter((l) => l.realm === 'เทวดา').length >= 2 },
+  { id: 'fam_deva', name: 'ตระกูลมีเทวดา', hint: 'มีบรรพบุรุษไปเกิดเป็นเทวดาอย่างน้อยสองรุ่น', say: 'คนเฒ่าคนแก่ยกให้บ้านนี้เป็นเชื้อสายคนมีบารมี', test: (ch, lin) => lin.filter((l) => l.realm === 'เทวดา' || l.realm2 === 'เทวดา').length >= 2 },
 ];
 
 // ผลรวมของชีวิตนี้ที่การ์ดตาย/สมุดฉายาใช้ · titles เรียงหายากก่อน (ลำดับใน TITLES ภายในระดับเดียวกัน)
@@ -19325,13 +19399,13 @@ function renderAfter(card) {
   const box = el('article', 'card a b af');
   const top = el('div', 'top');
   // หัวแถบเป็นชื่อเกมเหมือนหน้าเปิด (ui-redo 66 · เจ้าของ) · ฉากที่อยู่บอกด้วยป้ายบนการ์ดแทน
-  top.append(el('b', null, GAME_NAME), el('small', null, card.loop ? `${genLabel()}${st.name} · ภูมิ${af.verdict.realm.name} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(goneKind(st))} ${st.age}`));
+  top.append(el('b', null, GAME_NAME), el('small', null, card.loop ? `${genLabel()}${st.name} · ภูมิ${REALMS.find((r) => r.id === card.loop.realm).name} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(goneKind(st))} ${st.age}`));
   const body = el('div', 'body');
   const choices = el('div', 'choices');
   const next = () => play(T.afterNext);
   const court = card.kind === 'verdict' || card.scene === 'devaduta';
   // ภาพปรโลก (ui-redo 15): ศาลบนการ์ดตัดสิน · สวรรค์/นรกเฉพาะการ์ดที่อยู่ในภูมินั้นแล้ว (ภูมิปลายทาง · วงปี) — ภูมิอื่นยังไม่มีภาพ
-  const realm = (card.loop || card.scene === 'realm') && af.verdict?.realm?.id;
+  const realm = card.loop?.realm ?? (card.scene === 'realm' && af.verdict?.realm?.id);
   const pic = court ? 'after_court' : AFTER_REALM_ART[realm];
   if (pic) body.append(sceneSvg(pic, false));
   body.append(el('span', 'kicker', card.kind === 'scene' ? AFTER_KICKER[card.scene] : card.loop?.end === 'released' && card.kind === 'loopEnd' ? 'ปล่อยวาง' : AFTER_TOP[card.kind]));
