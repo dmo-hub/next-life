@@ -1,8 +1,8 @@
 (() => {
-const APP_VERSION = "v0.6.229";
+const APP_VERSION = "v0.6.234";
 const APP_BUILD = "2026-12-31";
-const RELEASE_NOTES = [{"v":"v0.6.229","items":["บนมือถือ ข้อความดอกเบี้ยและยอดผ่อนบนปุ่มกู้เงินไม่ล้นขอบปุ่มแล้ว","แผงตัวฉันบอกว่าม่านระหว่างโลกของตระกูลบาง ขาด หรือฉีกกว้างแค่ไหน…"]},{"v":"v0.6.228","items":["ตั้งแต่หกขวบเลือกฝึกดนตรี กีฬา ทำอาหาร ภาษา หรือช่างได้ในแผงโฟกัส…","แผ่นตัวละครบอกทักษะที่ฝึกมา และฝีมืองานที่ขึ้นเองตามปีที่ทำงาน","ต่างโลก ใกล้อายุขัยของเผ่า หลอดชีวิตลดเร็วขึ้นทีละช่วง ไม่หมดในคราวเดียว"]},{"v":"v0.6.227","items":["เด็กบางคนพูดถึงชาติก่อนของตัวเองจนแม่ตกใจ เป็นเรื่องหายาก…","หน้าจบบอกว่าคนเพศเดียวกันที่เกิดปีเดียวกัน 100 คน จากไปก่อนอายุนี้ราวกี่คน…"]},{"v":"v0.6.226","items":["คนที่ปลดโหนดบวชเรียนแล้ว ผู้ชายออกธุดงค์ได้ ผู้หญิงถือศีลเป็นแม่ชีได้","ได้บุญภาวนาก้อนใหญ่ แลกกับการห่างบ้าน"]},{"v":"v0.6.225","items":["หลังพายุเกย์และช่วงโรคซาร์ส มีคนเดือดร้อนมาให้เจอ เลือกให้ของ ให้เงิน ถ่ายรูปไว้อวด…","คนที่มีศิษย์ พออายุห้าสิบขึ้นไปอาจมีคนมาถามหาศิษย์ก่อนครู","หลายปีต่อมามีคนหนุ่มมาขอท้าฝีมือ จะลุกขึ้นรับเองหรือให้ศิษย์ออกหน้าก็ได้"]},{"v":"v0.6.224","items":["การ์ดเปิดร้านชำและร้านอาหารมีปุ่มขอเตรียมตัวอีกปี จ่ายด้วยเงินหรือความสุข…","ต้นไม้เงินมีโหนดขายของออนไลน์ต่อท้ายสาย เริ่มทุ่มได้ตั้งแต่ปี พ.ศ. 2559","คนมีกิจการที่รู้จักคนเยอะ ช่วงกลางคนอาจมีสายโทรมาชวนทำดีลส่งของประจำ รับเลย ขอเช็กก่อน…","คนที่เคยถูกจับเรื่องใบผ่านงานปลอมแล้วถูกเลิกจ้าง ที่ทำงานใหม่อาจถามถึงเรื่องนั้นอีกครั้ง","บริษัทเอกชนมาชวนคนทำงานราชการ ทหาร ตำรวจ บ่อยขึ้นกว่าเดิม","ล้างโหนดในต้นไม้ชีวิตตอนการ์ดเปิดค้างอยู่ ปุ่มบนการ์ดปรับตามทันที เกมไม่ค้างแล้ว"]},{"v":"v0.6.223","items":["การ์ดผลมีตัวเลือกให้ทำต่อครบทุกหมวด เด็กกับผู้ใหญ่ได้ตัวเลือกคนละชุด","การ์ดผลเลื่อนตำแหน่ง ลงเลือกตั้ง แต่งงาน มีลูก และโรคหนัก เปลี่ยนปุ่มตามว่าผลออกมาดี…","อายุ 58 ขึ้นไปและมีหลานอายุ 6 ขวบขึ้นไปอยู่ด้วย หลานจะมาขอฟังเรื่องสมัยก่อนครั้งหนึ่งในชี…","คนทำงานราชการ ทหาร ตำรวจ อาจมีบริษัทเอกชนมาชวน รับแล้วเงินเดือนสูงขึ้นแต่เสียบำนาญทั้งหมด","รับศิษย์แล้วสนิทกันกว่าเดิม หลายปีต่อมาศิษย์อาจแวะมาบอกข่าว หรือมาเยี่ยมตอนคุณชรา","ผู้หญิงวัยชราไม่ตายกองอยู่ช่วงอายุ 80 ถึง 89 เหมือนเดิม วัยตายกระจายออก","หัดจับงานข้างบ้านกับเปิดตำราเปิดโลก เริ่มทุ่มตอนวัยรุ่นได้แล้ว","การ์ดที่เจอได้ทุกสายติดป้ายทั่วไป หายาก หรือตำนาน","คนที่พ้นขวบปีแรกแล้วไม่ขึ้นว่าจากไปด้วยภาวะแทรกซ้อนแรกเกิดอีก"]},{"v":"v0.6.222","items":["มีตำแหน่งการเมืองอยู่แล้วโดนจับทุจริตครั้งแรก พ้นตำแหน่งทันที","เรื่องเลือกตั้งหรืองบที่รออยู่ถูกยกเลิกตอนโดนจับ","เซฟเดิมที่เคยโดนจับแล้วแต่ยังมีตำแหน่งอยู่ จะพ้นตำแหน่งตอนเปิดเล่นต่อ"]},{"v":"v0.6.221","items":["เรื่องออกมาดี การ์ดผลมีให้เลือกสี่ทางว่าจะทำอะไรต่อ เช่น ได้เงินมาแล้วจะเก็บ…","เรื่องออกมาร้ายก็เลือกได้ว่าจะรับมือยังไง เช่น ป่วยแล้วจะหยุดพัก หรือฝืนทำต่อให้เสร็จ","ส่วนใหญ่ได้อย่างต้องเสียอย่าง และทางที่สี่ของทุกชุดเป็นการวัดดวง","ฉายาจัดชั้นใหม่ตามที่ผู้เล่นได้จริง ได้ไม่ถึง 1.5% ของชีวิตเป็นตำนาน ไม่เกิน 10%…"]},{"v":"v0.6.220","items":["ผู้ชายอายุ 21 เจอวันจับใบดำใบแดงทุกคน จับได้ใบแดงมีการ์ดปลดประจำการตามมา…","ทำงานแล้วยังเรียนภาคค่ำหรือรับทุนต่อได้ วุฒิขยับขึ้นหนึ่งขั้น…","แผงตัวฉันบอกวุฒิตอนนี้ต่อท้ายอาชีพ เรียนจบขั้นใหม่แล้วเห็นทันที","โหนดบนต้นไม้โฟกัสปลดตัวเลือกใหม่ในการ์ดที่มีอยู่แล้ว · โหนดเรียนรู้ตลอดชีวิตต้องการการ์ดเ…","ทุ่มแขนงเดิมบนต้นไม้โฟกัสติดกันสิบปีจะหมดไฟ พักหรือเปลี่ยนแขนงแล้วหาย","สิ่งที่เลือกตอนเข้าโรงเรียน ตอนอายุ 17 และตอนอายุ 48 เปิดตัวเลือกเพิ่มในการ์ดช่วงหลัง","การ์ดลูกสอบติดมหาวิทยาลัยออกเมื่อมีลูกอายุ 17–22 และเรียกชื่อลูกคนนั้น","การ์ดเศรษฐกิจของยุคห้าใบมีทางเลือกแบบพ่อค้าแม่ค้า เช่น ย้ายร้านขึ้นแอปส่งของ…","ข้อเสนอผิดกฎหมายมาหาเฉพาะคนที่เคยเลือกทางบาปเองมาพอ ไม่ดูว่าเงินตึงหรือเปล่า","ทารกมีการ์ดใหม่ 12 ใบ ให้เลือกว่าจะร้อง นอน หรือหัวเราะกับสิ่งรอบตัว","ชาเลนจ์ฉายา: ตอนเกิดชีวิตแรกของตระกูล กด \"รับชาเลนจ์\" เพื่อลองได้ฉายาที่ยังไม่เคยได้ในเคร…"]},{"v":"v0.6.219","items":["ลูกจบประถมหรือจบมัธยมต้น มีการ์ดให้เลือกว่าจะส่งเรียนที่ไหน หรือให้ออกมาช่วยงานบ้าน…","นายทหารยศสูงวัยกลางคนอาจรู้ตัวว่ามีคนจับตา ตอบไม่ดีอีกไม่กี่ปีอาจมีหนังสือเรียกสอบมาถึง","การ์ดที่เคยเจอในชีวิตก่อน ปุ่มที่ยังไม่เคยกดจะมีป้าย \"ยังไม่เคยลอง\"","ตัวเลือกใช้เงินสำรองที่กดไม่ได้ บอกเหตุผลตรงขึ้นว่า \"ไม่มีเงินก้อนที่ตั้งใจเก็บไว้\"","โหนดกลางบนต้นไม้โฟกัสแตะแล้วเปิดดูและกดทุ่มได้แล้ว รวมถึงนั่งสมาธิกับยาย"]},{"v":"v0.6.218","items":["ตอนเลือกคนสืบสกุล ใต้ชื่อแต่ละคนบอกว่าผูกพันกันแค่ไหน เป็นคนโตหรือคนเล็ก อยู่ไกลไหม…","เด็กที่ยังพูดไม่ได้ไม่มีตัวเลือกให้พูดแล้ว เปลี่ยนเป็นท่าทางอย่างร้องไห้ ซุกอกแม่…"]},{"v":"v0.6.217","items":["สามปีหลังมีลูกคนแรก มีการ์ดถามว่าอยากมีลูกอีกคนไหม","บัตรทอง ประกันสังคม และสิทธิข้าราชการเข้ามาในเรื่องตามช่วงที่ระบบนั้นมีอยู่จริง…","การ์ดเตือนสุขภาพมีปุ่มไปหาหมอ ค่าหมอเท่าค่าใช้จ่ายหนึ่งปี ชีวิตเพิ่ม 20…","ตอนอายุ 46 และ 64 มีการ์ดชวนตรวจสุขภาพ คนที่สูบบุหรี่ ดื่มหนัก หรือไม่ค่อยขยับตัว…","ออกกำลังกาย สูบบุหรี่ หรือดื่มหนัก จะมีการ์ดเล่าว่าร่างกายรู้สึกยังไง","วัย 62 ถึง 82 มีการ์ดประจำวัยเพิ่มอีกหกใบ","การ์ดผลบางใบมีบรรทัด \"เพราะ…\" บอกเหตุหลักที่ทำให้ผลออกมาแบบนั้น…","ข่าวใหญ่วัยทำงานบางเรื่อง ถ้าเลือกไม่สนใจ จะมีบรรทัดบอกว่าเหตุนั้นเฉียดตัวเราไป","คนใกล้ตัวที่ผูกพันมากและอยู่ด้วยกันมานาน อาจเปิดเรื่องหนี้เก่ามาขอให้ช่วย ผลจะตามมาทีหลัง","เกิดใหม่ในที่ที่ชาติก่อนผูกพันจะรู้สึกคุ้นอย่างบอกไม่ถูก…","ชาติก่อนเคยขึ้นสวรรค์ อาจฝันเห็นปู่มาเตือน ถ้าเชื่อฝันจะได้ข่าวเหตุร้ายที่เกือบเป็นเรา","พินัยกรรมสั่งฝังทองไว้ได้ ชาติหน้ามีโอกาสขุดเจอ ถ้างานศพกินมรดกจนหมดก็ไม่มีทองให้ฝัง…","บ้านที่รุ่นก่อนเป็นเจ้าของตกถึงลูกหลานที่สืบต่อ พี่น้องเกิดปีเดียวกันได้บ้านคนเดียว…","การ์ดศาสนาของมุสลิมและคริสต์ออกบ่อยขึ้น ราวหนึ่งใบต่อชีวิต · ครบรอบชีวิตไม่ชวนไปวัด…","เรื่องประจำวันวัยทำงานเรียกคู่และลูกด้วยชื่อ มีลูกหลายคน…","ศิษย์ที่นัดมาขอเรียน ถ้าเราเลิกงานหรือย้ายไปไกลก่อนถึงวัน จะไม่มาหา"]},{"v":"v0.6.216","items":["ตอนเด็ก สึนามิ น้ำท่วม 2554 ต้มยำกุ้ง และโควิด มีเรื่องต่ออีกขั้นหลังการ์ดแรก…","ตัวเลือกขอผ่อนผันเกณฑ์ทหารขึ้นเฉพาะคนที่ยังเรียนอยู่ · นักเรียนนายร้อยไม่ต้องไปจับใบดำใบแ…","บนมือถือ แตะปุ่มแถบเมนูแล้วสีไฮไลต์ไม่ค้างบนปุ่ม","บันทึกการเล่นและเซฟแบบเก่า (v1) จากรุ่นก่อนหน้า เปิดเล่นซ้ำไม่ได้แล้ว"]},{"v":"v0.6.215","items":["รับลูกศิษย์ได้: คนที่ทำงานช่างหรือมีกิจการของตัวเองมีการ์ดรับศิษย์ รับได้ไม่เกินสามคน…","ผู้นำท้องถิ่น นายก อบต. และ ส.ส. ได้งบสร้างถนน โรงทาน ฝาย หรืออาคารเรียน…","อาชีพพลเรือนเก้าอย่างมีเรื่องของตัวเองสามตอน เปลี่ยนงานกลางทางเรื่องเดิมยังตามมา…","ตอนเป็นผู้ใหญ่ สึนามิ น้ำท่วม 2554 ต้มยำกุ้ง และโควิด เป็นเรื่องต่อกันหลายขั้น…","ชีวิตที่เป็นหมอ พยาบาล หรือนักเรียนแพทย์ พาความรู้แพทย์ไปอีกฟากของเกตด้วย…","อีกฟากของเกตเรียกหลอดชีวิตว่า HP ทั้งแถบสถานะ ป้าย และข้อความทอย","หญิงข้ามเพศในผังตระกูล จดหมายเหตุและเงาบรรพบุรุษเล่าถึงเธอเป็นหญิงชรา…","ฉากระหว่างชาติบางฉากพักไว้ก่อน หลังตายเหลือคำตัดสินบุญบาป เลือกทางเกิด ยกของข้ามชาติ…","เข้าเกมครั้งแรกเจอการ์ดเปิดชีวิตทันที ไม่มีแผงอัปเดตทับ…","ปีที่ข่าวเศรษฐกิจถูกข้ามไม่ให้เห็น พอร์ตไม่ขาดทุนปีนั้น (กำไรยังได้ตามปกติ)","โรงเรียนเตรียมทหาร: ออกกลางทางแล้วยังหางานได้ · เงินในฉากโรงเรียนนับจริง…"]},{"v":"v0.6.214","items":["แผง ตัวฉัน บอกศาสนาของชีวิตนี้ไว้บรรทัดบนสุด ทายาทเห็นศาสนาของบ้านเดียวกัน"]},{"v":"v0.6.213","items":["การ์ดผลเหลือปุ่มต่อไปปุ่มเดียว ไม่ต้องเลือกปฏิกิริยาที่ไม่มีผลกับชีวิตอีก"]},{"v":"v0.6.212","items":["การ์ดสำคัญหน้าตาต่างจากการ์ดทั่วไป: ลางมีตราประทับ ข่าววิกฤตบ้านเมืองมีแถบแดงบนหัวการ์ด…"]},{"v":"v0.6.211","items":["เลือกแล้วค่าบนแถบสถานะขยับให้เห็น แถบเลื่อน ตัวเลขวิ่ง ส่วนที่เพิ่มหรือลดค้างสีไว้ครู่เดี…"]},{"v":"v0.6.210","items":["บนมือถือ แตะเลือกแล้วปุ่มของการ์ดถัดไปไม่ขึ้นสีค้างเหมือนถูกเลือกไว้แล้ว"]}];
-const ART_SRC = {"เด็ก":"play-art-young.js?h=90ed0a4c37","วัยรุ่น":"play-art-young.js?h=90ed0a4c37","หนุ่มสาว":"play-art-adult.js?h=84661f696b","ทำงาน":"play-art-adult.js?h=84661f696b","กลางคน":"play-art-late.js?h=14843713d9","ชรา":"play-art-late.js?h=14843713d9","ระหว่างชาติ":"play-art-late.js?h=14843713d9"};
+const RELEASE_NOTES = [{"v":"v0.6.234","items":["ถ้าเคยเล่านิทานให้หลานฟังตอนแก่ พอเล่นต่อเป็นหลาน จะนึกถึงเรื่องนั้นขึ้นมา","แถบแจ้งว่าปลดภาคเสริมใหม่แล้วมีกรอบ อ่านง่ายขึ้นบนจอกว้าง"]},{"v":"v0.6.233","items":["ป่วยเรื้อรังแล้วหลอดชีวิตลดลงทีละปีจนถึงปีที่หมอบอก ดูแลตัวเองดีอยู่ได้นานกว่านั้น","ออกธุดงค์หรือถือผ้าขาวทั้งปีแล้ว เรื่องทั่วไปของปีนั้นไม่แทรกเข้ามาอีก…","ช่วงที่โฟกัสเรื่องทำบุญ ถือศีลฟังธรรม หรือเป็นเสาหลักของวัด ลางบอกบุญบาปมาถี่ขึ้น"]},{"v":"v0.6.232","items":["ภาพแชร์บอกฐานะตอนเกิดกับโอกาสที่จะเกิดแบบนี้ เช่น 1 ใน 820 แทนฐานะตอนจากไป","ปิดเกมค้างไว้บนการ์ดที่มีภาพ เปิดใหม่แล้วกดเล่นต่อ ภาพของใบนั้นไม่หายแล้ว","เบราว์เซอร์ที่ปิดการเก็บข้อมูลเล่นได้จนจบชีวิตแล้ว แต่เกมจะไม่บันทึกไว้"]},{"v":"v0.6.231","items":["ชั้นสมุดมีแท็บสถิติวิญญาณ นับว่าเกิดมากี่ชาติ อายุรวม ภูมิที่เคยไป และอาชีพที่เคยเป็น…"]},{"v":"v0.6.230","items":["การ์ดเหตุการณ์ในต่างโลกมีภาพประจำการ์ดแล้ว","บนจอกว้าง ภาพการ์ดย่อให้พอดีจอ ปุ่มตัวเลือกจึงอยู่ในจอแรกมากขึ้น…"]},{"v":"v0.6.229","items":["บนมือถือ ข้อความดอกเบี้ยและยอดผ่อนบนปุ่มกู้เงินไม่ล้นขอบปุ่มแล้ว","แผงตัวฉันบอกว่าม่านระหว่างโลกของตระกูลบาง ขาด หรือฉีกกว้างแค่ไหน…"]},{"v":"v0.6.228","items":["ตั้งแต่หกขวบเลือกฝึกดนตรี กีฬา ทำอาหาร ภาษา หรือช่างได้ในแผงโฟกัส…","แผ่นตัวละครบอกทักษะที่ฝึกมา และฝีมืองานที่ขึ้นเองตามปีที่ทำงาน","ต่างโลก ใกล้อายุขัยของเผ่า หลอดชีวิตลดเร็วขึ้นทีละช่วง ไม่หมดในคราวเดียว"]},{"v":"v0.6.227","items":["เด็กบางคนพูดถึงชาติก่อนของตัวเองจนแม่ตกใจ เป็นเรื่องหายาก…","หน้าจบบอกว่าคนเพศเดียวกันที่เกิดปีเดียวกัน 100 คน จากไปก่อนอายุนี้ราวกี่คน…"]},{"v":"v0.6.226","items":["คนที่ปลดโหนดบวชเรียนแล้ว ผู้ชายออกธุดงค์ได้ ผู้หญิงถือศีลเป็นแม่ชีได้","ได้บุญภาวนาก้อนใหญ่ แลกกับการห่างบ้าน"]},{"v":"v0.6.225","items":["หลังพายุเกย์และช่วงโรคซาร์ส มีคนเดือดร้อนมาให้เจอ เลือกให้ของ ให้เงิน ถ่ายรูปไว้อวด…","คนที่มีศิษย์ พออายุห้าสิบขึ้นไปอาจมีคนมาถามหาศิษย์ก่อนครู","หลายปีต่อมามีคนหนุ่มมาขอท้าฝีมือ จะลุกขึ้นรับเองหรือให้ศิษย์ออกหน้าก็ได้"]},{"v":"v0.6.224","items":["การ์ดเปิดร้านชำและร้านอาหารมีปุ่มขอเตรียมตัวอีกปี จ่ายด้วยเงินหรือความสุข…","ต้นไม้เงินมีโหนดขายของออนไลน์ต่อท้ายสาย เริ่มทุ่มได้ตั้งแต่ปี พ.ศ. 2559","คนมีกิจการที่รู้จักคนเยอะ ช่วงกลางคนอาจมีสายโทรมาชวนทำดีลส่งของประจำ รับเลย ขอเช็กก่อน…","คนที่เคยถูกจับเรื่องใบผ่านงานปลอมแล้วถูกเลิกจ้าง ที่ทำงานใหม่อาจถามถึงเรื่องนั้นอีกครั้ง","บริษัทเอกชนมาชวนคนทำงานราชการ ทหาร ตำรวจ บ่อยขึ้นกว่าเดิม","ล้างโหนดในต้นไม้ชีวิตตอนการ์ดเปิดค้างอยู่ ปุ่มบนการ์ดปรับตามทันที เกมไม่ค้างแล้ว"]},{"v":"v0.6.223","items":["การ์ดผลมีตัวเลือกให้ทำต่อครบทุกหมวด เด็กกับผู้ใหญ่ได้ตัวเลือกคนละชุด","การ์ดผลเลื่อนตำแหน่ง ลงเลือกตั้ง แต่งงาน มีลูก และโรคหนัก เปลี่ยนปุ่มตามว่าผลออกมาดี…","อายุ 58 ขึ้นไปและมีหลานอายุ 6 ขวบขึ้นไปอยู่ด้วย หลานจะมาขอฟังเรื่องสมัยก่อนครั้งหนึ่งในชี…","คนทำงานราชการ ทหาร ตำรวจ อาจมีบริษัทเอกชนมาชวน รับแล้วเงินเดือนสูงขึ้นแต่เสียบำนาญทั้งหมด","รับศิษย์แล้วสนิทกันกว่าเดิม หลายปีต่อมาศิษย์อาจแวะมาบอกข่าว หรือมาเยี่ยมตอนคุณชรา","ผู้หญิงวัยชราไม่ตายกองอยู่ช่วงอายุ 80 ถึง 89 เหมือนเดิม วัยตายกระจายออก","หัดจับงานข้างบ้านกับเปิดตำราเปิดโลก เริ่มทุ่มตอนวัยรุ่นได้แล้ว","การ์ดที่เจอได้ทุกสายติดป้ายทั่วไป หายาก หรือตำนาน","คนที่พ้นขวบปีแรกแล้วไม่ขึ้นว่าจากไปด้วยภาวะแทรกซ้อนแรกเกิดอีก"]},{"v":"v0.6.222","items":["มีตำแหน่งการเมืองอยู่แล้วโดนจับทุจริตครั้งแรก พ้นตำแหน่งทันที","เรื่องเลือกตั้งหรืองบที่รออยู่ถูกยกเลิกตอนโดนจับ","เซฟเดิมที่เคยโดนจับแล้วแต่ยังมีตำแหน่งอยู่ จะพ้นตำแหน่งตอนเปิดเล่นต่อ"]},{"v":"v0.6.221","items":["เรื่องออกมาดี การ์ดผลมีให้เลือกสี่ทางว่าจะทำอะไรต่อ เช่น ได้เงินมาแล้วจะเก็บ…","เรื่องออกมาร้ายก็เลือกได้ว่าจะรับมือยังไง เช่น ป่วยแล้วจะหยุดพัก หรือฝืนทำต่อให้เสร็จ","ส่วนใหญ่ได้อย่างต้องเสียอย่าง และทางที่สี่ของทุกชุดเป็นการวัดดวง","ฉายาจัดชั้นใหม่ตามที่ผู้เล่นได้จริง ได้ไม่ถึง 1.5% ของชีวิตเป็นตำนาน ไม่เกิน 10%…"]},{"v":"v0.6.220","items":["ผู้ชายอายุ 21 เจอวันจับใบดำใบแดงทุกคน จับได้ใบแดงมีการ์ดปลดประจำการตามมา…","ทำงานแล้วยังเรียนภาคค่ำหรือรับทุนต่อได้ วุฒิขยับขึ้นหนึ่งขั้น…","แผงตัวฉันบอกวุฒิตอนนี้ต่อท้ายอาชีพ เรียนจบขั้นใหม่แล้วเห็นทันที","โหนดบนต้นไม้โฟกัสปลดตัวเลือกใหม่ในการ์ดที่มีอยู่แล้ว · โหนดเรียนรู้ตลอดชีวิตต้องการการ์ดเ…","ทุ่มแขนงเดิมบนต้นไม้โฟกัสติดกันสิบปีจะหมดไฟ พักหรือเปลี่ยนแขนงแล้วหาย","สิ่งที่เลือกตอนเข้าโรงเรียน ตอนอายุ 17 และตอนอายุ 48 เปิดตัวเลือกเพิ่มในการ์ดช่วงหลัง","การ์ดลูกสอบติดมหาวิทยาลัยออกเมื่อมีลูกอายุ 17–22 และเรียกชื่อลูกคนนั้น","การ์ดเศรษฐกิจของยุคห้าใบมีทางเลือกแบบพ่อค้าแม่ค้า เช่น ย้ายร้านขึ้นแอปส่งของ…","ข้อเสนอผิดกฎหมายมาหาเฉพาะคนที่เคยเลือกทางบาปเองมาพอ ไม่ดูว่าเงินตึงหรือเปล่า","ทารกมีการ์ดใหม่ 12 ใบ ให้เลือกว่าจะร้อง นอน หรือหัวเราะกับสิ่งรอบตัว","ชาเลนจ์ฉายา: ตอนเกิดชีวิตแรกของตระกูล กด \"รับชาเลนจ์\" เพื่อลองได้ฉายาที่ยังไม่เคยได้ในเคร…"]},{"v":"v0.6.219","items":["ลูกจบประถมหรือจบมัธยมต้น มีการ์ดให้เลือกว่าจะส่งเรียนที่ไหน หรือให้ออกมาช่วยงานบ้าน…","นายทหารยศสูงวัยกลางคนอาจรู้ตัวว่ามีคนจับตา ตอบไม่ดีอีกไม่กี่ปีอาจมีหนังสือเรียกสอบมาถึง","การ์ดที่เคยเจอในชีวิตก่อน ปุ่มที่ยังไม่เคยกดจะมีป้าย \"ยังไม่เคยลอง\"","ตัวเลือกใช้เงินสำรองที่กดไม่ได้ บอกเหตุผลตรงขึ้นว่า \"ไม่มีเงินก้อนที่ตั้งใจเก็บไว้\"","โหนดกลางบนต้นไม้โฟกัสแตะแล้วเปิดดูและกดทุ่มได้แล้ว รวมถึงนั่งสมาธิกับยาย"]},{"v":"v0.6.218","items":["ตอนเลือกคนสืบสกุล ใต้ชื่อแต่ละคนบอกว่าผูกพันกันแค่ไหน เป็นคนโตหรือคนเล็ก อยู่ไกลไหม…","เด็กที่ยังพูดไม่ได้ไม่มีตัวเลือกให้พูดแล้ว เปลี่ยนเป็นท่าทางอย่างร้องไห้ ซุกอกแม่…"]},{"v":"v0.6.217","items":["สามปีหลังมีลูกคนแรก มีการ์ดถามว่าอยากมีลูกอีกคนไหม","บัตรทอง ประกันสังคม และสิทธิข้าราชการเข้ามาในเรื่องตามช่วงที่ระบบนั้นมีอยู่จริง…","การ์ดเตือนสุขภาพมีปุ่มไปหาหมอ ค่าหมอเท่าค่าใช้จ่ายหนึ่งปี ชีวิตเพิ่ม 20…","ตอนอายุ 46 และ 64 มีการ์ดชวนตรวจสุขภาพ คนที่สูบบุหรี่ ดื่มหนัก หรือไม่ค่อยขยับตัว…","ออกกำลังกาย สูบบุหรี่ หรือดื่มหนัก จะมีการ์ดเล่าว่าร่างกายรู้สึกยังไง","วัย 62 ถึง 82 มีการ์ดประจำวัยเพิ่มอีกหกใบ","การ์ดผลบางใบมีบรรทัด \"เพราะ…\" บอกเหตุหลักที่ทำให้ผลออกมาแบบนั้น…","ข่าวใหญ่วัยทำงานบางเรื่อง ถ้าเลือกไม่สนใจ จะมีบรรทัดบอกว่าเหตุนั้นเฉียดตัวเราไป","คนใกล้ตัวที่ผูกพันมากและอยู่ด้วยกันมานาน อาจเปิดเรื่องหนี้เก่ามาขอให้ช่วย ผลจะตามมาทีหลัง","เกิดใหม่ในที่ที่ชาติก่อนผูกพันจะรู้สึกคุ้นอย่างบอกไม่ถูก…","ชาติก่อนเคยขึ้นสวรรค์ อาจฝันเห็นปู่มาเตือน ถ้าเชื่อฝันจะได้ข่าวเหตุร้ายที่เกือบเป็นเรา","พินัยกรรมสั่งฝังทองไว้ได้ ชาติหน้ามีโอกาสขุดเจอ ถ้างานศพกินมรดกจนหมดก็ไม่มีทองให้ฝัง…","บ้านที่รุ่นก่อนเป็นเจ้าของตกถึงลูกหลานที่สืบต่อ พี่น้องเกิดปีเดียวกันได้บ้านคนเดียว…","การ์ดศาสนาของมุสลิมและคริสต์ออกบ่อยขึ้น ราวหนึ่งใบต่อชีวิต · ครบรอบชีวิตไม่ชวนไปวัด…","เรื่องประจำวันวัยทำงานเรียกคู่และลูกด้วยชื่อ มีลูกหลายคน…","ศิษย์ที่นัดมาขอเรียน ถ้าเราเลิกงานหรือย้ายไปไกลก่อนถึงวัน จะไม่มาหา"]},{"v":"v0.6.216","items":["ตอนเด็ก สึนามิ น้ำท่วม 2554 ต้มยำกุ้ง และโควิด มีเรื่องต่ออีกขั้นหลังการ์ดแรก…","ตัวเลือกขอผ่อนผันเกณฑ์ทหารขึ้นเฉพาะคนที่ยังเรียนอยู่ · นักเรียนนายร้อยไม่ต้องไปจับใบดำใบแ…","บนมือถือ แตะปุ่มแถบเมนูแล้วสีไฮไลต์ไม่ค้างบนปุ่ม","บันทึกการเล่นและเซฟแบบเก่า (v1) จากรุ่นก่อนหน้า เปิดเล่นซ้ำไม่ได้แล้ว"]},{"v":"v0.6.215","items":["รับลูกศิษย์ได้: คนที่ทำงานช่างหรือมีกิจการของตัวเองมีการ์ดรับศิษย์ รับได้ไม่เกินสามคน…","ผู้นำท้องถิ่น นายก อบต. และ ส.ส. ได้งบสร้างถนน โรงทาน ฝาย หรืออาคารเรียน…","อาชีพพลเรือนเก้าอย่างมีเรื่องของตัวเองสามตอน เปลี่ยนงานกลางทางเรื่องเดิมยังตามมา…","ตอนเป็นผู้ใหญ่ สึนามิ น้ำท่วม 2554 ต้มยำกุ้ง และโควิด เป็นเรื่องต่อกันหลายขั้น…","ชีวิตที่เป็นหมอ พยาบาล หรือนักเรียนแพทย์ พาความรู้แพทย์ไปอีกฟากของเกตด้วย…","อีกฟากของเกตเรียกหลอดชีวิตว่า HP ทั้งแถบสถานะ ป้าย และข้อความทอย","หญิงข้ามเพศในผังตระกูล จดหมายเหตุและเงาบรรพบุรุษเล่าถึงเธอเป็นหญิงชรา…","ฉากระหว่างชาติบางฉากพักไว้ก่อน หลังตายเหลือคำตัดสินบุญบาป เลือกทางเกิด ยกของข้ามชาติ…","เข้าเกมครั้งแรกเจอการ์ดเปิดชีวิตทันที ไม่มีแผงอัปเดตทับ…","ปีที่ข่าวเศรษฐกิจถูกข้ามไม่ให้เห็น พอร์ตไม่ขาดทุนปีนั้น (กำไรยังได้ตามปกติ)","โรงเรียนเตรียมทหาร: ออกกลางทางแล้วยังหางานได้ · เงินในฉากโรงเรียนนับจริง…"]}];
+const ART_SRC = {"เด็ก":"play-art-young.js?h=90ed0a4c37","วัยรุ่น":"play-art-young.js?h=90ed0a4c37","หนุ่มสาว":"play-art-adult.js?h=202d0f53b1","ทำงาน":"play-art-adult.js?h=202d0f53b1","กลางคน":"play-art-late.js?h=14843713d9","ชรา":"play-art-late.js?h=14843713d9","ระหว่างชาติ":"play-art-late.js?h=14843713d9","isekai":"play-art-late.js?h=14843713d9"};
 const CONTENT = self.NL_CONTENT;
 // mulberry32: เล็ก เร็ว และให้ลำดับเดิมทุกครั้งเมื่อ seed เท่ากัน (แทน Math.random ที่ตั้ง seed ไม่ได้)
 function makeRng(seed) {
@@ -477,8 +477,7 @@ function addMember(st, role, extra = {}) {
   const born0 = extra.born ?? (extra.age !== undefined ? year - extra.age : disc ? year - disc.int(...DISCIPLE.age) : mate ? st.birthYear + (own ? makeRng(mixSeed(st.seed ^ 0x7a10, id)) : st.kinRng).int(...KIN_SPOUSE_GAP) : role === 'peer' ? st.birthYear : year);
   // คนจีบต้องถึงเกณฑ์แฟน (≥18) เท่าผู้เล่น (ข้อ 309) · ย้ายปีเกิดหลังสุ่มแล้ว ไม่ดึงเลขเพิ่ม
   // คู่ ≥20 ตอนแต่ง (ข้อ 309 · K4 เจ้าของเคาะ 11-23): ปีเกิดที่สุ่มได้ถูกย้ายให้ไม่น้อยกว่าเกณฑ์ ไม่ดึงเลขสุ่มเพิ่ม · ปีเกิดที่ส่งมาเอง (ทายาท) ไม่แตะ
-  // แฟนที่เนื้อหาเพิ่มตรง ๆ (ใบ 355) ถึงเกณฑ์เดียวกับคนจีบ · อายุ/ปีเกิดที่ส่งมาเองไม่แตะ
-  const born = role === 'courter' || (role === 'partner' && extra.born === undefined && extra.age === undefined) ? Math.min(born0, year - COURT_MIN.partner) : role === 'spouse' && extra.born === undefined ? Math.min(born0, year - COURT_MIN.spouse) : born0;
+  const born = role === 'courter' ? Math.min(born0, year - COURT_MIN.partner) : role === 'spouse' && extra.born === undefined ? Math.min(born0, year - COURT_MIN.spouse) : born0;
   // ชื่อคู่ใจสุ่มจาก seed+id ไม่ดึงเลข · ฝูงไม่มีชื่อ
   const name = role === 'herd' ? null : role === 'sibling' && extra.name ? extra.name : role === 'pet' ? (extra.name ?? petName(st, extra.kind, id)) : pickName(mixSeed(st.seed, 0x4b1d + id), sex, born, st.content.era.names, kinTakenNames(st));
   const m = { id, role, sex, born, alive: true, diedAge: null, name, bond: extra.bond ?? BOND_START[role], ...(own && { own: true }) };
@@ -780,6 +779,7 @@ function applyFamily(st, c, care = 0) {
     if (op.marry) {
       const m = livingOf(st, op.marry).at(-1);
       if (m) marryPartner(st, m);
+      else if (!livingOf(st, 'spouse').length) addMember(st, 'spouse');
     }
     // แยกทาง: ออกจากบ้านแต่ยังเป็นคู่ (ธง married ไม่หาย) · หย่า: จบความเป็นคู่ + ธง divorced ให้เนื้อหาแต่งใหม่/คืนดีอ่าน
     if (op.separate) for (const m of livingOf(st, op.separate)) {
@@ -864,8 +864,7 @@ function applyFamily(st, c, care = 0) {
       marryPartner(st, livingOf(st, 'partner').at(-1));
       continue;
     }
-    // ธง married ไม่มีแฟนให้แต่ง = ไม่สร้างคู่ลอย (kinSyncFlags ถอดธงต่อ) · คู่ใหม่ต้องผ่านแฟน (ใบ 174)
-    if (role === 'spouse') continue;
+    if (role === 'spouse' && (livingOf(st, 'spouse').length || st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))) continue;
     addMember(st, role);
   }
   if (care > 0) bondAdd(st, bondTargets(st, 'all'), care * BOND_CARE_PER_REL);
@@ -885,17 +884,12 @@ function adoptStepchild(st, m) {
 }
 
 // ธงเดิมตามสมาชิกจริง: married = มีคู่ที่ยังอยู่ด้วยกัน · has_kids = มีลูกที่ยังอยู่ · raised_grandkids เป็นเรื่องที่เคยทำ ไม่ถอด
-// ธง married จากตัวเลือกที่ไม่มีคู่จริงต้องไม่ค้าง รวมอายุที่ได้ธง ไม่งั้นนับเป็นคนเคยแต่ง
 function kinSyncFlags(st) {
   for (const [f, role] of [['married', 'spouse'], ['has_kids', 'child']]) {
     if (livingOf(st, role).length || (role === 'spouse' && st.kin.some((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))) {
       st.flags[f] = true;
       st.flagAge[f] ??= st.age;
     } else if (st.kin.some((m) => m.role === role)) delete st.flags[f];
-    else if (role === 'spouse') {
-      delete st.flags[f];
-      delete st.flagAge[f];
-    }
   }
 }
 
@@ -5651,11 +5645,6 @@ function scheduleIllness(st) {
   st.terminal = { cause: pickCause(st.causeRng, keys, ch), age, told: false };
 }
 
-// ผลสั่งตายที่หลอดรับไหว: ข้อความตายของใบไม่ใช้ได้ (มรณบัตรไม่ตามมา) · คำกลาง ใช้กับทุกผลที่มี effects.die
-const DOOM_SURVIVE_TEXT = 'เหตุร้ายครั้งนี้หนักเกือบเอาชีวิต คุณรอดมาได้ทั้งที่บาดเจ็บสาหัส';
-// effects ของผลนี้มีแค่ die ป้ายกับปุ่มจึงตกหมวดกลาง · ใช้เลือกหมวดเท่านั้น หลอดลดตาม hit จริง
-const DOOM_LEVEL = -3;
-
 // ด่านตายเดียวของโลกหลัก (ขอบปี + ชีวิตหมดกลางปี): สัญญารอดตาย (B156) มาก่อนพิธีโกงความตาย (B153) แล้วจึงตาย
 // คืน 'survive' พร้อมการ์ดเล่า (ผู้เรียกวางเอง) · 'court' = ตั้ง st.court แล้ว · 'dead' = ตั้ง st.dead/st.cause แล้ว ผู้เรียกจัดงานศพ
 function faceDeath(st, cause, opts = {}) {
@@ -7090,7 +7079,7 @@ function openResult(st, card) {
   const choices = st.workFrom !== null ? v.choices : v.choices.filter((c) => ![c, ...(c.outcomes ?? [])].some(pays));
   if (choices.length < 2) return card;
   const ev = { ...resultSource(st, card.rc, card.evId), choices };
-  st.pending = { res: { key: card.rc, ...(card.evId && { evId: card.evId }), ...(card.wound && { wound: card.wound }) }, choices };
+  st.pending = { res: { key: card.rc, ...(card.evId && { evId: card.evId }) }, choices };
   const locked = choices.map((c) => lockReason(st, c));
   if (locked.every(Boolean)) {
     st.pending = null;
@@ -7143,7 +7132,7 @@ function chooseResult(st, res, c, idx, loan) {
   } else if (c.result) tell(fill(c.result, st), fxTag(c.effects, c.hidden ?? []));
   after.push(...ousted);
   const doom = o?.effects?.die;
-  if (!st.dead && !st.court && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? res.wound ?? healthCause(st), after);
+  if (!st.dead && !st.court && (doom || (st.health <= 0 && !chronicDue(st)))) return dieInCard(st, doom ?? healthCause(st), after);
   if (!st.dead && crossedLow(st, st.health, WARN.human)) after.push(humanWarnCard(st.age, stageOf(st.age)));
   st.queue.unshift(...after);
 }
@@ -7749,8 +7738,6 @@ function whenOk(st, when) {
   if (when.religion && !when.religion.includes(st.religion)) return false;
   if (when.sex && !when.sex.includes(st.sex)) return false;
   if (when.identity && !when.identity.includes(identityOf(st))) return false;
-  // speech = เพศที่ตัวละครใช้พูด (หญิงข้ามเพศ = หญิง) ต่างจาก sex ที่เป็นเพศกำเนิด
-  if (when.speech && !when.speech.includes(speechSex(st))) return false;
   if (when.overlap_stage && !inRange(overlapStageOf(st), when.overlap_stage)) return false;
   // ผีญาติ: ขั้นซ้อนทับ ≥ 1 ถึงจะมีผีญาติ · สีหน้าของคนที่ถูกเลือกต้องตรงกับที่การ์ดขอ (haunt | warn)
   if (when.kin_ghost && !(overlapStageOf(st) >= 1 && when.kin_ghost.includes(pickKinGhost(st)?.mood))) return false;
@@ -8025,36 +8012,23 @@ function choose(st, idx, loan) {
   const after = beliefChoice(st, ev, c);
   // ตัวเลือกตรงไม่มีการ์ดผล — ของที่ได้เล่าเป็นการ์ดผลใบเดียว (lint ห้าม loot บนตัวเลือกที่มี outcomes)
   if (gotC) after.unshift({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: gotC, tag: 'loot', evId: ev.id, ...resultSlot(st, 'loot', ev.id) });
-  let doom, wound, doomHit = 0;
+  let doom, wound;
   let o = null;
   if (c.outcomes?.length) {
     o = weighted(st.rng, c.outcomes, outcomeWeights(st, ev, c));
     // วัดเหตุก่อนผลของทางนี้ลง — ต้องเป็นค่าเดียวกับที่ใช้จับทาง
     const why = whyText(st, pickWhy(whyPushes(st, ev, c, o)));
     doom = o.effects?.die;
-    // ผลสั่งตายไม่ตายตรงแล้ว (ใบ 192): กดหลอดแบบเหตุเฉียบพลัน เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล ใช้ stream สุ่มเดียวกับ deathRoll
-    // สุ่มเฉพาะตอนผลนี้ออก — ตัวสุ่มของชีวิตที่ไม่เจอห้องบอสไม่ขยับ
-    if (doom) {
-      const hit = st.healthNatural * (HIT.lo + (HIT.hi - HIT.lo) * hitRng(st).next());
-      if (hit < st.health) {
-        doomHit = hit;
-        doom = undefined;
-      }
-    }
-    // ตัวเลือกที่มีทางตาย (ห้องบอส): ชีวิตหมดจากบาดแผลทางอื่นของตัวเลือกเดียวกันก็ตายในดันเจียน ไม่ใช่ด้วยโรค (การ์ดผลพกสาเหตุนี้ต่อไปด้วย)
+    // ตัวเลือกที่มีทางตาย (ห้องบอส): ชีวิตหมดจากบาดแผลทางอื่นของตัวเลือกเดียวกันก็ตายในดันเจียน ไม่ใช่ด้วยโรค
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
     // ตายในการ์ด ญาติประคองไม่ได้ — ป้าย "หนักแค่ครึ่งเดียว" จะขัดกับมรณบัตรใบถัดไป
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
     because = applyEffects(st, o.effects, s, ss, helper ? KIN_AID.scale : 1, nat) || because;
-    if (doomHit) {
-      st.health = clamp(st.health - doomHit);
-      st.wound = (st.wound ?? 0) + doomHit;
-    }
     const gotO = o.effects?.loot && gainLoot(st, o.effects.loot);
     ousted.push(...applyChoice(st, ev, o, text));
     if (c.filial) filialNote(st, c.filial, filialScore(o.merit), true);
 
-    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: (doomHit ? DOOM_SURVIVE_TEXT : fill(o.text, st)) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, doomHit ? { ...o.effects, health: DOOM_LEVEL } : o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }), ...(wound && !ill && { wound }) });
+    if (o.text) after.push({ kind: 'result', type: ev.type ?? 'A', age: st.age, stage: stageOf(st.age), text: fill(o.text, st) + (helper ? ` · ${helper.who ?? AID_WHO[helper.role]}${helper.name}มาช่วยประคอง เลยหนักแค่ครึ่งเดียว` : '') + (gotO ? ` · ${gotO}` : ''), ...choiceResult(st, o.effects, [...(ev.hidden ?? []), ...(c.hidden ?? [])], ev.id), ...(why && !because && { because: why }) });
     after.push(...ousted.splice(0));
     followNext(st, ev, o.next, after);
   } else if (c.result) {
@@ -11256,8 +11230,6 @@ const LOOP = {
 };
 const LOOP_LABELS = { health: 'ชีวิตทิพย์', happiness: 'สุข/ทุกข์', knowledge: 'ปัญญาธรรม', relations: 'ความผูกพัน' };
 const LOOP_KEYS = Object.keys(LOOP_LABELS);
-// ศาลยมต้นวง (tld 112): คำตอบต่อเทวทูตขยับค่าเริ่มวงปีทิพย์ · เฉย (ไม่มี plea) ไม่ขยับ
-const PLEA = { confess: { happiness: 10, knowledge: 10 }, deny: { happiness: -10 } };
 // ปุ่มปล่อยวาง (tld 110 · decisions 765) — บอทกดในสัดส่วน rate ปีสุ่มของวง · stream ของตัวเอง ชีวิตที่ไม่กดจึงเท่าเดิม
 const LETGO = { rate: 0.25, seed: 0x1f83d9ab };
 const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math.abs(net) / LOOP.div));
@@ -11587,9 +11559,7 @@ function startLoop(af) {
   const st = af.st;
   const realm = af.verdict.realm.id;
   const half = (k) => Math.round(clamp100(st[k] ?? 50) * LOOP.inherit);
-  const l = { rng: makeRng(st.seed ^ 0x3c6ef372), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
-  for (const [k, v] of Object.entries(af.court ?? {})) l[k] = clamp100(l[k] + v);
-  return l;
+  return { rng: makeRng(st.seed ^ 0x3c6ef372), realm, year: 0, years: loopYears(af.verdict.net), ...LOOP.start[realm], knowledge: half('knowledge'), relations: half('relations'), cards: 0, end: null };
 }
 const loopOver = (l) => l.end === 'released' || l.year >= l.years || l.health <= 0;
 
@@ -11702,21 +11672,6 @@ function nextAfterCard(af) {
   throw new Error('ระหว่างชาติจบแล้ว — ต่อด้วย nextLife');
 }
 
-// สะสมไว้จนเข้าวง · ช่องเกิดเฉพาะเมื่อมีค่า ชีวิตที่ไม่ขยับจึงเท่าเดิม
-function addCourt(af, fx = {}) {
-  for (const [k, v] of Object.entries(fx)) {
-    af.court ??= {};
-    af.court[k] = (af.court[k] ?? 0) + v;
-  }
-}
-
-// พญายมค้านด้วยบาปหนักสุดตอนยังมีชีวิต (เสมอ = อันแรก) · อายุ null = ทำหลังตาย ไม่นับ
-function courtTruth(st) {
-  let worst = null;
-  for (const d of st.deeds) if (d.bad && d.age !== null && !(worst?.weight >= d.weight)) worst = d;
-  return worst ? `ปฏิเสธหรือ ตอนอายุ ${worst.age} เจ้า${worst.text}` : 'พญายมพลิกสมุดอยู่นาน ไม่เจอเรื่องที่จะค้าน';
-}
-
 function addBonus(af, fx = {}) {
   for (const k of STAT_KEYS) if (fx[k]) af.bonus[k] = Math.max(-FATE.bonusCap, Math.min(FATE.bonusCap, (af.bonus[k] ?? 0) + levelValue(fx[k])));
 }
@@ -11741,21 +11696,16 @@ function chooseAfter(af, idx, heirId = null) {
   const c = p?.choices[idx];
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
-  // บุญบาปในช่วงที่ 7 เข้าบัญชีเดิม: ฉากก่อนศาลเป็น neutral ล้วน ไม่เปลี่ยนคำตัดสิน (ใบ tld112) · หลังปรโลก = เปลี่ยนส่วนที่ส่งต่อ (ใบ 09 แก้เพิ่ม)
+  // บุญบาปในช่วงที่ 7 เข้าบัญชีเดิม: ก่อนปรโลก = เปลี่ยนคำตัดสิน · หลังปรโลก = เปลี่ยนส่วนที่ส่งต่อ (ใบ 09 แก้เพิ่ม)
   // อายุ null = ทำหลังตาย หน้าจอเรียกตามนั้น
   const text = fill(c.text, af.st);
   noteDeed(af.st, text, () => recordMerit(af.st.ledger, c.merit, p.id), null);
   addBonus(af, c.effects);
-  addCourt(af, c.court);
-  addCourt(af, PLEA[c.plea]);
-  const o = c.outcomes?.length ? weighted(af.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
-  if (o) {
-    noteDeed(af.st, text, () => recordMerit(af.st.ledger, o.merit, p.id), null);
-    addBonus(af, o.effects);
-    addCourt(af, o.court);
-  }
-  const said = [o?.text && fill(o.text, af.st), c.plea === 'deny' && courtTruth(af.st)].filter(Boolean).join(' ');
-  if (said) af.queue.push({ kind: 'result', type: 'B', text: said, choices: [], tag: 'afterlife', evId: p.id });
+  if (!c.outcomes?.length) return;
+  const o = weighted(af.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers)));
+  noteDeed(af.st, text, () => recordMerit(af.st.ledger, o.merit, p.id), null);
+  addBonus(af, o.effects);
+  if (o.text) af.queue.push({ kind: 'result', type: 'B', text: fill(o.text, af.st), choices: [], tag: 'afterlife', evId: p.id });
 }
 
 // ส่งต่อบัญชี: ฝั่งที่ชี้ปลายทางถูกหัก spend × |สุทธิที่ปรโลก| (ไม่ติดลบ) แล้วคูณ r ทั้งสองฝั่งและทุกหมวด
@@ -13964,6 +13914,15 @@ const UNTRIED_CAP = 4000;
 const fresh = () => ({ v: 1, c: {} });
 
 // แถวของการ์ด: { l: ชีวิตล่าสุดที่เจอ, r: 1 = เคยเจอก่อนชีวิต l, p: [index ตัวเลือกที่เคยกด] }
+// เบราว์เซอร์ปิดที่เก็บ: แค่อ่านตัวแปร localStorage ก็ throw ก่อนถึง try ของตัวอ่าน/เขียน — ผู้เรียกส่งทางอ่านมาแทนตัวแปร
+function untriedStore(get) {
+  try {
+    return get();
+  } catch {
+    return null;
+  }
+}
+
 function untriedRead(storage) {
   try {
     const o = JSON.parse(storage.getItem(UNTRIED_KEY));
@@ -14256,11 +14215,11 @@ function yearDelta(age, s) {
 const untriedCard = (card) => card.kind === 'event' && !!card.id && card.choices?.length > 1;
 function untriedFor(card) {
   if (!untriedCard(card)) return new Set();
-  return new Set(untriedMarks(untriedRead(localStorage), card.id, card.choices.length, lifeKey()));
+  return new Set(untriedMarks(untriedRead(untriedStore(() => localStorage)), card.id, card.choices.length, lifeKey()));
 }
 function untriedPick(card, i) {
   if (!untriedCard(card)) return;
-  untriedWrite(localStorage, untriedNote(untriedRead(localStorage), card.id, i, lifeKey()));
+  untriedWrite(untriedStore(() => localStorage), untriedNote(untriedRead(untriedStore(() => localStorage)), card.id, i, lifeKey()));
 }
 function veil(card, i) {
   // การ์ดผลที่มีตัวเลือก (343) ตั้ง pending.res ตอนออก — อ่านค่าซ่อนจากตัวเลือกดิบชุดเดียวกับการ์ดเหตุการณ์
@@ -15629,7 +15588,7 @@ useIsekaiCards(CONTENT.isekai);
 const ERA_OF = new Map(CONTENT.events.filter((c) => c.era).map((c) => [c.id, c.era]));
 // ภาพฉากสำคัญ (ui-redo 31): การ์ดจริงที่ผูกภาพ — แต่งงาน = การ์ดที่ตั้งธง married · มีลูก = การ์ดที่ตั้งธง has_kids · เกษียณ = การ์ดอายุ 60 + โครงการเกษียณก่อนกำหนด
 // แรกเกิดเลือกตามฐานะบ้าน (ชุดเดียวกับรูปตัวละคร) · การ์ดตาย/หายตัวผูกในหน้าการ์ดตาย · การ์ดอื่นไม่มีภาพ หน้าตาเดิม
-const SCENE_OF = new Map([['young_wedding_01', 'wed_ask'], ['young_wedding_poor_01', 'wed_ask'], ['young_wedding_rich_01', 'wed_ask'], ['remarry_wedding_work_01', 'wed_rite'], ['remarry_wedding_mid_01', 'wed_rite'], ['remarry_wedding_old_01', 'wed_rite'], ['young_baby_01', 'baby_news'], ['work_house_01', 'baby_home'], ['retirement', 'retire_home'], ['early_retire', 'retire_early']]);
+const SCENE_OF = new Map([['young_wedding_01', 'wed_ask'], ['remarry_wedding_work_01', 'wed_rite'], ['remarry_wedding_mid_01', 'wed_rite'], ['remarry_wedding_old_01', 'wed_rite'], ['young_baby_01', 'baby_news'], ['work_house_01', 'baby_home'], ['retirement', 'retire_home'], ['early_retire', 'retire_early']]);
 const BIRTH_SCENE = ['birth_poor', 'birth_mid', 'birth_rich'];
 // ภาพหมวดการ์ดผล (ui-redo 62 · ข้อ 89): การ์ดผลที่ต่อจากการ์ดมีภาพฉาก/ภาพยุคไม่ใส่ภาพหมวด — ไม่มีภาพสองใบติดกัน · ตัวเดียวกับที่ harness/result-cats.mjs นับ
 let lastBase = null;
@@ -15688,6 +15647,8 @@ function memoWrite(m) {
 function memoAdd(t) {
   const m = memoRead();
   const k = `${save.seed}:${st.gen}`;
+  // จดก่อนแถวใหม่ลงสมุดอนุสรณ์ — ครั้งแรกที่ตั้งต้นจากสมุด ชีวิตนี้ต้องยังนับเป็นของใหม่
+  soulPut([{ k, n: fullName(), a: st.age, j: soulJob(pastMainJob(st).job) }]);
   if (m.l.some((x) => x.k === k)) return 'ok';
   m.l.push({ k, n: st.name, r: fullName(), g: st.gen, a: st.age, p: provinceLabel(st), t: t.titles[0]?.name ?? '', ...(st.goalsDone?.length && { o: goalNames(st) }) });
   for (const x of eraSeen) if (!m.e.includes(x.id)) m.e.push(x.id);
@@ -15858,10 +15819,10 @@ function deathAdd(card) {
 
 // จุดแดงที่ทางเข้าชั้นสมุด (B116 → B130): ชีวิตใหม่ในสมุดอนุสรณ์ · ฉายาใหม่ · ภาพใหม่ ที่ยังไม่เปิดดู
 // ลิงก์ท้ายหน้าซ่อนในฉากที่มีเมนู แต่ยังเป็นทางเข้าของต่างโลก/ปรโลก ⇒ ติดจุดทั้งสองที่ · หน้าเคยจากไปไม่มีจุด (d ว่างเสมอ)
-const shelfFresh = () => ({ m: memoUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [] });
+const shelfFresh = () => ({ m: memoUnseen(), s: soulUnseen(), t: bookRead().n, p: picsRead().n, k: skillsRead().n, d: [] });
 function shelfDot() {
   const f = shelfFresh();
-  const n = f.m.length + f.t.length + f.p.length + f.k.length + f.d.length;
+  const n = f.m.length + f.s.length + f.t.length + f.p.length + f.k.length + f.d.length;
   for (const a of document.querySelectorAll('#shelfLink, .mnav [data-menu="shelf"]')) {
     a.querySelector('.new-dot')?.remove();
     if (n) a.append(newDot(`มีของใหม่ในชั้นสมุด ${n}`));
@@ -15891,11 +15852,87 @@ function memoFull(card) {
   return box;
 }
 
-// ชั้นสมุด (B130): เล่มเดียว 4 แท็บ อนุสรณ์ · ฉายา · ภาพบ้านเมือง · เคยจากไป · เปิดทับหน้าที่อยู่ แล้วคืนหน้าเดิมทั้งก้อนตอนกลับ — ไม่แตะ st ไม่ลงเซฟ
+// สถิติวิญญาณ (ข้อ 280): ชีวิตทุกชาติข้ามตระกูล · จอจดเองคีย์แยก ไม่แตะเซฟเกม จึงไม่ขยับผลเกม · ไม่มีบัญชีบุญบาป
+// อยู่ต่อเมื่อล้างตระกูลหรือลบสมุดอนุสรณ์ แบบเดียวกับฉายาและสมุดภาพ
+const SOUL_KEY = 'next-life-soul-v1';
+const SOUL_AWAY = 'ต่างโลก';
+const soulJob = (id) => CONTENT.era.finance.occupations.find((o) => o.id === id)?.name ?? null;
+function soulRead() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SOUL_KEY));
+    if (Array.isArray(s?.l)) return { l: s.l, seen: Array.isArray(s.seen) ? s.seen : [] };
+  } catch {
+    // อ่านไม่ออก = ตั้งต้นใหม่แบบผู้เล่นเดิม
+  }
+  // ผู้เล่นเดิม: ตั้งต้นจากสมุดอนุสรณ์ (ไม่มีภูมิกับอาชีพ) · ของเก่าไม่ขึ้นเป็นของใหม่
+  const l = memoRead().l.map((x) => ({ k: x.k, n: x.r || x.n, a: x.a }));
+  return { l, seen: l.map((x) => x.k) };
+}
+function soulWrite(s) {
+  try {
+    localStorage.setItem(SOUL_KEY, JSON.stringify(s));
+  } catch {
+    // ที่เก็บเต็ม/ไม่มี: สถิติเป็นของเสริม เกมเล่นต่อได้
+  }
+}
+// ชีวิตเดียว = แถวเดียว (ตระกูล:รุ่น) · เติมเฉพาะช่องที่ยังว่าง ค่าแรกชนะแบบสมุดอนุสรณ์ — เล่นลิงก์เดิมซ้ำไม่ทับของเก่า
+function soulPut(rows) {
+  const s = soulRead();
+  let changed = false;
+  for (const row of rows) {
+    let x = s.l.find((y) => y.k === row.k);
+    if (!x) {
+      s.l.push((x = { k: row.k }));
+      changed = true;
+    }
+    for (const [key, v] of Object.entries(row)) {
+      if (v === null || v === undefined || x[key] !== undefined) continue;
+      x[key] = v;
+      changed = true;
+    }
+  }
+  if (changed) soulWrite(s);
+}
+// รุ่นก่อนจากผังตระกูล: ภูมิที่ไป · อาชีพรู้เฉพาะชาติไทยล่าสุด (st.past ของทายาท)
+function soulSync() {
+  if (!save || !st?.lineage?.length) return;
+  const last = st.lineage.findLastIndex((l) => !l.isekai);
+  soulPut(st.lineage.map((l, i) => ({ k: `${save.seed}:${l.gen}`, n: l.name, a: l.age, r: l.isekai ? SOUL_AWAY : l.realm, j: i === last ? soulJob(st.past?.job) : null })));
+}
+let soulSynced = null;
+const soulUnseen = () => {
+  const s = soulRead();
+  return s.l.map((x) => x.k).filter((k) => !s.seen.includes(k));
+};
+function soulShelf(body, fresh) {
+  const s = soulRead();
+  soulWrite({ l: s.l, seen: s.l.map((x) => x.k) });
+  const intro = el('p', 'bk-intro', 'ชีวิตทุกชาติของวิญญาณดวงนี้ นับข้ามตระกูล');
+  if (fresh.length) intro.append(' ', newTag());
+  body.append(intro);
+  if (!s.l.length) {
+    body.append(el('p', 'sub', 'ยังไม่มีชีวิตที่จบลงสมุด'));
+    return;
+  }
+  const uniq = (key) => [...new Set(s.l.map((x) => x[key]).filter(Boolean))].join(' · ');
+  const dl = el('dl', 'soul');
+  const age = s.l.reduce((sum, x) => sum + (x.a ?? 0), 0);
+  // ช่องที่ไม่มีข้อมูลซ่อนทั้งแถว — ขึ้นว่า "ไม่มี" แล้วอ่านเหมือนตกงาน
+  for (const [term, value] of [['เกิดมาแล้ว', `${s.l.length} ชาติ`], ['อายุรวม', `${age.toLocaleString('th-TH')} ปี`], ['ภูมิที่เคยไป', uniq('r')], ['อาชีพที่เคยเป็น', uniq('j')]]) if (value) dl.append(el('dt', null, term), el('dd', null, value));
+  const sec = el('section', 'bk-sec');
+  sec.append(el('div', 'h', 'รายชาติ'));
+  const ul = el('ul', 'soul-lives');
+  for (const [i, x] of [...s.l.entries()].reverse()) ul.append(el('li', null, [`ชาติที่ ${i + 1}`, x.n, x.a !== undefined && `อายุ ${x.a} ปี`, x.j, x.r && (x.r === SOUL_AWAY ? SOUL_AWAY : `ไปภูมิ${x.r}`)].filter(Boolean).join(' · ')));
+  sec.append(ul);
+  body.append(dl, sec);
+}
+
+// ชั้นสมุด (B130): เล่มเดียว อนุสรณ์ · สถิติวิญญาณ · ฉายา · สกิล · ภาพบ้านเมือง · เคยจากไป · เปิดทับหน้าที่อยู่ แล้วคืนหน้าเดิมทั้งก้อนตอนกลับ — ไม่แตะ st ไม่ลงเซฟ
 // fresh = ของใหม่ตอนเปิดชั้นครั้งแรก — เปิดแท็บแล้วล้างจุดในที่เก็บ แต่ป้าย "ใหม่" ยังอยู่จนออกจากชั้น สลับแท็บไปมาก็ยังหาเจอ
-const SHELF_TABS = [['m', 'อนุสรณ์'], ['t', 'ฉายา'], ['k', 'สกิล'], ['p', 'ภาพบ้านเมือง'], ['d', 'เคยจากไป']];
+const SHELF_TABS = [['m', 'อนุสรณ์'], ['s', 'สถิติวิญญาณ'], ['t', 'ฉายา'], ['k', 'สกิล'], ['p', 'ภาพบ้านเมือง'], ['d', 'เคยจากไป']];
 const SHELF_ICON = {
   m: '<path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M6 17a2 2 0 0 1 2-2h10"/><path d="M10 8h5"/>',
+  s: '<circle cx="12" cy="12" r="3"/><path d="M12 4a8 8 0 0 1 8 8"/><path d="M12 20a8 8 0 0 1-8-8"/>',
   t: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5-1.5-7.5"/>',
   k: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/>',
   p: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
@@ -15952,7 +15989,10 @@ function openShelf(tab, prev = shelfCardNodes(), onBack, fresh = shelfFresh()) {
     tabs.append(x);
   }
   body.append(tabs);
-  if (tab === 't') titleShelf(body, fresh.t);
+  if (tab === 's') {
+    soulSync();
+    soulShelf(body, fresh.s);
+  } else if (tab === 't') titleShelf(body, fresh.t);
   else if (tab === 'p') picShelf(body, fresh.p);
   else if (tab === 'k') skillShelf(body, fresh.k);
   else if (tab === 'd') deathShelf(body);
@@ -15976,6 +16016,7 @@ function memoShelf(body, choices, fresh, again) {
     const del = el('button', 'more', 'ลบ');
     del.setAttribute('aria-label', `ลบ ${x.r || x.n} ออกจากสมุด`);
     del.onclick = () => {
+      soulWrite(soulRead());
       const now = memoRead();
       now.l = now.l.filter((y) => y.k !== x.k);
       memoWrite(now);
@@ -15987,9 +16028,10 @@ function memoShelf(body, choices, fresh, again) {
   body.append(m.l.length ? ul : el('p', 'sub', 'ยังไม่มีชีวิตที่จบลงสมุด'));
   if (!m.l.length && !m.e.length) return;
   choices.append(button('ลบสมุดอนุสรณ์ทั้งเล่ม', null, () => {
-    const c = homeCard('ชั้นสมุด', ['ลบสมุดอนุสรณ์ทั้งเล่ม?', 'ชีวิตที่จบแล้วจะหายทั้งหมด กู้คืนไม่ได้ · ฉายา ภาพบ้านเมือง และชีวิตที่เล่นค้างไว้ไม่หาย']);
+    const c = homeCard('ชั้นสมุด', ['ลบสมุดอนุสรณ์ทั้งเล่ม?', 'ชีวิตที่จบแล้วจะหายทั้งหมด กู้คืนไม่ได้ · สถิติวิญญาณ ฉายา ภาพบ้านเมือง และชีวิตที่เล่นค้างไว้ไม่หาย']);
     root.firstChild.classList.add('shelf-view');
     c.append(button('ลบทั้งเล่ม', null, () => {
+      soulWrite(soulRead());
       memoWrite({ l: [], e: [] });
       again('m');
     }), enter(button('ยกเลิก', null, () => again('m'))));
@@ -16112,10 +16154,12 @@ function lifeLine(age) {
 // ภาพแชร์รับเฉพาะช่องที่ไล่ชื่อไว้ตรงนี้ — บัญชีบุญบาปบนการ์ดตายหลุดลงภาพไม่ได้ แม้แกนเกมจะเติมช่องใหม่ให้การ์ด
 function shareFacts(card) {
   const { titles } = lifeTitles(card);
+  const n = birthOneIn();
   return {
     age: card.age,
     name: st.name,
-    who: `${st.sex} · ${provinceLabel(st)} · ฐานะ${classNow(st)}`,
+    // ตัวเลขโอกาสเป็นของฐานะตอนเกิด จึงต้องคู่กับฐานะตอนเกิด · คิดไม่ได้ = บรรทัดฐานะปัจจุบัน
+    who: `${st.sex} · ${provinceLabel(st)} · ${n ? `เกิดฐานะ${st.cls} · 1 ใน ${n}` : `ฐานะ${classNow(st)}`}`,
     job: `${card.job}${st.edu ? ` · วุฒิ${st.edu}` : ''}`,
     // ไม่มีฉายา = หัวภาพเป็นประโยคตามช่วงวัย/สาเหตุตาย (ข้อความที่ผู้เล่นเห็นบนการ์ดตายอยู่แล้ว)
     line: lifeLine(card.age),
@@ -16288,7 +16332,7 @@ async function shareBlob(facts) {
     }
     text(facts.name, '700 72px Srisakdi, serif', c('cream'), 84, 4, 1);
     text(`${lifeEndWord(isGone(st))} ${facts.age}`, '700 96px Srisakdi, serif', c('gold2'), 110, 16, 1);
-    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58);
+    text(facts.who, '400 40px Sarabun, sans-serif', c('cream'), 58, 0, 1);
     text(facts.job, '400 36px Sarabun, sans-serif', c('sand'), 52);
     rule(44);
     if (facts.title) {
@@ -16536,8 +16580,9 @@ function artSvg(cls, w, h, parts) {
 const ART_AHEAD = 3;
 let cardArt = null;
 const artAsked = new Set();
-function askArt(age) {
-  for (const src of [ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]) {
+const askArt = (age) => askArtSrc([ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]);
+function askArtSrc(list) {
+  for (const src of list) {
     if (!src || artAsked.has(src)) continue;
     artAsked.add(src);
     const sc = document.createElement('script');
@@ -16575,8 +16620,9 @@ function fitPic(box) {
   const over = () => {
     const last = [...box.querySelectorAll('.choices button')].filter((b) => b.offsetParent).pop();
     if (!last) return 0;
-    const nav = document.querySelector('.mnav');
-    return last.getBoundingClientRect().bottom + scrollY - (nav ? nav.getBoundingClientRect().top : innerHeight);
+    // จอกว้างเมนูเป็นรางซ้าย ขอบบนอยู่หัวจอ — ขอบล่างจอแรกจึงเป็นขอบหน้าต่าง
+    const nav = document.querySelector('.mnav')?.getBoundingClientRect();
+    return last.getBoundingClientRect().bottom + scrollY - (nav && nav.top > innerHeight / 2 ? nav.top : innerHeight);
   };
   const cut = over();
   box.dataset.fit = 'full';
@@ -16709,7 +16755,8 @@ function outliveLine(age) {
 // โอกาสเกิดแบบนี้ (B141) — คูณตามลำดับที่ newLife สุ่มจริง: ภาค×จังหวัดตามประชากร แล้วฐานะตามรายได้ของภาคนั้นในปีเกิด
 // อ่านตารางอย่างเดียว ไม่แตะ rng · เซฟเก่าที่ไม่มีจังหวัดไม่แสดง
 const oneIn = (n) => (n < 100 ? `${Math.round(n)}` : n < 1e6 ? Number(n.toPrecision(2)).toLocaleString('en-US') : `${Number((n / 1e6).toPrecision(2))} ล้าน`);
-function birthOddsLine() {
+// N ของ "1 ใน N" — การ์ดแรกเกิดกับภาพแชร์ใช้ตัวเดียวกัน
+function birthOneIn() {
   const birth = st.content.era.birth;
   const region = birth.regions.find((r) => r.name === st.region);
   const prov = region?.provinces.find((p) => p.name === st.province);
@@ -16717,7 +16764,11 @@ function birthOddsLine() {
   if (!prov || cls < 0) return null;
   const total = birth.regions.reduce((s, r) => s + r.w, 0);
   const p = (prov.w / total) * classOdds(birth, regionRatio(birth, region.ses, st.birthYear))[cls].p;
-  return p > 0 ? `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${oneIn(1 / p)} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})` : null;
+  return p > 0 ? oneIn(1 / p) : null;
+}
+function birthOddsLine() {
+  const n = birthOneIn();
+  return n && `เด็กไทยที่เกิดปีเดียวกัน ราว 1 ใน ${n} คน เกิดแบบคุณ (${provinceLabel(st)} · ฐานะ${st.cls})`;
 }
 
 // ป้ายที่มาตัวเลข (B140): 📎 อ่านจากข้อมูลจริง · 🎲 ค่าประมาณของเกม (ปีที่ใช้ไม่มีข้อมูลจริง เกมยืมค่าปีที่ใกล้สุด)
@@ -18184,6 +18235,8 @@ function renderIsekai(card) {
   }
   const body = el('div', 'body');
   const choices = el('div', 'choices');
+  const pic = card.step === 'event' && cardPic(card.id);
+  if (pic) body.append(pic);
   body.append(el('span', 'kicker', card.step === 'event' ? `${card.finale ? 'เหตุการณ์สุดท้าย' : 'เหตุการณ์'} · อายุ ${card.age}` : card.warn ? ISEKAI_KICKER.focus : ISEKAI_KICKER[card.step]));
   body.append(el('h3', null, card.title), el('p', null, card.text));
   if (card.step === 'result' && card.ok !== null) body.append(el('p', card.ok ? 'iok' : 'ibad', card.ok ? 'สำเร็จ' : 'พลาด'));
@@ -18233,8 +18286,11 @@ function renderIsekai(card) {
   if (!card.choices.length) choices.append(enter(button(BTN.next, null, () => play(nextTok))));
   box.append(head, body, choices);
   root.append(panels(box, false), lifeMenu(card, box));
+  fitPic(box);
   shelfDot();
   fxCard(box, card);
+  // ขอตั้งแต่ใบแรกที่ข้ามมา ใบเลือกร่าง/โฟกัสมาก่อนใบเหตุการณ์ ภาพจึงทันใบแรกที่ต้องใช้
+  askArtSrc([ART_SRC.isekai]);
 }
 
 // เซฟรุ่นเก่า (v1) = seed ต้นตระกูล + ลำดับปุ่มที่กด แล้วเล่นซ้ำตอนโหลด — เนื้อหาเปลี่ยนแล้วเล่นซ้ำได้คนละชีวิต
@@ -18309,6 +18365,11 @@ let save = null;
 let curAge = null;
 function track(card) {
   // อายุบนการ์ดทริปเป็นอายุร่างกายในต่างโลก ไม่ใช่อายุชีวิตไทย
+  // ทายาทเพิ่งเกิด = ผังตระกูลมีแถวใหม่ จดครั้งเดียวต่อชีวิต
+  if (save && st?.lineage?.length && soulSynced !== turnLife()) {
+    soulSynced = turnLife();
+    soulSync();
+  }
   if (af || card.kind === 'isekai') return card;
   prevAge = curAge;
   curAge = card.age;
@@ -18739,6 +18800,9 @@ function linkAsk(card, seed) {
 }
 
 function home(card) {
+  // เปิดเกมใหม่ยังไม่มีไฟล์ภาพ และการ์ดไม่วาดซ้ำเมื่อภาพมาถึง — ขอตั้งแต่หน้านี้ ภาพจึงทันใบที่กด "เล่นต่อ"
+  askArt(st.age);
+  if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);
   const where = af ? `ระหว่างชาติ หลัง${lifeEndWord(isGone(st))} ${st.age}` : `อายุ ${st.age} · ${provinceLabel(st)}`;
   const choices = homeCard('เล่นต่อ', ['มีชีวิตที่เล่นค้างไว้', `${genLabel()}${st.name} · ${where}`]);
   choices.append(enter(button(BTN.resume, null, () => show(card))), button(BTN.newFamily, null, () => confirmNew(() => home(card))), button(BTN.shelf, null, () => openShelf()));
