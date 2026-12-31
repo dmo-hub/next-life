@@ -52,7 +52,10 @@ export const REALM_WORLD = {
 export const BRAHMA = { bhavana: 6, sinUnder: 8, years: 30, step: 3, religions: ['พุทธ', 'อื่น ๆ'] };
 // ยอดในบัญชีรวมของที่ยกมาจากชาติก่อน จึงหักออก · คิดครั้งเดียวตอนเริ่มระหว่างชาติ บุญหลังตายจึงไม่เข้า
 const lifeBhavana = (st) => (st.ledger.byCat.bhavana ?? 0) - (st.bhavanaIn ?? 0);
-const toBrahma = (af) => (af.bhavana ?? 0) >= BRAHMA.bhavana && BRAHMA.religions.includes(af.st.religion) && dlcOpen(af.st, 'afterlife');
+// หลังต่างโลกไม่ตัดพรหมอีก: ข้อ 816 นับภาวนาของชาตินั้น และบุญจากต่างโลกไม่นับ
+const toBrahma = (af) => !af.from && (af.bhavana ?? 0) >= BRAHMA.bhavana && BRAHMA.religions.includes(af.st.religion) && dlcOpen(af.st, 'afterlife');
+// ศาลเกือบตายใบ้ก่อนตาย จึงคิดจากภาวนา ณ ตอนนั้น
+export const brahmaBound = (st) => toBrahma({ st, bhavana: lifeBhavana(st) });
 
 // วงปรโลก (03a): หลังฉากภูมิปลายทาง อยู่ในภูมิปีละ 1 การ์ด จนครบปีหรือชีวิตทิพย์หมด แล้วไปการ์ดส่งต่อ
 // 4 ค่าบนจอใช้คีย์ค่าสถานะเดิม สเกล 0–100 แบบแถบชีวิต — การ์ดวงเขียน effects ชุดเดียวกับฉากอื่นได้ แต่ผลลงค่าวง ไม่ใช่ค่าเริ่มชาติหน้า
@@ -186,7 +189,8 @@ function pickScene(af, scene, rng = af.rng) {
   const realm = scene === 'loop' ? af.loop.realm : af.verdict?.realm.id;
   let pool = af.st.content.events.filter((e) => e.stage === AFTERLIFE_STAGE && e.scene === scene && (!e.realm || e.realm.includes(realm)) && whenOk(af.st, e.when) && (scene !== 'loop' || acqOk(af.loop, e)));
   // พรหมรับเฉพาะการ์ดที่เขียนให้พรหม: ใบกลางมีสุข/ทุกข์และเสียงคนซึ่งที่นั่นไม่มี
-  if (realm === 'brahma' && REALM_SCENES.includes(scene)) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
+  // ancestor ใช้ใบกลาง: ไม่มีใบของพรหม ฉากนั้นเล่าเรื่องลูกหลานบนโลก ไม่ใช่ชีวิตในภูมิ
+  if (realm === 'brahma' && (scene === 'realm' || scene === 'loop')) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
 }

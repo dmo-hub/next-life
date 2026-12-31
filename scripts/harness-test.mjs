@@ -2075,6 +2075,70 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 116 วงพรหม: การ์ดละ 3 ปี รวม 10 ใบ ไม่ซ้ำ ไม่มีสุข/ทุกข์ จบครบกำหนด',
     scenes.length === 10 && new Set(scenes.map((c) => c.id)).size === 10 && scenes.every((c) => c.id.startsWith('after_loop_brahma_') && !('happiness' in c.loop)) && full.af.loop.end === 'served' && full.af.loop.year === 30 && full.af.heir.lineage.at(-1).realm === 'พรหม',
     `${scenes.length} ใบ · ${full.af.loop.end} ปี ${full.af.loop.year} · hp ${full.af.loop.health}`);
+  // ทุกภูมิ × ทุกขั้นที่หยิบฉากเนื้อหา: ขาดใบใดใบหนึ่ง = เกมล้มกลางทาง
+  const missing = [];
+  for (const realm of E.REALMS) {
+    for (const [step, path] of [['transfer'], ['devaduta'], ['scene', 'reborn'], ['scene', 'child']]) {
+      const st = playLife(mixSeed(1, 1071), content, BOTS.สุ่ม).state;
+      const af = E.startAfterlife(st);
+      Object.assign(af, { steps: [step], i: 0, path, verdict: { ...af.thaiVerdict, realm } });
+      try {
+        E.nextAfterCard(af);
+      } catch (e) {
+        missing.push(`${realm.id}/${step}/${path ?? '-'}: ${e.message}`);
+      }
+    }
+  }
+  check('ใบ 116 ทุกภูมิมีการ์ดออกได้ทุกฉาก', missing.length === 0, missing.join(' · '));
+  // ถูกเรียกไปต่างโลกแล้วกลับมา: ภาวนาชาติไทยห้ามตัดพรหมอีกรอบ
+  {
+    const st = playLife(mixSeed(1, 1071), content, BOTS.สุ่ม).state;
+    Object.assign(st.ledger, { sin: 0, merit: 25 });
+    st.ledger.byCat = { bhavana: 6 };
+    st.religion = 'พุทธ';
+    st.flags.isekai_call = true;
+    const af = E.startAfterlife(st);
+    const seen = [];
+    for (let g = 0; g < 600; g++) {
+      const card = E.nextAfterCard(af);
+      if (card.kind === 'verdict') seen.push(`${af.from ? 'กลับ' : 'ไทย'}:${af.verdict.realm.id}`);
+      if (card.done || (af.from && seen.length > 1)) break;
+      if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+    }
+    check('ใบ 116 หลังต่างโลกไม่ตัดพรหมซ้ำ', seen[0] === 'ไทย:brahma' && seen[1]?.startsWith('กลับ:') && seen[1] !== 'กลับ:brahma', seen.join(' · '));
+    const ledger = { sin: 0, merit: 10 };
+    check('ใบ 116 คำใบ้ศาลของคนมุ่งพรหมสว่างสุด แม้บุญไม่ถึงเกณฑ์เทวดา', E.hintLevel(ledger, true) === 'bright2' && E.hintLevel(ledger) !== 'bright2', `${E.hintLevel(ledger, true)} · ${E.hintLevel(ledger)}`);
+    const { FAMILY_TITLES } = await import('../src/engine/titles.mjs');
+    const t = FAMILY_TITLES.find((x) => x.id === 'fam_deva');
+    check('ใบ 116 ฉายาตระกูลมีเทวดานับพรหมทั้ง realm และ realm2', t.test(null, [{ realm: 'พรหม' }, { realm: 'นรก', realm2: 'พรหม' }]) && !t.test(null, [{ realm: 'พรหม' }, { realm: 'มนุษย์' }]));
+  }
+  // พรหมทางเกิดเป็นลูกเดินจนเกิดใหม่ได้
+  const lives = [];
+  for (let i = 0; lives.length < 3 && i < 60; i++) {
+    const st = playLife(mixSeed(116, i), content, BOTS.สุ่ม).state;
+    if (!E.heirCandidates(st).length) continue;
+    Object.assign(st.ledger, { sin: 0, merit: 25 });
+    st.ledger.byCat = { ...st.ledger.byCat, bhavana: 6 + (st.bhavanaIn ?? 0) };
+    st.religion = 'พุทธ';
+    const af = E.startAfterlife(st);
+    let took = false;
+    try {
+      for (let g = 0; g < 100; g++) {
+        const card = E.nextAfterCard(af);
+        if (card.done) break;
+        if (!card.choices?.length) continue;
+        if (card.kind !== 'path') E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+        else if ((card.manual ?? []).some(Boolean)) {
+          E.chooseAfter(af, card.manual.findIndex(Boolean), card.heirs[0].id);
+          took = true;
+        } else break;
+      }
+      if (took) lives.push(af.thaiVerdict.realm.id === 'brahma' && af.heir ? 'ok' : `${af.thaiVerdict.realm.id}/${!!af.heir}`);
+    } catch (e) {
+      lives.push(e.message);
+    }
+  }
+  check('ใบ 116 พรหมเลือกทายาทสายเลือดเดินจนเกิดใหม่ได้', lives.length === 3 && lives.every((x) => x === 'ok'), lives.join(' · '));
 }
 
 // ใบ 159 ความจำข้ามชาติ + พรสวรรค์ติดชาติ: ทุกชีวิตที่ 2 มีความจำครบช่อง · ชีวิตแรกไม่มีช่อง · เงื่อนไขการ์ดอ่านได้
