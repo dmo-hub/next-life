@@ -8583,7 +8583,7 @@ try {
 {
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
-  const CARDS = ['meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01'];
+  const CARDS = ['meet_ask_them_01', 'meet_ask_us_01', 'meet_ask_home_01', 'meet_ask_paper_01', 'court_ask_them_ring_01', 'court_ask_us_dinner_01', 'court_ask_us_plain_01', 'court_ask_them_paper_01', 'young_wedding_01', 'young_wedding_poor_01', 'young_wedding_rich_01'];
   const YEARS = [[2554, ''], [2555, 'era_prewed'], [2560, 'era_prewed,era_live'], [2563, 'era_prewed,era_live,era_covid'], [2565, 'era_prewed,era_live']];
   const run = (id, year, pick) => {
     const ev = content.events.find((e) => e.id === id);
@@ -8599,7 +8599,7 @@ try {
     return { id, year, got: seen.map(([k]) => k).join(), wed: !!st.flags.married && !!st.kin.find((m) => m.role === 'spouse') };
   };
   const seenBad = CARDS.flatMap((id) => YEARS.map(([year, want]) => ({ want, ...run(id, year) }))).filter((r) => r.got !== r.want);
-  check('tld177 ปุ่มยุค 8 ใบขอ: โผล่ตามปี', seenBad.length === 0, JSON.stringify(seenBad.slice(0, 4)));
+  check('tld177 ปุ่มยุค 11 ใบขอ: โผล่ตามปี', seenBad.length === 0, JSON.stringify(seenBad.slice(0, 4)));
   const wedBad = CARDS.flatMap((id) => ['era_prewed', 'era_live', 'era_covid'].map((pick) => ({ pick, ...run(id, 2563, pick) }))).filter((r) => !r.wed);
   check('tld177 ปุ่มยุค กดแล้วได้แต่งทุกใบ', wedBad.length === 0, JSON.stringify(wedBad.slice(0, 4)));
 }
