@@ -943,7 +943,8 @@ export const FILL = {
   อายุฝาย: (st) => st.projects?.dike ?? st.age,
   อายุโรงเรียน: (st) => st.projects?.school ?? st.age,
   ชื่อลูก: (st) => focusOf(st, 'child')?.name ?? 'ลูก',
-  ชื่อคู่: (st) => focusOf(st, 'spouse')?.name ?? 'คู่ชีวิต',
+  // แยกทาง = ออกจากบ้านแต่ยังเป็นคู่ focusOf จึงไม่เห็น · การ์ดง้อ/หย่าต้องเรียกชื่อเขาได้
+  ชื่อคู่: (st) => (focusOf(st, 'spouse') ?? st.kin?.findLast((m) => m.role === 'spouse' && m.alive && m.status === 'apart'))?.name ?? 'คู่ชีวิต',
   ชื่อแฟน: (st) => focusOf(st, 'partner')?.name ?? 'แฟน',
   ชื่อแฟนเก่า: (st) => exPartnerOf(st)?.name ?? 'แฟนเก่า',
   ชื่อคนจีบ: (st) => focusOf(st, 'courter')?.name ?? 'คนที่คุยอยู่',
