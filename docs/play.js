@@ -498,6 +498,8 @@ function addMember(st, role, extra = {}) {
   if (mate) m.since = st.age;
   // คนจีบ (ใบ 172 ขั้น 2): เจอ → จีบ → แฟน เดินด้วยนัดล่วงหน้า (ปีที่ครบกำหนดสุ่มจาก seed+id ไม่ดึง kinRng) · extra.after = [น้อย, มาก] ปีถึงขั้นถัดไป
   if (role === 'courter') { m.stage = 'met'; courtDue(st, m, extra.after); }
+  // คนที่ผู้ใหญ่พามา (ใบ 177 ข้อ 998): ใบวันแต่งต้องแต่งกับคนนี้ ไม่ใช่คนจีบคนล่าสุด
+  if (extra.arranged) m.arranged = true;
   // พ่อ/แม่แท้ของลูกติด = คู่ที่พาเข้าบ้าน (หย่ากันแล้วเด็กตามคู่คนนั้นไป)
   if (role === 'stepchild') m.by = spouseOf(st)?.id ?? null;
   if (role === 'child') {
@@ -676,6 +678,8 @@ function marryPartner(st, m) {
   delete m.endedBy;
   delete m.left;
   delete m.leftAge;
+  delete m.stage;
+  delete m.due;
 }
 // คู่ปัจจุบัน: อยู่ด้วยกัน > แยกทาง > ม่ายล่าสุด · ไม่รวมคู่ที่หย่า · ไม่มี = null
 function spouseOf(st) {
@@ -700,7 +704,9 @@ function pickFocus(st) {
 // การ์ดที่ระบุขั้นจีบ (when.family courter + stage) ต้องเรียกคนที่อยู่ขั้นนั้น · คนที่ pickFocus สุ่มได้ตรงขั้นอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
 function focusCourter(st, conds) {
   const stages = conds.filter((f) => f.role === 'courter' && f.stage !== undefined).flatMap((f) => f.stage);
-  const fit = livingOf(st, 'courter').filter((m) => stages.includes(m.stage));
+  // การ์ดของคนที่ผู้ใหญ่พามา: ชื่อ/ผลต้องลงที่คนนั้น
+  const arranged = conds.some((f) => f.role === 'courter' && f.arranged);
+  const fit = livingOf(st, 'courter').filter((m) => (arranged ? m.arranged : stages.includes(m.stage)));
   if (fit.length && !fit.some((m) => m.id === st.kinFocus.courter)) st.kinFocus.courter = fit[0].id;
 }
 // การ์ดที่ระบุตัวลูก (when.family child) และเรียกชื่อลูก ต้องเรียกคนที่ตรงเงื่อนไข · คนที่สุ่มได้ตรงอยู่แล้ว = คงไว้ · ไม่ดึงเลขสุ่ม
@@ -785,7 +791,7 @@ function applyFamily(st, c, care = 0) {
     // คู่ใจทีละ 1 ตัว — เนื้อหากั้นด้วย when อยู่แล้ว ตรงนี้กันเผื่อหลุด (ไม่เพิ่มตัวที่สอง)
     if (op.add === 'pet' && livingOf(st, 'pet').length) continue;
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
-    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
+    if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, arranged: op.arranged, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
     if (op.teach) passSecret(st, op.teach);
     // ทางเรียนของลูกเป้า: ใส่ช่องเมื่อมีค่า · p3 บันทึกเฉพาะลูกอายุในช่วง p3_age (ไม่งั้นทางที่ทายาทไม่มีวันถึง)
@@ -812,7 +818,7 @@ function applyFamily(st, c, care = 0) {
       m.endedBy = op.by === 'them' ? 'them' : 'us';
     }
     if (op.marry) {
-      const m = livingOf(st, op.marry).at(-1);
+      const m = op.marry === 'courter' ? livingOf(st, op.marry).find((x) => x.arranged) : livingOf(st, op.marry).at(-1);
       if (m) marryPartner(st, m);
     }
     // แยกทาง: ออกจากบ้านแต่ยังเป็นคู่ (ธง married ไม่หาย) · หย่า: จบความเป็นคู่ + ธง divorced ให้เนื้อหาแต่งใหม่/คืนดีอ่าน
@@ -1110,10 +1116,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, craft: m.craft, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, craft: m.craft, arranged: m.arranged, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role] }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.taught === undefined || !!m.craft === f.taught) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.taught === undefined || !!m.craft === f.taught) && (f.arranged === undefined || m.arranged === f.arranged) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond));
 function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
@@ -1186,15 +1192,19 @@ function kinAid(st) {
 
 // พี่น้องตามมาในชาติทายาท (ใบ tld14 · เจ้าของเคาะ 11-23): ทางสายเลือดเท่านั้น · ทายาทเป็นลูก = ลูกคนอื่นของผู้ตายที่ยังมีชีวิต (รวมที่ย้ายออก ทุกอายุ) · ทายาทเป็นหลาน = หลานคนอื่นที่ of เดียวกัน
 // ลุง/ป้า · คู่ของลูกคนอื่น · หลานของพี่น้อง ไม่ตามมา · เก็บเฉพาะ เพศ/ชื่อ/ปีเกิด/ย้ายออก (ความผูกพันเริ่มใหม่จากมุมทายาท)
-function heirSibs(st, blood) {
-  if (!blood || !st.kin) return [];
-  const same = (m) => m.id !== blood.id && m.alive && (blood.role === 'child' ? m.role === 'child' : m.role === 'grandchild' && m.of === blood.of);
-  return st.kin.filter(same).map((m) => ({ sex: m.sex, name: m.name, born: m.born, ...(m.left && { left: true }) }));
-}
+const sibKin = (st, blood) => (!blood || !st.kin ? [] : st.kin.filter((m) => m.id !== blood.id && m.alive && (blood.role === 'child' ? m.role === 'child' : m.role === 'grandchild' && m.of === blood.of)));
+const heirSibs = (st, blood) => sibKin(st, blood).map((m) => ({ sex: m.sex, name: m.name, born: m.born, ...(m.left && { left: true }) }));
+// ของชิ้นสุดท้าย (tld373): พี่น้องที่รับของ ทายาทเริ่มผูกพันด้วยตามความผูกพันที่ผู้ตายมีกับเขา · [ความผูกพันขั้นต่ำ, ตัวคูณ] จากสูงไปต่ำ
+const GIFT_BOND = [[60, 1.4], [40, 1], [0, 0.6]];
+// i = ลำดับเดียวกับ heirSibs
+const giftSibBond = (st, blood, i) => {
+  const m = sibKin(st, blood)[i];
+  return bondClamp(Math.round(BOND_START.sibling * GIFT_BOND.find(([min]) => (m.bond ?? BOND_START[m.role]) >= min)[1]));
+};
 // เข้าบ้านทายาทตอนเกิด (ก่อน skipToAge) · ปีเกิดเท่าทายาท = แฝด · ไม่ดึง kinRng (id/ตายแยกสาย)
 function sibsAtBirth(st, heir) {
   for (const s of heir?.sibs ?? []) {
-    const m = addMember(st, 'sibling', { sex: s.sex, name: s.name, born: s.born });
+    const m = addMember(st, 'sibling', { sex: s.sex, name: s.name, born: s.born, ...(s.bond !== undefined && { bond: s.bond }) });
     if (s.left) { m.left = true; m.leftAge = Math.max(0, st.age); }
   }
 }
@@ -12475,7 +12485,32 @@ function packHeir(af, card, keep) {
   const loom = from ? heirloomOf(st, keep) : null;
   if (keep) h.keep = { id: keep, ...(from && { from }) };
   if (loom) h.heirloom = { id: loom, from };
-  return emitAfter(af, { ...card, ...(keep && { keep: st.content.items.list[keep].name }), done: true });
+  // ผู้รับของตกทอด (tld373) เป็นตัวเลือกบนการ์ดใบนี้ ไม่ใช่การ์ดขั้นใหม่ — เซฟที่ไม่มีปุ่มนี้เล่นซ้ำได้เท่าเดิม และไม่กด = ของถึงทายาท
+  // ชิ้นที่พก (keep) เป็นของผู้เล่นเสมอ จึงไม่อยู่ในตัวเลือกนี้
+  const gift = af.path === 'blood' && loom && h.sibs?.length && {
+    item: st.content.items.list[loom].name,
+    to: [{ name: h.name, word: 'คุณจะเล่นต่อ' }, ...h.sibs.map((s) => ({ name: s.name ?? 'พี่น้อง', word: `${s.born < h.birthYear ? 'พี่' : 'น้อง'}${s.sex === 'หญิง' ? 'สาว' : 'ชาย'}` }))],
+  };
+  const out = emitAfter(af, { ...card, ...(keep && { keep: st.content.items.list[keep].name }), done: true, ...(gift && { gift }) });
+  if (gift) af.gift = out;
+  return out;
+}
+
+// k = ลำดับใน card.gift.to (0 = ทายาท) · มอบแล้วเปลี่ยนไม่ได้
+function giveHeirloom(af, k) {
+  const card = af.gift;
+  if (!card?.gift.to[k]) throw new Error('ไม่มีของให้เลือกผู้รับ');
+  delete af.gift;
+  const { gift, ...rest } = card;
+  const h = af.heir;
+  const to = gift.to[k].name;
+  if (k) {
+    const blood = af.st.kin.find((m) => m.id === af.blood);
+    h.sibs = h.sibs.map((s, i) => (i === k - 1 ? { ...s, bond: giftSibBond(af.st, blood, i) } : s));
+    h.loomTo = { ...h.heirloom, to };
+    delete h.heirloom;
+  }
+  return { ...rest, given: `${gift.item} ยกให้${to}แล้ว` };
 }
 
 // ผังตระกูล (ใบ 05: เลิกเมื่อไรก็ดูได้) — หน้าจอวาดระหว่างชีวิตจาก st.lineage และบนการ์ดส่งต่อ
@@ -13230,6 +13265,7 @@ function inheritText(st, heir) {
     out.push(legacyText(heir.legacy, who));
     // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน · ชิ้นที่รุ่นก่อนเลือกพกขึ้นก่อน (world-overlap 24)
     for (const x of [heir.keep, heir.heirloom]) if (x) out.push(`ของตกทอด — ${itemLine(st, x)}`);
+    if (heir.loomTo) out.push(`ของตกทอด — ${st.content.items.list[heir.loomTo.id].name}ของ${heir.loomTo.from} อยู่กับ${heir.loomTo.to}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);
@@ -19187,7 +19223,13 @@ function renderAfter(card) {
   if (card.note) body.append(el('p', 'note', card.note));
   if (card.ask) body.append(el('p', 'sub', card.ask));
   if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
-  if (card.done) {
+  if (card.given) body.append(el('p', 'note', card.given));
+  if (card.gift) {
+    choices.append(
+      el('p', 'ix-ask', `ของชิ้นสุดท้าย — ${card.gift.item} จะให้ใคร · ให้พี่น้อง คนที่เล่นต่อจะไม่ได้ของชิ้นนี้`),
+      ...card.gift.to.map((p, k) => numbered(button(p.name, null, () => play(giftPick(k)), p.word), k + 1)),
+    );
+  } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
     choices.append(button(BTN.newFamily, null, start));
   } else if (card.choices.length) {
@@ -19543,7 +19585,10 @@ const BLOOD_TOK = /^@([A-Z])([0-9a-z])$/;
 // ทบทวนเงินพร้อมระดับใช้จ่าย (B29) = "$<ลำดับระดับ><ตัวเลือก>" · ระดับลงพร้อมตัวเลือกในก้าวเดียว เล่นซ้ำจึงได้ผลเท่ากดจริง
 const spendPick = (k, i) => `$${k.toString(36)}${i.toString(36)}`;
 const SPEND_TOK = /^\$([0-9a-z])([0-9a-z])$/;
-const tokens = (log) => log.match(/[~@$]..|[^]/g) ?? [];
+// ผู้รับของชิ้นสุดท้าย (tld373) = "&<ลำดับผู้รับ>"
+const giftPick = (k) => `&${k.toString(36)}`;
+const GIFT_TOK = /^&([0-9a-z])$/;
+const tokens = (log) => log.match(/[~@$]..|&.|[^]/g) ?? [];
 let save = null;
 
 // อายุของการ์ดชีวิตใบก่อน/ใบนี้ — จำใน apply ไม่ใช่ตอนวาด เพราะเล่นซ้ำจากเซฟไม่ได้วาดทุกใบ
@@ -19653,6 +19698,8 @@ function step(tok) {
     chooseAfter(af, tok.charCodeAt(0) - 65);
     return nextAfterCard(af);
   }
+  const gift = GIFT_TOK.exec(tok);
+  if (gift) return giveHeirloom(af, parseInt(gift[1], 36));
   const blood = BLOOD_TOK.exec(tok);
   if (blood) {
     const heir = heirCandidates(af.st)[parseInt(blood[2], 36)];
