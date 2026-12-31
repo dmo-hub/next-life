@@ -1196,11 +1196,11 @@ function incomeMonths(st, baht) {
 }
 const monthsWords = (n) => `≈ ${Math.round(n)} เดือนของรายได้คุณ`;
 
-// ของในตลาดมีบรรทัดทุกชิ้น
+// ของในตลาดมีบรรทัดทุกชิ้น · เกือบครบเดือน (0.75 ขึ้นไป) บอกว่า 1 เดือน — บอก "ครึ่งเดือน" จะต่ำกว่าจริงมาก (เจ้าของเคาะ)
 export function priceWords(st, baht) {
   const n = incomeMonths(st, baht);
   if (n === null) return null;
-  if (n >= 1) return monthsWords(n);
+  if (n >= 0.75) return monthsWords(n);
   return n >= 0.5 ? '≈ ครึ่งเดือนของรายได้คุณ' : 'ไม่ถึงครึ่งเดือนของรายได้คุณ';
 }
 
