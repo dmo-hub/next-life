@@ -5,6 +5,7 @@
 // ใช้ stream สุ่มของตัวเองจาก seed ของชีวิต — ไม่กินเลขของ af.rng ฉากระหว่างชาติกับการส่งต่อจึงสุ่มได้เหมือนไม่มีต่างโลก
 // กรรมจากปรโลก (ระดับ −1..1) เป็นตัวตั้งของโลก: บุญมากได้สกิลให้เลือกมากขึ้นและค่าเริ่มดีขึ้น · บาปหนักได้น้อยลงและโลกโหดขึ้น · ไม่มีตัวเลขบัญชีบนการ์ด
 // บัญชีบุญบาปเป็นของดวงวิญญาณ (ส่วนที่ส่งต่อจากชาติก่อน) — ชาติต่างโลกบันทึกต่อลงบัญชีนั้น แล้วปรโลกตัดสินตอนจบชาติ
+import { emptyItems, itemIds, placeItem } from './items.mjs';
 import { makeRng, mixSeed } from './rng.mjs';
 import { dlcOpen } from './dlc.mjs';
 import { newLedger, recordMerit, ledgerLevel, meritId, SIN_CATS } from './merit.mjs';
@@ -1618,7 +1619,8 @@ export function entryCard(st, stage) {
 // legacy = เริ่มด้วยแฟ้มบทบาท 4 โลกเดิม — เส้นทดสอบของ harness เท่านั้น (ผู้เล่นใหม่เข้าไม่ได้) จนกว่าการ์ด 4 โลกจะถูกลบ (06c)
 // carry = สกิลที่พกมาจากชีวิตไทยของดวงวิญญาณนี้ [{ id, lv }] (06s) — ของขวัญของชาติสุ่มจากที่เหลือ
 // medic0 = ความรู้หมวดแพทย์ตั้งต้นจากชีวิตไทย (isekaiThaiMedic)
-export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], overlapStage = 0, medic0 = 0 }) {
+// items = กระเป๋าที่ข้ามมาด้วย (รูป st.items) · จบชาติแล้วผู้เรียกเขียน isk.items กลับ
+export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null, blessed = false, fated = false, ledger = newLedger(), real = null, lore = {}, legends = {}, trip = null, hints = null, legacy = false, carry = [], items = null, overlapStage = 0, medic0 = 0 }) {
   const rng = makeRng(mixSeed(seed ^ ISEKAI_SALT, run));
   const sk = ISEKAI.skills + (karma >= ISEKAI.karmaSkill ? 1 : 0) - (karma <= -ISEKAI.karmaSkill ? 1 : 0) + (blessed ? 1 : 0);
   const isk = {
@@ -1641,6 +1643,8 @@ export function startIsekai({ seed, karma = 0, past = '', run = 0, memory = null
     ...(overlapStage && { overlapStage }),
     // เก็บเฉพาะเมื่อ > 0 ด้วยเหตุเดียวกัน
     ...(medic0 > 0 && { medic0 }),
+    // คัดลอก: เซฟแยก object ที่ใช้ร่วมเป็นสองก้อน ชาติที่โหลดกับชาติที่เล่นรวดเดียวต้องเดินเท่ากัน
+    ...(items && { items: structuredClone(items) }),
   };
   // ขั้วอำนาจ · ข้อพิพาท · ดันเจียนลับของชาตินี้ (stream ของทวีปเอง) — 06c เริ่มใช้
   if (!legacy) isk.nation = contNation(mixSeed(seed, run));
@@ -2312,7 +2316,22 @@ export const isekaiFocusCard = (isk) => ({
 // ตาที่ชาติจบในปีนั้น (ตาย · หมดอายุ · กลับบ้าน) ไม่มีแผงให้เปลี่ยนแล้ว — บอทข้ามเหมือนผู้เล่นที่เปิดแผงไม่ได้
 export const isekaiFocusPick = (isk, idx) => isekaiFocusOpen(isk) && setIsekaiFocus(isk, isk.focusOffers[idx] ?? FOCUS_FLOW);
 
-export function chooseIsekai(isk, idx) {
+// ของที่ได้ในต่างโลก: กติกาเดียวกับ gainLoot ฝั่งไทย · เป้เต็ม = ราคาขายเดิมเป็นทองตามอัตรา LINK (income_x 1 = รายได้บ้านหนึ่งปี = LINK.gold)
+function isekaiLoot(isk, reg, ids, deltas) {
+  const it = isk.items ?? emptyItems(reg);
+  const id = ids.find((x) => !itemIds(it).includes(x));
+  if (!id) return `มี${reg.list[ids[0]].name}อยู่แล้ว เลยไม่ได้เก็บเพิ่ม`;
+  isk.items = it;
+  const { name, slot, sell } = reg.list[id];
+  const put = placeItem(reg, it, id);
+  if (put) return `ได้${name} ${put === 'wear' ? `ใส่ช่อง${reg.slots[slot]}` : 'เก็บเข้าเป้'}`;
+  const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(sell.amount * LINK.gold)) });
+  deltas.gold = (deltas.gold ?? 0) + gold;
+  return `ได้${name} แต่เป้เต็ม เลยขายต่อได้ทอง ${gold}`;
+}
+
+// reg = ทะเบียนของ (content.items) · ไม่ส่ง (harness ที่เรียกโมดูลตรง) = การ์ดที่ให้ของไม่ให้อะไร
+export function chooseIsekai(isk, idx, reg = null) {
   if (isk.step === 'world') {
     const r = isk.worldOffers[idx];
     if (!r) throw new Error('ตัวเลือกไม่ถูกต้อง');
@@ -2417,7 +2436,7 @@ export function chooseIsekai(isk, idx) {
     isk.knowLast = ev.know.cat;
     isekaiLearn(isk, ev.know.cat, learned);
   }
-  let sys = null;
+  let sys = out.loot && reg ? isekaiLoot(isk, reg, out.loot, deltas) : null;
   // โลกจำเฉพาะที่สำเร็จและคนยอมรับ (ชื่อเสียงถึง) — ไม่ถึงก็ยังได้ผลของเรื่องนี้ แค่โลกลืมเมื่อจากไป
   if (out.lore && !isk.lore.includes(out.lore)) {
     if (isk.st.fame >= ISEKAI_KNOW_T.loreFame) {

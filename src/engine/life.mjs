@@ -16,6 +16,7 @@ import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch } from './tree.mjs';
 import { craftTrain, craftStop, craftYearEnd } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic } from './isekai.mjs';
+import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { jobWord } from './jobwords.mjs';
@@ -397,8 +398,8 @@ export function newLife(seed, content, heir = null) {
     ...(pastTalent(heir?.past) && { talent: pastTalent(heir.past) }),
     // คนตายที่ตระกูลจำได้ (deadKinOf) — มีเฉพาะตระกูลค่าซ้อน > 0 · เซฟเก่าไม่มีช่อง = ยังไม่มีผีญาติ
     ...(heir?.deadKin && { deadKin: heir.deadKin }),
-    // ของตกทอดจากรุ่นก่อน (ใบ 25) · ไม่มีของ = ไม่มีช่อง items เหมือนชีวิตที่ยังไม่เคยได้ของ
-    ...(heir?.heirloom && { items: heirItems(content.items, heir.heirloom.id) }),
+    // ชิ้นที่พกข้ามชาติ แล้วของตกทอดจากรุ่นก่อน (ใบ 25) · ไม่มีของ = ไม่มีช่อง items เหมือนชีวิตที่ยังไม่เคยได้ของ
+    ...((heir?.keep || heir?.heirloom) && { items: packItems(content.items, [heir.keep, heir.heirloom].filter(Boolean).map((x) => x.id)) }),
     lineage: heir?.lineage ?? [],
     legacy: heir?.legacy ?? null,
     // จดหมายคำฝากของรุ่นก่อน (afterfall-3) {age, from, cause, by} — ออกหลังมรดกถึงมือเท่านั้น
@@ -1147,14 +1148,7 @@ export const condLabels = (st) => (st.conds ?? []).flatMap((c) => {
 });
 
 // ไอเทมติดตัว (B78): state สร้างตอนได้ชิ้นแรก — ชีวิตที่ไม่เคยได้ของและเซฟก่อนมีระบบจึงไม่มีช่องนี้ ผู้อ่านใช้ itemsOf ได้ช่องว่าง
-const emptyItems = (reg) => ({ wear: Object.fromEntries(Object.keys(reg.slots).map((k) => [k, null])), bag: [], cap: reg.cap });
 export const itemsOf = (st) => st.items ?? emptyItems(st.content.items);
-// ของตกทอด (ใบ 25): ทายาทเกิดมาพร้อมชิ้นเดียวที่รุ่นก่อนส่งให้ ลงช่องชนิดของมัน
-function heirItems(reg, id) {
-  const it = emptyItems(reg);
-  it.wear[reg.list[id].slot] = id;
-  return it;
-}
 // จอโชว์ช่องไอเทมเมื่อโลกซ้อนทับถึงขั้น 3 หรือมีของแล้ว — ก่อนนั้นช่องว่างเปล่าบอกใบ้ระบบที่ผู้เล่นยังไปไม่ถึง
 export const itemsVisible = (st) => overlapStageOf(st) >= 3 || (st.items ? Object.values(st.items.wear).some(Boolean) || st.items.bag.length > 0 : false);
 
@@ -1167,17 +1161,9 @@ function gainLoot(st, ids) {
   if (!id) return null;
   st.items = it;
   const item = reg.list[id];
-  let where;
-  if (!item.use && !it.wear[item.slot]) {
-    it.wear[item.slot] = id;
-    where = ` ใส่ช่อง${reg.slots[item.slot]}`;
-  } else if (it.bag.length < it.cap) {
-    it.bag.push(id);
-    where = ' เก็บเข้าเป้';
-  } else {
-    st.money += moneyValue(st, item.sell);
-    where = ' แต่เป้เต็ม เลยขายต่อได้เงินแทน';
-  }
+  const put = placeItem(reg, it, id);
+  if (!put) st.money += moneyValue(st, item.sell);
+  const where = put === 'wear' ? ` ใส่ช่อง${reg.slots[item.slot]}` : put ? ' เก็บเข้าเป้' : ' แต่เป้เต็ม เลยขายต่อได้เงินแทน';
   return `${item.text} · ได้${item.name}${where}`;
 }
 
@@ -3023,7 +3009,7 @@ function followNext(st, ev, next, after) {
 // loan = ชนิดหนี้จาก card.loans[idx] (กู้มาจ่าย) · ไม่ส่ง = เลือกแบบเดิม บอทและเซฟเก่าเดินเหมือนเดิมทุกก้าว
 export function choose(st, idx, loan) {
   if (st.court) return chooseCourt(st, idx);
-  if (st.trip) return chooseIsekai(st.trip, idx);
+  if (st.trip) return chooseIsekai(st.trip, idx, st.content.items);
   if (st.cadet?.cur) return chooseCadet(st, idx);
   const ev = st.pending;
   if (ev?.alloc) {
@@ -3091,6 +3077,7 @@ export function choose(st, idx, loan) {
         real: realAt(st),
         hints: st.content.nearHints,
         carry: st.skills ?? [],
+        items: st.items,
         overlapStage: overlapStageOf(st),
         medic0: isekaiThaiMedic(st.flags),
       });
@@ -3435,6 +3422,7 @@ function tripBack(st) {
   tripSettle(st, isk);
   // ตายในทริปก็เขียนกลับ — ชาติต่างโลกหลังปรโลกพกชุดนี้ต่อ
   if (st.skills) st.skills = skillsBack(st.skills, isk);
+  if (isk.items) st.items = isk.items;
   if (!isk.home) {
     st.tripLost = true;
     st.dead = true;

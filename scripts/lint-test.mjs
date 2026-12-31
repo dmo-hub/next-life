@@ -7,7 +7,7 @@ import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/r
 import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
 import { strings, isObj } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
-import { loadEvents, loadEra, loadContent, checkNames } from '../src/node/load.mjs';
+import { loadEvents, loadEra, loadContent, loadItems, checkNames } from '../src/node/load.mjs';
 import { allocOptions, DISCLAIMER } from '../src/engine/finance.mjs';
 import { schoolGate, jobCard, TRACKS, EDU, BOND_EVENT, CHILD_UNTIL, SCHOOL_FROM } from '../src/engine/career.mjs';
 import { newLife, CLASSES, SEXES, fill } from '../src/engine/life.mjs';
@@ -580,14 +580,15 @@ try {
 // การ์ดทวีป (06c-2) มีด่านแยก (รูปการ์ดต่างโลก) — กติกาเดียวกับข้างบน: isekai-bad/<กติกา>.yaml ตกด้วยกติกานั้นอย่างเดียว · ทุกกติกามีไฟล์ bad · ของจริงผ่าน
 {
   const badDir = 'content-fixtures/isekai-bad/';
+  const itemIdList = Object.keys(loadItems().list);
   const files = dir(badDir);
   for (const f of files) {
     const want = f.replace(/\.yaml$/, '');
-    const got = [...new Set(lintIsekai([load(badDir, f)]).map((p) => p.rule))];
+    const got = [...new Set(lintIsekai([load(badDir, f)], itemIdList).map((p) => p.rule))];
     if (got.length !== 1 || got[0] !== want) fails.push(`isekai-bad/${f}: ต้องตกด้วย ${want} อย่างเดียว ได้ [${got.join(', ')}]`);
   }
   for (const { id } of ISEKAI_RULES) if (!files.includes(`${id}.yaml`)) fails.push(`กติกา ${id} ไม่มีไฟล์ isekai-bad ทดสอบ`);
-  const real = lintIsekai(dir('content/isekai/').map((f) => load('content/isekai/', f)));
+  const real = lintIsekai(dir('content/isekai/').map((f) => load('content/isekai/', f)), itemIdList);
   for (const p of real) fails.push(`content/isekai: ${formatIsekaiProblem(p)}`);
   rows.push(['content/isekai/', `${real.length ? `ตก ${real.length} ข้อ` : 'ผ่าน'} · กติกา ${ISEKAI_RULES.length} · ไฟล์ bad ${files.length}`]);
   // ขั้นค่าซ้อนทับฝั่งต่างโลก (ใบ 15): การ์ดเดียวกันต่างแค่ช่องนี้ — ตกต้องตกด้วย isekai-overlap อย่างเดียว ผ่านต้องไม่มีปัญหาเลย

@@ -960,10 +960,91 @@ const f2 = (v) => v.toFixed(2);
   check('ใบ 25 รุ่นก่อนเช่าพระ → ทายาทเฝ้าลูกหลานได้พระในช่องเครื่องราง + บรรทัดบอกชื่อของและเจ้าของเดิม', phra.st.items?.wear.charm === 'heir_phra' && phra.st.items.bag.length === 0 && !!phra.line?.includes(`${content.items.list.heir_phra.name}ของ${phra.heir.legacy.from}${phra.p.name}`), phra.line ?? JSON.stringify(phra.st.items));
   const both = heirOf('child', (p) => { p.flags['has_amulet:cloth'] = true; p.items = { wear: { charm: 'dg_takrut', weapon: 'dg_knife', outfit: null }, bag: ['dg_fang'], cap: 3 }; });
   const worn = heirOf('child', (p) => { p.items = { wear: { charm: null, weapon: 'dg_knife', outfit: 'dg_vest' }, bag: ['dg_fang'], cap: 3 }; });
-  check('ใบ 25 ของของบ้านก่อนของดันเจียน · ไม่มีธง = ชิ้นแรกที่สวมตามลำดับช่อง · ได้ชิ้นเดียว เป้ไม่ส่ง', both.st.items.wear.charm === 'heir_cloth' && Object.values(both.st.items.wear).filter(Boolean).length === 1 && worn.st.items.wear.weapon === 'dg_knife' && Object.values(worn.st.items.wear).filter(Boolean).length === 1 && worn.st.items.bag.length === 0, `${JSON.stringify(both.st.items.wear)} · ${JSON.stringify(worn.st.items.wear)}`);
+  const held = (x) => E.itemIds(x.st.items).join();
+  check('ใบ 25 · wo24 ทายาทได้ชิ้นที่พก + อีกชิ้น: ของของบ้านก่อน ไม่มีธง = ชิ้นแรกที่สวมที่ไม่ได้พก · ที่เหลือหาย', held(both) === 'dg_takrut,heir_cloth' && both.st.items.bag.join() === 'heir_cloth' && held(worn) === 'dg_knife,dg_vest', `${held(both)} · ${held(worn)}`);
   const tattoo = heirOf('child', (p) => { p.flags['has_amulet:yantra'] = true; });
   const reborn = heirOf('reborn', (p) => { p.flags['has_amulet:phra'] = true; });
   check('ใบ 25 ไม่มีของตกทอด (สักยันต์อย่างเดียว · เกิดใหม่ตามกรรม) = ไม่มีช่อง heirloom/items · ไม่มีบรรทัด', !('heirloom' in tattoo.heir) && !('items' in tattoo.st) && !tattoo.line && !('heirloom' in reborn.heir) && !('items' in reborn.st) && !reborn.line);
+  // ของข้ามโลก (world-overlap 24)
+  {
+    const kit = (wear, bag = []) => ({ wear: { charm: null, weapon: null, outfit: null, ...wear }, bag, cap: 6 });
+    const three = () => kit({ charm: 'dg_takrut', weapon: 'dg_knife' }, ['dg_potion']);
+    const own = heirOf('reborn', (p) => { p.items = kit({}, ['dg_flare']); });
+    check('wo24 เกิดบ้านอื่น: ของที่พกตามไปชิ้นเดียว ไม่มีของตกทอด · การ์ดเปิดบอกว่าอยู่ในกระเป๋า', held(own) === 'dg_flare' && !own.heir.heirloom && own.st.due.find((d) => d.kind === 'intro').inherit.some((s) => s.startsWith(`ของที่พกมา — ${content.items.list.dg_flare.name} อยู่ในกระเป๋า`)), held(own));
+    const ended = (setup) => {
+      const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+      for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
+      setup(p);
+      return p;
+    };
+    const until = (af, pathId, stop) => {
+      for (let n = 0; n < 200; n++) {
+        const card = E.nextAfterCard(af);
+        if (stop(card)) return card;
+        if (card.kind === 'path') E.chooseAfter(af, E.PATHS.findIndex((x) => x.id === pathId));
+        else if (card.choices?.length) E.chooseAfter(af, Math.max(0, (card.locked ?? []).findIndex((x) => !x)));
+      }
+      throw new Error('ไม่ถึงการ์ดที่รอ');
+    };
+    const af = E.startAfterlife(ended((p) => { p.items = three(); }));
+    const ask = until(af, 'reborn', (c) => c.kind === 'carry');
+    const loaded = E.restore(E.snapshot({ st: af.st, af }, content), content).af;
+    const cards = af.cards;
+    const pick = (a) => {
+      E.chooseAfter(a, 2);
+      const done = E.nextAfterCard(a);
+      return { done, ids: E.itemIds(nextLife(a).items).join() };
+    };
+    const live = pick(af), again = pick(loaded);
+    check('wo24 มีหลายชิ้น: ถามในการ์ดส่งต่อใบเดิม แล้วได้ชิ้นที่กด · โหลดเซฟกลางคำถามได้ผลเท่ากัน', ask.choices.length === 3 && !ask.done && live.done.done && live.done.text === ask.text && af.cards === cards + 1 && live.ids === 'dg_potion' && again.ids === 'dg_potion', `${ask.choices.join(' ')} → ${live.ids} · ${again.ids}`);
+    const iaf = E.startAfterlife(ended((p) => { p.items = three(); }));
+    until(iaf, 'isekai', (c) => c.kind === 'keep');
+    E.chooseAfter(iaf, 1);
+    check('wo24 ตายแล้วไปเกิดต่างโลก: เหลือชิ้นที่พกชิ้นเดียว', E.itemIds(iaf.isekai.items).join() === 'dg_knife' && E.itemIds(iaf.st.items).join() === 'dg_knife');
+    let asked = false;
+    const watch = (a) => (c) => {
+      asked ||= c.kind === 'keep';
+      return !!a.isekai;
+    };
+    const saf = E.startAfterlife(ended((p) => { p.items = kit({}, ['dg_flare']); }));
+    until(saf, 'isekai', watch(saf));
+    check('wo24 มีชิ้นเดียวไม่ถาม ของข้ามไปเอง', !asked && E.itemIds(saf.isekai.items).join() === 'dg_flare');
+    const goneVia = Object.keys(E.ENTRY_EVENTS).find((k) => E.ENTRY_EVENTS[k].gone);
+    const waf = E.startAfterlife(ended((p) => { p.items = three(); p.flags.isekai_call = true; p.isekaiVia = goneVia; }));
+    const whole = E.isGone(waf.st);
+    until(waf, 'isekai', watch(waf));
+    check('wo24 ถูกเรียกไปทั้งตัว: กระเป๋าไปทั้งใบ ไม่ถาม', whole && !asked && E.itemIds(waf.isekai.items).join() === 'dg_takrut,dg_knife,dg_potion', `ทั้งตัว ${whole} ถาม ${asked}`);
+    // ทริปไปกลับ: ของที่พกเข้าไปกับของที่ได้ในนั้นกลับมาครบ ทั้งกลับบ้านและตายที่นั่น
+    const trip = (home) => {
+      const st = newLife(24, content);
+      Object.assign(st, { age: 30, items: three() });
+      st.trip = E.startIsekai({ seed: 24, items: st.items, trip: { role: 'commoner', thai: 0, age: 30 } });
+      st.trip.items.bag.push('md_phone');
+      const before = E.itemIds(st.items).length;
+      Object.assign(st.trip, { step: 'over', ending: { title: 'จบ' }, ...(home && { home: true }) });
+      E.nextCard(st);
+      return { ids: E.itemIds(st.items).join(), before, dead: st.dead };
+    };
+    const back1 = trip(true), lost = trip(false);
+    check('wo24 ทริปไปกลับ: กระเป๋าไปทั้งใบและกลับมาพร้อมของที่ได้ · ตายที่นั่นก็เขียนกลับ', [back1, lost].every((t) => t.before === 3 && t.ids === 'dg_takrut,dg_knife,dg_potion,md_phone') && !back1.dead && lost.dead, `${back1.ids} · ${lost.ids}`);
+    // การ์ดของสมัยใหม่ในต่างโลก
+    const at = (items) => {
+      const isk = E.startIsekai({ seed: 24, items, overlapStage: 2 });
+      for (let i = 0; i < 2; i++) {
+        E.nextIsekaiCard(isk);
+        E.chooseIsekai(isk, 0);
+      }
+      Object.assign(isk, { step: 'event', due: 'cr_modern_lighter' });
+      isk.st.gold = 100;
+      E.chooseIsekai(isk, 0, content.items);
+      return isk;
+    };
+    const got = at(null), dup = at(kit({}, ['md_lighter'])), full = at(kit({}, ['dg_takrut', 'dg_knife', 'dg_vest', 'dg_fang', 'dg_potion', 'dg_flare']));
+    check('wo24 ได้ของในต่างโลก: เข้าเป้ · มีแล้วไม่ซ้ำ · เป้เต็มได้ทองแทน', got.items.bag.join() === 'md_lighter' && got.st.gold === 90 && dup.items.bag.join() === 'md_lighter' && dup.st.gold === 90 && full.items.bag.length === 6 && !full.items.bag.includes('md_lighter') && full.st.gold > 90, `${got.last.sys} · ${dup.last.sys} · ${full.last.sys} (ทอง ${full.st.gold})`);
+    const modern = E.ISEKAI_EVENTS.filter((e) => e.id.startsWith('cr_modern_'));
+    check('wo24 การ์ดของสมัยใหม่ 4 ใบออกตั้งแต่ขั้น 2', modern.length === 4 && modern.every((e) => e.overlap_stage[0] === 2));
+    check('wo24 ไม่มีของ = ชาติต่างโลกไม่มีช่อง items', !('items' in E.startIsekai({ seed: 24 })));
+  }
   const back = E.restore(E.snapshot({ st: phra.st }, content), content).st;
   check('ใบ 25 เซฟทายาทที่มีของตกทอดแล้วโหลด ของยังอยู่ช่องเดิม', back.items?.wear.charm === 'heir_phra');
 }

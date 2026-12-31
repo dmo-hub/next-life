@@ -581,7 +581,7 @@ export function loadSkillMap(p = 'content/rules/skill-map.yaml') {
 // โหลดแล้วต่อเข้ากองของแกนทันที ⇒ harness/site ที่เรียก loadContent ได้กองเดียวกับหน้าเกม (หน้าเกมต่อจาก CONTENT.isekai)
 export function loadIsekaiCards(dir = 'content/isekai/') {
   const docs = readdirSync(new URL(dir, root)).filter((n) => n.endsWith('.yaml')).sort().map((f) => ({ file: `${dir}${f}`, doc: parse(read(`${dir}${f}`)) }));
-  const problems = lintIsekai(docs);
+  const problems = lintIsekai(docs, Object.keys(parse(read('content/rules/items.yaml')).items ?? {}));
   if (problems.length) throw new Error(`การ์ดทวีปไม่ผ่านด่าน ${problems.length} ข้อ\n${problems.map(formatIsekaiProblem).join('\n')}`);
   const cards = docs.flatMap(({ doc }) => doc.cards);
   useIsekaiCards(cards);
@@ -598,7 +598,8 @@ export function loadItems(p = 'content/rules/items.yaml') {
   for (const [id, it] of Object.entries(doc?.items ?? {})) {
     if (!ID_RE.test(id)) bad.push(`${id}: id ต้องเป็น a-z0-9_`);
     if (it?.use !== undefined && (it.use !== true || it.slot !== undefined)) bad.push(`${id}: use เป็น true เท่านั้น และของใช้ครั้งเดียวไม่มี slot`);
-    if (it?.use !== true && !Object.hasOwn(slots, it?.slot)) bad.push(`${id}: slot ต้องเป็น ${Object.keys(slots).join('|')} ได้ ${it?.slot}`);
+    if (it?.bag !== undefined && (it.bag !== true || it.slot !== undefined || it.use !== undefined)) bad.push(`${id}: bag เป็น true เท่านั้น และไม่มี slot กับ use`);
+    if (it?.use !== true && it?.bag !== true && !Object.hasOwn(slots, it?.slot)) bad.push(`${id}: slot ต้องเป็น ${Object.keys(slots).join('|')} ได้ ${it?.slot}`);
     if (typeof it?.name !== 'string' || !it.name.trim() || it.name.length > MAX_LEN.title) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.title}`);
     if (typeof it?.text !== 'string' || !it.text.trim() || it.text.length > MAX_LEN.text) bad.push(`${id}: text ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.text}`);
     if (!isMoney(it?.sell)) bad.push(`${id}: sell ต้องเป็นเงิน {unit, amount}`);
