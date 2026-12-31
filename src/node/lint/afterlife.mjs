@@ -1,11 +1,12 @@
 // กติกาฉากช่วงที่ 7 (B06): ฉากระหว่างชาติอ่านโดย afterlife.mjs ไม่ใช่ลูปชีวิต — ฟิลด์ที่ลูปชีวิตใช้จึงไม่มีผลที่นี่
 import { AFTERLIFE_STAGE, STAT_KEYS } from './vocab.mjs';
-import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS } from '../../engine/afterlife.mjs';
+import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS, BRAHMA } from '../../engine/afterlife.mjs';
 import { COURT_SCENES, NEAR_DEATH } from '../../engine/court.mjs';
-import { meritId } from '../../engine/merit.mjs';
+import { meritId, SIN_CATS } from '../../engine/merit.mjs';
 import { isObj, list, choicesOf, effectSites } from './util.mjs';
 
 const REALM_IDS = REALMS.map((r) => r.id);
+const PILE_TAGS = ['ทัณฑ์', 'งาน', 'กลาง'];
 // คนตายไม่มีเงิน/งาน/ธงให้เปลี่ยน · ไม่มีปีให้นัด — ผลมีแค่ป้ายบุญบาปกับค่าเริ่มชาติหน้า
 const DEAD_EVENT_KEYS = ['at_age', 'era', 'repeat', 'systems', 'belief'];
 const DEAD_NODE_KEYS = ['requires', 'cost', 'sets_flags', 'clears_flags', 'schedules', 'next'];
@@ -34,8 +35,21 @@ export const rules = [
         // การ์ดวงปรโลก: ผลลงค่าวง 4 ค่า (แกนไม่อ่านคีย์อื่น) · แกนไม่ลงบัญชีในวง — ป้ายที่ไม่ใช่ neutral จะหายเงียบ
         if (e.scene === 'loop') {
           for (const k of fx) if (STAT_KEYS.includes(k) && !LOOP_KEYS.includes(k)) r(`${path}.effects.${k}`, `ผลในวงปรโลกมีแค่ ${LOOP_KEYS.join(' ')}`);
+          if (list(e.realm).includes('brahma') && fx.includes('happiness')) r(`${path}.effects.happiness`, 'พรหมไม่มีสุข/ทุกข์');
           if (list(node.merit).some((t) => !isObj(t) || meritId(t.cat) !== 'neutral')) r(`${path}.merit`, 'การ์ดวงปรโลกไม่ลงบัญชี — ป้ายต้องเป็น neutral');
         }
+      }
+    },
+  },
+  {
+    id: 'hell-pile-shape',
+    desc: `กองนรก (tld113): punish = หมวดบาป (${SIN_CATS.join(' ')}) · tags = ${PILE_TAGS.join('|')} (ป้ายให้โฟกัสถ่วง) · ใช้ได้เฉพาะ scene loop realm [hell]`,
+    event(e, ctx, r) {
+      const hell = e.scene === 'loop' && Array.isArray(e.realm) && e.realm.length === 1 && e.realm[0] === 'hell';
+      for (const [k, ok] of [['punish', SIN_CATS], ['tags', PILE_TAGS]]) {
+        if (e[k] === undefined) continue;
+        if (!hell) r(`.${k}`, `${k} ใช้ได้เฉพาะ scene loop realm [hell]`);
+        if (!(Array.isArray(e[k]) && e[k].length && e[k].every((x) => ok.includes(x)))) r(`.${k}`, `${k} ต้องเป็นรายการจาก ${ok.join(' ')}`);
       }
     },
   },
@@ -50,8 +64,11 @@ export const rules = [
         const open = xs.filter((x) => x.e.when === undefined);
         const need = REALM_SCENES.includes(scene) && xs.some((x) => x.e.realm !== undefined) ? REALM_IDS : [null];
         for (const realm of need) {
-          const ok = open.some((x) => realm === null || x.e.realm === undefined || list(x.e.realm).includes(realm));
-          if (!ok) r(xs[0], '', `scene ${scene}${realm ? ` ภูมิ ${realm}` : ''} ไม่มีใบที่ไม่มี when`);
+          // พรหมไม่รับใบกลางในฉาก realm/loop (pickScene) และวงห้ามออกซ้ำ จึงต้องมีใบของตัวเองครบทั้งวง
+          const own = realm === 'brahma' && (scene === 'realm' || scene === 'loop');
+          const fit = open.filter((x) => (realm === null || x.e.realm === undefined ? !own : list(x.e.realm).includes(realm)));
+          const min = own && scene === 'loop' ? BRAHMA.years / BRAHMA.step : 1;
+          if (fit.length < min) r(xs[0], '', `scene ${scene}${realm ? ` ภูมิ ${realm}` : ''} ${min > 1 ? `ต้องมีใบที่ไม่มี when อย่างน้อย ${min} ใบ มี ${fit.length}` : 'ไม่มีใบที่ไม่มี when'}`);
         }
       }
     },

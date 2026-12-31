@@ -28,11 +28,11 @@ const COND_YEARS_MAX = 20;
 const COND_MONEY_MAX = 1;
 
 const KEYS = {
-  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step'],
+  event: ['away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'punish', 'tags', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market', 'care_plan'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'exam_gap', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market', 'care_plan'],
   care_plan: ['fee', 'slow'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
@@ -46,7 +46,7 @@ const KEYS = {
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
-  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'health', 'relations', 'taught', 'arranged'],
+  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'path', 'health', 'relations', 'taught', 'arranged'],
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', 'spend', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
@@ -495,6 +495,9 @@ export const rules = [
           if (f.years !== undefined && !isRange(f.years, 0, 120)) r(`${p}.years`, 'years ต้องเป็น [จาก, ถึง] 0–120 (ปีที่จีบ/คบมา)');
           if (f.bond !== undefined && !isRange(f.bond, 0, 100)) r(`${p}.bond`, 'bond ต้องเป็น [จาก, ถึง] 0–100 (ความผูกพันรายคน)');
           if (f.taught !== undefined && !(f.role === 'disciple' && typeof f.taught === 'boolean')) r(`${p}.taught`, 'taught ใช้กับ role disciple เป็น true/false');
+          // มีแต่ลูกที่ลงทางเรียนไว้ · role อื่นผ่านด่านได้แต่การ์ดไม่มีวันออก
+          if (f.path !== undefined && f.role !== 'child') r(`${p}.path`, `path ใช้ได้เฉพาะ role child (ได้ ${f.role}) เพราะมีแต่ลูกที่บันทึกทางเรียน`);
+          else if (f.path !== undefined && !(isObj(f.path) && Object.keys(f.path).length && Object.entries(f.path).every(([s, v]) => Object.hasOwn(KID_PATH, s) && KID_PATH[s].includes(v)))) r(`${p}.path`, `path ต้องเป็น {ขั้น: ทาง} ตาม KID_PATH: ${Object.entries(KID_PATH).map(([s, v]) => `${s}=${v.join('|')}`).join(' ')}`);
           for (const k of ['health', 'relations']) if (f[k] !== undefined && !bound(f[k])) r(`${p}.${k}`, 'ต้องเป็น {min, max} 0–100');
         });
       }
@@ -863,6 +866,7 @@ export const rules = [
         const fx = isObj(node.effects) ? node.effects : {};
         if (fx.job !== undefined && !occ.includes(fx.job)) r(`${path}.effects.job`, `อาชีพ "${fx.job}" ไม่รู้จัก (${occ.join(' ')})`);
         if (fx.school !== undefined && !SCHOOL_VALUES.includes(fx.school)) r(`${path}.effects.school`, `ต้องเป็น ${SCHOOL_VALUES.join(' ')}`);
+        if (fx.exam_gap !== undefined && fx.exam_gap !== true) r(`${path}.effects.exam_gap`, 'exam_gap ใช้ได้แค่ true (พักปีสอบใหม่ · ด่านเรียนต่อเลื่อน 1 ปี)');
         // ตั้งอัตลักษณ์ได้เฉพาะการ์ดที่กั้น when.sex ไว้แค่เพศกำเนิดที่ค่านั้นใช้ได้ — ไม่งั้นเพศกำเนิดหญิงได้ค่าที่ไม่มีความหมาย
         if (fx.identity !== undefined) {
           const birth = IDENTITY[fx.identity]?.birth;

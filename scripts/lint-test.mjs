@@ -271,6 +271,22 @@ rows.push(['ผีบรรพบุรุษ ป้ายบุญบาป', `
   rows.push(['when.not.flags ตรวจธง', '1 เคส']);
 }
 rows.push(['overlap_stage ตก/ผ่าน', `${overlapCases.length} เคส`]);
+// ทางเรียนของลูกใน when.family (ใบ 385): ตกต้องตกที่ช่อง path เท่านั้น
+const kidPathCases = [
+  ['p2 voc', { role: 'child', path: { p2: 'voc' } }, true],
+  ['สองขั้น', { role: 'child', path: { p1: 'far', p3: 'uni' } }, true],
+  ['ทางไม่มีในขั้น', { role: 'child', path: { p1: 'voc' } }, false],
+  ['ขั้นไม่มีจริง', { role: 'child', path: { p9: 'voc' } }, false],
+  ['ว่าง', { role: 'child', path: {} }, false],
+  ['ข้อความ', { role: 'child', path: 'voc' }, false],
+  ['ไม่ใช่ลูก', { role: 'sibling', path: { p2: 'voc' } }, false],
+];
+for (const [name, fam, pass] of kidPathCases) {
+  const ps = lintDocs([{ file: `kid-path-case:${name}`, doc: { events: [overlapCard({ when: { family: [fam] } })] } }], ctx);
+  const ok = pass ? !ps.length : ps.length > 0 && ps.every((p) => p.path.endsWith('.path'));
+  if (!ok) fails.push(`when.family path "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง path'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+}
+rows.push(['when.family path ตก/ผ่าน', `${kidPathCases.length} เคส`]);
 // ขั้นแขนง (ใบ 69): ตัวควบคุมผ่าน · แขนงกลาง/ขั้นนอกช่วง/ก้อนว่าง ตกที่ช่อง tree_tier
 const tierCases = [
   [{ occ: 3, money: 1 }, true],
@@ -800,6 +816,16 @@ try {
     ['bad: ลางถี่ขึ้น ไม่มีโหนด', doc({ a: node() }, { omen: { nodes: [], gap: 3 } }), 1],
     ['bad: ลางถี่ขึ้น gap 0', doc({ a: node() }, { omen: { nodes: ['a'], gap: 0 } }), 1],
     ['bad: ลางถี่ขึ้น gap ไม่สั้นกว่าปกติ', doc({ a: node() }, { omen: { nodes: ['a'], gap: 5 } }), 1],
+    ['ok: เสี่ยงรายปี', doc({ a: node({ risk: [{ chance: 0.06, kin: true, fx: { relations: -2 }, text: 'ผล' }] }) }), 0],
+    ['ok: เสี่ยงเฉพาะปีที่มีงาน', doc({ a: node({ risk: [{ chance: 0.06, work: true, fx: { health: -1 }, text: 'ผล' }] }) }), 0],
+    ['bad: เสี่ยง work ไม่ใช่ true', doc({ a: node({ risk: [{ chance: 0.06, work: false, fx: { health: -1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงไม่ใช่รายการ', doc({ a: node({ risk: { chance: 0.06, fx: { health: -1 }, text: 'ผล' } }) }), 1],
+    ['bad: เสี่ยงรายการว่าง', doc({ a: node({ risk: [] }) }), 1],
+    ['bad: เสี่ยงโอกาสเป็นร้อยละ', doc({ a: node({ risk: [{ chance: 6, fx: { health: -1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงให้ผลดี', doc({ a: node({ risk: [{ chance: 0.06, fx: { health: 1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงแตะเงิน', doc({ a: node({ risk: [{ chance: 0.06, fx: { money: -1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงไม่มีข้อความ', doc({ a: node({ risk: [{ chance: 0.06, fx: { health: -1 } }] }) }), 1],
+    ['bad: เสี่ยงคีย์แปลก', doc({ a: node({ risk: [{ chance: 0.06, fx: { health: -1 }, text: 'ผล', family: true }] }) }), 1],
     ['ok: ประตูบนโหนดใหญ่', doc({ a: node({ size: 'b', gate: gate() }) }, { gates: ['a'] }), 0],
     ['bad: ประตูชี้โหนดที่ไม่มี', doc({ a: node() }, { gates: ['zz'] }), 1],
     ['bad: ประตูบนโหนดเล็ก', doc({ a: node() }, { gates: ['a'] }), 1],

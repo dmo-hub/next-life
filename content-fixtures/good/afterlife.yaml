@@ -39,6 +39,18 @@ events:
       - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
       - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
+  - id: good_after_realm_03
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [brahma]
+    years: [2400, 2700]
+    text: "ภูมิที่เงียบ"
+    choices:
+      - {text: นั่งนิ่ง, merit: [{cat: bhavana, level: 1}]}
+      - {text: ทางเลือกอื่น 2, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 3, merit: [{cat: neutral}]}
+      - {text: ทางเลือกอื่น 4, merit: [{cat: neutral}]}
   - id: good_after_realm_02
     type: B
     stage: ระหว่างชาติ

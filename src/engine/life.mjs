@@ -7,7 +7,7 @@ import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll,
 import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOdds, nationalIncome, pickName, pickRealName } from './birth.mjs';
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
-import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid } from './career.mjs';
+import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid, untilOf } from './career.mjs';
 import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
 import { partyOf, partyTerm, partyDissolveDue, joinParty, leaveParty, foundParty } from './party.mjs';
 import { commProject, commYear, commPay, commRetireDue, commRetireCard } from './community.mjs';
@@ -477,6 +477,8 @@ export function newLife(seed, content, heir = null) {
     lowWarned: s.health <= WARN.human,
     // บัญชีบุญบาปซ่อน — ห้ามส่งออกไปกับการ์ดหรือ statsOf
     ledger: heir?.ledger ?? newLedger(),
+    // ภาวนาที่ยกมา: พรหมนับเฉพาะที่ทำในชาตินี้
+    ...(heir?.ledger?.byCat.bhavana > 0 && { bhavanaIn: heir.ledger.byCat.bhavana }),
     // ที่มาของบัญชีชาตินี้ตามอายุ (B26) — บัญชีที่พกมาจากชาติก่อนไม่มีรายการ
     deeds: [],
     // รุ่นที่เท่าไรของตระกูล + บันทึกรุ่นก่อน · มรดกจากรุ่นก่อนที่ยังไม่ถึงอายุรับ (ทางเป็นลูก)
@@ -912,12 +914,22 @@ function faceDeath(st, cause, opts = {}) {
   return { fate: 'dead' };
 }
 
+// ข่าวคนในบ้านจากไปที่ยังรอคิวต้องออกก่อนเราตายหรือหายไป (ใบ 447 · decisions 991) · การ์ดไว้อาลัยที่เลือกไม่ทันเหลือเป็นบรรทัดแจ้ง
+const isLossNews = (x) => !!x.grief || (x.kind === 'result' && x.tag === 'loss');
+const asLossLine = (st) => (x) => (x.grief ? lossLine(st, x.grief) : x);
+function keepLossNews(st) {
+  st.queue = [...st.queue, ...st.due.filter(isLossNews)].map(asLossLine(st));
+  st.due = st.due.filter((x) => !isLossNews(x));
+}
 // ตายกลางปีจากฉากในเส้นที่เดินลำดับของตัวเอง (เฟส 3 ชีวิตในโรงเรียนเตรียมทหาร · เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16)
 // ใช้ด่านตายเดียวกับการ์ดปกติ สัญญารอดตายกับพิธีโกงความตายจึงยังทำงาน · การ์ดผลที่รอในคิว (ฉากสุดท้ายก่อนตาย) เล่าก่อนเสมอ
 // รอดเพราะสัญญา = เล่าการ์ดรอดต่อ แล้วชีวิตในโรงเรียนเดินต่อในปีเดิม (ไม่ข้ามปีแบบตายตอนขึ้นปี)
 export function dieMidYear(st, cause) {
   const d = faceDeath(st, cause, { afterQueue: true });
-  if (d.fate === 'dead') queueFuneral(st);
+  if (d.fate === 'dead') {
+    keepLossNews(st);
+    queueFuneral(st);
+  }
   if (d.fate === 'survive') st.queue.push(d.card);
   return d.fate;
 }
@@ -1248,6 +1260,12 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.school) {
     st.school = fx.school === 'none' ? null : fx.school;
     if (!st.school && st.workFrom === null) st.needJob = true;
+    // เข้ามหาวิทยาลัยหลังพักปีสอบใหม่ (ใบ 378): จำอายุเข้าไว้คิดวันจบ · คนเข้าตามตารางไม่มีช่องนี้
+    if (st.school === 'uni' && st.examRetried && st.uniFrom === undefined) st.uniFrom = st.age;
+  }
+  // พักปีสอบใหม่ (ใบ 378): ด่านเรียนต่อเลื่อนไปปีถัดไป · 1 ครั้งต่อชีวิต · ต้องยังอยู่ช่วงที่มีด่านสอบ
+  if (fx.exam_gap && st.school && TRACKS[st.school].exam && !st.examRetried && !st.examGap) {
+    st.examGap = { until: Math.max(st.age + 1, TRACKS[st.school].until + 1) };
   }
   if (fx.job) {
     const o = st.content.era.finance.occupations.find((x) => x.id === fx.job);
@@ -1571,8 +1589,13 @@ function invest(st, { asset, share }) {
 function finishTrack(st, year) {
   const track = st.school && TRACKS[st.school];
   // คนที่ด่านถูกเลื่อน อาจพ้นอายุจบของช่วงเรียนที่เลือกหลังสึกแล้ว ⇒ เทียบตรงตัวจะไม่ออกด่านอีกเลย
-  if (!track || (st.age !== track.until && !(st.schoolHeld && st.age > track.until))) return;
+  const until = track ? untilOf(st, track) : 0;
+  // เฉพาะช่วงที่มีด่านสอบ: ช่องพักปีที่ค้างข้ามไปโรงเรียนอื่นต้องไม่ทำให้จบก่อนเวลา
+  const retryYear = !!(st.examGap && track?.exam && st.age >= st.examGap.until);
+  if (!track || (st.age !== until && !(st.schoolHeld && st.age > until) && !retryYear)) return;
   if (eduRank(track.edu) > eduRank(st.edu)) st.edu = track.edu;
+  // พักปีสอบใหม่ (ใบ 378): จบ ม.ปลายแล้วถือด่านไว้ จนถึงปีสอบใหม่
+  if (st.examGap && st.age < st.examGap.until) return;
   // ด่านเรียนต่อ/หางานเป็นทางเลือกของฆราวาส ⇒ บวชอยู่ได้วุฒิก่อน แล้วรอออกปีแรกหลังสึก
   if (st.outside && (st.outside.kind === 'monk' || st.schoolHeld)) {
     st.schoolHeld = true;
@@ -1591,6 +1614,11 @@ function finishTrack(st, year) {
 // ทางออกของช่วงเรียน: ด่านสอบ/ด่านเรียนต่อ หรือบันไดยศ/หางาน
 // out = ที่วางการ์ด: ต้นปีใช้ st.due · ออกกลางปีหลังรู้ผลสอบใช้ after ของการ์ดที่เพิ่งเลือก (st.due รอขึ้นปีใหม่)
 function trackExit(st, track, year, out = st.due) {
+  // ใช้สิทธิ์พักปีตรงนี้ที่เดียว: ด่านออกได้ทั้งต้นปีและหลังรู้ผลเตรียมทหาร ล้างทางเดียว = อีกทางไม่จำอายุเข้ามหาวิทยาลัย
+  if (st.examGap) {
+    delete st.examGap;
+    st.examRetried = true;
+  }
   if (track.exam) for (const ev of preludes(st, track.exam, year)) out.push({ kind: 'eraEvent', ev, age: st.age });
   if (track.gate) out.push({ kind: 'eraEvent', ev: schoolGate(st), age: st.age });
   else {
@@ -1649,7 +1677,14 @@ function startSchool(st, year, kp = null) {
     return;
   }
   st.edu = TRACKS[lower].edu;
-  if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
+  if (kp?.p3 === 'hvoc') {
+    if (st.age <= TRACKS.hvoc.until) {
+      st.school = 'hvoc';
+      finishTrack(st, year);
+      return;
+    }
+    st.edu = TRACKS.hvoc.edu;
+  } else if (kp?.p3 ? kp.p3 === 'uni' : lower === 'upper' && st.knowledge >= HEIR_UNI_KNOW) {
     if (st.age <= TRACKS.uni.until) {
       st.school = 'uni';
       finishTrack(st, year);
@@ -1668,11 +1703,15 @@ function startSchool(st, year, kp = null) {
 function releaseTrack(st, out) {
   if (!st.trackWait || cadetLive(st)) return;
   st.trackWait = false;
-  const track = !(st.flags.cadet_passed && !leftCadet(st)) && st.school && TRACKS[st.school];
+  // ยังพักปีอยู่: finishTrack ออกด่านให้เองในปีสอบใหม่
+  if (st.examGap && st.age < st.examGap.until) return;
+  // ด่านที่รอเป็นของ ม.ปลาย/ปวช. เท่านั้น: การ์ดพาเข้ามหาวิทยาลัยไปแล้ว = ทิ้งด่านเก่า ไม่ใช่จบช่วงเรียนใหม่
+  const track = !(st.flags.cadet_passed && !leftCadet(st)) && (st.school === 'upper' || st.school === 'voc') && TRACKS[st.school];
   if (track) trackExit(st, track, st.birthYear + st.age, out);
 }
 // เลิกสอบแล้ว (cadet_let_go) ประตูไม่นับ: คนสละที่นั่งถือประตูข้ามปีไว้รอการ์ดสอบซ้ำ ถ้าเลิกกลางทาง ประตูไม่มีปีสอบมาล้าง
-const cadetLive = (st) => !!(st.flags.cadet_dream || st.cadet || (st.flags.cadet_exam_door && !st.flags.cadet_passed && !st.flags.cadet_let_go));
+// ธงฝันนับแค่ในอายุที่ยังสอบได้: พ้นแล้วไม่มีลำดับสอบมาล้างให้ ด่านจบ ม.6/การ์ดหางานจะค้างตลอดชีวิต
+const cadetLive = (st) => !!((st.flags.cadet_dream && st.age <= (st.content.cadet?.numbers?.last_age ?? 18)) || st.cadet || (st.flags.cadet_exam_door && !st.flags.cadet_passed && !st.flags.cadet_let_go));
 // ออกจากโรงเรียนเตรียมทหารกลางทาง (เฟส 3 · ลาออกเอง หรือ ออกเพราะบาดเจ็บ · เจ้าของสั่ง "เริ่มสร้าง" 2026-11-16)
 // เอาคำนำหน้านักเรียนออก แล้วกลับไปเรียน ม.ปลายตามเดิม · อายุถึงวันจบ ม.ปลายแล้ว = ไปการ์ดหางาน (track ที่เลยวันจบไปแล้วไม่จบเอง)
 export function leaveCadetSchool(st) {
@@ -1716,7 +1755,7 @@ export function stepYear(st, catchUp = false) {
   // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
   const omenGap = omenGapOf(st);
   const commUp = commYear(st);
-  lifeTreeYear(st);
+  lifeTreeYear(st, catchUp);
   natureLock(st);
   // ปีสุดท้ายที่ทำงานต้องวัดก่อนขึ้นอายุ — ขึ้นแล้ว isWorking เป็นเท็จ
   // คนที่ยังนั่งตำแหน่งเต็มเวลาหลังเกษียณวัดใหม่ทุกปีจนเลิกทำงาน — ปีที่ปกติถึงเกษียณได้ค่าเดิม
@@ -3017,7 +3056,24 @@ export const lifeTreeBurnt = (st) => (treeBurnt(st, st.content.tree?.burnout) ? 
 export const lifeTreeRusty = (st, id) => treeRusty(st, id, st.age, st.content.tree?.rust);
 // ทอยตามแขนง (ใบ 04) ตัวคูณทางสำเร็จของการ์ดหมวด cat · อาชีพนับเมื่อมีงานของตัวเองแล้ว (เหมือน when.occupation)
 export const lifeTreeRoll = (st, cat) => (st.tree && st.content.tree ? treeRollMul(st, st.content.tree.nodes, st.content.tree.roll_k, cat, st.workFrom !== null ? st.occupation : null) : 1);
-export function lifeTreeYear(st) {
+// เสี่ยงรายปีของโหนด (ใบ 82 · decisions 803-805): ทอยเฉพาะปีที่หลอดเดิน ปีที่รอการ์ดไม่ทอย ไม่งั้นคนที่ค้างรอการ์ดโดนซ้ำทั้งชีวิต
+// เลขสุ่มแยกจากของโลก ชีวิตที่ไม่โดนจึงเดินเท่าเดิม · kin = เฉพาะคนที่มีคู่ ลูก หรือพ่อแม่ที่ยังอยู่ และไม่ได้อยู่นอกบ้าน (บวชเรียน ต่างแดน เข้าค่าย) เพราะการ์ดเล่าว่าที่บ้านเลิกชวน · work = เฉพาะปีที่มีงานทำ (decisions 873) และไม่ได้บวชเรียนอยู่
+const TREE_RISK_SALT = 0x6f0c5a17;
+const hasCloseKin = (st) => ['spouse', 'child', 'parent'].some((role) => familyOk(st, { role, alive: true }));
+function treeRiskYear(st, risks) {
+  risks.forEach((k, i) => {
+    if (makeRng(mixSeed(mixSeed(st.seed ^ TREE_RISK_SALT, st.age), i)).next() >= k.chance) return;
+    if (k.kin && (st.outside || !hasCloseKin(st))) return;
+    if (k.work && (st.outside?.kind === 'monk' || !isWorking(st))) return;
+    const was = st.health;
+    applyEffects(st, k.fx);
+    // ผลนี้ห้ามถึงตาย
+    if (k.fx.health) st.health = Math.max(st.health, Math.min(was, 1));
+    st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: k.text, tag: fxTag(k.fx) });
+  });
+}
+// catchUp = ปีที่ตัวอยู่ต่างโลก: ไม่ทอยเสี่ยง เพราะการ์ดผลเล่าเรื่องที่บ้าน
+export function lifeTreeYear(st, catchUp = false) {
   craftYearEnd(st, st.content.craft, st.age, monthlyIncome(st));
   if (st.secretDue && st.age >= st.content.craft.min_age) {
     craftGift(st, st.content.craft, st.secretDue, st.age);
@@ -3027,8 +3083,11 @@ export function lifeTreeYear(st) {
   if (!st.tree || !c) return;
   const light = Object.keys(st.tree.done).filter((id) => st.tree.done[id] < st.age);
   if (treeBurnYear(st, c.nodes, stageOf(st.age), st.age, c.burnout)) st.happiness = clamp(st.happiness - c.burnout.happy);
+  const cur = st.tree.cur;
+  const waiting = cur && (st.tree.yrs[cur] ?? 0) >= c.nodes[cur]?.years; // เซฟเก่าอาจทุ่มโหนดที่ถูกถอดแล้ว treeYearEnd ล้างให้
   const r = treeYearEnd(st, c.nodes, stageOf(st.age), st.age, c.pace);
   if (r) applyEffects(st, c.nodes[r.id].fx, c.year_scale);
+  if (r && !waiting && !catchUp && c.nodes[r.id].risk) treeRiskYear(st, c.nodes[r.id].risk);
   if (r?.unlocked) treeNature(st, r.id);
   lifeTreeGoals(st);
   if (treeCtl.passive) for (const id of light) applyEffects(st, c.nodes[id].light, c.light_unit[c.nodes[id].size] * treeRustMul(st, id, st.age, c.rust));
@@ -3491,6 +3550,7 @@ export function choose(st, idx, loan) {
       st.isekaiVia = ev.entry;
       st.log.push({ id: `isekai_${ev.entry}`, age: st.age, choice: idx, text: ev.choices[idx].text });
       st.dead = true;
+      keepLossNews(st);
       if (!isGone(st)) queueFuneral(st);
     } else if (risky) {
       st.queue.push({ kind: 'result', type: 'B', age: st.age, stage: stageOf(st.age), text: ENTRY_EVENTS[ev.entry].missed, tag: 'isekai_miss' });
@@ -3626,7 +3686,7 @@ function dieInCard(st, cause, after) {
   const d = faceDeath(st, cause, { afterQueue: true });
   // ตายก่อนถึงการ์ดไว้อาลัย: คนตายเลือกวิธีไว้อาลัยไม่ได้ แต่ข่าวการจากไปยังต้องเล่า
   // พ่อแม่สองคนจากไปปีเดียวกัน: ตายกลางการ์ดไว้อาลัยใบแรกแล้วบรรทัดแจ้งของอีกคนที่ยังรอคิวต้องไม่หาย
-  const pendingLoss = [...st.queue, ...st.due].filter((x) => x.kind === 'result' && x.tag === 'loss');
+  const pendingLoss = [...st.queue, ...st.due].filter(isLossNews).map(asLossLine(st));
   st.queue = [...pendingLoss, ...after.map((x) => (x.grief ? lossLine(st, x.grief) : x)).filter((x) => x.kind === 'result')].map(({ rc, ...x }) => x);
   st.due = [];
   if (d.fate === 'dead') queueFuneral(st);
@@ -3888,6 +3948,7 @@ function tripBack(st) {
   if (!isk.home) {
     st.tripLost = true;
     st.dead = true;
+    keepLossNews(st);
     return nextCard(st);
   }
   // กลับถึงบ้าน = กลับเข้าโลกที่เคยออกไป · ทริปหลงไม่ได้กลับ จึงไม่นับ

@@ -6,7 +6,7 @@ import { dlcOpen } from './dlc.mjs';
 import { makeRng } from './rng.mjs';
 import { recordMerit, netLedger } from './merit.mjs';
 import { AFTERLIFE_STAGE } from './life.mjs';
-import { VERDICT_REF } from './afterlife.mjs';
+import { VERDICT_REF, segmentsOf, brahmaBound } from './afterlife.mjs';
 
 // band = แถบเกือบตายเป็นสัดส่วนของโอกาสตายจากอุบัติเหตุของปีนั้น (ค่าตั้งของเกม วัดเป้าใน harness/near-death)
 // minAge = ต่ำกว่านี้ไม่มีทริป (การ์ดเล่าเหตุแบบผู้ใหญ่) · salt = stream เลือกใบศาล แยกจากทุก stream ของโลก
@@ -16,17 +16,22 @@ const HINT_TITLE = 'ก่อนลืมตา';
 // ปฏิกิริยาล้วน ไม่มีผลลงบัญชี — ใบนี้ห้ามขยับ karmaMultiplier เหมือนใบเยือนอื่น
 const HINT_CHOICES = ['นิ่งฟังจนเสียงจางไป', 'ถามกลับว่าหมายความว่าอะไร', 'ยกมือไหว้ทั้งที่ยังมองไม่เห็นใคร', 'พยายามลืมตาให้เร็วที่สุด'];
 export const COURT_SCENES = ['near', 'visit', 'summons'];
-// ระดับคำใบ้จากบัญชีสุทธิ (ช่วงเดียวกับ verdictLevel −1..1) · ขอบตามภูมิที่ปรโลก: นรก ≤ −0.5 · เปรต/ดิรัจฉาน < 0 · เทวดา > 2/3
+// ระดับคำใบ้ตามภูมิที่ศาลจะตัดจาก 2 เล่ม: ถึงเกณฑ์ทั้งสองเล่ม = both · เล่มเดียว = ฝั่งของเล่มนั้น
+// มนุษย์รอเกิดแยกเอียงบุญด้วยสุทธิ (upTo ใช้เฉพาะตรงนั้น)
 export const NEAR_HINT_LEVELS = [
   { id: 'dark2', upTo: -0.5 },
   { id: 'dark1', upTo: -0.01 },
   { id: 'even', upTo: 0.2 },
   { id: 'bright1', upTo: 2 / 3 },
   { id: 'bright2', upTo: Infinity },
+  { id: 'both' },
 ];
-export const hintLevel = (ledger) => {
-  const x = Math.max(-1, Math.min(1, netLedger(ledger) / VERDICT_REF));
-  return NEAR_HINT_LEVELS.find((l) => x <= l.upTo).id;
+export const hintLevel = (ledger, brahma = false) => {
+  const [first, second] = segmentsOf(ledger, brahma);
+  if (second) return 'both';
+  if (first.book === 'sin') return first.realm === 'hell' ? 'dark2' : 'dark1';
+  if (first.book === 'merit') return 'bright2';
+  return netLedger(ledger) / VERDICT_REF <= NEAR_HINT_LEVELS[2].upTo ? 'even' : 'bright1';
 };
 
 // เรียกจาก deathRoll ตอนรอด: over = u − ผลรวมโอกาสตาย (≥ 0) · now = โอกาสรายสาเหตุของปีนี้
@@ -63,7 +68,7 @@ export function courtCard(st) {
   while (c.i < c.steps.length) {
     const step = c.steps[c.i];
     if (step === 'hint') {
-      const lines = st.content.nearHints?.[hintLevel(st.ledger)];
+      const lines = st.content.nearHints?.[hintLevel(st.ledger, brahmaBound(st))];
       if (!lines?.length) {
         c.i++;
         continue;

@@ -749,10 +749,15 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     const home = src.replace(/\r\n/g, '\n').match(/\nfunction home\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
     return /\n  askArt\(st\.age\);\n/.test(home) && /\n  if \(card\.kind === 'isekai'\) askArtSrc\(\[ART_SRC\.isekai\]\);\n/.test(home);
   };
+  // จอระหว่างชาติวาดเอง (ใบ 485): การ์ดฉากที่มีภาพต้องถูกวาด กันปุ่มตกจอ และขอไฟล์ของวัย "ระหว่างชาติ" — ตรวจเฉพาะในตัว renderAfter
+  const afterDrawn = (src) => {
+    const body = src.replaceAll('\r\n', '\n').match(/\nfunction renderAfter\(card\) \{[\s\S]*?\n\}\n/)?.[0] ?? '';
+    return [/askArtFile\(ART_SRC\['ระหว่างชาติ'\]\);/, /const own = card\.kind === 'scene' && \(AFTER_OWN_PIC_FIRST \|\| !pic\) && cardPic\(card\.id\);/, /if \(own\) body\.append\(own\);/, /\n  fitPic\(box\);/].every((re) => re.test(body));
+  };
   const gaps = cardPicGaps(pics, ids);
   const appNow = read(PLAY_FILES.app), swNow = read(PLAY_FILES.sw);
   const holes = catHoles(pics);
-  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ']), ...(drawnIsk(appSrc) ? [] : ['renderIsekai ไม่วาดภาพการ์ด/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพต่างโลก']), ...(resumed(appSrc) ? [] : ['home() ไม่ขอไฟล์ภาพ — กด "เล่นต่อ" แล้วการ์ดไม่มีภาพ'])];
+  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ']), ...(drawnIsk(appSrc) ? [] : ['renderIsekai ไม่วาดภาพการ์ด/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพต่างโลก']), ...(resumed(appSrc) ? [] : ['home() ไม่ขอไฟล์ภาพ — กด "เล่นต่อ" แล้วการ์ดไม่มีภาพ']), ...(afterDrawn(appSrc) ? [] : ['app.mjs renderAfter ไม่วาดภาพการ์ดฉาก/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพ'])];
   const one = Object.keys(pics)[0];
   const [g0, g1] = art.groups;
   const moved = one && (() => {
@@ -773,6 +778,7 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     'ถอดการวาด': !drawn(appSrc.replace('else if (pic) body.append(pic);', '')) && !drawn(appSrc.replaceAll('askArt(st.age);', 'askArt();')),
     'ถอดการขอภาพหน้าเล่นต่อ': !resumed(appSrc.replaceAll('askArt(st.age);', 'askArt();')) && !resumed(appSrc.replace("if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);", '')),
     'ถอดการวาดต่างโลก': !drawnIsk(appSrc.replace(/\n  if \(pic\) body\.append\(pic\);/, '')) && !drawnIsk(appSrc.replace('askArtSrc([ART_SRC.isekai]);', '')),
+    'ถอดการวาดระหว่างชาติ': !afterDrawn(appSrc.replace('if (own) body.append(own);', '')) && !afterDrawn(appSrc.replace("askArtFile(ART_SRC['ระหว่างชาติ']);", '')),
   };
   const ctlBad = Object.entries(ctl).filter(([, v]) => !v).map(([k]) => k);
   check('ภาพประจำการ์ด: ทุกภาพมีการ์ด วาดได้ · หมวดที่มีแฟ้มครบ · ไฟล์แยกตามวัย ภาพตรงวัย · hash ไม่อยู่ CORE · หน้าเล่นวาด+กฎ 429 ขอไฟล์ตามอายุ', miss.length || ctlBad.length,
