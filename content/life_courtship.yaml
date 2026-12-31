@@ -538,6 +538,28 @@ events:
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ตกลง แล้วนัดช่างถ่ายรูปคู่"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.1}, reason: "เงินเก็บยังไม่พอ"}
+        result: "ในรูปชุดใหญ่มีใบหนึ่ง{ชื่อแฟน}ถือถุงกล้วยแขกยืนกลางทุ่งดอกไม้ ใบนั้นถูกเลือกไปตั้งหน้างาน"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1.1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ตกลง จัดงานแล้วเปิดไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "ถ่ายทอดสดจากเต็นท์หน้าบ้าน คนดูถามกันในจอว่ากล้วยแขกเจ้าไหน แม่ค้าได้ลูกค้าใหม่ตั้งแต่ยังไม่เลิกงาน"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -0.7}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ตกลง จัดเล็กใส่หน้ากาก"
+        show_if: {year: [2563, 2564]}
+        result: "ญาติมาได้ไม่กี่คน แม่ค้ากล้วยแขกมาไม่ได้ แต่ฝากถุงใหญ่แขวนไว้ที่รั้วบ้านแต่เช้า"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.3}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: court_ask_us_dinner_01
     away_block: [abroad, monk]
@@ -601,6 +623,28 @@ events:
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ขอ แล้วชวนถ่ายพรีเวดดิ้ง"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.1}, reason: "เงินเก็บยังไม่พอ"}
+        result: "{ชื่อแฟน}ตอบตกลง แล้วขอถ่ายรูปคู่ที่โต๊ะตัวเดิม วันถ่ายจริงช่างต้องรอร้านยกถังน้ำแข็งออกจากฉากก่อน"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -1.1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ขอ พร้อมสัญญาจะไลฟ์งานแต่ง"
+        show_if: {year: [2560, 2650]}
+        result: "ถึงวันงาน เพื่อนถือมือถือถ่ายทอดสดเดินตามทุกโต๊ะ พนักงานร้านประจำส่งรูปหัวใจเข้ามาตอนพักเบรก"
+        effects: {happiness: 3, relations: 2, money: {unit: income_x, amount: -0.7}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ขอ แล้วจัดโต๊ะเดียวที่บ้าน"
+        show_if: {year: [2563, 2564]}
+        result: "กับข้าวสั่งจากร้านเดิมมาวางที่หน้าประตู มีน้ำแข็งแถมมาถุงหนึ่งโดยไม่ต้องมีใครถาม"
+        effects: {happiness: 2, relations: 1, money: {unit: income_x, amount: -0.3}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
 
   - id: court_ask_us_plain_01
     away_block: [abroad, monk]
@@ -660,6 +704,28 @@ events:
         hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "ขอ แล้วจองช่างถ่ายรูปคู่"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.3}, reason: "เงินเก็บยังไม่พอ"}
+        result: "{ชื่อแฟน}ตกลง แต่ขอรูปหนึ่งใส่ชุดแต่งงานยืนล้างจาน ช่างหัวเราะจนมือไหว ต้องถ่ายใหม่หลายรอบ"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -1.3}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "ขอ พร้อมสัญญาจะไลฟ์ให้ดู"
+        show_if: {year: [2560, 2650]}
+        result: "ญาติต่างจังหวัดดูผ่านจอ มีคนพิมพ์ถามว่าเสร็จงานแล้วใครล้างจาน {ชื่อแฟน}หันกล้องมาที่คุณ"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.9}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "ขอ แล้วจัดกันในครัว"
+        show_if: {year: [2563, 2564]}
+        result: "แขกมีเท่าคนในบ้าน ถ่ายรูปใส่หน้ากากหน้าอ่างล้างจาน กินเสร็จก็ผลัดกันล้างคนละรอบ"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.4}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
 
@@ -722,5 +788,27 @@ events:
         hide_if: {identity: [หญิงข้ามเพศ], family: [{role: partner, alive: true, sex: ชาย}]}
         result: "มีคนถามทีละคนว่าเต็มใจไหม ตอบเสร็จ แหวนยังติดอยู่ตรงข้อนิ้ว"
         effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.5}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_prewed
+        text: "เซ็น แล้วขอถ่ายพรีเวดดิ้ง"
+        show_if: {year: [2555, 2650]}
+        requires: {money: {unit: income_x, amount: 1.1}, reason: "เงินเก็บยังไม่พอ"}
+        result: "รูปชุดแรกคือสองคนถือแบบฟอร์มคนละมุม ปากกาด้ามนั้นติดมาในรูปแทบทุกใบ"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -1.1}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_live
+        text: "เซ็น จัดงานแล้วเปิดไลฟ์"
+        show_if: {year: [2560, 2650]}
+        result: "ตอนเซ็นโชว์หน้ากล้อง ปากกาหมึกไม่ออก คนดูในจอช่วยกันบอกให้เขย่า ทั้งงานยืนลุ้นตาม"
+        effects: {happiness: 3, relations: 3, money: {unit: income_x, amount: -0.7}}
+        family: [{marry: partner}]
+        merit: [{cat: neutral}]
+      - id: era_covid
+        text: "เซ็น แล้วไปเขตกันสองคน"
+        show_if: {year: [2563, 2564]}
+        result: "เก้าอี้รอคิวเว้นกันทีละตัว {ชื่อแฟน}เอื้อมส่งปากกาข้ามตัวที่ว่างมาให้ ขากลับแวะซื้อข้าวกล่อง"
+        effects: {happiness: 2, relations: 2, money: {unit: income_x, amount: -0.3}}
         family: [{marry: partner}]
         merit: [{cat: neutral}]
