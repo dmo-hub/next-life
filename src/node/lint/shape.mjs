@@ -40,7 +40,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'party', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -438,6 +438,7 @@ export const rules = [
       if (w.ancestor !== undefined && w.ancestor !== true) r('.when.ancestor', 'ancestor ต้องเป็น true (มีแถวชาติไทยในผังตระกูล)');
       if (w.blood_heir !== undefined && w.blood_heir !== true) r('.when.blood_heir', 'blood_heir ต้องเป็น true (เล่นต่อเป็นผู้สืบสายเลือด)');
       if (w.in_office !== undefined && w.in_office !== true) r('.when.in_office', 'in_office ต้องเป็น true (ตอนนี้ถือตำแหน่งการเมือง)');
+      if (w.party !== undefined && !nonEmptySubset(w.party, ctx.partyIds)) r('.when.party', `party ต้องเป็นรายการจาก ${ctx.partyIds.join(' ')} (id ใน data/parties.json · own = พรรคที่ผู้เล่นตั้งเอง)`);
       if (w.working !== undefined && typeof w.working !== 'boolean') r('.when.working', 'working ต้องเป็น true/false (ทำงานอยู่ปีนี้)');
       if (w.not !== undefined) {
         if (!isObj(w.not) || !Object.keys(w.not).length) r('.when.not', 'not ต้องเป็นเงื่อนไขย่อยอย่างน้อย 1 ข้อ (ไม่ออกเมื่อผ่านครบทุกข้อ)');
