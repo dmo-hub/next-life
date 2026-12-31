@@ -1807,7 +1807,7 @@ events:
 
   # ---- รายชื่อคนรู้จักในวงนรก (ใบ 204) ----
   # meet: เจอคนใหม่ในวง · ตัวเลือกที่มี memo คือเรื่องที่เกมจำไว้ · again: ปีถัดมาคนเดิมกลับมา อ้างสิ่งที่เลือกไว้ (คนละไม่เกิน 2 ครั้งต่อวง · หายเมื่อจบวง)
-  # การ์ดตัวอย่างคู่เดียว — ชุดจริงอยู่ใบ 205 · ออกเฉพาะภูมินรก (379)
+  # ออกเฉพาะภูมินรก (379) · การ์ดสังคมชุดใบ 205 ต่อจากคู่นี้
   - id: after_loop_hell_meet_01
     type: B
     stage: ระหว่างชาติ
@@ -1846,7 +1846,7 @@ events:
     weight: 6
     again: after_loop_hell_meet_01
     title: "คนที่จำคุณได้"
-    text: "ปีนี้ {คนรู้จัก} เดินสวนมาที่ทางแยกเดิม เขายังจำได้ว่าคุณ {เรื่องเก่า} ครั้งก่อน เขาไม่ได้ขออะไร แค่ยืนมองคุณอยู่นาน"
+    text: "ปีนี้ {คนรู้จัก} เดินสวนมาที่เดิม เขายังจำได้ว่าคุณ {เรื่องเก่า} ครั้งก่อน เขาไม่ได้ขออะไร แค่ยืนมองคุณอยู่นาน"
     choices:
       - text: "พยักหน้าทักทาย"
         effects: {relations: 1}
@@ -1859,6 +1859,216 @@ events:
         merit: [{cat: neutral}]
       - text: "แกล้งไม่เห็น เดินต่อ"
         effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนลากของ
+  - id: after_loop_hell_rope_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 2
+    meet: [น้าสมคิด, ป้าจำเนียร, ตาผล, พี่ดำ]
+    title: "เชือกเส้นเดียวกัน"
+    text: "เชือกที่คุณลากอยู่มีคนลากอีกปลาย เขาชื่อ {คนรู้จัก} ต่างคนต่างดึงไปคนละทางมาพักใหญ่ ของที่อยู่กลางเชือกไม่ขยับเลย"
+    choices:
+      - text: "หันไปลากทางเดียวกับเขา"
+        memo: "ยอมลากไปทางเดียวกับเขา"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ชวนเขาวางเชือกแล้วนั่งพัก"
+        memo: "ชวนเขานั่งพัก"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าของกลางเชือกเป็นของใคร"
+        memo: "ถามว่าของกลางเชือกเป็นของใคร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ดึงต่อไปทางเดิม"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · ต่อจากเชือกเส้นเดียวกัน
+  - id: after_loop_hell_rope_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 6
+    again: after_loop_hell_rope_01
+    title: "ปลายเชือกอีกข้าง"
+    text: "{คนรู้จัก} ยืนถือปลายเชือกที่ขาดแล้วอยู่ เขาบอกว่าจำได้ว่าคุณ{เรื่องเก่า} แล้วถามว่าวันนี้จะเอายังไง"
+    choices:
+      - text: "ช่วยเขาผูกเชือกใหม่"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งดูเขาผูกเอง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าไม่ต้องผูกก็ได้"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าเชือกขาดตอนไหน"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนนับวัน
+  - id: after_loop_hell_days_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 2
+    meet: [ยายบัว, ลุงเชิด, เจ๊หมวย, ครูปรีชา]
+    title: "รอยขีดบนพื้น"
+    text: "มีคนนั่งขีดพื้นอยู่ ขีดเป็นแถวยาวจนสุดสายตา เขาบอกว่าชื่อ {คนรู้จัก} นับวันมาตลอด แต่เมื่อกี้หลง ไม่รู้ว่าขีดไหนคือวันนี้"
+    choices:
+      - text: "ช่วยนับใหม่ตั้งแต่ขีดแรก"
+        memo: "ช่วยเขานับวันใหม่"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกเขาว่าไม่ต้องนับแล้ว"
+        memo: "บอกเขาว่าไม่ต้องนับ"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ขีดให้อีกขีด บอกว่านี่คือวันนี้"
+        memo: "ขีดวันนี้ให้เขา"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินข้ามแถวขีดไป"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · ต่อจากรอยขีดบนพื้น
+  - id: after_loop_hell_days_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 6
+    again: after_loop_hell_days_01
+    title: "ขีดใหม่"
+    text: "{คนรู้จัก} กวักมือให้ดูพื้น มีขีดแถวใหม่สั้น ๆ อยู่ข้างแถวเก่า เขาว่าเริ่มตั้งแต่วันที่คุณ{เรื่องเก่า}"
+    choices:
+      - text: "ขีดต่อให้อีกหนึ่ง"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "นับแถวใหม่ออกเสียงด้วยกัน"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งดูโดยไม่พูด"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลบแถวเก่าให้"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขามองพื้นโล่งแล้วยิ้ม", effects: {relations: 1}}
+          - {weight: 1, text: "เขานั่งขีดแถวเก่าใหม่ตั้งแต่ต้น", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนที่เกิดในนรก
+  - id: after_loop_hell_born_rain_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เด็กไม่รู้จักฝน"
+    text: "เด็กคนหนึ่งเดินตามคุณมา เขาเกิดที่นี่ ได้ยินคนใหม่พูดถึงฝนกันบ่อย เลยมาถามว่าฝนเป็นยังไง"
+    choices:
+      - text: "เล่าให้ฟังเท่าที่จำได้"
+        effects: {relations: 1, happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เอานิ้วเคาะหลังมือเขาแทนเม็ดฝน"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าลืมไปแล้ว"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามกลับว่าที่นี่เขาเล่นอะไรกัน"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนที่เกิดในนรก
+  - id: after_loop_hell_born_far_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "คนที่ไม่เคยมีที่อื่น"
+    text: "ชายคนหนึ่งเกิดที่นี่ เขาดูคุณนั่งคิดถึงอะไรอยู่นาน แล้วถามว่าคิดถึงของที่ไม่อยู่ตรงหน้าเนี่ย ทำยังไง"
+    choices:
+      - text: "ลองสอนเขา"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าไม่รู้จะดีกว่า"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ให้เขาเล่าว่าเมื่อวานเห็นอะไร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลุกไปนั่งที่อื่น"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) เพื่อนร่วมทุกข์
+  - id: after_loop_hell_shade_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "ที่ร่มมีที่เดียว"
+    text: "ตรงนี้มีเงาร่มอยู่หย่อมเดียว พอให้นั่งได้คนเดียว คนที่มาถึงพร้อมคุณหยุดยืน มองเงา แล้วมองคุณ"
+    choices:
+      - text: "ให้เขานั่ง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ผลัดกันนั่ง"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งเลย"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งหันหลังชนกัน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เบียดกันจนได้ร่มคนละครึ่งตัว", effects: {happiness: 1}}
+          - {weight: 1, text: "เงาขยับหนีไปอีกฝั่ง", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) ข่าวลือ เกมไม่คำนวณและไม่ยืนยัน
+  - id: after_loop_hell_rumor_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เขาว่าฝั่งโน้นว่าง"
+    text: "คนแถวหน้ากระซิบต่อกันมาว่า นรกฝั่งโน้นว่างแล้ว ไม่เหลือสักคน ถามว่าใครเห็น ก็ชี้ไปที่คนหน้าถัดไป"
+    choices:
+      - text: "ไล่ถามจนถึงคนต้นข่าว"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เชื่อไว้ก่อน"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกต่อคนข้างหลัง"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ไม่ส่งต่อ"
+        effects: {knowledge: 1, relations: -1}
         merit: [{cat: neutral}]
 
   # พรหมโลก (tld 116) — ภาพจากไตรภูมิพระร่วงบทพรหมรูป · ผู้เฒ่า ดอกไม้ คนมาใหม่ เป็นเกมแต่ง

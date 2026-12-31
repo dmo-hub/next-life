@@ -11259,6 +11259,53 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   choose(buyer, 0, 'friend');
   check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
 }
+// ใบ 205 การ์ดสังคมนรก: 8 ใบอยู่กองนรกนอกกองทัณฑ์ · สองคู่คนรู้จักต่อเรื่องกับคนเดิม · เดินวงยาวเจอครบทุกใบ
+{
+  const E = await import('../src/engine/index.mjs');
+  const { REALMS } = await import('../src/engine/afterlife.mjs');
+  const content = loadContent();
+  const ids = ['rope_01', 'rope_02', 'days_01', 'days_02', 'born_rain_01', 'born_far_01', 'shade_01', 'rumor_01'].map((x) => `after_loop_hell_${x}`);
+  const byId = new Map(content.events.map((e) => [e.id, e]));
+  check('ใบ 205: 8 ใบออกเฉพาะนรก ไม่ใช่กองทัณฑ์', ids.every((id) => byId.get(id)?.realm.join() === 'hell' && byId.get(id).scene === 'loop' && !byId.get(id).punish));
+  const open = (seed) => {
+    const st = newLife(mixSeed(205, seed), content);
+    Object.assign(st, { age: 60, dead: true });
+    st.ledger.byCat = { greed_harm: 3, adultery: 2 };
+    const af = E.startAfterlife(st);
+    Object.assign(af, { verdict: { realm: REALMS.find((r) => r.id === 'hell'), net: -10, x: 0 }, path: 'reborn', i: af.steps.indexOf('loop') });
+    return af;
+  };
+  // ตัวเลือกแรกของใบเจอทุกใบมี memo · คืนการ์ดฉากตามลำดับ
+  const walk = (seed, years) => {
+    const af = open(seed);
+    const cards = [];
+    for (let guard = 0; cards.length < years && guard < years * 3; guard++) {
+      const card = E.nextAfterCard(af);
+      if (card.kind !== 'scene') continue;
+      Object.assign(af.loop, { years: years + 1, health: 100 });
+      cards.push({ ...card, known: structuredClone(af.loop.known ?? []) });
+      E.chooseAfter(af, 0);
+    }
+    return cards;
+  };
+  const walks = Array.from({ length: 30 }, (_, i) => walk(i, 60));
+  const all = walks.flat();
+  const missing = ids.filter((id) => !all.some((c) => c.id === id));
+  check('ใบ 205: เดินวงนรกยาว 30 วง เจอครบ 8 ใบ', !missing.length, missing.join(' '));
+  for (const [meet, again] of [['rope_01', 'rope_02'], ['days_01', 'days_02']].map((p) => p.map((x) => `after_loop_hell_${x}`))) {
+    let got = 0, same = 0;
+    for (const w of walks) {
+      const i = w.findIndex((c) => c.id === again);
+      if (i < 0) continue;
+      got++;
+      const who = w[i].known.find((k) => k.id === meet);
+      const text = `${w[i].title} ${w[i].text}`;
+      if (w.findIndex((c) => c.id === meet) < i && who && text.includes(who.name) && text.includes(who.memo) && !/[{}]/.test(text)) same++;
+    }
+    check(`ใบ 205: ${again} มาหลังใบเจอ เรียกชื่อเดิมและเรื่องที่เลือกไว้`, got > 0 && got === same, `${same}/${got}`);
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
