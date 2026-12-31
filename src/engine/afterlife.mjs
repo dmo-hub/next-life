@@ -14,6 +14,7 @@ import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenO
 import { goneKind, ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
 import { itemIds, packItems } from './items.mjs';
 import { ladderOf } from './rank.mjs';
+import { commHeir } from './community.mjs';
 import { warnPick } from './warn.mjs';
 import { pastOf } from './past.mjs';
 import { secretStat } from './craft.mjs';
@@ -1012,6 +1013,7 @@ function makeHeir(af, r) {
     // จดหมายเหตุบนการ์ดเปิด (ใบ 22) · ไม่มีใครจากไปก่อน = ไม่มีช่อง
     ...(kinGone.length && { kinGone }),
     fame: heirFame,
+    ...commHeir(st, tier?.tier),
     ...(overlap && { overlap }),
     // newWorld = เกิดหลังโลกสิ้น: สกิลต่างโลกไม่ตามไป (decisions 88)
     ...(st.worldEnded && { newWorld: true }),
