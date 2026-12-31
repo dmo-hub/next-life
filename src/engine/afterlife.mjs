@@ -4,7 +4,7 @@
 // ใช้ stream สุ่มของตัวเอง — ระหว่างชาติไม่กินเลขสุ่มของโลกของชีวิตใด · ชีวิตที่มี heir ดึงเลขสุ่มของโลกตำแหน่งเดียวกับชีวิตแรก (harness/lineage ตรวจ)
 import { makeRng, mixSeed } from './rng.mjs';
 import { dlcOpen, dlcEarn, dlcNext, afterlifeHeld } from './dlc.mjs';
-import { pickBirthYear } from './era.mjs';
+import { pickBirthYear, yearKey } from './era.mjs';
 import { pickRegion, placeName, nationalIncome, regionRatio, classOdds } from './birth.mjs';
 import { newLedger, recordMerit, netLedger, SIN_CATS } from './merit.mjs';
 import { goalsMet, titlesOf } from './titles.mjs';
@@ -727,7 +727,7 @@ export function legacyUnits(st, kids = LEGACY.kids) {
   let share = e.money / Math.max(1, kids);
   if (willFeud(st)) share *= 1 - LEGACY.dispute;
   if (e.year >= LEGACY.taxYear && share > LEGACY.taxFrom) share -= (share - LEGACY.taxFrom) * LEGACY.tax;
-  return share / (nationalIncome(st.content.era, st.seed, e.year) * 12);
+  return share / (nationalIncome(st.content.era, yearKey(st), e.year) * 12);
 }
 
 // อายุตอนมีลูกคนแรก: อายุที่ธง has_kids ติด · ไม่มีบันทึก (เนื้อหาเก่า) ใช้ 28 ตามค่ากลางที่เกมตั้ง

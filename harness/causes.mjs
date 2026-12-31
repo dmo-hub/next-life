@@ -8,7 +8,7 @@
 // ชิ้น 3: ทำร้ายตัวเองพาสายด่วน 1323 · สัตว์คู่ใจมีสาเหตุ · การ์ดสั่งตายพร้อมสาเหตุได้สาเหตุนั้นโดยไม่ดึงเลขสุ่ม
 // B168: ตายสงบ (วัยชรา/โรคเรื้อรังที่นัดไว้ อายุ ≥60) ได้การ์ดย้อนความทรงจำ 1 ใบพอดีก่อนคำสั่งเสีย · ทางอื่น 0 · ไม่มีช่อง {} ดิบ
 // · ตัวควบคุม นัดตายอุบัติเหตุอายุ 70 = 0 ใบ (นัดโรคเรื้อรังอายุ 70 ต้องได้)
-import { playLife, causeWords, newLife, applyFamily, mixSeed, protoYear, causeShares, CHRONIC, DEATH_RISK, HEREDITARY, MAX_AGE, PET_CAUSES, memoryStories, isGone, stageOf, MEMORY } from '../src/engine/index.mjs';
+import { playLife, causeWords, newLife, applyFamily, mixSeed, protoYear, causeShares, CHRONIC, DEATH_RISK, HEREDITARY, MAX_AGE, PET_CAUSES, memoryStories, isGone, stageOf, MEMORY, yearKey } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { random } from './bots.mjs';
 
@@ -131,7 +131,7 @@ for (let i = 0; i < n; i++) {
       continue;
     }
     const b = BANDS.findIndex(([lo, hi]) => a >= lo && a <= hi);
-    const py = protoYear(era, st.seed, year);
+    const py = protoYear(era, yearKey(st), year);
     const s = causeShares(era, m.sex, py, a);
     const s2 = causeShares(era, m.sex, py, Math.min(MAX_AGE - 1, a + 30));
     kDeaths[b]++;
@@ -149,7 +149,7 @@ for (let i = 0; i < n; i++) {
   }
   for (const p of st.parents) if (!p.alive && HEREDITARY.includes(p.cause) && !st.heredity.includes(p.cause)) heirMissing++;
   if (age >= 30) {
-    const sh = causeShares(era, st.sex, protoYear(era, st.seed, st.birthYear + age), age);
+    const sh = causeShares(era, st.sex, protoYear(era, yearKey(st), st.birthYear + age), age);
     for (const k of HEREDITARY) {
       const g = st.heredity.includes(k) ? hered.yes : hered.no;
       g[0] += st.cause === k ? 1 : 0;
@@ -166,7 +166,7 @@ for (let i = 0; i < n; i++) {
     if (!told) chronicUntold++;
   }
   const b = BANDS.findIndex(([lo, hi]) => age >= lo && age <= hi);
-  const py = protoYear(era, st.seed, st.birthYear + age);
+  const py = protoYear(era, yearKey(st), st.birthYear + age);
   const s = causeShares(era, st.sex, py, age);
   const s2 = causeShares(era, st.sex, py, Math.min(MAX_AGE - 1, age + 30));
   deaths[b]++;

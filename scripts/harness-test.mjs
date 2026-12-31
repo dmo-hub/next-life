@@ -9660,6 +9660,58 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   }
 }
 
+// ใบ 220: เหตุแต่งยืมปีวิกฤตจริง — หมุดปีใน st.pins ทับการสุ่มรายปี ทุกชุดตัวเลขอ่านปีเดียวกัน เหตุจริงของปีนั้นไม่ออกซ้ำ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent(), era = content.era;
+  const card = content.events.find((e) => e.id.startsWith('drift_'));
+  const P = card.proto_year, Y = 2580;
+  const pinned = (seed, year = Y) => E.yearKey({ seed, pins: { [year]: P } });
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+  check('ใบ 220 ไม่มีหมุด คีย์ปี = seed ตัวเดิม', E.yearKey({ seed: 7 }) === 7);
+  check('ใบ 220 ปีหมุดยืมปีต้นแบบบนการ์ด ปีอื่นเท่าเดิม', seeds.every((s) => protoYear(era, pinned(s), Y) === P && protoYear(era, pinned(s), Y + 1) === protoYear(era, s, Y + 1)) && seeds.some((s) => protoYear(era, s, Y) !== P));
+  // เงินเฟ้อ ราคา ค่าแรง ดอกเบี้ย พอร์ต ของปีหมุด ต้องเท่ากันทุก seed (อ่านปีเดียวกัน) · ตัวควบคุม: ไม่หมุดแล้วต่างกัน
+  const job = era.finance.occupations.find((o) => o.wage > 0).id;
+  const ses = newLife(1, content).ses;
+  const read = (key) => [
+    E.inflationRate(era, key, Y), E.priceRatio(era, key, Y - 1, Y), E.lendingRate(era, key, Y),
+    E.minWage(era, key, Y) / E.minWage(era, key, Y - 1), E.monthlyWage(era, key, job, ses, Y) / E.monthlyWage(era, key, job, ses, Y - 1),
+    portfolioReturn(era, key, { stock: 0.4, gold: 0.3, land: 0.3 }, Y),
+  ].map((v) => v.toFixed(9));
+  const spread = (keyOf) => read(keyOf(1)).map((_, i) => new Set(seeds.map((s) => read(keyOf(s))[i])).size);
+  const same = spread(pinned), ctl = spread((s) => s);
+  check('ใบ 220 ปีหมุด: เงินเฟ้อ ราคา ดอกเบี้ย ค่าแรง เงินเดือน พอร์ต อ่านปีต้นแบบเดียวกัน', same.every((n) => n === 1) && ctl.every((n) => n > 1), `หมุด ${same} · ตัวควบคุม ${ctl}`);
+  // เหตุจริง: หา seed ที่ปี Y มีเหตุ แล้วหมุดปีเดียวกันต้องเงียบ · หมุดปีอื่นต้องยังออก
+  const hit = Array.from({ length: 5000 }, (_, i) => i + 1).find((s) => E.eraEventsAt(era, s, Y).length);
+  check('ใบ 220 ปีที่บังคับยืมไม่ออกเหตุจริงของปีนั้น', hit && E.eraEventsAt(era, pinned(hit), Y).length === 0);
+  check('ใบ 220 ตัวควบคุม: ปิดกันซ้ำ (หมุดปีอื่น) เหตุจริงออก', hit && E.eraEventsAt(era, pinned(hit, Y + 1), Y).length > 0);
+  check('ใบ 220 ปีต้นแบบบนการ์ดตรงกับที่ป้าย 📎 อ้าง (อยู่ในช่วงข้อมูลเงินเฟ้อ)', content.events.filter((e) => e.proto_year).every((e) => e.proto_year >= era.cpi.from && e.proto_year <= E.lastCpiYear(era)));
+  // นัดเหตุแต่ง = หมุดปีที่นัด · สองใบช่วงอายุปีเดียวกันได้ใบเดียว
+  const twin = (id, proto, age) => ({ ...card, id, proto_year: proto, when: { age } });
+  const planOf = (cards, seed, stage = 2) => { const st = newLife(seed, { ...content, events: cards }); E.driftPlan(st, 0, stage); return st; };
+  const pinsOk = (st, cards) => { const d = st.scheduled.filter((x) => x.drift); return d.length === Object.keys(st.pins ?? {}).length && d.every((x) => st.pins[st.birthYear + x.age] === cards.find((c) => c.id === x.event).proto_year); };
+  const two = [twin('drift_t1', 2540, [30, 40]), twin('drift_t2', 2541, [30, 40])];
+  check('ใบ 220 นัดเหตุแต่งหมุดปีที่นัดด้วยปีของการ์ด', seeds.every((s) => { const st = planOf(two, s); return st.scheduled.filter((x) => x.drift).length === 2 && pinsOk(st, two); }));
+  const clash = [twin('drift_t1', 2540, [30, 30]), twin('drift_t2', 2541, [30, 30])];
+  check('ใบ 220 ปีเดียวยืมได้ปีเดียว ใบที่ชนไม่ถูกนัด', seeds.every((s) => { const st = planOf(clash, s); return st.scheduled.filter((x) => x.drift).length === 1 && pinsOk(st, clash); }));
+  const tight = [twin('drift_t1', 2540, [30, 31]), twin('drift_t2', 2541, [30, 31])];
+  check('ใบ 220 ชนแล้วเลื่อนไปปีว่าง', seeds.every((s) => { const st = planOf(tight, s); return Object.keys(st.pins).length === 2 && pinsOk(st, tight); }));
+  const kept = planOf(two, 3);
+  const past = Object.entries(kept.pins);
+  kept.age = 45;
+  E.driftPlan(kept, 1, 2);
+  check('ใบ 220 วางแผนใหม่กลางชีวิต ปีที่ผ่านแล้วคงหมุดเดิม', past.every(([y, p]) => kept.pins[y] === p), JSON.stringify(kept.pins));
+  check('ใบ 220 หมุดปีรอดผ่านเซฟ', JSON.stringify(restore(snapshot(kept, kept.content), kept.content).pins) === JSON.stringify(kept.pins));
+  check('ใบ 220 ขั้น 0 ไม่เพิ่มช่องหมุด', !('pins' in planOf(two, 5, 0)));
+  // ทุกจุดที่รับคีย์ปีต้องใช้แค่หาปีต้นแบบ: หมุดว่างตั้งแต่เกิด เดินทั้งชีวิตต้องเท่าเดิมทุกช่อง
+  const walk = (seed, pins) => { const st = newLife(seed, content); if (pins) st.pins = {}; const { state } = playLife(seed, content, random, () => {}, st); delete state.pins; return snapshot(state, content); };
+  const off = [1, 2, 3, 4, 5, 6].filter((s) => walk(s, false) !== walk(s, true));
+  check('ใบ 220 คีย์ปีแบบหมุดว่างเดินเท่า seed ตัวเลขทั้งชีวิต', !off.length, `seed ต่าง ${off}`);
+  // lint: การ์ดเหตุแต่งต้องมีปีต้นแบบในช่วงข้อมูล · การ์ดอื่นห้ามมี
+  const lint = (patch) => lintAll([{ file: 'x.yaml', doc: { events: [{ ...card, ...patch }] } }], lintCtx()).some((p) => p.rule === 'proto-year');
+  check('ใบ 220 lint: ขาดปี · นอกช่วง · การ์ดอื่นใส่ปี ตก · การ์ดจริงผ่าน', lint({ proto_year: undefined }) && lint({ proto_year: era.future.from - 1 }) && lint({ proto_year: era.future.to + 1 }) && lint({ id: 'x_not_drift' }) && !lint({}));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

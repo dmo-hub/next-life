@@ -5,7 +5,7 @@
 import { allocOptions } from './finance.mjs';
 import { meritId, SIN_CATS } from './merit.mjs';
 import { CLASSES, LEVELS, RETIRE_AGE, riskLabel, netWorth, totalDebt, standingOf, stageOf, erasShown } from './life.mjs';
-import { expectedDeathAge } from './era.mjs';
+import { expectedDeathAge, yearKey } from './era.mjs';
 import { nationalIncome } from './birth.mjs';
 import { ladderOf } from './rank.mjs';
 import { treeEver } from './tree.mjs';
@@ -204,9 +204,9 @@ export function lifeFacts(st) {
     worth,
     debt: totalDebt(st),
     // ทรัพย์สุทธิเป็นจำนวนเท่าของรายได้ครัวเรือนทั้งปีของประเทศ — เทียบข้ามยุคได้
-    wealth: worth / (nationalIncome(era, st.seed, st.birthYear + st.age) * 12),
+    wealth: worth / (nationalIncome(era, yearKey(st), st.birthYear + st.age) * 12),
     workYears: st.workFrom === null ? 0 : Math.max(0, Math.min(st.age, RETIRE_AGE) - st.workFrom),
-    expected: expectedDeathAge(era, st.sex, st.birthYear, st.seed),
+    expected: expectedDeathAge(era, st.sex, st.birthYear, yearKey(st)),
     ...treeShape(st),
   };
 }

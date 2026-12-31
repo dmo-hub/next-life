@@ -1,6 +1,6 @@
 // การ์ดเปิดชีวิต (B16) + บรรทัดเล่าของการ์ดบ้านเมือง — อ่าน state ล้วน ไม่ดึงเลขสุ่มของโลก ลำดับสุ่มของชีวิตจึงเหมือนก่อนมีการ์ดนี้
 // ไม่มีค่าบัญชีบุญบาป: กรรมที่ติดมาเล่าเป็นปริมาณคำเดียวกับการ์ดส่งต่อ ฐานะ/ญาติบอกแค่ทิศ ↑/↓
-import { infantMortality, protoYear } from './era.mjs';
+import { infantMortality, protoYear, yearKey } from './era.mjs';
 import { makeRng } from './rng.mjs';
 import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf, overlapStageOf } from './life.mjs';
 import { LEGACY, lineageText, carryAmount, kinTier, HEIR_AGE } from './afterlife.mjs';
@@ -38,7 +38,7 @@ function familyText(st) {
 function eraText(st) {
   // เริ่มกลางวัย (B76) พ้นขวบปีแรกมาแล้ว — อัตราตายทารกไม่ใช่เรื่องของคนนี้ เหลือแค่บรรยากาศรุ่นที่เกิด
   if (st.age > 0) return cohortText(st.content.era, st.birthYear);
-  const imr = infantMortality(st.content.era, st.sex, protoYear(st.content.era, st.seed, st.birthYear));
+  const imr = infantMortality(st.content.era, st.sex, protoYear(st.content.era, yearKey(st), st.birthYear));
   return `${cohortText(st.content.era, st.birthYear)} · ยุคนั้นทารก${st.sex}ไทยราว ${Math.round(imr)} คนในทุก 1,000 คน ไม่รอดถึงขวบปีแรก`;
 }
 

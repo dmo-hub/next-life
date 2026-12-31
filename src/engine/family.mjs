@@ -5,6 +5,7 @@ import { makeRng, mixSeed } from './rng.mjs';
 import { pickName } from './birth.mjs';
 import { cohortNature } from './cohort.mjs';
 import { kinDeathRoll, kinCause, inherit, KIN_ILL_TEXT } from './death.mjs';
+import { yearKey } from './era.mjs';
 import { craftSecret, craftTop } from './craft.mjs';
 
 export const KIN_ROLES = ['partner', 'spouse', 'child', 'grandchild'];
@@ -397,7 +398,7 @@ function kinDie(st, m, cause) {
   m.diedAge = kinYearOf(st) - m.born;
   m.alive = false;
   if (m.role === 'pet') m.cause = cause ?? petCause(st, m);
-  else if (m.role !== 'herd') m.cause = cause ?? kinCause(st.content.era, st.seed, m.own ? ownRoll(st, m, kinYearOf(st), 0x7a12) : st.kinCauseRng, m.sex, kinYearOf(st), m.diedAge);
+  else if (m.role !== 'herd') m.cause = cause ?? kinCause(st.content.era, yearKey(st), m.own ? ownRoll(st, m, kinYearOf(st), 0x7a12) : st.kinCauseRng, m.sex, kinYearOf(st), m.diedAge);
 }
 
 // สัตว์คู่ใจ (B110 ชิ้น 3): แก่ · ป่วย · อุบัติเหตุ — ค่าตั้งของเกม (ไม่มีสถิติสาเหตุตายของสัตว์เลี้ยงไทย)
@@ -417,7 +418,7 @@ export function parentDied(st, p, year) {
   // อายุของเราตอนพ่อ/แม่จากไป — การ์ดย้อนความทรงจำ (B168) เล่า · diedAge เป็นอายุของพ่อแม่
   p.diedAtYou ??= st.age;
   if (p.gone) return;
-  p.cause ??= kinCause(st.content.era, st.seed, st.kinCauseRng, p.sex, year, p.diedAge);
+  p.cause ??= kinCause(st.content.era, yearKey(st), st.kinCauseRng, p.sex, year, p.diedAge);
   inherit(st, p.cause);
 }
 
@@ -678,8 +679,8 @@ export function ageKin(st, year, saving = 0) {
       continue;
     }
     const cause = m.own
-      ? kinDeathRoll(st.content.era, st.seed, ownRoll(st, m, year, 0x7a12), m, year, a, ownRoll(st, m, year, 0x7a11).next())
-      : kinDeathRoll(st.content.era, st.seed, st.kinCauseRng, m, year, a, st.kinRng.next());
+      ? kinDeathRoll(st.content.era, yearKey(st), ownRoll(st, m, year, 0x7a12), m, year, a, ownRoll(st, m, year, 0x7a11).next())
+      : kinDeathRoll(st.content.era, yearKey(st), st.kinCauseRng, m, year, a, st.kinRng.next());
     if (cause) {
       m.cause = cause;
       kinLost(st, m, a, year, lost);

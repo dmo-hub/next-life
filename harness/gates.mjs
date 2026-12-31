@@ -1,6 +1,6 @@
 // ด่าน 3a · 3b · 4 ของใบ 07 — npm run gate (บอทสุ่มชุดเดียว) กับ harness เต็ม (6 บุคลิก × 2 seed) ตัดสินด้วยโค้ดชุดเดียวกัน
 // แต่ละด่านคืนบรรทัดที่พิมพ์ + ตก/ผ่าน ผู้เรียกเป็นคนพิมพ์และตั้ง exit code
-import { expectedDeathAge, periodE0, qx, e0FromLx, infantMortality, MAX_AGE, openChoices } from '../src/engine/index.mjs';
+import { expectedDeathAge, periodE0, qx, e0FromLx, infantMortality, MAX_AGE, openChoices, yearKey } from '../src/engine/index.mjs';
 
 const f = (v) => v.toFixed(2);
 
@@ -136,7 +136,7 @@ export const groupKey = (st) => `${Math.floor(st.birthYear / 10) * 10}|${st.sex}
 export function addGroup(groups, era, st, age) {
   const key = groupKey(st);
   const g = groups.get(key) ?? [0, 0, 0, 0, 0];
-  const exp = expectedDeathAge(era, st.sex, st.birthYear, st.seed);
+  const exp = expectedDeathAge(era, st.sex, st.birthYear, yearKey(st));
   g[0] += age;
   g[1] += exp;
   g[2] += periodE0(era, st.sex, st.birthYear);

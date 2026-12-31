@@ -3,6 +3,7 @@
 // เวลาที่การ์ดโผล่สุ่มจาก stream แยก (rankRng) · ผลสุ่มในการ์ดใช้ rng ของโลกเพราะเป็นผลของการเลือก
 import { makeRng } from './rng.mjs';
 import { minWage, monthlyWage } from './finance.mjs';
+import { yearKey } from './era.mjs';
 import { DRAFT_EVADED } from './career.mjs';
 import { craftPromoGain } from './craft.mjs';
 import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers, partySuitor, OWN_PARTY } from './party.mjs';
@@ -88,11 +89,11 @@ export const officeName = (st) => (officeSub(st) ? `${officeStep(st).name} (${st
 export const officeNext = (steps, r) => steps.findIndex((s, i) => i > r && !s.vacant);
 
 // ค่าจ้างตามบัญชีเงินเดือน (บาท/เดือน ของปีอ้างอิงค่าจ้าง) ปรับตามดัชนีค่าแรงขั้นต่ำแบบเดียวกับอาชีพ — บัญชีเป็นของทั้งประเทศ จึงไม่คูณสัดส่วนภาค
-const scaled = (st, baht, year) => baht * (minWage(st.content.era, st.seed, year) / minWage(st.content.era, st.seed, st.content.era.finance.refYear));
+const scaled = (st, baht, year) => baht * (minWage(st.content.era, yearKey(st), year) / minWage(st.content.era, yearKey(st), st.content.era.finance.refYear));
 
 // ค่าจ้าง/เดือนจากงาน (ก่อนตัวคูณรายได้ถาวร): ขั้นที่มีบัญชีเงินเดือนใช้บัญชี · ขั้นเอกชน = ค่าจ้างอาชีพ × ตัวคูณขั้น ไม่ต่ำกว่าเพดานล่างของขั้น
 export function jobWage(st, year) {
-  const base = monthlyWage(st.content.era, st.seed, st.occupation, st.ses, year);
+  const base = monthlyWage(st.content.era, yearKey(st), st.occupation, st.ses, year);
   if (!st.ladder) return base;
   const s = stepOf(st);
   if (s.pay !== undefined && s.mul === undefined) return scaled(st, s.pay, year);
