@@ -1,0 +1,30 @@
+# ผิดกติกาเดียว: ข้อความมีชื่อพรรคการเมืองจริง · ok_ = ชื่อในทะเบียนกับคำทั่วไปที่พ้องชื่อพรรคต้องผ่าน
+events:
+  - id: bad_case_01
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    text: "รถแห่ของพรรคเพื่อไทยวิ่งผ่านหน้าบ้านตั้งแต่เช้า"
+    choices: &c
+      - {text: "ออกไปยืนดู", merit: [{cat: neutral}]}
+      - {text: "ปิดหน้าต่าง", merit: [{cat: neutral}]}
+      - {text: "โบกมือให้", merit: [{cat: neutral}]}
+      - {text: "ล้างจานต่อ", merit: [{cat: neutral}]}
+  - id: bad_case_02
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    text: "ป้ายพรรคก้าวไกลปักอยู่ข้างป้ายพรรคก้าวไกลกว่าหน้าปากซอย"
+    choices: *c
+  - id: ok_case_01
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 1
+    text: "ป้ายพรรคชาติไทยพัฒนากว่ากับพรรคประชาชาติไทยเรียงกัน ประชาชนเดินมาไม่ไกล"
+    choices: *c

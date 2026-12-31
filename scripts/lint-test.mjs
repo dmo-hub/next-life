@@ -23,6 +23,7 @@ import { officeGaps, hasWord } from '../src/node/lint/office.mjs';
 import { checkNature } from '../src/node/lint/nature.mjs';
 import { checkCraft } from '../src/node/lint/craft.mjs';
 import { RELIGION_MOCK, mockHits } from '../src/node/lint/religion.mjs';
+import { REAL_PARTIES, realParties } from '../src/node/lint/party.mjs';
 
 const root = new URL('../', import.meta.url);
 const dir = (d) => readdirSync(new URL(d, root)).filter((n) => n.endsWith('.yaml')).sort();
@@ -65,6 +66,12 @@ for (const m of RELIGION_MOCK) {
   if (mockHits(m.ok).length) fails.push(`religion-mock "${m.word}": ok ต้องผ่าน "${m.ok}"`);
 }
 rows.push(['คำล้อเลียนศาสนา', `${RELIGION_MOCK.length} วลี`]);
+
+// ชื่อพรรคจริง: ทุกชื่อที่มีคำว่าพรรคนำต้องตก แม้อยู่ประโยคเดียวกับชื่อในทะเบียน · ชื่อในทะเบียนต้องผ่าน
+for (const n of REAL_PARTIES) if (!realParties(`พรรค${ctx.parties[0]}กับพรรค${n}หาเสียง`, ctx.parties).length) fails.push(`real-party: "พรรค${n}" ต้องตก`);
+for (const n of ctx.parties) if (realParties(`พรรค${n}หาเสียง`, ctx.parties).length) fails.push(`real-party: ชื่อในทะเบียน "${n}" ต้องผ่าน`);
+if (ctx.parties.length !== 14) fails.push(`real-party: ทะเบียนต้องมี 14 ชื่อ ได้ ${ctx.parties.length}`);
+rows.push(['ชื่อพรรคจริง', `${REAL_PARTIES.length} ชื่อต้องตก · ทะเบียน ${ctx.parties.length} ชื่อต้องผ่าน`]);
 
 // ตารางบุญบาป: ของจริงผ่าน · ตัวควบคุมที่ผิดทีละอย่างต้องตก (กันด่านที่ไม่เคยตก)
 const table = checkMeritTable(MERIT_CATS);
@@ -208,6 +215,19 @@ const skControls = {
   'k ติดลบ': [CATEGORIES, ISEKAI_SKILLS, -0.1],
 };
 for (const [name, args] of Object.entries(skControls)) if (!checkSkillThai(...args).length) fails.push(`skill-thai ตัวควบคุม "${name}" ไม่ตก`);
+// การ์ดนัดหลังล้มละลาย (ใบ 143): ผ่านต้องไม่มีปัญหา · ตกต้องตกที่กฎ after-bankrupt
+{
+  const card = (extra) => ({ id: 'bankrupt_case_01', type: 'A', category: 'work_money', stage: 'ทำงาน', years: [2500, 2650], text: 'ข้อความการ์ด', ...extra, choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, merit: [{ cat: 'neutral' }] })) });
+  const cases = [[{ after_bankrupt: 0 }, true], [{ after_bankrupt: 10 }, true], [{ after_bankrupt: -1 }, false], [{ after_bankrupt: 11 }, false], [{ after_bankrupt: 1.5 }, false], [{ after_bankrupt: '1' }, false], [{ after_bankrupt: 1, weight: 3 }, false], [{ after_bankrupt: 1, at_age: 40 }, false]];
+  let ok = 0;
+  for (const [extra, pass] of cases) {
+    const got = lintDocs([{ file: 'bankrupt.yaml', doc: { events: [card(extra)] } }], ctx).map((p) => p.rule);
+    if (pass ? !got.includes('after-bankrupt') && !got.includes('unknown-field') : got.includes('after-bankrupt')) ok++;
+    else fails.push(`after-bankrupt ${JSON.stringify(extra)}: ได้ [${got.join(', ')}]`);
+  }
+  rows.push(['after-bankrupt', `${ok}/${cases.length} กรณี`]);
+}
+
 // ขั้นค่าซ้อนทับ (โลกซ้อนทับ ใบ 09): ทุกเคสเป็นการ์ดเดียวกัน ต่างแค่ช่องนี้ — ตกต้องตกที่ช่อง overlap_stage เท่านั้น ผ่านต้องไม่มีปัญหาเลย
 const overlapCard = (extra) => ({ id: 'overlap_case_01', type: 'A', stage: 'ทำงาน', years: [2500, 2650], weight: 1, text: 'ข้อความการ์ด', ...extra, choices: [1, 2, 3, 4].map((n) => ({ text: `ทางเลือก ${n}`, merit: [{ cat: 'neutral' }] })) });
 const overlapCases = [

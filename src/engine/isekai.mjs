@@ -2393,11 +2393,17 @@ function isekaiLoot(isk, content, ids, deltas) {
   if (!id) return `มี${reg.list[ids[0]].name}อยู่แล้ว เลยไม่ได้เก็บเพิ่ม`;
   isk.items = it;
   const { name, slot, sell } = reg.list[id];
+  const old = it.wear[slot];
   const put = placeItem(reg, it, id);
-  if (put) return `ได้${name} ${put === 'wear' ? `ใส่ช่อง${reg.slots[slot]}` : 'เก็บเข้าเป้'}`;
-  const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(sell.amount * content.era.birth.saveRate * LINK.gold)) });
-  deltas.gold = (deltas.gold ?? 0) + gold;
-  return `ได้${name} แต่เป้เต็ม เลยขายต่อได้ทอง ${gold}`;
+  const toGold = (price) => {
+    const { gold } = isekaiApply(isk, { gold: Math.max(1, Math.round(price.amount * content.era.birth.saveRate * LINK.gold)) });
+    deltas.gold = (deltas.gold ?? 0) + gold;
+    return gold;
+  };
+  if (put === 'wear' || put === 'bag') return `ได้${name} ${put === 'wear' ? `ใส่ช่อง${reg.slots[slot]}` : 'เก็บเข้าเป้'}`;
+  if (put === 'swap') return `ได้${name} ใส่ช่อง${reg.slots[slot]}แทน${reg.list[old].name}`;
+  if (put === 'swap-sold') return `ได้${name} ใส่ช่อง${reg.slots[slot]}แทน${reg.list[old].name} ของเดิมขายต่อได้ทอง ${toGold(reg.list[old].sell)}`;
+  return `ได้${name} แต่เป้เต็ม เลยขายต่อได้ทอง ${toGold(sell)}`;
 }
 
 // content = เนื้อหาของชีวิตไทย (ทะเบียนของ · อัตราเงินเก็บ) · ไม่ส่ง (harness ที่เรียกโมดูลตรง) = การ์ดที่ให้ของไม่ให้อะไร

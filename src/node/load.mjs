@@ -485,7 +485,27 @@ export function loadCareers(fin) {
     const byOcc = l.byOcc && Object.fromEntries(Object.entries(l.byOcc).map(([o, steps]) => [o, steps.map(step)]));
     return [id, { name: l.name, occs: l.occs, start: l.start, pension: !!l.pension, steps: l.steps.map(step), ...(byOcc && { byOcc }) }];
   }));
-  return { ladders, office: { steps: c.office.steps.map(step) }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
+  return { ladders, office: { steps: c.office.steps.map(step), parties: loadParties() }, pension: { div: c.pension.div, cap: c.pension.cap }, severance: c.severance.rows };
+}
+
+// ทะเบียนพรรค (tld 35): ภาคสะกดผิดหรือคีย์ที่แกนไม่อ่านจะเงียบเป็นตัวคูณ 1 จึงตกตั้งแต่โหลด
+const PARTY_TRAITS = ['win', 'win_terms', 'win_streak', 'campaign', 'pay', 'term', 'dissolve', 'pending'];
+export function loadParties(d = json('data/parties.json')) {
+  const regions = new Set(json('data/birthplace.json').population.regions.map((r) => r.name));
+  const names = [...d.parties.map((p) => p.name), ...d.reserve];
+  if (new Set(names).size !== names.length || new Set(d.parties.map((p) => p.id)).size !== d.parties.length) throw new Error('data/parties.json มีชื่อหรือ id ซ้ำ');
+  const { cost, bad, goods } = d.found ?? {};
+  if (!(cost > 0) || !goods?.length || new Set(goods.map((g) => g.id)).size !== goods.length) throw new Error('data/parties.json found ต้องมี cost มากกว่า 0 และ goods ที่ id ไม่ซ้ำ');
+  // พรรคตั้งเองตรวจด้วยกฎเดียวกับพรรคในทะเบียน · pending ไม่มีผล เลือกเป็นข้อดีไม่ได้
+  if (goods.some((g) => g.good?.pending)) throw new Error('data/parties.json found.goods ใช้ pending ไม่ได้');
+  for (const p of [...d.parties, ...goods.map((g) => ({ id: `found.${g.id}`, good: g.good, bad }))]) {
+    for (const side of [p.good, p.bad]) {
+      const keys = Object.keys(side ?? {});
+      if (keys.length !== 1 || !PARTY_TRAITS.includes(keys[0])) throw new Error(`data/parties.json ${p.id} ต้องมีข้อดี 1 ข้อเสีย 1 จาก ${PARTY_TRAITS.join(' ')}`);
+      for (const r of side.win?.regions ?? []) if (!regions.has(r)) throw new Error(`data/parties.json ${p.id} อ้างภาคที่ไม่มี: ${r}`);
+    }
+  }
+  return { list: d.parties.map(({ id, name, good, bad }) => ({ id, name, good, bad })), reserve: d.reserve, found: d.found };
 }
 
 // หมวด heir: ของทะเบียนธง = ชุดธงที่แกนส่งถึงทายาท — แกนต้องรู้ตอนเล่น ไม่ใช่แค่ lint
@@ -669,6 +689,10 @@ export function loadItems(p = 'content/rules/items.yaml') {
     if (typeof it?.name !== 'string' || !it.name.trim() || it.name.length > MAX_LEN.title) bad.push(`${id}: name ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.title}`);
     if (typeof it?.text !== 'string' || !it.text.trim() || it.text.length > MAX_LEN.text) bad.push(`${id}: text ต้องเป็นข้อความไม่ว่าง ≤ ${MAX_LEN.text}`);
     if (!isMoney(it?.sell)) bad.push(`${id}: sell ต้องเป็นเงิน {unit, amount}`);
+    // ของบำรุง (ใบ 197): แกนอ่าน yearly จากช่อง care ช่องเดียว และเทียบค่าตอนสลับชิ้น — สองอย่างต้องมาคู่กัน
+    if ((it?.slot === 'care') !== (it?.yearly !== undefined)) bad.push(`${id}: yearly ต้องมีคู่กับ slot: care`);
+    else if (it?.yearly !== undefined && !(isObj(it.yearly) && Object.keys(it.yearly).join() === 'health' && it.yearly.health > 0)) bad.push(`${id}: yearly ต้องเป็น {health: เลข > 0}`);
+    if (it?.yearly !== undefined && it?.from_flag !== undefined) bad.push(`${id}: ของบำรุงไม่ตกทอด ห้ามมี from_flag`);
     // ของตกทอด (ใบ 25): ตรวจรูปชื่อธงที่นี่ · ธงต้องมีการ์ดตั้งได้จริง ตรวจใน harness-test (ตัวโหลดไม่เห็นการ์ด)
     if (it?.from_flag !== undefined && !(typeof it.from_flag === 'string' && /^[a-z0-9_]+(:[a-z0-9_]+)?$/.test(it.from_flag))) bad.push(`${id}: from_flag ต้องเป็นชื่อธง a-z0-9_ (มี :ชนิด ได้) ได้ ${it.from_flag}`);
   }

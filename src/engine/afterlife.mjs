@@ -358,7 +358,7 @@ function carryCard(af) {
     choices: [],
   };
   // ศิษย์ไม่รับของบ้านครู (ใบ tld18) จึงไม่ถาม
-  const ids = af.path === 'blood' && !h.tier ? [] : itemIds(af.st.items);
+  const ids = af.path === 'blood' && !h.tier ? [] : sendable(af.st);
   if (ids.length > 1) {
     af.pending = { keep: 'heir', ids, card, choices: ids.map(() => ({ merit: [] })) };
     // ใบเดียวกับใบจบใน packHeir: ถามก่อน แล้วขึ้นซ้ำพร้อมปุ่มไปเกิด (decisions 95) จึงนับใน af.cards ครั้งเดียว
@@ -368,10 +368,12 @@ function carryCard(af) {
 }
 
 // พกข้ามชาติ/ข้ามโลกได้ชิ้นเดียวทุกทิศ (world-overlap 24 · decisions 93–95): มีชิ้นเดียวไม่ถาม · ที่เหลือหาย
+// ของบำรุงไม่อยู่ในกติกาส่งของข้ามชาติ/ข้ามโลก (decisions 338) จึงไม่ขึ้นเป็นตัวเลือกให้พก
+const sendable = (st) => itemIds(st.items).filter((id) => !st.content.items.list[id].yearly);
 export const KEEP_ASK = 'ของติดตัวพกไปได้ชิ้นเดียว จะเอาชิ้นไหนไป';
 const keepNames = (af, ids) => ids.map((id) => af.st.content.items.list[id].name);
 function keepCard(af) {
-  const ids = itemIds(af.st.items);
+  const ids = sendable(af.st);
   af.pending = { keep: 'isekai', ids, choices: ids.map(() => ({ merit: [] })) };
   return emitAfter(af, { kind: 'keep', type: 'B', text: KEEP_ASK, choices: keepNames(af, ids) });
 }
@@ -423,8 +425,12 @@ function closeIsekai(af) {
 // ชาติต่างโลกที่จบแล้ว (af.from) ตายจริงในโลกนั้น — ธงของชาติไทยยังติดอยู่ จึงต้องกันไว้ ไม่ให้รอบถัดไปพกทั้งก้อนด้วย
 const wholeBody = (af) => !af.from && !!af.st.flags?.isekai_call && isGone(af.st);
 function goIsekai(af) {
-  if (!wholeBody(af) && itemIds(af.st.items).length > 1) af.steps.splice(af.i, 0, 'keep');
-  else sendToIsekai(af);
+  if (wholeBody(af)) return sendToIsekai(af);
+  const ids = sendable(af.st);
+  if (ids.length > 1) return af.steps.splice(af.i, 0, 'keep');
+  // ของบำรุงไม่ติดข้ามโลกไปด้วย แม้ไม่มีอะไรให้เลือก
+  if (ids.length < itemIds(af.st.items).length) af.st.items = packItems(af.st.content.items, ids);
+  sendToIsekai(af);
 }
 
 // ส่งดวงวิญญาณไปต่างโลก: กรรมที่ติดตัวไปคิดแบบเดียวกับการเกิดใหม่ (หักฝั่งที่ชี้ปลายทาง แล้วสุ่มสัดส่วน) — ไปต่างโลกไม่ใช่ทางลบบาป
@@ -764,12 +770,12 @@ function kinGoneOf(st, blood) {
   return out.sort((a, b) => a.year - b.year).slice(-CHRONICLE_GONE).map((g) => ({ word: g.word, name: g.name, at: g.year - blood.born }));
 }
 
-// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง · ข้ามชิ้นที่พกไปแล้ว (keep)
+// ของตกทอด 1 ชิ้น (ใบ 25 · decisions 43 57): ของของบ้านจากธงก่อน (ลำดับในทะเบียน) แล้วค่อยของที่สวมอยู่ตามลำดับช่อง · ของในเป้ไม่ส่ง · ของบำรุง (yearly) ไม่ตกทอด (decisions 338) · ข้ามชิ้นที่พกไปแล้ว (keep)
 // ไม่ดึงเลขสุ่ม ⇒ ทายาทที่รุ่นก่อนไม่มีของได้ทุกไบต์เท่าเดิม
 function heirloomOf(st, keep) {
   const reg = st.content.items;
   const house = Object.entries(reg.list).find(([id, it]) => id !== keep && it.from_flag && st.flags[it.from_flag])?.[0];
-  return house ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find((id) => id && id !== keep) ?? null;
+  return house ?? Object.keys(reg.slots).map((k) => st.items?.wear[k]).find((id) => id && id !== keep && !reg.list[id].yearly) ?? null;
 }
 
 // พ่อ/แม่ของรุ่นถัดไปที่ชะตารู้แล้ว (diesAt) พาสาเหตุไปด้วย (B110 ชิ้น 2) — ลูกได้ประวัติครอบครัวและการ์ดรู้ว่าป่วยปีเดียวกับที่ชาติก่อนรู้
