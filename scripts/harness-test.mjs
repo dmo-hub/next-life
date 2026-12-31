@@ -7112,6 +7112,122 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('ใบ 165 ตัวควบคุม: ถอดความจำชาติก่อน = ไม่เจอ', plain === 0, `เจอ ${plain}/${N}`);
 }
 
+// ใบ keep-choices: การ์ดที่ค้างในเซฟต้องรอดเมื่อปุ่มเพิ่มท้าย/เกลาคำ และถูกทิ้งเมื่อปุ่มเดิมขยับหรือหาย
+{
+  const { snapshot, restore, repairLife, turningPoint, turningOk } = await import('../src/engine/save.mjs');
+  const { whenOk } = await import('../src/engine/life.mjs');
+  const content = loadContent();
+  const src = content.events.find((e) => e.id === 'young_wedding_01');
+  const extra = { id: 'x_extra', text: 'ปุ่มใหม่ของรุ่นถัดไป' };
+  const old = { ...src, choices: src.choices.slice(0, 5) };
+  const OPEN = { age: [0, 200] };
+  const version = (choices, when = OPEN) => ({ ...content, events: content.events.map((e) => (e.id === src.id ? { ...src, choices, when } : e)) });
+  const base = version(old.choices);
+  const pendingSave = (ids) => {
+    const st = newLife(7, base);
+    let card = nextCard(st);
+    for (let k = 0; k < 6; k++) { if (card.choices?.length) choose(st, Math.max(0, card.locked?.findIndex((x) => !x) ?? 0)); card = nextCard(st); }
+    if (card.choices?.length) choose(st, Math.max(0, card.locked?.findIndex((x) => !x) ?? 0));
+    st.queue = [{ kind: 'eraEvent', ev: base.events.find((e) => e.id === src.id) }];
+    for (let k = 0; k < 8 && st.pending?.id !== src.id; k++) card = nextCard(st);
+    const snap = snapshot({ st, af: null, card, ui: {} }, base);
+    // เซฟก่อนมีช่อง ids: ลบออกจากภาพถ่าย
+    return { snap: ids ? snap : snap.replace(/,"ids":\[[^\]]*\]/, ''), card };
+  };
+  const load = (save, choices, when) => {
+    const r = restore(save.snap, version(choices, when));
+    return { stale: repairLife(r.st, r.card), card: r.card, st: r.st };
+  };
+  const [c1, c2, c3, c4, c5] = old.choices;
+  const reword = [{ ...c1, text: `${c1.text} (เกลา)` }, c2, c3, c4, c5];
+  for (const [name, ids] of [['เซฟใหม่ (มี ids)', true], ['เซฟเก่า (ไม่มี ids)', false]]) {
+    const s = pendingSave(ids);
+    const same = load(s, old.choices);
+    const more = load(s, [c1, c2, c3, c4, c5, extra]);
+    const worded = load(s, reword);
+    check(`keep-choices ${name}: ไม่เปลี่ยน = การ์ดเท่าเดิมทุกช่อง`, !same.stale && s.card.id === src.id && s.snap.includes('"ids"') === ids && JSON.stringify(same.card) === JSON.stringify(s.card));
+    check(`keep-choices ${name}: เพิ่มท้าย = เก็บการ์ด · จอมีปุ่มใหม่ครบ`, !more.stale && more.card.choices.length === 6 && more.card.fx.length === 6 && more.card.locked.length === 6 && more.card.choices[5] === extra.text);
+    check(`keep-choices ${name}: เกลาคำ = เก็บการ์ด · จอโชว์คำใหม่`, !worded.stale && worded.card.choices[0] === reword[0].text);
+    check(`keep-choices ${name}: แทรกกลาง = ทิ้ง`, load(s, [c1, extra, c2, c3, c4, c5]).stale);
+    check(`keep-choices ${name}: ปุ่มตำแหน่งเดิมเปลี่ยนทั้ง id และคำ = ทิ้งเมื่อเซฟมี ids (ไม่มี ids แยกจากเกลาคำไม่ได้)`, load(s, [c1, c2, { ...c3, id: 'x_swapped', text: 'ปุ่มคนละเรื่อง' }, c4, c5]).stale === ids);
+    check(`keep-choices ${name}: ลดปุ่ม = ทิ้ง`, load(s, [c1, c2, c3, c4]).stale);
+    check(`keep-choices ${name}: สลับลำดับ = ทิ้ง`, load(s, [c2, c1, c3, c4, c5]).stale);
+    const partner = { id: 90001, role: 'partner', alive: true, born: 2500, sex: 'หญิง' };
+    const WED = { ...OPEN, family: [{ role: 'partner', alive: true, count: [1, 1], years: [1, 99] }, { role: 'spouse', count: [0, 0] }] };
+    const withKin = (st, kin) => Object.assign(st, { kin: [...st.kin.filter((m) => !['partner', 'spouse'].includes(m.role)), ...kin.map((m) => ({ since: st.age, ...m }))] });
+    const wed = (...kin) => {
+      const r = restore(s.snap, version(old.choices, WED));
+      withKin(r.st, kin);
+      return repairLife(r.st, r.card);
+    };
+    check(`keep-choices ${name}: คนรักคบไม่ถึงปี = เก็บการ์ด`, !wed(partner));
+    // ใบเดียวกันที่ถอดธง married ออก = ใบที่ไม่ใช่ใบแต่ง: ไม่เติมคน
+    const unwed = old.choices.map(({ sets_flags, outcomes, ...c }) => ({ ...c, ...(outcomes && { outcomes: outcomes.map(({ sets_flags: f, ...o }) => o) }) }));
+    const mates = (st) => st.kin.filter((m) => m.role === 'partner' && m.alive && !m.left).length;
+    const press = (choices, w, ...kin) => {
+      const r = restore(s.snap, version(choices, w));
+      withKin(r.st, kin);
+      return { stale: repairLife(r.st, r.card), n: mates(r.st), r };
+    };
+    const lost = [[], [{ ...partner, alive: false }], [{ ...partner, left: true }]];
+    check(`keep-choices ${name}: ใบแต่ง ไม่มีคนรัก/ตายแล้ว/เลิกแล้ว = เติมคนรักหนึ่งคนแล้วเก็บการ์ด`, lost.every((kin) => { const x = press(old.choices, WED, ...kin); return !x.stale && x.n === 1; }));
+    check(`keep-choices ${name}: โหลดซ้ำไม่เติมคนซ้ำ`, (() => {
+      const x = press(old.choices, WED);
+      const next = version(old.choices, WED);
+      const again = restore(snapshot({ st: x.r.st, af: null, card: x.r.card, ui: {} }, next), next);
+      return !repairLife(again.st, again.card) && mates(again.st) === 1;
+    })());
+    check(`keep-choices ${name}: ไม่ใช่ใบแต่ง ไม่มีคนรัก = ทิ้ง ไม่เติมคน`, lost.every((kin) => { const x = press(unwed, WED, ...kin); return x.stale && x.n === 0; }));
+    check(`keep-choices ${name}: ใบแต่งที่ปุ่มขยับ = ทิ้ง ไม่เติมคน`, (() => { const x = press([c1, extra, c2, c3, c4, c5], WED); return x.stale && x.n === 0; })());
+    const asks = (st) => st.scheduled.filter((x) => x.event.startsWith('court_ask_') || x.event.startsWith('meet_ask_'));
+    const aged = (age) => {
+      const r = restore(s.snap, version(old.choices, WED));
+      withKin(Object.assign(r.st, { age }), []);
+      repairLife(r.st, r.card);
+      return r;
+    };
+    check(`keep-choices ${name}: แฟนที่เติมได้นัดใบขอแต่งปีหน้า · โหลดซ้ำไม่นัดซ้ำ · พ้นวัยไม่นัด`, (() => {
+      const x = aged(25);
+      const next = version(old.choices, WED);
+      const again = restore(snapshot({ st: x.st, af: null, card: x.card, ui: {} }, next), next);
+      repairLife(again.st, again.card);
+      return asks(x.st).length === 1 && asks(x.st)[0].age === 26 && asks(again.st).length === 1 && asks(aged(60).st).length === 0;
+    })());
+    check(`keep-choices ${name}: อายุ 20 หลาย seed · ใบที่นัดผ่านเงื่อนไขคนในอายุที่นัด`, Array.from({ length: 60 }, (_, seed) => seed + 1).every((seed) => {
+      const r = restore(s.snap, version(old.choices, WED));
+      withKin(Object.assign(r.st, { age: 20, seed }), []);
+      repairLife(r.st, r.card);
+      const [ask] = asks(r.st);
+      const ev = content.events.find((e) => e.id === ask?.event);
+      return !!ev && whenOk(Object.assign(r.st, { age: ask.age }), { age: ev.when.age, family: ev.when.family });
+    }));
+    const SOLO = { ...OPEN, family: [WED.family[0]] };
+    const mate = { ...partner, id: 90002, role: 'spouse' };
+    check(`keep-choices ${name}: มีคู่อยู่/แยกทาง (ใบไม่กั้นคู่) = ไม่เติมคน`, [mate, { ...mate, status: 'apart', left: true }].every((m) => [WED, SOLO].every((w) => { const x = press(old.choices, w, m); return x.stale && x.n === 0; })));
+    check(`keep-choices ${name}: มีคู่สมรสแล้ว (count 0) = ทิ้ง`, wed(partner, { ...partner, id: 90002, role: 'spouse' }));
+    const queued = (choicesFor, ...kin) => {
+      const next = version(choicesFor, WED);
+      const r = restore(s.snap, next);
+      withKin(r.st, kin).queue = [{ kind: 'eraEvent', ev: next.events.find((e) => e.id === src.id), age: r.st.age }, { kind: 'result', text: 'x_keep' }];
+      r.st.done[src.id] = true;
+      repairLife(r.st, r.card);
+      return { n: mates(r.st), cards: r.st.queue.filter((c) => c.ev).length, plain: r.st.queue.some((c) => c.text === 'x_keep'), done: !!r.st.done[src.id] };
+    };
+    const [alone, paired, other, taken] = [queued(old.choices), queued(old.choices, partner), queued(unwed), queued(old.choices, mate)];
+    check(`keep-choices ${name}: ใบแต่งในคิว ไม่มีคนรัก = เติมหนึ่งคนแล้วอยู่ · มีคนรัก = อยู่`, [alone, paired].every((q) => q.cards === 1 && q.done && q.plain && q.n === 1));
+    check(`keep-choices ${name}: ใบในคิวที่ไม่ใช่ใบแต่ง/มีคู่อยู่ = ตัดและคืน done · ใบที่ไม่มี when อยู่ครบ`, [other, taken].every((q) => q.cards === 0 && !q.done && q.plain && q.n === 0));
+    check(`keep-choices ${name}: ช่องอื่นของ when ไม่ตรวจ`, !load(s, old.choices, { flags: { has: ['zz_never'] } }).stale);
+    const st = restore(s.snap, base).st;
+    const point = turningPoint(st, s.card, base);
+    const turn = (choices, w, ...kin) => {
+      const p = ids ? point : { ...point, choices: point.choices.map(({ id, ...c }) => c) };
+      const r = restore(p.snap, base);
+      if (kin.length) withKin(r.st, kin);
+      return turningOk({ ...p, snap: snapshot({ st: r.st }, base) }, version(choices, w));
+    };
+    check(`keep-choices ${name}: ลองอีกทาง — เพิ่มท้าย/มีคนรัก ได้ · แทรกกลาง/ไม่มีคนรัก ไม่ได้`, turn([c1, c2, c3, c4, c5, extra]) && turn(old.choices, WED, partner) && !turn([c1, extra, c2, c3, c4, c5]) && !turn(old.choices, WED));
+  }
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

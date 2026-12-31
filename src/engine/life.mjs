@@ -2013,6 +2013,14 @@ function relockCard(st, card) {
   Object.assign(card, choiceLocks(st, ev));
 }
 
+// โหลดเซฟบนเนื้อหาใหม่: การ์ดที่ค้างเก็บคำปุ่มชุดเก่าไว้ วาดปุ่มใหม่จากเนื้อหาให้คำบนจอตรงกับผลที่กดได้ · ช่องเดิมแทนที่ในที่
+export function redrawCard(st, card) {
+  const ev = st.pending;
+  const next = { choices: ev.choices.map((c) => fill(c.text, st)), ...choiceHints(ev, st), fx: ev.choices.map((c) => choiceFx(st, ev, c)), ...choiceLocks(st, ev) };
+  for (const k of ['hints', 'hidden', 'moneyGap', 'loans', 'reluctant', 'uses']) if (!(k in next)) delete card[k];
+  Object.assign(card, next);
+}
+
 // ทายาทชั้นลูก (B167): การ์ดดูแลพ่อแม่ที่พ่อ/แม่เป็นผู้เล่นรุ่นก่อนบอกว่าเป็นเราเอง — การ์ดที่ระบุเพศพ่อแม่คนละเพศกับรุ่นก่อนไม่บอก (พูดถึงอีกคน)
 function pastSelfLine(st, ev) {
   const p = st.parents.find((x) => x.ancestor && x.alive);
