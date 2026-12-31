@@ -9758,6 +9758,22 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   }
 }
 
+// ใบ 86 กล่องสรุปชีวิตบนการ์ดส่งไปเกิด
+{
+  const R = await import('../src/engine/results.mjs');
+  // จุดตัด 0..100 ทุกด้าน = ตำแหน่งเท่าค่าดิบ · คะแนนรวมของชีวิตตัวอย่าง = 41.8
+  const flat = (mul) => Array.from({ length: 101 }, (_, i) => i * mul);
+  const row = (mul) => ({ from: 2400, to: 2700, cuts: { happiness: flat(1), health: flat(1), estate: flat(1), merit: flat(1), relations: flat(1), total: flat(mul) } });
+  const table = { groups: [{ cls: 3, rows: [row(1)] }, { cls: 6, rows: [row(1)] }, { cls: 9, rows: [row(2)] }] };
+  const life = (cls) => ({ statTrail: [{ happiness: 21.2, health: 40, relations: 60 }], birthYear: 2540, standing: [{ cls }] });
+  const sum = (cls) => R.lifeSummary(table, life(cls), { net: 80 }, Math.expm1(10));
+  const a = sum(1), b = sum(8);
+  check('ใบ 86 X ปัดลง คะแนนรวมปัดใกล้', a.percent === 41 && a.total === 42 && !a.low, JSON.stringify(a));
+  check('ใบ 86 แท่ง 5 ด้านคือตำแหน่งของแต่ละด้าน', Object.entries({ happiness: 21.2, health: 40, estate: 10, merit: 80, relations: 60 }).every(([k, v]) => Math.abs(a.sides[k] - v) < 1e-6), JSON.stringify(a.sides));
+  check('ใบ 86 เทียบแถวฐานะเกิดของตัวเอง · ต่ำกว่า 30 ขึ้นคำเห็นใจ', b.percent === 20 && b.total === 42 && b.low, JSON.stringify(b));
+  check('ใบ 86 ไม่มีตาราง หรือยังไม่เฉลยบัญชี = ไม่มีกล่อง', R.lifeSummary(null, life(1), { net: 80 }, 0) === null && R.lifeSummary(table, life(1), null, 0) === null);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
