@@ -3737,7 +3737,8 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     life = newLife(mixSeed(5, 100 + i), content);
     card = E.nextCard(life);
     for (let k = 0; k < 300 && life.age < 40 && card.kind !== 'death' && !life.dead; k++) { if (card.choices?.length) E.choose(life, openChoices(card)[0] ?? 0); card = E.nextCard(life); }
-    if (card.kind === 'death' || life.dead) life.age = 0;
+    // คนที่เคยโดนจับโกงถูกปลดจากตำแหน่งตอนโหลด (repairLife) จึงใช้ตรวจเรื่องแปลงเลขขั้นไม่ได้
+    if (card.kind === 'death' || life.dead || life.flags.caught_fraud) life.age = 0;
   }
   life.office = { rank: 1, since: life.age, next: life.age + 4 };
   life.officeTop = 1;
