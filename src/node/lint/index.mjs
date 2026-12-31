@@ -18,7 +18,46 @@ import { rules as party } from './party.mjs';
 import { OWN_PARTY } from '../../engine/party.mjs';
 import { isObj } from './util.mjs';
 
-export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant, ...party];
+const BASE_RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant, ...party];
+
+// กฎรายใบอ่านค่าเงื่อนไขจาก e.when ที่เดียว จึงวางเงื่อนไขอื่นลงช่อง when แล้วรันกฎเดิม แทนการแก้ทีละกฎ
+const PER_CARD = BASE_RULES.filter((r) => r.event);
+const findings = (e, ctx) => {
+  const out = [];
+  for (const rule of PER_CARD) rule.event(e, ctx, (path, msg) => out.push({ path, msg }));
+  return out;
+};
+const COND_VALUES = {
+  id: 'cond-values',
+  desc: 'ค่าใน show_if / hide_if / when.not ตรวจด้วยกติกาเดียวกับ when — สะกดผิดแล้วปุ่มหรือการ์ดหายเงียบ',
+  event(e, ctx, r) {
+    const conds = [];
+    (Array.isArray(e.choices) ? e.choices : []).forEach((c, i) => {
+      for (const k of ['show_if', 'hide_if']) {
+        if (c?.[k] === undefined) continue;
+        conds.push([c[k], `.choices[${i}].${k}`]);
+        if (isObj(c[k]?.not)) conds.push([c[k].not, `.choices[${i}].${k}.not`]);
+      }
+    });
+    if (isObj(e.when?.not)) conds.push([e.when.not, '.when.not']);
+    if (!conds.length) return;
+    // กฎระดับการ์ดบางข้อฟ้องที่ .when เมื่อไม่มี when — หักด้วย path+ข้อความ (path อย่างเดียวบังค่าผิดจริง)
+    const bare = new Set(findings({ ...e, when: undefined }, ctx).map((p) => `${p.path}|${p.msg}`));
+    // ตำแหน่งที่กฎอื่นฟ้องบนการ์ดใบจริงอยู่แล้ว ไม่ฟ้องซ้ำ
+    const taken = new Set(findings(e, ctx).map((p) => p.path));
+    for (const [cond, at] of conds) {
+      for (const p of findings({ ...e, when: cond }, ctx)) {
+        if (!p.path.startsWith('.when') || bare.has(`${p.path}|${p.msg}`)) continue;
+        const path = at + p.path.slice('.when'.length);
+        if (taken.has(path)) continue;
+        taken.add(path);
+        r(path, p.msg);
+      }
+    }
+  },
+};
+
+export const RULES = [...BASE_RULES, COND_VALUES];
 const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
