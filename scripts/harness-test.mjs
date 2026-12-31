@@ -8490,6 +8490,88 @@ try {
   check('ใบ 465 ชีวิตที่ไม่ถือของไม่มีช่องใหม่ใน state', !plain.market && plain.marketSeen === undefined);
 }
 
+// ---- ใบ 328 สายไฟแนนซ์: นัดซ้อนหลายระยะต้องลงหน้าต่างปีของใบปลายทางครั้งเดียวพอดี ไม่ว่าใบต้นทางออกปีไหน (ลง 0 = การ์ดหายเงียบ) ----
+{
+  const ev = Object.fromEntries(loadContent().events.map((e) => [e.id, e]));
+  const lands = (from, choice, to, window = ev[from].years) => {
+    const offs = ev[from].choices.find((c) => c.id === choice).schedules.filter((s) => s.event === to).map((s) => s.after_years[0]);
+    const bad = [];
+    for (let y = window[0]; y <= window[1]; y++) {
+      const n = offs.filter((o) => y + o >= ev[to].years[0] && y + o <= ev[to].years[1]).length;
+      if (n !== 1) bad.push(`${y}:${n}`);
+    }
+    return bad.join(' ');
+  };
+  for (const [from, choice, to] of [['fin_apply_01', 'sign', 'fin_tyk_desk_01'], ['fin_apply_01', 'trading', 'fin_tyk_desk_01'], ['fin_apply_01', 'sign', 'fin_after_01'], ['fin_apply_01', 'trading', 'fin_after_01'], ['fin_desk_01', 'push', 'fin_client_01'], ['fin_punter_01', 'margin', 'fin_tyk_call_01']]) {
+    const bad = lands(from, choice, to);
+    check(`ใบ 328 ${from}#${choice} นัด ${to} ลงปีถูกครั้งเดียวทุกปี`, bad === '', bad);
+  }
+  check('ใบ 328 ตัวควบคุม: ต้นทางนอกหน้าต่างปีต้องถูกจับ', lands('fin_apply_01', 'sign', 'fin_tyk_desk_01', [2529, 2529]) === '2529:0');
+  const st = newLife(mixSeed(1, 32800), loadContent());
+  const office = { ...ev.era_econ_tyk_office_01.when, age: undefined, occupation: undefined };
+  const free = whenOk(st, office);
+  st.flags.fin_career = true;
+  check('ใบ 328 คนในสายไฟแนนซ์ไม่เจอฉากเก็บกล่องซ้ำ', free && !whenOk(st, office));
+  // เซ็นแล้วต้องได้งานเอกชนจริง: คนที่เซ็นส่วนใหญ่มีงานอื่นอยู่แล้ว ถ้างานไม่เปลี่ยน ใบโต๊ะทำงานจะออกกับคนที่ไม่ได้ทำงานไฟแนนซ์
+  for (const [i, id] of ['sign', 'trading'].entries()) {
+    const u = newLife(mixSeed(1, 32801), loadContent());
+    Object.assign(u, { age: 23, edu: 'อุดมศึกษา', school: null, workFrom: 22, occupation: 'labor', ladder: null, pending: ev.fin_apply_01 });
+    choose(u, i);
+    check(`ใบ 328 fin_apply_01#${id} เปลี่ยนงานเป็น professional สายเอกชน`, ev.fin_apply_01.choices[i].id === id && u.occupation === 'professional' && u.ladder?.id === 'private' && u.flags.fin_career === true, `${u.occupation}/${u.ladder?.id}`);
+  }
+  const teen = newLife(mixSeed(1, 32802), loadContent());
+  Object.assign(teen, { age: 16, school: 'upper' });
+  const inSchool = whenOk(teen, ev.fin_teen_01.when);
+  teen.school = null;
+  check('ใบ 328 fin_teen_01 ออกเฉพาะคนที่ยังเรียน', inSchool && !whenOk(teen, ev.fin_teen_01.when));
+  for (const id of ['fin_desk_01', 'fin_bonus_01', 'fin_tyk_desk_01']) {
+    const u = newLife(mixSeed(1, 32803), loadContent());
+    Object.assign(u, { age: 30, school: null, workFrom: 22, occupation: 'professional', ladder: { id: 'private', rank: 0, since: 25, prog: 0 } });
+    u.flags.fin_career = true;
+    const on = whenOk(u, ev[id].when);
+    u.ladder = null;
+    const moved = whenOk(u, ev[id].when);
+    u.ladder = { id: 'private', rank: 0, since: 25, prog: 0 };
+    u.retiredAt = 30;
+    const quit = whenOk(u, ev[id].when);
+    check(`ใบ 328 ${id} ออกเฉพาะคนที่ยังทำงานเอกชน`, on && !moved && !quit, `ทำอยู่ ${on} ย้ายสาย ${moved} เลิกงาน ${quit}`);
+  }
+  // ใบเล่าว่าตัวอยู่ในเมืองไทย คนที่อยู่ต่างประเทศหรือบวชอยู่จึงต้องไม่เจอ · ถอดแค่เงื่อนไขปีกับ when ให้ป้ายของใบจริงเป็นตัวกันเพียงตัวเดียว
+  const CUT = Symbol('cut'), atHome = [['fin_desk_01', 'fin_bonus_01', 'fin_tyk_desk_01'], ['fin_apply_01', 'fin_punter_01'], ['fin_client_01', 'fin_after_01']];
+  const met = (kind, desk) => {
+    const base = loadContent();
+    const ch = (extra = {}) => ({ text: 'ตัวเลือก', merit: [{ cat: 'neutral' }], ...extra });
+    const enter = { id: 't328_enter', type: 'A', category: 'family', stage: 'หนุ่มสาว', years: [2400, 2700], age: 20, text: 'ข้อความ', choices: [ch(kind ? { effects: { away_enter: kind } } : {}), ch(), ch(), ch()] };
+    const cards = desk.map((id, i) => ({ ...ev[id], stage: 'หนุ่มสาว', years: [2400, 2700], age: 22 + i, when: undefined, choices: [ch(), ch(), ch(), ch()] }));
+    const content = { ...base, events: [...base.events.filter((e) => !desk.includes(e.id) && !e.id.startsWith('abroad_') && !e.id.startsWith('pali_')), enter, ...cards] };
+    const r = { lives: 0, away: 0, seen: Object.fromEntries(desk.map((id) => [id, 0])) };
+    for (let i = 0; i < 60 && r.lives < 8; i++) {
+      let entered = false, out = true;
+      const seen = new Set();
+      try {
+        playLife(mixSeed(0x328, i), content, (c) => openChoices(c)[0], (c, s) => {
+          if (c.kind === 'event' && c.id === 't328_enter') entered = true;
+          else if (entered && s.age >= 22 && s.age <= 24) { out &&= s.outside?.kind === kind; if (c.kind === 'event' && desk.includes(c.id)) seen.add(c.id); }
+          if (s.age > 24) throw CUT;
+        });
+      } catch (e) { if (e !== CUT) throw e; }
+      if (!entered) continue;
+      r.lives++;
+      if (out) r.away++;
+      for (const id of seen) r.seen[id]++;
+    }
+    return r;
+  };
+  // แบ่งชุดละไม่เกิน 3 ใบ เพราะวางใบละปีตั้งแต่อายุ 22 และต้องยังไม่กลับบ้านตลอดช่วงที่วัด
+  for (const desk of atHome) {
+    const home = met(null, desk);
+    check(`ใบ 328 ตัวควบคุม: อยู่บ้านแล้วเจอครบ ${desk.join(' ')}`, home.lives > 0 && desk.every((id) => home.seen[id] > 0), JSON.stringify(home));
+    for (const kind of ['abroad', 'monk']) {
+      const r = met(kind, desk);
+      for (const id of desk) check(`ใบ 328 ${id} ไม่ออกระหว่างนอกบ้าน (${kind})`, r.away > 0 && r.away === r.lives && r.seen[id] === 0, JSON.stringify(r));
+    }
+  }
+}
 const w = Math.max(...rows.map((r) => r[0].length));
 for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
 // ใบ 165 ระลึกชาติ: ชีวิตแรกไม่เจอ · ชีวิตที่มีชาติก่อนเจอได้และออกครั้งเดียว · ตัวควบคุม: ชีวิตเดียวกันถอดความจำ = ไม่เจอ
