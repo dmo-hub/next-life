@@ -11412,6 +11412,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 109 บุญหนาบาปหนา = both (เดิมได้ฝั่งบาปอย่างเดียว)', at(40, 40) === 'both' && at(8, 25) === 'both', `${at(40, 40)} ${at(8, 25)}`);
   const one = [at(30, 24), at(7, 40), at(7, 24)];
   check('ใบ 109 ตัวควบคุม: ถึงเกณฑ์เล่มเดียวหรือไม่ถึงเลย ไม่ได้ both', one[0] === 'dark2' && one[1] === 'bright2' && one[2] !== 'both', one.join(' '));
+  const bound = (sin, merit) => E.hintLevel({ sin, merit, byCat: {} }, true);
+  check('ใบ 109 คนมุ่งพรหม: บาปถึงเกณฑ์สองเล่ม = both · บาปต่ำกว่าเพดานพรหม = สว่างสุด', bound(40, 40) === 'both' && bound(7, 40) === 'bright2', `${bound(40, 40)} ${bound(7, 40)}`);
 }
 
 if (fails.length) {
