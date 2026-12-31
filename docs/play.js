@@ -11594,6 +11594,8 @@ const pathLocked = (af, id) => {
 };
 // ก้อนซ้อนทับล็อก = ไม่นับ (ปลดทีหลังเริ่มขั้น 0) · ชาติต่างโลกคั่น = กลับเข้าโลกที่เคยออกไป +1 (ติดกันหลายรอบก็กลับครั้งเดียว) · ปรโลกคั่นชาติไม่นับ
 const heirOverlap = (af) => (af.st.worldEnded ? 0 : overlapOf(af.st) + (af.isekaiLives.length && dlcOpen(af.st, 'overlap') ? 1 : 0));
+// ทายาทที่จะเจอชุดจบโลก (ใบ 476) · โตเกินอายุเริ่มชุดแล้ว (เซฟที่เลือกสืบต่อก่อนปุ่มล็อก) ไม่นับ คำเตือนบอกอายุผิด
+const heirWorldDue = (heir) => worldDue(heir) && !(heir.start?.age >= WORLD_END.from);
 // การ์ดเลือกทางที่ค้างในเซฟเก่าคำนวณช่องล็อกไว้ก่อนมีกติกา
 function relockPaths(af, card) {
   const i = PATHS.findIndex((p) => p.id === 'blood');
@@ -15519,7 +15521,7 @@ function lineageList(all, brief = all.length) {
 
 // ผังตระกูลเป็นภาพ (เจ้าของสั่ง) · ข้อความเดิมพับไว้ใต้ภาพ — ชื่อ จังหวัด ฉายา และ screen reader ยังอ่านได้
 // คำใบ้กำแพงโลกใต้ผังตระกูล: เลือกจากขั้น (overlapStageOf) ไม่อ่านค่าดิบ เกณฑ์ขั้นเปลี่ยนแล้ว UI ไม่ต้องแก้ · ขั้น 0 ไม่ขึ้น · ไม่แสดงตัวเลข
-const OVERLAP_VEIL = ['', 'ม่านระหว่างโลก: บาง', 'ม่านระหว่างโลก: ขาด', 'ม่านระหว่างโลก: ฉีกกว้าง'];
+const OVERLAP_VEIL = ['', 'ม่านระหว่างโลก: บาง', 'ม่านระหว่างโลก: ขาด', 'ม่านระหว่างโลก: ฉีกกว้าง', 'ม่านระหว่างโลก: ใกล้ทลาย'];
 const overlapVeil = (src) => OVERLAP_VEIL[Math.min(overlapStageOf(src), OVERLAP_VEIL.length - 1)];
 
 function lineageView(all, now, brief = all.length, youWord, src) {
@@ -18303,6 +18305,7 @@ function renderAfter(card) {
     if (chart) body.append(chart);
   }
   if (card.note) body.append(el('p', 'note', card.note));
+  if (card.done && af.heir && heirWorldDue(af.heir)) body.append(el('p', 'note', WORLD_END_WARN));
   if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
   if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
@@ -19081,6 +19084,7 @@ function homeCard(title, lines, keep = false) {
 
 // ตระกูลค่าซ้อนทับ > 0 ล้างแล้วโลกที่บางลงหายด้วย · ค่า 0 ไม่เพิ่มบรรทัดใด หน้าต้องเหมือนฐานทุกตัวอักษร
 const OVERLAP_RESET_WARN = 'โลกที่บางลงจะหายไปด้วย';
+const WORLD_END_WARN = `พญายมพลิกสมุดถึงชาติหน้าแล้วหยุดมือ ตัวหนังสือหมดลงตรงอายุ ${WORLD_END.from} โลกจะสิ้นในปีนั้น`;
 const overlapWarnLines = () => (overlapOf(af?.heir ?? st) > 0 ? [OVERLAP_RESET_WARN] : []);
 
 // ล้างเซฟ = ลบทั้งตระกูล จึงถามซ้ำก่อน · สมุดทุกเล่มในชั้นสมุดแยก key ไม่โดนล้าง
