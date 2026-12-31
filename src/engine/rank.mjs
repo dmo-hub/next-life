@@ -372,11 +372,11 @@ const inviteCard = (st) => {
   };
 };
 
-// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 // ก่อนปีนี้การ์ดไม่เอ่ยชื่อ กกต. ป.ป.ช. (decisions 1000 1001) · ดูปีในเกมของการ์ด
 export const AGENCY_YEAR = 2543;
 const agenciesExist = (st) => st.birthYear + st.age >= AGENCY_YEAR;
 
+// การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 export function officeCard(st, { fromPick = false } = {}) {
   const { steps, cur, back, next, canUp } = officeTarget(st);
   const top = steps.length - 1;
