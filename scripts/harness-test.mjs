@@ -12255,6 +12255,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const first = cohortOf(swap);
   const next = replaceLostRival(swap);
   check('tld08 เพื่อนตายก่อนเรื่องเปิด: คนใหม่รับช่องเพื่อนรุ่น เป็นคู่แข่ง id และชื่อไม่ซ้ำ', cohortOf(swap) === next && next.alive && next.tie === 'rival' && next.id !== first.id && next.name !== first.name && !first.cohort && familyOk(swap, open));
+  const { deadKinOf } = await import('../src/engine/family.mjs');
+  check('tld08 เพื่อนเก่าที่ถูกแทนไม่กลายเป็นผีญาติของตระกูล', !deadKinOf(swap).some((e) => e.role === 'peer'));
   check('tld08 ไม่มีคนใหม่: ตายตอน 60 · ไม่เคยกดแข่ง · เรื่องเปิดแล้ว · ยังอยู่', [lost(60), lost(30, null), lost(30, 'respect'), lost(30, 'rival', 'rival'), life()].every((st) => replaceLostRival(st) === null));
   const E = await import('../src/engine/index.mjs');
   const card = { id: 'feud_heir', type: 'A', stage: 'กลางคน', category: 'society', years: [2500, 2650], title: 'ลูก', text: 'ลูก', when: { family: [heir] }, choices: [{ id: 'a', text: 'ก' }] };
