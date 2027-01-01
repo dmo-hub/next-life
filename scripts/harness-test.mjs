@@ -12274,7 +12274,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   };
   const sent = booked('enemy');
   check('tld08 ลูกของเขา: เกมนัดส่งเองครั้งเดียว ภายใน 3 ปีหลังเขาตาย', sent.first === 1 && sent.n === 1 && sent.wait >= 1 && sent.wait <= 3);
-  check('tld08 ลูกของเขา: ไม่เป็นอริ หรือไม่มีการ์ดในเนื้อหา = ไม่นัด', booked('rival').n === 0 && booked('enemy', content).n === 0);
+  check('tld08 ลูกของเขา: ไม่เป็นอริ หรือไม่มีการ์ดในเนื้อหา = ไม่นัด', booked('rival').n === 0 && booked('enemy', { ...content, events: content.events.filter((e) => e.id !== 'feud_heir') }).n === 0);
 }
 // ขบวน 23: การ์ดดูแลโรค (374) · อัตราลดของโรคที่นัด (191) · ของบำรุง (197) อยู่ด้วยกัน — บวกกันตรง ๆ ไม่ตัวไหนลบล้างหรือคูณอีกตัว
 {
