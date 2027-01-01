@@ -3932,6 +3932,29 @@ function notesBoot(newDevice) {
 // เซฟเก่าไม่มี since → engine ไม่ส่ง together · ไม่โชว์ 0 ปี
 const COURT_STAGE_WORD = { met: 'เพิ่งรู้จัก', courting: 'กำลังจีบ' };
 const togetherText = (m) => (m.together ? ` · อยู่ด้วยกัน ${m.together} ปี` : '');
+// ใต้ชื่อคน (ใบ 481): สภาพตอนนี้ แล้วเรื่องที่ผ่านด้วยกันใหม่สุดก่อน · ข้อความมาจากแกนทั้งหมด
+const PAST_SHOWN = 2;
+function withPast(li, m) {
+  const past = m.shared ?? [];
+  if (!past.length && !m.nowText) return li;
+  const sub = el('ul', 'past');
+  let open = false;
+  const draw = () => {
+    sub.replaceChildren(...(m.nowText ? [el('li', 'now', m.nowText)] : []), ...past.slice(0, open ? past.length : PAST_SHOWN).map((x) => el('li', null, `ตอนคุณ ${x.age} · ${x.text}`)));
+    const rest = past.length - PAST_SHOWN;
+    if (rest <= 0) return;
+    const b = el('button', null, open ? 'ย่อ' : `ดูอีก ${rest} เรื่อง`);
+    b.type = 'button';
+    b.setAttribute('aria-expanded', String(open));
+    b.onclick = () => { open = !open; draw(); sub.querySelector('button').focus(); };
+    const last = el('li');
+    last.append(b);
+    sub.append(last);
+  };
+  draw();
+  li.append(sub);
+  return li;
+}
 function kinList(members, mateName = null) {
   const rank = (m) => FAMILY_ORDER.indexOf(m.role) * 2 + (m.alive ? 0 : 1);
   const withMate = (m) => (m.role === 'child' && mateName?.get(m.by) ? `ลูกกับ${mateName.get(m.by)}` : null);
@@ -3941,7 +3964,7 @@ function kinList(members, mateName = null) {
     .sort((a, b) => rank(a.m) - rank(b.m) || (a.m.order ?? 0) - (b.m.order ?? 0) || a.i - b.i)
     .forEach(({ m }) => {
       const who = m.name ? `${kinWord(m)} · ${m.name}` : kinWord(m);
-      const row = (text, gone) => ul.append(el('li', gone ? 'gone' : null, text));
+      const row = (text, gone) => ul.append(withPast(el('li', gone ? 'gone' : null, text), m));
       // ฝูงเป็นทรัพย์สิน นับเป็นหน่วยเดียว — ไม่มีอายุรายตัวหรือความผูกพันให้บอก
       if (m.role === 'herd') return row(m.alive && !m.left ? `${who} · เลี้ยงไว้` : `${who} · หมดไปแล้ว`, !m.alive || !!m.left);
       // ยกให้คนอื่น/หายไป ≠ ตาย — จางไม่ขีด (ตัวที่ยกให้แล้วตายภายหลังก็ยังเป็นตัวที่ยกให้)
@@ -3951,7 +3974,7 @@ function kinList(members, mateName = null) {
       if (!m.alive) {
         const li = el('li', 'dead');
         li.append(el('s', null, who), ` · ${adopted ? `${adopted} · ` : ''}${m.diedAge != null ? `จากไปตอนอายุ ${m.diedAge}` : 'จากไปแล้ว'}${togetherText(m)}${withMate(m) ? ` · ${withMate(m)}` : ''}`);
-        return ul.append(li);
+        return ul.append(withPast(li, m));
       }
       // คนจีบ: ชื่อนำแถว (ไม่มีคำเรียกนำ — หัวบอกแล้ว) · ไม่มีความผูกพัน ขั้นแทน
       if (m.role === 'courter') return row([m.name ?? 'คนจีบ', m.age != null && `อายุ ${m.age}`, COURT_STAGE_WORD[m.stage]].filter(Boolean).join(' · '), false);
