@@ -1,6 +1,6 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START, isDivorced } from './family.mjs';
 import { closingVoices, memoryKeys } from './shared-past.mjs';
 import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE, yearKey } from './era.mjs';
@@ -2910,6 +2910,7 @@ function drawCard(st) {
     arcDefer(st);
     feudHold(st);
     awayDefer(st);
+    secretPlan(st);
     waitDefer(st, year);
     let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
     // ผลย้อนที่นัดไว้ปีนี้กินโควตาแบบเรื่องต่อ — หลักไมล์ที่ออกจาก dueAt เหมือนกันไม่หัก
@@ -2988,6 +2989,39 @@ function arcDefer(st) {
     const e = x.age === st.age && ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
     if (e?.arc && !st.done[e.id]) x.age = Math.max(x.age, arcFrom(st, e.arc));
   }
+}
+
+// คู่ครองมีเรื่องดีที่ปิดไว้ (ใบ 483): เลือกด้วย stream ของ seed กับ id คู่ ไม่ดึงตัวสุ่มของชีวิต · ชีวิตที่ไม่เคยแต่งไม่มีช่องใดเพิ่ม
+// วางแผนรายปีแทนตอนแต่ง เซฟเก่าที่แต่งแล้วจึงได้ด้วย · ชีวิตละเรื่องเดียว ยกเลิกแล้วไม่ย้ายไปคู่คนใหม่
+export const SECRET_PLAN = { salt: 0x0c483, card: 'spouse_drawer_01', share: 1 / 3, delay: [2, 8] };
+function secretPlan(st) {
+  const m = (st.kin ?? []).findLast((x) => x.role === 'spouse' && x.alive && !isDivorced(x));
+  if (st.secret) {
+    if (!st.done[SECRET_PLAN.card] && m?.id !== st.secret.who) st.scheduled = st.scheduled.filter((x) => x.event !== SECRET_PLAN.card);
+    return;
+  }
+  if (!m || !lifeEventIndex(st.content.events).pos.has(SECRET_PLAN.card)) return;
+  const rng = makeRng(mixSeed(st.seed ^ SECRET_PLAN.salt, m.id));
+  if (rng.next() >= SECRET_PLAN.share) return;
+  st.secret = { who: m.id, kind: rng.next() < 0.5 ? 'save' : 'gave' };
+  // นับจากปีแต่ง · เลยมาแล้ว (เซฟเก่า) = นัดปีถัดไป
+  const age = Math.max(st.age + 1, (m.since ?? st.age) + rng.int(...SECRET_PLAN.delay));
+  st.scheduled.push({ event: SECRET_PLAN.card, age, wait: true, who: m.id });
+}
+// เฉลยเฉพาะชีวิตที่เห็นพิรุธแล้ว · คู่เคยนอกใจ = ไม่เฉลย · หย่าหลังเห็นพิรุธใช้ข้อความชุดหย่า
+function secretLine(st) {
+  if (!st.secret || !st.done[SECRET_PLAN.card] || st.flags.spouse_cheated) return null;
+  const m = st.kin.find((x) => x.id === st.secret.who);
+  if (!m) return null;
+  const { name } = m;
+  if (!isDivorced(m)) {
+    return st.secret.kind === 'save'
+      ? `ลิ้นชักล่างสุดของตู้เปิดได้แล้ว ข้างในเป็นห่อเงินเรียงตามปี ทุกห่อ${name}เขียนชื่อคุณไว้`
+      : `ลิ้นชักล่างสุดของตู้มีจดหมายชวน${name}ไปทำงานไกลบ้าน ลงวันที่ปีที่บอกคุณว่าใส่แค่ของเก่า ด้านหลังเขียนว่า "ไม่ไป"`;
+  }
+  if (st.secret.kind === 'save') return `ลิ้นชักล่างสุดของตู้ไม่ได้ล็อกมาตั้งแต่วันที่${name}ย้ายออก ข้างในมีห่อเงินเขียนชื่อคุณ`;
+  const long = (m.divorcedAge ?? 0) - (st.fired[SECRET_PLAN.card]?.age ?? 0) >= 3;
+  return `จดหมายชวน${name}ไปทำงานไกลบ้านยังอยู่ในลิ้นชัก ด้านหลังเขียนว่า "ไม่ไป"${long ? ' ลงวันที่ก่อนหย่าหลายปี' : ''}`;
 }
 
 // นัดชนิดรอได้ (ใบ 145): ถึงปีแต่การ์ดยังออกไม่ได้ = เลื่อนทีละปีจนออกได้ ไม่ถูกกรองทิ้งเงียบ · ไม่ดึงเลขสุ่ม
@@ -3907,6 +3941,8 @@ function deathCard(st) {
   if (dreams.length) card.dreams = dreams;
   const pets = petsAfter(st);
   if (pets) card.pets = pets;
+  const secret = secretLine(st);
+  if (secret) card.secret = secret;
   // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)
   const fates = childFates(st, standingOf(st));
   // คนใกล้สุดพูดถึงเรา (ใบ 482) · คนหายไม่มีใครรู้ว่าตาย และตายตอนเด็กมีบันทึกของตัวเอง

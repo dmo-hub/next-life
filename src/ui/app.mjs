@@ -3296,6 +3296,7 @@ function render(card) {
     const sum = [];
     // ความฝันวัยเด็ก (ใบ 399): บนสุดของแท็บ แยกจากบรรทัดปณิธานท้ายแท็บ
     for (const d of card.dreams ?? []) sum.push(el('p', 'sub', `${d.ok ? '★' : '✕'} ฝันวัยเด็ก: ${DREAM_NAME[d.id]}`));
+    if (card.secret) sum.push(el('p', 'sub', card.secret));
     // ช่วงชราไม่มีการ์ดเปลี่ยนช่วงมาปิด บรรทัดสภาพโลกจึงมาขึ้นที่นี่ · ช่วงอื่นไม่ขึ้นบนใบมรณะ · คนหายยังไม่จบช่วง
     if (!gone && card.recap.stage === 'ชรา' && card.recap.world) sum.push(el('p', 'sub', card.recap.world));
     // คนหายไม่รู้อายุตาย จึงเทียบรุ่นไม่ได้ (B142) · ตายในขวบแรกไม่มีใคร "จากไปก่อน" ให้นับ

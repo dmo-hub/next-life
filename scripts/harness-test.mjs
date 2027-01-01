@@ -5764,6 +5764,125 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 41 จ่ายซอง/รับเส้นล้างตัวนับ · ทางอื่นในใบเดียวกันไม่ล้าง', !wrong.length, wrong.join(' '));
 }
 
+// คู่ครองมีเรื่องดีที่ปิดไว้ (thai-life-deep ใบ 483): พิรุธหนึ่งใบ เฉลยบนการ์ดตายเฉพาะชีวิตที่เห็นพิรุธ
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const CARD = E.SECRET_PLAN.card;
+  const share = E.SECRET_PLAN.share;
+  E.SECRET_PLAN.share = 1;
+  const press = (st, card) => { if (card.choices?.length) E.choose(st, card.choices.findIndex((_, n) => !card.locked?.[n] && !card.hidden?.[n])); };
+  // เดินด้วยการจั่วจริง: แกนวางแผนนัดตอนจั่วของปี ไม่ใช่ใน stepYear
+  const year = (st) => {
+    const until = st.age + 1;
+    for (let i = 0; i < 60 && !st.dead && st.age < until; i++) { st.health = 100; press(st, E.nextCard(st)); }
+  };
+  const wed = (st, since = st.age) => {
+    const m = E.addMember(st, 'spouse');
+    Object.assign(m, { since, status: 'together' });
+    st.flags.married = true;
+    return m;
+  };
+  const life = (k) => {
+    const st = newLife(mixSeed(483, k), content);
+    Object.assign(st, { age: 30, money: 1e9 });
+    const m = wed(st);
+    year(st);
+    return { st, m };
+  };
+  const planned = (st) => st.scheduled.filter((x) => x.event === CARD);
+  // เล่นจนการ์ดพิรุธออก · คืน false = ไม่ออกในช่วงที่ให้
+  const see = (st, years = 14) => {
+    const until = st.age + years;
+    for (let i = 0; i < 400 && !st.dead && st.age <= until; i++) {
+      st.health = 100;
+      const card = E.nextCard(st);
+      if (card.id === CARD) {
+        E.choose(st, 0);
+        st.queue = [];
+        return true;
+      }
+      if (card.choices?.length) E.choose(st, card.choices.findIndex((_, n) => !card.locked?.[n] && !card.hidden?.[n]));
+    }
+    return false;
+  };
+  const die = (st) => { st.dead = true; st.queue = []; st.due = []; return E.nextCard(st); };
+  const seenLife = (kind) => {
+    for (let k = 0; k < 200; k++) {
+      const x = life(k);
+      if (x.st.secret?.kind !== kind) continue;
+      const age = x.st.age;
+      if (see(x.st) && x.m.alive && x.m.status === 'together') return { ...x, wedAge: age, seenAge: x.st.fired[CARD].age };
+    }
+    return null;
+  };
+
+  const p = life(1);
+  const plan = planned(p.st);
+  check('ใบ 483 แต่งแล้วนัดพิรุธใบเดียว 2–8 ปีหลังแต่ง ผูกกับคู่', plan.length === 1 && plan[0].who === p.m.id && plan[0].wait && plan[0].age - p.m.since >= 2 && plan[0].age - p.m.since <= 8, JSON.stringify(plan));
+  for (const kind of ['save', 'gave']) {
+    const a = seenLife(kind);
+    const text = die(a.st).secret ?? '';
+    check(`ใบ 483 อยู่ด้วยกันจนตาย (${kind}) เฉลยพร้อมชื่อคู่`, text.includes(a.m.name) && text.startsWith('ลิ้นชักล่างสุดของตู้') && !text.includes('ย้ายออก'), text);
+    const w = seenLife(kind);
+    w.m.alive = false;
+    check(`ใบ 483 ม่ายหลังเห็นพิรุธ (${kind}) ใช้ข้อความชุดอยู่ด้วยกัน`, die(w.st).secret === text.replaceAll(a.m.name, w.m.name), die(w.st).secret);
+    const d = seenLife(kind);
+    Object.assign(d.m, { status: 'divorced', divorcedAge: d.seenAge + 5 });
+    const far = die(d.st).secret ?? '';
+    d.st.dead = false;
+    d.m.divorcedAge = d.seenAge + 1;
+    const near = die(d.st).secret ?? '';
+    const split = kind === 'save' ? far.includes('ย้ายออก') && near === far : far.includes('ลงวันที่ก่อนหย่าหลายปี') && !near.includes('ก่อนหย่า') && near.includes('ไม่ไป');
+    check(`ใบ 483 หย่าหลังเห็นพิรุธ (${kind}) ใช้ข้อความชุดหย่า`, split && far.includes(d.m.name), `${far} | ${near}`);
+  }
+  const c = seenLife('save');
+  c.st.flags.spouse_cheated = true;
+  check('ใบ 483 คู่เคยนอกใจ ไม่เฉลย', die(c.st).secret === undefined);
+  const u = life(2);
+  check('ใบ 483 ยังไม่เห็นพิรุธ ตายแล้วไม่เฉลย', die(u.st).secret === undefined);
+
+  const gone = life(3);
+  Object.assign(gone.m, { status: 'divorced', divorcedAge: gone.st.age });
+  year(gone.st);
+  const second = wed(gone.st);
+  const again = see(gone.st);
+  check('ใบ 483 หย่าก่อนพิรุธ: ยกเลิกนัด ไม่ไปออกกับคู่คนใหม่', !again && planned(gone.st).length === 0 && gone.st.secret.who !== second.id && die(gone.st).secret === undefined, `${again} ${JSON.stringify(planned(gone.st))}`);
+  const widow = life(4);
+  widow.m.alive = false;
+  check('ใบ 483 คู่ตายก่อนพิรุธ: ยกเลิกนัด', !see(widow.st) && planned(widow.st).length === 0);
+
+  // แยกกันอยู่ · ต่างแดน · บวช = รอ ไม่ทิ้ง แล้วออกเมื่อกลับมา
+  for (const [label, hold, release] of [
+    ['แยกกันอยู่', (x) => { x.m.status = 'apart'; }, (x) => { x.m.status = 'together'; }],
+    ['ต่างแดน', (x) => { x.st.outside = { kind: 'abroad', since: x.st.age }; }, (x) => { delete x.st.outside; }],
+    ['บวช', (x) => { x.st.outside = { kind: 'monk', since: x.st.age }; }, (x) => { delete x.st.outside; }],
+  ]) {
+    const x = life(5);
+    hold(x);
+    // ตรึงทุกปี: เกมพาคนออกจากบ้านกลับเองได้ระหว่างรอ
+    for (let i = 0; i < 10; i++) { hold(x); year(x.st); }
+    const waiting = planned(x.st).length === 1 && !x.st.done[CARD];
+    release(x);
+    check(`ใบ 483 ${label}: การ์ดรอ แล้วออกเมื่อกลับมา`, waiting && see(x.st, 4), `รอ ${waiting}`);
+  }
+
+  const old = newLife(mixSeed(483, 6), content);
+  Object.assign(old, { age: 50, money: 1e9 });
+  wed(old, 25);
+  year(old);
+  const at = old.scheduled.find((x) => x.event === CARD)?.age ?? old.fired[CARD]?.age;
+  check('ใบ 483 เซฟเก่าที่แต่งมานาน นัดจากปีปัจจุบัน ไม่ตกหล่น', at !== undefined && at - 50 <= 3, `อายุ ${old.age} นัด/ออก ${at}`);
+  const single = newLife(mixSeed(483, 7), content);
+  single.age = 30;
+  year(single);
+  check('ใบ 483 ไม่เคยแต่ง ไม่มีช่องและไม่มีนัดเพิ่ม', !('secret' in single) && planned(single).length === 0);
+  E.SECRET_PLAN.share = share;
+  let picked = 0;
+  for (let k = 0; k < 600; k++) if (life(1000 + k).st.secret) picked++;
+  check('ใบ 483 คู่ที่มีความลับราว 1 ใน 3', picked > 150 && picked < 250, `${picked}/600`);
+}
+
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
 {
   const E = await import('../src/engine/index.mjs');
