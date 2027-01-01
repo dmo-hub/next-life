@@ -3,7 +3,7 @@
 // ชะตาการตายของพ่อแม่และลำดับสุ่มของโลกจึงเหมือนก่อนมีระบบนี้ทุกหลัก
 import { makeRng, mixSeed } from './rng.mjs';
 import { pickName } from './birth.mjs';
-import { cohortNature } from './cohort.mjs';
+import { cohortNature, cohortAt } from './cohort.mjs';
 import { kinDeathRoll, kinCause, inherit, KIN_ILL_TEXT } from './death.mjs';
 import { yearKey } from './era.mjs';
 import { craftSecret, craftTop } from './craft.mjs';
@@ -213,7 +213,7 @@ function addFriend(st, extra) {
   const rng = makeRng(mixSeed(st.seed ^ FRIEND.salt, id));
   const sex = extra.sex ?? (rng.next() < 0.5 ? 'ชาย' : 'หญิง');
   const born = extra.born ?? st.birthYear + rng.int(-FRIEND.gap, FRIEND.gap);
-  const name = pickName(mixSeed(st.seed, 0x4b1d + id), sex, born, st.content.era.names, kinTakenNames(st), cohortOf(st)?.name);
+  const name = extra.name ?? pickName(mixSeed(st.seed, 0x4b1d + id), sex, born, st.content.era.names, kinTakenNames(st), cohortOf(st)?.name);
   const m = { id, role: 'peer', sex, born, alive: true, diedAge: null, name, bond: extra.bond ?? BOND_START.peer, own: true };
   st.kin.push(m);
   if (st.kinFocus) st.kinFocus.friend = id;
@@ -504,6 +504,20 @@ export function applyFamily(st, c, care = 0) {
     // คู่ใจทีละ 1 ตัว — เนื้อหากั้นด้วย when อยู่แล้ว ตรงนี้กันเผื่อหลุด (ไม่เพิ่มตัวที่สอง)
     if (op.add === 'pet' && livingOf(st, 'pet').length) continue;
     if (op.add === 'stepchild' && livingOf(st, 'stepchild').length) continue;
+    if (op.add === 'friend' && op.from === 'courter') {
+      const ex = st.kin.findLast((m) => m.role === 'courter' && m.left && m.alive);
+      addMember(st, 'friend', ex && { sex: ex.sex, born: ex.born, name: ex.name });
+      continue;
+    }
+    // ตัดขาด (decisions 1158): เพื่อนรุ่นกลายเป็นคู่อริ คนที่สองแค่ออกจากวง
+    if (op.cut) {
+      const m = focusOf(st, op.cut);
+      if (m?.cohort && m.alive) m.feud = 'enemy';
+      else if (m?.alive) {
+        m.left = true;
+        m.leftAge = st.age;
+      }
+    }
     if (op.add) for (let i = 0; i < (op.n ?? 1); i++) addMember(st, op.add, ANIMAL.includes(op.add) ? { kind: op.kind, life: op.life, name: op.name } : op.adopted ? { adopted: true, age: op.age } : { age: op.age, arranged: op.arranged, craft: op.craft === 'any' ? craftTop(st, st.content.craft, st.age) : op.craft });
     if (op.bond) bondAdd(st, bondTargets(st, op.bond), op.d);
     if (op.teach) passSecret(st, op.teach);
@@ -830,10 +844,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => isRole(m, f.role) && !m.left).map((m) => ({ ...(f.dying !== undefined && { dying: diesNextYear(st, m) }), id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, feud: m.feud, died: m.diedAge ?? undefined, craft: m.craft, arranged: m.arranged, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role], path: m.path }));
+    : (st.kin ?? []).filter((m) => isRole(m, f.role) && !m.left).map((m) => ({ ...(f.dying !== undefined && { dying: diesNextYear(st, m) }), ...(f.role === 'friend' && { second: !m.cohort, opposite: m.sex !== st.sex }), ...(f.kids !== undefined && { kids: cohortAt(st.content.era, st.seed, m, memberAge(st, m, year)).children > 0 }), id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, feud: m.feud, died: m.diedAge ?? undefined, craft: m.craft, arranged: m.arranged, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role], path: m.path }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน · path = ทางเรียนที่ลงไว้ ต้องตรงทุกขั้น
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.died === undefined || (m.died !== undefined && kinInRange(m.died, f.died))) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.feud === undefined || [].concat(f.feud).includes(m.feud ?? 'none')) && (f.taught === undefined || !!m.craft === f.taught) && (f.arranged === undefined || m.arranged === f.arranged) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond)) && (f.dying === undefined || m.dying === f.dying) && (f.path === undefined || Object.entries(f.path).every(([step, pick]) => m.path?.[step] === pick)) && (f.path_not === undefined || Object.entries(f.path_not).every(([step, picks]) => ![].concat(picks).includes(m.path?.[step])));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.died === undefined || (m.died !== undefined && kinInRange(m.died, f.died))) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.feud === undefined || [].concat(f.feud).includes(m.feud ?? 'none')) && (f.taught === undefined || !!m.craft === f.taught) && (f.arranged === undefined || m.arranged === f.arranged) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond)) && (f.dying === undefined || m.dying === f.dying) && (f.second === undefined || m.second === f.second) && (f.opposite === undefined || m.opposite === f.opposite) && (f.kids === undefined || m.kids === f.kids) && (f.path === undefined || Object.entries(f.path).every(([step, pick]) => m.path?.[step] === pick)) && (f.path_not === undefined || Object.entries(f.path_not).every(([step, picks]) => ![].concat(picks).includes(m.path?.[step])));
 export function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
@@ -864,6 +878,9 @@ export function focusFriend(st, conds, who) {
   const m = fit.find((x) => x.id === who) ?? fit.find((x) => x.id === st.kinFocus.friend) ?? fit[0];
   if (m) st.kinFocus.friend = m.id;
 }
+
+// คนนี้ผ่านเงื่อนไข friend ของการ์ดทุกข้อไหม — นัดบอกลาต้องเลือกใบตามคนที่จะจากไป ไม่ใช่ตามใครก็ได้ในวง
+export const friendFits = (st, conds, m) => (conds ?? []).filter((f) => f.role === 'friend').every((f) => famPool(st, f).some((x) => x.id === m.id && famFit(x, f)));
 
 // ทอยของปีหน้าล่วงหน้า (decisions 1166): เพื่อนใช้เลขสุ่มจาก seed+id+ปี จึงอ่านได้โดยไม่ขยับ stream ไหน
 export function diesNextYear(st, m) {

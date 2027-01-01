@@ -12735,6 +12735,36 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     check('ใบ 12 เพื่อนคนที่สองไม่ขยับเลขสุ่มของใคร', draw(a) === draw(b), '');
   }
   {
+    const { st, old, next } = two();
+    E.applyFamily(st, { family: [{ cut: 'friend' }] });
+    check('ใบ 12 ตัดขาดคนที่สอง = ออกจากวง ไม่เป็นอริ', next.left === true && next.feud === undefined && !old.left, `${next.left} · ${next.feud}`);
+    st.kinFocus.friend = old.id;
+    E.applyFamily(st, { family: [{ cut: 'friend' }] });
+    check('ใบ 12 ตัดขาดเพื่อนรุ่น = เป็นคู่อริ ยังไม่หายไปไหน', old.feud === 'enemy' && !old.left, `${old.feud} · ${old.left}`);
+  }
+  {
+    const st = life(77);
+    const ex = E.addMember(st, 'courter');
+    ex.left = true;
+    E.applyFamily(st, { family: [{ add: 'friend', from: 'courter' }] });
+    const got = st.kin.find((m) => m.own && !m.cohort && m.role === 'peer');
+    check('ใบ 12 คนที่รับคำปฏิเสธได้ = คนเดิม ชื่อเดิม', got?.name === ex.name && got?.sex === ex.sex && got?.born === ex.born, `${got?.name} · ${ex.name}`);
+  }
+  {
+    const { st, next } = two();
+    const opposite = next.sex !== st.sex;
+    check('ใบ 12 second เลือกคนที่ไม่ใช่เพื่อนรุ่น · opposite เทียบเพศกับเรา', E.familyOk(st, { role: 'friend', second: true, count: [1, 1] }) && E.familyOk(st, { role: 'friend', second: true, opposite }) && !E.familyOk(st, { role: 'friend', second: true, opposite: !opposite }), '');
+  }
+  {
+    const teach = content.events.find((e) => e.id === 'friend_bye_entrust').choices[0];
+    const st = life(88);
+    st.age = 50;
+    for (let i = 0; i < 2; i++) E.addMember(st, 'disciple');
+    const open2 = !E.familyOk(st, teach.hide_if.family[0]);
+    E.addMember(st, 'disciple');
+    check('ใบ 19 ศิษย์ครบ 3 ปุ่มรับสอนถูกซ่อน (1379)', open2 && E.familyOk(st, teach.hide_if.family[0]), '');
+  }
+  {
     // ตัวทำนายต้องตรงกับการทอยจริงของปีถัดไปทุกคน ทั้งคนที่ตายและคนที่รอด
     let wrong = 0, dead = 0, alive = 0;
     for (let seed = 0; seed < 600; seed++) {
