@@ -61,7 +61,7 @@ events:
       - id: pray
         text: "ตั้งจิตอธิษฐาน"
         opens: funeral_pray_01
-        requires: {flags: {not: [wish_pray]}, reason: "อธิษฐานไว้แล้ว"}
+        requires: {flags: {not: [wish_pray]}, reason: "ตัดสินใจไปแล้ว"}
         merit: [{cat: neutral}]
 
   - id: funeral_rite_01

@@ -12997,6 +12997,11 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const P = (id) => E.PATHS.findIndex((x) => x.id === id);
   const trip = E.playAfterlife(run('reborn', flow).st, (c, rng, af) => (c.kind === 'path' ? P(af.isekaiLives.length ? 'reborn' : 'isekai') : Math.max(0, (c.locked ?? []).findIndex((x) => !x))));
   check('ใบ 168 ผ่านชาติต่างโลกแล้วเกิดใหม่ คำขอยังอยู่', trip.isekaiLives.length > 0 && trip.heir?.wishBirth?.ask === 'era_fields', `${trip.isekaiLives.length} · ${trip.path} · ${trip.heir?.wishBirth?.ask}`);
+  // หลังวันโลกสิ้นบ้านสุ่มใหม่เหมือนเกิดใหม่ คำขอจึงยังมีผล (decisions 1578)
+  const ended = run('reborn', flow).st;
+  ended.worldEnded = true;
+  const after = E.playAfterlife(ended, (c) => (c.kind === 'path' ? 0 : Math.max(0, (c.locked ?? []).findIndex((x) => !x))));
+  check('ใบ 168 หลังวันโลกสิ้น คำขอยังมีผล', after.heir.wishBirth?.ask === 'era_fields' && after.heir.tier === null, `${after.path} · ${after.heir.wishBirth?.ask} · ${after.heir.tier}`);
   const N = 4000;
   const share = (list) => list.filter(Boolean).length / list.length;
   const expect = (p, x) => (x * p) / (1 + (x - 1) * p);
