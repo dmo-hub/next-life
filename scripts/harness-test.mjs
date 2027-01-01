@@ -2461,7 +2461,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   // พรหมทางเกิดเป็นลูกเดินจนเกิดใหม่ได้
   const lives = [];
-  for (let i = 0; lives.length < 3 && i < 60; i++) {
+  for (let i = 0; lives.length < 3 && i < 300; i++) {
     const st = playLife(mixSeed(116, i), content, BOTS.สุ่ม).state;
     if (!E.heirCandidates(st).length) continue;
     Object.assign(st.ledger, { sin: 0, merit: 25 });
@@ -11845,7 +11845,7 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const R = await import('../src/engine/rank.mjs');
   const L = await import('../src/engine/life.mjs');
   const at = (seed, seen) => {
-    const x = Object.assign(newLife(seed, content), { age: 30, workFrom: 22, occupation: content.era.careers.ladders.gov.steps[0].occ, ladder: { id: 'gov', rank: 0, since: 22, prog: 0, from: 22 }, knowledge: 80, scheduled: [] });
+    const x = Object.assign(newLife(seed, content), { age: 30, workFrom: 22, occupation: content.era.careers.ladders.gov.steps[0].occ, ladder: { id: 'gov', rank: 0, since: 22, prog: 0, from: 22 }, knowledge: 80, scheduled: [], rivalPromo: 'old' });
     x.occupationName = content.era.finance.occupations.find((o) => o.id === x.occupation).name;
     if (seen) x.promoSeen = { promo_gov_0: seen };
     x.ladder.prog = R.PROMO.gov[0].years;
@@ -12719,8 +12719,11 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('tld49 คนใหม่: id และชื่อไม่ซ้ำ งานตรงกับการ์ด', m !== dead && m.alive && m.id !== dead.id && m.name !== dead.name && m.work === 'รับราชการ' && card.text.includes(m.name));
   const [fight, slander, quit] = card.choices;
   check('tld49 ระดับแค้น: สู้ = คู่ปรับ · ใส่ร้าย = อริ เลื่อนแน่ · ถอย = นับถือกัน', fight.family[0].feud === 'rival' && slander.family[0].feud === 'enemy' && slander.outcomes.length === 1 && slander.outcomes[0].effects.promote === 1 && quit.family[0].feud === 'honor' && quit.outcomes[0].effects.promote === 0);
-  const [foeFight, , foeQuit] = R.askRivalPromo(life('gov', 0, { feud: 'enemy' })).choices;
+  const [foeFight, foeSlander, foeQuit] = R.askRivalPromo(life('gov', 0, { feud: 'enemy' })).choices;
   check('tld49 เป็นอริอยู่แล้ว: สู้กับถอยไม่ล้างแค้น', !foeFight.family && !foeQuit.family);
+  check('tld49 เป็นอริอยู่แล้ว: ชนะ แพ้ ใส่ร้าย ใช้ประโยคคู่อริ', foeFight.outcomes[0].text.startsWith('เขาลุกออกไปก่อนใคร') && foeFight.outcomes[1].text.startsWith('เขาเดินผ่านคุณช้า') && foeSlander.outcomes[0].text.startsWith('อีกสามวันมีคนมาบอก'));
+  const trade = (occupation) => { const x = life('trade'); x.occupation = occupation; const c = R.askRivalPromo(x); return [c.title, c.choices[1].text, cohortOf(x).work]; };
+  check('tld49 ชาวนากับค้าขาย: หัวการ์ดกับปุ่มแยกสาย · คู่แข่งจดงานค้าขาย', JSON.stringify([trade('farmer'), trade('service')]) === JSON.stringify([['เก้าอี้ตัวเดียว', 'เอาเรื่องเขาไปเล่าให้กรรมการ', 'ค้าขาย'], ['ห้องหัวมุมห้องเดียว', 'เอาเรื่องเขาไปบอกเจ้าของตึก', 'ค้าขาย']]));
   st.due = [{ kind: 'eraEvent', ev: card, age: st.age }];
   check('tld49 ใบค้างข้ามปี: สร้างใหม่เป็นใบเดิม ไม่ได้คนที่สอง', R.refreshPromo(st) && st.due.length === 1 && st.due[0].ev.id === 'promo_rival' && st.due[0].ev.text === card.text && cohortOf(st) === m);
 }
