@@ -214,14 +214,17 @@ export const COHORT_FEUDS = ['honor', 'rival', 'enemy'];
 export const isEnemy = (m) => m?.feud === 'enemy';
 // คนกด "แข่งกัน" แล้วเพื่อนตายก่อนเรื่องเปิด: คนใหม่รับช่องเพื่อนรุ่นต่อ การ์ดเปิดเรื่องชุดเดิมจึงใช้ได้ · ตายหลังอายุนี้ไม่เหลือใบเปิดเรื่องให้แข่ง
 const NEW_RIVAL_BEFORE = 60;
+// คนมาใหม่ไม่มีอดีตร่วมให้ใบเพื่อนรุ่นช่วงหลังเล่า · สองใบนั้นออกจากนัดอย่างเดียว ถอนนัดจึงพอ
+function dropLateMeets(st) {
+  st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
+}
 export function replaceLostRival(st) {
   const old = cohortOf(st);
   if (!old || old.alive || old.feud || old.tie !== 'rival' || !(old.diedAge < NEW_RIVAL_BEFORE)) return null;
   const m = addMember(st, 'peer', { cohort: true, id: old.id + 1, sex: st.sex, born: st.birthYear });
   m.tie = 'rival';
   delete old.cohort;
-  // คนมาใหม่ไม่มีอดีตร่วมให้ใบเพื่อนรุ่นช่วงหลังเล่า · สองใบนั้นออกจากนัดอย่างเดียว ถอนนัดจึงพอ
-  st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
+  dropLateMeets(st);
   return m;
 }
 // ที่ทำงานเป็นที่มาอีกทางของคู่แข่งคนเดียว (tld 49): เพื่อนรุ่นยังอยู่ = คนเดิม · ตายก่อนเรื่องเปิดหรือไม่มี = คนใหม่ · เรื่องเปิดแล้วเขาตาย = ไม่มีคนที่สอง
@@ -237,6 +240,7 @@ export function meetWorkRival(st, work) {
     m = addMember(st, 'peer', { cohort: true, ...(old && { id: old.id + 1 }), sex: st.sex, born: st.birthYear });
     m.tie = 'rival';
     if (old) delete old.cohort;
+    dropLateMeets(st);
   }
   // ตารางหน้าจบและการ์ดนัดเจอต้องบอกงานตรงกับที่การ์ดเล่าว่าเขาทำที่เดียวกับเรา
   m.work = work;

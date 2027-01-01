@@ -12717,6 +12717,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const card = R.askRivalPromo(st);
   const m = cohortOf(st);
   check('tld49 คนใหม่: id และชื่อไม่ซ้ำ งานตรงกับการ์ด', m !== dead && m.alive && m.id !== dead.id && m.name !== dead.name && m.work === 'รับราชการ' && card.text.includes(m.name));
+  const meets = (x) => x.scheduled.filter((e) => e.event === 'cohort_mid' || e.event === 'cohort_old').length;
+  check('tld49 คนใหม่ไม่ได้ใบเพื่อนรุ่นวัยทำงานกับวัยปลาย · คนเดิมยังได้', meets(st) === 0 && ['moved', 'old'].every((kind) => { const x = life('gov', 0, kind === 'old' ? { tie: 'rival' } : undefined); R.askRivalPromo(x); return meets(x) === 2; }));
   const [fight, slander, quit] = card.choices;
   check('tld49 ระดับแค้น: สู้ = คู่ปรับ · ใส่ร้าย = อริ เลื่อนแน่ · ถอย = นับถือกัน', fight.family[0].feud === 'rival' && slander.family[0].feud === 'enemy' && slander.outcomes.length === 1 && slander.outcomes[0].effects.promote === 1 && quit.family[0].feud === 'honor' && quit.outcomes[0].effects.promote === 0);
   const [foeFight, foeSlander, foeQuit] = R.askRivalPromo(life('gov', 0, { feud: 'enemy' })).choices;
