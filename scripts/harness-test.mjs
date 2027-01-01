@@ -12601,6 +12601,30 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
+// ใบ 507: การ์ดค่าเทอมมหาวิทยาลัยกับการ์ดจบ ปวช. ไม่ถามซ้ำทับทางที่ลูกคนนั้นตกลงไปแล้ว
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const cond = (id) => content.events.find((e) => e.id === id).when.family[0];
+  const house = (kids) => {
+    const st = newLife(mixSeed(507, 1), content);
+    st.kin = st.kin.filter((m) => m.role !== 'child');
+    const ids = kids.map((p3) => { const m = E.addMember(st, 'child', { age: 19 }); m.path = { p2: 'voc', ...(p3 && { p3 }) }; return m.id; });
+    return { st, ids };
+  };
+  const open = (id) => [undefined, 'uni', 'work', 'hvoc'].filter((p3) => familyOk(house([p3]).st, cond(id))).map((p3) => p3 ?? 'ยังไม่ตั้ง').join(' ');
+  const uni = open('mid_kid_uni_01');
+  check('ใบ 507 การ์ดมหาวิทยาลัยออกเฉพาะลูกที่ยังไม่ตั้งทางหรือเลือกมหาวิทยาลัย', uni === 'ยังไม่ตั้ง uni', uni);
+  for (const id of ['kidpath_voc_01', 'kidpath_voc_02']) {
+    const got = open(id);
+    check(`ใบ 507 ${id} ออกเฉพาะลูกที่ยังไม่ตั้งทางหรือเลือก ปวส.`, got === 'ยังไม่ตั้ง hvoc', got);
+  }
+  const { st, ids } = house(['hvoc', undefined]);
+  st.kinFocus.child = ids[0];
+  E.focusChildFit(st, [cond('mid_kid_uni_01')]);
+  check('ใบ 507 บ้านมีลูกสองคน การ์ดมหาวิทยาลัยเรียกคนที่ยังไม่ได้เลือก ปวส.', st.kinFocus.child === ids[1], `${st.kinFocus.child} · ต้อง ${ids[1]}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
