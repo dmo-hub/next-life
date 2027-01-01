@@ -39,7 +39,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 3
-    when: {family: [{role: friend, count: [0, 0]}]}
+    when: {family: [{role: friend, count: [0, 1]}]}
     title: "กระดานใต้ต้นก้ามปู"
     text: "ใต้ต้นก้ามปูปากซอยมีกระดานหมากรุกวางอยู่ มีคนนั่งเดินหมากสองฝั่งอยู่คนเดียว พอเห็นคุณหยุดมอง เขาก็ดันม้านั่งตัวเตี้ยออกมาด้วยเท้า"
     choices:
@@ -55,7 +55,7 @@ events:
     stage: ชรา
     years: [2500, 2650]
     weight: 3
-    when: {family: [{role: friend, count: [0, 0]}]}
+    when: {family: [{role: friend, count: [0, 1]}]}
     title: "กระดานใต้ต้นก้ามปู"
     text: "ใต้ต้นก้ามปูปากซอยมีกระดานหมากรุกวางอยู่ มีคนนั่งเดินหมากสองฝั่งอยู่คนเดียว พอเห็นคุณหยุดมอง เขาก็ดันม้านั่งตัวเตี้ยออกมาด้วยเท้า"
     choices:
@@ -71,7 +71,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 3
-    when: {family: [{role: friend, count: [0, 0]}]}
+    when: {family: [{role: friend, count: [0, 1]}]}
     title: "รอบสนามตอนตีห้า"
     text: "ที่สนามหน้าอำเภอมีกลุ่มคนออกกำลังตอนเช้ามืด คนท้ายแถวหอบจนต้องหยุด เห็นคุณหยุดอยู่ใกล้ ๆ ก็ถามว่า 'มาพรุ่งนี้ไหม ฉันจะได้ไม่เป็นคนสุดท้าย'"
     choices:
@@ -87,7 +87,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 3
-    when: {family: [{role: friend, count: [0, 0]}]}
+    when: {family: [{role: friend, count: [0, 1]}]}
     title: "งานประจำปีของอำเภอ"
     text: "งานประจำปีคนแน่น คุณมาคนเดียว คนข้าง ๆ ที่ซุ้มปาลูกโป่งถือตุ๊กตาเต็มสองแขน ยื่นลูกดอกที่เหลือให้แล้วบอกว่า 'ถือไม่ไหวแล้ว ปาแทนที'"
     choices:
@@ -230,7 +230,7 @@ events:
     category: society
     stage: กลางคน
     years: [2500, 2650]
-    when: {family: [{role: friend, alive: true, dying: true}]}
+    when: {age: [20, 120], family: [{role: friend, alive: true, dying: true}]}
     title: "เรื่องที่ยังไม่ได้บอก"
     text: "{ชื่อเพื่อน}ผอมจนนาฬิกาเลื่อนไปมาบนข้อมือ ถอดมันวางบนโต๊ะข้างเตียง แล้วบอกว่ามีเรื่องหนึ่งค้างอยู่นานแล้ว"
     choices:
