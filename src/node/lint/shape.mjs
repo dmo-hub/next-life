@@ -58,32 +58,28 @@ const KEYS = {
 // ตรวจเงื่อนไขใน when.not ด้วยกติกาเดียวกับ when แล้วชี้ path ไปที่ .when.not
 const notPath = (r) => (p, m) => r(p.replace(/^\.when/, '.when.not'), m);
 
+// เงื่อนไขหนึ่งก้อน (when · show_if · hide_if) รวมก้อนใต้ not
+function* whenShaped(w, at) {
+  yield ['when', w, at];
+  if (isObj(w.not)) yield* whenShaped(w.not, `${at}.not`);
+  if (isObj(w.stats)) {
+    yield ['stats', w.stats, `${at}.stats`];
+    for (const [k, b] of Object.entries(w.stats)) if (isObj(b)) yield ['bound', b, `${at}.stats.${k}`];
+  }
+  for (const k of ['flags', 'parent_flags', 'home_flags']) if (isObj(w[k])) yield ['whenFlags', w[k], `${at}.${k}`];
+  if (isObj(w.past_life)) yield ['pastLife', w.past_life, `${at}.past_life`];
+  for (const k of MONEY_KEYS) if (isObj(w[k])) yield ['bound', w[k], `${at}.${k}`];
+  for (const [i, f] of list(w.family).entries()) {
+    if (!isObj(f)) continue;
+    yield ['family', f, `${at}.family[${i}]`];
+    for (const k of ['health', 'relations']) if (isObj(f[k])) yield ['bound', f[k], `${at}.family[${i}].${k}`];
+  }
+}
+
 // เดินทุก object ที่รู้จักรูปร่าง แล้วส่ง (ชนิด, node, path) ให้ผู้เรียก — กติกา unknown-key ใช้ตัวนี้ตัวเดียว
 function* shaped(e) {
   yield ['event', e, ''];
-  if (isObj(e.when)) {
-    const w = e.when;
-    yield ['when', w, '.when'];
-    // ยกเว้นทั้งก้อน (ใบ 381) ใช้ key ชุดเดียวกับ when
-    if (isObj(w.not)) {
-      yield ['when', w.not, '.when.not'];
-      if (isObj(w.not.flags)) yield ['whenFlags', w.not.flags, '.when.not.flags'];
-    }
-    if (isObj(w.stats)) {
-      yield ['stats', w.stats, '.when.stats'];
-      for (const [k, b] of Object.entries(w.stats)) if (isObj(b)) yield ['bound', b, `.when.stats.${k}`];
-    }
-    if (isObj(w.flags)) yield ['whenFlags', w.flags, '.when.flags'];
-    if (isObj(w.parent_flags)) yield ['whenFlags', w.parent_flags, '.when.parent_flags'];
-    if (isObj(w.home_flags)) yield ['whenFlags', w.home_flags, '.when.home_flags'];
-    if (isObj(w.past_life)) yield ['pastLife', w.past_life, '.when.past_life'];
-    for (const k of MONEY_KEYS) if (isObj(w[k])) yield ['bound', w[k], `.when.${k}`];
-    for (const [i, f] of list(w.family).entries()) {
-      if (!isObj(f)) continue;
-      yield ['family', f, `.when.family[${i}]`];
-      for (const k of ['health', 'relations']) if (isObj(f[k])) yield ['bound', f[k], `.when.family[${i}].${k}`];
-    }
-  }
+  if (isObj(e.when)) yield* whenShaped(e.when, '.when');
   if (isObj(e.multipliers)) {
     yield ['multipliers', e.multipliers, '.multipliers'];
     for (const k of MONEY_KEYS) if (isObj(e.multipliers[k])) yield ['ratioMul', e.multipliers[k], `.multipliers.${k}`];
@@ -104,11 +100,7 @@ function* shaped(e) {
   for (const { c, path } of choicesOf(e)) {
     yield ['choice', c, path];
     // ตัวเลือกที่แทนกัน (B1): show_if / hide_if ใช้ key ชุดเดียวกับ when
-    for (const k of ['show_if', 'hide_if']) if (isObj(c[k])) {
-      yield ['when', c[k], `${path}.${k}`];
-      if (isObj(c[k].flags)) yield ['whenFlags', c[k].flags, `${path}.${k}.flags`];
-      for (const [i, f] of list(c[k].family).entries()) if (isObj(f)) yield ['family', f, `${path}.${k}.family[${i}]`];
-    }
+    for (const k of ['show_if', 'hide_if']) if (isObj(c[k])) yield* whenShaped(c[k], `${path}.${k}`);
     const q = c.requires;
     if (!isObj(q)) continue;
     yield ['requires', q, `${path}.requires`];
@@ -406,13 +398,21 @@ export const rules = [
   },
   {
     id: 'show-if-shape',
-    desc: 'show_if / hide_if: flags parent_flags home_flags (รวมใต้ not) ต้องเป็น {has: [...], not: [...]}',
+    desc: 'show_if / hide_if เป็นเงื่อนไขรูปเดียวกับ when อย่างน้อย 1 ข้อ · flags parent_flags home_flags (รวมใต้ not) ต้องเป็น {has: [...], not: [...]}',
     event(e, ctx, r) {
-      // แกนอ่านแค่ .has/.not รูปอื่น (เช่น array) ผ่านเสมอ: show_if เห็นทุกคน · hide_if ซ่อนทุกคน
+      const whenShape = rules.find((x) => x.id === 'when-shape');
       for (const { c, path } of choicesOf(e)) for (const k of ['show_if', 'hide_if']) {
-        for (const [at, w] of [['', c[k]], ['.not', c[k]?.not]]) for (const key of ['flags', 'parent_flags', 'home_flags']) {
+        const cond = c[k];
+        if (cond === undefined) continue;
+        const at = `${path}.${k}`;
+        // แกนอ่านก้อนผิดรูปหรือก้อนว่างว่าผ่านเสมอ: show_if เห็นทุกคน · hide_if ซ่อนทุกคน
+        if (!isObj(cond) || !Object.keys(cond).length) { r(at, `${k} ต้องเป็นเงื่อนไขอย่างน้อย 1 ข้อ`); continue; }
+        whenShape.event({ ...e, when: cond }, ctx, (p, m) => r(at + p.slice('.when'.length), m));
+        for (const [sub, w] of [['', cond], ['.not', cond.not]]) for (const key of ['flags', 'parent_flags', 'home_flags']) {
           const f = w?.[key];
-          if (f !== undefined && (!isObj(f) || ['has', 'not'].some((q) => f[q] !== undefined && !Array.isArray(f[q])))) r(`${path}.${k}${at}.${key}`, `${key} ต้องเป็น {has: [...], not: [...]}`);
+          if (f === undefined) continue;
+          const bad = !isObj(f) || !Object.keys(f).length || ['has', 'not'].some((q) => f[q] !== undefined && !Array.isArray(f[q]));
+          if (bad) r(`${at}${sub}.${key}`, `${key} ต้องเป็น {has: [...], not: [...]}`);
         }
       }
     },
