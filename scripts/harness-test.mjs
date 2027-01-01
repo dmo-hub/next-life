@@ -12798,6 +12798,37 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     check(`ใบ 09 ${event} เขาตายก่อนคืนดี: ใบปิดเรื่อง ไม่ได้เงิน`, lost.id === deal.closed && lost.paid === 0 && !lost.st.lent, JSON.stringify([lost.id, lost.paid]));
   }
 
+  // เพื่อนตายก่อนผู้เล่น = ทายาทไม่ได้ทั้งใบและยอด · ยังอยู่แม้เป็นอริ = ได้ (decisions 1561 1562)
+  const heirOf = (patch) => {
+    const { state: dead } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    if (!dead.kin.some((m) => m.role === 'child' && m.alive)) addMember(dead, 'child', { born: dead.birthYear + dead.age - 20 });
+    dead.flags.has_kids = true;
+    delete dead.flags.isekai_call;
+    const peer = dead.kin.find((m) => m.cohort);
+    Object.assign(peer, { alive: true });
+    patch(peer);
+    dead.lent = { amount: 1000, year: dead.birthYear + dead.age, rate: deal.rate };
+    dead.scheduled = [{ event: deal.back, age: 200, wait: true, who: peer.id, closed: deal.closed, heir: deal.heir_back }];
+    const af = E.startAfterlife(dead);
+    for (let c = E.nextAfterCard(af); !c.done; c = E.nextAfterCard(af)) {
+      if (c.kind === 'path') E.chooseAfter(af, E.PATHS.findIndex((x) => x.id === 'child'));
+      else if (c.choices?.length) E.chooseAfter(af, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return af.heir;
+  };
+  const orphaned = heirOf((peer) => { peer.alive = false; });
+  check('ใบ 09 เพื่อนตายก่อนเรา ทายาทไม่ได้ใบและยอด', !orphaned.pending?.includes(deal.heir_back) && !('lent' in orphaned), JSON.stringify([orphaned.pending, orphaned.lent]));
+  const feuding = heirOf((peer) => { peer.feud = 'enemy'; });
+  check('ใบ 09 ยังเป็นอริแต่เพื่อนยังอยู่ ทายาทได้', feuding.pending?.includes(deal.heir_back) && feuding.lent?.amount === 1000, JSON.stringify([feuding.pending, feuding.lent]));
+
+  // เพื่อนคนใหม่ที่มาแทนไม่มาขอยืม (decisions 1563) · คนเดิมยังมาได้
+  const { replaceLostRival } = await import('../src/engine/family.mjs');
+  const kept = born(903);
+  check('ใบ 09 คนเดิมยังอยู่: นัดชวนให้ยืมยังอยู่ (ตัวควบคุม)', replaceLostRival(kept) === null && !!row(kept));
+  const swapped = born(903);
+  Object.assign(swapped.kin.find((m) => m.cohort), { alive: false, diedAge: 12, tie: 'rival' });
+  check('ใบ 09 เพื่อนคนใหม่ไม่มาขอยืม นัดถูกถอน', replaceLostRival(swapped) !== null && !row(swapped));
+
   // ตายก่อนถึงกำหนด: ทายาทรับยอดเดิม
   const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
   if (!p.kin.some((m) => m.role === 'child' && m.alive)) addMember(p, 'child', { born: p.birthYear + p.age - 20 });
