@@ -21,6 +21,7 @@ import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeach
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic, entryGoes, ENTRY_EVENTS } from './isekai.mjs';
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
+import { noteUpperDone, noteWealthYear, recordPaths } from './paths.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
 import { stagePeople } from './stagepeople.mjs';
 import { jobWord } from './jobwords.mjs';
@@ -1712,6 +1713,7 @@ function startSchool(st, year, kp = null) {
     return;
   }
   st.edu = TRACKS[lower].edu;
+  if (lower === 'upper') noteUpperDone(st);
   if (kp?.p3 === 'hvoc') {
     if (st.age <= TRACKS.hvoc.until) {
       st.school = 'hvoc';
@@ -1754,6 +1756,7 @@ export function leaveCadetSchool(st) {
   if (CADET_TITLES.includes(st.title)) delete st.title;
   if (st.age < TRACKS.upper.until) st.school = 'upper';
   else {
+    noteUpperDone(st);
     st.school = null;
     dueJob(st);
   }
@@ -1786,6 +1789,7 @@ const peopleField = (st) => { const people = stagePeople(st); return people.leng
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 export function stepYear(st, catchUp = false) {
+  noteWealthYear(st);
   const prevStage = stageOf(st.age);
   // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
   const omenGap = omenGapOf(st);
@@ -2668,7 +2672,10 @@ function chooseResult(st, res, card, idx, loan) {
 // เดินปีละครั้งจนมีการ์ดถึงกำหนดหรือตาย คืนการ์ดใบถัดไป
 // ป้าย "เพราะคุณเป็นคน…" ติดการ์ดใบถัดไปหลังตัวเลือกที่ตัวคูณนิสัยมีผล — ไม่เพิ่มการ์ด ชีวิตจึงยาวเท่าเดิม (เจ้าของเคาะ)
 export function nextCard(st) {
+  // จดสองรอบ: ก่อนจั่ว = ผลของใบที่เพิ่งเลือก · หลังจั่ว = ปีที่เดินและตอนตาย
+  recordPaths(st);
   const card = drawCard(st);
+  recordPaths(st);
   if (st.market && marketCtx(st).open) marketSee(st);
   if (!st.because) return card;
   const text = st.because;
