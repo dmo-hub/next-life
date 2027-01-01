@@ -436,6 +436,7 @@ heir:
   built_tree: {tier: 2, from_age: 16, tell: "รุ่นก่อนเคยร่วมปลูกต้นไม้ในลานวัด"}
   caught_fraud: {tier: 1, from_age: 13, tell: "คนในบ้านเคยโดนจับเรื่องโกง"}
   loan_shark: {tier: 1, tell: "ที่บ้านติดหนี้นอกระบบ"}
+  debt_bond: {tier: 1, tell: "ที่บ้านเป็นแรงงานขัดหนี้"}
   guarantor: {tier: 1, tell: "คนในบ้านเคยค้ำประกันหนี้ให้คนอื่น"}
   heavy_drinker: {tier: 1, tell: "คนในบ้านดื่มหนัก"}
   smoker: {tier: 1, tell: "คนในบ้านสูบบุหรี่"}

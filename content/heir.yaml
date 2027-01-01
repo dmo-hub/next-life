@@ -240,7 +240,7 @@ events:
     stage: เด็ก
     years: [2500, 2650]
     weight: 12
-    when: {age: [9, 12], parent_flags: {has: [loan_shark]}}
+    when: {age: [9, 12], parent_flags: {has: [loan_shark], not: [debt_bond]}}
     title: "คนทวงหนี้หน้าบ้าน"
     text: "ผู้ชายสองคนขี่มอเตอร์ไซค์มาจอดหน้าบ้าน ถามหาผู้ใหญ่ในบ้านด้วยเสียงดังทั้งซอย {ชื่อ}อยู่บ้านคนเดียว เสียงเคาะประตูหนักขึ้นเรื่อย ๆ"
     choices:
@@ -402,7 +402,7 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     weight: 12
-    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [loan_shark]}}
+    when: {age: [19, 25], blood_heir: true, parent_flags: {has: [loan_shark], not: [debt_bond]}}
     title: "เจ้าหนี้มาถึงบ้าน"
     text: "บ่ายวันหนึ่ง ผู้ชายสองคนขี่มอเตอร์ไซค์มาจอดหน้าบ้าน ยื่นกระดาษยอดหนี้ที่คนในบ้านกู้ไว้ แล้วบอกว่าคนตายไปแล้ว หนี้ไม่ได้ตายตาม"
     choices:
@@ -437,7 +437,7 @@ events:
     category: family
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {blood_heir: true, parent_flags: {has: [loan_shark]}}
+    when: {blood_heir: true, parent_flags: {has: [loan_shark], not: [debt_bond]}}
     title: "มาตามที่บอกไว้"
     text: "สองคนเดิมกลับมาตอนกลางคืน คราวนี้พ่นสีไว้ที่ประตูรั้ว แล้วยืนสูบบุหรี่รอจนไฟในบ้านเปิด"
     choices:

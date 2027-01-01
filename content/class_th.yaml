@@ -1,4 +1,4 @@
-# ชนชั้นไทยและหนี้ขัดดอก (ใบ 43 · ข้อความและเลขรับแล้ว decisions 1485 1486)
+# ชนชั้นไทยและหนี้ขัดดอก (ใบ 43 46 · ข้อความและเลขรับแล้ว decisions 1485 1486)
 # ใบที่ไม่มี weight แกนส่งเอง ปีละไม่เกินใบเดียว (classCard ใน src/engine/life.mjs)
 events:
   - id: class_th_born_debt
@@ -85,3 +85,18 @@ events:
       - {id: keep, text: "เก็บซองไว้", effects: {money: {unit: income_x, amount: 0.3, grey: true}, network: 1}, merit: [{cat: greed_harm, level: 2}]}
       - {id: return_all, text: "ส่งคืนหมดทุกใบ", effects: {network: -2, happiness: 1}, merit: [{cat: sila, level: 1}]}
       - {id: temple, text: "ถวายวัดในชื่อคนฝาก", effects: {happiness: 1, network: -1}, merit: [{cat: dana, level: 1}]}
+
+  - id: class_th_heir_book
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [18, 120], flags: {has: [debt_bond]}}
+    title: "ชื่อในสมุดแทนคนที่จากไป"
+    text: "เจ้าหนี้ขีดชื่อคนรุ่นก่อนในสมุด แล้วเขียนชื่อ{ชื่อ}ลงบรรทัดถัดไป ยอดเดิมไม่ได้หายไปกับคนตาย ตั้งแต่วันนี้คุณเป็นคนทำงานใช้หนี้ก้อนนั้น"
+    choices:
+      - {id: accept, text: "รับปากทำแทน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - {id: check, text: "ขอดูยอดก่อน", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+      - {id: time, text: "ขอเวลาไปหาเงิน", effects: {relations: -1}, merit: [{cat: neutral}]}
+      - {id: help, text: "ถามหาคนช่วย", effects: {network: 1}, merit: [{cat: neutral}]}
