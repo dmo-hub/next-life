@@ -50,7 +50,9 @@ export function cardArtBuild(pics, cards) {
   const srcByStage = Object.fromEntries(groups.flatMap((g) => g.stages.map((s) => [s, g.src])));
   // การ์ดต่างโลกไม่มีวัย ภาพจึงอยู่กลุ่มสำรองของ artGroupOf
   srcByStage.isekai = groups.find((g) => g.id === artGroupOf(undefined)).src;
-  return { groups, hash: cardPicHash(groups.map((g) => g.hash).join('')), srcByStage };
+  // การ์ดที่ยังไม่มีภาพ: หน้าเล่นต้องรู้ก่อนไฟล์มาถึง จะได้ไม่จองช่องเปล่า
+  const bare = cards.map((e) => e.id).filter((id) => !(id in pics));
+  return { groups, hash: cardPicHash(groups.map((g) => g.hash).join('')), srcByStage, bare };
 }
 
 // ด่าน: ภาพที่ไม่มีการ์ด (id พิมพ์ผิด/การ์ดถูกลบ) · ชิ้นพัง (บทบาทไม่รู้จัก · path ไม่ใช่ข้อความ · ซ้อน array) · การ์ดที่ยังไม่มีภาพ
