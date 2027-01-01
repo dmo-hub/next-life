@@ -4,7 +4,7 @@ import { gl, s, a, al, k, l, f, n, circ, rect, stick, GROUND } from './parts.mjs
 
 const drops = (points) => points.map(([x, y]) => `M${x} ${y}l-3 8`).join('');
 const wheels = (x1, x2, y, r) => circ(x1, y, r) + circ(x2, y, r);
-const moto = (x, y) => [f(wheels(x, x + 40, y, 11), 2), s(`M${x} ${y}l10-16h20l10 16z`), f(`M${x + 30} ${y - 16}l6-10h8M${x + 8} ${y - 16}h12`, 2)];
+const flat = (cx, cy) => `M${cx - 15} ${cy}a15 5 0 1 0 30 0a15 5 0 1 0-30 0zM${cx - 4} ${cy}a4 1.5 0 1 0 8 0a4 1.5 0 1 0-8 0z`;
 const chessTree = [
   s('M44 52q-26 0-24-18q4-22 32-18q14-14 34-4q26-2 24 20q-2 20-30 18q-18 10-36 2z'),
   f('M56 54q6 26-2 54M68 54q-2 28 6 54', 2.4),
@@ -23,9 +23,9 @@ export default {
     gl(drops([[24, 10], [50, 24], [78, 8], [104, 22], [132, 12], [160, 26], [184, 10], [40, 46], [150, 48]]), 1.2),
     GROUND,
     gl('M104 108l8 10h58l8-10', 1.4),
-    f(wheels(122, 168, 104, 10), 2),
-    s('M122 104l12-10h22l12 10z'),
-    f('M156 94l10-10', 2),
+    f(flat(122, 103) + flat(172, 103), 2),
+    s('M124 101l12-9l30 2l8 8l-20 7l-24-2z'),
+    f('M164 94l6-18l9-2M170 76l-8-3M136 108l-6 7', 2),
     n(circ(52, 72, 9) + 'M40 104q-2-22 14-22q10 0 12 14l14 2v8z'),
     al(circ(80, 103, 9), 2.4),
   ],
