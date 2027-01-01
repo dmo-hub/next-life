@@ -182,9 +182,10 @@ function milestonePanel() {
     const li = el('li');
     const steps = el('ol');
     p.steps.forEach((t, i) => {
-      const step = el('li', i < p.got ? 'got' : null);
+      // ติ๊กเฉพาะขั้นสูงสุด ขั้นล่างเป็นทางผ่าน ไม่อ้างว่าทำแล้ว (เจ้าของเคาะ 1527)
+      const step = el('li', i === p.got - 1 ? 'got' : i < p.got ? 'past' : null);
       step.append(el('span', null, t));
-      if (i < p.got) step.append(el('span', 'sr', ' ถึงแล้ว'));
+      if (i === p.got - 1) step.append(el('span', 'sr', ' ถึงแล้ว'));
       steps.append(step);
     });
     li.append(el('b', null, p.name), steps);

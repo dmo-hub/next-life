@@ -42,6 +42,8 @@ const NOW = {
   learn: (st) => {
     if (st.edu === 'อุดมศึกษา') return 3;
     if (st.edu === 'อาชีวะ' || st.school === 'uni' || (UPPER_SCHOOLS.includes(st.school) && st.age >= 18)) return 2;
+    // เซฟก่อนมี st.paths: ด่านจบ ม.ปลายที่เคยตอบยังอยู่ใน log
+    if (st.log?.some((e) => e.id === 'school_gate_upper')) return 2;
     return st.edu ? 1 : 0;
   },
   office: (st) => (st.ladder && OFFICE_LADDERS.includes(st.ladder.id) ? OFFICE_STEP[st.ladder.rank] ?? 0 : 0),
@@ -66,7 +68,8 @@ const NOW = {
   wealth: (st) => (st.flags.home_owner && !st.flags.home_inherited ? 1 : 0),
   shortcut: (st) => {
     const had = st.paths?.shortcut ?? 0;
-    if (!had && !openedHere(st, 'mo7')) return 0;
+    // ต้องเคยรับเงินผิดทางในชีวิตนี้ เปิดโหนดทางลัดอย่างเดียวไม่นับ · ฟอกแล้วธงหลุดก็ยังมีอายุที่เคยติด
+    if (!had && !st.flags.dirty_money && st.flagAge?.dirty_money === undefined) return 0;
     const got = had >= 2 || (st.workFrom !== null && standingOf(st) >= rich());
     if (!got) return 1;
     return st.dead && !st.flags.caught_fraud ? 3 : 2;
