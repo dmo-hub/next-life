@@ -58,7 +58,7 @@ const fillPlain = (s) => s.replace(/\{([^{}]*)\}/g, (m, k) => PLACEHOLDERS[k] ??
 // ค่ายาวสุด: ตัวมีเงื่อนไขเลือกทางที่ยาวสุดหลังเติมช่องข้างใน · "นะ{ถิ่น}" กลายเป็นคำลงท้ายแทน นะ ความยาวไม่เกินเติมตรง ๆ
 export const fillLongest = (s) => fillPlain(s.replace(COND_RE, (m, k, body) => (k in COND_PLACEHOLDERS ? condBranches(body).map(fillPlain).reduce((a, b) => (b.length > a.length ? b : a), '') : m)));
 
-export const MONEY_UNITS = ['income_x', 'fixed_baht', 'owed'];
+export const MONEY_UNITS = ['income_x', 'fixed_baht', 'owed', 'wage_year'];
 export const isMoney = (m) =>
   isObj(m) &&
   MONEY_UNITS.includes(m.unit) &&

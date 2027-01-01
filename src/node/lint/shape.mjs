@@ -30,7 +30,7 @@ const COND_MONEY_MAX = 1;
 const KEYS = {
   event: ['loop_cat', 'omen', 'away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'punish', 'tags', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step', 'proto_year', 'drift_event'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft', 'upright'],
-  outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
+  outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'feud', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'exam_gap', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market', 'care_plan', 'office', 'office_hold'],
   care_plan: ['fee', 'slow'],
@@ -598,11 +598,11 @@ export const rules = [
   },
   {
     id: 'money-unit',
-    desc: 'เงินต้องระบุหน่วย {unit: income_x | fixed_baht | owed, amount, ref_year?, kind?} (owed ต้องมี kind = ชนิดหนี้) · cost เป็นจำนวนบวก (จ่ายออก) · ห้ามมีทั้ง cost และ effects.money',
+    desc: 'เงินต้องระบุหน่วย {unit: income_x | fixed_baht | owed | wage_year, amount, ref_year?, kind?} (owed ต้องมี kind = ชนิดหนี้) · cost เป็นจำนวนบวก (จ่ายออก) · ห้ามมีทั้ง cost และ effects.money',
     event(e, ctx, r) {
       for (const { node, path } of effectSites(e)) {
         const m = isObj(node.effects) ? node.effects.money : undefined;
-        if (m !== undefined && !isMoney(m)) r(`${path}.effects.money`, `เงินต้องเป็น {unit: income_x|fixed_baht, amount} หรือ {unit: owed, kind, amount} ได้ ${JSON.stringify(m)}`);
+        if (m !== undefined && !isMoney(m)) r(`${path}.effects.money`, `เงินต้องเป็น {unit: income_x|fixed_baht|wage_year, amount} หรือ {unit: owed, kind, amount} ได้ ${JSON.stringify(m)}`);
         if (node.cost !== undefined && !(isMoney(node.cost) && node.cost.amount > 0)) r(`${path}.cost`, 'cost ต้องเป็นเงินมีหน่วย amount > 0');
         if (node.cost !== undefined && m !== undefined) r(path, 'มีทั้ง cost และ effects.money — เลือกอย่างเดียว');
       }

@@ -1,0 +1,87 @@
+# ชนชั้นไทยและหนี้ขัดดอก (ใบ 43 · ข้อความและเลขรับแล้ว decisions 1485 1486)
+# ใบที่ไม่มี weight แกนส่งเอง ปีละไม่เกินใบเดียว (classCard ใน src/engine/life.mjs)
+events:
+  - id: class_th_born_debt
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [7, 12], flags: {has: [debt_bond]}}
+    title: "สมุดหนี้ของเถ้าแก่"
+    text: "เถ้าแก่เปิดสมุดเล่มเก่าบนแคร่ นิ้วหยุดที่นามสกุลของคุณ บ้านคุณทำงานใช้หนี้เขามาตั้งแต่ก่อนคุณจำความได้ แล้วเขาบอกผู้ใหญ่ว่า 'เด็กโตพอจะช่วยแล้ว'"
+    choices:
+      - {id: help, text: "ไปช่วยงานหลังเลิกเรียน", effects: {health: -1, happiness: -1}, merit: [{cat: care_parents, level: 1}]}
+      - {id: study, text: "ขอเรียนก่อน ค่อยไปวันหยุด", effects: {knowledge: 1, relations: -1}, merit: [{cat: neutral}]}
+      - {id: note, text: "แอบจดยอดในสมุดไว้เอง", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+      - {id: refuse, text: "ไม่ยอมไป ให้ผู้ใหญ่ว่ากันเอง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
+
+  - id: class_th_teacher
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 12
+    when: {age: [7, 12], flags: {has: [debt_bond]}}
+    title: "ครูมาถึงบ้าน"
+    text: "ครูขี่มอเตอร์ไซค์มาเยี่ยมถึงบ้าน ได้ยินว่าทั้งบ้านทำงานใช้หนี้ จึงขอดูสมุดของเถ้าแก่ แล้วบอกว่ายอดที่ทั้งบ้านทำงานใช้อยู่ 'บวกดอกซ้อนกันมาหลายรอบแล้ว'"
+    choices:
+      - id: district
+        text: "ให้ครูพาไปแจ้งอำเภอ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, clears_flags: [debt_bond], text: "อำเภอเรียกเถ้าแก่มาคิดยอดใหม่ ปรากฏว่าใช้ครบไปนานแล้ว บ้านคุณไม่ต้องไปทำให้เขาอีก", effects: {happiness: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เถ้าแก่รู้เรื่องก่อนถึงอำเภอ เดือนนั้นยอดในสมุดเพิ่มขึ้นอีกบรรทัด", effects: {happiness: -2}, merit: [{cat: neutral}]}
+      - {id: scholar, text: "ขอให้ครูช่วยหาทุนเรียน", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+      - {id: deny, text: "บอกครูว่าไม่มีอะไร", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - {id: talk, text: "ขอครูช่วยคุยกับเถ้าแก่", effects: {network: 1}, merit: [{cat: neutral}]}
+
+  - id: class_th_desk
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [18, 120], flags: {has: [debt_bond]}}
+    title: "โต๊ะรับเรื่องหน้าอำเภอ"
+    text: "คุณติดหนี้ที่ต้องเอาแรงทำงานใช้ วันนี้หน้าอำเภอมีโต๊ะรับปรึกษาเรื่องหนี้ฟรี คนที่นั่งอยู่ขอดูยอดที่คุณจดมาทีละบรรทัด ถามว่า 'เคยเซ็นอะไรไว้บ้างไหม'"
+    choices:
+      - id: file
+        text: "ยื่นเรื่องให้ถึงที่สุด"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, clears_flags: [debt_bond], text: "กระดาษที่เคยเซ็นใช้บังคับไม่ได้ ยอดทั้งหมดถูกยกเลิก คุณไม่ต้องทำใช้อีก", effects: {happiness: 2}, merit: [{cat: neutral}]}
+          - {weight: 1, text: "เรื่องค้างอยู่ในแฟ้มหลายเดือน ระหว่างนั้นคุณยังต้องทำงานใช้หนี้เหมือนเดิม", effects: {happiness: -2}, merit: [{cat: neutral}]}
+      - {id: principal, text: "ต่อรองขอจ่ายแค่เงินต้น", requires: {money: {unit: wage_year, amount: 1}, reason: "เงินเก็บยังไม่พอจ่ายเงินต้น"}, clears_flags: [debt_bond], effects: {money: {unit: wage_year, amount: -1}}, merit: [{cat: neutral}]}
+      - {id: retreat, text: "กลัวที่บ้านเดือดร้อน ขอกลับก่อน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - {id: later, text: "ขอเบอร์ไว้ ค่อยกลับมาใหม่", effects: {knowledge: 1}, merit: [{cat: neutral}]}
+
+  - id: class_th_first_pay
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {flags: {has: [debt_bond]}}
+    title: "ซองเงินกับสมุด"
+    text: "เงินค่าจ้างงวดนี้มาถึงมือ คุณถือซองกับตารางยอดที่คิดเองไปหาเจ้าหนี้ ตั้งใจจะเลิกทำงานใช้หนี้ให้ได้ เขาอ่านอยู่นาน แล้วถามว่า 'ใครสอนให้คิดแบบนี้'"
+    choices:
+      - {id: own, text: "จ่ายตามที่คิด ขอฉีกหน้านั้น", clears_flags: [debt_bond], effects: {money: {unit: income_x, amount: -0.5}, happiness: 2}, merit: [{cat: neutral}]}
+      - {id: theirs, text: "จ่ายตามยอดเจ้าหนี้ให้จบ", clears_flags: [debt_bond], effects: {money: {unit: income_x, amount: -1}, happiness: 1}, merit: [{cat: neutral}]}
+      - {id: wait, text: "ยังไม่จ่าย เก็บเงินตั้งตัวก่อน", effects: {happiness: -1}, merit: [{cat: neutral}]}
+      - {id: borrow, text: "ยืมเพื่อนที่ทำงานมาปิดยอด", clears_flags: [debt_bond], effects: {relations: -1}, merit: [{cat: neutral}]}
+
+  - id: class_th_rise
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ซองที่ไม่ได้ขอ"
+    text: "เช้านี้มีกระเช้าวางหน้าบ้านสามใบ ใบหนึ่งมีซองแนบมา คนฝากบอกว่า 'คำพูดของท่านแถวนี้มีน้ำหนัก ฝากเนื้อฝากตัวด้วย' คนที่เคยเรียกคุณด้วยชื่อ เดี๋ยวนี้เรียก 'นาย'"
+    choices:
+      - {id: food, text: "คืนซอง รับแต่ของกิน", effects: {network: -1, happiness: 1}, merit: [{cat: sila, level: 1}]}
+      - {id: keep, text: "เก็บซองไว้", effects: {money: {unit: income_x, amount: 0.3, grey: true}, network: 1}, merit: [{cat: greed_harm, level: 2}]}
+      - {id: return_all, text: "ส่งคืนหมดทุกใบ", effects: {network: -2, happiness: 1}, merit: [{cat: sila, level: 1}]}
+      - {id: temple, text: "ถวายวัดในชื่อคนฝาก", effects: {happiness: 1, network: -1}, merit: [{cat: dana, level: 1}]}

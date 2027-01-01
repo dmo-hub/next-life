@@ -23,6 +23,7 @@ import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { noteUpperDone, noteWealthYear, recordPaths } from './paths.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
+import { DEBT_BOND, thaiStanding, debtBondAtBirth, deskYear, deskBack } from './class_th.mjs';
 import { stagePeople } from './stagepeople.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
@@ -567,6 +568,8 @@ export function newLife(seed, content, heir = null) {
   nameParents(st);
   // พ่อ/แม่ที่จากไปก่อนเราเกิด (ทางในตระกูล) เป็นประวัติครอบครัวตั้งแต่แรก
   for (const p of st.parents) if (!p.alive) inherit(st, p.cause);
+  // สืบสายเลือดหรือเกิดเป็นลูกหลานไม่สุ่ม · เกิดใหม่บ้านอื่นกับเล่นต่อเป็นศิษย์สุ่มได้ (decisions 1414 1448)
+  if ((!heir || heir.freshHome) && debtBondAtBirth(seed, cls)) st.flags[DEBT_BOND] = true;
   petsAtBirth(st, heir, CLASSES.indexOf(cls));
   sibsAtBirth(st, heir);
   cohortAtBirth(st);
@@ -1184,6 +1187,11 @@ export function moneyValue(st, m, spend = false) {
   if (typeof m === 'number') return m;
   if (m.unit === 'income_x') return m.amount * (spend || m.cap || m.amount < 0 ? spendBase(st) : yearlySaving(st));
   if (m.unit === 'owed') return m.amount * st.debts.reduce((a, d) => a + (d.kind === m.kind ? d.balance : 0), 0);
+  // ค่าแรงขั้นต่ำหนึ่งปีของปีนั้น (ใบ 43) — ราคาหนี้ขัดดอกไม่ขึ้นกับรายได้ของคนจ่าย
+  if (m.unit === 'wage_year') {
+    const era = st.content.era;
+    return m.amount * minWage(era, yearKey(st), st.birthYear + st.age) * era.finance.daysPerMonth * 12;
+  }
   if (m.unit === 'fixed_baht') {
     const year = st.birthYear + st.age;
     const ref = m.ref_year ?? year;
@@ -1996,6 +2004,7 @@ export function stepYear(st, catchUp = false) {
   }
   heraldNextYear(st, year);
   discipleAsk(st, year);
+  if (!catchUp) classCard(st, year);
 }
 
 // ใบ 41 (เจ้าของเคาะทาง ก): คนซื่อครบเงื่อนไขแล้วเกมนัดการ์ดเอง ไม่ติดช่วงวัย — กองสุ่มของวัยทำงานจั่วไม่ทันคนที่ครบตอนอายุมาก
@@ -2029,6 +2038,29 @@ function quietReview(st, stage) {
   // นัดที่ผูกกับผล (การ์ดเงินก้อนขั้นบนสุด ใบ 30) ต้องได้เท่าคนที่กดปุ่ม · ไม่ใส่ pick เพราะผู้เล่นไม่ได้เลือก
   for (const s of o.schedules ?? []) st.scheduled.push({ event: s.event, age: st.age + win.int(s.after_years[0], s.after_years[1]), from: st.age });
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ผลประเมินรอบนี้ออกแล้ว ${o.text}`, tag: fxTag(o.effects, []), evId: ev.id, ...(because && { because: nat.text }) });
+}
+
+// การ์ดชนชั้นที่แกนส่งเอง (ใบ 43) เรียงตามลำดับชนะ · ปีละใบเดียว ใบที่แพ้ลำดับรอปีถัดไป · ชีวิตที่ไม่มีธงและไม่ถึงเกณฑ์ไม่ถูกแตะ
+const CLASS_CARDS = [
+  ['class_th_born_debt', (st) => !!st.flags[DEBT_BOND]],
+  ['class_th_first_pay', (st) => !!st.flags[DEBT_BOND] && isWorking(st) && eduRank(st.edu) >= eduRank('อาชีวะ')],
+  ['class_th_rise', (st) => thaiStanding(st, isWorking(st)) === 'influential'],
+  ['class_th_desk', (st) => !!st.flags[DEBT_BOND] && deskYear(st)],
+];
+function classCard(st, year) {
+  for (const [id, due] of CLASS_CARDS) {
+    // โต๊ะกลับมาอีกครั้งเดียวถ้ายังติดหนี้ (decisions 1543 · when.flags ของใบกันคนหลุดหนี้): deskAt คืออายุที่เจอครั้งแรก ลบเมื่อกลับมาแล้ว
+    const back = id === 'class_th_desk' && st.deskAt !== undefined;
+    if (back ? !deskBack(st) : st.done[id] || !due(st)) continue;
+    const ev = st.content.events.find((e) => e.id === id && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
+    if (!ev) continue;
+    st.done[id] = true;
+    if (back) delete st.deskAt;
+    else if (id === 'class_th_desk') st.deskAt = st.age;
+    st.due.push({ kind: 'eraEvent', ev, age: st.age });
+    takeYearQuota(st);
+    return;
+  }
 }
 
 // มีคนมาขอเป็นศิษย์ (ใบ tld18): รับได้หลายคนต่อชีวิตแต่นัดใน st.scheduled ออกใบเดิมซ้ำไม่ได้ จึงลง st.due ตรงแบบลางภัยยุค

@@ -1134,6 +1134,8 @@ function makeHeir(af, r) {
     ...(tier && lifeTreeMain(st) && { treeParent: lifeTreeMain(st) }),
     // นิสัยพ่อแม่ → แต้มตอนเกิดของทายาท (ft15 · heir_nature) · การ์ดเปิดชีวิตโชว์เป็นคำระดับ ไม่โชว์เลข · พ่อแม่ไม่มีนิสัย = ไม่ส่ง
     ...((tier || af.path === 'kin') && st.nature && { nature: st.nature }),
+    // บ้านที่ไม่ได้สืบสายเลือด (รวมศิษย์) — newLife สุ่มหนี้ขัดดอกได้ (ใบ 43)
+    ...(!blood && af.path !== 'child' && af.path !== 'kin' && { freshHome: true }),
     // ประตูเข้าสายที่รุ่นก่อนเปิดไว้ ส่งต่อเฉพาะทายาทในตระกูล
     ...(tier && lifeGatesOpen(st).length && { gates: lifeGatesOpen(st) }),
     // เริ่มกลางวัย (B76): อายุจริงปีที่รุ่นก่อนตาย · newLife อ่านแล้วข้ามวัยเด็ก

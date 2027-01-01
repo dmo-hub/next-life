@@ -23,6 +23,7 @@ import { kinGaps, kinDeadRefs, familyLockShort, reunionChance } from '../harness
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { memoryEligible } from '../src/engine/memory.mjs';
+import { thaiStanding } from '../src/engine/class_th.mjs';
 import { TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
 import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
 import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, PATHS, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
@@ -13053,6 +13054,145 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const before = JSON.stringify(old);
   check('ใบ 488 เซฟไม่มี st.paths ยังเห็นขั้น และการอ่านไม่เขียน state', E.pathReach(old).find((p) => p.id === 'learn').got === 3 && JSON.stringify(old) === before);
 }
+// ใบ 43: ชนชั้นคิดสด · หนี้ขัดดอกตอนเกิด · การ์ดที่แกนส่งเอง · หน่วย wage_year
+{
+  const content = loadContent();
+  const E = await import('../src/engine/index.mjs');
+  const card = (id) => content.events.find((e) => e.id === id);
+  const poor = [], other = [];
+  for (let k = 0; k < 30000 && (poor.filter((x) => x.st.flags.debt_bond).length < 3 || poor.length < 800); k++) {
+    const seed = mixSeed(43, k);
+    const st = newLife(seed, content);
+    (st.cls === 'ยากไร้' ? poor : other).push({ seed, st });
+  }
+  const hit = poor.filter((x) => x.st.flags.debt_bond);
+  check('ใบ 43 หนี้ขัดดอกตอนเกิด: เฉพาะยากไร้ ราว 2%', hit.length / poor.length > 0.005 && hit.length / poor.length < 0.05 && other.every((x) => !x.st.flags.debt_bond), `${hit.length}/${poor.length} · นอกกลุ่ม ${other.filter((x) => x.st.flags.debt_bond).length}/${other.length}`);
+
+  const heirOf = (pathId, pupil = false) => {
+    const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+    if (!p.kin.some((m) => m.role === 'child' && m.alive)) addMember(p, 'child', { born: p.birthYear + p.age - 20 });
+    p.flags.has_kids = true;
+    const disciple = pupil ? addMember(p, 'disciple', { born: p.birthYear + p.age - 20 }) : null;
+    const af = E.startAfterlife(p);
+    const P = E.PATHS.findIndex((x) => x.id === pathId);
+    for (let c = E.nextAfterCard(af); !c.done; c = E.nextAfterCard(af)) {
+      if (c.kind === 'path') E.chooseAfter(af, P, disciple?.id);
+      else if (c.choices?.length) E.chooseAfter(af, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return af.heir;
+  };
+  const child = heirOf('child'), reborn = heirOf('reborn'), pupil = heirOf('blood', true);
+  const seed = hit[0].seed;
+  const as = (h) => !!newLife(seed, content, { ...h, cls: 'ยากไร้' }).flags.debt_bond;
+  check('ใบ 43 ทายาทในตระกูลไม่สุ่ม · เกิดใหม่บ้านสุ่มสุ่มได้', !child.freshHome && !as(child) && reborn.freshHome === true && as(reborn), `${child.freshHome}/${as(child)} ${reborn.freshHome}/${as(reborn)}`);
+  check('ใบ 43 เล่นต่อเป็นศิษย์สุ่มได้ (เริ่มกลางวัย)', pupil.freshHome === true && !!pupil.start && as(pupil), `${pupil.freshHome}/${pupil.start?.age}`);
+
+  const ladder = (st, id, rank, occupation) => Object.assign(st, { workFrom: 20, ladder: { id, rank, since: st.age, prog: 0 }, ...(occupation && { occupation }) });
+  const standing = (set) => {
+    const st = newLife(mixSeed(43, 1), content);
+    Object.assign(st, { age: 45, workFrom: 20, ladder: null, office: null, flags: {} });
+    set(st);
+    return thaiStanding(st, isWorking(st));
+  };
+  const table = [
+    ['อธิบดี', 'influential', (st) => ladder(st, 'gov', 3)],
+    ['ผอ.กอง', 'common', (st) => ladder(st, 'gov', 2)],
+    ['พลตรี', 'influential', (st) => ladder(st, 'army', 3)],
+    ['พันเอก', 'common', (st) => ladder(st, 'army', 2)],
+    ['พลตำรวจตรี', 'influential', (st) => ladder(st, 'police', 3)],
+    ['CEO', 'common', (st) => ladder(st, 'private', 4)],
+    ['ชาวนาขั้นบนสุด', 'influential', (st) => ladder(st, 'trade', 3, 'farmer')],
+    ['ชาวนาขั้นรอง', 'common', (st) => ladder(st, 'trade', 2, 'farmer')],
+    ['โรงงานขั้นบนสุด', 'common', (st) => ladder(st, 'trade', 2, 'factory')],
+    ['นักล่าขั้นบนสุด', 'common', (st) => ladder(st, 'hunter', 3)],
+    ['อธิบดีเกษียณ', 'common', (st) => { ladder(st, 'gov', 3); st.age = 61; }],
+    ['ผู้ใหญ่บ้านชุมชนหมู่บ้าน', 'common', (st) => { st.office = { rank: 0, since: 40, next: 50 }; }],
+    ['ผู้ใหญ่บ้านชุมชนตำบล', 'influential', (st) => { st.office = { rank: 0, since: 40, next: 50 }; st.comm = { lvl: 1 }; }],
+    ['นายก อบต.', 'influential', (st) => { st.office = { rank: 1, since: 40, next: 50 }; }],
+    ['อธิบดีติดหนี้', 'bonded', (st) => { ladder(st, 'gov', 3); st.flags.debt_bond = true; }],
+  ];
+  const wrong = table.map(([name, want, set]) => [name, want, standing(set)]).filter(([, want, got]) => want !== got);
+  check('ใบ 43 ตารางสถานะ', !wrong.length, JSON.stringify(wrong));
+
+  // เดินปีต่อปีแบบไม่กดการ์ด แล้วเก็บว่าใบชนชั้นใบไหนเข้าคิวปีใด
+  const years = (set, n, k = 7) => {
+    const st = newLife(mixSeed(43, k), content);
+    Object.assign(st, { due: [], queue: [], flags: {} }, set);
+    const got = [];
+    for (let i = 0; i < n && !st.dead; i++) {
+      st.due = [];
+      st.health = 90;
+      stepYear(st);
+      got.push(...st.due.filter((d) => d.ev?.id.startsWith('class_th_')).map((d) => ({ id: d.ev.id, age: st.age })));
+    }
+    return got;
+  };
+  const show = (l) => l.map((x) => `${x.id.slice(9)}@${x.age}`).join(' ');
+  const child7 = years({ age: 6, flags: { debt_bond: true } }, 6);
+  check('ใบ 43 เด็กติดหนี้ได้สมุดของเถ้าแก่ครั้งเดียว', show(child7) === 'born_debt@7', show(child7));
+  const grad = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'อาชีวะ' }, 20);
+  check('ใบ 43 จบอาชีวะได้เงินก้อนแรก และโต๊ะรับเรื่องตามมาปีอื่น', grad[0]?.id === 'class_th_first_pay' && grad.filter((x) => x.id === 'class_th_desk').length === 2 && grad.length === 3 && new Set(grad.map((x) => x.age)).size === 3, show(grad));
+  const school = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'มัธยม' }, 20);
+  check('ใบ 43 วุฒิไม่ถึงอาชีวะไม่ได้เงินก้อนแรก', school.length === 2 && school.every((x) => x.id === 'class_th_desk'), show(school));
+  const waits = Array.from({ length: 60 }, (_, k) => years({ age: 17, flags: { debt_bond: true } }, 25, 100 + k)[0]?.age);
+  check('ใบ 43 โต๊ะรับเรื่องสุ่มปีหลังอายุ 18 ช้าสุดอายุ 23', waits.every((a) => a >= 18 && a <= 23) && new Set(waits).size >= 4 && waits.includes(23), [...new Set(waits)].sort((a, b) => a - b).join());
+  const late = Array.from({ length: 20 }, (_, k) => years({ age: 30, flags: { debt_bond: true } }, 3, 200 + k)[0]?.age);
+  check('ใบ 43 ติดหนี้ตอนโตได้โต๊ะรับเรื่องปีถัดไป', late.every((a) => a === 31), late.join());
+  const twice = Array.from({ length: 60 }, (_, k) => years({ age: 17, flags: { debt_bond: true } }, 40, 300 + k));
+  const gaps = twice.map((l) => (l.length === 2 ? l[1].age - l[0].age : null));
+  check('ใบ 43 ยังติดหนี้ โต๊ะกลับมาครั้งเดียวใน 3-5 ปี', gaps.every((g) => g >= 3 && g <= 5) && new Set(gaps).size === 3, [...new Set(gaps)].sort().join());
+  // หลุดหนี้หลังเจอครั้งแรก ต้องไม่กลับมา · เซฟกลางทางโหลดแล้วยังกลับมา
+  const afterDesk = (k) => {
+    const st = newLife(mixSeed(43, k), content);
+    Object.assign(st, { age: 22, due: [], queue: [], flags: { debt_bond: true } });
+    for (let i = 0; i < 2 && st.deskAt === undefined; i++) { st.due = []; st.health = 90; stepYear(st); }
+    return st;
+  };
+  const more = (st) => {
+    let n = 0;
+    for (let i = 0; i < 10 && !st.dead; i++) { st.due = []; st.health = 90; stepYear(st); n += st.due.filter((d) => d.ev?.id === 'class_th_desk').length; }
+    return n;
+  };
+  const freed = afterDesk(7);
+  delete freed.flags.debt_bond;
+  const kept = restore(snapshot({ st: afterDesk(7) }, content), content).st;
+  const got = [more(freed), more(kept)];
+  check('ใบ 43 หลุดหนี้แล้วโต๊ะไม่กลับ · เซฟที่โหลดใหม่ยังกลับ', got.join() === '0,1', got.join());
+  const boss = years({ age: 40, office: { rank: 1, since: 40, next: 99 }, workFrom: 20 }, 5);
+  check('ใบ 43 ผู้มีอิทธิพลได้ซองครั้งเดียว', show(boss) === 'rise@41', show(boss));
+  const none = years({ age: 6 }, 30);
+  check('ใบ 43 ตัวควบคุม: ไม่มีธงไม่มีตำแหน่ง ไม่มีใบชนชั้น', !none.length, show(none));
+
+  const pay = newLife(mixSeed(43, 2), content);
+  pay.age = 30;
+  const year = pay.birthYear + pay.age;
+  const wage = moneyValue(pay, { unit: 'wage_year', amount: 2 });
+  const min = E.minWage(content.era, E.yearKey(pay), year) * content.era.finance.daysPerMonth * 24;
+  check('ใบ 43 wage_year = ค่าแรงขั้นต่ำต่อปี', wage > 0 && Math.abs(wage - min) < 1e-6, `${wage} vs ${min}`);
+
+  // กดตัวเลือกจริงจากการ์ด: ทางสำเร็จของผลสุ่มและปุ่มจ่ายเงินต้นล้างธง
+  const press = (id, choiceId, k) => {
+    const st = newLife(mixSeed(43, 200 + k), content);
+    Object.assign(st, { age: id === 'class_th_teacher' ? 9 : 25, due: [], queue: [], money: 1e9, flags: { debt_bond: true } });
+    st.due = [{ kind: 'eraEvent', ev: card(id), age: st.age }];
+    const c = nextCard(st);
+    choose(st, card(id).choices.findIndex((x) => x.id === choiceId));
+    return { id: c.id, bonded: !!st.flags.debt_bond };
+  };
+  const district = Array.from({ length: 30 }, (_, k) => press('class_th_teacher', 'district', k));
+  check('ใบ 43 ผลสุ่มสำเร็จล้างหนี้ ผลร้ายยังติด', district.every((r) => r.id === 'class_th_teacher') && district.some((r) => r.bonded) && district.some((r) => !r.bonded), district.map((r) => +r.bonded).join(''));
+  const principal = press('class_th_desk', 'principal', 0);
+  check('ใบ 43 จ่ายเงินต้นล้างหนี้', principal.id === 'class_th_desk' && !principal.bonded, JSON.stringify(principal));
+
+  const { catalogHtml } = await import('../src/site/spoilers.mjs');
+  const page = catalogHtml(content);
+  check('ใบ 43 หน้าเฉลยอ่านหน่วย wage_year ออก', page.includes('ต้องมีเงิน 1 ปีของค่าแรงขั้นต่ำ') && page.includes('เงิน −1 ปีของค่าแรงขั้นต่ำ') && !page.includes('wage_year') && !page.includes('ค่าเงินปี undefined'));
+
+  // บวชหรืออยู่ต่างประเทศ การ์ดที่เกิดที่บ้านต้องไม่ออก
+  const away = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'อาชีวะ', outside: { kind: 'abroad' } }, 3);
+  check('ใบ 43 อยู่ต่างประเทศไม่มีใบชนชั้น', !away.length && content.events.filter((e) => e.id.startsWith('class_th_')).every((e) => e.away_block?.join() === 'abroad,monk'), show(away));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
