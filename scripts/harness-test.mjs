@@ -6953,6 +6953,16 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     check(`keep-choices ${name}: ลองอีกทาง — เพิ่มท้าย/มีคนรัก ได้ · แทรกกลาง/ไม่มีคนรัก ไม่ได้`, turn([c1, c2, c3, c4, c5, extra]) && turn(old.choices, WED, partner) && !turn([c1, extra, c2, c3, c4, c5]) && !turn(old.choices, WED));
   }
 }
+// button() ส่ง click event เข้า handler · start(seed, from) ต้องไม่รับ event เป็น seed (ทุกตระกูลใหม่จะได้ชีวิตเดียวกัน)
+// app.mjs ผูก DOM → ตัดบรรทัดปุ่มมารันกับ button ปลอม
+{
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  const line = app.match(/^\s*(choices\.append\(button\(BTN\.newFamily, .*\);)\s*$/m)?.[1] ?? '';
+  let handler = null, got = null;
+  if (line) new Function('choices', 'button', 'BTN', 'start', line)({ append: () => {} }, (label, cls, fn) => { handler = fn; }, {}, (...a) => { got = a; });
+  handler?.({ type: 'click' });
+  check('ปุ่มเริ่มตระกูลใหม่บนการ์ดหลังตาย: start ไม่รับ click event', got?.length === 0, `${line} · args ${got?.length}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
