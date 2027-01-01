@@ -1029,6 +1029,29 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 489 ชีวิตนอกภูมิภาคไม่นัดใบเฉพาะถิ่นและไม่เสียโควตา · ในภูมิภาคนัดได้', off === 0 && inside > 0 && outside > 0, `ผิด ${off}/${outside} · ในภูมิภาคได้ใบเฉพาะถิ่น ${inside}`);
 }
 
+// ภัยท้องถิ่นแต่ง (world-drift ใบ 222): การ์ดจริงภาคละหนึ่งใบ นัดเฉพาะคนภาคนั้นตั้งแต่ชาติที่สอง
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const local = new Map(content.events.filter((e) => e.id.startsWith('drift_local_')).map((e) => [e.id, e]));
+  const regions = new Set([...local.values()].flatMap((e) => e.when.region ?? []));
+  const seen = new Set();
+  let outside = 0, first = 0, off = 0;
+  for (let i = 0; i < 3000; i++) {
+    const st = newLife(mixSeed(222, i), content);
+    E.driftPlan(st, 0, E.driftStageOf(st));
+    first += st.scheduled.filter((x) => x.drift).length;
+    E.driftPlan(st, 0, 4);
+    for (const x of st.scheduled.filter((y) => y.drift && local.has(y.event))) {
+      seen.add(x.event);
+      if (!local.get(x.event).when.region?.includes(st.region)) outside++;
+      if (x.age < 15 || x.age > 70) off++;
+    }
+  }
+  check('ใบ 222 เจ็ดใบเจ็ดภาค นัดได้ครบทุกใบ', local.size === 7 && regions.size === 7 && seen.size === 7, `ใบ ${local.size} · ภาค ${regions.size} · นัดได้ ${seen.size}`);
+  check('ใบ 222 นัดเฉพาะคนภาคของใบ อายุ 15–70 · ชาติแรกไม่นัด', outside === 0 && off === 0 && first === 0, `ผิดภาค ${outside} · ผิดอายุ ${off} · ชาติแรก ${first}`);
+}
+
 // การ์ดจากโค้ดมีครบ 4 ปุ่ม และปุ่มที่เติมต่อท้าย: การ์ดชวนข้ามโลกกดปุ่มใหม่แล้วชีวิตเดินต่อเหมือนปฏิเสธ
 {
   const E = await import('../src/engine/index.mjs');

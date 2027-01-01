@@ -30,3 +30,194 @@ events:
         text: "ขอหัวหน้าทำงานจากบ้านช่วงซ่อม"
         effects: {knowledge: 1, network: -1}
         merit: [{cat: neutral}]
+  - id: drift_local_north_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [เหนือ]}
+    title: "ดอยผาเมฆไหล"
+    text: "ฝนตกติดกันเก้าวัน คืนวันที่สิบมีเสียงครืนจากหลังบ้าน เช้ามาถนนขึ้นบ้านห้วยจันทร์ผากลายเป็นทางโคลนสีแดง ต้นลิ้นจี่ทั้งสวนของลุงข้างบ้านลงไปนอนอยู่กลางลำห้วย คนข้างบนยังไม่มีใครติดต่อได้"
+    choices:
+      - id: go_search
+        text: "เดินขึ้นไปกับคนที่ออกค้นหา"
+        effects: {health: -1, relations: 2}
+        merit: [{cat: help_others, level: 2}]
+      - id: cook_rice
+        text: "ตั้งหม้อข้าวที่ศาลากลางบ้าน"
+        effects: {money: {unit: income_x, amount: -0.2}, relations: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: move_valuables
+        text: "ย้ายของมีค่าลงมาฝากญาติในเมือง"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: send_word
+        text: "ไปส่งข่าวให้ลูกหลานเขาที่อยู่ไกล"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+  - id: drift_local_northeast_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [ตะวันออกเฉียงเหนือ]}
+    title: "อ่างโสกดาวแห้ง"
+    text: "อ่างเก็บน้ำโสกดาวแห้งจนเห็นเสาเรือนเก่าที่จมไว้ตั้งแต่กั้นเขื่อน บ่อน้ำในหมู่บ้านเหลือแต่โคลน คนต่อคิวรถน้ำตั้งแต่ตีสี่ บางบ้านเริ่มขายวัวก่อนที่มันจะผอมกว่านี้"
+    choices:
+      - id: drill_well
+        text: "รวมเงินเพื่อนบ้านจ้างเจาะบาดาล"
+        effects: {money: {unit: income_x, amount: -0.3}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: carry_water
+        text: "ตื่นตีสามแบกน้ำให้คนแก่ท้ายซอย"
+        effects: {health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: buy_water
+        text: "ซื้อน้ำถังจากรถเร่"
+        effects: {money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: work_in_town
+        text: "เข้าไปรับจ้างในเมืองจนฝนมา"
+        effects: {money: {unit: income_x, amount: 0.3}, relations: -1}
+        merit: [{cat: neutral}]
+  - id: drift_local_central_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [กลาง]}
+    title: "คันกั้นน้ำบางคล้อยทอง"
+    text: "ตีหนึ่งมีคนเคาะประตู คันกั้นน้ำบางคล้อยทองแตกเป็นช่องยาวเท่ารถบรรทุกสองคัน น้ำกำลังมาตามคลองส่งน้ำ อีกราวสามชั่วโมงจะถึงหน้าบ้าน"
+    choices:
+      - id: fill_sandbags
+        text: "ไปช่วยกรอกกระสอบทรายที่ปากช่อง"
+        effects: {health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: lift_things
+        text: "ยกตู้กับข้าวกับที่นอนขึ้นชั้นบน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: row_elders
+        text: "พายเรือรับคนแก่ออกมาก่อน"
+        effects: {relations: 1}
+        merit: [{cat: help_others, level: 2}]
+      - id: guard_on_bridge
+        text: "ขนของไปกองบนคอสะพาน นอนเฝ้า"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+  - id: drift_local_east_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [ตะวันออก]}
+    title: "โกดังอ่าวพลอยใส"
+    text: "โกดังเก็บของแถวอ่าวพลอยใสไหม้ตั้งแต่บ่าย ควันสีเหลืองลอยข้ามถนนมาทางตลาด กลิ่นเหมือนทินเนอร์ แสบคอจนคนขายของเก็บแผง รถประกาศบอกให้ออกจากรัศมีห้ากิโลเมตร"
+    choices:
+      - id: stay_relatives
+        text: "พาคนในบ้านไปนอนบ้านญาติต่างอำเภอ"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: neutral}]
+      - id: seal_door
+        text: "ปิดหน้าต่าง อุดประตูด้วยผ้าเปียก"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: supply_firefighters
+        text: "ส่งน้ำกับผ้าปิดจมูกให้คนดับไฟ"
+        effects: {health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: list_remaining
+        text: "จดชื่อบ้านที่ยังไม่ได้ออกมา"
+        effects: {knowledge: 1, network: 1}
+        merit: [{cat: neutral}]
+  - id: drift_local_west_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [ตะวันตก]}
+    title: "ข่าวเขื่อนเขาช้างหมอบ"
+    text: "บ่ายแก่ ๆ มีคนขี่มอเตอร์ไซค์ตะโกนผ่านหน้าบ้านว่าเขื่อนเขาช้างหมอบร้าว น้ำจะมาคืนนี้ น้ำในคลองยังไหลเท่าเดิม แต่ร้านชำขายเทียนกับปลากระป๋องหมดแผง บ้านตรงข้ามล็อกประตูขึ้นเขาไปแล้ว"
+    choices:
+      - id: ask_district
+        text: "ไปถามที่อำเภอก่อนจะเชื่อ"
+        effects: {knowledge: 1, network: 1}
+        merit: [{cat: neutral}]
+      - id: move_up_high
+        text: "ขนของขึ้นที่สูงไว้ก่อน"
+        effects: {money: {unit: income_x, amount: -0.1}, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: warn_next_door
+        text: "วิ่งไปบอกบ้านถัดไปเผื่อจริง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, ok: true, text: "บ้านนั้นเก็บของทันก่อนค่ำ แล้วเอากับข้าวมาแบ่ง", effects: {relations: 1}}
+          - {weight: 1, text: "บ้านนั้นบอกว่าข่าวลือ แล้วมองเหมือนคุณตื่นตูมไปเอง", effects: {relations: -1}}
+      - id: guard_neighbor_house
+        text: "อยู่เฝ้าบ้านให้คนที่หนีไปแล้ว"
+        effects: {relations: 1}
+        merit: [{cat: help_others, level: 1}]
+  - id: drift_local_south_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [ใต้]}
+    title: "ทะเลกินถนนบ้านแหลมตะเคียน"
+    text: "มรสุมปีนี้คลื่นเอาถนนเลียบหาดบ้านแหลมตะเคียนไปทั้งช่วง ศาลาที่เคยนั่งดูเรือเหลือเสาสองต้นโผล่พ้นน้ำ เรือออกไม่ได้มาสามอาทิตย์ แพปลาเริ่มไม่ให้เบิกเงินล่วงหน้า"
+    choices:
+      - id: lay_rocks
+        text: "ช่วยกันลงหินกับไม้ไผ่กันคลื่น"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: tap_rubber
+        text: "ไปกรีดยางรับจ้างในสวนฝั่งใน"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1}
+        merit: [{cat: neutral}]
+      - id: share_rice
+        text: "แบ่งข้าวสารให้บ้านที่เรือพัง"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: help_others, level: 1}]
+      - id: petition_district
+        text: "ล่าชื่อทั้งหมู่บ้านไปร้องอำเภอ"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+  - id: drift_local_bkk_01
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [15, 70], region: [กรุงเทพฯ และปริมณฑล]}
+    title: "ไฟตลาดสี่แยกบัวทิพย์"
+    text: "ไฟขึ้นจากร้านของเก่าท้ายตลาดสี่แยกบัวทิพย์ตอนหัวค่ำ ซอยแคบจนรถดับเพลิงเข้าได้แค่ครึ่งทาง คนอุ้มจักรเย็บผ้าสวนกับคนลากสายยาง ห้องเช่าหลังตลาดอีกยี่สิบกว่าห้องอยู่ใต้ลม"
+    choices:
+      - id: pull_hose
+        text: "ช่วยลากสายยางเข้าซอย"
+        effects: {health: -1}
+        merit: [{cat: help_others, level: 2}]
+      - id: knock_doors
+        text: "เคาะประตูปลุกทีละห้อง"
+        effects: {relations: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: open_home
+        text: "เปิดบ้านให้คนไฟไหม้นอนชั่วคราว"
+        effects: {money: {unit: income_x, amount: -0.2}}
+        merit: [{cat: help_others, level: 1}]
+      - id: guard_stalls
+        text: "ยืนกันของให้แม่ค้าจากมือดี"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
