@@ -627,7 +627,7 @@ events:
     lore_ref: lore-afterlife.md#6
     when: {stats: {relations: {min: 60}}}
     title: "เพื่อนเก่ามาเยี่ยมวิมาน"
-    text: "เทวดาอีกองค์แวะมา ปรากฏว่าเป็นคนรู้จักจากโลกมนุษย์ ต่างคนต่างหัวเราะว่าไม่คิดว่าจะได้เจอกันที่นี่ เขาบอกว่าผ้าทิพย์ของเขาเริ่มหมองแล้ว อีกไม่นานต้องจากไปเกิดใหม่"
+    text: "เทวดาอีกองค์แวะมา ปรากฏว่าเป็นคนรู้จักจากโลกมนุษย์ ต่างคนต่างหัวเราะว่าไม่คิดว่าจะได้เจอกันที่นี่ ผ้าทิพย์ของเขาดูหม่นกว่าของคุณ"
     choices:
       - text: "แบ่งผ้าทิพย์ของตัวเองให้เพื่อน"
         merit: [{cat: dana, level: 1}]
@@ -1807,7 +1807,7 @@ events:
 
   # ---- รายชื่อคนรู้จักในวงนรก (ใบ 204) ----
   # meet: เจอคนใหม่ในวง · ตัวเลือกที่มี memo คือเรื่องที่เกมจำไว้ · again: ปีถัดมาคนเดิมกลับมา อ้างสิ่งที่เลือกไว้ (คนละไม่เกิน 2 ครั้งต่อวง · หายเมื่อจบวง)
-  # การ์ดตัวอย่างคู่เดียว — ชุดจริงอยู่ใบ 205 · ออกเฉพาะภูมินรก (379)
+  # ออกเฉพาะภูมินรก (379) · การ์ดสังคมชุดใบ 205 ต่อจากคู่นี้
   - id: after_loop_hell_meet_01
     type: B
     stage: ระหว่างชาติ
@@ -1846,7 +1846,7 @@ events:
     weight: 6
     again: after_loop_hell_meet_01
     title: "คนที่จำคุณได้"
-    text: "ปีนี้ {คนรู้จัก} เดินสวนมาที่ทางแยกเดิม เขายังจำได้ว่าคุณ {เรื่องเก่า} ครั้งก่อน เขาไม่ได้ขออะไร แค่ยืนมองคุณอยู่นาน"
+    text: "ปีนี้ {คนรู้จัก} เดินสวนมาที่เดิม เขายังจำได้ว่าคุณ {เรื่องเก่า} ครั้งก่อน เขาไม่ได้ขออะไร แค่ยืนมองคุณอยู่นาน"
     choices:
       - text: "พยักหน้าทักทาย"
         effects: {relations: 1}
@@ -1858,5 +1858,1492 @@ events:
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
       - text: "แกล้งไม่เห็น เดินต่อ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนลากของ
+  - id: after_loop_hell_rope_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 2
+    meet: [น้าสมคิด, ป้าจำเนียร, ตาผล, พี่ดำ]
+    title: "เชือกเส้นเดียวกัน"
+    text: "เชือกที่คุณลากอยู่มีคนลากอีกปลาย เขาชื่อ {คนรู้จัก} ต่างคนต่างดึงไปคนละทางมาพักใหญ่ ของที่อยู่กลางเชือกไม่ขยับเลย"
+    choices:
+      - text: "หันไปลากทางเดียวกับเขา"
+        memo: "ยอมลากไปทางเดียวกับเขา"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ชวนเขาวางเชือกแล้วนั่งพัก"
+        memo: "ชวนเขานั่งพัก"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าของกลางเชือกเป็นของใคร"
+        memo: "ถามว่าของกลางเชือกเป็นของใคร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ดึงต่อไปทางเดิม"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · ต่อจากเชือกเส้นเดียวกัน
+  - id: after_loop_hell_rope_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 6
+    again: after_loop_hell_rope_01
+    title: "ปลายเชือกอีกข้าง"
+    text: "{คนรู้จัก} ยืนถือปลายเชือกที่ขาดแล้วอยู่ เขาบอกว่าจำได้ว่าคุณ{เรื่องเก่า} แล้วถามว่าวันนี้จะเอายังไง"
+    choices:
+      - text: "ช่วยเขาผูกเชือกใหม่"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งดูเขาผูกเอง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าไม่ต้องผูกก็ได้"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าเชือกขาดตอนไหน"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนนับวัน
+  - id: after_loop_hell_days_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 2
+    meet: [ยายบัว, ลุงเชิด, เจ๊หมวย, ครูปรีชา]
+    title: "รอยขีดบนพื้น"
+    text: "มีคนนั่งขีดพื้นอยู่ ขีดเป็นแถวยาวจนสุดสายตา เขาบอกว่าชื่อ {คนรู้จัก} นับวันมาตลอด แต่เมื่อกี้หลง ไม่รู้ว่าขีดไหนคือวันนี้"
+    choices:
+      - text: "ช่วยนับใหม่ตั้งแต่ขีดแรก"
+        memo: "ช่วยเขานับวันใหม่"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกเขาว่าไม่ต้องนับแล้ว"
+        memo: "บอกเขาว่าไม่ต้องนับ"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ขีดให้อีกขีด บอกว่านี่คือวันนี้"
+        memo: "ขีดวันนี้ให้เขา"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินข้ามแถวขีดไป"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · ต่อจากรอยขีดบนพื้น
+  - id: after_loop_hell_days_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    weight: 6
+    again: after_loop_hell_days_01
+    title: "ขีดใหม่"
+    text: "{คนรู้จัก} กวักมือให้ดูพื้น มีขีดแถวใหม่สั้น ๆ อยู่ข้างแถวเก่า เขาว่าเริ่มตั้งแต่วันที่คุณ{เรื่องเก่า}"
+    choices:
+      - text: "ขีดต่อให้อีกหนึ่ง"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "นับแถวใหม่ออกเสียงด้วยกัน"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งดูโดยไม่พูด"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลบแถวเก่าให้"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขามองพื้นโล่งแล้วยิ้ม", effects: {relations: 1}}
+          - {weight: 1, text: "เขานั่งขีดแถวเก่าใหม่ตั้งแต่ต้น", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนที่เกิดในนรก
+  - id: after_loop_hell_born_rain_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เด็กไม่รู้จักฝน"
+    text: "เด็กคนหนึ่งเดินตามคุณมา เขาเกิดที่นี่ ได้ยินคนใหม่พูดถึงฝนกันบ่อย เลยมาถามว่าฝนเป็นยังไง"
+    choices:
+      - text: "เล่าให้ฟังเท่าที่จำได้"
+        effects: {relations: 1, happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เอานิ้วเคาะหลังมือเขาแทนเม็ดฝน"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าลืมไปแล้ว"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามกลับว่าที่นี่เขาเล่นอะไรกัน"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) คนที่เกิดในนรก
+  - id: after_loop_hell_born_far_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "คนที่ไม่เคยมีที่อื่น"
+    text: "ชายคนหนึ่งเกิดที่นี่ เขาดูคุณนั่งคิดถึงอะไรอยู่นาน แล้วถามว่าคิดถึงของที่ไม่อยู่ตรงหน้าเนี่ย ทำยังไง"
+    choices:
+      - text: "ลองสอนเขา"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าไม่รู้จะดีกว่า"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ให้เขาเล่าว่าเมื่อวานเห็นอะไร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ลุกไปนั่งที่อื่น"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) เพื่อนร่วมทุกข์
+  - id: after_loop_hell_shade_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "ที่ร่มมีที่เดียว"
+    text: "ตรงนี้มีเงาร่มอยู่หย่อมเดียว พอให้นั่งได้คนเดียว คนที่มาถึงพร้อมคุณหยุดยืน มองเงา แล้วมองคุณ"
+    choices:
+      - text: "ให้เขานั่ง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ผลัดกันนั่ง"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งเลย"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งหันหลังชนกัน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เบียดกันจนได้ร่มคนละครึ่งตัว", effects: {happiness: 1}}
+          - {weight: 1, text: "เงาขยับหนีไปอีกฝั่ง", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่ง · การ์ดสังคม (tld 205) ข่าวลือ เกมไม่คำนวณและไม่ยืนยัน
+  - id: after_loop_hell_rumor_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#3
+    title: "เขาว่าฝั่งโน้นว่าง"
+    text: "คนแถวหน้ากระซิบต่อกันมาว่า นรกฝั่งโน้นว่างแล้ว ไม่เหลือสักคน ถามว่าใครเห็น ก็ชี้ไปที่คนหน้าถัดไป"
+    choices:
+      - text: "ไล่ถามจนถึงคนต้นข่าว"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เชื่อไว้ก่อน"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกต่อคนข้างหลัง"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ไม่ส่งต่อ"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # พรหมโลก (tld 116) — ภาพจากไตรภูมิพระร่วงบทพรหมรูป · ผู้เฒ่า ดอกไม้ คนมาใหม่ เป็นเกมแต่ง
+  - id: after_realm_brahma_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: realm
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ที่ที่ไม่มีใครเรียก"
+    text: "ไม่มียมบาลเดินมาส่ง ไม่มีดนตรีรับ มีแต่ที่ว่างกว้างจนมองไม่เห็นขอบ ไกลออกไปมีผู้นั่งหลับตาอยู่ห่าง ๆ กัน ตัวสว่างกว่าพระจันทร์ ไม่มีใครหันมาถามว่าคุณเป็นใคร"
+    choices:
+      - text: "หาที่ว่างแล้วนั่งลง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินดูให้ทั่วก่อน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ยกมือไหว้คนที่อยู่ใกล้ที่สุด"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาไม่ลืมตา แต่ขยับที่ให้", effects: {relations: 1}}
+          - {weight: 1, text: "ไหว้ค้างอยู่นาน เขายังนั่งท่าเดิม", effects: {knowledge: 1}}
+      - text: "หันกลับไปมองทางที่มา"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_dhamma_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงเทศน์กลางที่ว่าง"
+    text: "มีผู้เฒ่าองค์หนึ่งเทศน์อยู่ พูดทีละคำ เว้นนานจนคนฟังลืมว่าคำก่อนคืออะไร สามปีมานี้เพิ่งจบไปประโยคเดียว ไม่มีใครลุกไปไหน"
+    choices:
+      - text: "นั่งรอประโยคต่อไป"
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ทวนประโยคเดิมในใจ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าท่านพูดว่าอะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขาบอกมาคำหนึ่ง คนถัดไปบอกอีกคำ ไม่ตรงกันสักคน", effects: {relations: 1}}
+          - {weight: 1, text: "เขายกนิ้วแตะปาก ผู้เฒ่ากำลังจะพูดคำใหม่พอดี", effects: {knowledge: 1}}
+      - text: "หลับตา ฟังแค่เสียง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_breath_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ลมหายใจ"
+    text: "หายใจเข้า หายใจออก สามปีนี้มีอยู่เท่านี้ บางครั้งลมเบาจนต้องคอยดูว่ายังอยู่หรือเปล่า"
+    choices:
+      - text: "นับไปเรื่อย ๆ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "เลิกนับ แล้วดูเฉย ๆ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "กลั้นไว้ ลองดูว่าจะเป็นอย่างไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ไม่เป็นอะไรเลย ลมกลับเข้ามาเองเหมือนไม่เคยหยุด", effects: {knowledge: 1}}
+          - {weight: 1, text: "แสงรอบตัวหรี่ลงวูบหนึ่ง คนข้าง ๆ ลืมตามามอง", effects: {health: -1, relations: 1}}
+      - text: "นึกถึงคนที่เคยนอนอยู่ใกล้ ๆ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_meal_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ไม่ถึงเวลากินข้าวสักที"
+    text: "ที่นี่ไม่มีใครกินข้าวกินน้ำ ไม่มีใครหิว แต่ผ่านไปพักหนึ่งคุณก็ยังเผลอเงยหน้า เหมือนถึงเวลาที่ใครจะเรียกไปกินข้าว"
+    choices:
+      - text: "นึกถึงกับข้าวที่กินบ่อยที่สุด"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าเคยชอบกินอะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาคิดอยู่เป็นปี แล้วตอบว่าน้ำพริก", effects: {relations: 1}}
+          - {weight: 1, text: "เขาจำไม่ได้แล้ว แต่เขยิบเข้ามาใกล้อีกหน่อย", effects: {relations: 1, knowledge: 1}}
+      - text: "ก้มหน้านั่งต่อ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ดูว่าความเคยชินมาจากตรงไหน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_scent_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ดอกไม้ไม่มีกลิ่น"
+    text: "มีดอกไม้ดอกหนึ่งลอยมาตกตรงหน้า กลีบยังสดอยู่ คุณยกขึ้นจ่อจมูก ลมเข้าออกตามปกติ แต่ไม่มีกลิ่นอะไรเลย"
+    choices:
+      - text: "นึกให้ออกว่าเคยหอมอย่างไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "นึกออกแค่มือของคนที่ยื่นดอกไม้ให้", effects: {relations: 2}}
+          - {weight: 1, text: "ยิ่งนึกยิ่งหาย เหลือแต่คำว่าหอม", effects: {knowledge: 1, relations: -1}}
+      - text: "วางไว้ตรงที่มันตก"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ส่งต่อให้คนที่นั่งถัดไป"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ถือไว้ในมือ แล้วหลับตาต่อ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_stone_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "หินที่ยังตกไม่ถึงพื้น"
+    text: "คนที่มาก่อนเล่าว่า ถ้าปล่อยหินก้อนใหญ่จากตรงนี้ ต้องรอสี่เดือนกว่าจะถึงแผ่นดิน คุณชะโงกมองลงไป เห็นแต่สีฟ้าซ้อนกันเป็นชั้น ๆ"
+    choices:
+      - text: "มองหาว่าบ้านอยู่ตรงไหน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าเขารู้ได้อย่างไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาว่าเคยมีคนปล่อยจริง แล้วทั้งแถวก็นั่งรอฟังเสียง", effects: {knowledge: 1, relations: 1}}
+          - {weight: 1, text: "เขาว่าฟังมาอีกที คนที่เล่าให้ฟังก็ไปเกิดแล้ว", effects: {knowledge: 1}}
+      - text: "ถอยกลับมานั่งที่เดิม"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งมองอยู่ตรงขอบนั้น"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_hurt_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คนที่เดินออกไปก่อน"
+    text: "ภาพหนึ่งจากชาติก่อนกลับมาแล้วไม่ยอมไป คุณพูดอะไรบางอย่าง อีกคนวางของในมือลง เดินออกไปโดยไม่ปิดประตู ตอนนั้นคุณไม่ได้มองหน้าเขา"
+    choices:
+      - text: "มองหน้าเขาให้ชัด"
+        effects: {knowledge: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ขอโทษ ถึงจะไม่มีใครได้ยิน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ฟังคำที่ตัวเองพูดซ้ำอีกที"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "คำสั้นกว่าที่จำได้ เสียงดังกว่าที่จำได้", effects: {knowledge: 1}}
+          - {weight: 1, text: "ได้ยินไม่จบ ภาพหยุดอยู่ที่ประตูบานนั้น", effects: {health: -1, relations: 1}}
+      - text: "ปล่อยให้ภาพเดินไปจนจบเอง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_small_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เรื่องที่ลืมไปแล้ว"
+    text: "นึกย้อนไปเรื่อย ๆ จนเจอบ่ายวันหนึ่งที่ไม่เคยนึกถึง คุณขยับให้คนแปลกหน้านั่งหลบแดดด้วยกัน ไม่ได้คุยอะไรกัน พอแดดร่มเขาก็ลุกไป"
+    choices:
+      - text: "อยู่กับบ่ายวันนั้นอีกหน่อย"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ดูว่าเขาถืออะไรมาด้วย"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ห่อยาห่อหนึ่ง เขาเปิดดูแล้วห่อกลับอยู่หลายรอบ", effects: {knowledge: 1, relations: 1}}
+          - {weight: 1, text: "มือเปล่า เขากำไว้ทั้งสองข้างจนแดดร่ม", effects: {knowledge: 1}}
+      - text: "หาว่ายังมีวันแบบนี้อีกไหม"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "อยากรู้ว่าเขาเป็นอย่างไรต่อ"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_name_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ชื่อเดิม"
+    text: "ไม่มีใครที่นี่ใช้ชื่อ สามปีนี้ไม่ได้ยินชื่อตัวเองเลยสักครั้ง ลองพูดออกมาเบา ๆ เสียงฟังเหมือนชื่อของคนรู้จัก"
+    choices:
+      - text: "พูดอีกครั้ง ช้ากว่าเดิม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไม่พูดแล้ว"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ฟังเสียงตัวเองจนเงียบไป"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่าเดิมชื่ออะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาบอกมาสามชื่อ แล้วว่าไม่แน่ใจว่าชื่อไหนหลังสุด", effects: {knowledge: 1}}
+          - {weight: 1, text: "เขายิ้ม แล้วถามกลับว่าชาติไหน", effects: {relations: 1}}
+
+  - id: after_loop_brahma_light_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ไม่มีเงา"
+    text: "แสงที่นี่ออกมาจากตัวคนที่นั่งอยู่ พื้นจึงไม่มีเงาของใคร คุณยกมือขึ้นดู แสงลอดนิ้วออกมาจนไม่รู้ว่ามือสุดตรงไหน"
+    choices:
+      - text: "นั่งนิ่ง ๆ ให้แสงอยู่ตัว"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองหรี่แสงของตัวเองลง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หรี่ลงได้นิดเดียว แต่เห็นคนรอบข้างชัดขึ้น", effects: {relations: 1}}
+          - {weight: 1, text: "มืดไปครู่หนึ่ง แล้วแสงก็กลับมาเองทีละนิ้ว", effects: {knowledge: 1, health: -1}}
+      - text: "ดูแสงของคนอื่นว่าต่างกันไหม"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ขยับไปใกล้คนที่แสงอ่อนกว่า"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_visitor_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คนมาใหม่"
+    text: "มีคนมาใหม่ยืนเก้ ๆ กัง ๆ อยู่ไม่ไกล เขาถามว่าต้องลงชื่อที่ไหน ไม่มีใครตอบ เขาเลยยืนรอคิวอยู่คนเดียว"
+    choices:
+      - text: "ตบพื้นข้างตัวให้เขามานั่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไปยืนต่อหลังเขา"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "ยืนกันอยู่พักใหญ่ เขาหันมาเห็นว่าไม่มีคนที่สาม เลยนั่งลง", effects: {relations: 2, health: -1}}
+          - {weight: 1, text: "มีคนที่สามมายืนต่อท้ายอีกคน", effects: {relations: 1}}
+      - text: "ดูว่าเขาจะยืนอยู่นานแค่ไหน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "หลับตาต่อ เดี๋ยวเขาก็รู้เอง"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_question_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คำถามเดียว"
+    text: "ผู้เฒ่าองค์หนึ่งมานั่งลงตรงหน้า ถามว่าตอนเป็นคน ถืออะไรไว้นานที่สุด แล้วท่านก็หลับตารอ ท่าทางเหมือนรอได้อีกหลายปี"
+    choices:
+      - text: "ตอบชื่อคนคนหนึ่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ตอบว่าความโกรธ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ยังไม่ตอบ ขอคิดก่อน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "คิดเสร็จเงยหน้าขึ้นมา ท่านไปนั่งหน้าคนอื่นแล้ว", effects: {knowledge: 1}}
+          - {weight: 1, text: "ท่านลืมตา พยักหน้า ทั้งที่คุณยังไม่ได้พูด", effects: {knowledge: 2, health: -1}}
+      - text: "แบมือให้ท่านดู"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_brahma_empty_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [brahma]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ที่ว่างข้าง ๆ"
+    text: "คนที่นั่งอยู่ข้าง ๆ หายไป ไม่มีเสียงลา พื้นตรงที่เขานั่งยังสว่างกว่าที่อื่น คนแถวหน้าบอกว่าเขาไปเกิดแล้ว"
+    choices:
+      - text: "เว้นที่ตรงนั้นไว้"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ขยับไปนั่งแทน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "พื้นยังอุ่นอยู่ จากตรงนี้มองเห็นที่เดิมของคุณพอดี", effects: {relations: 1, knowledge: 1}}
+          - {weight: 1, text: "แสงบนพื้นค่อย ๆ จางไปจนเท่าที่อื่น", effects: {knowledge: 1}}
+      - text: "ถามว่าเขาอยู่มานานเท่าไร"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งต่อที่เดิม"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # กองนรก (tld 113 · decisions 1038–1043) — punish: ออกเฉพาะคนที่แบกบาปหมวดนั้น · ภาพทัณฑ์ที่ไม่มีขุมในไตรภูมิ = เกมแต่ง
+  # แหล่ง: ไตรภูมิ เวตรณี (โลภเบียดเบียน) · แปลงจาก hell_greed_01 ร่าง B148
+  - id: after_loop_hell_greed_sack_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [greed_harm]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "กระสอบบนบ่า"
+    text: "บนบ่ามีกระสอบใบหนึ่ง เหลี่ยมมุมข้างในกดหลังมาตลอดทาง ล้วงดูก็เจอของที่จำได้ทุกชิ้นว่ามาอยู่กับคุณได้ยังไง"
+    choices:
+      - text: "หยิบออกมาวางทีละชิ้น"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กอดไว้ ไม่ยอมวาง"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยคนข้าง ๆ ยกของเขา"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "แบกต่อไปให้ถึงเนินข้างหน้า"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "พ้นเนินนี้ไปก็มีอีกเนิน คุณหัวเราะออกมาคนเดียว", effects: {happiness: 1}}
+          - {weight: 1, text: "ก้นกระสอบขาดกลางทาง คุณต้องเดินย้อนกลับไปเก็บทีละชิ้น", effects: {knowledge: 1, happiness: -1}}
+
+  # แหล่ง: ไตรภูมิ ลคติหสล (ลักทรัพย์)
+  - id: after_loop_hell_greed_theft_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [greed_harm]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ของในมือ"
+    text: "ในมือมีของชิ้นหนึ่งที่ไม่ใช่ของคุณ ทางเดินมีประตูบ้านเรียงยาว เคาะบานไหน คนข้างในก็บอกว่าไม่ใช่ของบ้านนี้ แล้วปิดประตู"
+    choices:
+      - text: "เคาะบานถัดไป"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "วางไว้หน้าประตูแล้วเดินหนี"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เดินได้สิบก้าว ของชิ้นนั้นก็กลับมาอยู่ในมือ", effects: {happiness: -1}}
+          - {weight: 1, text: "มีคนเปิดประตูวิ่งตามมา บอกว่าคุณลืมของ", effects: {knowledge: 1}}
+      - text: "ถือของให้คนที่เคาะบานข้าง ๆ"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ซุกไว้ในเสื้อ บอกว่าเป็นของคุณ"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: ไตรภูมิ โลหพลิส (โกงตราชั่ง) · ย้ายจาก hell_greed_02 ร่าง B148
+  - id: after_loop_hell_greed_scale_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [greed_harm]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ตาชั่งกลางลาน"
+    text: "ตาชั่งเก่าตั้งขวางทาง จานหนึ่งเป็นของที่คุณได้มา อีกจานเป็นของที่คนอื่นเสียไป คานเอียงจนจานข้างหนึ่งแตะพื้น"
+    choices:
+      - text: "หยิบของฝั่งตัวเองออกทีละชิ้น"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าตาชั่งเสีย"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยคนข้างหลังยกของลงจากจาน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เอานิ้วกดจานอีกข้างไว้"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "คานตรงอยู่ได้เท่าที่นิ้วคุณไหว ปล่อยมือก็เอียงเหมือนเดิม", effects: {happiness: -1}}
+          - {weight: 1, text: "กดไปกดมาก็เริ่มรู้ว่ามันขาดไปเท่าไร", effects: {knowledge: 1}}
+
+  # แหล่ง: ไตรภูมิ ถูสปลาจ · เนมิราชชาดก (ขายข้าวปนแกลบ)
+  - id: after_loop_hell_greed_mix_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [greed_harm]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ข้าวครึ่งแกลบครึ่ง"
+    text: "ข้าวมาถึงวันละชาม ตักคำแรกก็เจอแกลบ ตักลึกลงไปก็ยังเจอ คนข้าง ๆ ได้ข้าวจากหม้อเดียวกัน แต่ชามของเขาขาวทั้งชาม"
+    choices:
+      - text: "เลือกแกลบออกทีละเม็ด"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กลืนลงไปทั้งอย่างนั้น"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ขอแลกชามกับคนข้าง ๆ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "พอชามมาอยู่ในมือคุณ ข้าวขาวก็มีแกลบขึ้นครึ่งหนึ่ง คนข้าง ๆ หัวเราะจนสำลัก", effects: {relations: 1}}
+          - {weight: 1, text: "เขายื่นให้โดยไม่ถาม แล้วก้มหน้ากินชามของคุณจนหมด", effects: {knowledge: 1, happiness: -1}}
+      - text: "ตักส่วนที่เป็นข้าวให้คนไม่มีชาม"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: ไตรภูมิ อังคารกาสุม (ฮุบเงินทำบุญ)
+  - id: after_loop_hell_greed_alms_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [greed_harm]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ซองที่ยังไม่ถึงมือ"
+    text: "ในมือมีซองทำบุญปึกหนึ่ง หน้าซองเป็นชื่อคนอื่นทุกซอง ทางข้างหน้ามีตู้ตั้งอยู่ไกล ๆ เดินไปเท่าไรก็ยังไกลเท่าเดิม"
+    choices:
+      - text: "อ่านชื่อบนซองให้ครบ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "แกะดูว่ามีเท่าไร"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยเก็บซองที่คนข้างหน้าทำหล่น"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "วิ่งไปให้ถึงตู้"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ถึงตู้จนได้ แต่ช่องหยอดแคบกว่าซองอยู่นิดเดียว คุณพับแล้วพับอีก", effects: {knowledge: 1}}
+          - {weight: 1, text: "ยิ่งวิ่ง ซองยิ่งหล่น ต้องหยุดเก็บทุกสองสามก้าว", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่งภาพ · หมวดตามพระมาลัย (ด่าตีพ่อแม่ผู้ใหญ่)
+  - id: after_loop_hell_elders_chair_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [abuse_elders]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เก้าอี้หน้าประตู"
+    text: "มีเก้าอี้ตัวหนึ่งหันไปทางประตู บนพนักพาดเสื้อคลุมแบบที่ผู้ใหญ่ในบ้านเคยใส่ คุณนั่งลงแล้วลุกไม่ขึ้น ต้องรอให้มีคนเปิดประตูเข้ามา"
+    choices:
+      - text: "นั่งรอ ไม่เรียกใคร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ห่มเสื้อคลุมแล้วหลับไป"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "คุยกับคนที่นั่งรออยู่ข้าง ๆ"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ตะโกนให้คนข้างนอกเปิด"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "มีเสียงตอบว่าเดี๋ยวมา แล้วก็เงียบไปทั้งวัน", effects: {happiness: -1}}
+          - {weight: 1, text: "ประตูแง้มออกนิดหนึ่ง คนข้างนอกถามว่ากินข้าวหรือยัง", effects: {happiness: 1}}
+
+  # แหล่ง: เกมแต่งภาพ · แปลงจาก hell_elders_02 ร่าง B148
+  - id: after_loop_hell_elders_dish_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [abuse_elders]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "จานในอ่าง"
+    text: "จานกองอยู่ในอ่างสูงถึงคาง ลายเดียวกับจานที่บ้านตอนคุณยังเด็ก น้ำเย็นจนนิ้วชา ล้างเสร็จใบหนึ่ง กองก็เตี้ยลงใบหนึ่ง"
+    choices:
+      - text: "ล้างไปทีละใบ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "คว่ำใบที่ยังไม่ล้างปนไว้ด้วย"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ล้างแทนคนอ่างข้าง ๆ ที่มือสั่น"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "หาใบที่เคยเป็นของคุณ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เจอใบเล็กบิ่นที่ขอบ มีคนล้างไว้ให้แล้ว", effects: {happiness: 1}}
+          - {weight: 1, text: "รื้อจนถึงก้นอ่างก็ไม่เจอ กองที่รื้อออกมาต้องล้างใหม่หมด", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่ง: ไม่มีขุมในไตรภูมิ (realms-research 7c) · หมวดตามพระมาลัย
+  - id: after_loop_hell_judge_desk_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [unjust_judgment]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เก้าอี้อีกฝั่งโต๊ะ"
+    text: "โต๊ะยาวมีเก้าอี้สองฝั่ง คราวนี้คุณได้นั่งฝั่งที่ถูกตัดสิน คนตรงข้ามเปิดแฟ้มอ่านเรื่องที่คุณไม่ได้ทำ แล้วถามว่ามีอะไรจะพูดไหม"
+    choices:
+      - text: "ฟังให้เขาอ่านจบก่อน"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ชี้ว่าเป็นฝีมือคนข้าง ๆ"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "เป็นพยานให้คนคิวถัดไป"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เถียงทีละบรรทัด"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาจดทุกคำที่คุณพูดลงแฟ้ม แล้วเริ่มอ่านใหม่ตั้งแต่หน้าแรก", effects: {happiness: -1}}
+          - {weight: 1, text: "เขาพลิกไปดูหน้าปก แล้วบอกว่าหยิบมาผิดแฟ้ม", effects: {happiness: 1}}
+
+  # แหล่ง: เกมแต่ง: ไม่มีขุมในไตรภูมิ (realms-research 7c)
+  - id: after_loop_hell_judge_stamp_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [unjust_judgment]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ตรายาง"
+    text: "คุณได้ตรายางมาอันหนึ่งกับแฟ้มกองหนึ่ง ในแฟ้มไม่มีชื่อคน มีแค่ช่องผ่านกับไม่ผ่าน ประทับลงไปครั้งหนึ่ง ก็มีเสียงประตูปิดดังมาจากไกล ๆ"
+    choices:
+      - text: "เปิดอ่านทุกแฟ้มก่อนประทับ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ประทับผ่านให้หมดกอง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "กองแฟ้มหมดไว แล้วกองใหม่ก็มาวางแทน สูงกว่าเดิม", effects: {happiness: -1}}
+          - {weight: 1, text: "เสียงประตูเปลี่ยนเป็นเปิด มีลมพัดเข้ามาวูบหนึ่ง", effects: {happiness: 1}}
+      - text: "ลุกไปดูว่าประตูไหนปิด"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ประทับไปโดยไม่เปิดดู"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: ไตรภูมิ โลหสิมพลี (ต้นงิ้ว) · ไม่เล่าการปีน
+  - id: after_loop_hell_tree_call_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [adultery]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงจากต้นงิ้ว"
+    text: "ต้นงิ้วสูงจนมองไม่เห็นยอด เสียงคนที่คุณเคยแอบคุยด้วยเรียกชื่อคุณอยู่ข้างบน พอเดินเข้าไปใกล้ เสียงก็ย้ายไปอีกฝั่งของต้น"
+    choices:
+      - text: "นั่งลง ไม่เดินตามเสียง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ขานรับแล้วเดินวนหา"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "จับแขนคนที่กำลังจะปีนไว้"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ฟังดี ๆ ว่าเขาเรียกว่าอะไร"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขาเรียกชื่อคนอื่น ชื่อนั้นคุณก็รู้จัก", effects: {knowledge: 1, happiness: -1}}
+          - {weight: 1, text: "เสียงเบาลงจนเหลือแต่ลมพัดใบไม้ คืนนั้นหลับได้", effects: {happiness: 1}}
+
+  # แหล่ง: เกมแต่งภาพ · แทน hell_tree_02 ร่าง B148
+  - id: after_loop_hell_tree_table_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [adultery]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "โต๊ะข้าวสองที่"
+    text: "โต๊ะข้าวจัดไว้สองที่ ฝั่งตรงข้ามว่าง คุณนั่งรอจนกับข้าวเย็นชืด พอจะลุก กับข้าวก็มีไอขึ้นมาใหม่ เหมือนเพิ่งยกออกจากครัว"
+    choices:
+      - text: "นั่งรอต่ออีกมื้อ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กินส่วนของตัวเองให้หมด"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เรียกคนโต๊ะข้าง ๆ มานั่งด้วย"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ตักกับข้าวใส่จานฝั่งตรงข้าม"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หันไปหยิบน้ำแป๊บเดียว จานฝั่งนั้นพร่องไปครึ่งหนึ่ง", effects: {relations: 1}}
+          - {weight: 1, text: "ข้าวในจานฝั่งนั้นแข็งเป็นก้อน คุณตักออกแล้วตักให้ใหม่", effects: {happiness: -1}}
+
+  # แหล่ง: ไตรภูมิ โมราปมิลห (realms-research 7c) · แปลงจาก hell_cart_01 ร่าง B148
+  - id: after_loop_hell_cart_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [oppress_subjects]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "คนบนเกวียน"
+    text: "สายเกวียนคล้องอยู่ที่บ่าคุณ บนเกวียนมีคนนั่งอยู่หลายคน บางหน้าคุ้น แต่นึกชื่อไม่ออก ไม่มีใครเร่ง ทุกคนแค่นั่งรอให้ถึง"
+    choices:
+      - text: "ลากไปเงียบ ๆ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "บอกให้ลงมาเดินกันเอง"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยเข็นเกวียนอีกคันที่ติดหล่ม"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามชื่อทีละคน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "คนที่สามบอกว่าเคยบอกคุณไปแล้ว", effects: {knowledge: 1, happiness: -1}}
+          - {weight: 1, text: "คนท้ายเกวียนลงมาช่วยดันโดยไม่พูดอะไร", effects: {relations: 1}}
+
+  # แหล่ง: เกมแต่งภาพ · แทน hell_cart_02 ร่าง B148
+  - id: after_loop_hell_timecard_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [oppress_subjects]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ใบลงเวลา"
+    text: "ใบลงเวลาแขวนอยู่ข้างเสา หัวกระดาษเป็นชื่อคุณ ช่องเข้างานมีตราประทับทุกวัน ช่องเลิกงานว่างทั้งแผ่น"
+    choices:
+      - text: "หยิบไม้กวาด ทำงานต่อ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เขียนเวลาเลิกงานเอง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หมึกซึมหายไปในกระดาษ เหลือแต่รอยกด", effects: {happiness: -1}}
+          - {weight: 1, text: "ตัวเลขอยู่บนกระดาษได้หนึ่งวันเต็ม วันนั้นคุณได้นอน", effects: {happiness: 1}}
+      - text: "ทำแทนคนที่ยืนหลับคาเสา"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "หลบไปนั่งหลังเสา"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง: สุราไม่มีขุมเฉพาะในไตรภูมิ (realms-research 7c) · แปลงจาก hell_cup_01 ร่าง B148
+  - id: after_loop_hell_cup_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [intoxicants]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ถ้วยในมือ"
+    text: "ในมือมีถ้วยใบหนึ่ง เททิ้งก็กลับมาเต็ม ดื่มลงไปคอก็ยังแห้ง กลิ่นเหมือนวงเหล้าที่คุณเคยนั่ง ขาดแต่เสียงคนคุยกัน"
+    choices:
+      - text: "ถือไว้เฉย ๆ ไม่ยกขึ้น"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ยกดื่มอีกอึก"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ชนถ้วยกับคนข้าง ๆ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขาชนตอบ แล้วต่างคนต่างวางลงพร้อมกัน", effects: {relations: 1}}
+          - {weight: 1, text: "เขายกหมดถ้วยแล้วขอของคุณด้วย", effects: {relations: 1, happiness: -1}}
+      - text: "จับถ้วยให้คนที่มือสั่น"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่ง: สุราไม่มีขุมเฉพาะในไตรภูมิ · แปลงจาก hell_cup_02 ร่าง B148
+  - id: after_loop_hell_cup_road_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [intoxicants]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ถึงแค่หัวมุม"
+    text: "บ้านเปิดไฟไว้ เห็นอยู่ข้างหน้า ถนนใต้เท้าเอียงไปมา เดินถึงหัวมุมทีไร ก็กลับไปเริ่มที่หน้าร้านเหล้าทุกที"
+    choices:
+      - text: "เดินช้า ๆ นับเสาไฟไปด้วย"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งพักหน้าร้านก่อน"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "พยุงคนที่เดินเซอยู่ข้างหลัง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ตะโกนเรียกคนในบ้าน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ไฟในบ้านดับลง แล้วติดขึ้นมาใหม่", effects: {happiness: -1}}
+          - {weight: 1, text: "มีคนออกมายืนที่ประตูรั้ว ไม่กวักมือ แต่ก็ยังไม่กลับเข้าไป", effects: {relations: 1}}
+
+  # แหล่ง: เกมแต่ง: ไม่มีขุมในไตรภูมิ (realms-research 7c) · แปลงจาก hell_vow_01 ร่าง B148
+  - id: after_loop_hell_vow_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [vow_broken]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "แถบผ้าตามทาง"
+    text: "แถบผ้าแขวนเรียงไปตามทาง ทุกผืนเป็นลายมือคุณ เขียนเรื่องที่เคยบนไว้ว่าจะทำ เดินผ่านทีไร ผ้าก็ปลิวมาพันแขน"
+    choices:
+      - text: "แกะออกมาอ่านทีละผืน"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ก้มหัววิ่งผ่านไป"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยคนที่ถูกผ้าพันทั้งตัว"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เก็บผ้าไปทำตามที่เขียน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ผืนแรกเขียนว่าจะรำถวาย คุณรำคนเดียวกลางทางจนจบเพลง", effects: {happiness: 1}}
+          - {weight: 1, text: "อ่านไม่ออกว่าตัวเองเขียนอะไรไว้ ต้องนั่งนึกอยู่ทั้งวัน", effects: {happiness: -1}}
+
+  # แหล่ง: เกมแต่งภาพ · หมวดตามพระมาลัย · แปลงจาก hell_monk_02 ร่าง B148
+  - id: after_loop_hell_monk_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [disturb_monk]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "กระพรวนที่ข้อเท้า"
+    text: "ลานนี้เงียบจนได้ยินเสียงใบไม้ ข้อเท้าคุณมีกระพรวนผูกไว้ ขยับนิดเดียวก็ดัง แถวพระที่เดินผ่านหยุดรอจนเงียบ แล้วค่อยเดินต่อ"
+    choices:
+      - text: "ยืนนิ่งจนแถวผ่านไปหมด"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินไปเลย ดังก็ดัง"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "เอาผ้าพันกระพรวนให้คนข้าง ๆ"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองแกะออกจากข้อเท้า"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ยิ่งแกะยิ่งดัง แถวพระหยุดรออยู่นานมาก", effects: {happiness: -1}}
+          - {weight: 1, text: "แกะไม่ออก แต่เจอท่านั่งที่มันไม่ดัง", effects: {knowledge: 1}}
+
+  # แหล่ง: เกมแต่งภาพ · หมวดตามพระมาลัย · แปลงจาก hell_charm_02 ร่าง B148
+  - id: after_loop_hell_charm_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [love_charm]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ด้ายแดงที่ข้อมือ"
+    text: "ข้อมือคุณมีด้ายแดงพันอยู่หลายรอบ ปลายอีกข้างอยู่ที่ข้อมือคนที่คุณเคยทำเสน่ห์ใส่ คุณขยับ เขาก็ต้องขยับตาม ไม่มีใครพูดอะไร"
+    choices:
+      - text: "แก้ปมไปทีละปม"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ดึงด้ายให้เขาหันมา"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "เขาหันมาตามแรงดึง แต่ตามองเลยไหล่คุณไป", effects: {happiness: -1}}
+          - {weight: 1, text: "เขาดึงกลับทีหนึ่ง เบากว่าที่คุณดึง", effects: {relations: 1}}
+      - text: "นั่งนิ่ง ๆ ให้เขาได้หลับ"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "พันด้ายเพิ่มอีกรอบ"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: ไตรภูมิ โลหกุมภ · สีลกัตต · เนมิราชชาดก (จับนก ล่าสัตว์ ตกปลา)
+  - id: after_loop_hell_animal_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [kill_animal]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงในอก"
+    text: "ก่อนฟ้าสางมีเสียงปีกกระพือ เสียงหางฟาดพื้นเปียก ฟังดี ๆ ถึงรู้ว่าดังมาจากในอกคุณเอง เอามือกดไว้ก็ยังดิ้นอยู่ใต้ฝ่ามือ"
+    choices:
+      - text: "ฟังไปจนกว่าจะเงียบเอง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ร้องเพลงกลบ"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "นั่งเป็นเพื่อนคนที่ปิดหูอยู่"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ลูบอกเบา ๆ อย่างลูบขนสัตว์"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "มันนิ่งลง แล้วขดตัวอยู่ตรงนั้นทั้งวัน", effects: {happiness: 1}}
+          - {weight: 1, text: "มันสะดุ้ง ดิ้นแรงกว่าเดิมจนคุณต้องนั่งลง", effects: {happiness: -1}}
+
+  # แหล่ง: ไตรภูมิ มิจฉาทิฏฐินรก · ผูกกับการชวนคนอื่นไปผิดทาง ไม่ใช่ความเชื่อ (363 ค)
+  - id: after_loop_hell_view_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [ทัณฑ์]
+    punish: [wrong_view]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ป้ายลายมือคุณ"
+    text: "ตรงทางแยกมีป้ายลายมือคุณปักอยู่ คนเดินตามป้ายกันมาเป็นแถว แล้วก็วนกลับมาที่เดิม คนหัวแถวถามคุณว่าตกลงไปทางไหน"
+    choices:
+      - text: "บอกว่าคุณก็ไม่รู้"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ชี้ไปทางเดิมอีกรอบ"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินนำไปหาทางด้วยกัน"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ถอนป้ายออก"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ใต้ป้ายมีป้ายเก่าอีกอัน ลายมือคุณเหมือนกัน", effects: {happiness: -1}}
+          - {weight: 1, text: "คนในแถวมองหลุมที่ป้ายเคยปัก แล้วแยกย้ายกันไปคนละทาง", effects: {knowledge: 1}}
+
+  # แหล่ง: ไตรภูมิ "กรรมบาปหากไปเป็นไฟลุกในตัว" · ใบกลางของกองนรก
+  - id: after_loop_hell_fire_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [กลาง]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ร้อนกลางอก"
+    text: "กลางอกร้อนขึ้นมาเอง ไม่มีใครจุด นึกโทษใครขึ้นมาสักคนก็ร้อนขึ้นอีก ยมบาลที่ยืนอยู่ไกล ๆ หันมามอง แล้วก็หันกลับไป"
+    choices:
+      - text: "หายใจยาว ๆ ไม่นึกถึงใคร"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ไล่ชื่อคนที่ทำให้มาอยู่ที่นี่"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "พัดให้คนที่หน้าแดงกว่า"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินไปถามยมบาลว่าดับยังไง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เขาเปิดเสื้อให้ดู กลางอกเขาก็มีรอยไหม้", effects: {relations: 1}}
+          - {weight: 1, text: "เขาบอกว่าไม่รู้เหมือนกัน แล้วขยับให้คุณยืนตรงที่มีลม", effects: {happiness: 1}}
+
+  # แหล่ง: เกมแต่งภาพ · ใบกลางของกองนรก
+  - id: after_loop_hell_shadow_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [กลาง]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เงาที่เดินนำหน้า"
+    text: "เงาของคุณเดินนำหน้าอยู่หนึ่งก้าว ทำท่าอย่างที่คุณเคยทำตอนไม่มีใครเห็น ทำเสร็จก็หันมารอ แล้วทำซ้ำอีกรอบ"
+    choices:
+      - text: "ดูให้จบทุกรอบ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "หลับตาเดิน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "ชนหลังเงาตัวเองเข้าเต็มแรง", effects: {happiness: -1}}
+          - {weight: 1, text: "เดินได้ไกลกว่าที่คิด ลืมตามาเงาก็ตามอยู่ข้างหลัง", effects: {happiness: 1}}
+      - text: "เอาตัวบังเงาของคนข้าง ๆ ให้"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ทำท่าอื่นให้เงาทำตาม"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # แหล่ง: เกมแต่งภาพ · ใบกลางของกองนรก · แปลงจาก hell_any_03 ร่าง B148
+  - id: after_loop_hell_swap_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [กลาง]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ขอแลกที่กัน"
+    text: "คนข้าง ๆ กระซิบขอแลกที่กับคุณ บอกว่าตรงของเขาหนักกว่านิดเดียวเอง พูดจบก็หลบตา"
+    choices:
+      - text: "แลกให้"
+        effects: {relations: 2, health: -1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ถามว่าเขาทำอะไรมา"
+        effects: {knowledge: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ทำเป็นไม่ได้ยิน"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ช่วยกันทำทั้งสองที่"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "งานเสร็จช้าลงทั้งคู่ แต่วันนั้นมีคนคุยด้วย", effects: {relations: 1}}
+          - {weight: 1, text: "พอคุณเริ่มช่วย เขาก็นั่งพัก แล้วไม่ลุกขึ้นอีกเลย", effects: {happiness: -1}}
+
+  # แหล่ง: งาน · ยมบาลตามไตรภูมิเป็นคนบาปที่เคยทำบุญ · ไม่มีชั้น (181) · ไม่ลงมือลงโทษ (364)
+  - id: after_loop_hell_job_keys_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [งาน]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ฝากดูหนึ่งกะ"
+    text: "ยมบาลยื่นพวงกุญแจให้ ฝากดูแทนหนึ่งกะ งานมีแค่เดินดูว่าใครยังอยู่ที่เดิม คนที่เมื่อวานนั่งข้างกันเห็นพวงกุญแจแล้วก้มหน้าหลบคุณ"
+    choices:
+      - text: "เดินดูจนครบทุกคน"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "วางกุญแจ แล้วนั่งลงข้าง ๆ เขา"
+        effects: {relations: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "เขย่ากุญแจให้ดังตอนเดินผ่าน"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองไขประตูสักบาน"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "หลังประตูเป็นลานเดิม มองจากอีกด้านหนึ่ง", effects: {happiness: -1}}
+          - {weight: 1, text: "ไขไม่ออกสักดอก ยมบาลกลับมาแล้วบอกว่าไม่เคยไขออกเหมือนกัน", effects: {happiness: 1}}
+
+  # แหล่ง: งาน · ไตรภูมิ บาปจดลงแผ่นหนังหมา · ไม่มีชั้น (181)
+  - id: after_loop_hell_job_scribe_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    tags: [งาน]
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "จดแทนนายทะเบียน"
+    text: "นายทะเบียนปวดข้อมือ ขอให้คุณช่วยจดแทนหนึ่งวัน แผ่นหนังกองสูง ไม่มีเรื่องใหญ่เลยสักแผ่น มีแต่เรื่องที่คนทำนึกว่าไม่มีใครเห็น"
+    choices:
+      - text: "จดตามที่เขาอ่านทุกคำ"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "พลิกหาแผ่นของตัวเอง"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "เจอแล้ว ยาวกว่าที่จำได้สองหน้า", effects: {happiness: -1}}
+          - {weight: 1, text: "เจอแผ่นที่มีรอยขีดฆ่าอยู่บรรทัดหนึ่ง นายทะเบียนดึงกลับไปเก็บ", effects: {happiness: 1}}
+      - text: "นวดมือให้นายทะเบียน"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "จดตัวเล็ก ๆ ให้อ่านยาก"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  # ---- กองการ์ดสวรรค์ (ใบ 114) · ข้อความตาม build/lane-b-114-draft.md (decisions 960–963)
+  # loop_cat = ป้ายหมวดให้โฟกัสถ่วง (ใบ 134) · omen = นิมิตก่อนจุติ บังคับออกใน 2 ปีท้าย ไม่เข้ากองสุ่ม
+  # ---- เสวยสุข ----
+  - id: after_loop_deva_feast_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: health
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "ถาดทองลอยมา"
+    text: "ถาดทองลอยมาหยุดตรงหน้า ข้าวในถาดรสเหมือนข้าวที่เคยกินตอนเด็ก เทวดาองค์หนึ่งยืนมองอยู่ห่าง ๆ มือเปล่า"
+    choices:
+      - text: "กินให้หมดถาด"
+        effects: {happiness: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "แบ่งให้องค์นั้นครึ่งหนึ่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งนึกว่าใครเคยหุงให้กิน"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กินคำเดียวแล้ววางช้อน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_music_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: study
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "คนธรรพ์ตั้งวง"
+    text: "ใต้ต้นปาริชาตมีคนธรรพ์ตั้งวง เล่นเพลงที่คุณเคยได้ยินจากวิทยุของบ้านข้าง ๆ แต่ไม่มีคลื่นแทรกเลยสักนิด"
+    choices:
+      - text: "ฟังจนลืมนับวัน"
+        effects: {happiness: 2, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ชวนเทวดาใหม่มานั่งฟัง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ฟังว่าเนื้อเพลงพูดถึงอะไร"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินเลี่ยงไปหาที่เงียบ"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # ---- วิมาน ----
+  - id: after_loop_deva_vimana_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: family
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "วิมานมีห้องเพิ่ม"
+    text: "เช้านี้วิมานมีห้องเพิ่มมาหนึ่งห้อง ในห้องมีตั่งตัวเตี้ยหน้าตาเหมือนตัวที่เคยอยู่ใต้ถุนบ้าน แต่ขาไม่โยก"
+    choices:
+      - text: "นั่งเล่นทั้งวัน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ลองโยกดูให้แน่ใจ"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "โยกเท่าไรก็นิ่ง คุณนั่งคิดถึงตัวเก่าที่ต้องเอาเศษกระดาษรองขาอยู่นาน", effects: {knowledge: 1}}
+          - {weight: 1, text: "ออกแรงจนตัวเองหัวเราะ เทวดาข้างวิมานชะโงกมาถามว่าทำอะไร", effects: {relations: 1}}
+      - text: "เปิดห้องให้คนผ่านมาพัก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ปิดประตูไว้ ยังไม่ต้องการ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_pond_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: family
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "สระบัวหน้าวิมาน"
+    text: "น้ำในสระใสจนเห็นโลกข้างล่าง หลังคาบ้านเรียงกันเล็ก ๆ หลังหนึ่งตากผ้าค้างไว้ ฝนกำลังมา"
+    choices:
+      - text: "มองจนเห็นคนออกมาเก็บผ้า"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "โปรยกลีบบัวลงไป"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ดูว่าข้างล่างเปลี่ยนไปแค่ไหน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "กวนน้ำให้ภาพหายไป"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  # ---- หลงสุข ----
+  - id: after_loop_deva_lost_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: society
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "งานรื่นเริงไม่มีวันเลิก"
+    text: "งานเลี้ยงที่สวนจัดต่อกันมานานจนไม่มีใครจำได้ว่าฉลองอะไร เทวดาองค์หนึ่งกวักมือ บอกว่าอยู่อีกเดี๋ยวเดียว"
+    choices:
+      - text: "อยู่อีกเดี๋ยวเดียว"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 2, text: "รู้ตัวอีกทีดอกบัวในสระบานแล้วโรยไปหลายรอบ", effects: {happiness: 2, health: -2}}
+          - {weight: 1, text: "เจอคนคุยถูกคอ นั่งคุยกันจนคนอื่นเปลี่ยนวงไปหมด", effects: {relations: 2, health: -1}}
+      - text: "ถามว่าฉลองอะไรกันอยู่"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งริมงาน ดูเฉย ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ขอตัวกลับวิมาน"
+        effects: {health: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_lost_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: work_money
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "อยากได้อะไรก็ได้"
+    text: "แค่นึก ของก็มาวางตรงหน้า ตอนนี้กองสูงถึงหน้าต่างวิมาน ในกองมีรองเท้าแบบที่เคยอยากได้สามคู่"
+    choices:
+      - text: "นึกต่อไปเรื่อย ๆ"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ลองใส่รองเท้าแล้วออกเดิน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ยกให้เทวดาข้างวิมาน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "หยุดนึก แล้วนั่งหลับตา"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ---- งานเทวดา (ไม่มีชั้น) ----
+  - id: after_loop_deva_job_gate_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: society
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "เวรประตูเมือง"
+    text: "ปีนี้ถึงเวรเฝ้าประตู คนเพิ่งมาถึงยืนกอดห่อผ้าถามว่าที่นี่ที่ไหน อีกคนกำลังจะไปเกิด ยืนเกาะเสาประตูไม่ยอมก้าว"
+    choices:
+      - text: "พาคนมาใหม่เดินดูรอบเมือง"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนเป็นเพื่อนคนที่เกาะเสา"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนเวรเงียบ ๆ จนครบกะ"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ฝากเวรแล้วไปเที่ยว"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_job_court_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: belief
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "เวรจดบัญชีในสุธรรมา"
+    text: "ได้เวรจดเรื่องดีที่คนข้างล่างทำ วันนี้มีเรื่องคนเอาร่มไปวางไว้ที่ป้ายรถเมล์ แล้วเดินตากฝนกลับบ้าน"
+    choices:
+      - text: "จดให้ครบ ลงชื่อถนนด้วย"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "อ่านให้เทวดาข้าง ๆ ฟัง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "วางพู่กัน นั่งยิ้มอยู่คนเดียว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "อยู่ฟังธรรมต่อหลังเลิกเวร"
+        effects: {knowledge: 2, happiness: -1}
+        merit: [{cat: neutral}]
+
+  # ---- นิมิตก่อนจุติ ----
+  - id: after_loop_deva_omen_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: health
+    omen: 1
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "มาลัยเริ่มช้ำ"
+    text: "มาลัยที่คล้องคอมาตั้งแต่วันแรกกลีบช้ำ ผ้าทิพย์หมอง ซักน้ำในสระเท่าไรก็ไม่ใส ใต้วงแขนมีเหงื่อซึมเป็นครั้งแรก"
+    choices:
+      - text: "เปลี่ยนมาลัยพวงใหม่"
+        merit: [{cat: neutral}]
+        outcomes:
+          - {weight: 1, text: "พวงใหม่ช้ำตั้งแต่ยังไม่ทันคล้อง คุณถือค้างไว้อย่างนั้น", effects: {happiness: -1, knowledge: 1}}
+          - {weight: 1, text: "พวงใหม่หอมอยู่ได้พักเดียว พอให้ยิ้มกับตัวเองในสระ", effects: {happiness: 1, health: -1}}
+      - text: "นั่งดูกลีบที่ร่วงทีละกลีบ"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "ไปลาเทวดาที่สนิทกัน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ไปงานเลี้ยง ทำเป็นไม่เห็น"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_deva_omen_02
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [deva]
+    loop_cat: belief
+    omen: 2
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#6
+    title: "ทิพยอาสน์นั่งไม่สบาย"
+    text: "รัศมีรอบตัวหรี่ลง เทวดาข้างวิมานมองแล้วรีบหลบตา ที่นั่งตัวเดิมนั่งเท่าไรก็ไม่สบาย ใจลอยลงไปข้างล่าง"
+    choices:
+      - text: "เรียกเขาไว้ บอกว่าไม่เป็นไร"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ลุกมานั่งพื้น หลับตาลง"
+        effects: {knowledge: 2}
+        merit: [{cat: neutral}]
+      - text: "มองลงไปหาบ้านที่เคยอยู่"
+        effects: {relations: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "กำที่วางแขนไว้แน่น"
         effects: {happiness: -1}
         merit: [{cat: neutral}]

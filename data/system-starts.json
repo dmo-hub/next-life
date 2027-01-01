@@ -10,7 +10,7 @@
   { "id": "universal_health", "name": "บัตรทอง 30 บาท", "status": "open", "from": 2545, "keywords": ["บัตรทอง", "30 บาทรักษาทุกโรค"], "source": "https://policywatch.thaipbs.or.th/article/life-389" },
   { "id": "promptpay", "name": "พร้อมเพย์", "status": "open", "from": 2560, "keywords": ["พร้อมเพย์"], "source": "https://thaipublica.org/?p=114729" },
   { "id": "ssf", "name": "กองทุน SSF (สิทธิลดหย่อน)", "status": "open", "from": 2563, "to": 2567, "keywords": ["SSF"], "source": "https://www.scbam.com/th/announce/announce-13122024-1" },
-  { "id": "credit_card", "name": "บัตรเครดิต", "status": "closed", "keywords": ["บัตรเครดิต"], "note": "ปีใบแรกของไทยยังไม่ยืนยัน" },
+  { "id": "credit_card", "name": "บัตรเครดิต", "status": "open", "from": 2515, "source": "https://www.bot.or.th/content/dam/bot/documents/th/research-and-publications/reports/payment-report/bi-monthly-report/Bi-monthly_report_Vol4-2020_August.pdf", "keywords": ["บัตรเครดิต"] },
   { "id": "provident_fund", "name": "กองทุนสำรองเลี้ยงชีพ", "status": "closed", "keywords": ["กองทุนสำรองเลี้ยงชีพ"], "note": "ปี พ.ร.บ. ยังไม่แน่น" },
   { "id": "elderly_allowance", "name": "เบี้ยยังชีพผู้สูงอายุ", "status": "closed", "keywords": ["เบี้ยยังชีพ"], "note": "ปีเริ่มระบบยังไม่ยืนยัน (ขั้นบันไดเริ่ม 1 ต.ค. 2554)" },
   { "id": "savings_lottery", "name": "สลากออมสิน", "status": "closed", "keywords": ["สลากออมสิน"], "note": "ปีเริ่มยังไม่ยืนยัน" },

@@ -1078,6 +1078,7 @@ const CADET = (() => {
       paper: paperHead(st, none ? 'none' : pass.length === P.branches.length ? 'all' : 'some', false) })[P.how] ?? `ไล่หาเลข ${no}`;
     const lines = P.branches.map((b) => (pass.includes(b) ? `${BT(st, b)} ติด` : `${BT(st, b)} ไม่ติด (${why(b)})`));
     P.final = pass;
+    if (!none) info(st).cadetWon = true;   // สอบติดแล้วแม้สละสิทธิ์/ไม่รายงานตัว (ใบ 399)
     P.steps = none ? [['failed']] : [['cheer', 'final'], ['chooseOrPack']];
     // บล็อกคะแนน + รวม + ลำดับ (เจ้าของเคาะ B · C1–C4): ทุกเหล่าที่ถึงรอบสุดท้าย (ผ่านข้อเขียนและพละ)
     const reached = P.branches.filter((b) => P.written[b] && P.body?.[b]);
@@ -1219,6 +1220,7 @@ const CADET = (() => {
     // ข้อจำกัดที่เจ้าของรับไว้: (ก) ติดยศที่ 22 ตายตัว ยังไม่ตาม commissionAge (ข) ทร./ทอ. เข้าบันได army (ค) ช่วงเรียนใช้กองปกติ
     st.school = b === 'police' ? 'police_cadet' : 'cadet';
     st.needJob = false;
+    delete st.examGap;   // ติดเตรียมทหารแล้ว ไม่ต้องรอสอบเข้ามหาวิทยาลัยใหม่ (ใบ 378)
     // เฟส 3: ต่อด้วยชีวิตในโรงเรียนเตรียมทหาร 2 ปี (แทนการ์ดชั่วคราว "ชุดปกติชุดแรก" · ฮับเคาะ 2026-11-16)
     st.cadet.p2.steps = [['schoolStart']];
     // ฉากหน้าประตูตามที่ตั้งจริงของปีนั้น (บท S1): กรุงเทพฯ = รถเมล์ + ถนน · นครนายก = ข้อความเดิม

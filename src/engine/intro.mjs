@@ -2,6 +2,7 @@
 // ไม่มีค่าบัญชีบุญบาป: กรรมที่ติดมาเล่าเป็นปริมาณคำเดียวกับการ์ดส่งต่อ ฐานะ/ญาติบอกแค่ทิศ ↑/↓
 import { infantMortality, protoYear, yearKey } from './era.mjs';
 import { makeRng } from './rng.mjs';
+import { commLevel } from './community.mjs';
 import { CLASSES, STAT_LABELS, provinceLabel, areaLabel, stageOf, overlapStageOf } from './life.mjs';
 import { LEGACY, lineageText, carryAmount, kinTier, HEIR_AGE } from './afterlife.mjs';
 
@@ -93,6 +94,7 @@ function inheritText(st, heir) {
     out.push(legacyText(heir.legacy, who));
     // ของตกทอด (ใบ 25): ชื่อของ + เจ้าของเดิม + เรื่องเล่าติดของจากทะเบียน · ชิ้นที่รุ่นก่อนเลือกพกขึ้นก่อน (world-overlap 24)
     for (const x of [heir.keep, heir.heirloom]) if (x) out.push(`ของตกทอด — ${itemLine(st, x)}`);
+    if (heir.loomTo) out.push(`ของตกทอด — ${st.content.items.list[heir.loomTo.id].name}ของ${heir.loomTo.from} อยู่กับ${heir.loomTo.to}`);
     for (const k of ['relations', 'network']) {
       const line = kinText(k, heir.kin?.[k] ?? 0, who);
       if (line) out.push(line);
@@ -203,6 +205,8 @@ export const BIRTHMARKS = {
 // รับช่วงชีวิตกลางวัยไม่ใช่การเกิด จึงไม่มีบรรทัดปาน
 const markLines = (st) => (st.age === 0 && BIRTHMARKS[st.past?.cause] ? [BIRTHMARKS[st.past.cause]] : []);
 
+const commLines = (st) => (st.comm?.own === 0 ? [`บ้านคุณอยู่ใน${commLevel(st).name}ที่คนรุ่นก่อนปั้นไว้ ตำแหน่งไม่ได้ตามมา`] : []);
+
 export function introCard(st, heir) {
   const heirNature = heirNatureText(st, heir);
   return {
@@ -214,7 +218,7 @@ export function introCard(st, heir) {
     text: st.age > 0
       ? `คุณเล่นต่อเป็น “${st.name}” วัย ${st.age} ปี ที่${provinceLabel(st)} ชื่อจริงว่า “${st.realName}”`
       : `คุณลืมตาดูโลกเป็นลูก${sexWord(st.sex)}ที่${provinceLabel(st)} ได้ชื่อจริงว่า “${st.realName}” ชื่อเล่นว่า “${st.name}”`,
-    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
+    story: [familyText(st), eraText(st), ...(overlapStageOf(st) >= 3 ? [WORLD_BIRTH] : []), ...markLines(st), ...homeLines(st), ...commLines(st), ...(st.spare ? [spareText(st.spare)] : []), ...(heir?.start && heir.legacy && st.lineage?.length ? chronicleLines(st, heir) : [])],
     // heir ที่ไม่มีรุ่นก่อน (harness สร้างทับค่าเกิดเฉย ๆ) ไม่มีอะไรให้สืบทอด
     inherit: heir && st.lineage.length ? inheritText(st, heir) : [],
     lineage: lineageBrief(st.lineage),
@@ -241,12 +245,18 @@ const placeLabel = (name) => (name.startsWith('กรุงเทพ') ? name : 
 
 // บรรทัดเล่าใต้หัวข้อการ์ดบ้านเมือง — เศรษฐกิจ/ภัยพิบัติ/อุบัติภัย/สุขภาพ/เมือง/กีฬา (MAP ไม่แตะการเมือง) · ภัยที่มีภาคเล่าต่างกันตามที่ผู้เล่นอยู่
 // สุขภาพที่มีภาค (ฝุ่น PM2.5) ใช้ข้อความสุขภาพ ไม่เข้ากิ่งภาค — เป็นข่าวถึงทุกบ้าน
-export function eraStory(st, e) {
+// เหตุที่มี news เล่าตามสื่อของปีเกมที่ข่าวออก ไม่ใช่ปีต้นแบบ (decisions 726) — น้ำท่วมที่วนมาออกปี 2520 ต้องมาทางทีวี
+export function eraStory(st, e, media) {
   if (e.kind === 'economy') return 'เศรษฐกิจทั้งประเทศสะดุด ข้าวของแพง งานหายาก หลายบ้านต้องรัดเข็มขัด เงินเก็บและการลงทุนปีนี้ได้รับผลไปด้วย';
   if (e.kind === 'health') return 'ข่าวสุขภาพนี้ถึงทุกบ้าน หลายครอบครัวต้องระวังตัวและปรับชีวิตประจำวันตาม';
   if (e.kind === 'accident') return 'ข่าวอุบัติภัยครั้งใหญ่ทำให้คนทั้งประเทศสะเทือนใจ หลายแห่งเร่งตรวจความปลอดภัยของที่อยู่และที่ทำงานตาม';
   if (e.kind === 'city') return 'เมืองและชีวิตประจำวันของผู้คนเปลี่ยนไปตามเรื่องนี้ แม้บ้านคุณจะอยู่ไกลก็ได้ยินข่าวถึง';
   if (e.kind === 'sport') return 'งานใหญ่ของประเทศที่คนทั้งบ้านทั้งเมืองจับตาดูไปพร้อมกัน';
+  if (e.news) {
+    const year = st.birthYear + st.age;
+    const m = media.filter((x) => x.from <= year).at(-1) ?? media[0];
+    return e.news[m.id][e.news.near.includes(st.region) ? 'near' : 'far'];
+  }
   if (!e.regions?.length) return 'ข่าวนี้อยู่ในความสนใจของคนทั้งประเทศ หลายบ้านต้องระวังตัวและปรับชีวิตตาม';
   if (e.regions.includes(st.region)) return `${areaLabel(st)}ที่คุณอยู่เป็นพื้นที่ที่โดนหนัก บ้านเรือนและการทำมาหากินของคนแถวนี้เสียหาย`;
   return `เหตุหนักอยู่ที่${e.regions.map(placeLabel).join(' ')} ข่าวความเสียหายไปถึงทั่วประเทศ`;

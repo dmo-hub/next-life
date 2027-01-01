@@ -4,7 +4,8 @@
 // · หน้าเฉลย (B88) ครบทุกการ์ด/ตัวเลือก/ผลสุ่ม และเฉลยจริง — กฎ "ไม่หลุดบุญบาป" ของหน้ารวมการ์ดไม่ใช้กับหน้านี้
 import { cardIds, readSince } from '../src/site/card-since.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { loadContent } from '../src/node/load.mjs';
+import { loadContent, readLifePct, lifePctStale, LIFE_PCT_FILE } from '../src/node/load.mjs';
+import { LIFE_SCORE } from '../src/engine/results.mjs';
 import { siteFacts, injectFacts, readVersion, versionLines, releaseLog, notesLines, NOTE_CUT } from '../src/site/facts.mjs';
 import { visible, spoilOnly } from '../src/site/catalog.mjs';
 import { FACT_PAGES, GEN_PAGES, toLf } from '../src/site/build.mjs';
@@ -320,6 +321,12 @@ if (drift.noFile) console.log(`⚠ เตือน: ไม่มี ${SIM_FILE} 
 else if (drift.missing.length || drift.gone.length)
   console.log(`⚠ เตือน: ผลจำลองเส้นทางงานค้าง — การ์ดใหม่ไม่มีผล ${drift.missing.length} (${drift.missing.slice(0, 5).join(', ')}) · การ์ดที่หายจากกอง ${drift.gone.length} (${drift.gone.slice(0, 5).join(', ')}) · รัน npm run career:sim แล้ว build`);
 else console.log(`ผลจำลองเส้นทางงานตรงชุดการ์ดในกอง (${careerSim().cards.length} ใบ · เกมรุ่น ${careerSim().sha})`);
+
+// ตารางคะแนนชีวิต (ใบ 84): ไม่มีไฟล์หรือสูตรคนละรุ่น = เกมไม่มีตารางใช้ · เตือน ไม่ตก (รันสั่งแยกแบบ career:sim)
+const lifePct = readLifePct();
+if (!lifePct) console.log(`⚠ เตือน: ไม่มี ${LIFE_PCT_FILE} — เกมไม่มีตารางเทียบคะแนนชีวิต · รัน npm run percentile แล้ว build`);
+else if (lifePctStale(lifePct)) console.log(`⚠ เตือน: ${LIFE_PCT_FILE} สูตรรุ่น ${lifePct.scoreVersion} แต่โค้ดรุ่น ${LIFE_SCORE.version} หรือน้ำหนักไม่ตรงกัน — เกมไม่ใช้ตารางนี้ · รัน npm run percentile แล้ว build`);
+else console.log(`ตารางคะแนนชีวิตตรงสูตรรุ่น ${LIFE_SCORE.version} (${lifePct.lives} ชีวิต · เกมรุ่น ${lifePct.sha})`);
 
 // 6b) ชาติใหม่เกิดในทวีป (06d): ส่วนหลักของหน้าเฉลยมีครบทุกแคว้น เผ่า อาชีพ · หน้าที่ผู้เล่นใหม่อ่านไม่พูดถึงการเลือกบทบาท (กลุ่มพับชาติเก่ายกเว้น)
 // · โอกาสต่อแฟ้มบนหน้าเท่าที่ contBirth สุ่มจริง ±1 จุด
@@ -735,10 +742,22 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     ...list.filter((f) => !ART_FILES.includes(f)).map((f) => `ไฟล์ภาพค้าง ${f}`),
   ];
   const drawn = (src) => /const pic = !scene && card\.kind === 'event' && cardPic\(card\.id\);/.test(src) && /else if \(pic\) body\.append\(pic\);/.test(src) && /\n  fitPic\(box\);/.test(src) && /\n  askArt\(st\.age\);/.test(src) && /ART_SRC\[stageOf\(age\)\], ART_SRC\[stageOf\(age \+ ART_AHEAD\)\]/.test(src);
+  const isk = (src) => src.replace(/\r\n/g, '\n').match(/\nfunction renderIsekai\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
+  const drawnIsk = (src) => /\n  const pic = card\.step === 'event' && cardPic\(card\.id\);\n  if \(pic\) body\.append\(pic\);/.test(isk(src)) && /\n  fitPic\(box\);/.test(isk(src)) && /\n  askArtSrc\(\[ART_SRC\.isekai\]\);/.test(isk(src));
+  // หน้า "เล่นต่อ" ต้องขอไฟล์ภาพเอง: การ์ดใบแรกหลังเปิดเกมใหม่วาดก่อนใบอื่นได้ขอ
+  const resumed = (src) => {
+    const home = src.replace(/\r\n/g, '\n').match(/\nfunction home\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
+    return /\n  askArt\(st\.age\);\n/.test(home) && /\n  if \(card\.kind === 'isekai'\) askArtSrc\(\[ART_SRC\.isekai\]\);\n/.test(home);
+  };
+  // จอระหว่างชาติวาดเอง (ใบ 485): การ์ดฉากที่มีภาพต้องถูกวาด กันปุ่มตกจอ และขอไฟล์ของวัย "ระหว่างชาติ" — ตรวจเฉพาะในตัว renderAfter
+  const afterDrawn = (src) => {
+    const body = src.replaceAll('\r\n', '\n').match(/\nfunction renderAfter\(card\) \{[\s\S]*?\n\}\n/)?.[0] ?? '';
+    return [/askArtFile\(ART_SRC\['ระหว่างชาติ'\]\);/, /const own = card\.kind === 'scene' && \(AFTER_OWN_PIC_FIRST \|\| !pic\) && cardPic\(card\.id\);/, /if \(own\) body\.append\(own\);/, /\n  fitPic\(box\);/].every((re) => re.test(body));
+  };
   const gaps = cardPicGaps(pics, ids);
   const appNow = read(PLAY_FILES.app), swNow = read(PLAY_FILES.sw);
   const holes = catHoles(pics);
-  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ'])];
+  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ']), ...(drawnIsk(appSrc) ? [] : ['renderIsekai ไม่วาดภาพการ์ด/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพต่างโลก']), ...(resumed(appSrc) ? [] : ['home() ไม่ขอไฟล์ภาพ — กด "เล่นต่อ" แล้วการ์ดไม่มีภาพ']), ...(afterDrawn(appSrc) ? [] : ['app.mjs renderAfter ไม่วาดภาพการ์ดฉาก/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพ'])];
   const one = Object.keys(pics)[0];
   const [g0, g1] = art.groups;
   const moved = one && (() => {
@@ -756,7 +775,10 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     'hash เก่า': artGap(fileNow, appNow.replace(g1.src, artFile(g1.id) + '?h=0000000000'), swNow, ART_FILES).length > 0,
     'ภาพผิดไฟล์วัย': !one || misplaced(moved).some((x) => x.startsWith(`${one} `)),
     'ไฟล์ภาพเก่าค้าง': artGap(fileNow, appNow, swNow, [...ART_FILES, 'play-art.js']).length > 0,
-    'ถอดการวาด': !drawn(appSrc.replace('else if (pic) body.append(pic);', '')) && !drawn(appSrc.replace('askArt(st.age);', 'askArt();')),
+    'ถอดการวาด': !drawn(appSrc.replace('else if (pic) body.append(pic);', '')) && !drawn(appSrc.replaceAll('askArt(st.age);', 'askArt();')),
+    'ถอดการขอภาพหน้าเล่นต่อ': !resumed(appSrc.replaceAll('askArt(st.age);', 'askArt();')) && !resumed(appSrc.replace("if (card.kind === 'isekai') askArtSrc([ART_SRC.isekai]);", '')),
+    'ถอดการวาดต่างโลก': !drawnIsk(appSrc.replace(/\n  if \(pic\) body\.append\(pic\);/, '')) && !drawnIsk(appSrc.replace('askArtSrc([ART_SRC.isekai]);', '')),
+    'ถอดการวาดระหว่างชาติ': !afterDrawn(appSrc.replace('if (own) body.append(own);', '')) && !afterDrawn(appSrc.replace("askArtFile(ART_SRC['ระหว่างชาติ']);", '')),
   };
   const ctlBad = Object.entries(ctl).filter(([, v]) => !v).map(([k]) => k);
   check('ภาพประจำการ์ด: ทุกภาพมีการ์ด วาดได้ · หมวดที่มีแฟ้มครบ · ไฟล์แยกตามวัย ภาพตรงวัย · hash ไม่อยู่ CORE · หน้าเล่นวาด+กฎ 429 ขอไฟล์ตามอายุ', miss.length || ctlBad.length,
@@ -1005,11 +1027,13 @@ check('หน้าโฟกัสครบทุ่มเทต่างโล�
 
 // 12b) ต้นไม้โฟกัส: ป้ายชื่อโหนดไม่ถูกเส้น/โหนด/ป้ายอื่น/ป้ายแขนงทับ (ft12 เส้นทำบุญ→ถือศีลวิ่งผ่านป้าย "เข้าค่ายธรรมะ" · เส้นออกจากรากทับป้ายราก)
 // ตัวควบคุม: ต้นสามโหนดรากมีสองลูก บังคับป้ายใต้โหนดทุกตัว ⇒ ต้องจับได้ · เลือกเองแล้วต้องว่าง
+// ป้ายรากที่ถูกดันลงไประหว่างลูกสองตัว ⇒ ต้องจับได้ว่าอยู่ใกล้โหนดอื่นกว่าโหนดตัวเอง (stray)
 const tvDefs = content.tree?.nodes ?? {};
 const tvCtl = { a: { name: 'ราก', branch: 'occ', pre: [] }, b: { name: 'ซ้าย', branch: 'occ', pre: ['a'] }, c: { name: 'ขวา', branch: 'occ', pre: ['a'] } };
 const tvBad = treeViewLayout(tvDefs).overlaps;
-const tvCtlOk = treeViewLayout(tvCtl, { labelPos: 'below' }).overlaps.length > 0 && treeViewLayout(tvCtl).overlaps.length === 0;
-check('ต้นไม้โฟกัส ป้ายชื่อโหนดไม่ถูกเส้น/โหนด/ป้ายอื่นทับ (ตัวควบคุมจับป้ายใต้โหนดรากได้)', tvBad.length || !tvCtlOk, ` ชน ${tvBad.map((o) => `${o.id}↔${o.kind}:${o.with}`).join(' ')}${tvCtlOk ? '' : ' · ตัวควบคุมไม่ตก'}`);
+const tvCtlOk = treeViewLayout(tvCtl, { labelPos: 'below' }).overlaps.length > 0 && treeViewLayout(tvCtl).overlaps.length === 0
+  && treeViewLayout(tvCtl, { labelPos: 'p:90:76' }).overlaps.some((o) => o.id === 'a' && o.kind === 'stray');
+check('ต้นไม้โฟกัส ป้ายชื่อโหนดไม่ถูกเส้น/โหนด/ป้ายอื่นทับ และอยู่ใกล้โหนดตัวเองกว่าโหนดอื่น (ตัวควบคุมจับป้ายใต้โหนดรากกับป้ายหลงได้)', tvBad.length || !tvCtlOk, ` ชน ${tvBad.map((o) => `${o.id}↔${o.kind}:${o.with}`).join(' ')}${tvCtlOk ? '' : ' · ตัวควบคุมไม่ตก'}`);
 
 // 12c) แผงโหนดล็อก/ช่อง ? บอกชื่อต้นทางที่ต้องปลดก่อน (ft12b) · and = "และ" · ไม่ and = "หรือ" · ต้นทางที่ยังซ่อนอยู่ห้ามเผยชื่อ
 // ตัวควบคุม: โค้ดแอปที่ไม่ต่อสายคำกับแผง (คำเดิมล้วน) ⇒ ต้องตก

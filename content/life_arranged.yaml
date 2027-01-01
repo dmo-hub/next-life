@@ -1,0 +1,81 @@
+# ใบ 177 คลุมถุงชน (ข้อ 998) · คนมาจากผู้ใหญ่ ไม่มีช่วงจีบก่อนแต่ง
+events:
+  - id: wed_arr_meet_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2529]
+    weight: 6
+    when: {love_free: true, age: [20, 28], flags: {not: [married]}, family: [{role: parent, alive: true}, {role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}, {role: courter, count: [0, 0]}]}
+    title: "คนที่ผู้ใหญ่พามาบ้าน"
+    text: "บ่ายนั้นมีแขกมานั่งบนบ้าน ผู้ใหญ่สองฝั่งคุยเรื่องฝนฟ้ากันอยู่นาน ก่อนจะหันมาถามว่าคิดยังไงกับลูกบ้านโน้นที่นั่งก้มหน้าอยู่ตรงบันได"
+    choices:
+      - id: arr_yes
+        text: "แล้วแต่ผู้ใหญ่เห็นควร"
+        result: "ผู้ใหญ่ยิ้มพร้อมกันทั้งวง มีคนลุกไปเปิดปฏิทินหาวันทันที คนที่นั่งตรงบันไดเงยหน้ามองคุณแวบเดียว"
+        effects: {relations: 2}
+        family: [{add: courter, arranged: true}]
+        schedules: [{event: wed_arr_day_01, after_years: [1, 1]}]
+        merit: [{cat: neutral}]
+      - id: arr_talk
+        text: "ขอคุยกันดูเองก่อน"
+        result: "ผู้ใหญ่มองหน้ากันแล้วยอมให้ คนตรงบันไดขยับที่ให้นั่งข้าง ๆ ทั้งสองคนนั่งเงียบอยู่พักใหญ่กว่าจะมีใครเริ่ม"
+        effects: {happiness: 1}
+        family: [{add: courter}]
+        merit: [{cat: neutral}]
+      - id: arr_no
+        text: "บอกว่ายังไม่อยากมีคู่"
+        result: "วงคุยเงียบไป แขกกลับก่อนข้าวสุก เย็นนั้นที่บ้านไม่มีใครชวนคุณกินข้าว"
+        effects: {happiness: 1, relations: -2}
+        family: [{bond: parent, d: -5}]
+        merit: [{cat: neutral}]
+      - id: arr_dodge
+        text: "ยิ้มแล้วเลี่ยงเข้าครัว"
+        result: "คุณล้างแก้วใบเดิมอยู่สามรอบจนแขกลงบันไดไป ผู้ใหญ่นั่งคุยเรื่องฝนต่อกันอีกพักก็ลากลับ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+
+  - id: wed_arr_day_01
+    away_block: [abroad, monk]
+    type: A
+    heavy: [turning]
+    category: family
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {love_free: true, flags: {not: [married]}, family: [{role: courter, alive: true, arranged: true}, {role: spouse, count: [0, 0]}, {role: partner, count: [0, 0]}]}
+    title: "เช้าที่บ้านโน้นมาถึง"
+    text: "ญาติฝั่งโน้นเดินเป็นแถวเข้าประตูบ้านแต่เช้า คนที่จะอยู่ด้วยกันไปอีกนานคือคนที่คุณเคยเจอหน้าไม่กี่หน ผู้ใหญ่บอกว่าอยู่กันไปก็รักกันเอง"
+    choices:
+      - id: arr_pay
+        text: "เข้าพิธี มอบสินสอดตามตกลง"
+        hide_if: {speech: [หญิง]}
+        result: "พานสินสอดถูกเปิดนับกลางวงญาติ ผู้ใหญ่ฝั่งโน้นพยักหน้า คืนนั้นทั้งสองคนนั่งแกะซองกันเงียบ ๆ"
+        effects: {happiness: 1, relations: 2, money: {unit: income_x, amount: -1}}
+        family: [{marry: courter}]
+        merit: [{cat: neutral}]
+      - id: arr_receive
+        text: "เข้าพิธี ให้บ้านรับสินสอด"
+        show_if: {speech: [หญิง]}
+        result: "ผู้ใหญ่ที่บ้านนับพานสินสอดสองรอบแล้วเก็บเข้าตู้ คืนนั้นทั้งสองคนนั่งแกะซองกันเงียบ ๆ"
+        effects: {happiness: 1, relations: 2, money: {unit: income_x, amount: 0.5}}
+        family: [{marry: courter}]
+        merit: [{cat: neutral}]
+      - id: arr_small
+        text: "ขอทำพิธีเล็ก ๆ ในบ้าน"
+        result: "มีกับข้าวสามอย่างกับญาติเท่าที่นั่งพอ ผู้ใหญ่บ่นว่าเงียบไป แต่ก็ผูกข้อให้จนครบทุกคน"
+        effects: {happiness: 1, relations: 1}
+        family: [{marry: courter}]
+        merit: [{cat: neutral}]
+      - id: arr_cancel
+        text: "ขอยกเลิกก่อนเริ่มพิธี"
+        result: "ขบวนเดินกลับออกไปทั้งอย่างนั้น กับข้าวที่ทำไว้กินกันอีกสามวัน ที่บ้านไม่มีใครพูดเรื่องนี้กับคุณเลย"
+        effects: {happiness: 1, relations: -3}
+        family: [{drop: courter}, {bond: parent, d: -10}]
+        merit: [{cat: neutral}]
+      - id: arr_paper
+        text: "ขอจดทะเบียนอย่างเดียว"
+        result: "ญาติฝั่งโน้นมองหน้ากันแล้วยอมกินข้าวกลับ บ่ายนั้นทั้งสองคนนั่งรถไปอำเภอด้วยกันครั้งแรก"
+        effects: {happiness: 1}
+        family: [{marry: courter}]
+        merit: [{cat: neutral}]

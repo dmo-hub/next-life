@@ -68,6 +68,14 @@ body { margin:0; background:var(--page); color:var(--ink); font:calc(16px * var(
 .whisper { margin-top:4px; padding:8px 12px; border:1px dashed var(--rule); border-radius:var(--r); background:#FBF7EE; display:flex; flex-direction:column; gap:4px; }
 .whisper .h { font-size:calc(12px * var(--ts, 1)); font-weight:600; color:var(--blue); }
 .whisper p { font-family:var(--ft); font-size:calc(14px * var(--ts, 1)); color:var(--ink2); }
+/* แถบแจ้งปลดภาคเสริม: อยู่นอกการ์ดบนพื้นหน้า หน้าตาเดียวกับกล่องกระซิบ */
+.dlc-notice { width:min(var(--cw), 100% - 32px); margin:12px auto 0; padding:8px 12px; border:1px dashed var(--rule); border-radius:var(--r); background:#FBF7EE; color:var(--ink2); font-size:calc(14px * var(--ts, 1)); text-align:center; overflow-wrap:anywhere; cursor:pointer; }
+.whisper-line { all:unset; box-sizing:border-box; display:none; width:100%; min-height:44px; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; font-size:calc(13px * var(--ts, 1)); font-weight:600; color:var(--blue); }
+.whisper-line .go { text-decoration:underline; text-underline-offset:2px; }
+.whisper-line:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.whisper.shut { padding:0 12px; }
+.whisper.shut > * { display:none; }
+.whisper.shut > .whisper-line { display:flex; }
 .whisper-row { display:flex; flex-wrap:wrap; gap:0 16px; }
 .whisper .more, .choices .later { all:unset; min-height:44px; cursor:pointer; font-size:calc(13px * var(--ts, 1)); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
 .choices .later { align-self:flex-start; }
@@ -103,6 +111,11 @@ body { margin:0; background:var(--page); color:var(--ink); font:calc(16px * var(
 .cpic.cat { width:min(100%, 180px); margin:0 auto 6px; }
 /* การ์ดผลมีตัวเลือก (ใบ 344 · แบบ ค): ภาพหมวดเล็กลงเพื่อให้ปุ่มเต็มกว้างขึ้นจอแรก */
 .card.res-choice .cpic.cat { width:min(100%, 110px); }
+/* บรรทัดผลใต้การ์ดใบเดิม (tld 444) · scroll-margin กันปุ่มตรึงทับผล */
+.res-under { scroll-margin-bottom:170px; }
+.res-picked { font-size:calc(13px * var(--ts, 1)); color:var(--muted); margin:6px 0; }
+.card .res-fx.choice { min-height:0; padding:0; border:0; background:none; box-shadow:none; cursor:default; justify-content:flex-start; margin:6px 0 10px; }
+.res-fx .fx { max-width:100%; text-align:left; }
 .same { margin-left:8px; padding:1px 6px; border:1px solid currentColor; border-radius:var(--rc); font:400 calc(12px * var(--ts, 1))/1.4 var(--ft); white-space:nowrap; opacity:0.85; vertical-align:2px; }
 .bar { position:relative; height:6px; }
 .bar i { position:absolute; left:0; top:0; display:block; height:6px; }
@@ -224,6 +237,7 @@ body:has(.mnav) .foot { display:none; }
 .me dd { margin:0; color:var(--ink2); }
 .me .meta { margin:0; padding:0; font-size:calc(14px * var(--ts, 1)); }
 .me-rel { margin:0 0 8px; font-size:calc(16px * var(--ts, 1)); }
+.me-nat-p { margin:0; font-size:calc(13px * var(--ts, 1)); color:var(--ink2); }
 /* แท็บโฟกัส (ui-redo 50 · JSON 47 แบบ ก รายการเดียว): ตัวที่ถืออยู่เป็นกรอบสีเน้น · ปีสะสมเป็นป้ายคำ ไม่มีเลข
    · ป้ายชำนาญแล้วใช้สีพื้นแผ่นเป็นตัวอักษร — ชุดปรโลกสีเน้นเป็นทอง ตัวขาวบนทองอ่านไม่ออก */
 .ft h3 { margin:16px 0 8px; font-size:calc(14px * var(--ts, 1)); color:var(--muted); }
@@ -434,6 +448,14 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .recap { display:flex; flex-direction:column; gap:8px; padding:12px; }
 .recap .h { font-size:calc(13px * var(--ts, 1)); font-weight:600; }
 .recap .picks { overflow-wrap:anywhere; }
+/* กล่องสรุปชีวิต (ใบ 86): เลขใหญ่ + แท่ง 5 ด้านไม่มีเลข */
+.lifebox .pct { font:700 calc(40px * var(--ts, 1))/1.1 var(--fh); text-align:center; }
+.lifebox p { margin:0; text-align:center; }
+.lifebox ul { display:grid; grid-template-columns:max-content 1fr; gap:6px 10px; align-items:center; margin:0; padding:0; list-style:none; }
+.lifebox li { display:contents; }
+.lifebox li > span:first-child { font-size:calc(13px * var(--ts, 1)); }
+.lifebox .bar { display:block; height:8px; border-radius:99px; background:var(--rule2); overflow:hidden; }
+.lifebox .bar i { display:block; height:100%; background:var(--blue); }
 /* ช่วยจริง (B145): เบอร์เป็นลิงก์ tel: แตะแล้วโทรได้บนมือถือ · ลิงก์สูง 44px เท่าปุ่มอื่น */
 .help .help-row { display:flex; flex-direction:column; gap:2px; }
 .help .help-call, .help > a { display:inline-flex; align-items:center; min-height:44px; overflow-wrap:anywhere; }
@@ -488,6 +510,11 @@ body:has(.mnav) .choices.pin { bottom:calc(var(--nav-h) + env(safe-area-inset-bo
 .bk-bar { height:6px; border-radius:3px; background:var(--rule2); overflow:hidden; }
 .bk-bar i { display:block; height:100%; background:var(--bronze2); }
 .bk-tier { font-size:calc(12px * var(--ts, 1)); font-weight:700; color:var(--bronze2); margin-top:4px; }
+.soul { margin:0; display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:6px 14px; font-size:calc(14px * var(--ts, 1)); color:var(--ink2); }
+.soul dt { font-weight:700; color:var(--ink); white-space:nowrap; }
+.soul dd { margin:0; overflow-wrap:anywhere; }
+.soul-lives { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; font-size:calc(13px * var(--ts, 1)); color:var(--ink2); }
+.soul-lives li { padding-bottom:4px; border-bottom:1px dashed var(--rule); overflow-wrap:anywhere; }
 .bk-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; font-size:calc(13px * var(--ts, 1)); }
 .bk-list li { padding:6px 10px; border-radius:6px; overflow-wrap:anywhere; }
 .bk-list .got { background:var(--paper2); color:var(--ink); font-weight:600; }
@@ -771,6 +798,10 @@ body:has(#app > .card.i) .logo b { font-family:var(--ft); font-weight:600; font-
   body:has(.sheet.pin) { padding-right:var(--sheet-w); }
   body:has(.sheet.pin) .logo { margin-right:calc(-1 * var(--sheet-w)); }
   .sheet.pin { box-shadow:none; animation:none; }
+  /* ปุ่มตรึง 8 ข้อขึ้นไปสูงจนทับแถบค่าสถานะ จึงบีบเฉพาะชุดนั้น (เจ้าของเลือกค่าจากหน้าลองปรับ) · ชุดที่สั้นกว่าคงขนาดเดิม */
+  .choices.pin.many { gap:6px; padding-top:8px; padding-bottom:10px; }
+  .choices.pin.many .choice { min-height:44px; padding-top:6px; padding-bottom:6px; }
+  .choices.pin.many .later { min-height:32px; }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 1024px), (prefers-reduced-motion: no-preference) and (orientation: landscape) and (max-height: 540px) {
   .sheet { animation:drw .2s ease-out; }
@@ -784,8 +815,8 @@ body:has(#app > .card.i) .logo b { font-family:var(--ft); font-weight:600; font-
 <!-- โครงหน้าเปิด (ui-redo 96): ขึ้นจอก่อนสคริปต์จบ และยังเห็นเมื่อปิด JavaScript · boot() ใน app.mjs ล้างทิ้งแล้ววาดจอจริง -->
 <main id="app"><article class="card a"><div class="top"><b>เกิดใหม่ทั้งที ชาตินี้ขอชิงมาเกิด</b><small>เริ่มชีวิต</small></div><div class="body"><h3 class="lead">เกิดเป็นคนไทยทีละชีวิต เลือกทีละการ์ด</h3><noscript><p class="sub">เกมนี้ต้องเปิด JavaScript ในเบราว์เซอร์ก่อนจึงเล่นได้</p></noscript></div><div class="choices"><button type="button">เริ่มชีวิต</button></div></article></main>
 <footer class="foot">เกม ไม่ใช่คำแนะนำการลงทุน · <span class="foot-shelf"><button type="button" id="shelfLink">ชั้นสมุด</button> · </span><button type="button" id="dayLink">ชาติประจำวัน</button> · <button type="button" id="backupLink">สำรองเซฟ</button> · <a href="guide.html#core">กลไกในเกม</a> · <a href="index.html">หน้าแรก</a></footer>
-<script src="play-data.js?v=v0.6.229" defer></script>
-<script src="play.js?v=v0.6.229" defer></script>
+<script src="play-data.js?v=v0.6.234" defer></script>
+<script src="play.js?v=v0.6.234" defer></script>
 <script>if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

@@ -15,10 +15,50 @@ import { rules as office } from './office.mjs';
 import { rules as religion } from './religion.mjs';
 import { rules as infant } from './infant.mjs';
 import { rules as party } from './party.mjs';
+import { OWN_PARTY } from '../../engine/party.mjs';
 import { isObj } from './util.mjs';
 import { loadEra } from '../load.mjs';
 
-export const RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant, ...party];
+const BASE_RULES = [...shape, ...merit, ...flags, ...systems, ...lore, ...belief, ...afterlife, ...kin, ...natureRules, ...office, ...religion, ...infant, ...party];
+
+// กฎรายใบอ่านค่าเงื่อนไขจาก e.when ที่เดียว จึงวางเงื่อนไขอื่นลงช่อง when แล้วรันกฎเดิม แทนการแก้ทีละกฎ
+const PER_CARD = BASE_RULES.filter((r) => r.event);
+const findings = (e, ctx) => {
+  const out = [];
+  for (const rule of PER_CARD) rule.event(e, ctx, (path, msg) => out.push({ path, msg }));
+  return out;
+};
+const COND_VALUES = {
+  id: 'cond-values',
+  desc: 'ค่าใน show_if / hide_if / when.not ตรวจด้วยกติกาเดียวกับ when — สะกดผิดแล้วปุ่มหรือการ์ดหายเงียบ',
+  event(e, ctx, r) {
+    const conds = [];
+    (Array.isArray(e.choices) ? e.choices : []).forEach((c, i) => {
+      for (const k of ['show_if', 'hide_if']) {
+        if (c?.[k] === undefined) continue;
+        conds.push([c[k], `.choices[${i}].${k}`]);
+        if (isObj(c[k]?.not)) conds.push([c[k].not, `.choices[${i}].${k}.not`]);
+      }
+    });
+    if (isObj(e.when?.not)) conds.push([e.when.not, '.when.not']);
+    if (!conds.length) return;
+    // กฎระดับการ์ดบางข้อฟ้องที่ .when เมื่อไม่มี when — หักด้วย path+ข้อความ (path อย่างเดียวบังค่าผิดจริง)
+    const bare = new Set(findings({ ...e, when: undefined }, ctx).map((p) => `${p.path}|${p.msg}`));
+    // ตำแหน่งที่กฎอื่นฟ้องบนการ์ดใบจริงอยู่แล้ว ไม่ฟ้องซ้ำ
+    const taken = new Set(findings(e, ctx).map((p) => p.path));
+    for (const [cond, at] of conds) {
+      for (const p of findings({ ...e, when: cond }, ctx)) {
+        if (!p.path.startsWith('.when') || bare.has(`${p.path}|${p.msg}`)) continue;
+        const path = at + p.path.slice('.when'.length);
+        if (taken.has(path)) continue;
+        taken.add(path);
+        r(path, p.msg);
+      }
+    }
+  },
+};
+
+export const RULES = [...BASE_RULES, COND_VALUES];
 const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
@@ -40,6 +80,8 @@ export function lintContext() {
   const ladders = Object.keys(JSON.parse(read('data/careers.json')).ladders);
   const partyDoc = JSON.parse(read('data/parties.json'));
   const parties = [...partyDoc.parties.map((p) => p.name), ...partyDoc.reserve];
+  // own = พรรคตั้งเอง (engine OWN_PARTY) ไม่อยู่ในทะเบียน
+  const partyIds = [...partyDoc.parties.map((p) => p.id), OWN_PARTY];
   const reg = parse(read('content/rules/flags.yaml'));
   const heir = Object.entries(reg.heir ?? {});
   const flags = { flags: new Set(Object.keys(reg.flags)), prefixes: new Set(Object.keys(reg.prefixes)), taboo: new Set(Object.keys(reg.taboo ?? {})), heir: new Set(heir.map(([k]) => k)), heirFrom: new Map(heir.map(([k, v]) => [k, v?.from_age ?? 0])), home: new Set(Object.keys(reg.home ?? {})) };
@@ -59,7 +101,7 @@ export function lintContext() {
   const treeBranches = [...new Set(Object.values(treeDoc.nodes ?? {}).filter((n) => !n.and).map((n) => n.branch))];
   const awayKinds = Object.keys(parse(read('content/rules/away.yaml')).kinds ?? {});
   const condIds = Object.keys(parse(read('content/rules/conds.yaml')).conds ?? {});
-  return { protoYears: loadEra().future, parties, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, marketIds, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
+  return { protoYears: loadEra().future, parties, partyIds, awayKinds, condIds, treeIds, regions, provinces, systems, eras, debtFrom, eraFrom, occupations, ladders, items, useItems, marketIds, lore, flags, causes, gateFocuses, natures: natureDoc.natures ?? {}, natureAge: natureDoc.nature_age, treeBranches, craftSkills, craftLevels };
 }
 
 // docs = [{file, doc}] จาก YAML ที่ parse แล้ว · คืน [{file, id, path, rule, msg}]

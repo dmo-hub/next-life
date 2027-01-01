@@ -5,7 +5,7 @@
 // B36a2: คนในบ้านจากไปเองมีการ์ดแจ้งครบ · คนเป้าของการ์ดสุ่ม · bond อยู่ใน floor–100 ทุกการ์ด (เนื้อหายังไม่มี op ลด bond) · การ์ดดูแลพา bond ขึ้นเกินค่าเริ่มได้จริง · ญาติช่วยเกิดได้จริง
 // · สัตว์เลี้ยงตายตรงอายุขัย · เพื่อนรุ่นเกิดปีเดียวกับเรา · สองบทบาทนี้ไม่ตั้งธง
 // #9: %เคยแต่ง (อยู่ถึง 45) ต่างกันระหว่างช่วงปีเกิดไม่เกิน 3 pp · อายุแต่งครั้งแรกเฉลี่ย 24–28
-import { playLife, playAfterlife, nextLife, mixSeed, lifeQx, focusOf, memberAge, newLife, addMember, ageKin, BOND_START, BOND_FLOOR, FILIAL, openChoices, meritId, MERIT_LEVELS, yearKey } from '../src/engine/index.mjs';
+import { funeralWho, FUNERAL_WHO, playLife, playAfterlife, nextLife, mixSeed, lifeQx, focusOf, memberAge, newLife, addMember, ageKin, BOND_START, BOND_FLOOR, FILIAL, openChoices, meritId, MERIT_LEVELS, yearKey } from '../src/engine/index.mjs';
 import { NOT_MINE } from '../src/engine/family.mjs';
 import { readFileSync } from 'node:fs';
 import { loadContent } from '../src/node/load.mjs';
@@ -36,7 +36,7 @@ let bondBad = 0, bondUp = 0, aided = 0;
 let lossCards = 0, lossEvents = 0, multiKid = 0, notLatest = 0;
 // B164 ใครมาส่งงานศพ: ตัดวลีคงที่ของบรรทัดออกแล้วต้องเหลือแค่ตัวเลข — เหลืออย่างอื่น = มีชื่อคนหรือคำหลุดเข้ามา
 let funerals = 0, whoLines = 0, whoCame = 0, whoAway = 0, whoLeak = 0, whoShort = 0;
-const WHO_FIXED = ['เป็นคนในวงการที่เคยร่วมงานกันมา', 'เป็นเพื่อนบ้านและคนที่เคยช่วยเหลือกันมา', 'แขกที่เหลือส่วนใหญ่', 'แขกส่วนใหญ่', 'ศาลามีแต่คนในบ้าน', 'อยู่ช่วยงานจนเสร็จ', 'แวะมาแค่ครู่เดียว', 'เพื่อนรุ่นเดียวกัน', 'คู่ชีวิต', 'ลูก', 'หลาน', 'ศิษย์', 'และ', 'คน', '·'];
+const WHO_FIXED = ['เป็นคนในวงการที่เคยร่วมงานกันมา', 'เป็นเพื่อนบ้านและคนที่เคยช่วยเหลือกันมา', 'แขกที่เหลือส่วนใหญ่', 'แขกส่วนใหญ่', 'ศาลามีแต่คนในบ้าน', 'อยู่ช่วยงานจนเสร็จ', 'แวะมาแค่ครู่เดียว', 'เพื่อนรุ่นเดียวกัน', 'คู่ชีวิต', 'ลูก', 'หลาน', 'พี่น้อง', 'ศิษย์', 'และ', 'คน', '·'];
 const whoLeft = (text) => WHO_FIXED.reduce((t, w) => t.split(w).join(''), text).replace(/[\d\s]/g, '');
 // B165 รักครั้งใหม่หลังคู่ตาย: ไม่ขึ้นในช่วงไว้ทุกข์ 3 ปี · ขึ้นได้จริง · แต่งรอบสองได้คู่ใหม่ที่ยังอยู่
 const MOURN = 3;
@@ -255,6 +255,9 @@ check('คนในบ้านจากไปเองทุกครั้ง�
 check('คนเป้าของการ์ดสุ่มได้ ไม่ใช่ลูกคนเล็กเสมอ', multiKid && notLatest ? 0 : 1, ` ${notLatest}/${multiKid} การ์ด`);
 check('งานศพบอกใครมาส่งทุกงานที่มีคน (B164)', whoShort, ` ${whoLines}/${funerals} งาน`);
 check('  บรรทัดใครมาส่งไม่มีชื่อคน', whoLeak);
+// บอทไม่พาทุกความสัมพันธ์มาถึงงานศพ (พี่น้องแทบไม่โผล่) จึงปั้นบ้านที่มีครบทุกบทบาท · บรรทัดเติมชื่อ = ตัวควบคุมว่ายังจับคำหลุดได้
+const whoAll = funeralWho({ kin: FUNERAL_WHO.roles.flatMap((role) => [100, 0].map((bond) => ({ role, alive: true, bond }))), network: 0, relations: 0 }, 50).text;
+check('  คำบทบาทในบรรทัดใครมาส่งไม่ถูกนับเป็นคำหลุด', whoLeft(whoAll) || !whoLeft(`${whoAll} สมชาย`) ? 1 : 0, ` ${whoLeft(whoAll)}`);
 check('  ขึ้นได้ทั้งทางอยู่ช่วยงานและแวะครู่เดียว', whoCame && whoAway ? 0 : 1, ` อยู่ ${whoCame} · แวะ ${whoAway}`);
 check(`การ์ดรักใหม่ไม่ขึ้นใน ${MOURN} ปีหลังคู่ตาย (B165)`, loveEarly, ` ${loveCards} ใบ`);
 check('  การ์ดรักใหม่ขึ้นได้ · แต่งรอบสองได้คู่ใหม่', loveCards && rewed ? rewedBad : 1, ` แต่ง ${rewed} ชีวิต`);

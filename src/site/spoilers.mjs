@@ -88,17 +88,21 @@ function labels(content, flags, systems) {
     const cap = max === undefined ? '' : max === 0 ? 'ยังไม่เคยฝึก' : `ไม่เกินขั้น${word(max)}`;
     return [name, min ? `ถึงขั้น${word(min)}` : '', cap].filter(Boolean).join(' ');
   };
-  return { craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
+  const spend = (id) => content.spending?.levels?.[id]?.name ?? id;
+  const parties = content.era.careers?.office?.parties?.list ?? [];
+  const party = (id) => (id === 'own' ? 'พรรคที่ตั้งเอง' : ((n) => (n.startsWith('พรรค') ? n : `พรรค${n}`))(parties.find((p) => p.id === id)?.name ?? id));
+  return { spend, party, craft, craftWhen, tier, occ: (id) => occ[id] ?? id, era: (id) => era[id] ?? id, sys, flag, ladder, nature, node, kidPath: content.kidPath.names };
 }
 
 // เงินในผล: ตัวเลขเปล่า = บาทของปีนั้น · income_x = เท่าของเงินเก็บต่อปี · fixed_baht = บาทของปีอ้างอิง ปรับตามเงินเฟ้อ (moneyValue ในแกน)
 function money(m) {
   if (typeof m === 'number') return `เงิน ${sgn(num(m))} บาท`;
   if (m.unit === 'income_x') return `เงิน ${sgn(num(m.amount))} เท่าของเงินเก็บต่อปี`;
+  if (m.unit === 'owed') return `เงิน ${sgn(num(m.amount))} เท่าของหนี้${debtName(m.kind)}ที่ค้าง`;
   if (m.unit === 'fixed_baht') return `เงิน ${sgn(num(m.amount))} บาท (ค่าเงินปี ${m.ref_year} ปรับตามเงินเฟ้อ)`;
   return `เงิน ${esc(JSON.stringify(m))}`;
 }
-const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.unit === 'income_x' ? `${num(m.amount)} เท่าของเงินเก็บต่อปี` : `${num(m.amount)} บาท (ค่าเงินปี ${m.ref_year})`);
+const moneyAmount = (m) => (typeof m === 'number' ? `${num(m)} บาท` : m.unit === 'income_x' ? `${num(m.amount)} เท่าของเงินเก็บต่อปี` : m.unit === 'owed' ? `${num(m.amount)} เท่าของหนี้${debtName(m.kind)}ที่ค้าง` : `${num(m.amount)} บาท (ค่าเงินปี ${m.ref_year})`);
 
 function family(f, L) {
   const who = FAMILY_ROLE_NAMES[f.add ?? f.bond ?? f.die ?? f.leave] ?? f.add ?? f.bond ?? f.die ?? f.leave;
@@ -161,6 +165,7 @@ function mults(m, L) {
   for (const [o, v] of Object.entries(m.occupation ?? {})) out.push(`×${v} ถ้าทำงาน${esc(L.occ(o))}`);
   for (const [c, v] of Object.entries(m.class ?? {})) out.push(`×${v} ถ้าฐานะ${esc(c)}`);
   for (const [s, v] of Object.entries(m.sex ?? {})) out.push(`×${v} ถ้าเพศ${esc(s)}`);
+  for (const [k, v] of Object.entries(m.spend ?? {})) out.push(`×${v} ถ้าใช้จ่ายแบบ${esc(L.spend(k))}`);
   if (m.karma) out.push(`×${m.karma} เมื่อบุญมากกว่าบาป (÷${m.karma} เมื่อบาปมากกว่า)`);
   if (m.wish) out.push(`ยกกำลังตามระดับบัญชีบุญบาป (ฐาน ${m.wish})`);
   if (m.rank) out.push(`×${m.rank} ต่อขั้นตำแหน่งที่ไต่ขึ้น (ทบกัน)`);
@@ -185,14 +190,16 @@ function flagCond(f, L, who = '') {
 const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
 const COHORT_TIE_TH = { rival: 'แข่งกัน', respect: 'เคารพกัน', apart: 'ห่างกัน' };
-function famCond(f) {
+function famCond(f, L) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
   const tie = f.tie === undefined ? '' : ` ที่${[].concat(f.tie).map((x) => COHORT_TIE_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
   const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
-  const who = `${role}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}`;
+  const kidPath = f.path ? ` ที่${Object.entries(f.path).map(([s, v]) => esc(L.kidPath[s][v])).join(' และ ')}` : '';
+  const arranged = f.arranged ? 'ที่ผู้ใหญ่พามา' : '';
+  const who = `${role}${arranged}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}${kidPath}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
@@ -224,7 +231,8 @@ function conditions(e, L) {
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
-  if (w.in_office) out.push('ยังอยู่ในตำแหน่ง');
+  if (w.in_office !== undefined) out.push(w.in_office ? 'ยังอยู่ในตำแหน่ง' : 'ไม่ได้ถือตำแหน่ง');
+  if (w.party) out.push(`สังกัด${any(w.party.map((id) => esc(L.party(id))))}`);
   for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));
   if (w.teacher) out.push({ none: 'กำลังฝึกทักษะโดยไม่มีครู', has: 'กำลังฝึกกับครู', cut: 'ถูกตัดศิษย์' }[w.teacher]);
   if (w.secret_skill) out.push('มีวิชาถึงขั้นชำนาญ');
@@ -236,10 +244,11 @@ function conditions(e, L) {
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
   if (w.working !== undefined) out.push(w.working ? 'ทำงานอยู่ปีนี้' : 'ไม่ได้ทำงานปีนี้');
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
+  if (w.owes) out.push(`ยังค้างหนี้${any(w.owes.map(debtName))}`);
   if (w.edu) out.push(`วุฒิ${any(w.edu.map(esc))}`);
   if (w.school) out.push(`เรียน${any(w.school.map((s) => esc(TRACKS[s]?.name ?? (s === 'none' ? 'ไม่ได้เรียน' : s))))}`);
   for (const [k, b] of Object.entries(w.stats ?? {})) out.push(bound(k, b));
-  for (const f of w.family ?? []) out.push(famCond(f));
+  for (const f of w.family ?? []) out.push(famCond(f, L));
   if (w.loss) out.push(w.loss.after ? `เสีย${any(w.loss.roles.map((r) => FAMILY_ROLE_NAMES[r] ?? r))}มาแล้ว ${w.loss.after}–${w.loss.within} ปี` : `เพิ่งเสีย${any(w.loss.roles.map((r) => FAMILY_ROLE_NAMES[r] ?? r))}${w.loss.within ? ` ภายใน ${w.loss.within} ปี` : 'ปีนี้'}`);
   if (w.kin_illness) {
     const k = w.kin_illness;
@@ -282,7 +291,7 @@ function locks(q, L) {
   for (const [k, b] of Object.entries(q.stats ?? {})) out.push(bound(k, b));
   if (q.age) out.push(`อายุ${q.age.min !== undefined ? ` ≥ ${q.age.min}` : ''}${q.age.max !== undefined ? ` ≤ ${q.age.max}` : ''}`);
   if (q.edu) out.push(`จบ${esc(Array.isArray(q.edu) ? q.edu.join(' หรือ ') : q.edu)}`);
-  for (const f of q.family ?? []) out.push(famCond(f));
+  for (const f of q.family ?? []) out.push(famCond(f, L));
   if (q.nature) out.push(`เป็นคน${esc(L.nature(q.nature))}`);
   if (q.isekai_lineage) out.push('ผังตระกูลมีรุ่นต่างโลก หรือชาตินี้เคยข้ามไปแล้วกลับบ้าน');
   if (q.craft) out.push(`${L.craft(q.craft)} (ไม่ถึง = ไม่เห็นปุ่ม)`);

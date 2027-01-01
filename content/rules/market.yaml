@@ -100,8 +100,10 @@ items:
     gives: {happiness: 1}
     fx: ความสุขขึ้น
   # ยาสมุนไพร (ใบ 54 · decisions 1022-1025): toll.after = กินติดกันกี่ปีถึงเสีย ปีนั้นเป็นต้นไปไม่ได้ gives
+  # brew (tld 75 · decisions 1240): ฝีมือถึง rank = ต้มเองได้ ไม่เสียเงิน นับปีกินรวมกับยาซื้อ
   herb:
     name: ยาสมุนไพรบำรุง
+    brew: {skill: herb, rank: 2}
     price: 0.25
     years: 1
     gives: {health: 1}

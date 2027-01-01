@@ -19,7 +19,7 @@ export const ISEKAI_RULES = [
   { id: 'isekai-loot', desc: 'loot = รายการ id ไม่ซ้ำใน content/rules/items.yaml บนตัวเลือกที่ไม่ทอย หรือบน win/lose' },
 ];
 
-const CARD_KEYS = ['id', 'ch', 'title', 'text', 'choices', 'minFame', 'adult', 'follow', 'overlap_stage', 'lost', 'kin', ...Object.keys(CONT_DECK)];
+const CARD_KEYS = ['id', 'ch', 'title', 'text', 'choices', 'minFame', 'adult', 'follow', 'overlap_stage', 'lost', 'kin', 'near', ...Object.keys(CONT_DECK)];
 const CHOICE_KEYS = ['t', 'fx', 'text', 'stat', 'dc', 'tag', 'win', 'lose', 'flag', 'next', 'need', 'merit', 'upgrade', 'loot'];
 const OUT_KEYS = ['fx', 'text', 'flag', 'next', 'upgrade', 'loot'];
 const POWERS = ['major', 'falling', 'rising'];
@@ -63,7 +63,10 @@ export function lintIsekai(docs, items = []) {
       if (e.dispute !== undefined && !CONT_DISPUTES[e.dispute]) bad(id, 'isekai-deck', `ไม่มีข้อพิพาท ${e.dispute}`);
       if (e.power !== undefined && !POWERS.includes(e.power)) bad(id, 'isekai-deck', `power ต้องเป็น ${POWERS.join('/')}`);
 
-      const texts = [e.title, e.text];
+      const near = e.near;
+      if (near !== undefined && !(isObj(near) && Object.keys(near).sort().join() === 'power,text' && POWERS.includes(near.power) && str(near.text))) bad(id, 'isekai-shape', `near ต้องเป็น {power: ${POWERS.join('/')}, text}`);
+
+      const texts = [e.title, e.text, near?.text];
       (Array.isArray(e.choices) ? e.choices : []).forEach((c, i) => {
         const at = `#${i}`;
         if (!isObj(c)) return bad(id, 'isekai-shape', `${at} ต้องเป็น object`);

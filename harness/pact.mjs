@@ -105,7 +105,8 @@ for (const every of [false, true]) {
       // ชาติต่างโลกส่งบัญชีผ่าน carryLedger หลายรอบ — สูตรชั้นเดียวด้านล่างใช้ไม่ได้
       if (af.isekaiLives.length) { skippedIsekai++; st = next; continue; }
       const L = af.st.ledger, net = af.verdict.net;
-      const f = net < 0 && L.sin ? Math.max(0, L.sin - Math.abs(net) * CARRY.spend) / L.sin : 1;
+      // ชีวิตที่เข้าวง 2 เล่มไม่หักบาปสัญญามารเลย (decisions 801) · ที่ไม่เข้าวงยังจางได้ทางส่วนหัก
+      const f = !af.loop?.segs && net < 0 && L.sin ? Math.max(0, L.sin - Math.abs(net) * CARRY.spend) / L.sin : 1;
       const want = (L.byCat.mara_pact ?? 0) * f;
       if (!every && want > 0) {
         checks++;

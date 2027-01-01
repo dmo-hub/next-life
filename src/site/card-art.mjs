@@ -48,6 +48,8 @@ export function cardArtBuild(pics, cards) {
     return { id: g.id, stages: g.stages, text, hash, src: artSrc(g.id, hash), count: Object.keys(by[g.id]).length };
   });
   const srcByStage = Object.fromEntries(groups.flatMap((g) => g.stages.map((s) => [s, g.src])));
+  // การ์ดต่างโลกไม่มีวัย ภาพจึงอยู่กลุ่มสำรองของ artGroupOf
+  srcByStage.isekai = groups.find((g) => g.id === artGroupOf(undefined)).src;
   return { groups, hash: cardPicHash(groups.map((g) => g.hash).join('')), srcByStage };
 }
 

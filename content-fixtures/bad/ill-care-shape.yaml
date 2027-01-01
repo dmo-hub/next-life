@@ -1,0 +1,29 @@
+# การ์ดของโรคที่นัดที่ไม่บอกโรค/ช่วงปี (แกนจะส่งให้โรคไหนก็ได้) + ใบที่ยังอยู่ในกองสุ่ม (มี weight)
+events:
+  - id: bad_case_01
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    ill_care: true
+    when: {illness: {causes: [heart]}}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "รับไว้", merit: [{cat: neutral}]}
+      - {text: "คืนไป", merit: [{cat: neutral}]}
+      - {text: "ขอคิดดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ไม่พูดอะไร", merit: [{cat: neutral}]}
+  - id: bad_case_02
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 1
+    ill_care: true
+    when: {illness: {causes: [heart], left: [0, 0]}}
+    text: "ข้อความการ์ด"
+    choices:
+      - {text: "รับไว้", merit: [{cat: neutral}]}
+      - {text: "คืนไป", merit: [{cat: neutral}]}
+      - {text: "ขอคิดดูก่อน", merit: [{cat: neutral}]}
+      - {text: "ไม่พูดอะไร", merit: [{cat: neutral}]}

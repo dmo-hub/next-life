@@ -9,7 +9,84 @@ const table = (x, w, y = 84) => [s(rect(x, y, w, 5)), f(`M${x + 4} ${y + 5}V108M
 const phone = (x, y, w = 24, h = 40) => [n(rect(x, y, w, h)), k(rect(x + 3, y + 5, w - 6, h - 11))];
 const lines = (x, y, w, h) => l(`M${x + 4} ${y + 8}h${w - 8}M${x + 4} ${y + 14}h${w - 8}M${x + 4} ${y + 20}h${w - 14}`, 1);
 
+// เงินล้นมือ (ใบ 81): สองมุม มุมละภาพ ใช้ร่วมทุกช่วงวัย
+const moneyKin = [
+  GROUND,
+  gl(rect(20, 30, 56, 78) + 'M20 46h56M48 30v16', 1.2),
+  s(body(46, 58)),
+  ...table(62, 36, 84),
+  a(rect(72, 70, 16, 14)),
+  l('M76 76h8M76 80h8', 1),
+  s(body(122, 62) + small(148, 76) + body(172, 60, 108, 8)),
+  f('M113 76l-16 2M141 86l-14-4M164 74l-22 0', 1.8),
+];
+const moneyEyed = [
+  GROUND,
+  gl(rect(18, 46, 56, 62) + 'M14 46l32-22 32 22', 1.2),
+  k(rect(30, 62, 16, 16)),
+  s(circ(38, 70, 4) + 'M31 78q7-8 14 0z'),
+  s('M96 96V80h26l12-16h26v16h24v16z'),
+  k(rect(137, 68, 18, 11)),
+  n(circ(115, 98, 10) + circ(167, 98, 10)),
+  a(circ(148, 75, 4)),
+  gl('M188 108V34h-14M174 34l-8 10h16z', 1.2),
+];
+
+// คนรวยบนสุด (ใบ 136): ใบละภาพ ใช้ร่วมทุกช่วงวัย
+const richClub = [
+  GROUND,
+  gl(rect(22, 20, 60, 70) + 'M52 20v70M22 55h60', 1.2),
+  ...table(80, 60, 80),
+  a(rect(102, 74, 16, 6)),
+  s(body(66, 58) + body(154, 58)),
+  l('M96 76h4M122 76h4', 1.8),
+];
+const richLand = [
+  GROUND,
+  s(body(52, 56) + body(150, 56)),
+  ...table(68, 66, 82),
+  n(rect(74, 68, 54, 14)),
+  l('M76 78q16-12 30-4t20-6', 1.4),
+  a(circ(112, 74, 3)),
+  gl('M168 108V70M160 70h18l-6 8h-12z', 1.2),
+];
+const richRival = [
+  GROUND,
+  s(rect(16, 66, 56, 42)),
+  k(rect(24, 74, 24, 12)),
+  s(rect(122, 56, 62, 52)),
+  a(rect(126, 30, 54, 22)),
+  l('M134 38h38M134 45h30', 1.8),
+  s(body(94, 62)),
+];
+const richAudit = [
+  GROUND,
+  ...table(48, 76, 82),
+  n(rect(62, 62, 34, 20)),
+  l('M62 62l17 12 17-12', 1.4),
+  a(circ(79, 74, 4)),
+  s(body(150, 58)),
+  s(rect(16, 90, 24, 18) + rect(20, 74, 22, 16)),
+];
+
 export default {
+  stats_high_rich_club_01: richClub,
+  stats_high_rich_club_02: richClub,
+  stats_high_rich_club_03: richClub,
+  stats_high_rich_land_01: richLand,
+  stats_high_rich_land_02: richLand,
+  stats_high_rich_land_03: richLand,
+  stats_high_rich_rival_01: richRival,
+  stats_high_rich_rival_02: richRival,
+  stats_high_rich_audit_01: richAudit,
+  stats_high_rich_audit_02: richAudit,
+  stats_high_rich_audit_03: richAudit,
+  stats_high_money_kin_01: moneyKin,
+  stats_high_money_kin_02: moneyKin,
+  stats_high_money_kin_03: moneyKin,
+  stats_high_money_eyed_01: moneyEyed,
+  stats_high_money_eyed_02: moneyEyed,
+  stats_high_money_eyed_03: moneyEyed,
   stats_low_happiness_01: [
     GROUND,
     gl(rect(24, 16, 46, 38) + 'M24 26h46M24 36h46M24 46h46', 1.2),

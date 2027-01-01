@@ -22,7 +22,7 @@ const addOnce = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 // ความจำที่ชีวิตที่เพิ่งจบฝากให้ชาติถัดไป · realm = id ภูมิที่ปรโลกชี้ให้ชาตินี้ · gone = หายไปต่างโลก
 // รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = ช่องของกิมมิคข้อ 7 10 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
-export function pastOf(st, realm, gone) {
+export function pastOf(st, realm, gone, realm2) {
   const prev = st.past;
   const { job, years } = pastMainJob(st);
   return {
@@ -32,7 +32,7 @@ export function pastOf(st, realm, gone) {
     jobYears: years,
     cause: gone ? PAST_GONE : st.cause ?? 'other',
     realm,
-    realms: addOnce(prev?.realms ?? [], realm),
+    realms: addOnce(addOnce(prev?.realms ?? [], realm), realm2),
     jobs: addOnce(prev?.jobs ?? [], job),
     treasures: [...(prev?.treasures ?? []), ...(st.buried > 0 ? [{ province: st.province, units: st.buried }] : [])],
     wish: null,
@@ -74,8 +74,7 @@ export function pastFromLineage(lineage, realmId) {
   if (!last) return undefined;
   const realms = [];
   for (const l of rows) {
-    const r = realmId(l.realm);
-    if (r && !realms.includes(r)) realms.push(r);
+    for (const r of [realmId(l.realm), realmId(l.realm2)]) if (r && !realms.includes(r)) realms.push(r);
   }
   return { lives: rows.length, province: last.province ?? null, job: null, jobYears: 0, cause: last.gone ? PAST_GONE : last.cause ?? 'other', realm: realmId(last.realm), realms, jobs: [], treasures: [], wish: null, barami: 0 };
 }

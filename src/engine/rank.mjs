@@ -89,7 +89,7 @@ export const officeName = (st) => (officeSub(st) ? `${officeStep(st).name} (${st
 export const officeNext = (steps, r) => steps.findIndex((s, i) => i > r && !s.vacant);
 
 // ค่าจ้างตามบัญชีเงินเดือน (บาท/เดือน ของปีอ้างอิงค่าจ้าง) ปรับตามดัชนีค่าแรงขั้นต่ำแบบเดียวกับอาชีพ — บัญชีเป็นของทั้งประเทศ จึงไม่คูณสัดส่วนภาค
-const scaled = (st, baht, year) => baht * (minWage(st.content.era, yearKey(st), year) / minWage(st.content.era, yearKey(st), st.content.era.finance.refYear));
+export const scaled = (st, baht, year) => baht * (minWage(st.content.era, yearKey(st), year) / minWage(st.content.era, yearKey(st), st.content.era.finance.refYear));
 
 // ค่าจ้าง/เดือนจากงาน (ก่อนตัวคูณรายได้ถาวร): ขั้นที่มีบัญชีเงินเดือนใช้บัญชี · ขั้นเอกชน = ค่าจ้างอาชีพ × ตัวคูณขั้น ไม่ต่ำกว่าเพดานล่างของขั้น
 export function jobWage(st, year) {
@@ -100,8 +100,10 @@ export function jobWage(st, year) {
   return Math.max(base * (s.mul ?? 1), s.pay ? scaled(st, s.pay, year) : 0);
 }
 
+// ค่าตอบแทนเต็มตามบัญชี บาทของปีอ้างอิง ก่อนหักค่าใช้จ่ายหน้าที่
+export const officeBasePay = (st) => (officeSub(st) ?? officeStep(st)).pay;
 // ค่าตอบแทนตำแหน่งการเมือง/เดือน: ขั้นท้องถิ่นบวกเพิ่มจากงาน · ขั้นเต็มเวลาผู้เรียกใช้แทนงาน
-export const officePay = (st, year) => (st.office ? scaled(st, (officeSub(st) ?? officeStep(st)).pay, year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
+export const officePay = (st, year) => (st.office ? scaled(st, officeBasePay(st), year) * (officeFull(st) ? partyPay(st) : OFFICE.net) : 0);
 
 // ชื่อขั้น: ขั้นที่มีชื่อแทนชื่ออาชีพ · ขั้นไม่มีชื่อ = ชื่ออาชีพ (+คำต่อท้ายของสายอาชีพ)
 // name เป็นตารางได้: คีย์ภาคที่เกิด แล้วซ้อนคีย์เพศ (ชาย/หญิง) ถ้าคำต่างตามเพศ
@@ -373,6 +375,10 @@ const inviteCard = (st) => {
   };
 };
 
+// ก่อนปีนี้การ์ดไม่เอ่ยชื่อ กกต. ป.ป.ช. (decisions 1000 1001) · ดูปีในเกมของการ์ด
+export const AGENCY_YEAR = 2543;
+const agenciesExist = (st) => st.birthYear + st.age >= AGENCY_YEAR;
+
 // การ์ดเลือกตั้ง: fromPick = ใบที่ต่อจากใบเลือกพรรค ทางที่ไม่ได้ลง ส.ส. หรือนายกฯ ถอนตัวจากพรรค (decisions 930 943)
 export function officeCard(st, { fromPick = false } = {}) {
   const { steps, cur, back, next, canUp } = officeTarget(st);
@@ -405,7 +411,8 @@ export function officeCard(st, { fromPick = false } = {}) {
       merit: VOTE_BUY,
       outcomes: [
         { weight: odds(up) * 2.5, ok: true, text: `ชนะ ได้เป็น${won(up)}`, effects: { office: up } },
-        { weight: 1, text: 'กกต. แจกใบแดง ถูกตัดสิทธิ์ลงสมัครไปอีกหลายปี', effects: { office: -1, happiness: -2, relations: -1 }, sets_flags: ['caught_fraud'] },
+        // ชิงขั้นท้องถิ่น (ต่ำกว่า ส.ส.) ไม่เอ่ยใบแดงทุกปี (decisions 1002)
+        { weight: 1, text: agenciesExist(st) && up >= mpRank(steps) ? 'กกต. แจกใบแดง ถูกตัดสิทธิ์ลงสมัครไปอีกหลายปี' : 'มีคนมาสอบเรื่องแจกเงิน แล้วมีคำสั่งตัดสิทธิ์ ลงสมัครไม่ได้ไปอีกหลายปี', effects: { office: -1, happiness: -2, relations: -1 }, sets_flags: ['caught_fraud'] },
       ],
     });
     choices.push({ text: `ไหว้ขอพรก่อนลงสมัคร${steps[up].name}`, outcomes: run(up, odds(up), { ...lift, wish: RANK_WISH }) });
@@ -601,8 +608,9 @@ export function budgetCard(st) {
   const k = OFFICE.tier[st.office.rank];
   const p = projectOf(st);
   const back = (end) => p && { schedules: [{ event: `proj_${p}_${end}`, after_years: PROJECT.back }] };
-  const build = p && { project: p };
-  const caught = { weight: 1, text: 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว', effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
+  const build = p && { project: p, honest: true };
+  const caughtText = agenciesExist(st) ? 'ถนนพังก่อนหน้าฝน ป.ป.ช. มาสอบ ถูกให้พ้นตำแหน่งพร้อมคดีติดตัว' : 'ถนนพังก่อนหน้าฝน มีคนมาสอบ มีคำสั่งให้พ้นจากตำแหน่งพร้อมคดีติดตัว';
+  const caught = { weight: 1, text: caughtText, effects: { office: -1, money: rankCash(-2), happiness: -3, relations: -2 }, sets_flags: ['caught_fraud'] };
   const skim = p
     ? { effects: { money: rankCash(k), project: p }, ...back('crack') }
     : { outcomes: [{ weight: 3, ok: true, text: 'ถนนเสร็จทันวาระ เงินส่วนต่างเข้ากระเป๋าเงียบ ๆ', effects: { money: rankCash(k) } }, caught] };

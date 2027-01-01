@@ -12,7 +12,7 @@ export const AFTER = 'ระหว่างชาติ';
 // ไฟล์ที่ไม่ตรงหมวดไหนเลยทำ build และ site:check ตก (ไฟล์ใหม่ต้องเลือกหมวดก่อนถึงขึ้นตาราง) · ตรงหลายหมวด = หมวดแรกในลิสต์
 export const CARD_GROUPS = [
   { name: 'สุขภาพ', files: ['*_health', 'stats_extremes'] },
-  { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'pageant'] },
+  { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'baller', 'pageant'] },
   { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'office_projects', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad', 'disciple', 'rank_cash', 'teacher', 'contest'] },
   { name: 'สายเตรียมทหาร', files: ['cadet_*'] },
   { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
@@ -22,7 +22,7 @@ export const CARD_GROUPS = [
   { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap', 'world_end'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_bankrupt', 'echoes_debt', 'sex_roles', 'sin_deeds'] },
   { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes', 'past_life', 'past_treasure', 'tree_rare'] },
-  { name: 'ความเชื่อ', files: ['belief', 'religion_practice'] },
+  { name: 'ความเชื่อ', files: ['belief', 'belief_prophecy', 'religion_practice'] },
   { name: 'การเรียน', files: ['teen', 'scholarship_bond', 'pali_monk'] },
   { name: AFTER, files: ['afterlife'] },
 ];
@@ -118,7 +118,7 @@ ${picCss}
 
 // ด้านหน้าอยู่ใน .sp-front ⇒ กดดูผลแล้วซ่อนทั้งก้อน เหลือชื่อการ์ดกับกล่องเฉลย (พลิกหลังการ์ด ข้อ 237)
 export function catalogCard(e, back) {
-  const tags = [e.era ? 'บ้านเมือง' : CATEGORY[e.category], e.belief ? 'ความเชื่อ' : null].filter((t, i, a) => t && a.indexOf(t) === i);
+  const tags = [e.era ? 'บ้านเมือง' : CATEGORY[e.category], e.belief ? 'ความเชื่อ' : null, e.crisis_step].filter((t, i, a) => t && a.indexOf(t) === i);
   const choices = (e.choices ?? []).filter((c) => !c.hidden).map((c) => `<li>${text(choiceText(c))}</li>`).join('');
   return [
     `<article class="c a" id="${esc(e.id)}">`,

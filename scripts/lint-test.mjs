@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { RULES, DOC_SHAPE, lintContext, lintDocs, formatProblem } from '../src/node/lint/index.mjs';
 import { checkResultChoices, isResultKey, RESULT_FILE } from '../src/node/lint/results.mjs';
 import { OK_DIRECTION_SKIP, HEALTH_COST_BASELINE, healthPlusNoCost, effectFingerprint } from '../src/node/lint/shape.mjs';
-import { strings, isObj } from '../src/node/lint/util.mjs';
+import { strings, isObj, isMoney } from '../src/node/lint/util.mjs';
 import { parentRefs, homeRefs, unreadFlags, flagUnreadContext } from '../src/node/lint/flags.mjs';
 import { loadEvents, loadEra, loadContent, loadItems, checkNames } from '../src/node/load.mjs';
 import { allocOptions, DISCLAIMER } from '../src/engine/finance.mjs';
@@ -271,6 +271,22 @@ rows.push(['ผีบรรพบุรุษ ป้ายบุญบาป', `
   rows.push(['when.not.flags ตรวจธง', '1 เคส']);
 }
 rows.push(['overlap_stage ตก/ผ่าน', `${overlapCases.length} เคส`]);
+// ทางเรียนของลูกใน when.family (ใบ 385): ตกต้องตกที่ช่อง path เท่านั้น
+const kidPathCases = [
+  ['p2 voc', { role: 'child', path: { p2: 'voc' } }, true],
+  ['สองขั้น', { role: 'child', path: { p1: 'far', p3: 'uni' } }, true],
+  ['ทางไม่มีในขั้น', { role: 'child', path: { p1: 'voc' } }, false],
+  ['ขั้นไม่มีจริง', { role: 'child', path: { p9: 'voc' } }, false],
+  ['ว่าง', { role: 'child', path: {} }, false],
+  ['ข้อความ', { role: 'child', path: 'voc' }, false],
+  ['ไม่ใช่ลูก', { role: 'sibling', path: { p2: 'voc' } }, false],
+];
+for (const [name, fam, pass] of kidPathCases) {
+  const ps = lintDocs([{ file: `kid-path-case:${name}`, doc: { events: [overlapCard({ when: { family: [fam] } })] } }], ctx);
+  const ok = pass ? !ps.length : ps.length > 0 && ps.every((p) => p.path.endsWith('.path'));
+  if (!ok) fails.push(`when.family path "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง path'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+}
+rows.push(['when.family path ตก/ผ่าน', `${kidPathCases.length} เคส`]);
 // ขั้นแขนง (ใบ 69): ตัวควบคุมผ่าน · แขนงกลาง/ขั้นนอกช่วง/ก้อนว่าง ตกที่ช่อง tree_tier
 const tierCases = [
   [{ occ: 3, money: 1 }, true],
@@ -800,6 +816,16 @@ try {
     ['bad: ลางถี่ขึ้น ไม่มีโหนด', doc({ a: node() }, { omen: { nodes: [], gap: 3 } }), 1],
     ['bad: ลางถี่ขึ้น gap 0', doc({ a: node() }, { omen: { nodes: ['a'], gap: 0 } }), 1],
     ['bad: ลางถี่ขึ้น gap ไม่สั้นกว่าปกติ', doc({ a: node() }, { omen: { nodes: ['a'], gap: 5 } }), 1],
+    ['ok: เสี่ยงรายปี', doc({ a: node({ risk: [{ chance: 0.06, kin: true, fx: { relations: -2 }, text: 'ผล' }] }) }), 0],
+    ['ok: เสี่ยงเฉพาะปีที่มีงาน', doc({ a: node({ risk: [{ chance: 0.06, work: true, fx: { health: -1 }, text: 'ผล' }] }) }), 0],
+    ['bad: เสี่ยง work ไม่ใช่ true', doc({ a: node({ risk: [{ chance: 0.06, work: false, fx: { health: -1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงไม่ใช่รายการ', doc({ a: node({ risk: { chance: 0.06, fx: { health: -1 }, text: 'ผล' } }) }), 1],
+    ['bad: เสี่ยงรายการว่าง', doc({ a: node({ risk: [] }) }), 1],
+    ['bad: เสี่ยงโอกาสเป็นร้อยละ', doc({ a: node({ risk: [{ chance: 6, fx: { health: -1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงให้ผลดี', doc({ a: node({ risk: [{ chance: 0.06, fx: { health: 1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงแตะเงิน', doc({ a: node({ risk: [{ chance: 0.06, fx: { money: -1 }, text: 'ผล' }] }) }), 1],
+    ['bad: เสี่ยงไม่มีข้อความ', doc({ a: node({ risk: [{ chance: 0.06, fx: { health: -1 } }] }) }), 1],
+    ['bad: เสี่ยงคีย์แปลก', doc({ a: node({ risk: [{ chance: 0.06, fx: { health: -1 }, text: 'ผล', family: true }] }) }), 1],
     ['ok: ประตูบนโหนดใหญ่', doc({ a: node({ size: 'b', gate: gate() }) }, { gates: ['a'] }), 0],
     ['bad: ประตูชี้โหนดที่ไม่มี', doc({ a: node() }, { gates: ['zz'] }), 1],
     ['bad: ประตูบนโหนดเล็ก', doc({ a: node() }, { gates: ['a'] }), 1],
@@ -937,6 +963,31 @@ try {
   for (const { flag, sites } of unread) console.log(`  ${flag} · ตั้ง ${sites.length} จุด · เช่น ${sites[0].file} ${sites[0].id}`);
 }
 
+// ใบ 61: หน่วยเงิน owed ต้องบอกชนิดหนี้ที่มีจริง · หน่วยอื่นห้ามมี kind
+for (const [m, want] of [
+  [{ unit: 'owed', kind: 'credit_card', amount: 1 }, true],
+  [{ unit: 'owed', amount: 1 }, false],
+  [{ unit: 'owed', kind: 'no_such_debt', amount: 1 }, false],
+  [{ unit: 'income_x', kind: 'credit_card', amount: 1 }, false],
+]) if (isMoney(m) !== want) fails.push(`หน่วยเงิน ${JSON.stringify(m)} ต้อง${want ? 'ผ่าน' : 'ไม่ผ่าน'}`);
+// ใบ 61: when.owes เป็นลิสต์ไม่ว่างของชนิดหนี้ที่มีจริง ทั้งตรง ๆ และใน not
+{
+  const card = { id: 'owes_case_01', type: 'A', stage: 'ทำงาน', years: [2515, 2650], text: 'ข้อความการ์ด', choices: ['ตกลง', 'ทางอื่น 2', 'ทางอื่น 3', 'ทางอื่น 4'].map((text) => ({ text, merit: [{ cat: 'neutral' }] })) };
+  const cases = [
+    [['credit_card'], true],
+    [['credit_card', 'bank_loan'], true],
+    [['credit_crad'], false],
+    [['credit_card', 'no_such_debt'], false],
+    [[], false],
+    ['credit_card', false],
+    [true, false],
+  ];
+  for (const [owes, want] of cases) for (const [at, when] of [['when.owes', { owes }], ['when.not.owes', { not: { owes } }]]) {
+    const ps = lintDocs([{ file: 'owes-case', doc: { events: [{ ...card, when }] } }], ctx).filter((p) => JSON.stringify(p).includes(at));
+    if ((ps.length === 0) !== want) fails.push(`${at} ${JSON.stringify(owes)} ต้อง${want ? 'ผ่าน' : 'ไม่ผ่าน'} ได้ ${JSON.stringify(ps)}`);
+  }
+  rows.push(['when.owes ชนิดหนี้ถูก/ผิดรูป', `${cases.length * 2} เคส`]);
+}
 // ชุดตัวเลือกการ์ดผล: ด่านของชุด + กติกาการ์ดเดิมต้องเห็นการ์ดเทียม
 {
   const choice = (extra) => ({ text: 'ไปต่อ', effects: { happiness: 1 }, ...extra });
