@@ -36,7 +36,8 @@ const MEMORY_PARENT_SEX = { แม่: ['หญิง'], พ่อ: ['ชาย'
 // คนที่การ์ดใบนี้พูดถึง · เรียกหลังคนเป้าของการ์ดถูกเลือกแล้ว · การ์ดที่ไม่ได้คัด = ว่าง
 export function memoryKeys(st, ev) {
   const who = CARD_MEMORY[ev.id]?.[0];
-  if (!who) return [];
+  // แบบอยู่ไกลบ้านเป็นคนละเหตุการณ์กับเรื่องที่จด (คู่ชีวิตโทรมา ไม่ใช่คนขายข้าวต้ม)
+  if (!who || (st.outside && ev.away_call)) return [];
   if (MEMORY_PARENT_SEX[who]) return (st.parents ?? []).flatMap((p, i) => (p.alive && MEMORY_PARENT_SEX[who].includes(p.sex) ? [`p${i}`] : []));
   const m = who === 'child' ? memoryChild(st, ev) : focusOf(st, who);
   return m?.alive ? [m.id] : [];
@@ -54,9 +55,9 @@ const pastMajor = (st, m) => {
   const out = [];
   const add = (age, text) => age !== undefined && age !== null && age >= 0 && out.push({ age, text });
   const bornAt = m.born === undefined ? undefined : m.born - st.birthYear;
-  if (m.role === 'partner' && m.status !== 'ex') add(m.since, 'เริ่มคบกัน');
+  if (m.role === 'partner' && m.status !== 'ex' && !m.filled) add(m.since, 'เริ่มคบกัน');
   if (m.role === 'spouse') {
-    add(m.dated?.since, 'เริ่มคบกัน');
+    if (!m.dated?.filled) add(m.dated?.since, 'เริ่มคบกัน');
     add(m.since, 'แต่งงานกัน');
     if (m.status === 'apart') add(m.leftAge, 'แยกกันอยู่');
     add(m.reconciledAge, 'กลับมากินข้าวโต๊ะเดียวกัน');

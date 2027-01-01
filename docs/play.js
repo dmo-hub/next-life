@@ -682,7 +682,7 @@ function dropCourter(st, m) {
 }
 function marryPartner(st, m) {
   m.born = Math.min(m.born, kinYearOf(st) - COURT_MIN.spouse);
-  m.dated = { since: m.since, ...(m.endedBy && { endedBy: m.endedBy }) };
+  m.dated = { since: m.since, ...(m.endedBy && { endedBy: m.endedBy }), ...(m.filled && { filled: true }) };
   m.role = 'spouse';
   m.since = st.age;
   delete m.status;
@@ -1462,7 +1462,8 @@ const MEMORY_PARENT_SEX = { แม่: ['หญิง'], พ่อ: ['ชาย'
 // คนที่การ์ดใบนี้พูดถึง · เรียกหลังคนเป้าของการ์ดถูกเลือกแล้ว · การ์ดที่ไม่ได้คัด = ว่าง
 function memoryKeys(st, ev) {
   const who = CARD_MEMORY[ev.id]?.[0];
-  if (!who) return [];
+  // แบบอยู่ไกลบ้านเป็นคนละเหตุการณ์กับเรื่องที่จด (คู่ชีวิตโทรมา ไม่ใช่คนขายข้าวต้ม)
+  if (!who || (st.outside && ev.away_call)) return [];
   if (MEMORY_PARENT_SEX[who]) return (st.parents ?? []).flatMap((p, i) => (p.alive && MEMORY_PARENT_SEX[who].includes(p.sex) ? [`p${i}`] : []));
   const m = who === 'child' ? memoryChild(st, ev) : focusOf(st, who);
   return m?.alive ? [m.id] : [];
@@ -1480,9 +1481,9 @@ const pastMajor = (st, m) => {
   const out = [];
   const add = (age, text) => age !== undefined && age !== null && age >= 0 && out.push({ age, text });
   const bornAt = m.born === undefined ? undefined : m.born - st.birthYear;
-  if (m.role === 'partner' && m.status !== 'ex') add(m.since, 'เริ่มคบกัน');
+  if (m.role === 'partner' && m.status !== 'ex' && !m.filled) add(m.since, 'เริ่มคบกัน');
   if (m.role === 'spouse') {
-    add(m.dated?.since, 'เริ่มคบกัน');
+    if (!m.dated?.filled) add(m.dated?.since, 'เริ่มคบกัน');
     add(m.since, 'แต่งงานกัน');
     if (m.status === 'apart') add(m.leftAge, 'แยกกันอยู่');
     add(m.reconciledAge, 'กลับมากินข้าวโต๊ะเดียวกัน');
@@ -14921,7 +14922,10 @@ function giveLover(st, ev) {
   if (st.kin.some((m) => m.alive && ((m.role === 'spouse' && m.status !== 'divorced') || (m.role === 'partner' && !m.left)))) return;
   const unmet = (ev?.when?.family ?? []).map(({ years, ...f }) => f).filter((f) => !familyOk(st, f));
   if (unmet.length && isWedding(ev) && unmet.every((f) => f.role === 'partner' && f.alive && f.count?.[0] === 1)) {
-    scheduleAsk(st, addMember(st, 'partner'));
+    const lover = addMember(st, 'partner');
+    // ปีที่เติมไม่ใช่ปีที่เริ่มคบ แผงคนในบ้านจึงห้ามเล่า
+    lover.filled = true;
+    scheduleAsk(st, lover);
   }
 }
 // repairLife กับ turningOk ใช้ตัวเดียวกัน

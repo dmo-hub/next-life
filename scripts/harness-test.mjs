@@ -1068,6 +1068,18 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   two.kin = [{ id: 11, role: 'child', alive: true, sex: 'หญิง', born: two.birthYear + 29 }, { id: 12, role: 'child', alive: true, sex: 'ชาย', born: two.birthYear + 29 }];
   two.kinFocus = { child: 11 };
   check('ใบ 481 ใบลูกชายผูกลูกชาย แม้คนเป้าที่สุ่มไว้เป็นลูกสาว', keys('draftee_son_lottery_01', { family: [{ role: 'child', sex: 'ชาย', age: [20, 23] }] }) === '12');
+  const away = (outside) => memoryKeys({ ...two, outside, parents: two.parents }, { id: 'dilemma_father_care_01', away_call: { text: 'x' } }).join();
+  check('ใบ 481 ใบแบบโทรตามตอนอยู่ไกลบ้านไม่จดเรื่อง · อยู่บ้านยังจด', away(true) === '' && away(false) === 'p1', `${away(true)} / ${away(false)}`);
+  // แฟนที่ repairLife เติมให้เซฟเก่า
+  const wed = content.events.find((e) => e.id === 'young_wedding_01');
+  const old = newLife(481, content);
+  old.age = 26;
+  old.kin = [];
+  old.queue = [{ ev: wed }];
+  E.repairLife(old, null);
+  const filled = old.kin.find((m) => m.role === 'partner');
+  check('ใบ 481 แฟนที่เติมให้เซฟเก่าไม่มีเรื่องเริ่มคบ', !!filled && sharedPast(old, filled, filled.id).length === 0, JSON.stringify(filled));
+  check('ใบ 481 แฟนที่เติมแล้วแต่งงาน ยังไม่เล่าเรื่องเริ่มคบ', texts(person('spouse', 1, { dated: { since: 26, filled: true }, since: 28 })) === '28 แต่งงานกัน');
   const ids = new Set(content.events.map((e) => e.id));
   check('ใบ 481 การ์ดที่คัดมีจริงทุกใบ', Object.keys(CARD_MEMORY).every((id) => ids.has(id)), Object.keys(CARD_MEMORY).filter((id) => !ids.has(id)).join(' '));
   // ชีวิตจริง: จดได้ และแผงหลังตายไม่มีเรื่อง

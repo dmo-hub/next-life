@@ -348,7 +348,7 @@ function dropCourter(st, m) {
 }
 function marryPartner(st, m) {
   m.born = Math.min(m.born, kinYearOf(st) - COURT_MIN.spouse);
-  m.dated = { since: m.since, ...(m.endedBy && { endedBy: m.endedBy }) };
+  m.dated = { since: m.since, ...(m.endedBy && { endedBy: m.endedBy }), ...(m.filled && { filled: true }) };
   m.role = 'spouse';
   m.since = st.age;
   delete m.status;
