@@ -1837,7 +1837,7 @@ export function stepYear(st, catchUp = false) {
     if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
     // ถามเรื่องค่ายาครั้งเดียวต่อชีวิต ต่อจากใบแจ้งโรค · ไม่หักโควตาการ์ดสุ่ม ทางไม่จ่ายจึงได้ชีวิตเดิม
-    const plan = st.content.events.find((e) => e.illness_plan && !st.done[e.id] && inYears(e, year) && awayOk(st, e) && whenOk(st, e.when));
+    const plan = st.health > 0 && st.content.events.find((e) => e.illness_plan && !st.done[e.id] && inYears(e, year) && awayOk(st, e) && whenOk(st, e.when));
     if (plan) {
       st.done[plan.id] = true;
       st.due.push({ kind: 'eraEvent', ev: plan, age: st.age });
@@ -1845,7 +1845,8 @@ export function stepYear(st, catchUp = false) {
   }
   // การ์ดของโรคที่นัด (tld 374) แกนส่งเองปีละไม่เกินใบเดียว — เหลือเวลา 1–3 ปี กองสุ่มออกให้ไม่ทัน
   // ปีที่วนชดเชยระหว่างทริปต่างโลกไม่มีใครเห็นการ์ด จึงไม่จดว่าใช้ไปแล้ว
-  if (st.terminal?.told && !catchUp) {
+  // หลอดหมดตั้งแต่ปีที่แจ้ง การ์ดดูแลที่ตามมาก็กดแล้วตายคาการ์ดเหมือนกัน (ใบ 511)
+  if (st.terminal?.told && !catchUp && !(st.health <= 0 && st.terminal.toldAge === st.age)) {
     const care = st.content.events.find((e) => e.ill_care && !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
     if (care) {
       st.done[care.id] = true;
@@ -2578,6 +2579,8 @@ export const openChoices = (card) => card.choices.map((_, i) => i).filter((i) =>
 // pending เก็บตัวเลือกดิบเรียงตรงการ์ด — เซฟที่ค้างการ์ดนี้จึงเล่นต่อได้แม้ชุดในเนื้อหาเปลี่ยน
 function openResult(st, card) {
   if (card.kind !== 'result' || !card.rc || st.dead || st.court || st.trip || worldEnding(st)) return card;
+  // หลอดหมดแล้วกดข้อไหนที่ไม่บวกสุขภาพก็ตายคาการ์ด ข่าวโรคจึงให้อ่านอย่างเดียวแล้วไปจบที่ขอบปี (ใบ 511)
+  if (card.illness && st.health <= 0) return card;
   const v = resultVariant(st.content.resultChoices, card.rc, card.evId, st.age, st.seed);
   if (!v) return card;
   // ก่อนเริ่มทำงานเด็กไม่มีกระเป๋าจ่าย — ข้อที่เสียเงินไม่ขึ้น
