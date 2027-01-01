@@ -23,7 +23,7 @@ events:
     category: society
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {family: [{role: friend, count: [0, 1]}]}
+    when: {family: [{role: friend, count: [0, 1]}, {role: courter, alive: true, softNo: true}]}
     title: "คนที่รับคำปฏิเสธได้"
     text: "คนที่คุณเคยบอกว่าเป็นได้แค่เพื่อน ส่งข้อความมาหลังหายไปหลายเดือน ถามว่า 'ร้านข้าวต้มเจ้านั้นยังเปิดอยู่ไหม ไปกินกันแบบเพื่อนได้หรือยัง'"
     choices:
