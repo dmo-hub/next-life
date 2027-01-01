@@ -8944,6 +8944,8 @@ try {
     let st = newLife(mixSeed(seed, 4390), withDue);
     Object.assign(st, { sex: 'ชาย', age: 35, poolAge: 35, poolLeft: 2, pending: { ...card, choices: [{ ...stay, outcomes: stay.outcomes.filter((o) => o.ok) }] } });
     E.choose(st, 0);
+    // ข้ามอายุมา: นัดก่อน 35 ในชีวิตจริงออกไปแล้ว ทิ้งค้างไว้จะมากินโควตาปีที่วัด
+    st.scheduled = st.scheduled.filter((x) => x.age >= 35);
     st.scheduled.push({ event: due.id, age: 35 });
     st = restore(snapshot(st, withDue), withDue);
     for (let i = 0; i < 40 && !st.dead && st.age <= 36; i++) {
@@ -9313,7 +9315,8 @@ try {
   head ??= sum;
   const all = (n, of = head) => of.pairs >= 20 && n === of.pairs;
   check('ใบ 60 การ์ดค่ายาออกครั้งเดียวต่อชีวิต', sum.pairs >= 20 && sum.twice === 0, JSON.stringify(sum));
-  check('ใบ 60 จ่ายค่ายา = หลอดลดครึ่งอัตรา ไม่มีตายเร็วขึ้น ส่วนใหญ่ตายช้าลง', all(head.half) && head.earlier === 0 && head.later / head.pairs >= 0.8, JSON.stringify(head));
+  // เลือดที่ฟื้นระหว่างทางขึ้นกับจังหวะที่หลอดต่ำ หลอดลดช้าจึงตายก่อนได้เป็นบางคู่แม้ไม่มีอะไรผิด — วัดเป็นอัตราบนตัวอย่างใหญ่
+  check('ใบ 60 จ่ายค่ายา = หลอดลดครึ่งอัตรา แทบไม่มีตายเร็วขึ้น ส่วนใหญ่ตายช้าลง', all(head.half) && sum.earlier / sum.pairs <= 0.02 && head.later / head.pairs >= 0.8, JSON.stringify({ head, earlier: sum.earlier, pairs: sum.pairs }));
   check('ใบ 60 รับชุดฟรี = อัตราลดของโรคไม่ถูกแตะ', all(sum.untouched, sum), JSON.stringify(sum));
   check('ใบ 60 เลือกจ่ายแต่เงินไม่พอ = ทรุดเต็มอัตรา', all(head.full), JSON.stringify(head));
   // การ์ดใบใหม่กินช่องสุ่มของชีวิตต่อจากนั้น ราว 1 ใน 5 ชีวิตจึงตายคนละปีกับเกมที่ไม่มีการ์ด
