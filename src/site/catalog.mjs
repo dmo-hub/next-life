@@ -21,7 +21,7 @@ export const CARD_GROUPS = [
   { name: 'วัฒนธรรม', files: ['culture_*', 'meme', 'festivals'] },
   { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap', 'world_end'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_bankrupt', 'echoes_debt', 'sex_roles', 'sin_deeds'] },
-  { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'childhood_echoes', 'past_life', 'past_treasure', 'tree_rare'] },
+  { name: 'ช่วงวัยและก้าวสำคัญ', files: ['young', 'mid', 'milestones*', 'time_capsule', 'prepared', 'drift', 'drift_disaster', 'childhood_echoes', 'past_life', 'past_treasure', 'tree_rare'] },
   { name: 'ความเชื่อ', files: ['belief', 'belief_prophecy', 'religion_practice'] },
   { name: 'การเรียน', files: ['teen', 'scholarship_bond', 'pali_monk'] },
   { name: AFTER, files: ['afterlife'] },
