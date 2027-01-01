@@ -3,6 +3,7 @@
 import { gl, s, a, al, k, l, f, n, circ, rect, stick, GROUND } from './parts.mjs';
 
 const wheels = (x1, x2, y, r) => circ(x1, y, r) + circ(x2, y, r);
+const flat = (cx, cy) => `M${cx - 15} ${cy}a15 5 0 1 0 30 0a15 5 0 1 0-30 0zM${cx - 4} ${cy}a4 1.5 0 1 0 8 0a4 1.5 0 1 0-8 0z`;
 const house = (x, w, top) => `M${x} 108V${top}h${w}V108M${x - 5} ${top}l${w / 2 + 5}-${w / 3}l${w / 2 + 5} ${w / 3}`;
 
 export default {
@@ -11,9 +12,9 @@ export default {
     gl('M30 26q-12 0-10-10q2-8 14-6q6-10 20-4q16-2 14 10q0 10-14 10z', 1.2),
     gl('M20 114h36M112 116h50', 1.2),
     GROUND,
-    f(wheels(126, 172, 100, 11), 2),
-    s('M126 100l10-14h24l12 14z'),
-    f('M156 86l14-6', 2),
+    f(flat(126, 101) + flat(176, 101), 2),
+    s('M128 99l12-9l30 2l8 8l-20 7l-24-2z'),
+    f('M168 92l6-18l9-2M174 74l-8-3M140 106l-6 8', 2),
     n(circ(58, 70, 9) + 'M46 104q-2-22 14-22q10 0 12 14l16 2v8z'),
     a(rect(96, 98, 18, 10)),
     k(rect(104, 101, 10, 4)),
