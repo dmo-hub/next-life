@@ -1218,10 +1218,11 @@ function focusFriend(st, conds, who) {
 const friendFits = (st, conds, m) => (conds ?? []).filter((f) => f.role === 'friend').every((f) => famPool(st, f).some((x) => x.id === m.id && famFit(x, f)));
 
 // ทอยของปีหน้าล่วงหน้า (decisions 1166): เพื่อนใช้เลขสุ่มจาก seed+id+ปี จึงอ่านได้โดยไม่ขยับ stream ไหน
+// ทอยบนสำเนา เพราะ kinDeathRoll จดนัดโรคลงคนที่ส่งเข้าไป · นับเฉพาะโรคเรื้อรัง การลาข้างเตียงไม่มีกับการตายกะทันหัน
 function diesNextYear(st, m) {
   if (!m.alive || !m.own) return false;
   const year = kinYearOf(st) + 1;
-  return !!kinDeathRoll(st.content.era, yearKey(st), ownRoll(st, m, year, 0x7a12), m, year, year - m.born - 1, ownRoll(st, m, year, 0x7a11).next());
+  return CHRONIC.includes(kinDeathRoll(st.content.era, yearKey(st), ownRoll(st, m, year, 0x7a12), { ...m }, year, year - m.born - 1, ownRoll(st, m, year, 0x7a11).next()));
 }
 // เพื่อนในวงที่จะจากไปปีหน้าและยังไม่ได้นัดบอกลา — คนละครั้งเดียว
 function friendByeDue(st) {

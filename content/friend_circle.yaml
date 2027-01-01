@@ -214,7 +214,7 @@ events:
     category: society
     stage: กลางคน
     years: [2500, 2650]
-    when: {age: [35, 120], family: [{role: friend, alive: true, dying: true, kids: true}]}
+    when: {age: [35, 120], family: [{role: friend, alive: true, dying: true, kids: true, age: [0, 60]}]}
     title: "ฝากไว้ด้วยนะ"
     text: "{ชื่อเพื่อน}ให้คุณขยับเข้าไปนั่งชิดเตียง คุยเรื่องเก่าได้สองสามเรื่องก็เหนื่อย แล้วมองไปที่ลูกซึ่งนั่งพับผ้าอยู่ข้างประตู บอกว่า 'ช่วยสอนมันต่อที'"
     choices:
