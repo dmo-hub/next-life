@@ -1156,6 +1156,7 @@ function makeHeir(af, r) {
     past: pastOf(st, thai.realm.id, isGone(st), second?.id),
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
+    ...(pending.length && st.lent && { lent: st.lent }),
   };
 }
 

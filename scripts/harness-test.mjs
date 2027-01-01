@@ -12698,6 +12698,101 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
+// ให้เพื่อนยืมเงิน (ใบ 09): เงินต้นออกจริง · คืนพร้อมดอกหรือหายตามนิสัย · ตายก่อน = ทายาทได้ยอดเดิม · หนี้สองทางกันกัน
+{
+  const E = await import('../src/engine/index.mjs');
+  const { friendCap, moneyValue } = await import('../src/engine/life.mjs');
+  const { addMember } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const offer = content.events.find((e) => e.id === 'cohort_loan');
+  const deal = offer.choices[0].lend;
+  const born = (seed = 900) => newLife(mixSeed(1, seed), content);
+  const row = (st) => st.scheduled.find((x) => x.event === 'cohort_loan');
+  const pick = (st, c) => { if (c.choices?.length) choose(st, Math.max(0, (c.locked ?? []).findIndex((x) => !x))); };
+  const [lo, hi] = deal.offer_age;
+  const ages = [1, 2, 3, 4, 5].map((s) => row(born(s))).filter(Boolean);
+  check('ใบ 09 เกิดมาพร้อมนัดชวนให้ยืม รอได้ ในช่วงอายุที่ตั้ง', ages.length === 5 && ages.every((x) => x.wait && x.age >= lo && x.age <= hi), JSON.stringify(ages));
+
+  const atOffer = (money, patch) => {
+    const st = born();
+    Object.assign(st, { age: 30, advance: true, due: [], queue: [], health: 100, money });
+    st.scheduled = [{ event: 'cohort_loan', age: 31, wait: true }];
+    patch?.(st);
+    let c = null;
+    for (let i = 0; i < 12 && st.age < 36; i++) {
+      st.health = 100;
+      c = nextCard(st);
+      if (!c || c.kind === 'death' || c.id === 'cohort_loan') break;
+      pick(st, c);
+    }
+    return { st, c };
+  };
+  const rich = atOffer(1e7);
+  const amount = moneyValue(rich.st, offer.choices[0].requires.money, true);
+  const friend = rich.st.kin.find((m) => m.cohort);
+  const b0 = friend.bond, m0 = rich.st.money;
+  check('ใบ 09 ใบชวนออก มีสี่ปุ่ม ยอดเท่าครึ่งปีของรายได้จริง', rich.c?.id === 'cohort_loan' && rich.c.choices.length === 4 && amount > 0 && Math.abs(amount - 6 * E.monthlyIncome(rich.st)) < 1e-6, `${rich.c?.id} ${amount}`);
+  choose(rich.st, 0);
+  const appt = rich.st.scheduled.find((x) => x.closed === deal.closed);
+  check('ใบ 09 ให้ยืม: เงินต้นออกจริง ผูกพัน +10 มีนัดคืนหรือหายที่ผูกกับเพื่อนรุ่น', Math.abs(m0 - rich.st.money - amount) < 1e-6 && friend.bond === b0 + 10 && Math.abs(rich.st.lent?.amount - amount) < 1e-6 && appt?.wait && appt.who === friend.id && [deal.back, deal.gone].includes(appt.event), JSON.stringify([m0 - rich.st.money, amount, friend.bond - b0, appt]));
+  friend.bond = 90;
+  check('ใบ 09 เขายังค้างเราอยู่ ยืมเขากลับไม่ได้', friendCap(rich.st) === 0);
+
+  const poor = atOffer(0);
+  check('ใบ 09 เงินไม่พอ: ปุ่มให้ยืมล็อก และกู้มาให้ยืมต่อไม่ได้', poor.c?.id === 'cohort_loan' && poor.c.locked?.[0] && !poor.c.loans?.[0]?.length, JSON.stringify([poor.c?.locked, poor.c?.loans]));
+  const owing = atOffer(1e7, (st) => st.debts.push({ kind: 'friend', balance: 1000, pay: 0, rate: 0, years: 5, lender: st.kin.find((m) => m.cohort).id }));
+  check('ใบ 09 เรายังค้างเงินเพื่อน: ใบชวนไม่ออก นัดรอต่อ', owing.c?.id !== 'cohort_loan' && !owing.st.lent && !!row(owing.st), `${owing.c?.id}`);
+
+  // การ์ดผล: เรียกผ่านนัดจริง ปีครบกำหนด · ผูกพันสึกเองได้ปีละ 1 จึงยอมคลาดหนึ่งแต้ม
+  const due = (event, patch) => {
+    const st = born();
+    Object.assign(st, { age: 49, advance: true, due: [], queue: [], health: 100, money: 0, lent: { amount: 1000, year: st.birthYear + 30, rate: deal.rate } });
+    const peer = st.kin.find((m) => m.cohort);
+    st.scheduled = [{ event, age: 50, wait: true, who: peer.id, closed: deal.closed }];
+    peer.bond = 70;
+    patch?.(st, peer);
+    const b = peer.bond;
+    for (let i = 0; i < 12; i++) {
+      st.health = 100;
+      const money = st.money;
+      const c = nextCard(st);
+      if (!c || c.kind === 'death') break;
+      if (c.id?.startsWith('cohort_loan_')) return { st, id: c.id, age: c.age, paid: st.money - money, bond: peer.bond - b };
+      pick(st, c);
+    }
+    return { st };
+  };
+  const back = due(deal.back), gone = due(deal.gone), closed = due(deal.back, (st, peer) => { peer.alive = false; });
+  check('ใบ 09 คืน: เงินต้นบวกดอกเดี่ยวต่อปี ผูกพัน +10', back.id === deal.back && Math.abs(back.paid - 1000 * (1 + deal.rate * (back.age - 30))) < 1e-6 && [9, 10].includes(back.bond) && !back.st.lent, JSON.stringify([back.id, back.paid, back.age, back.bond]));
+  check('ใบ 09 หาย: ไม่ได้เงิน ผูกพัน −20', gone.id === deal.gone && gone.paid === 0 && [-21, -20].includes(gone.bond) && !gone.st.lent, JSON.stringify([gone.id, gone.paid, gone.bond]));
+  check('ใบ 09 เพื่อนตายก่อนคืน: ออกใบปิดสาย', closed.id === deal.closed && closed.paid === 0 && !closed.st.lent, JSON.stringify([closed.id, closed.paid]));
+
+  // ตายก่อนถึงกำหนด: ทายาทรับยอดเดิม
+  const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
+  if (!p.kin.some((m) => m.role === 'child' && m.alive)) addMember(p, 'child', { born: p.birthYear + p.age - 20 });
+  p.flags.has_kids = true;
+  const year = p.birthYear + p.age;
+  p.lent = { amount: 1000, year, rate: deal.rate };
+  p.scheduled = [{ event: deal.back, age: 200, wait: true, heir: deal.heir_back }];
+  const af = E.startAfterlife(p);
+  const P = E.PATHS.findIndex((x) => x.id === 'child');
+  for (let c = E.nextAfterCard(af); !c.done; c = E.nextAfterCard(af)) {
+    if (c.kind === 'path') E.chooseAfter(af, P);
+    else if (c.choices?.length) E.chooseAfter(af, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+  }
+  const kid = nextLife(af);
+  const inherited = kid.lent;
+  let got = null;
+  for (let i = 0; i < 40 && got === null; i++) {
+    const money = kid.money;
+    const c = nextCard(kid);
+    if (!c || c.kind === 'death') break;
+    if (c.id === deal.heir_back) got = { paid: kid.money - money, n: kid.birthYear + c.age - year };
+    else pick(kid, c);
+  }
+  check('ใบ 09 ตายก่อนครบ: ทายาทได้เงินต้นเดิมบวกดอกถึงปีที่ได้', inherited?.amount === 1000 && got && Math.abs(got.paid - 1000 * (1 + deal.rate * got.n)) < 1e-6 && !kid.lent, JSON.stringify([inherited, got]));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

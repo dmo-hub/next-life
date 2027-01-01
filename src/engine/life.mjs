@@ -521,6 +521,7 @@ export function newLife(seed, content, heir = null) {
     // ข้อห้ามตระกูล {ชนิด: ระยะรุ่น} (dynasty-3) — แยกจาก parentFlags เพราะถือได้ไกลกว่าเพดาน tier · เซฟเก่าไม่มีช่องนี้ อ่านแบบ ?.
     taboos: heir?.taboos ?? {},
     // นัดรอได้ที่ค้างตอนรุ่นก่อนตาย (ใบ 145) ออกการ์ดฝั่งทายาทตั้งแต่ปีถัดจากที่เริ่มเล่น แล้วรอจนเงื่อนไขครบ
+    ...(heir?.lent && { lent: { ...heir.lent, inherited: true } }),
     scheduled: (heir?.pending ?? []).map((event) => ({ event, age: (heir.start?.age ?? 0) + 1, wait: true })),
     baseHappiness: s.happiness,
     // ราคาปีนี้เป็นกี่เท่าของปีเกิด
@@ -1182,6 +1183,8 @@ const doctorShort = (st) => Math.max(0, Math.ceil(doctorFee(st) - st.money));
 export function moneyValue(st, m, spend = false) {
   if (typeof m === 'number') return m;
   if (m.unit === 'income_x') return m.amount * (spend || m.cap || m.amount < 0 ? spendBase(st) : yearlySaving(st));
+  // income_year = จำนวนเท่าของรายได้จริงต่อปี (ไม่ใช่เงินเก็บแบบ income_x)
+  if (m.unit === 'income_year') return m.amount * 12 * monthlyIncome(st);
   if (m.unit === 'owed') return m.amount * st.debts.reduce((a, d) => a + (d.kind === m.kind ? d.balance : 0), 0);
   if (m.unit === 'fixed_baht') {
     const year = st.birthYear + st.age;
@@ -2249,7 +2252,8 @@ export const FRIEND_LOAN = { bond: 60, close: 80, share: 0.5, closeShare: 1, mis
 export function friendCap(st, year = st.birthYear + st.age) {
   const m = cohortOf(st);
   const bond = m ? (m.bond ?? BOND_START.peer) : 0;
-  if (!m?.alive || isEnemy(m) || bond < FRIEND_LOAN.bond) return 0;
+  // เขายังค้างเราอยู่ ยืมกลับไม่ได้ (decisions 1150)
+  if (!m?.alive || isEnemy(m) || bond < FRIEND_LOAN.bond || (st.lent && !st.lent.inherited)) return 0;
   const { payRatio } = cohortNow(st);
   if (!payRatio) return 0;
   const yearly = payRatio * minWage(st.content.era, yearKey(st), year) * st.content.era.finance.daysPerMonth * 12;
@@ -2292,7 +2296,8 @@ export function loanOptions(st, gap) {
 // ยอดที่ขาดของตัวเลือก — ปัดขึ้นเป็นบาทเต็ม กู้แล้วต้องกดได้แน่ ไม่ติดเศษทศนิยม
 function choiceGap(st, c) {
   const q = c.requires;
-  if (!q?.money || lockReason(st, c) === null) return null;
+  // กู้มาให้คนอื่นยืมต่อไม่ได้ (ใบ 09)
+  if (c.lend || !q?.money || lockReason(st, c) === null) return null;
   if (st.pending?.id === FUNERAL.rite && st.funeralPick && c.id !== st.funeralPick) return null;
   if (q.age && (st.age < (q.age.min ?? 0) || st.age > (q.age.max ?? Infinity))) return null;
   const gap = moneyValue(st, q.money, true) - (st.dead ? deadPurse(st) : st.money);
@@ -2361,6 +2366,7 @@ function eventCard(st, ev, news = null, echoFrom = undefined, who = undefined) {
   if (ev.id.startsWith(SIB_FEUD)) focusFeudSib(st);
   // การ์ดเล่าเรื่อง (choices: [] ใบ 07) ไม่มีอะไรให้เลือก — ไม่ตั้ง pending ไม่งั้นใบถัดไปเปิดไม่ได้
   st.pending = ev.choices.length ? ev : null;
+  if (ev.lend_end && st.lent) lendEnd(st, ev.lend_end);
   // ตัดสินแบบงานศพตอนการ์ดออก (หลังคำสั่งเสียครบ) ครั้งเดียว — lockReason อ่านค่านี้ทั้งตอนวาดและตอนกด
   if (ev.id === FUNERAL.rite) st.funeralPick ??= pickRite(st, ev);
   if (ev.arc) arcFired(st, ev);
@@ -2843,7 +2849,7 @@ function drawCard(st) {
     feudHold(st);
     awayDefer(st);
     waitDefer(st, year);
-    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
+    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e) && lendOk(st, e));
     // ผลย้อนที่นัดไว้ปีนี้กินโควตาแบบเรื่องต่อ — หลักไมล์ที่ออกจาก dueAt เหมือนกันไม่หัก
     if (ev && !quotaFree(st, ev) && st.scheduled.some((x) => x.event === ev.id && x.age === st.age && !x.milestone)) takeYearQuota(st, ev.id.startsWith('cadet_') ? 0.5 : 1);
     // กองสุ่มจับได้ปีละ poolRounds รอบ หลังหลักไมล์/นัดของปีนั้นหมดแล้ว · การ์ดที่จับได้อาจนัดตอนต่อปีเดียวกัน — ค้นนัดก่อนรอบถัดไป
@@ -2938,7 +2944,7 @@ function waitDefer(st, year) {
       delete x.heir;
     }
     const e = ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
-    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
+    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && lendOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
   }
 }
 
@@ -2950,6 +2956,28 @@ function feudHold(st) {
     if (!FEUD_HELD.includes(event) || st.age >= mid + COHORT_PLAN.spread) continue;
     for (const x of st.scheduled) if (x.event === event && x.age === st.age) x.age += 1;
   }
+}
+
+// ใบชวนให้ยืม (ใบ 09): ต้องมีรายได้ (ยอดคิดจากรายได้ปี) และไม่มีหนี้ค้างกันสองทาง (decisions 1150)
+const lendOk = (st, e) => !e.choices?.some((c) => c.lend) || (monthlyIncome(st) > 0 && !st.lent && !st.debts.some((d) => d.kind === 'friend'));
+
+const LEND_SALT = { offer: 0x0c0901, fate: 0x0c0902 };
+// คืนหรือหาย และอีกกี่ปี ตัดสินตอนให้ยืมด้วยสายสุ่มของตัวเอง — ผลเกมส่วนอื่นไม่ขยับ · เงินต้นจดใน st.lent เพราะแถวนัดถูกทิ้งก่อนการ์ดผลออก
+function lend(st, deal, amount) {
+  const m = cohortOf(st);
+  const natures = st.content.nature.natures;
+  const rng = makeRng(mixSeed(st.seed ^ LEND_SALT.fate, m.id));
+  const back = rng.next() * 100 < deal.returns[Object.keys(natures)[cohortNature(natures, st.seed, m.id)]];
+  const age = st.age + rng.int(...deal.after_years);
+  st.lent = { amount, year: st.birthYear + st.age, rate: deal.rate };
+  st.scheduled.push({ event: back ? deal.back : deal.gone, age, from: st.age, wait: true, who: m.id, closed: deal.closed, heir: back ? deal.heir_back : deal.heir_gone });
+}
+
+// การ์ดผลของเงินที่ให้ยืมไม่มีปุ่ม เงินกับความผูกพันจึงลงตอนการ์ดออก · คืน = เงินต้นบวกดอกเดี่ยว (decisions 1145)
+function lendEnd(st, end) {
+  if (end.pay) st.money += st.lent.amount * (1 + st.lent.rate * (st.birthYear + st.age - st.lent.year));
+  if (end.bond) bondAdd(st, [cohortOf(st)].filter((m) => m?.alive), end.bond);
+  delete st.lent;
 }
 
 // สถานะอยู่นอกบ้าน (ใบ 237 · ข้อ 426–428 443–445): ไม่มี st.away = อยู่บ้าน ⇒ ชีวิตที่ไม่ไปไหนไม่ถูกแตะเลขสุ่มหรือช่องเซฟเลย
@@ -3663,7 +3691,9 @@ export function choose(st, idx, loan) {
   const ill = ev.run !== undefined && st.health <= 0;
   const nat = natureBoost(st, ev);
   const flagsBefore = { ...st.flags };
+  const moneyBefore = st.money;
   let because = applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat);
+  if (c.lend) lend(st, c.lend, moneyBefore - st.money);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
@@ -3989,6 +4019,13 @@ export function cohortPlan(st) {
   for (const [event, mid] of COHORT_PLAN.meets) {
     const age = mid + rng.int(-COHORT_PLAN.spread, COHORT_PLAN.spread);
     if (age > st.age && st.content.events.some((e) => e.id === event)) st.scheduled.push({ event, age });
+  }
+  // ใบชวนให้ยืม (ใบ 09) ใช้สายสุ่มแยก อายุนัดเจอด้านบนจึงเท่าเดิม
+  for (const e of st.content.events) {
+    const deal = e.choices?.find((c) => c.lend)?.lend;
+    if (!deal) continue;
+    const age = makeRng(mixSeed(st.seed, LEND_SALT.offer)).int(...deal.offer_age);
+    if (age > st.age) st.scheduled.push({ event: e.id, age, wait: true });
   }
 }
 
