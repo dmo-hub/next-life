@@ -12791,6 +12791,22 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     else pick(kid, c);
   }
   check('ใบ 09 ตายก่อนครบ: ทายาทได้เงินต้นเดิมบวกดอกถึงปีที่ได้', inherited?.amount === 1000 && got && Math.abs(got.paid - 1000 * (1 + deal.rate * got.n)) < 1e-6 && !kid.lent, JSON.stringify([inherited, got]));
+  // ทายาทที่ถือยอดสืบมาแต่ไม่มีใบผลฝั่งต่อ: ตายแล้วยอดต้องไม่ตกอีกรุ่น
+  for (let i = 0; i < 2000 && !kid.dead; i++) {
+    const c = nextCard(kid);
+    if (!c || c.kind === 'death') break;
+    pick(kid, c);
+  }
+  kid.lent = { amount: 1000, year, rate: deal.rate, inherited: true };
+  kid.scheduled = [{ event: deal.back, age: 200, wait: true, heir: 'cohort_child' }];
+  if (!kid.kin.some((m) => m.role === 'child' && m.alive)) addMember(kid, 'child', { born: kid.birthYear + kid.age - 20 });
+  kid.flags.has_kids = true;
+  const af2 = E.startAfterlife(kid);
+  for (let c = E.nextAfterCard(af2); !c.done; c = E.nextAfterCard(af2)) {
+    if (c.kind === 'path') E.chooseAfter(af2, P);
+    else if (c.choices?.length) E.chooseAfter(af2, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+  }
+  check('ใบ 09 รุ่นที่สองไม่ได้ยอดค้างที่ไม่มีใบผล', af2.heir.pending?.includes('cohort_child') && !('lent' in af2.heir), JSON.stringify([af2.heir.pending, af2.heir.lent]));
 }
 
 if (fails.length) {

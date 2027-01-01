@@ -1156,7 +1156,8 @@ function makeHeir(af, r) {
     past: pastOf(st, thai.realm.id, isGone(st), second?.id),
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
-    ...(pending.length && st.lent && { lent: st.lent }),
+    // เงินที่ยังค้างตามไปเฉพาะเมื่อมีใบผลของมันตามไปด้วย ไม่งั้นรุ่นถัดไปถือยอดค้างที่ไม่มีวันปิด
+    ...(st.lent && pending.some((id) => st.content.events.find((e) => e.id === id)?.lend_end) && { lent: st.lent }),
   };
 }
 
