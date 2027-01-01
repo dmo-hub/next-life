@@ -7834,7 +7834,7 @@ function lockReason(st, c, extra = 0) {
   return q.reason ?? why.map(([, t]) => t).join(' · ');
 }
 
-// ตัวเลือกฝืนใจ (dynasty-4) + ผิดข้อห้ามตระกูล (dynasty-3) ใช้ช่องเดียวกัน card.reluctant — ป้ายเป็นคำ ไม่บอกเลขที่ขาด (แนว goal.mjs)
+// ตัวเลือกฝืนใจ (dynasty-4) + ผิดข้อห้ามตระกูล (dynasty-3) ใช้ช่องเดียวกัน card.reluctant — ป้ายเป็นคำ ไม่บอกเลขที่ขาด
 // gap = ค่าสถานะที่ขาดได้ไม่เกินเท่านี้ · cost = ระดับความสุขที่เสียตอนฝืน · taboo = ระดับความสุขที่เสียตอนผิดข้อห้ามที่บ้านยังรู้ต้นเหตุ
 const RELUCT = { gap: 10, cost: -2, taboo: -1 };
 
@@ -9380,6 +9380,7 @@ function playLife(seed, content, pickChoice, onCard, st = newLife(seed, content)
 // ends = ชื่อตอนจบคู่กับ steps ทีละขั้น · ตัวสุดท้ายคือชื่อปลายสาย
 // ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง (เลขขั้นอยู่ใน unreached)
 
+
 const LIFE_PATHS = [
   { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'], unreached: [4],
     ends: ['อ่านออกเขียนได้', 'มีวิชาติดตัว', 'รูปรับปริญญาข้างฝา', 'ครูของครู'] },
@@ -9476,6 +9477,8 @@ const pathReach = (st) => LIFE_PATHS.map((p) => ({ ...p, got: Math.max(st.paths?
 
 // ตอนจบบนการ์ดตาย: เทียบเป็นสัดส่วนเพราะสายยาวไม่เท่ากัน · เสมอกันเรียงตามตาราง (sort คงลำดับ)
 function pathEndings(st) {
+  // คนหายไม่มีศพยังไม่ถือว่าจากไป จึงไม่ตั้งชื่อตอนจบ · โลกสิ้นไม่ใช่คนหาย
+  if (isGone(st) && !st.worldEnded) return [];
   const far = (p) => p.got / p.steps.length;
   return pathReach(st).filter((p) => p.got).sort((a, b) => far(b) - far(a)).slice(0, 3)
     .map((p) => ({ id: p.id, path: p.name, step: p.steps[p.got - 1], name: p.ends[p.got - 1], tip: p.got === p.steps.length }));
@@ -15639,9 +15642,8 @@ function statusBar(card, s, box) {
     heart.setAttribute('aria-label', 'ใกล้ตาย');
     age.append(heart);
   }
-  const right = sbRight(age, lifeMoneyRow(s));
-  right.append(milestoneButton(box));
-  r1.append(avatar(card.age), who, right);
+  age.prepend(milestoneButton(box));
+  r1.append(avatar(card.age), who, sbRight(age, lifeMoneyRow(s)));
   const delta = st.dead ? null : yearDelta(card.age, s);
   const ul = el('ul', 'sb-m');
   for (const k of SHOWN_STATS) {
