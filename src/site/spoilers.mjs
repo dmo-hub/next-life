@@ -44,6 +44,7 @@ function pastCond(p, L) {
   if (p.job) out.push(`ชาติก่อนทำงาน${any(p.job.map((o) => esc(L.occ(o))))}นานที่สุด`);
   if (p.cause) out.push(`ชาติก่อนจบด้วย${any(p.cause.map((c) => esc(PAST_CAUSE_TH[c] ?? c)))}`);
   if (p.realm) out.push(`เคยไป${any(p.realm.map((r) => REALMS.find((x) => x.id === r)?.name ?? r))}สักชาติ`);
+  if (p.tie !== undefined) out.push(p.tie === 'help' ? 'ชาติก่อนช่วยคนคนหนึ่งไว้' : 'ชาติก่อนทำร้ายคนคนหนึ่งไว้');
   if (p.met_job !== undefined) out.push(p.met_job ? 'ตอนนี้ทำงานเดียวกับอาชีพหลักชาติก่อน' : 'ตอนนี้ไม่ได้ทำงานเดียวกับชาติก่อน');
   if (p.talent !== undefined) out.push(p.talent ? 'มีพรสวรรค์ติดชาติ' : 'ไม่มีพรสวรรค์ติดชาติ');
   if (p.treasure !== undefined) out.push(p.treasure ? 'มีสมบัติฝังรอในจังหวัดที่เกิด' : 'ไม่มีสมบัติฝังรอในจังหวัดที่เกิด');
