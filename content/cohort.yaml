@@ -187,6 +187,7 @@ events:
         merit: [{cat: neutral}]
 
   - id: cohort_loan_back
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
@@ -197,6 +198,7 @@ events:
     choices: []
 
   - id: cohort_loan_gone
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
@@ -217,12 +219,14 @@ events:
     choices: []
 
   - id: cohort_loan_heir_back
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
     years: [2500, 2650]
+    when: {age: [18, 120]}
     title: "คนที่มาถามหา"
-    text: "คนแปลกหน้าถามหาพ่อแม่ของคุณ พอรู้ว่าไม่อยู่แล้ว ก็ยื่นซองให้คุณแทน บอกว่าเป็นเงินที่ติดกันไว้นานมาก"
+    text: "คนแปลกหน้าถามหาคนในบ้านคุณคนหนึ่ง พอรู้ว่าไม่อยู่แล้ว ก็ยื่นซองให้คุณแทน บอกว่าเป็นเงินที่ติดกันไว้นานมาก"
     lend_end: {pay: true}
     choices: []
 
@@ -231,7 +235,8 @@ events:
     category: society
     stage: กลางคน
     years: [2500, 2650]
+    when: {age: [18, 120]}
     title: "ยอดที่ไม่มีใครทวง"
-    text: "ในกล่องของพ่อแม่มีกระดาษจดยอดเงินกับชื่อคนหนึ่ง ขีดเส้นใต้สองเส้น ไม่มีรอยขีดฆ่า"
+    text: "ในกล่องของเก่าที่บ้านมีกระดาษจดยอดเงินกับชื่อคนหนึ่ง ขีดเส้นใต้สองเส้น ไม่มีรอยขีดฆ่า"
     lend_end: {}
     choices: []

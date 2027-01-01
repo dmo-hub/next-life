@@ -12786,14 +12786,44 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const kid = nextLife(af);
   const inherited = kid.lent;
   let got = null;
-  for (let i = 0; i < 40 && got === null; i++) {
+  for (let i = 0; i < 400 && got === null; i++) {
     const money = kid.money;
+    kid.health = 100;
     const c = nextCard(kid);
     if (!c || c.kind === 'death') break;
-    if (c.id === deal.heir_back) got = { paid: kid.money - money, n: kid.birthYear + c.age - year };
+    if (c.id === deal.heir_back) got = { paid: kid.money - money, n: kid.birthYear + c.age - year, age: c.age };
     else pick(kid, c);
   }
   check('ใบ 09 ตายก่อนครบ: ทายาทได้เงินต้นเดิมบวกดอกถึงปีที่ได้', inherited?.amount === 1000 && got && Math.abs(got.paid - 1000 * (1 + deal.rate * got.n)) < 1e-6 && !kid.lent, JSON.stringify([inherited, got]));
+  check('ใบ 09 ทายาทเกิดใหม่ได้เงินค้างตอนโตแล้ว ไม่ใช่ตอนเป็นเด็ก', got?.age >= 18, `${got?.age}`);
+  // เล่นต่อเป็นผู้สืบสายเลือดที่โตแล้ว: นัดออกปีถัดไปโดยไม่รออะไร
+  const grown = born(901);
+  Object.assign(grown, { age: 30, advance: true, due: [], queue: [], health: 100, lent: { amount: 1000, year: grown.birthYear, rate: deal.rate, inherited: true } });
+  grown.scheduled = [{ event: deal.heir_back, age: 31, wait: true }];
+  let first = null;
+  for (let i = 0; i < 12 && first === null; i++) {
+    grown.health = 100;
+    const c = nextCard(grown);
+    if (!c || c.kind === 'death') break;
+    if (c.id === deal.heir_back) first = c.age;
+    else pick(grown, c);
+  }
+  check('ใบ 09 ทายาทที่โตแล้วได้เงินค้างในปีถัดไป', first === 31, `${first}`);
+  // อยู่ต่างแดน/บวช: ใบที่ต้องเจอตัวกันเลื่อนไป ไม่ทิ้งนัด
+  for (const event of [deal.back, deal.gone, deal.heir_back]) {
+    const away = born(902);
+    Object.assign(away, { age: 49, advance: true, due: [], queue: [], health: 100, outside: { kind: 'monk', from: 48 }, lent: { amount: 1000, year: away.birthYear + 30, rate: deal.rate } });
+    away.scheduled = [{ event, age: 50, wait: true, who: away.kin.find((m) => m.cohort).id, closed: deal.closed }];
+    let seen = false;
+    for (let i = 0; i < 12 && away.outside && away.age < 53; i++) {
+      away.health = 100;
+      const c = nextCard(away);
+      if (!c || c.kind === 'death') break;
+      if (c.id === event) seen = true;
+      else pick(away, c);
+    }
+    check(`ใบ 09 ${event} ไม่ออกตอนอยู่ไกลบ้าน นัดยังอยู่`, !seen && away.scheduled.some((x) => x.event === event), `${seen} ${away.age}`);
+  }
   // ทายาทที่ถือยอดสืบมาแต่ไม่มีใบผลฝั่งต่อ: ตายแล้วยอดต้องไม่ตกอีกรุ่น
   for (let i = 0; i < 2000 && !kid.dead; i++) {
     const c = nextCard(kid);
@@ -12804,6 +12834,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   kid.scheduled = [{ event: deal.back, age: 200, wait: true, heir: 'cohort_child' }];
   if (!kid.kin.some((m) => m.role === 'child' && m.alive)) addMember(kid, 'child', { born: kid.birthYear + kid.age - 20 });
   kid.flags.has_kids = true;
+  // ระหว่างเล่นอาจโดนเรียกไปต่างโลก ซึ่งปิดทางเกิดเป็นลูก
+  delete kid.flags.isekai_call;
   const af2 = E.startAfterlife(kid);
   for (let c = E.nextAfterCard(af2); !c.done; c = E.nextAfterCard(af2)) {
     if (c.kind === 'path') E.chooseAfter(af2, P);
