@@ -12716,7 +12716,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
 
   // บวชหรืออยู่ต่างประเทศ การ์ดที่เกิดที่บ้านต้องไม่ออก
   const away = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'อาชีวะ', outside: { kind: 'abroad' } }, 3);
-  check('ใบ 43 อยู่ต่างประเทศไม่มีใบชนชั้น', content.events.filter((e) => e.id.startsWith('class_th_')).every((e) => e.away_block?.join() === 'abroad,monk'), show(away));
+  check('ใบ 43 อยู่ต่างประเทศไม่มีใบชนชั้น', !away.length && content.events.filter((e) => e.id.startsWith('class_th_')).every((e) => e.away_block?.join() === 'abroad,monk'), show(away));
 }
 
 if (fails.length) {
