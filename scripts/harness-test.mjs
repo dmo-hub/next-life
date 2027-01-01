@@ -2461,7 +2461,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   // พรหมทางเกิดเป็นลูกเดินจนเกิดใหม่ได้
   const lives = [];
-  for (let i = 0; lives.length < 3 && i < 60; i++) {
+  for (let i = 0; lives.length < 3 && i < 300; i++) {
     const st = playLife(mixSeed(116, i), content, BOTS.สุ่ม).state;
     if (!E.heirCandidates(st).length) continue;
     Object.assign(st.ledger, { sin: 0, merit: 25 });
