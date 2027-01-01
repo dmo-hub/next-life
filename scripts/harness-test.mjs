@@ -3976,6 +3976,20 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   }
   const two = (path) => { const { st } = run(content.events.find((e) => e.id === 'kid_grown_far_01'), 1, [{ age: 26, path }]); return familyOk(st, { role: 'child', path: { p1: 'far', p3: 'uni' } }); };
   check('ใบ 385 path สองขั้น: ต้องตรงทุกขั้นในลูกคนเดียว', two({ p1: 'far', p3: 'uni' }) && !two({ p1: 'far' }) && !two({ p1: 'far', p3: 'work' }));
+  // ใบ 501: ลูกที่ไปเรียนต่อแล้ว (p3 uni|hvoc) ไม่ถามเรื่องกลับไปเรียน · ยังไม่มี p3 = ยังถาม
+  const work = content.events.find((e) => e.id === 'kid_grown_work_01');
+  const bare = { ...work, when: { ...work.when, family: work.when.family.map(({ path_not, ...f }) => f) } };
+  const asks = (ev, p3) => !!run(ev, 1, [{ age: 26, path: { p2: 'work', ...(p3 && { p3 }) } }]).card;
+  check('ใบ 501 ลูก p3 uni กับ hvoc: ไม่ออก', !asks(work, 'uni') && !asks(work, 'hvoc'));
+  check('ใบ 501 ลูกไม่มี p3 หรือ p3 work: ออก', asks(work) && asks(work, 'work'));
+  check('ใบ 501 ตัวควบคุม: ถอด path_not ออก ลูก p3 uni กับ hvoc ออกได้', asks(bare, 'uni') && asks(bare, 'hvoc'));
+  const named = [];
+  for (let seed = 1; seed <= 16; seed++) {
+    const at = seed % 2, a = { age: 26, path: { p2: 'work' } }, b = { age: 26, path: { p2: 'work', p3: 'uni' } };
+    const { st, ms, card } = run(work, seed, at ? [b, a] : [a, b]);
+    named.push(!!card && st.kinFocus.child === ms[at].id && card.text.includes(ms[at].name));
+  }
+  check('ใบ 501 ลูกสองคน คนหนึ่งเรียนต่อแล้ว: เรียกชื่อคนที่ยังไม่เรียน ทุก seed', named.every(Boolean), `${named.filter(Boolean).length}/${named.length}`);
 }
 
 // คนจีบ (ใบ 172 ข้อ 289 305 · K2 บทแยก · K3 สายสุ่มแยก): คนมีชื่อนอกบ้านแบบเพื่อนรุ่น · ไม่ทอยตาย ไม่นับงานศพ/คำฝาก · ไม่ขยับลำดับสุ่ม/ชื่อของญาติ

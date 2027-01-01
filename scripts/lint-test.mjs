@@ -287,6 +287,23 @@ for (const [name, fam, pass] of kidPathCases) {
   if (!ok) fails.push(`when.family path "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง path'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
 }
 rows.push(['when.family path ตก/ผ่าน', `${kidPathCases.length} เคส`]);
+// path_not (ใบ 501): ตกต้องตกที่ช่อง path_not เท่านั้น
+const kidPathNotCases = [
+  ['รายการ', { role: 'child', path_not: { p3: ['uni', 'hvoc'] } }, true],
+  ['ทางเดียว', { role: 'child', path_not: { p3: 'uni' } }, true],
+  ['ทางไม่มีในขั้น', { role: 'child', path_not: { p3: ['uni', 'voc'] } }, false],
+  ['ขั้นไม่มีจริง', { role: 'child', path_not: { p9: ['uni'] } }, false],
+  ['รายการว่าง', { role: 'child', path_not: { p3: [] } }, false],
+  ['ว่าง', { role: 'child', path_not: {} }, false],
+  ['ข้อความ', { role: 'child', path_not: 'uni' }, false],
+  ['ไม่ใช่ลูก', { role: 'sibling', path_not: { p3: 'uni' } }, false],
+];
+for (const [name, fam, pass] of kidPathNotCases) {
+  const ps = lintDocs([{ file: `kid-path-not-case:${name}`, doc: { events: [overlapCard({ when: { family: [fam] } })] } }], ctx);
+  const ok = pass ? !ps.length : ps.length > 0 && ps.every((p) => p.path.endsWith('.path_not'));
+  if (!ok) fails.push(`when.family path_not "${name}": ต้อง${pass ? 'ผ่าน' : 'ตกที่ช่อง path_not'} ได้ [${ps.map(formatProblem).join(' | ') || 'ผ่าน'}]`);
+}
+rows.push(['when.family path_not ตก/ผ่าน', `${kidPathNotCases.length} เคส`]);
 // ขั้นแขนง (ใบ 69): ตัวควบคุมผ่าน · แขนงกลาง/ขั้นนอกช่วง/ก้อนว่าง ตกที่ช่อง tree_tier
 const tierCases = [
   [{ occ: 3, money: 1 }, true],

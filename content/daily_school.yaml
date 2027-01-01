@@ -703,7 +703,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 8
-    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p2: work}}]}
+    when: {age: [46, 59], family: [{role: child, alive: true, age: [23, 30], path: {p2: work}, path_not: {p3: [uni, hvoc]}}]}
     title: "ลูกที่ออกไปทำงานตั้งแต่เด็ก"
     text: "{ชื่อลูก}ส่งเงินกลับบ้านทุกต้นเดือนมาหลายปีแล้ว วันนี้เขาถามว่าถ้าไปเรียนภาคค่ำตอนนี้จะทันไหม เสียงเหมือนถามเล่น ๆ แต่ถามเป็นครั้งที่สามแล้ว"
     choices:
