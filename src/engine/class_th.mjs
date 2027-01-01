@@ -1,0 +1,26 @@
+import { makeRng, mixSeed } from './rng.mjs';
+import { stepsOf } from './rank.mjs';
+
+// ชนชั้นไทย (ใบ 43): คิดสดจากสถานะที่มีอยู่ ไม่เก็บช่องใหม่ในเซฟ · จอไม่ขึ้นป้าย การ์ดบอกฐานะเอง
+export const DEBT_BOND = 'debt_bond';
+export const DEBT_BOND_BIRTH = { cls: 'ยากไร้', p: 0.02, salt: 0x51b0d943 };
+// สองขั้นบนของสายยศ · สายบริษัทไม่นับ (decisions 1458) · trade นับเฉพาะอาชีพที่ไต่ 4 ขั้น ขั้นบนสุด
+const TOP_TWO = ['gov', 'army', 'police'];
+const TRADE_STEPS = 4;
+// โต๊ะหน้าอำเภอออกในปีสุ่มหลังเข้าเกณฑ์ (decisions 1488): ทอยรายปี จึงไม่ต้องจดปีที่เลือกลงเซฟ
+export const DESK = { p: 1 / 3, salt: 0x2d6e1a07 };
+
+const topRank = (st, working) => {
+  if (!working || !st.ladder) return false;
+  const n = stepsOf(st).length;
+  if (TOP_TWO.includes(st.ladder.id)) return st.ladder.rank >= n - 2;
+  return st.ladder.id === 'trade' && n === TRADE_STEPS && st.ladder.rank === n - 1;
+};
+// นายก อบต. ขึ้นไป · ผู้ใหญ่บ้าน/กำนันนับเมื่อชุมชนถึงระดับตำบล (decisions 1409)
+const holdsOffice = (st) => !!st.office && (st.office.rank >= 1 || (st.comm?.lvl ?? 0) >= 1);
+
+// working ให้ผู้เรียกส่งมา — isWorking อยู่ใน life.mjs ซึ่ง import โมดูลนี้
+export const thaiStanding = (st, working) => (st.flags?.[DEBT_BOND] ? 'bonded' : topRank(st, working) || holdsOffice(st) ? 'influential' : 'common');
+
+export const debtBondAtBirth = (seed, cls) => cls === DEBT_BOND_BIRTH.cls && makeRng((seed ^ DEBT_BOND_BIRTH.salt) >>> 0).next() < DEBT_BOND_BIRTH.p;
+export const deskYear = (st) => makeRng(mixSeed(st.seed ^ DESK.salt, st.age)).next() < DESK.p;
