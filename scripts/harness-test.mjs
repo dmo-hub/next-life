@@ -23,7 +23,7 @@ import { kinGaps, kinDeadRefs, familyLockShort, reunionChance } from '../harness
 import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { memoryEligible } from '../src/engine/memory.mjs';
-import { thaiStanding } from '../src/engine/class_th.mjs';
+import { thaiStanding, hasCrewPost, crewPays } from '../src/engine/class_th.mjs';
 import { TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
 import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
 import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, PATHS, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
@@ -12749,8 +12749,11 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     return whenOk(st, { boss: true });
   };
   check('ใบ 47 สายยศตั้งแต่ขั้นที่สามเป็นนายคน ขั้นที่สองไม่เป็น', ['gov', 'army', 'police', 'private'].every((l) => boss(l, 2, 'professional') && !boss(l, 1, 'professional')));
-  check('ใบ 47 ชาวนา/ค้าขายเฉพาะขั้นบนสุด · หัวหน้าแรงงานไม่นับ', boss('trade', 3, 'farmer') && boss('trade', 3, 'service') && !boss('trade', 2, 'farmer') && !boss('trade', 2, 'labor'));
+  check('ใบ 47 ชาวนา/ค้าขายนับสองขั้นบน · หัวหน้าแรงงานไม่นับ', ['farmer', 'service'].every((o) => boss('trade', 3, o) && boss('trade', 2, o) && !boss('trade', 1, o)) && !boss('trade', 2, 'labor'));
   check('ใบ 47 ตำแหน่งการเมืองเป็นผู้มีอิทธิพลจึงนับ · ไม่มีสายไม่นับ', boss(null, 0, 'labor', { office: { rank: 1, since: 40 } }) && !boss(null, 0, 'labor'));
+  const at = (ladder, rank, occupation, extra = {}) => Object.assign(newLife(47, content), { age: 45, workFrom: 22, occupation, ladder: ladder && { id: ladder, rank, since: 40 } }, extra);
+  check('ใบ 47 ลูกน้อง: ตำแหน่งการเมืองอย่างเดียวไม่ได้', hasCrewPost(at('army', 2, 'professional'), true) && !hasCrewPost(at(null, 0, 'labor', { office: { rank: 1, since: 40 } }), true));
+  check('ใบ 47 เงินรายปีเฉพาะชาวนา/ค้าขายขั้นที่สาม', crewPays(at('trade', 2, 'farmer'), true) && !crewPays(at('trade', 3, 'farmer'), true) && !crewPays(at('army', 2, 'professional'), true));
 }
 
 if (fails.length) {

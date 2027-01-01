@@ -21,10 +21,15 @@ const topRank = (st, working) => {
 const holdsOffice = (st) => !!st.office && (st.office.rank >= 1 || (st.comm?.lvl ?? 0) >= 1);
 
 // นายคน (decisions 90 1289): ตัวกรองเดียวที่การ์ดภาระคนเป็นนายกับลูกน้องใช้ · สายยศตั้งแต่ขั้นที่สาม + ผู้มีอิทธิพล
-// สายชาวนา/ค้าขายเข้าทางขั้นบนสุดใน topRank · หัวหน้าแรงงานไม่นับ
+// สายชาวนา/ค้าขายนับสองขั้นบนของอาชีพที่ไต่ 4 ขั้น · หัวหน้าแรงงานไม่นับ
 const BOSS_LADDERS = ['gov', 'army', 'police', 'private'];
 const BOSS_RANK = 2;
-export const isBoss = (st, working) => (working && BOSS_LADDERS.includes(st.ladder?.id) && st.ladder.rank >= BOSS_RANK) || topRank(st, working) || holdsOffice(st);
+const bossRank = (st, working) => working && !!st.ladder && st.ladder.rank >= BOSS_RANK
+  && (BOSS_LADDERS.includes(st.ladder.id) || (st.ladder.id === 'trade' && stepsOf(st).length === TRADE_STEPS));
+export const isBoss = (st, working) => bossRank(st, working) || holdsOffice(st);
+// ลูกน้องในความดูแล: ตำแหน่งการเมืองอย่างเดียวไม่ได้ · เงินรายปีเฉพาะขั้นกิจการที่ต่ำกว่าขั้นบนสุด (ขั้นบนได้ชุมชน ไม่ได้รายได้ประจำ)
+export const hasCrewPost = bossRank;
+export const crewPays = (st, working) => bossRank(st, working) && st.ladder.id === 'trade' && st.ladder.rank < TRADE_STEPS - 1;
 
 // working ให้ผู้เรียกส่งมา — isWorking อยู่ใน life.mjs ซึ่ง import โมดูลนี้
 export const thaiStanding = (st, working) => (st.flags?.[DEBT_BOND] ? 'bonded' : topRank(st, working) || holdsOffice(st) ? 'influential' : 'common');
