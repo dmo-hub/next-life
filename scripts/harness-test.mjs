@@ -8447,12 +8447,11 @@ try {
 try {
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const src = app.match(/\nfunction standParts\(card\) \{\n[\s\S]*?\n\}\n/)[0];
-  const line = (st, { goal = null, school = 'none', card = { kind: 'event', age: 30 } } = {}) => {
-    const env = { st, classNow: () => 'ชนชั้นกลาง', nextGoal: () => goal, schoolOf: () => school, jobText: () => 'ครู' };
+  const line = (st, { card = { kind: 'event', age: 30 } } = {}) => {
+    const env = { st, classNow: () => 'ชนชั้นกลาง', jobText: () => 'ครู' };
     return new Function(...Object.keys(env), `${src}\nreturn standParts;`)(...Object.values(env))(card).join(' · ');
   };
-  check('tld413 วุฒิต่อท้ายอาชีพ ก่อนเป้าหมาย', line({ edu: 'อุดมศึกษา' }, { goal: 'ขึ้นครูชำนาญการ' }) === 'ฐานะชนชั้นกลาง · ครู · วุฒิอุดมศึกษา · ขึ้นครูชำนาญการ', line({ edu: 'อุดมศึกษา' }, { goal: 'ขึ้นครูชำนาญการ' }));
-  check('tld413 ช่วงเรียน วุฒิต่อท้ายป้ายเรียน', line({ edu: 'มัธยม' }, { goal: 'จบมัธยมปลายอีก 2 ปี', school: 'upper' }) === 'ฐานะชนชั้นกลาง · จบมัธยมปลายอีก 2 ปี · วุฒิมัธยม');
+  check('tld413 วุฒิต่อท้ายอาชีพ', line({ edu: 'อุดมศึกษา' }) === 'ฐานะชนชั้นกลาง · ครู · วุฒิอุดมศึกษา');
   check('tld413 ยังไม่มีวุฒิ ไม่ขึ้นอะไร', [null, undefined].every((edu) => line({ edu }) === 'ฐานะชนชั้นกลาง · ครู'));
   const st = { edu: 'มัธยม' };
   const before = line(st);
@@ -11992,10 +11991,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const none = who('gov', 'officer'); delete none.craft;
   check('tld74 ageRank: ไม่ฝึกนับเท่าตัวคูณความสุข · ฝึกแล้วบวกเพิ่ม', prog(none) === 1 && prog(who('gov', 'officer', { lang: 8 })) === 1.5);
   const years = E.PROMO.gov[0].years;
-  const left = (h) => [E.promoText({ ...h, knowledge: 100 }, 1), E.nextGoal({ ...h, knowledge: 100, happiness: 50, workFrom: 25, school: null })];
+  const left = (h) => E.promoText({ ...h, knowledge: 100 }, 1);
   const [slow, fast] = [left(who('gov', 'officer')), left(who('gov', 'officer', { lang: 8 }))];
   const n = (t) => Number(/อีกราว ([0-9]+) ปี/.exec(t)?.[1]);
-  check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่ทั้งสองจุด', n(slow[0]) === years && n(fast[0]) === Math.ceil(years / 1.5) && n(fast[1]) < n(slow[1]), JSON.stringify([slow, fast]));
+  check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่', n(slow) === years && n(fast) === Math.ceil(years / 1.5), JSON.stringify([slow, fast]));
 }
 
 // tld74 requires.craft: ฝีมือไม่ถึง = ซ่อนและล็อกคู่กัน (บอทอ่านแค่ locked) · ถึง = กดได้พร้อมป้าย
@@ -12821,6 +12820,142 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 507 บ้านมีลูกสองคน การ์ดมหาวิทยาลัยเรียกคนที่ยังไม่ได้เลือก ปวส.', st.kinFocus.child === ids[1], `${st.kinFocus.child} · ต้อง ${ids[1]}`);
 }
 
+// หลักไมล์ต่อสาย (ใบ 487): จำขั้นสูงสุด · อ่านอย่างเดียว
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const open = (age = 30) => Object.assign(newLife(487, content), { age });
+  const rec = (st) => (E.recordPaths(st), st.paths);
+  check('ใบ 487 ชีวิตที่ยังไม่ถึงขั้นไหน ไม่มีช่อง paths', rec(open(3)) === undefined);
+  const gov = Object.assign(open(), { ladder: { id: 'gov', rank: 2 } });
+  rec(gov);
+  gov.ladder = { id: 'private', rank: 0 };
+  check('ใบ 487 เปลี่ยนสายแล้วยศเดิมยังถูกจำ', rec(gov).office === 2, JSON.stringify(gov.paths));
+  const old = open(50);
+  Object.assign(old, { ladder: { id: 'army', rank: 4 }, officeTop: 2, edu: 'อุดมศึกษา' });
+  Object.assign(old.flags, { own_business: true, married: true, has_kids: true, home_owner: true, pali_left: true });
+  const got = rec(old);
+  check('ใบ 487 เซฟเก่าเติมจากยศ ตำแหน่ง วุฒิ และธง', got.office === 4 && got.politics === 3 && got.learn === 3 && got.business >= 2 && got.family >= 2 && got.wealth >= 1 && got.dharma === 2, JSON.stringify(got));
+  const drawn = Object.assign(open(), { officeTop: 0 });
+  E.nextCard(drawn);
+  check('ใบ 487 จั่วการ์ดแล้วจดเอง', drawn.paths?.politics === 1, JSON.stringify(drawn.paths));
+  const short = (flags) => {
+    const st = Object.assign(open(70), { workFrom: 20, dead: true, paths: { shortcut: 2 } });
+    Object.assign(st.flags, { dirty_money: true }, flags);
+    return rec(st).shortcut;
+  };
+  check('ใบ 487 ทางลัดปลายสาย: ตายโดยไม่โดนจับเท่านั้น', short({}) === 3 && short({ caught_fraud: true }) === 2, JSON.stringify([short({}), short({ caught_fraud: true })]));
+  const heir = Object.assign(open(0), { gates: ['o5', 'mo7'] });
+  rec(heir);
+  check('ใบ 487 ทายาทอายุ 0 ไม่ได้ขั้นจากประตูที่รุ่นก่อนเปิด', heir.paths?.dharma === undefined && heir.paths?.shortcut === undefined, JSON.stringify(heir.paths));
+  const done = Object.assign(open(), { tree: { done: { o5: 20, mo7: 20 } } });
+  const flagged = open();
+  Object.assign(flagged.flags, { 'gate:o5': 1, 'gate:mo7': 1 });
+  const own = [rec(done), rec(flagged)];
+  check('ใบ 487 ปลดประตูเองในชีวิตนี้ได้ขั้นธรรม · เปิดโหนดทางลัดอย่างเดียวไม่นับ', own.every((v) => v?.dharma === 2 && v?.shortcut === undefined), JSON.stringify(own));
+  const took = open();
+  took.flags.dirty_money = true;
+  const washed = Object.assign(open(), { flagAge: { dirty_money: 25 } });
+  const dirty = [rec(took), rec(washed)];
+  check('ใบ 487 ทางลัดขั้น 1: รับเงินผิดทางในชีวิตนี้ แม้ธงหลุดแล้ว', dirty.every((v) => v?.shortcut === 1), JSON.stringify(dirty));
+  const demoted = Object.assign(open(), { ladder: { id: 'gov', rank: 4 } });
+  rec(demoted);
+  demoted.ladder.rank = 0;
+  check('ใบ 487 ยศลดแล้วขั้นสูงสุดไม่ลดตาม', rec(demoted).office === 4, JSON.stringify(demoted.paths));
+  const upper = (age) => rec(Object.assign(open(age), { edu: 'มัธยม', school: 'upper' })).learn;
+  check('ใบ 487 อยู่ ม.ปลาย: ยังไม่จบได้ขั้น 1 ถึงอายุจบได้ขั้น 2', upper(16) === 1 && upper(18) === 2, JSON.stringify([upper(16), upper(18)]));
+  const academy = ['cadet', 'police_cadet'].map((school) => rec(Object.assign(open(19), { edu: 'มัธยม', school })).learn);
+  check('ใบ 487 นักเรียนนายร้อยอายุเกินจบ ม.ปลาย ได้ขั้น 2', academy.join() === '2,2', JSON.stringify(academy));
+  const base = newLife(487, content);
+  const heirAt = (age, kidPath) => rec(newLife(9, content, { birthYear: base.birthYear, sex: base.sex, region: { name: base.region, ses: base.ses }, cls: base.cls, province: base.province, religion: base.religion, bonus: {}, parents: structuredClone(base.parents), start: { age }, kidPath }))?.learn;
+  const grown = [heirAt(19, { p2: 'general', p3: 'work' }), heirAt(30, { p2: 'general', p3: 'work' }), heirAt(30, { p2: 'work' })];
+  check('ใบ 487 ทายาทผู้ใหญ่: จบ ม.ปลายได้ขั้น 2 · ออกแค่ ม.ต้นได้ 1', grown.join() === '2,2,1', JSON.stringify(grown));
+  const oldSave = (id) => rec(Object.assign(open(40), { edu: 'มัธยม', school: null, log: [{ id, age: 18 }] })).learn;
+  check('ใบ 488 เซฟเก่า: ด่านจบ ม.ปลายใน log ได้ขั้น 2 · จบแค่ ม.ต้นได้ 1', oldSave('school_gate_upper') === 2 && oldSave('school_gate_lower') === 1, JSON.stringify([oldSave('school_gate_upper'), oldSave('school_gate_lower')]));
+  const quit = Object.assign(open(19), { edu: 'มัธยม', school: 'cadet' });
+  const { leaveCadetSchool } = await import('../src/engine/life.mjs');
+  leaveCadetSchool(quit);
+  check('ใบ 487 ออกจากเตรียมทหารหลังอายุจบ ม.ปลาย ได้ขั้น 2', rec(quit).learn === 2, JSON.stringify(quit.paths));
+  // ครบสี่รุ่นก่อนจั่ว พ่อแม่จากไประหว่างปีที่เดิน: ต้องจดก่อนจั่ว
+  const four = Object.assign(open(70), { advance: true, health: 100, due: [], queue: [], kin: [{ id: 'c', role: 'child', alive: true, born: 0 }, { id: 'g', role: 'grandchild', alive: true, born: 0 }] });
+  for (const [i, k] of four.kin.entries()) Object.assign(k, { born: four.birthYear + 40 + 20 * i, sex: four.sex });
+  for (const p of four.parents) Object.assign(p, { alive: true, ancestor: false, age: 200, diesAt: 201, cause: 'heart' });
+  E.nextCard(four);
+  check('ใบ 487 จดก่อนจั่ว: สี่รุ่นที่หายไปในปีนั้นยังถูกจำ', four.paths?.family === 4 && !four.parents.some((p) => p.alive), JSON.stringify([four.paths, four.parents.map((p) => p.alive)]));
+  // ตายระหว่างจั่วแบบไม่มีคิวงานศพ (วัยเด็ก) คืนการ์ดตายตรง ๆ: ต้องจดหลังจั่ว
+  const last = Object.assign(open(5), { advance: true, due: [], queue: [], health: 0, workFrom: 20, paths: { shortcut: 2 } });
+  E.nextCard(last);
+  check('ใบ 487 จดหลังจั่ว: ตายในปีนั้นได้ขั้นปลายสาย', last.dead && last.paths.shortcut === 3, JSON.stringify([last.dead, last.paths]));
+  // มั่งคั่ง 2/3 ต้องอยู่ระดับนั้นติดกัน 5 ปี (ใบ 510)
+  // ตั้งเป็นคนเกษียณไม่มีบำนาญฐาน: ฐานะมาจากเงินเก็บอย่างเดียว เลือกระดับได้ด้วยยอดเงิน
+  const rich = (money, age = 40) => Object.assign(open(age), { workFrom: 20, cls: E.CLASSES[0], money, retiredAt: 21, retireBase: null });
+  const moneyAt = (level) => {
+    const st = rich(0);
+    for (let m = 1000; m < 1e13; m *= 1.15) if (E.standingOf({ ...st, money: m }) === level) return m;
+    return null;
+  };
+  // เผื่อเหนือขอบ: รายได้ประเทศโตทุกปี ยอดพอดีขอบจะหลุดระดับกลางคัน
+  const top = moneyAt(E.CLASSES.length - 1) * 100;
+  const mid = moneyAt(2);
+  const years = (st, n) => {
+    for (let i = 0; i < n; i++, st.age++) E.noteWealthYear(st);
+    return st.paths?.wealth ?? 0;
+  };
+  check('ใบ 510 ตัวตั้งเทส: ยอดเงินพาถึงระดับบนสุดกับระดับขยับ 2 ขั้นได้ และเงินศูนย์ไม่ถึง', top > 0 && mid !== null && E.standingOf(rich(0)) < 2, JSON.stringify([top, mid, E.standingOf(rich(0))]));
+  check('ใบ 510 อยู่ระดับบนสุด 4 ปียังไม่นับ ปีที่ 5 ได้ขั้น 3', years(rich(top), 4) === 0 && years(rich(top), 5) === 3);
+  check('ใบ 510 ขยับ 2 ขั้นแต่ไม่ถึงบนสุด 5 ปี ได้ขั้น 2', years(rich(mid), 4) === 0 && years(rich(mid), 9) === 2);
+  const broke = rich(top);
+  years(broke, 4);
+  broke.money = 0;
+  years(broke, 1);
+  broke.money = top;
+  check('ใบ 510 หลุดระดับหนึ่งปีต้องนับใหม่', years(broke, 4) === 0 && years(broke, 1) === 3);
+  const twice = rich(top);
+  for (let i = 0; i < 9; i++) E.noteWealthYear(twice);
+  check('ใบ 510 เรียกซ้ำอายุเดิมนับปีเดียว', (twice.paths?.wealth ?? 0) === 0 && twice.wealthHold.two === 1, JSON.stringify(twice.wealthHold));
+  const dying = rich(top);
+  years(dying, 4);
+  dying.dead = true;
+  check('ใบ 510 ปีที่ตายนับเป็นปีที่ 5', rec(dying)?.wealth === 3, JSON.stringify(dying.paths));
+  const saved = rich(top);
+  saved.flags.home_owner = true;
+  check('ใบ 510 เซฟเก่าไม่มีตัวนับ: เริ่มนับจากปีที่เปิดเล่นต่อ', saved.wealthHold === undefined && rec(saved).wealth === 1 && years(saved, 5) === 3, JSON.stringify(saved.paths));
+  const home = (flags) => {
+    const st = open(30);
+    Object.assign(st.flags, flags);
+    return rec(st)?.wealth ?? 0;
+  };
+  check('ใบ 510 บ้านมรดกไม่นับมั่งคั่งขั้น 1 · บ้านที่หาเองนับ', home({ home_owner: true, home_inherited: true }) === 0 && home({ home_owner: true }) === 1);
+  let held = 0;
+  for (let seed = 0; seed < 40; seed++) if ((E.playLife(seed, content, (card) => Math.max(0, (card.choices ?? []).findIndex((_, i) => !card.locked?.[i]))).state.paths?.wealth ?? 0) >= 2) held++;
+  check('ใบ 510 ชีวิตเล่นจริงนับรายปีจนถึงขั้น 2 ได้', held > 0, `${held}/40`);
+  const ids = new Set(E.LIFE_PATHS.map((p) => p.id));
+  const first = (card) => Math.max(0, (card.choices ?? []).findIndex((_, i) => !card.locked?.[i]));
+  const end = E.playLife(487, content, first).state;
+  const plain = Object.entries(end.paths ?? {});
+  check('ใบ 487 ชีวิตเต็ม: paths เป็น object ธรรมดา คีย์ตรงตาราง ขั้นอยู่ในช่วง', plain.length > 0 && plain.every(([k, v]) => ids.has(k) && v >= 1 && v <= E.LIFE_PATHS.find((p) => p.id === k).steps.length), JSON.stringify(end.paths));
+}
+// ใบ 488 ตอนจบตามสายที่ไกลสุด
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const T = new Set(E.TITLES.map((t) => t.name));
+  const names = E.LIFE_PATHS.flatMap((p) => p.ends);
+  check('ใบ 488 ชื่อตอนจบครบทุกขั้น ไม่ซ้ำกันและไม่ซ้ำฉายา', E.LIFE_PATHS.every((p) => p.ends.length === p.steps.length) && new Set(names).size === names.length && !names.some((n) => T.has(n)));
+  const st = E.newLife(488, content);
+  check('ใบ 488 ยังไม่ถึงสักสาย = ไม่มีตอนจบ', E.pathEndings(st).length === 0);
+  // การเมืองได้ 3/5 ต้องแพ้มั่งคั่ง 2/3 ทั้งที่จำนวนขั้นดิบมากกว่า
+  st.paths = { learn: 2, politics: 3, family: 4, wealth: 2 };
+  const got = E.pathEndings(st);
+  check('ใบ 488 เรียงตามสัดส่วน ตัดที่ 3', got.map((e) => e.id).join() === 'family,wealth,politics', got.map((e) => e.id).join());
+  check('ใบ 488 ปลายสายได้ชื่อพิเศษ', got[0].tip && got[0].name === 'ต้นไม้ใหญ่สี่รุ่น' && !got[1].tip);
+  check('ใบ 488 คนหายไม่มีศพ = ไม่มีตอนจบทุกสาย', E.pathEndings({ ...st, tripLost: true }).length === 0);
+  check('ใบ 488 โลกสิ้นไม่ใช่คนหาย ยังมีตอนจบ', E.pathEndings({ ...st, worldEnded: true }).length === 3);
+  const old = E.newLife(488, content);
+  old.edu = 'อุดมศึกษา';
+  const before = JSON.stringify(old);
+  check('ใบ 488 เซฟไม่มี st.paths ยังเห็นขั้น และการอ่านไม่เขียน state', E.pathReach(old).find((p) => p.id === 'learn').got === 3 && JSON.stringify(old) === before);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

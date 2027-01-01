@@ -5810,6 +5810,7 @@ function marketRepair(st, { id, price }) {
 
 
 
+
 const SEXES = ['ชาย', 'หญิง'];
 // 10 ระดับตามเส้นแบ่ง decile ใน data/birthplace.json (rules.classes) — ต่ำไปสูง
 // ชื่อเดิม 3 ระดับ (ยากจน · ชนชั้นกลาง · ร่ำรวย) คงไว้ที่ระดับ 3 · 6 · 9 เนื้อหาที่อ้างชื่อเดิมจึงยังใช้ได้
@@ -7494,6 +7495,7 @@ function startSchool(st, year, kp = null) {
     return;
   }
   st.edu = TRACKS[lower].edu;
+  if (lower === 'upper') noteUpperDone(st);
   if (kp?.p3 === 'hvoc') {
     if (st.age <= TRACKS.hvoc.until) {
       st.school = 'hvoc';
@@ -7536,6 +7538,7 @@ function leaveCadetSchool(st) {
   if (CADET_TITLES.includes(st.title)) delete st.title;
   if (st.age < TRACKS.upper.until) st.school = 'upper';
   else {
+    noteUpperDone(st);
     st.school = null;
     dueJob(st);
   }
@@ -7568,6 +7571,7 @@ const peopleField = (st) => { const people = stagePeople(st); return people.leng
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 function stepYear(st, catchUp = false) {
+  noteWealthYear(st);
   const prevStage = stageOf(st.age);
   // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
   const omenGap = omenGapOf(st);
@@ -8330,7 +8334,7 @@ function lockReason(st, c, extra = 0) {
   return q.reason ?? why.map(([, t]) => t).join(' · ');
 }
 
-// ตัวเลือกฝืนใจ (dynasty-4) + ผิดข้อห้ามตระกูล (dynasty-3) ใช้ช่องเดียวกัน card.reluctant — ป้ายเป็นคำ ไม่บอกเลขที่ขาด (แนว goal.mjs)
+// ตัวเลือกฝืนใจ (dynasty-4) + ผิดข้อห้ามตระกูล (dynasty-3) ใช้ช่องเดียวกัน card.reluctant — ป้ายเป็นคำ ไม่บอกเลขที่ขาด
 // gap = ค่าสถานะที่ขาดได้ไม่เกินเท่านี้ · cost = ระดับความสุขที่เสียตอนฝืน · taboo = ระดับความสุขที่เสียตอนผิดข้อห้ามที่บ้านยังรู้ต้นเหตุ
 const RELUCT = { gap: 10, cost: -2, taboo: -1 };
 
@@ -8450,7 +8454,10 @@ function chooseResult(st, res, card, idx, loan) {
 // เดินปีละครั้งจนมีการ์ดถึงกำหนดหรือตาย คืนการ์ดใบถัดไป
 // ป้าย "เพราะคุณเป็นคน…" ติดการ์ดใบถัดไปหลังตัวเลือกที่ตัวคูณนิสัยมีผล — ไม่เพิ่มการ์ด ชีวิตจึงยาวเท่าเดิม (เจ้าของเคาะ)
 function nextCard(st) {
+  // จดสองรอบ: ก่อนจั่ว = ผลของใบที่เพิ่งเลือก · หลังจั่ว = ปีที่เดินและตอนตาย
+  recordPaths(st);
   const card = drawCard(st);
+  recordPaths(st);
   if (st.market && marketCtx(st).open) marketSee(st);
   if (!st.because) return card;
   const text = st.because;
@@ -9985,62 +9992,118 @@ function playLife(seed, content, pickChoice, onCard, st = newLife(seed, content)
   }
 }
 
-// ป้ายเป้าหมายถัดไป (B89): บรรทัดเดียวบนหัวการ์ด บอกขั้นถัดไปของสายที่อยู่ + ค่าที่ยังขาด
-// อ่านอย่างเดียว ไม่ดึงเลขสุ่ม ไม่เขียน state — ชีวิตเดินเหมือนไม่มีป้าย
-// บอกทิศ ไม่บอกเลขเกณฑ์ ไม่บอกโอกาส · ด่านที่ตัดสินด้วยน้ำหนัก (สอบมหาวิทยาลัย เลือกตั้ง) ไม่บอกเงื่อนไข · บุญบาปไม่ขึ้นป้าย
+// หลักไมล์ต่อสาย (ใบ 487 · ตาราง 8 สายของ adopt-study 37): จำขั้นสูงสุดที่ชีวิตนี้เคยถึง
+// อ่านจากช่องและธงที่มีอยู่ ไม่ดึงเลขสุ่ม ไม่มีอะไรในชีวิตอ่านกลับ
+// มั่งคั่ง 2 และ 3 ต้องอยู่ระดับนั้นติดกันหลายปี ตัวนับอยู่ใน st.wealthHold = { age ปีที่นับล่าสุด, two, three }
+// st.paths = { <id>: ขั้น 1..n } · สายที่ยังไม่ถึงขั้นแรกไม่มีคีย์ · ชีวิตที่ไม่ถึงสักสายไม่มี st.paths
+// ends = ชื่อตอนจบคู่กับ steps ทีละขั้น · ตัวสุดท้ายคือชื่อปลายสาย
+// ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง (เลขขั้นอยู่ใน unreached)
 
 
+const LIFE_PATHS = [
+  { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'], unreached: [4],
+    ends: ['อ่านออกเขียนได้', 'มีวิชาติดตัว', 'รูปรับปริญญาข้างฝา', 'ครูของครู'] },
+  { id: 'office', name: 'ราชการ/ยศ', steps: ['เข้ารับราชการ', 'ขั้นกลาง', 'ขั้นสูง', 'ยอดสาย'],
+    ends: ['คนในเครื่องแบบ', 'หัวหน้าที่ลูกน้องเกรงใจ', 'ผู้ใหญ่ในกรม', 'ยอดบันไดราชการ'] },
+  { id: 'politics', name: 'การเมือง', steps: ['ผู้นำท้องถิ่น', 'นายก อบต.', 'ส.ส.', 'หัวหน้าพรรค', 'นายกฯ'], unreached: [4],
+    ends: ['คนที่ชาวบ้านเรียกหา', 'นายกของตำบล', 'เสียงจากบ้านเกิดในสภา', 'คนถือธงพรรค', 'หนึ่งคนที่ได้นำประเทศ'] },
+  { id: 'business', name: 'ธุรกิจ', steps: ['ค้าขาย', 'เปิดกิจการ', 'มีลูกจ้าง/ลงทุน', 'เศรษฐี'], unreached: [3],
+    ends: ['คนหน้าแผง', 'ป้ายร้านชื่อตัวเอง', 'นายจ้างที่จ่ายตรงวัน', 'ตำนานตลาดเช้า'] },
+  { id: 'dharma', name: 'ธรรม/มู', steps: ['ทำบุญสม่ำเสมอ', 'บวช/เข้าสำนัก', 'คนนับถือ', 'ผู้มีบารมี'], unreached: [1, 3, 4],
+    ends: ['ขาประจำหน้าวัด', 'ศิษย์มีครู', 'คนที่เขายกมือไหว้ก่อน', 'ร่มโพธิ์ของคนทั้งคุ้ม'] },
+  { id: 'family', name: 'ครอบครัว', steps: ['แต่งงาน', 'มีลูก', 'มีหลาน', 'สี่รุ่นพร้อมหน้า'],
+    ends: ['คนมีคู่', 'เสาหลักของบ้าน', 'คนที่หลานวิ่งหา', 'ต้นไม้ใหญ่สี่รุ่น'] },
+  { id: 'wealth', name: 'มั่งคั่ง', steps: ['มีบ้าน', 'ฐานะขยับ 2 ขั้น', 'มั่งคั่ง'],
+    ends: ['มีหลังคาของตัวเอง', 'ยกฐานะทั้งบ้าน', 'กินใช้ไม่หมดในชาติเดียว'] },
+  { id: 'shortcut', name: 'ทางลัด', steps: ['เงินก้อนแรก', 'รวยทางลัด', 'รอดจนตายไม่โดนจับ'],
+    ends: ['มือเคยจับเงินร้อน', 'เสี่ยที่ไม่มีใครถามที่มา', 'ความลับที่ลงโลงไปด้วย'] },
+];
 
-// ข้อความสั้นแบบ "ขาด…" — ป้ายต้องไม่ทำให้แถบหัวการ์ดตกบรรทัดเพิ่ม (เจ้าของเคาะ B89 A6)
-const SHORT_TH = { knowledge: 'ความรู้', relations: 'ความสัมพันธ์', network: 'เส้นสาย', health: 'ความแข็งแรง' };
-function shortText(st, need) {
-  const keys = Object.keys(need).filter((k) => st[k] < need[k]);
-  if (!keys.length) return null;
-  return `ขาด${keys.map((k) => SHORT_TH[k]).join('และ')}`;
+const OFFICE_LADDERS = ['gov', 'army', 'police'];
+const UPPER_SCHOOLS = ['upper', 'cadet', 'police_cadet'];
+const OFFICE_STEP = [1, 1, 2, 3, 4];
+const WEALTH_HOLD_YEARS = 5;
+// เรียกตอนใช้: paths กับ life อ้างกันเป็นวง อ่าน CLASSES ตอนโหลดโมดูลจะพัง
+const rich = () => CLASSES.length - 2;   // ร่ำรวย ขึ้นไป
+
+// ไม่ใช้ lifeGateOpen: มันนับ st.gates ที่รุ่นก่อนเปิดไว้ ทายาทจะได้ขั้นตั้งแต่เกิด
+const openedHere = (st, id) => st.tree?.done?.[id] !== undefined || !!st.flags[GATE_FLAG + id];
+
+// ขั้นที่ถึง "ตอนนี้" ต่อสาย (0 = ยังไม่ถึง)
+const NOW = {
+  // ยังอยู่ ม.ปลาย/นายร้อยตอนอายุ 18 = ผ่าน ม.ปลายแล้ว · คนที่ไม่อยู่โรงเรียนแล้วจดด้วย noteUpperDone
+  learn: (st) => {
+    if (st.edu === 'อุดมศึกษา') return 3;
+    if (st.edu === 'อาชีวะ' || st.school === 'uni' || (UPPER_SCHOOLS.includes(st.school) && st.age >= 18)) return 2;
+    // เซฟก่อนมี st.paths: ด่านจบ ม.ปลายที่เคยตอบยังอยู่ใน log
+    if (st.log?.some((e) => e.id === 'school_gate_upper')) return 2;
+    return st.edu ? 1 : 0;
+  },
+  office: (st) => (st.ladder && OFFICE_LADDERS.includes(st.ladder.id) ? OFFICE_STEP[st.ladder.rank] ?? 0 : 0),
+  politics: (st) => (st.officeTop ?? -1) + 1,
+  business: (st) => {
+    const own = !!st.flags.own_business;
+    if (own && st.workFrom !== null && standingOf(st) >= rich()) return 4;
+    if (own) return 2;
+    return st.workYears?.service ? 1 : 0;
+  },
+  dharma: (st) => (st.flags.pali_novice || st.flags.pali_monk || st.flags.pali_left || st.flags.medium || openedHere(st, 'o5') ? 2 : 0),
+  family: (st) => {
+    const kin = st.kin ?? [];
+    const has = (role) => kin.some((m) => m.role === role);
+    const alive = (role) => kin.some((m) => m.role === role && m.alive);
+    if (st.parents?.some((p) => p.alive && !p.ancestor) && alive('child') && alive('grandchild')) return 4;
+    if (has('grandchild')) return 3;
+    if (st.flags.has_kids || has('child')) return 2;
+    return st.flags.married || has('spouse') ? 1 : 0;
+  },
+  // ขั้น 2 และ 3 จดรายปีใน noteWealthYear · บ้านมรดกไม่ได้หาเอง (ตรงกับฉายาคนมีบ้าน)
+  wealth: (st) => (st.flags.home_owner && !st.flags.home_inherited ? 1 : 0),
+  shortcut: (st) => {
+    const had = st.paths?.shortcut ?? 0;
+    // ต้องเคยรับเงินผิดทางในชีวิตนี้ เปิดโหนดทางลัดอย่างเดียวไม่นับ · ฟอกแล้วธงหลุดก็ยังมีอายุที่เคยติด
+    if (!had && !st.flags.dirty_money && st.flagAge?.dirty_money === undefined) return 0;
+    const got = had >= 2 || (st.workFrom !== null && standingOf(st) >= rich());
+    if (!got) return 1;
+    return st.dead && !st.flags.caught_fraud ? 3 : 2;
+  },
+};
+// วุฒิ "มัธยม" แยก ม.ต้น กับ ม.ปลายไม่ได้ ⇒ life.mjs จดตรงจุดที่จบ ม.ปลาย
+function noteUpperDone(st) {
+  if ((st.paths?.learn ?? 0) < 2) (st.paths ??= {}).learn = 2;
 }
 
-// จบช่วงเรียนนี้อีกกี่ปี · ป้ายนี้ขึ้นแทนช่อง "กำลังเรียน…" บนแถบ จึงต้องไม่ยาวกว่าข้อความนั้น
-// ไม่ต่อท้ายเกณฑ์นายร้อย — ต่อแล้วแถบตกบรรทัดบนจอแคบทุกครั้ง
-function schoolGoal(st) {
-  const id = schoolOf(st);
-  const t = TRACKS[id];
-  if (!t) return null;
-  const until = untilOf(st, t);
-  if (until <= st.age) return null;
-  return `จบ${t.name}อีก ${until - st.age} ปี`;
+// ปีละครั้งต่ออายุ: เรียกจาก stepYear ตอนจบปี และตอนตายเพราะปีสุดท้ายไม่มีปีถัดไปให้เดิน
+function noteWealthYear(st) {
+  // ก่อนได้งาน ฐานะคือฐานะบ้านเกิด ไม่นับว่าสร้างเอง
+  if (st.workFrom === null || st.wealthHold?.age === st.age) return;
+  const now = standingOf(st);
+  const top = now === CLASSES.length - 1;
+  if (!top && now - CLASSES.indexOf(st.cls) < 2) return;
+  const run = st.wealthHold?.age === st.age - 1 ? st.wealthHold : { two: 0, three: 0 };
+  st.wealthHold = { age: st.age, two: run.two + 1, three: top ? run.three + 1 : 0 };
+  const step = st.wealthHold.three >= WEALTH_HOLD_YEARS ? 3 : st.wealthHold.two >= WEALTH_HOLD_YEARS ? 2 : 0;
+  if (step > (st.paths?.wealth ?? 0)) (st.paths ??= {}).wealth = step;
 }
 
-// ครบวาระเมื่อไร + ขั้นที่ลุ้นต่อ · ยอดสาย = ไม่ขึ้น · ท้องถิ่นที่พ้นตำแหน่งตามอายุก่อนครบวาระ = ไม่ขึ้น
-// ผู้นำท้องถิ่นไม่มีวาระ (ใบ 29) — บอกแค่อีกกี่ปีลงชิงขั้นถัดไปได้
-function officeGoal(st) {
-  const steps = st.content.era.careers.office.steps;
-  const up = steps[officeNext(steps, st.office.rank)];
-  if (!up) return null;
-  if (!officeFull(st) && st.office.next > OFFICE.ageTo + 1) return null;
-  const n = st.office.next - st.age;
-  if (st.office.rank === OFFICE.stay) return `ลุ้น${up.name}${n > 0 ? `อีก ${n} ปี` : 'ปีนี้'}`;
-  return `${n > 0 ? `ครบวาระอีก ${n} ปี` : 'ครบวาระปีนี้'} · ลุ้น${up.name}`;
+function recordPaths(st) {
+  if (st.dead) noteWealthYear(st);
+  for (const { id } of LIFE_PATHS) {
+    const step = NOW[id](st);
+    if (step > (st.paths?.[id] ?? 0)) (st.paths ??= {})[id] = step;
+  }
 }
 
-// ขั้นถัดไปในสายยศ: ค่าไม่ถึงบอกชื่อค่า · ถึงแล้วบอกปีที่เหลือ (ความสุขต่ำนับปีช้าลง จึงหารตัวคูณเดียวกับแกน)
-// ขั้นที่ตั้งชื่อจากอาชีพ บอกแค่ส่วนต่อท้าย — ชื่ออาชีพอยู่บนแถบเดียวกันแล้ว ซ้ำแล้วแถบตกบรรทัด
-function ladderGoal(st) {
-  const p = promoOf(st);
-  if (!p) return null;
-  const step = stepsOf(st)[st.ladder.rank + 1];
-  const next = `ขึ้น${step.name ? stepName(st, st.ladder.rank + 1) : step.suffix ?? stepName(st, st.ladder.rank + 1)}`;
-  const short = shortText(st, p.need);
-  if (short) return `${next} · ${short}`;
-  return `${next} · อีกราว ${Math.max(1, Math.ceil((p.years - st.ladder.prog) / promoRate(st, moodMul(st))))} ปี`;
-}
+// ขั้นที่ถึงต่อสายไว้ให้หน้าจออ่าน ไม่เขียน state: เซฟก่อนมี st.paths ยังเห็นขั้นจากสิ่งที่มีอยู่ตอนนี้
+const pathReach = (st) => LIFE_PATHS.map((p) => ({ ...p, got: Math.max(st.paths?.[p.id] ?? 0, NOW[p.id](st)) }));
 
-// ลำดับเมื่อเข้าหลายสาย: เรียน > การเมืองเต็มเวลา > ยศ > การเมืองท้องถิ่น (ทำควบงาน)
-function nextGoal(st) {
-  if (schoolOf(st) !== 'none') return schoolGoal(st);
-  if (st.office && officeFull(st)) return officeGoal(st);
-  const rank = st.ladder && isWorking(st) && ladderGoal(st);
-  if (rank) return rank;
-  return st.office ? officeGoal(st) : null;
+// ตอนจบบนการ์ดตาย: เทียบเป็นสัดส่วนเพราะสายยาวไม่เท่ากัน · เสมอกันเรียงตามตาราง (sort คงลำดับ)
+function pathEndings(st) {
+  // คนหายไม่มีศพยังไม่ถือว่าจากไป จึงไม่ตั้งชื่อตอนจบ · โลกสิ้นไม่ใช่คนหาย
+  if (isGone(st) && !st.worldEnded) return [];
+  const far = (p) => p.got / p.steps.length;
+  return pathReach(st).filter((p) => p.got).sort((a, b) => far(b) - far(a)).slice(0, 3)
+    .map((p) => ({ id: p.id, path: p.name, step: p.steps[p.got - 1], name: p.ends[p.got - 1], tip: p.got === p.steps.length }));
 }
 
 // สายลี้ลับ (ใบ 12): ส่วนที่แกนต้องทำเองนอกเหนือผลตัวเลือกปกติ — หวยสายลี้ลับ · ทำบุญหวังผลที่ตามมาทวง · ตัวนับกิจกรรมสายลี้ลับ
@@ -16499,7 +16562,7 @@ const whereLine = (text) => {
 
 // แถบสถานะสองแถว (ui-redo ใบ 03): แถวบน อวตาร · ชื่อ+ที่ · อายุ · แถวล่าง ค่า 4 ตัว ชื่อ ตัวเลข ลูกศรปีนี้ แล้วแถบเส้น
 // ใกล้ตาย = หัวใจข้างอายุ + ขอบจอแดง (CSS จับ .sb.dying) · โปรแกรมอ่านจออ่าน "ใกล้ตาย" จากหัวใจ ไม่พึ่งสี
-function statusBar(card, s) {
+function statusBar(card, s, box) {
   const bar = el('header', 'sb');
   const r1 = el('div', 'sb-r1');
   const who = el('span', 'sb-who');
@@ -16519,6 +16582,7 @@ function statusBar(card, s) {
     heart.setAttribute('aria-label', 'ใกล้ตาย');
     age.append(heart);
   }
+  age.prepend(milestoneButton(box));
   r1.append(avatar(card.age), who, sbRight(age, lifeMoneyRow(s)));
   const delta = st.dead ? null : yearDelta(card.age, s);
   const ul = el('ul', 'sb-m');
@@ -16549,6 +16613,43 @@ function statusBar(card, s) {
     bar.append(r1, row, ul);
   } else bar.append(r1, ul);
   return bar;
+}
+function milestoneButton(box) {
+  const b = el('button', 'sb-ms', 'หลักไมล์ ›');
+  b.type = 'button';
+  b.setAttribute('aria-expanded', 'false');
+  b.onclick = () => openSheet('หลักไมล์ชีวิต', milestonePanel(), box, b);
+  return b;
+}
+// จอแคบชื่อขั้นไม่พอที่ในแถบ จึงเขียนขั้นปัจจุบันใต้แถบแทน (CSS สลับ)
+function milestonePanel() {
+  const ul = el('ul', 'ms');
+  for (const p of pathReach(st)) {
+    const li = el('li');
+    const steps = el('ol');
+    p.steps.forEach((t, i) => {
+      // ติ๊กเฉพาะขั้นสูงสุด ขั้นล่างเป็นทางผ่าน ไม่อ้างว่าทำแล้ว (เจ้าของเคาะ 1527)
+      const step = el('li', i === p.got - 1 ? 'got' : i < p.got ? 'past' : null);
+      step.append(el('span', null, t));
+      if (i === p.got - 1) step.append(el('span', 'sr', ' ถึงแล้ว'));
+      steps.append(step);
+    });
+    li.append(el('b', null, p.name), steps);
+    if (p.got) li.append(el('p', 'ms-now', p.steps[p.got - 1]));
+    ul.append(li);
+  }
+  return ul;
+}
+function endingList() {
+  const ends = pathEndings(st);
+  if (!ends.length) return null;
+  const ul = el('ul', 'd-ends');
+  for (const e of ends) {
+    const li = el('li', e.tip ? 'tip' : null);
+    li.append(el('b', null, e.name), el('small', null, e.step === e.path ? e.path : `${e.path} · ${e.step}`));
+    ul.append(li);
+  }
+  return ul;
 }
 // คอลัมน์ขวาของแถวบน (ui-redo 109 · ข้อ 233): อายุ แล้วฐานะ + เงินสด (ต่างโลก "ทอง") ใต้อายุ — แถบเหลือสองส่วน ไม่มีแถวเงินแยก
 function sbRight(age, money) {
@@ -17239,13 +17340,10 @@ function kitList(it = itemsOf(st)) {
   dl.append(el('dt', null, `กระเป๋า ${it.bag.length}/${it.cap}`), el('dd', null, it.bag.map(name).join(' · ') || 'ว่าง'));
   return dl;
 }
-// ช่วงเรียน ป้ายเรียนแทนช่อง "กำลังเรียน…" ที่บอกเรื่องเดียวกัน · เป้าหมายอื่นต่อท้ายบรรทัดฐานะ
 // ฐานะ ณ ปีนี้ (ตัวเดียวกับที่การ์ดเช็กชนชั้น) ไม่ใช่ชนชั้นตอนเกิด — ฐานะตอนเกิดยังดูได้ที่กราฟฐานะตระกูล
 function standParts(card) {
   if (card.kind === 'death') return [`ฐานะ${classNow(st)}`, card.job, st.edu && `วุฒิ${st.edu}`].filter(Boolean);
-  const goal = nextGoal(st);
-  const school = goal && schoolOf(st) !== 'none';
-  return [`ฐานะ${classNow(st)}`, school ? goal : jobText(st, card.age), st.edu && `วุฒิ${st.edu}`, goal && !school && goal].filter(Boolean);
+  return [`ฐานะ${classNow(st)}`, jobText(st, card.age), st.edu && `วุฒิ${st.edu}`].filter(Boolean);
 }
 // จอแคบให้ตัดบรรทัดได้แค่ที่ตัวคั่น — เบราว์เซอร์ตัดคำไทยกลาง "ราย|ได้" ได้แม้เว้นวรรคแบบไม่ตัด จึงต้องห่อ span
 const metaLine = (row, parts) => parts.forEach((t, i) => row.append(...(i ? [' · '] : []), el('span', null, t)));
@@ -19613,6 +19711,8 @@ function render(card) {
     if (gone && !world) body.append(el('p', 'call', LOST.call));
     const tl = titleLine(card);
     if (tl) body.append(tl);
+    const ends = endingList();
+    if (ends) body.append(ends);
     if (world) {
       const p = el('p', 'd-tl');
       p.append(el('span', 'k', 'ฉายารอบ'), ` ${WORLD_TITLE.name}`);
@@ -19693,7 +19793,7 @@ function render(card) {
     rest.append(share);
   } else {
     // ฐานะ/งาน/เงินอยู่แผงตัวฉัน (ui-redo ใบ 04 · 131) — ใต้แถบสถานะเหลือแค่เนื้อการ์ด
-    box.append(statusBar(card, s));
+    box.append(statusBar(card, s, box));
     // ตัวคูณนิสัย (B41) มีผลกับตัวเลือกก่อนหน้า — บอกบนใบถัดไปแทนการ์ดผลเพิ่ม
     if (card.because) body.append(el('p', 'note', card.because));
     const kicker = card.kind === 'event' ? (card.funeral ? 'งานศพ' : card.national ? KICKER.era : `ช่วง${card.stage}`) : KICKER[card.kind];
