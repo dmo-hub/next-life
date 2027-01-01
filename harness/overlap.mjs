@@ -118,7 +118,7 @@ const watchGhost = (r) => {
 };
 
 const DEAD_KEYS = 'bond,cause,gen,name,role';
-const deadHere = (s) => s.parents.filter((p) => !p.alive && !p.ancestor).length + (s.kin ?? []).filter((m) => !m.alive && m.role !== 'herd').length;
+const deadHere = (s) => s.parents.filter((p) => !p.alive && !p.ancestor).length + (s.kin ?? []).filter((m) => !m.alive && m.role !== 'herd' && !m.cohort).length;
 const deadOf = (s) => s?.deadKin?.length ?? 0;
 const P_CHILD = PATHS.findIndex((p) => p.id === 'child');
 const kidPath = (bot) => (card, rng, h) => (card.kind === 'path' && !card.locked?.[P_CHILD] && P_CHILD < card.choices.length ? P_CHILD : bot(card, rng, h));
