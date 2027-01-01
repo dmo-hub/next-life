@@ -266,7 +266,7 @@ Flags:
   - **`harness/keep.mjs` guards that these key names never change.**
 
 ## 11. Goal line
-- `goal.mjs` `nextGoal` builds read-only header text. Priority: school > full-time office > ladder > local office.
+- `paths.mjs` `pathReach` / `pathEndings` are read-only views of the 8 milestone paths, used by the milestone panel and the death card.
 
 ## 12. Gotchas
 - Never add draws to `st.rng`. Use a salted stream. Even a reorder breaks lifehash.

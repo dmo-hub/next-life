@@ -7098,12 +7098,11 @@ try {
 try {
   const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const src = app.match(/\nfunction standParts\(card\) \{\n[\s\S]*?\n\}\n/)[0];
-  const line = (st, { goal = null, school = 'none', card = { kind: 'event', age: 30 } } = {}) => {
-    const env = { st, classNow: () => 'ชนชั้นกลาง', nextGoal: () => goal, schoolOf: () => school, jobText: () => 'ครู' };
+  const line = (st, { card = { kind: 'event', age: 30 } } = {}) => {
+    const env = { st, classNow: () => 'ชนชั้นกลาง', jobText: () => 'ครู' };
     return new Function(...Object.keys(env), `${src}\nreturn standParts;`)(...Object.values(env))(card).join(' · ');
   };
-  check('tld413 วุฒิต่อท้ายอาชีพ ก่อนเป้าหมาย', line({ edu: 'อุดมศึกษา' }, { goal: 'ขึ้นครูชำนาญการ' }) === 'ฐานะชนชั้นกลาง · ครู · วุฒิอุดมศึกษา · ขึ้นครูชำนาญการ', line({ edu: 'อุดมศึกษา' }, { goal: 'ขึ้นครูชำนาญการ' }));
-  check('tld413 ช่วงเรียน วุฒิต่อท้ายป้ายเรียน', line({ edu: 'มัธยม' }, { goal: 'จบมัธยมปลายอีก 2 ปี', school: 'upper' }) === 'ฐานะชนชั้นกลาง · จบมัธยมปลายอีก 2 ปี · วุฒิมัธยม');
+  check('tld413 วุฒิต่อท้ายอาชีพ', line({ edu: 'อุดมศึกษา' }) === 'ฐานะชนชั้นกลาง · ครู · วุฒิอุดมศึกษา');
   check('tld413 ยังไม่มีวุฒิ ไม่ขึ้นอะไร', [null, undefined].every((edu) => line({ edu }) === 'ฐานะชนชั้นกลาง · ครู'));
   const st = { edu: 'มัธยม' };
   const before = line(st);
@@ -9313,10 +9312,10 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const none = who('gov', 'officer'); delete none.craft;
   check('tld74 ageRank: ไม่ฝึกนับเท่าตัวคูณความสุข · ฝึกแล้วบวกเพิ่ม', prog(none) === 1 && prog(who('gov', 'officer', { lang: 8 })) === 1.5);
   const years = E.PROMO.gov[0].years;
-  const left = (h) => [E.promoText({ ...h, knowledge: 100 }, 1), E.nextGoal({ ...h, knowledge: 100, happiness: 50, workFrom: 25, school: null })];
+  const left = (h) => E.promoText({ ...h, knowledge: 100 }, 1);
   const [slow, fast] = [left(who('gov', 'officer')), left(who('gov', 'officer', { lang: 8 }))];
   const n = (t) => Number(/อีกราว ([0-9]+) ปี/.exec(t)?.[1]);
-  check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่ทั้งสองจุด', n(slow[0]) === years && n(fast[0]) === Math.ceil(years / 1.5) && n(fast[1]) < n(slow[1]), JSON.stringify([slow, fast]));
+  check('tld74 ข้อความ "อีกราว N ปี" คิดความเร็วใหม่', n(slow) === years && n(fast) === Math.ceil(years / 1.5), JSON.stringify([slow, fast]));
 }
 
 // tld74 requires.craft: ฝีมือไม่ถึง = ซ่อนและล็อกคู่กัน (บอทอ่านแค่ locked) · ถึง = กดได้พร้อมป้าย
@@ -9767,6 +9766,25 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const end = E.playLife(487, content, first).state;
   const plain = Object.entries(end.paths ?? {});
   check('ใบ 487 ชีวิตเต็ม: paths เป็น object ธรรมดา คีย์ตรงตาราง ขั้นอยู่ในช่วง', plain.length > 0 && plain.every(([k, v]) => ids.has(k) && v >= 1 && v <= E.LIFE_PATHS.find((p) => p.id === k).steps.length), JSON.stringify(end.paths));
+}
+// ใบ 488 ตอนจบตามสายที่ไกลสุด
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const T = new Set(E.TITLES.map((t) => t.name));
+  const names = E.LIFE_PATHS.flatMap((p) => p.ends);
+  check('ใบ 488 ชื่อตอนจบครบทุกขั้น ไม่ซ้ำกันและไม่ซ้ำฉายา', E.LIFE_PATHS.every((p) => p.ends.length === p.steps.length) && new Set(names).size === names.length && !names.some((n) => T.has(n)));
+  const st = E.newLife(488, content);
+  check('ใบ 488 ยังไม่ถึงสักสาย = ไม่มีตอนจบ', E.pathEndings(st).length === 0);
+  // การเมืองได้ 3/5 ต้องแพ้มั่งคั่ง 2/3 ทั้งที่จำนวนขั้นดิบมากกว่า
+  st.paths = { learn: 2, politics: 3, family: 4, wealth: 2 };
+  const got = E.pathEndings(st);
+  check('ใบ 488 เรียงตามสัดส่วน ตัดที่ 3', got.map((e) => e.id).join() === 'family,wealth,politics', got.map((e) => e.id).join());
+  check('ใบ 488 ปลายสายได้ชื่อพิเศษ', got[0].tip && got[0].name === 'ต้นไม้ใหญ่สี่รุ่น' && !got[1].tip);
+  const old = E.newLife(488, content);
+  old.edu = 'อุดมศึกษา';
+  const before = JSON.stringify(old);
+  check('ใบ 488 เซฟไม่มี st.paths ยังเห็นขั้น และการอ่านไม่เขียน state', E.pathReach(old).find((p) => p.id === 'learn').got === 3 && JSON.stringify(old) === before);
 }
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);

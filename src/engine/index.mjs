@@ -13,7 +13,6 @@ export * from './past.mjs';
 export * from './items.mjs';
 export * from './market.mjs';
 export * from './life.mjs';
-export * from './goal.mjs';
 export * from './paths.mjs';
 export * from './isekai.mjs';
 export * from './afterlife.mjs';
