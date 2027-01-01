@@ -558,6 +558,24 @@ function replaceLostRival(st) {
   st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
   return m;
 }
+// ที่ทำงานเป็นที่มาอีกทางของคู่แข่งคนเดียว (tld 49): เพื่อนรุ่นยังอยู่ = คนเดิม · ตายก่อนเรื่องเปิดหรือไม่มี = คนใหม่ · เรื่องเปิดแล้วเขาตาย = ไม่มีคนที่สอง
+const workRivalKind = (st) => {
+  const m = cohortOf(st);
+  if (!m?.alive) return m?.feud ? null : 'new';
+  return m.feud || m.tie === 'rival' ? 'old' : 'moved';
+};
+function meetWorkRival(st, work) {
+  let m = cohortOf(st);
+  if (!m?.alive) {
+    const old = m;
+    m = addMember(st, 'peer', { cohort: true, ...(old && { id: old.id + 1 }), sex: st.sex, born: st.birthYear });
+    m.tie = 'rival';
+    if (old) delete old.cohort;
+  }
+  // ตารางหน้าจบและการ์ดนัดเจอต้องบอกงานตรงกับที่การ์ดเล่าว่าเขาทำที่เดียวกับเรา
+  m.work = work;
+  return m;
+}
 
 // เงินของเราตอนคู่เข้าบ้าน (จาก trail รายปี) · ไม่มี since/trail (เซฟเก่า) = ไม่แบ่ง · ฐานติดลบนับ 0 · ไม่งอก = ไม่เสีย
 function splitMarital(st, m) {
@@ -2167,6 +2185,7 @@ function partyDissolveDue(st, term) {
 
 
 
+
 const rankCash = (amount) => ({ unit: 'income_x', amount });
 const RANK_WISH = 3;
 const BRIBE = [{ cat: 'greed_harm', level: 1 }];
@@ -2324,11 +2343,72 @@ function askPromo(st) {
 // ปีชดเชยหลังทริปเดินรวดโดยใบยังไม่ตอบ — รอบใหม่แทนใบค้างด้วยใบที่สร้างจากปีนี้ ยังถือเป็นการออกครั้งเดียว
 // ต่อท้ายแถวเหมือนใบใหม่ ลำดับการ์ดหลังกลับจึงไม่ขยับ
 function refreshPromo(st) {
-  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st));
+  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st) || d.ev?.id === RIVAL_PROMO);
   if (i < 0) return false;
-  st.due.splice(i, 1);
-  st.due.push({ kind: 'eraEvent', ev: promoCard(st), age: st.age });
+  const [old] = st.due.splice(i, 1);
+  st.due.push({ kind: 'eraEvent', ev: old.ev.id === RIVAL_PROMO ? rivalPromoCard(st) : promoCard(st), age: st.age });
   return true;
+}
+
+// คู่แข่งชิงตำแหน่ง (tld 49): การ์ดแยกแทนใบเลื่อนขั้นรอบนั้น ครั้งเดียวต่อชีวิต · ช่อง st.rivalPromo เกิดเมื่อการ์ดออกเท่านั้น
+const RIVAL_PROMO = 'promo_rival';
+const RIVAL_LADDERS = { gov: 'รับราชการ', army: 'เป็นทหาร', police: 'เป็นตำรวจ', private: 'ทำงานบริษัท', trade: null };
+const TRADE_WORK = { farmer: 'ทำไร่ทำนา', service: 'ค้าขาย' };
+const RIVAL_SLANDER = [{ cat: 'greed_harm', level: 1 }];
+const RIVAL_YIELD = [{ cat: 'dana', level: 1 }];
+const RIVAL_TEXT = {
+  old: (n) => `รอบประเมินปีนี้มีตำแหน่งว่างที่เดียว ${n}ก็ส่งชื่อเหมือนกัน ตอนพักกลางวันเขาเดินมาถามว่า 'เอาจริงเหรอ' แล้วยิ้มรอคำตอบ`,
+  moved: (n) => `${n}ย้ายมาอยู่ที่เดียวกับคุณตั้งแต่ต้นปี รอบประเมินมีตำแหน่งว่างที่เดียว เขาส่งชื่อเหมือนกัน ตอนพักกลางวันเดินมาถามว่า 'เอาจริงเหรอ'`,
+  new: (n) => `โต๊ะถัดไปเป็นของ${n} เข้างานไล่เลี่ยกัน รอบประเมินมีตำแหน่งว่างที่เดียว เขาส่งชื่อเหมือนกัน ตอนพักกลางวันเดินมาถามว่า 'เอาจริงเหรอ'`,
+};
+// ขั้นบนสุดของสายที่มีขั้นเฉพาะอาชีพ
+const occTop = (st) => !!ladderOf(st).byOcc?.[st.occupation] && st.ladder.rank + 2 === stepsOf(st).length;
+// สายค้าขาย/ชาวนาเจอเฉพาะรอบขึ้นขั้นบนสุด · สายอื่นที่ไม่อยู่ในตาราง (นักล่า) ไม่เจอ
+const rivalPromoDue = (st) => !st.rivalPromo && !!st.kin && st.ladder.id in RIVAL_LADDERS
+  && (st.ladder.id !== 'trade' || (occTop(st) && st.occupation in TRADE_WORK)) && workRivalKind(st) !== null;
+function askRivalPromo(st) {
+  st.rivalPromo = workRivalKind(st);
+  meetWorkRival(st, RIVAL_LADDERS[st.ladder.id] ?? TRADE_WORK[st.occupation]);
+  return rivalPromoCard(st);
+}
+// น้ำหนักชนะยืมจากใบเลื่อนขั้น: ค่าถึงเกณฑ์ = ปุ่ม "รับงานยาก" ไม่ถึง = ปุ่ม "รอตามคิว"
+function rivalPromoCard(st) {
+  const p = promoOf(st);
+  const m = cohortOf(st);
+  const ready = Object.entries(p.need).every(([k, v]) => st[k] >= v);
+  const cash = occTop(st) ? { schedules: [{ event: `rank_cash_${st.occupation}`, after_years: [0, 1] }] } : {};
+  const up = { promote: 1, happiness: 1 };
+  // คู่อริอยู่แล้ว: แข่งหรือถอยไม่ล้างแค้น
+  const feud = (level) => (isEnemy(m) ? {} : { family: [{ feud: level }] });
+  return {
+    id: RIVAL_PROMO,
+    category: 'work_money',
+    type: 'A',
+    title: 'เก้าอี้ตัวเดียว',
+    text: RIVAL_TEXT[st.rivalPromo](m.name),
+    choices: [
+      {
+        text: 'สู้กันที่ผลงาน',
+        ...feud('rival'),
+        outcomes: [
+          { weight: p.odds * (ready ? 1.5 : 0.6), ok: true, multipliers: { stats: Object.fromEntries(Object.keys(p.need).map((k) => [k, 1.5])) }, text: 'ชื่อคุณขึ้นบอร์ด เขาเดินมาจับมือ บีบแรงกว่าปกติ', effects: up, ...cash },
+          { weight: 1, text: 'ชื่อเขาขึ้นบอร์ด เขาเลี้ยงกาแฟคุณแก้วหนึ่ง', effects: { promote: 0 } },
+        ],
+      },
+      {
+        text: 'เอาเรื่องเขาไปบอกหัวหน้า',
+        merit: RIVAL_SLANDER,
+        family: [{ feud: 'enemy' }],
+        outcomes: [{ weight: 1, ok: true, text: 'หัวหน้าพยักหน้าแล้วจดอะไรลงสมุด อีกสามวันเขาเลิกทักคุณ', effects: up, ...cash }],
+      },
+      {
+        text: 'ถอนชื่อ ให้เขาได้ไป',
+        merit: RIVAL_YIELD,
+        ...feud('honor'),
+        outcomes: [{ weight: 1, text: 'เขาได้โต๊ะริมหน้าต่าง คุณช่วยเขาย้ายกล่อง', effects: { promote: 0 } }],
+      },
+    ],
+  };
 }
 
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ
@@ -3159,7 +3239,7 @@ const COHORT_JOB_WORDS = {
   farmer: 'ทำไร่ทำนา', labor: 'รับจ้างทั่วไป', factory: 'ทำงานโรงงาน', craft: 'เป็นช่างฝีมือ', service: 'ค้าขาย', clerk: 'ทำงานสำนักงาน',
   technician: 'เป็นช่างเทคนิค', professional: 'ทำงานวิชาชีพ', manager: 'เป็นผู้บริหาร',
 };
-const cohortJobText = (now) => (now.job === null ? 'ยังเรียนอยู่' : `${now.working ? '' : 'เคย'}${COHORT_JOB_WORDS[now.job]}`);
+const cohortJobText = (now) => (now.job === null && !now.work ? 'ยังเรียนอยู่' : `${now.working ? '' : 'เคย'}${now.work ?? COHORT_JOB_WORDS[now.job]}`);
 function cohortHomeText({ status, children }) {
   if (status === 'single') return 'ยังโสด';
   const kids = children ? `มีลูก ${children} คน` : status === 'married' ? 'ไม่มีลูก' : '';
@@ -6752,7 +6832,7 @@ const ILL_TEXT = {
 // ชีวิตของเพื่อนรุ่นตอนนี้ (ตายแล้ว = ตอนตาย) · เซฟเก่าไม่มีเพื่อน = null
 function cohortNow(st) {
   const m = cohortOf(st);
-  return m && cohortAt(st.content.era, st.seed, m, memberAge(st, m));
+  return m && { ...cohortAt(st.content.era, st.seed, m, memberAge(st, m)), ...(m.work && { work: m.work }) };
 }
 
 // ข้อความเหตุเฉียบพลันที่รอด (ใบ 193) ≥ 2 แบบต่อสาเหตุ · ไม่มี self_harm โดยตั้งใจ
@@ -7735,7 +7815,7 @@ function stepYear(st, catchUp = false) {
     if (promoDue(st)) {
       if (!refreshPromo(st)) {
         if (promoQuiet(st)) quietReview(st, stage);
-        else st.due.push({ kind: 'eraEvent', ev: askPromo(st), age: st.age });
+        else st.due.push({ kind: 'eraEvent', ev: rivalPromoDue(st) ? askRivalPromo(st) : askPromo(st), age: st.age });
       }
     }
     // ข้อเสนองานที่อื่น (tld 33): ปีที่ถึงคิวเลื่อนขั้นให้ใบเลื่อนขั้นไปก่อน · ไม่หักโควตา เหมือนใบเลื่อนขั้น
@@ -9678,7 +9758,7 @@ function cohortTable(st) {
     rows: [
       ['อายุ', `${gone ? 'หายตัวไปตอน' : 'จากไปตอน'} ${st.age} ปี`, m.alive ? `${age} ปี ยังอยู่` : `จากไปตอน ${age} ปี`],
       // ตายก่อนวัยทำงาน: "ยังเรียนอยู่" ใช้กับเด็กเล็กหรือคนที่จากไปแล้วไม่ได้
-      ['งาน', jobText(st), now.job === null && !m.alive ? 'ยังไม่ทำงาน' : cohortJobText(now)],
+      ['งาน', jobText(st), now.job === null && !now.work && !m.alive ? 'ยังไม่ทำงาน' : cohortJobText(now)],
       ['ลูก', kids(st.kin.filter((x) => x.role === 'child').length), kids(now.children)],
       ['สาเหตุ', gone ? 'ไม่มีใครรู้' : cause(st.cause, st.age), m.alive ? '–' : cause(m.cause, age)],
     ],

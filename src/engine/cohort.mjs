@@ -89,7 +89,7 @@ export const COHORT_JOB_WORDS = {
   farmer: 'ทำไร่ทำนา', labor: 'รับจ้างทั่วไป', factory: 'ทำงานโรงงาน', craft: 'เป็นช่างฝีมือ', service: 'ค้าขาย', clerk: 'ทำงานสำนักงาน',
   technician: 'เป็นช่างเทคนิค', professional: 'ทำงานวิชาชีพ', manager: 'เป็นผู้บริหาร',
 };
-export const cohortJobText = (now) => (now.job === null ? 'ยังเรียนอยู่' : `${now.working ? '' : 'เคย'}${COHORT_JOB_WORDS[now.job]}`);
+export const cohortJobText = (now) => (now.job === null && !now.work ? 'ยังเรียนอยู่' : `${now.working ? '' : 'เคย'}${now.work ?? COHORT_JOB_WORDS[now.job]}`);
 export function cohortHomeText({ status, children }) {
   if (status === 'single') return 'ยังโสด';
   const kids = children ? `มีลูก ${children} คน` : status === 'married' ? 'ไม่มีลูก' : '';

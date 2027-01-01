@@ -6,6 +6,7 @@ import { minWage, monthlyWage } from './finance.mjs';
 import { yearKey } from './era.mjs';
 import { DRAFT_EVADED } from './career.mjs';
 import { craftPromoGain } from './craft.mjs';
+import { cohortOf, isEnemy, workRivalKind, meetWorkRival } from './family.mjs';
 import { partyWin, partyCampaign, partyPay, partyCount, mpRank, partyOffers, partySuitor, OWN_PARTY } from './party.mjs';
 
 const rankCash = (amount) => ({ unit: 'income_x', amount });
@@ -165,11 +166,72 @@ export function askPromo(st) {
 // ปีชดเชยหลังทริปเดินรวดโดยใบยังไม่ตอบ — รอบใหม่แทนใบค้างด้วยใบที่สร้างจากปีนี้ ยังถือเป็นการออกครั้งเดียว
 // ต่อท้ายแถวเหมือนใบใหม่ ลำดับการ์ดหลังกลับจึงไม่ขยับ
 export function refreshPromo(st) {
-  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st));
+  const i = st.due.findIndex((d) => d.ev?.id === promoKey(st) || d.ev?.id === RIVAL_PROMO);
   if (i < 0) return false;
-  st.due.splice(i, 1);
-  st.due.push({ kind: 'eraEvent', ev: promoCard(st), age: st.age });
+  const [old] = st.due.splice(i, 1);
+  st.due.push({ kind: 'eraEvent', ev: old.ev.id === RIVAL_PROMO ? rivalPromoCard(st) : promoCard(st), age: st.age });
   return true;
+}
+
+// คู่แข่งชิงตำแหน่ง (tld 49): การ์ดแยกแทนใบเลื่อนขั้นรอบนั้น ครั้งเดียวต่อชีวิต · ช่อง st.rivalPromo เกิดเมื่อการ์ดออกเท่านั้น
+const RIVAL_PROMO = 'promo_rival';
+const RIVAL_LADDERS = { gov: 'รับราชการ', army: 'เป็นทหาร', police: 'เป็นตำรวจ', private: 'ทำงานบริษัท', trade: null };
+const TRADE_WORK = { farmer: 'ทำไร่ทำนา', service: 'ค้าขาย' };
+const RIVAL_SLANDER = [{ cat: 'greed_harm', level: 1 }];
+const RIVAL_YIELD = [{ cat: 'dana', level: 1 }];
+const RIVAL_TEXT = {
+  old: (n) => `รอบประเมินปีนี้มีตำแหน่งว่างที่เดียว ${n}ก็ส่งชื่อเหมือนกัน ตอนพักกลางวันเขาเดินมาถามว่า 'เอาจริงเหรอ' แล้วยิ้มรอคำตอบ`,
+  moved: (n) => `${n}ย้ายมาอยู่ที่เดียวกับคุณตั้งแต่ต้นปี รอบประเมินมีตำแหน่งว่างที่เดียว เขาส่งชื่อเหมือนกัน ตอนพักกลางวันเดินมาถามว่า 'เอาจริงเหรอ'`,
+  new: (n) => `โต๊ะถัดไปเป็นของ${n} เข้างานไล่เลี่ยกัน รอบประเมินมีตำแหน่งว่างที่เดียว เขาส่งชื่อเหมือนกัน ตอนพักกลางวันเดินมาถามว่า 'เอาจริงเหรอ'`,
+};
+// ขั้นบนสุดของสายที่มีขั้นเฉพาะอาชีพ
+const occTop = (st) => !!ladderOf(st).byOcc?.[st.occupation] && st.ladder.rank + 2 === stepsOf(st).length;
+// สายค้าขาย/ชาวนาเจอเฉพาะรอบขึ้นขั้นบนสุด · สายอื่นที่ไม่อยู่ในตาราง (นักล่า) ไม่เจอ
+export const rivalPromoDue = (st) => !st.rivalPromo && !!st.kin && st.ladder.id in RIVAL_LADDERS
+  && (st.ladder.id !== 'trade' || (occTop(st) && st.occupation in TRADE_WORK)) && workRivalKind(st) !== null;
+export function askRivalPromo(st) {
+  st.rivalPromo = workRivalKind(st);
+  meetWorkRival(st, RIVAL_LADDERS[st.ladder.id] ?? TRADE_WORK[st.occupation]);
+  return rivalPromoCard(st);
+}
+// น้ำหนักชนะยืมจากใบเลื่อนขั้น: ค่าถึงเกณฑ์ = ปุ่ม "รับงานยาก" ไม่ถึง = ปุ่ม "รอตามคิว"
+function rivalPromoCard(st) {
+  const p = promoOf(st);
+  const m = cohortOf(st);
+  const ready = Object.entries(p.need).every(([k, v]) => st[k] >= v);
+  const cash = occTop(st) ? { schedules: [{ event: `rank_cash_${st.occupation}`, after_years: [0, 1] }] } : {};
+  const up = { promote: 1, happiness: 1 };
+  // คู่อริอยู่แล้ว: แข่งหรือถอยไม่ล้างแค้น
+  const feud = (level) => (isEnemy(m) ? {} : { family: [{ feud: level }] });
+  return {
+    id: RIVAL_PROMO,
+    category: 'work_money',
+    type: 'A',
+    title: 'เก้าอี้ตัวเดียว',
+    text: RIVAL_TEXT[st.rivalPromo](m.name),
+    choices: [
+      {
+        text: 'สู้กันที่ผลงาน',
+        ...feud('rival'),
+        outcomes: [
+          { weight: p.odds * (ready ? 1.5 : 0.6), ok: true, multipliers: { stats: Object.fromEntries(Object.keys(p.need).map((k) => [k, 1.5])) }, text: 'ชื่อคุณขึ้นบอร์ด เขาเดินมาจับมือ บีบแรงกว่าปกติ', effects: up, ...cash },
+          { weight: 1, text: 'ชื่อเขาขึ้นบอร์ด เขาเลี้ยงกาแฟคุณแก้วหนึ่ง', effects: { promote: 0 } },
+        ],
+      },
+      {
+        text: 'เอาเรื่องเขาไปบอกหัวหน้า',
+        merit: RIVAL_SLANDER,
+        family: [{ feud: 'enemy' }],
+        outcomes: [{ weight: 1, ok: true, text: 'หัวหน้าพยักหน้าแล้วจดอะไรลงสมุด อีกสามวันเขาเลิกทักคุณ', effects: up, ...cash }],
+      },
+      {
+        text: 'ถอนชื่อ ให้เขาได้ไป',
+        merit: RIVAL_YIELD,
+        ...feud('honor'),
+        outcomes: [{ weight: 1, text: 'เขาได้โต๊ะริมหน้าต่าง คุณช่วยเขาย้ายกล่อง', effects: { promote: 0 } }],
+      },
+    ],
+  };
 }
 
 // ผลของการ์ดเลื่อนขั้น: +1 = ได้เลื่อน · 0 = ไม่ได้ รอบหน้านับปีใหม่เต็มรอบ

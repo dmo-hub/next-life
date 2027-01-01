@@ -8,7 +8,7 @@ import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOd
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
 import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid, untilOf } from './career.mjs';
-import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
+import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, rivalPromoDue, askRivalPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
 import { partyOf, partyTerm, partyDissolveDue, joinParty, leaveParty, foundParty } from './party.mjs';
 import { commProject, commYear, commPay, commRetireDue, commRetireCard } from './community.mjs';
 import { beliefOk, beliefFired, beliefChoice } from './belief.mjs';
@@ -955,7 +955,7 @@ export const ILL_TEXT = {
 // ชีวิตของเพื่อนรุ่นตอนนี้ (ตายแล้ว = ตอนตาย) · เซฟเก่าไม่มีเพื่อน = null
 export function cohortNow(st) {
   const m = cohortOf(st);
-  return m && cohortAt(st.content.era, st.seed, m, memberAge(st, m));
+  return m && { ...cohortAt(st.content.era, st.seed, m, memberAge(st, m)), ...(m.work && { work: m.work }) };
 }
 
 // ข้อความเหตุเฉียบพลันที่รอด (ใบ 193) ≥ 2 แบบต่อสาเหตุ · ไม่มี self_harm โดยตั้งใจ
@@ -1938,7 +1938,7 @@ export function stepYear(st, catchUp = false) {
     if (promoDue(st)) {
       if (!refreshPromo(st)) {
         if (promoQuiet(st)) quietReview(st, stage);
-        else st.due.push({ kind: 'eraEvent', ev: askPromo(st), age: st.age });
+        else st.due.push({ kind: 'eraEvent', ev: rivalPromoDue(st) ? askRivalPromo(st) : askPromo(st), age: st.age });
       }
     }
     // ข้อเสนองานที่อื่น (tld 33): ปีที่ถึงคิวเลื่อนขั้นให้ใบเลื่อนขั้นไปก่อน · ไม่หักโควตา เหมือนใบเลื่อนขั้น
@@ -3881,7 +3881,7 @@ export function cohortTable(st) {
     rows: [
       ['อายุ', `${gone ? 'หายตัวไปตอน' : 'จากไปตอน'} ${st.age} ปี`, m.alive ? `${age} ปี ยังอยู่` : `จากไปตอน ${age} ปี`],
       // ตายก่อนวัยทำงาน: "ยังเรียนอยู่" ใช้กับเด็กเล็กหรือคนที่จากไปแล้วไม่ได้
-      ['งาน', jobText(st), now.job === null && !m.alive ? 'ยังไม่ทำงาน' : cohortJobText(now)],
+      ['งาน', jobText(st), now.job === null && !now.work && !m.alive ? 'ยังไม่ทำงาน' : cohortJobText(now)],
       ['ลูก', kids(st.kin.filter((x) => x.role === 'child').length), kids(now.children)],
       ['สาเหตุ', gone ? 'ไม่มีใครรู้' : cause(st.cause, st.age), m.alive ? '–' : cause(m.cause, age)],
     ],

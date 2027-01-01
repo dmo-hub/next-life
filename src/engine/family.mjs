@@ -224,6 +224,24 @@ export function replaceLostRival(st) {
   st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
   return m;
 }
+// ที่ทำงานเป็นที่มาอีกทางของคู่แข่งคนเดียว (tld 49): เพื่อนรุ่นยังอยู่ = คนเดิม · ตายก่อนเรื่องเปิดหรือไม่มี = คนใหม่ · เรื่องเปิดแล้วเขาตาย = ไม่มีคนที่สอง
+export const workRivalKind = (st) => {
+  const m = cohortOf(st);
+  if (!m?.alive) return m?.feud ? null : 'new';
+  return m.feud || m.tie === 'rival' ? 'old' : 'moved';
+};
+export function meetWorkRival(st, work) {
+  let m = cohortOf(st);
+  if (!m?.alive) {
+    const old = m;
+    m = addMember(st, 'peer', { cohort: true, ...(old && { id: old.id + 1 }), sex: st.sex, born: st.birthYear });
+    m.tie = 'rival';
+    if (old) delete old.cohort;
+  }
+  // ตารางหน้าจบและการ์ดนัดเจอต้องบอกงานตรงกับที่การ์ดเล่าว่าเขาทำที่เดียวกับเรา
+  m.work = work;
+  return m;
+}
 
 // เงินของเราตอนคู่เข้าบ้าน (จาก trail รายปี) · ไม่มี since/trail (เซฟเก่า) = ไม่แบ่ง · ฐานติดลบนับ 0 · ไม่งอก = ไม่เสีย
 function splitMarital(st, m) {
