@@ -3,6 +3,7 @@
 // หลานไม่ตรวจ — คำว่าหลานในเนื้อหาหมายถึงหลานลุงป้าด้วย ไม่ได้ผูกกับหลานจริงในบ้าน
 import { MIN_CHOICES, AFTERLIFE_STAGE } from '../src/node/lint/vocab.mjs';
 import { openChoices } from '../src/engine/index.mjs';
+import { ENTRY_OMENS, ENTRY_OMEN_TV } from '../src/engine/isekai.mjs';
 
 // ญาติของคนอื่น: "พ่อของพลทหาร" "แม่เพื่อน" — "ของคุณ" ยังเป็นญาติเรา
 const OTHERS = '(?!\\s*ของ(?!คุณ))(?!\\s*(?:เพื่อน|แฟน|เขา|เธอ|เด็ก|ลูกศิษย์|คนไข้|ลูกค้า|ลูกน้อง|เจ้านาย|ครู|ข้างบ้าน|ใคร|ผู้บริจาค|พลทหาร))';
@@ -83,9 +84,10 @@ export function kinGaps(events) {
   return out;
 }
 
-// การ์ดลาง (isekai_omen_*) แกนสร้างเองโดยไม่เลือกคนเป้า คนเป้าที่ค้างมาจากการ์ดใบก่อน ⇒ ไม่นับว่าเรียกชื่อ เว้นแต่ข้อความเอ่ยชื่อคนที่จากไปจริง
-export const omenNoName = (card, st) => !!card.id?.startsWith('isekai_omen_')
-  && !(st.kin ?? []).some((m) => !m.alive && m.name && `${card.title} ${card.text}`.includes(m.name));
+// การ์ดลาง (isekai_omen_*) แกนสร้างเองโดยไม่เลือกคนเป้า คนเป้าที่ค้างมาจากการ์ดใบก่อน ⇒ ไม่นับว่าเรียกชื่อ
+// เทียบกับข้อความคงที่ทั้งใบ ไม่หาชื่อในข้อความ: ชื่ออย่าง "ดิน" ชนคำธรรมดา (ทางเดินดินสายเดิม) · ข้อความที่ถูกแทรกชื่อจะไม่ตรงและยังถูกนับ
+const OMENS = [...ENTRY_OMENS, ENTRY_OMEN_TV];
+export const omenNoName = (card) => OMENS.some((o) => card.id === `isekai_omen_${o.id}` && card.title === o.title && card.text === o.text);
 
 // ตอนการ์ดขึ้นจริง: จุดที่ยังเปิดอยู่ (เนื้อการ์ด หรือตัวเลือกที่ไม่ล็อก) แต่คนที่เอ่ยถึงไม่มีชีวิตแล้ว
 const hasLiving = (st, need) => need.role === 'parent'

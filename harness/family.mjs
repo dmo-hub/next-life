@@ -9,6 +9,7 @@ import { funeralWho, FUNERAL_WHO, playLife, playAfterlife, nextLife, mixSeed, li
 import { NOT_MINE } from '../src/engine/family.mjs';
 import { readFileSync } from 'node:fs';
 import { loadContent } from '../src/node/load.mjs';
+import { ENTRY_OMENS } from '../src/engine/isekai.mjs';
 import { BOTS, random } from './bots.mjs';
 import { kinGaps, kinDeadRefs, familyLockShort, FAMILY_OPEN_MIN, reunionChance, omenNoName, LOCK_SHORT_OK } from './kin.mjs';
 
@@ -127,7 +128,7 @@ for (const [bot, pick] of Object.entries(BOTS)) {
         if (ev) for (const k of kinDeadRefs(card, ev, st)) kinDead.set(k, (kinDead.get(k) ?? 0) + 1);
         for (const r of ['spouse', 'child', 'grandchild']) {
           const f = focusOf(st, r);
-          if (f && !f.alive && !omenNoName(card, st)) deadNamed++;
+          if (f && !f.alive && !omenNoName(card)) deadNamed++;
         }
         const kids = st.kin.filter((m) => m.role === 'child' && m.alive && !m.left);
         if (kids.length > 1) {
@@ -236,9 +237,10 @@ check('  ตัวควบคุม qx อายุ +20 ต้องหลุ�
 check('คนที่จากไปไม่กลับมามีชีวิต', revive);
 check('การ์ดไม่เรียกชื่อคนที่จากไป', deadNamed);
 {
-  const st = { kin: [{ role: 'child', alive: false, name: 'สมชาย' }] };
-  const omen = { id: 'isekai_omen_x', title: 'ลาง', text: 'หมาหอนทั้งคืน' };
-  const ok = omenNoName(omen, st) && !omenNoName({ ...omen, text: 'สมชายมายืนหน้าบ้าน' }, st) && !omenNoName({ ...omen, id: 'old_x' }, st);
+  // ชื่อคนตาย "ดิน" เป็นส่วนหนึ่งของคำในลางฝัน
+  const dream = ENTRY_OMENS.find((o) => o.id === 'dream');
+  const omen = { id: 'isekai_omen_dream', title: dream.title, text: dream.text };
+  const ok = omen.text.includes('ดิน') && omenNoName(omen) && !omenNoName({ ...omen, text: `ดินมายืนหน้าบ้าน ${omen.text}` }) && !omenNoName({ ...omen, id: 'old_x' });
   check('  ตัวควบคุม ลางที่เอ่ยชื่อคนตาย และการ์ดอื่น ยังถูกนับ', ok ? 0 : 1);
 }
 // B138: ด่านคงที่ไล่ทุกการ์ด (ครอบการ์ดที่บอทยังไม่เคยเจอ) + ด่านตอนเล่นจริง (จับเงื่อนไขที่เขียนไว้แต่ไม่ตรงคนที่เอ่ยถึง)
