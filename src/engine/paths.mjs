@@ -4,6 +4,7 @@
 // st.paths = { <id>: ขั้น 1..n } · สายที่ยังไม่ถึงขั้นแรกไม่มีคีย์ · ชีวิตที่ไม่ถึงสักสายไม่มี st.paths
 // ends = ชื่อตอนจบคู่กับ steps ทีละขั้น · ตัวสุดท้ายคือชื่อปลายสาย
 // ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง (เลขขั้นอยู่ใน unreached)
+import { isGone } from './isekai.mjs';
 import { CLASSES, GATE_FLAG, standingOf } from './life.mjs';
 
 export const LIFE_PATHS = [
@@ -102,6 +103,8 @@ export const pathReach = (st) => LIFE_PATHS.map((p) => ({ ...p, got: Math.max(st
 
 // ตอนจบบนการ์ดตาย: เทียบเป็นสัดส่วนเพราะสายยาวไม่เท่ากัน · เสมอกันเรียงตามตาราง (sort คงลำดับ)
 export function pathEndings(st) {
+  // คนหายไม่มีศพยังไม่ถือว่าจากไป จึงไม่ตั้งชื่อตอนจบ · โลกสิ้นไม่ใช่คนหาย
+  if (isGone(st) && !st.worldEnded) return [];
   const far = (p) => p.got / p.steps.length;
   return pathReach(st).filter((p) => p.got).sort((a, b) => far(b) - far(a)).slice(0, 3)
     .map((p) => ({ id: p.id, path: p.name, step: p.steps[p.got - 1], name: p.ends[p.got - 1], tip: p.got === p.steps.length }));

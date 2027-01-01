@@ -265,7 +265,7 @@ Flags:
   - others: `next-life-book-v1`, `-memorial-v1`, `-memorial-seen-v1`, `-pics-v1`, `-whisper-v1`, `-isekai-speed-v1`
   - **`harness/keep.mjs` guards that these key names never change.**
 
-## 11. Goal line
+## 11. Milestone paths
 - `paths.mjs` `pathReach` / `pathEndings` are read-only views of the 8 milestone paths, used by the milestone panel and the death card.
 
 ## 12. Gotchas

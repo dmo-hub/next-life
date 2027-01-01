@@ -136,9 +136,8 @@ function statusBar(card, s, box) {
     heart.setAttribute('aria-label', 'ใกล้ตาย');
     age.append(heart);
   }
-  const right = sbRight(age, lifeMoneyRow(s));
-  right.append(milestoneButton(box));
-  r1.append(avatar(card.age), who, right);
+  age.prepend(milestoneButton(box));
+  r1.append(avatar(card.age), who, sbRight(age, lifeMoneyRow(s)));
   const delta = st.dead ? null : yearDelta(card.age, s);
   const ul = el('ul', 'sb-m');
   for (const k of SHOWN_STATS) {

@@ -9781,6 +9781,8 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   const got = E.pathEndings(st);
   check('ใบ 488 เรียงตามสัดส่วน ตัดที่ 3', got.map((e) => e.id).join() === 'family,wealth,politics', got.map((e) => e.id).join());
   check('ใบ 488 ปลายสายได้ชื่อพิเศษ', got[0].tip && got[0].name === 'ต้นไม้ใหญ่สี่รุ่น' && !got[1].tip);
+  check('ใบ 488 คนหายไม่มีศพ = ไม่มีตอนจบทุกสาย', E.pathEndings({ ...st, tripLost: true }).length === 0);
+  check('ใบ 488 โลกสิ้นไม่ใช่คนหาย ยังมีตอนจบ', E.pathEndings({ ...st, worldEnded: true }).length === 3);
   const old = E.newLife(488, content);
   old.edu = 'อุดมศึกษา';
   const before = JSON.stringify(old);
