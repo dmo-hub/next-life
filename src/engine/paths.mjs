@@ -2,18 +2,28 @@
 // อ่านจากช่องและธงที่มีอยู่ ไม่ดึงเลขสุ่ม ไม่มีอะไรในชีวิตอ่านกลับ
 // มั่งคั่ง 2 และ 3 ต้องอยู่ระดับนั้นติดกันหลายปี ตัวนับอยู่ใน st.wealthHold = { age ปีที่นับล่าสุด, two, three }
 // st.paths = { <id>: ขั้น 1..n } · สายที่ยังไม่ถึงขั้นแรกไม่มีคีย์ · ชีวิตที่ไม่ถึงสักสายไม่มี st.paths
+// ends = ชื่อตอนจบคู่กับ steps ทีละขั้น · ตัวสุดท้ายคือชื่อปลายสาย
 // ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง (เลขขั้นอยู่ใน unreached)
+import { isGone } from './isekai.mjs';
 import { CLASSES, GATE_FLAG, standingOf } from './life.mjs';
 
 export const LIFE_PATHS = [
-  { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'], unreached: [4] },
-  { id: 'office', name: 'ราชการ/ยศ', steps: ['เข้ารับราชการ', 'ขั้นกลาง', 'ขั้นสูง', 'ยอดสาย'] },
-  { id: 'politics', name: 'การเมือง', steps: ['ผู้นำท้องถิ่น', 'นายก อบต.', 'ส.ส.', 'หัวหน้าพรรค', 'นายกฯ'], unreached: [4] },
-  { id: 'business', name: 'ธุรกิจ', steps: ['ค้าขาย', 'เปิดกิจการ', 'มีลูกจ้าง/ลงทุน', 'เศรษฐี'], unreached: [3] },
-  { id: 'dharma', name: 'ธรรม/มู', steps: ['ทำบุญสม่ำเสมอ', 'บวช/เข้าสำนัก', 'คนนับถือ', 'ผู้มีบารมี'], unreached: [1, 3, 4] },
-  { id: 'family', name: 'ครอบครัว', steps: ['แต่งงาน', 'มีลูก', 'มีหลาน', 'สี่รุ่นพร้อมหน้า'] },
-  { id: 'wealth', name: 'มั่งคั่ง', steps: ['มีบ้าน', 'ฐานะขยับ 2 ขั้น', 'มั่งคั่ง'] },
-  { id: 'shortcut', name: 'ทางลัด', steps: ['เงินก้อนแรก', 'รวยทางลัด', 'รอดจนตายไม่โดนจับ'] },
+  { id: 'learn', name: 'เรียน', steps: ['จบประถม', 'ม.ปลาย/อาชีวะ', 'ปริญญาตรี', 'สูงกว่าตรี'], unreached: [4],
+    ends: ['อ่านออกเขียนได้', 'มีวิชาติดตัว', 'รูปรับปริญญาข้างฝา', 'ครูของครู'] },
+  { id: 'office', name: 'ราชการ/ยศ', steps: ['เข้ารับราชการ', 'ขั้นกลาง', 'ขั้นสูง', 'ยอดสาย'],
+    ends: ['คนในเครื่องแบบ', 'หัวหน้าที่ลูกน้องเกรงใจ', 'ผู้ใหญ่ในกรม', 'ยอดบันไดราชการ'] },
+  { id: 'politics', name: 'การเมือง', steps: ['ผู้นำท้องถิ่น', 'นายก อบต.', 'ส.ส.', 'หัวหน้าพรรค', 'นายกฯ'], unreached: [4],
+    ends: ['คนที่ชาวบ้านเรียกหา', 'นายกของตำบล', 'เสียงจากบ้านเกิดในสภา', 'คนถือธงพรรค', 'หนึ่งคนที่ได้นำประเทศ'] },
+  { id: 'business', name: 'ธุรกิจ', steps: ['ค้าขาย', 'เปิดกิจการ', 'มีลูกจ้าง/ลงทุน', 'เศรษฐี'], unreached: [3],
+    ends: ['คนหน้าแผง', 'ป้ายร้านชื่อตัวเอง', 'นายจ้างที่จ่ายตรงวัน', 'ตำนานตลาดเช้า'] },
+  { id: 'dharma', name: 'ธรรม/มู', steps: ['ทำบุญสม่ำเสมอ', 'บวช/เข้าสำนัก', 'คนนับถือ', 'ผู้มีบารมี'], unreached: [1, 3, 4],
+    ends: ['ขาประจำหน้าวัด', 'ศิษย์มีครู', 'คนที่เขายกมือไหว้ก่อน', 'ร่มโพธิ์ของคนทั้งคุ้ม'] },
+  { id: 'family', name: 'ครอบครัว', steps: ['แต่งงาน', 'มีลูก', 'มีหลาน', 'สี่รุ่นพร้อมหน้า'],
+    ends: ['คนมีคู่', 'เสาหลักของบ้าน', 'คนที่หลานวิ่งหา', 'ต้นไม้ใหญ่สี่รุ่น'] },
+  { id: 'wealth', name: 'มั่งคั่ง', steps: ['มีบ้าน', 'ฐานะขยับ 2 ขั้น', 'มั่งคั่ง'],
+    ends: ['มีหลังคาของตัวเอง', 'ยกฐานะทั้งบ้าน', 'กินใช้ไม่หมดในชาติเดียว'] },
+  { id: 'shortcut', name: 'ทางลัด', steps: ['เงินก้อนแรก', 'รวยทางลัด', 'รอดจนตายไม่โดนจับ'],
+    ends: ['มือเคยจับเงินร้อน', 'เสี่ยที่ไม่มีใครถามที่มา', 'ความลับที่ลงโลงไปด้วย'] },
 ];
 
 const OFFICE_LADDERS = ['gov', 'army', 'police'];
@@ -32,6 +42,8 @@ const NOW = {
   learn: (st) => {
     if (st.edu === 'อุดมศึกษา') return 3;
     if (st.edu === 'อาชีวะ' || st.school === 'uni' || (UPPER_SCHOOLS.includes(st.school) && st.age >= 18)) return 2;
+    // เซฟก่อนมี st.paths: ด่านจบ ม.ปลายที่เคยตอบยังอยู่ใน log
+    if (st.log?.some((e) => e.id === 'school_gate_upper')) return 2;
     return st.edu ? 1 : 0;
   },
   office: (st) => (st.ladder && OFFICE_LADDERS.includes(st.ladder.id) ? OFFICE_STEP[st.ladder.rank] ?? 0 : 0),
@@ -56,7 +68,8 @@ const NOW = {
   wealth: (st) => (st.flags.home_owner && !st.flags.home_inherited ? 1 : 0),
   shortcut: (st) => {
     const had = st.paths?.shortcut ?? 0;
-    if (!had && !openedHere(st, 'mo7')) return 0;
+    // ต้องเคยรับเงินผิดทางในชีวิตนี้ เปิดโหนดทางลัดอย่างเดียวไม่นับ · ฟอกแล้วธงหลุดก็ยังมีอายุที่เคยติด
+    if (!had && !st.flags.dirty_money && st.flagAge?.dirty_money === undefined) return 0;
     const got = had >= 2 || (st.workFrom !== null && standingOf(st) >= rich());
     if (!got) return 1;
     return st.dead && !st.flags.caught_fraud ? 3 : 2;
@@ -86,4 +99,16 @@ export function recordPaths(st) {
     const step = NOW[id](st);
     if (step > (st.paths?.[id] ?? 0)) (st.paths ??= {})[id] = step;
   }
+}
+
+// ขั้นที่ถึงต่อสายไว้ให้หน้าจออ่าน ไม่เขียน state: เซฟก่อนมี st.paths ยังเห็นขั้นจากสิ่งที่มีอยู่ตอนนี้
+export const pathReach = (st) => LIFE_PATHS.map((p) => ({ ...p, got: Math.max(st.paths?.[p.id] ?? 0, NOW[p.id](st)) }));
+
+// ตอนจบบนการ์ดตาย: เทียบเป็นสัดส่วนเพราะสายยาวไม่เท่ากัน · เสมอกันเรียงตามตาราง (sort คงลำดับ)
+export function pathEndings(st) {
+  // คนหายไม่มีศพยังไม่ถือว่าจากไป จึงไม่ตั้งชื่อตอนจบ · โลกสิ้นไม่ใช่คนหาย
+  if (isGone(st) && !st.worldEnded) return [];
+  const far = (p) => p.got / p.steps.length;
+  return pathReach(st).filter((p) => p.got).sort((a, b) => far(b) - far(a)).slice(0, 3)
+    .map((p) => ({ id: p.id, path: p.name, step: p.steps[p.got - 1], name: p.ends[p.got - 1], tip: p.got === p.steps.length }));
 }
