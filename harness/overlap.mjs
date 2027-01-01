@@ -121,7 +121,11 @@ const DEAD_KEYS = 'bond,cause,gen,name,role';
 const deadHere = (s) => s.parents.filter((p) => !p.alive && !p.ancestor).length + (s.kin ?? []).filter((m) => !m.alive && m.role !== 'herd' && !m.cohort).length;
 const deadOf = (s) => s?.deadKin?.length ?? 0;
 const P_CHILD = PATHS.findIndex((p) => p.id === 'child');
-const kidPath = (bot) => (card, rng, h) => (card.kind === 'path' && !card.locked?.[P_CHILD] && P_CHILD < card.choices.length ? P_CHILD : bot(card, rng, h));
+// OVERLAP_MUT=nokid ตัวควบคุม: ถอดทางเป็นลูกออก พื้นจำนวนชาติต้องตก
+const kidPath = (bot) => (card, rng, h) => (card.kind !== 'path' ? bot(card, rng, h) : MUT === 'nokid' ? P_REBORN : !card.locked?.[P_CHILD] && P_CHILD < card.choices.length ? P_CHILD : bot(card, rng, h));
+// ชาติสุดท้ายของฝั่งข้ามมักออกไปต่างโลกก่อนมีลูก — เล่นรุ่นต่อด้วยบอทไม่ข้าม (ค่าซ้อนทับยังสืบ) จนมีลูกหลานให้กลับไปเกิด
+const KID_TRIES = 8;
+const hasKin = (s) => (s.kin ?? []).some((m) => m.alive && (m.role === 'child' || m.role === 'grandchild'));
 
 const P_ISEKAI = PATHS.findIndex((p) => p.id === 'isekai');
 const P_REBORN = PATHS.findIndex((p) => p.id === 'reborn');
@@ -321,7 +325,12 @@ for (const [name, base] of Object.entries(BOTS)) {
         // ฝั่งข้ามไม่เคยเลือกทางเป็นลูก ⇒ ต่ออีกไม่เกิน 3 รุ่นทางเป็นลูก ให้มีพ่อ/แม่ที่เป็นผู้เล่นรุ่นก่อนตายอยู่ในชาติที่ค่า > 0 (ต้องไม่ถูกจำ)
         if (mode === 'ข้าม' && !last.worldEnded) {
           let s = last;
-          for (let k = 0; k < 3; k++) {
+          const grow = MUT === 'nokid' ? kidPath(stayer(base)) : stayer(base);
+          for (let t = 0; t < KID_TRIES && !s.worldEnded && !hasKin(s); t++) {
+            const af = playAfterlife(s, grow);
+            ({ state: s } = playLife(mixSeed(seed ^ 0x51d5, i * 7919 + t), content, stayer(base), undefined, nextLife(af)));
+          }
+          for (let k = 0; k < 3 && !s.worldEnded; k++) {
             const af = playAfterlife(s, kidPath(base));
             if (s.parents.some((p) => p.ancestor && !p.alive)) r.kidAncestor++;
             if ((af.heir.deadKin?.length ?? 0) !== deadOf(s) + deadHere(s)) r.deadBad++;
@@ -369,7 +378,8 @@ if (iskMiss.length) fail(`การ์ดต่างโลกขั้นซ้
 if (!cross.some((r) => r.deadMax)) fail('ฝั่งข้ามโลกไม่มีตระกูลไหนจำคนตายได้ — ตัววัดรายชื่อไม่ได้วัดอะไร');
 if (!sum('ghost')) fail(`ฝั่งข้ามโลกไม่มีการ์ด ${GHOST}* ออกเลย`);
 if (!sum('ghostDana')) fail('ไม่มีใครเลือกทำบุญให้ผีทั่วไป — ตัววัดบัญชีทานไม่ได้วัดอะไร');
-if (!sum('kidAncestor')) fail('ไม่มีชาติค่า > 0 ที่พ่อ/แม่ผู้เล่นรุ่นก่อนตาย — ตัววัด "ไม่จำชาติก่อนของตัวเอง" ไม่ได้วัดอะไร');
+// พื้น = n (วัดได้ 70 ชาติที่ n 30) — ถึงแค่ชาติสองชาติคือผ่านด้วยความบังเอิญ
+if (sum('kidAncestor') < n) fail(`ชาติค่า > 0 ที่พ่อ/แม่ผู้เล่นรุ่นก่อนตายมี ${sum('kidAncestor')} ชาติ ต่ำกว่าพื้น ${n} — ตัววัด "ไม่จำชาติก่อนของตัวเอง" วัดได้ไม่พอ`);
 
 // (8) ต่อขั้นจากชีวิตจริง + ตารางก่อน/หลังทริป
 const planBy = {};
