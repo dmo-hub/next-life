@@ -46,7 +46,7 @@ const KEYS = {
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
-  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'path', 'health', 'relations', 'taught', 'arranged'],
+  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'years', 'bond', 'path', 'path_not', 'health', 'relations', 'taught', 'arranged'],
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', 'spend', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
@@ -510,6 +510,9 @@ export const rules = [
           // มีแต่ลูกที่ลงทางเรียนไว้ · role อื่นผ่านด่านได้แต่การ์ดไม่มีวันออก
           if (f.path !== undefined && f.role !== 'child') r(`${p}.path`, `path ใช้ได้เฉพาะ role child (ได้ ${f.role}) เพราะมีแต่ลูกที่บันทึกทางเรียน`);
           else if (f.path !== undefined && !(isObj(f.path) && Object.keys(f.path).length && Object.entries(f.path).every(([s, v]) => Object.hasOwn(KID_PATH, s) && KID_PATH[s].includes(v)))) r(`${p}.path`, `path ต้องเป็น {ขั้น: ทาง} ตาม KID_PATH: ${Object.entries(KID_PATH).map(([s, v]) => `${s}=${v.join('|')}`).join(' ')}`);
+          // ลูกที่ยังไม่มีขั้นนั้นผ่านเสมอ · ค่าที่สะกดผิดจะไม่กันใครเลย จึงตรวจกับ KID_PATH ทุกค่า
+          if (f.path_not !== undefined && f.role !== 'child') r(`${p}.path_not`, `path_not ใช้ได้เฉพาะ role child (ได้ ${f.role}) เพราะมีแต่ลูกที่บันทึกทางเรียน`);
+          else if (f.path_not !== undefined && !(isObj(f.path_not) && Object.keys(f.path_not).length && Object.entries(f.path_not).every(([s, v]) => Object.hasOwn(KID_PATH, s) && [].concat(v).length && [].concat(v).every((x) => KID_PATH[s].includes(x))))) r(`${p}.path_not`, `path_not ต้องเป็น {ขั้น: ทางหรือรายการทาง} ตาม KID_PATH: ${Object.entries(KID_PATH).map(([s, v]) => `${s}=${v.join('|')}`).join(' ')}`);
           for (const k of ['health', 'relations']) if (f[k] !== undefined && !bound(f[k])) r(`${p}.${k}`, 'ต้องเป็น {min, max} 0–100');
         });
       }

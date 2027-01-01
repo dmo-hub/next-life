@@ -198,8 +198,9 @@ function famCond(f, L) {
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
   const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
   const kidPath = f.path ? ` ที่${Object.entries(f.path).map(([s, v]) => esc(L.kidPath[s][v])).join(' และ ')}` : '';
+  const kidPathNot = f.path_not ? ` ที่ไม่ได้${Object.entries(f.path_not).flatMap(([s, v]) => [].concat(v).map((x) => esc(L.kidPath[s][x]))).join('หรือ')}` : '';
   const arranged = f.arranged ? 'ที่ผู้ใหญ่พามา' : '';
-  const who = `${role}${arranged}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}${kidPath}`;
+  const who = `${role}${arranged}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}${kidPath}${kidPathNot}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
