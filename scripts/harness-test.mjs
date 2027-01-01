@@ -988,6 +988,22 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   // ตัวควบคุม: ถอดใบวัยเด็กออก เหตุไม่ครบวัย ต้องกลับไปนัดในช่วงเดิม
   const short = plans(real.events.filter((e) => !(byId.has(e.id) && e.when.age[0] === 6)), 600).filter((x) => byId.has(x.event));
   check('ใบ 223 ตัวควบคุม: เหตุใบไม่ครบวัยคงช่วง 15–70', short.length > 0 && short.every((x) => x.age >= 15 && x.age <= 70), `${short.filter((x) => x.age < 15 || x.age > 70).length}/${short.length}`);
+  // ใบขอฝน: ปุ่มร่วมพิธีซ่อนจากอิสลาม/คริสต์ และมีปุ่มคู่ที่เห็นเฉพาะสองศาสนานั้น
+  const rain = byId.get('drift_saltrain_mid_01');
+  const shown = (religion) => {
+    for (let k = 0; k < 80; k++) {
+      const st = newLife(mixSeed(223, k), real);
+      Object.assign(st, { age: 49, money: 1e6, health: 100, religion, scheduled: [{ event: rain.id, age: 50, drift: true }], queue: [], due: [] });
+      for (let i = 0; i < 25 && !st.dead && st.age <= 50; i++) {
+        const card = E.nextCard(st);
+        if (card.id === rain.id) return rain.choices.map((c) => c.id).filter((id, n) => !card.hidden?.[n] && (id === 'c1' || id === 'c5')).join();
+        if (card.choices?.length) E.choose(st, card.choices.findIndex((_, n) => !card.locked?.[n] && !card.hidden?.[n]));
+      }
+    }
+    return 'ไม่ออกใบ';
+  };
+  const seenBy = ['พุทธ', 'อิสลาม', 'คริสต์'].map((r) => `${r}=${shown(r)}`).join(' ');
+  check('ใบ 223 ใบขอฝน: พุทธเห็นปุ่มร่วมลงขัน · อิสลาม/คริสต์เห็นปุ่มผ้าคลุมโอ่งแทน', seenBy === 'พุทธ=c1 อิสลาม=c5 คริสต์=c5', seenBy);
 }
 
 // เหตุแต่งหนึ่งเหตุหลายใบตามวัย (world-drift ใบ 489): นัดเป็นเหตุ แล้วหยิบใบตามอายุในปีที่นัด
