@@ -554,8 +554,8 @@ function replaceLostRival(st) {
   const m = addMember(st, 'peer', { cohort: true, id: old.id + 1, sex: st.sex, born: st.birthYear });
   m.tie = 'rival';
   delete old.cohort;
-  // คนมาใหม่ไม่มีอดีตร่วมให้ใบเพื่อนรุ่นช่วงหลังเล่า · สองใบนั้นออกจากนัดอย่างเดียว ถอนนัดจึงพอ
-  st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
+  // คนมาใหม่ไม่มีอดีตร่วมให้ใบเพื่อนรุ่นช่วงหลังเล่าหรือให้มาขอยืมเงิน (decisions 1563) · ใบพวกนี้ออกจากนัดอย่างเดียว ถอนนัดจึงพอ
+  st.scheduled = st.scheduled.filter((x) => !['cohort_mid', 'cohort_old', 'cohort_loan'].includes(x.event));
   return m;
 }
 
@@ -14033,7 +14033,9 @@ function makeHeir(af, r) {
   const deadKin = overlap && !pupil ? [...(st.deadKin ?? []), ...deadKinOf(st)] : [];
   const kinGone = blood ? kinGoneOf(st, blood) : [];
   // นัดรอได้ที่ยังค้าง (ใบ 145) ตกถึงทายาทในตระกูลเป็นการ์ดฝั่งทายาท (heir) · นัดที่ไม่มีการ์ดฝั่งทายาทจบไปกับผู้ตาย
-  const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event]).map((x) => x.heir))] : [];
+  // เงินที่ให้ยืม: เขาตายก่อนเรา = ไม่มีใครมาคืนทายาท (decisions 1562) · ใบปิดเรื่องสลับตอนถึงปีนัดเท่านั้น จึงต้องกรองตรงนี้ด้วย
+  const lenderGone = (x) => x.who !== undefined && st.content.events.find((e) => e.id === x.heir)?.lend_end && !st.kin.some((m) => m.id === x.who && m.alive);
+  const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event] && !lenderGone(x)).map((x) => x.heir))] : [];
   return {
     seed: mixSeed(st.seed, 0x5eed + gen),
     gen: gen + 1 + af.isekaiLives.length,
