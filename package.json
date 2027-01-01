@@ -63,5 +63,8 @@
   },
   "dependencies": {
     "yaml": "2.8.1"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2"
   }
 }
