@@ -12450,8 +12450,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const { moneyRatios, monthlyIncome } = await import('../src/engine/life.mjs');
   const content = loadContent();
   const cards = content.events.filter((e) => e.id.startsWith('stats_high_rich_'));
-  const want = { ทำงาน: [12, 35], กลางคน: [20, 52], ชรา: [50, 65] };
-  check('ใบ 136 การ์ด 11 รายการ เกณฑ์ 12/20/50 และรายได้ 2 เท่า', cards.length === 11 && cards.every((c) => c.when.money_x.min === want[c.stage]?.[0] && c.when.income_x.min === 2), cards.map((c) => c.id).join());
+  const want = { ทำงาน: [6, 35], กลางคน: [10, 52], ชรา: [25, 65] };
+  check('ใบ 136 การ์ด 11 รายการ เกณฑ์ 6/10/25 และรายได้ 2 เท่า', cards.length === 11 && cards.every((c) => c.when.money_x.min === want[c.stage]?.[0] && c.when.income_x.min === 2), cards.map((c) => c.id).join());
   // รายได้ต่อเดือนเป็นกี่เท่าค่าแรงขั้นต่ำ = k
   const rich = (age, k) => {
     const st = newLife(136, content);
