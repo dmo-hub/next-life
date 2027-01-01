@@ -2,12 +2,13 @@
 # feud_heir ไม่มี weight เพราะเกมนัดเองหลังคู่อริตาย ใส่แล้วจะออกทางกองสุ่มซ้ำ
 events:
   - id: feud_open_school
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: วัยรุ่น
     years: [2500, 2650]
     weight: 3
-    when: {family: [{role: peer, alive: true, tie: rival, feud: [none, honor, rival]}]}
+    when: {school: [lower, upper, voc], family: [{role: peer, alive: true, tie: rival, feud: [none, honor, rival]}]}
     title: "กระดานหน้าโรงเรียน"
     text: "ครูติดคะแนนสอบบนกระดานหน้าโรงเรียน ชื่อคุณอยู่เหนือชื่อ{ชื่อเพื่อนรุ่น}บรรทัดเดียว ห่างกันคะแนนเดียว {ชื่อเพื่อนรุ่น}ใช้นิ้วจิ้มเลขนั้นแล้วบอกว่า 'เทอมหน้าเจอกัน'"
     choices:
@@ -17,6 +18,7 @@ events:
       - {id: shrug, text: "บอกว่าไม่ได้แข่งด้วย", effects: {happiness: 1}, result: "{ชื่อเพื่อนรุ่น}ยืนหน้ากระดานต่อคนเดียว", merit: [{cat: neutral}]}
 
   - id: feud_village
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: ทำงาน
@@ -32,6 +34,7 @@ events:
       - {id: yield, text: "ยกให้เขาไปก่อนปีนี้", effects: {money: {unit: income_x, amount: -0.2}, relations: 1}, result: "{ชื่อเพื่อนรุ่น}มองคุณเดินกลับ จนลืมเปิดคันนา", merit: [{cat: neutral}]}
 
   - id: feud_land
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
@@ -47,6 +50,7 @@ events:
       - {id: give, text: "ปล่อยสองศอกนั้นไป", effects: {happiness: -1}, result: "ปีนั้นกล้วยของ{ชื่อเพื่อนรุ่น}ขึ้นตรงที่ดินสองศอกพอดี", merit: [{cat: dana, level: 1}]}
 
   - id: feud_trade
+    away_block: [abroad, monk]
     type: A
     category: work_money
     stage: ทำงาน
@@ -62,6 +66,7 @@ events:
       - {id: share, text: "แบ่งกันขายคนละอย่าง", effects: {network: 1}, family: [{feud: honor}], result: "ใครถามหาของที่ไม่มี คุณชี้ข้ามถนน", merit: [{cat: help_others, level: 1}]}
 
   - id: feud_down
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
@@ -77,6 +82,7 @@ events:
       - {id: pass, text: "เดินผ่านไปเหมือนไม่เห็น", effects: {happiness: -1}, result: "คุณเดินอ้อมกลับอีกทาง ไกลกว่าเดิมเท่าตัว", merit: [{cat: neutral}]}
 
   - id: feud_mediate
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
@@ -92,6 +98,7 @@ events:
       - {id: refuse, text: "ขอตัวกลับ ไม่นั่ง", effects: {relations: -1}, result: "เดินถึงหน้าบ้านยังได้ยินผู้ใหญ่เรียกตามหลัง", merit: [{cat: neutral}]}
 
   - id: feud_apology
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน
@@ -107,6 +114,7 @@ events:
       - {id: proud, text: "บอกตัวเองว่าเขาเริ่มก่อน", effects: {happiness: 1}, result: "คืนนั้นคุณทวนเรื่องตั้งแต่ต้น หยุดตรงกลางทุกรอบ", merit: [{cat: neutral}]}
 
   - id: feud_old
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: ชรา
@@ -122,6 +130,7 @@ events:
       - {id: tired, text: "บอกว่าวันนี้ตาไม่ดี", effects: {happiness: -1}, result: "กระดานถูกทิ้งไว้บนแคร่ เขาบอกว่าไว้ค่อยมาใหม่", merit: [{cat: neutral}]}
 
   - id: feud_heir
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: กลางคน

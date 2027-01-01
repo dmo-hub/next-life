@@ -554,6 +554,8 @@ function replaceLostRival(st) {
   const m = addMember(st, 'peer', { cohort: true, id: old.id + 1, sex: st.sex, born: st.birthYear });
   m.tie = 'rival';
   delete old.cohort;
+  // คนมาใหม่ไม่มีอดีตร่วมให้ใบเพื่อนรุ่นช่วงหลังเล่า · สองใบนั้นออกจากนัดอย่างเดียว ถอนนัดจึงพอ
+  st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
   return m;
 }
 
@@ -8635,6 +8637,7 @@ function drawCard(st) {
     // years ของเหตุการณ์กั้นปีปฏิทินจริง — ด่าน build ตรวจปีสินทรัพย์/ระบบจาก years จึงต้องบังคับที่นี่ด้วย
     const year = st.birthYear + st.age;
     arcDefer(st);
+    feudHold(st);
     awayDefer(st);
     waitDefer(st, year);
     let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
@@ -8733,6 +8736,16 @@ function waitDefer(st, year) {
     }
     const e = ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
     if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
+  }
+}
+
+// ใบเพื่อนรุ่นวัยทำงานกับวัยปลายไม่ออกตอนเป็นคู่อริ: เลื่อนนัดทีละปีจนอายุนัดสูงสุดของใบ คืนดีทันก็ยังเจอ · ไม่ดึงเลขสุ่ม
+const FEUD_HELD = ['cohort_mid', 'cohort_old'];
+function feudHold(st) {
+  if (!isEnemy(cohortOf(st))) return;
+  for (const [event, mid] of COHORT_PLAN.meets) {
+    if (!FEUD_HELD.includes(event) || st.age >= mid + COHORT_PLAN.spread) continue;
+    for (const x of st.scheduled) if (x.event === event && x.age === st.age) x.age += 1;
   }
 }
 
