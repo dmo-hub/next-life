@@ -1165,6 +1165,59 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 481 ชีวิตจริงจดเรื่องจากการ์ดได้ แผงมีเรื่อง และหลังตายซ่อนหมด', wrote > 0 && shown > 0 && after === 0, `จด ${wrote} · มีเรื่อง ${shown} · หลังตาย ${after}`);
 }
 
+// คนใกล้สุดพูดถึงเรา (ใบ 482)
+{
+  const E = await import('../src/engine/index.mjs');
+  const { closingVoices, VOICE_MAX } = await import('../src/engine/shared-past.mjs');
+  const { BOND_START } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const st = Object.assign(newLife(482, content), { age: 60, kin: [], log: [], parents: [] });
+  const born = (age) => st.birthYear + st.age - age;
+  const p = (role, id, bond, extra = {}) => ({ id, role, bond, alive: true, born: born(30), sex: 'หญิง', name: `n${id}`, ...extra });
+  const say = () => closingVoices(st, BOND_START);
+  const who = () => say().map((v) => v.who).join();
+  st.kin = [p('spouse', 1, 50, { since: 27 }), p('child', 2, 90), p('sibling', 4, 60, { born: born(40) }), p('grandchild', 5, 40, { born: born(10) })];
+  check('ใบ 482 ไม่เกิน 3 คน เรียงตามความผูกพัน', VOICE_MAX === 3 && who() === 'n2,n4,n1', who());
+  st.kin = [p('child', 3, 70), p('spouse', 1, 70, { since: 27 }), p('grandchild', 5, 70, { born: born(10) })];
+  check('ใบ 482 ผูกพันเท่ากันเรียงตามจำนวนเรื่องแล้วบทบาท', who() === 'n1,n3,n5', who());
+  const out = [p('child', 2, 99, { alive: false, diedAge: 5 }), p('spouse', 1, 99, { since: 27, status: 'divorced' }), p('partner', 6, 99, { since: 20, status: 'ex' }), p('courter', 7, 99, { since: 20 }), p('pet', 8, 99), p('peer', 9, 99), p('child', 10, 99, { born: born(2) }), p('child', 12, 99, { paternity: 'cut' })];
+  st.kin = out;
+  check('ใบ 482 ตายก่อน หย่า แฟนเก่า คนจีบ สัตว์ เพื่อนรุ่น เด็กยังพูดไม่ได้ ลูกที่ตัดขาด ไม่พูด', say().length === 0, who());
+  st.kin = [];
+  st.parents = [{ role: 'parent', sex: 'หญิง', alive: true, name: 'แม่จริง', bond: 99 }];
+  check('ใบ 482 พ่อแม่ไม่มีเรื่องจากการ์ด = ไม่พูด (เรื่องใหญ่เหลือแต่การตาย)', say().length === 0);
+  st.log = [{ id: 'baby_spoon_01', age: 1, mem: ['p0'] }];
+  check('ใบ 482 พ่อแม่พูดจากการ์ด', say()[0]?.say === 'ยังทำเสียงรถไฟแบบเดิมได้อยู่ ถ้ามีคนจะกิน', JSON.stringify(say()));
+  st.parents = [];
+  st.kin = [p('child', 2, 90)];
+  st.log = [{ id: 'mid_kid_uni_01', age: 47, mem: [2] }, { id: 'old_kids_care_02', age: 55, mem: [2] }];
+  check('ใบ 482 การ์ดมาก่อนเรื่องใหญ่ หลายใบเอาใบใหม่สุด', say()[0].say.startsWith('ตอนเย็นมือยังจะกดเบอร์นั้น'), say()[0].say);
+  st.log = [{ id: 'legend_nursery_01', age: 35, mem: [2] }];
+  check('ใบ 482 ใบที่ลูกจำไม่ได้ ใช้แถวเกิดแทน', say()[0].say === 'ตั้งแต่จำความได้ก็มีอยู่ตรงนั้นแล้ว', say()[0].say);
+  st.log = [];
+  st.kin = [p('spouse', 1, 90, { since: 27, reconciledAge: 46 })];
+  check('ใบ 482 เรื่องใหญ่เอาเรื่องใหม่สุด', say()[0].say.startsWith('วันกลับมากินข้าว'), say()[0].say);
+
+  st.kin = [p('grandchild', 5, 90, { born: born(10) }), p('grandchild', 11, 80, { born: born(8) }), p('child', 2, 40)];
+  check('ใบ 482 ประโยคเดียวกันไม่ขึ้นสองรอบ คนถัดไปได้พูดแทน', who() === 'n5,n2', who());
+  const first = (card) => Math.max(0, (card.choices ?? []).findIndex((_, i) => !card.locked?.[i]));
+  let spoke = 0, dup = 0, young = 0, same = 0, cards = 0;
+  for (let seed = 0; seed < 80; seed++) {
+    let death = null;
+    const end = E.playLife(seed, content, first, (card) => { if (card.kind === 'death') death = card; }).state;
+    if (!death) continue;
+    cards++;
+    if (death.voices) {
+      spoke++;
+      const names = new Set(death.voices.map((v) => v.who));
+      if ((death.fates ?? []).some((f) => names.has(f.name))) dup++;
+      if (death.short) young++;
+      if (JSON.stringify(closingVoices(end, BOND_START)) === JSON.stringify(death.voices)) same++;
+    }
+  }
+  check('ใบ 482 ชีวิตจริง: มีคนพูด · ลูกที่พูดไม่ซ้ำที่แท็บครอบครัว · ตายเด็กไม่มี · คิดซ้ำได้คำเดิม', spoke > 0 && dup === 0 && young === 0 && same === spoke, `การ์ดตาย ${cards} · มีคนพูด ${spoke} · ซ้ำ ${dup} · คำเดิม ${same}`);
+}
+
 // การ์ดจากโค้ดมีครบ 4 ปุ่ม และปุ่มที่เติมต่อท้าย: การ์ดชวนข้ามโลกกดปุ่มใหม่แล้วชีวิตเดินต่อเหมือนปฏิเสธ
 {
   const E = await import('../src/engine/index.mjs');

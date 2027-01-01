@@ -1498,27 +1498,27 @@ function memoryChild(st, ev) {
 
 const pastMajor = (st, m) => {
   const out = [];
-  const add = (age, text) => age !== undefined && age !== null && age >= 0 && out.push({ age, text });
+  const add = (age, text, k) => age !== undefined && age !== null && age >= 0 && out.push({ age, text, k });
   const bornAt = m.born === undefined ? undefined : m.born - st.birthYear;
-  if (m.role === 'partner' && m.status !== 'ex' && !m.filled) add(m.since, 'เริ่มคบกัน');
+  if (m.role === 'partner' && m.status !== 'ex' && !m.filled) add(m.since, 'เริ่มคบกัน', 'dating');
   if (m.role === 'spouse') {
-    if (!m.dated?.filled) add(m.dated?.since, 'เริ่มคบกัน');
-    add(m.since, 'แต่งงานกัน');
-    if (m.status === 'apart') add(m.leftAge, 'แยกกันอยู่');
-    add(m.reconciledAge, 'กลับมากินข้าวโต๊ะเดียวกัน');
+    if (!m.dated?.filled) add(m.dated?.since, 'เริ่มคบกัน', 'dating');
+    add(m.since, 'แต่งงานกัน', 'wed');
+    if (m.status === 'apart') add(m.leftAge, 'แยกกันอยู่', 'apart');
+    add(m.reconciledAge, 'กลับมากินข้าวโต๊ะเดียวกัน', 'back');
     add(m.divorcedAge, 'หย่ากัน');
-    if (m.reunited !== undefined) add(m.reunited, `แต่งกันอีกรอบ หลังหย่าไป ${m.reunitedGap} ปี`);
+    if (m.reunited !== undefined) add(m.reunited, `แต่งกันอีกรอบ หลังหย่าไป ${m.reunitedGap} ปี`, 'again');
   }
   if (m.role === 'child' || m.role === 'stepchild') {
-    if (m.adopted) add(bornAt === undefined ? undefined : bornAt + m.adoptAge, `รับเป็นลูกตอนเขา ${m.adoptAge} ขวบ`);
-    else if (m.role === 'child') add(bornAt, 'เกิด');
-    if (m.left) add(m.leftAge, 'ไปอยู่กับอีกบ้าน');
+    if (m.adopted) add(bornAt === undefined ? undefined : bornAt + m.adoptAge, `รับเป็นลูกตอนเขา ${m.adoptAge} ขวบ`, 'adopted');
+    else if (m.role === 'child') add(bornAt, 'เกิด', 'born');
+    if (m.left) add(m.leftAge, 'ไปอยู่กับอีกบ้าน', 'other_home');
   }
   if (m.role === 'sibling') {
-    if (bornAt > 0) add(bornAt, 'เกิด');
-    if (m.left) add(m.leftAge, 'ขนของออกไปอยู่เอง');
+    if (bornAt > 0) add(bornAt, 'เกิด', 'sib_born');
+    if (m.left) add(m.leftAge, 'ขนของออกไปอยู่เอง', 'moved_out');
   }
-  if (m.role === 'grandchild') add(bornAt, 'เกิด');
+  if (m.role === 'grandchild') add(bornAt, 'เกิด', 'grand_born');
   if (!m.alive) add(m.diedAtYou ?? (m.born !== undefined && m.diedAge != null ? bornAt + m.diedAge : undefined), 'จากไป');
   return out;
 };
@@ -1556,6 +1556,77 @@ function nowLine(st, m) {
   if (m.far && !m.left) return 'ตอนนี้อยู่ไกลบ้าน';
   if (m.left) return 'ตอนนี้อยู่กับอีกบ้าน';
   return (st.kin ?? []).some((g) => g.role === 'grandchild' && g.alive && g.of === m.id) ? 'ตอนนี้มีลูกของตัวเองแล้ว' : null;
+}
+
+// คนใกล้สุดพูดถึงเราตอนจากไป (ใบ 482): ทุกประโยคชี้กลับหาเรื่องที่เกิดจริง ไม่บอกว่าเรื่องจบดีหรือร้าย (เกมไม่ได้จดผล)
+const VOICE_MAX = 3;
+const VOICE_BIG = {
+  dating: 'ตอนเริ่มคบกัน ไม่ได้คิดไว้เลยว่าจะต้องมาพูดถึงแบบนี้',
+  wed: 'ยังนับอยู่เลยว่าแต่งกันมากี่ปี',
+  apart: 'ช่วงอยู่คนละบ้าน โต๊ะกินข้าวกว้างกว่าเดิม',
+  back: 'วันกลับมากินข้าวโต๊ะเดียวกัน หยิบจานสองใบเหมือนเดิม',
+  again: 'แต่งกันสองรอบ เลือกคนเดิมทั้งสองรอบ',
+  born: 'ตั้งแต่จำความได้ก็มีอยู่ตรงนั้นแล้ว',
+  adopted: 'เป็นลูกของบ้านนี้เพราะมีคนเลือกไว้',
+  other_home: 'ถึงจะไปโตอีกบ้าน ก็ยังเรียกคำเดิม',
+  sib_born: 'เกิดมาก็มีพี่อยู่ก่อนแล้ว',
+  moved_out: 'วันขนของออกไปอยู่เอง คิดว่าอีกไม่นานก็แวะกลับมา',
+  grand_born: 'เกิดมาก็เป็นหลานของคนนี้แล้ว',
+};
+// ใบที่ไม่มีประโยค (ลูกยังจำความไม่ได้) ใช้เรื่องใหญ่แทน
+const VOICE_CARD = {
+  baby_spoon_01: 'ยังทำเสียงรถไฟแบบเดิมได้อยู่ ถ้ามีคนจะกิน',
+  baby_steps_01: 'แขนยังจำท่านั่งยองกางรอได้',
+  baby_haircut_01: 'ผ้าขาวม้าผืนที่ผูกคอตอนจะตัดผม ยังนึกลายออก',
+  kid_bullied_01: 'รอยช้ำที่แขนวันนั้น ยังจำได้ว่าอยู่ตรงไหน',
+  kid_move_01: 'ตัวแค่นั้น เรื่องย้ายบ้านก็ยังถามความเห็นกันแล้ว',
+  child_dengue_01: 'ไข้สามวันนั้น มือยังจำหน้าผากร้อน ๆ ได้',
+  child_drown_01: 'วันตกคลอง กอดไว้แน่นจนเสื้อตัวเองเปียกไปด้วย',
+  crop_home_plot_01: 'ที่ถามว่าจะปลูกตามตำราหรือแบบแม่ คำตอบวันนั้นยังจำได้',
+  highwater_old_wok_01: 'วันน้ำลดกอดกระทะใบเก่าไว้ ก็มีคนยืนอยู่ข้าง ๆ คนหนึ่ง',
+  patient_one_chair_01: 'ห้าคืนในหอผู้ป่วยรวม ม้านั่งหน้าตึกมีคนอยากอยู่ด้วยเต็มไปหมด',
+  dilemma_father_care_01: 'ร้านข้าวต้มคืนนั้น จำได้ว่ามีคนมารับ',
+  court_go_home_01: 'บอกว่าไม่ต้องคิดมาก แล้วที่บ้านทำกับข้าวเพิ่มตั้งเจ็ดอย่าง',
+  court_go_sick_01: 'คืนที่ไข้สามสิบเก้า คนแรกที่นึกออกก็คนนี้',
+  court_go_trip_01: 'ทะเลเที่ยวนั้นเจอฝนตั้งแต่ลงรถ ฝนแบบนั้นยังพาให้นึกถึง',
+  court_go_fan_01: 'เรื่องพัดลมครึ่งชั่วโมงนั้น ตอนนี้ไม่มีใครเถียงด้วยแล้ว',
+  old_spouse_memory_01: 'กินข้าวหรือยัง วันนี้ถามไปหรือยังนะ',
+  transit_highway_home_01: 'บนรถกลับบ้านสงกรานต์ ถามว่าถึงยังไม่รู้กี่รอบ อยากถามอีกรอบ',
+  school_parade_costume_01: 'คืนที่เพิ่งบอกว่าต้องใส่ชุดทะเล ในบ้านมีแต่ถุงดำกับกล่องกระดาษ',
+  tech_phone_bill_01: 'เดือนที่บิลโทรศัพท์ยาวสองหน้า บอกว่าคุยการบ้าน',
+  mid_kid_uni_01: 'ตอนยืนรอเรื่องค่าเทอมอยู่ที่ประตู ยังจำสีหน้าคนคิดเลขได้',
+  draftee_son_lottery_01: 'วันตรวจเลือก รู้ว่ามีคนมาถึงสนามตั้งแต่เช้ามืด',
+  mid_child_far_01: 'คืนที่บอกว่าได้งานไกลบ้าน ยังอยากถามอีกทีว่าคิดยังไง',
+  old_child_back_01: 'ตอนโทรบอกว่าจะย้ายกลับมา กลัวแต่หลานจะจำหน้าไม่ได้',
+  old_kids_care_02: 'ตอนเย็นมือยังจะกดเบอร์นั้น จะถามว่ากินข้าวหรือยัง',
+};
+// คะแนนผูกพันเสมอกันบ่อย (ผลการ์ดลงทั้งบ้าน) จึงตัดสินต่อด้วยจำนวนเรื่อง บทบาท แล้ว id
+const VOICE_ORDER = ['spouse', 'partner', 'child', 'stepchild', 'sibling', 'grandchild', 'parent'];
+const VOICE_CALL = { spouse: 'คู่ครอง', partner: 'แฟน', child: 'ลูก', stepchild: 'ลูก', sibling: 'พี่น้อง', grandchild: 'หลาน' };
+const BABY_AGE = 2;
+
+// เรื่องจากการ์ดก่อนเรื่องใหญ่ หลายเรื่องเอาใหม่สุด · null = ไม่มีเรื่องให้พูด
+function voiceOf(st, m, key) {
+  const card = (st.log ?? []).findLast((r) => r.mem?.includes(key) && VOICE_CARD[r.id]);
+  if (card) return VOICE_CARD[card.id];
+  const big = pastMajor(st, m).filter((x) => VOICE_BIG[x.k]).sort((a, b) => b.age - a.age)[0];
+  return big ? VOICE_BIG[big.k] : null;
+}
+
+function closingVoices(st, bondOfRole) {
+  const people = [
+    ...(st.parents ?? []).map((p, i) => ({ m: { ...p, role: 'parent' }, key: `p${i}` })),
+    ...(st.kin ?? []).map((m) => ({ m, key: m.id })),
+  ];
+  return people
+    .filter(({ m }) => PAST_ROLES.includes(m.role) && m.alive && !m.gone && m.status !== 'divorced' && m.status !== 'ex' && m.paternity !== 'cut' && !(m.born !== undefined && m.role !== 'parent' && memberAge(st, m) <= BABY_AGE))
+    .map((x) => ({ ...x, say: voiceOf(st, x.m, x.key), n: sharedPast(st, x.m, x.key).length, bond: x.m.bond ?? bondOfRole[x.m.role] }))
+    .filter((x) => x.say)
+    .sort((a, b) => b.bond - a.bond || b.n - a.n || VOICE_ORDER.indexOf(a.m.role) - VOICE_ORDER.indexOf(b.m.role) || String(a.key).localeCompare(String(b.key), 'en', { numeric: true }))
+    // หลานสองคนมีแค่เรื่องเกิดเหมือนกัน — ประโยคซ้ำติดกันอ่านเป็นบั๊ก คนถัดไปได้พูดแทน
+    .filter((x, i, all) => all.findIndex((y) => y.say === x.say) === i)
+    .slice(0, VOICE_MAX)
+    .map(({ m, key, say }) => ({ key, who: m.name ?? (m.role === 'parent' ? (m.sex === 'หญิง' ? 'แม่' : 'พ่อ') : VOICE_CALL[m.role]), say }));
 }
 
 // การเงิน (ใบ 10 · 11 · 14): ผลตอบแทนสินทรัพย์รายปี · ค่าจ้างตามอาชีพ · การ์ดจัดสรรเงิน — ฟังก์ชันล้วน ไม่แตะ DOM/ไฟล์
@@ -9861,7 +9932,13 @@ function deathCard(st) {
   if (pets) card.pets = pets;
   // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)
   const fates = childFates(st, standingOf(st));
-  if (fates) card.fates = fates;
+  // คนใกล้สุดพูดถึงเรา (ใบ 482) · คนหายไม่มีใครรู้ว่าตาย และตายตอนเด็กมีบันทึกของตัวเอง
+  const voices = st.age >= STAGES[1].from && !isGone(st) ? closingVoices(st, BOND_START) : [];
+  if (voices.length) card.voices = voices;
+  // ลูกที่พูดแล้วไม่ขึ้นซ้ำที่แท็บครอบครัว · คิดชะตาครบทุกคนก่อนแล้วค่อยถอด คำของลูกคนอื่นจึงไม่ขยับ
+  const kids = (st.kin ?? []).filter((m) => m.role === 'child' && m.alive);
+  const rest = fates?.filter((_, i) => !voices.some((v) => v.key === kids[i].id));
+  if (rest?.length) card.fates = rest;
   if (st.funeral) {
     const { text, cost } = st.funeral;
     const guests = funeralGuests(st);
@@ -20013,6 +20090,7 @@ function render(card) {
     const clan = el('div', 'fam');
     clan.append(...clanParts());
     const memo = [];
+    for (const v of card.voices ?? []) memo.push(el('p', 'sub', `${v.who} '${v.say}'`));
     if (card.funeral) memo.push(el('p', 'sub', `งานศพ: ${card.funeral.text} · แขกมาส่งราว ${card.funeral.guests.toLocaleString('en-US')} คน${card.funeral.cost ? ` · ค่าใช้จ่าย ${baht(card.funeral.cost)}` : ''}`));
     if (card.funeral?.who) memo.push(el('p', 'sub', card.funeral.who));
     if (card.lastImage) memo.push(el('p', 'sub', `ภาพสุดท้ายที่นึกถึง: ${card.lastImage}`));
