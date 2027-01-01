@@ -12,17 +12,20 @@ const RUNS = ['dungeon'];
 // บทในบ้านที่แกนจำคนที่การ์ดพูดถึงได้ (focusOf) — พ่อแม่/เพื่อนรุ่นไม่อยู่ในชุดนี้
 const WAIT_WHO = ['partner', 'spouse', 'child', 'grandchild', 'pet'];
 
+// ทุกก้อนเงื่อนไขที่แกนอ่านด้วย whenOk: when ของใบ · show_if / hide_if ของตัวเลือก · รวมก้อนใต้ not
+function condsOf(e) {
+  const roots = [[e.when, '.when'], ...choicesOf(e).flatMap(({ c, path }) => ['show_if', 'hide_if'].map((k) => [c[k], `${path}.${k}`]))];
+  return roots.flatMap(([w, at]) => (isObj(w) ? [[w, at], ...(isObj(w.not) ? [[w.not, `${at}.not`]] : [])] : []));
+}
+const condFlags = (e, key) => condsOf(e).flatMap(([w, at]) => (isObj(w[key]) ? ['has', 'not'].flatMap((k) => list(w[key][k]).map((f, i) => ({ f, k, path: `${at}.${key}.${k}[${i}]` }))) : []));
+
 function flagRefs(e) {
   const out = [];
   for (const { node, path } of effectSites(e)) {
     for (const k of ['sets_flags', 'clears_flags']) list(node[k]).forEach((f, i) => out.push({ f, path: `${path}.${k}[${i}]`, set: k === 'sets_flags' }));
   }
-  // when.not.flags (ใบ 381) อ่านธงเหมือน when.flags — ไม่ตรวจ = สะกดผิดแล้วข้อยกเว้นไม่เคยทำงานเงียบ ๆ
-  const whens = isObj(e.when) ? [[e.when, '.when'], [e.when.not, '.when.not']] : [];
-  for (const [wn, at] of whens) {
-    const w = isObj(wn) && isObj(wn.flags) ? wn.flags : {};
-    for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, path: `${at}.flags.${k}[${i}]`, need: true }));
-  }
+  // สะกดผิดแล้วเงื่อนไขไม่เคยทำงานเงียบ ๆ
+  for (const { f, path } of condFlags(e, 'flags')) out.push({ f, path, need: true });
   for (const { c, path } of choicesOf(e)) {
     const q = isObj(c.requires) && isObj(c.requires.flags) ? c.requires.flags : {};
     for (const k of ['has', 'not']) list(q[k]).forEach((f, i) => out.push({ f, path: `${path}.requires.flags.${k}[${i}]`, need: true }));
@@ -35,17 +38,13 @@ function flagRefs(e) {
 // ผู้อ่านธงพ่อแม่ทุกจุด: when.parent_flags.has/not ของใบ · multipliers.parent_flags ของใบและของผลสุ่ม
 const parentMults = (e) => [[e.multipliers, '.multipliers'], ...effectSites(e).filter((x) => x.path.includes('outcomes')).map((x) => [x.node.multipliers, `${x.path}.multipliers`])];
 export function parentRefs(e) {
-  const out = [];
-  const w = isObj(e.when) && isObj(e.when.parent_flags) ? e.when.parent_flags : {};
-  for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, k, path: `.when.parent_flags.${k}[${i}]` }));
+  const out = condFlags(e, 'parent_flags');
   for (const [m, at] of parentMults(e)) if (isObj(m) && isObj(m.parent_flags)) for (const f of Object.keys(m.parent_flags)) out.push({ f, k: 'mult', path: `${at}.parent_flags.${f}` });
   return out;
 }
 // ผู้อ่านธงบ้านเกิด (ใบ 105): when.home_flags.has/not · multipliers.home_flags ของใบและของผลสุ่ม — รูปเดียวกับธงพ่อแม่ ทะเบียนคือหมวด home:
 export function homeRefs(e) {
-  const out = [];
-  const w = isObj(e.when) && isObj(e.when.home_flags) ? e.when.home_flags : {};
-  for (const k of ['has', 'not']) list(w[k]).forEach((f, i) => out.push({ f, k, path: `.when.home_flags.${k}[${i}]` }));
+  const out = condFlags(e, 'home_flags');
   for (const [m, at] of parentMults(e)) if (isObj(m) && isObj(m.home_flags)) for (const f of Object.keys(m.home_flags)) out.push({ f, k: 'mult', path: `${at}.home_flags.${f}` });
   return out;
 }
