@@ -12240,6 +12240,23 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   applyFamily(owing, { family: [{ feud: 'honor' }] });
   friendMissed62(owing);
   check('tld08 ผิดนัดตอนเป็นอริ: ไม่หัก ไม่ขึ้นการ์ด และคืนดีแล้วไม่หักย้อน', quiet && cohortOf(owing).bond === 80 && owing.due.length === queued);
+  const E = await import('../src/engine/index.mjs');
+  const card = { id: 'feud_heir', type: 'A', stage: 'กลางคน', category: 'society', years: [2500, 2650], title: 'ลูก', text: 'ลูก', when: { family: [heir] }, choices: [{ id: 'a', text: 'ก' }] };
+  const withCard = { ...content, events: [...content.events, card] };
+  const booked = (feud, cards = withCard) => {
+    const st = newLife(mixSeed(8, 1), cards);
+    st.age = 45;
+    st.kin = st.kin.filter((m) => m.cohort);
+    Object.assign(cohortOf(st), { alive: false, diedAge: 45, feud });
+    E.stepYear(st);
+    const first = st.scheduled.filter((x) => x.event === 'feud_heir');
+    const wait = first[0] && first[0].age - st.age;
+    E.stepYear(st);
+    return { n: st.scheduled.filter((x) => x.event === 'feud_heir').length, first: first.length, wait };
+  };
+  const sent = booked('enemy');
+  check('tld08 ลูกของเขา: เกมนัดส่งเองครั้งเดียว ภายใน 3 ปีหลังเขาตาย', sent.first === 1 && sent.n === 1 && sent.wait >= 1 && sent.wait <= 3);
+  check('tld08 ลูกของเขา: ไม่เป็นอริ หรือไม่มีการ์ดในเนื้อหา = ไม่นัด', booked('rival').n === 0 && booked('enemy', content).n === 0);
 }
 // ขบวน 23: การ์ดดูแลโรค (374) · อัตราลดของโรคที่นัด (191) · ของบำรุง (197) อยู่ด้วยกัน — บวกกันตรง ๆ ไม่ตัวไหนลบล้างหรือคูณอีกตัว
 {

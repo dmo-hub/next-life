@@ -1592,6 +1592,18 @@ function focusFeudSib(st) {
   if (m) st.kinFocus.sibling = m.id;
 }
 
+// ลูกของคู่อริ (tld 08): เกมนัดส่งเองหลังเขาตาย เพราะกองสุ่มไม่รับประกันว่าจะได้เจอ · สุ่มปีจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
+const RIVAL_HEIR = 'feud_heir';
+const RIVAL_HEIR_SALT = 0x7e1d08;
+const RIVAL_HEIR_YEARS = [1, 3];
+function bookRivalHeir(st) {
+  const m = cohortOf(st);
+  if (!m || m.alive || !isEnemy(m) || st.done[RIVAL_HEIR] || st.scheduled.some((x) => x.event === RIVAL_HEIR)) return;
+  const ev = st.content.events.find((e) => e.id === RIVAL_HEIR);
+  if (!ev || !whenOk(st, ev.when)) return;
+  st.scheduled.push({ event: ev.id, age: st.age + makeRng(mixSeed(st.seed ^ RIVAL_HEIR_SALT, st.gen ?? 1)).int(...RIVAL_HEIR_YEARS), wait: true });
+}
+
 // นิทานวัยชรา (B96 · thai-life-deep ใบ 23): อายุถึงแล้วมีหลานอยู่ด้วย = เล่าเรื่องใหญ่สุดที่ไม่ใช่บาปครั้งเดียวต่อชีวิต
 // เรื่องใหญ่สุด = บุญน้ำหนักมากสุดใน deeds · เท่ากันเอาเรื่องแรก (ตรงกับที่หน้าปรโลกเลือกโชว์) · ไม่ดึงเลขสุ่ม การ์ดไม่มีผล
 // ไม่มีบุญสักเรื่อง/ไม่มีหลาน = ไม่มีการ์ด ไม่มีช่อง st.tale · ข้อความไม่บอกว่าเป็นบุญ
@@ -1910,6 +1922,7 @@ export function stepYear(st, catchUp = false) {
     st.due.push({ kind: 'stage', age: st.age, stage, text: `เข้าสู่ช่วง${stage}`, recap: stageRecap(st, st.age - 1), ...peopleField(st) });
     st.stageMark = markStage(st);
   }
+  bookRivalHeir(st);
   if (!catchUp) tellTale(st, stage);
   finishTrack(st, year);
   // สายยศ (B40): ปีในขั้นนับตามความสุข ถึงคิวแล้วการ์ดเลื่อนขั้น · ผู้ใหญ่บ้าน/กำนันพ้นตำแหน่งตอนเกษียณ · ครบวาระ/ถูกชวนลงสมัคร = การ์ดเลือกตั้ง
