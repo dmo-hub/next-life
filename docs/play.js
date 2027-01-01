@@ -18959,8 +18959,12 @@ function cpSvg(cls, w, h, parts) {
   for (const [r, d, sw] of parts) svg.append(svgEl('path', { class: `r-${r}`, d, ...(sw !== undefined && { 'stroke-width': sw }) }));
   return svg;
 }
-// การ์ดต่างโลกไม่มีวัย ภาพอยู่ไฟล์เดียวกับ ART_SRC.isekai
-const artSrcOf = (id) => ART_SRC[CONTENT.events.find((e) => e.id === id)?.stage] ?? ART_SRC.isekai;
+// การ์ดต่างโลกไม่มีวัย ภาพอยู่ไฟล์เดียวกับ ART_SRC.isekai · การ์ดที่ engine ประกอบเองไม่อยู่ใน content = ไม่มีไฟล์ให้ขอ ไม่จองช่อง
+const artSrcOf = (id) => {
+  const e = CONTENT.events.find((x) => x.id === id);
+  if (e) return ART_SRC[e.stage] ?? ART_SRC.isekai;
+  return CONTENT.isekai.some((x) => x.id === id) ? ART_SRC.isekai : null;
+};
 function cardPic(id) {
   const box = el('div', 'cpic');
   box.dataset.pic = id;

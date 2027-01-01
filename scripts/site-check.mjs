@@ -760,8 +760,9 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     const srcs = { 'เด็ก': 'young', 'หนุ่มสาว': 'adult', 'ชรา': 'late', isekai: 'late' };
     const stages = [{ name: 'เด็ก', from: 0 }, { name: 'หนุ่มสาว', from: 19 }, { name: 'ชรา', from: 60 }];
     const events = [{ id: 'old', stage: 'ชรา' }, { id: 'none', stage: 'ชรา' }, { id: 'kid', stage: 'เด็ก' }];
+    const isekai = [{ id: 'away' }];
     const api = new Function('STAGES', 'stageOf', 'ART_SRC', 'ART_BARE', 'CONTENT', 'document', 'self', 'el', 'svgEl', `${code}\nreturn { askArt, cardPic };`)(
-      stages, (age) => stages.findLast((s) => age >= s.from).name, srcs, ['none'], { events }, { createElement: node, head: { append: (s) => tags.push(s) } }, self, node, node);
+      stages, (age) => stages.findLast((s) => age >= s.from).name, srcs, ['none'], { events, isekai }, { createElement: node, head: { append: (s) => tags.push(s) } }, self, node, node);
     const paths = (box) => box?.kids[0]?.kids.length ?? -1;
     const out = [];
     api.askArt(25);
@@ -769,6 +770,9 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     const box = api.cardPic('old');
     if (paths(box) !== 0) out.push('ไฟล์ยังไม่มา ไม่จองช่องภาพ');
     if (api.cardPic('none')) out.push('ใบไม่มีภาพถูกจองช่อง');
+    const asked = tags.length;
+    if (api.cardPic('made_by_engine') || tags.length !== asked) out.push('การ์ดที่ไม่มีใน content ถูกจองช่อง/ขอไฟล์');
+    if (paths(api.cardPic('away')) !== 0) out.push('การ์ดต่างโลกไม่จองช่อง');
     self.NL_CARD_ART = { w: 200, h: 125, pics: { old: [['s', 'M0 0h1']] } };
     tags.find((t) => t.src === 'late')?.onload();
     await new Promise((ok) => setTimeout(ok));
@@ -776,7 +780,7 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     // หน้าใหม่ (โหลดซ้ำ) ตอนอายุมาก
     tags.length = 0;
     const fresh = new Function('STAGES', 'stageOf', 'ART_SRC', 'ART_BARE', 'CONTENT', 'document', 'self', 'el', 'svgEl', `${code}\nreturn { askArt, cardPic };`)(
-      stages, (age) => stages.findLast((s) => age >= s.from).name, srcs, ['none'], { events }, { createElement: node, head: { append: (s) => tags.push(s) } }, {}, node, node);
+      stages, (age) => stages.findLast((s) => age >= s.from).name, srcs, ['none'], { events, isekai }, { createElement: node, head: { append: (s) => tags.push(s) } }, {}, node, node);
     fresh.askArt(70);
     if (tags.map((t) => t.src).join() !== 'young,adult,late') out.push(`อายุ 70 ขอ ${tags.map((t) => t.src).join()}`);
     tags.find((t) => t.src === 'young')?.onerror?.();
@@ -815,6 +819,7 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
   const lazyCtl = [
     ['  askArtSrc([src]);\n  const file', '  const file'],
     ['  file.ready.then(fill);\n', ''],
+    ['CONTENT.isekai.some((x) => x.id === id) ? ART_SRC.isekai : null', 'ART_SRC.isekai'],
     ['STAGES.filter((s) => s.from <= age + ART_AHEAD).map((s) => ART_SRC[s.name])', '[ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]'],
   ];
   const lazyCaught = [];
