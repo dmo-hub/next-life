@@ -6,7 +6,7 @@ events:
     category: study
     stage: เด็ก
     years: [2500, 2650]
-    weight: 1
+    weight: 10
     away_block: [abroad, monk]
     when: {age: [12, 12], school: [primary, lower], craft_exam: pass}
     title: "สอบชิงทุนอำเภอ"
@@ -34,7 +34,7 @@ events:
     category: study
     stage: เด็ก
     years: [2500, 2650]
-    weight: 1
+    weight: 10
     away_block: [abroad, monk]
     when: {age: [12, 12], school: [primary, lower], craft_exam: fail}
     title: "สอบชิงทุนอำเภอ"
@@ -62,27 +62,31 @@ events:
     category: study
     stage: วัยรุ่น
     years: [2500, 2650]
-    weight: 1
+    weight: 10
     away_block: [abroad, monk]
-    when: {age: [15, 15], school: [lower, upper, voc], craft_exam: pass}
+    when: {age: [14, 16], school: [lower, upper, voc], craft_exam: pass, flags: {not: [exam_15_sat]}}
     title: "สนามวัดความสามารถ"
     text: "โรงเรียนส่งชื่อไปสนามวัดความสามารถของจังหวัด คนสอบเต็มหอประชุม สองเดือนต่อมามีใบประกาศส่งมาที่ห้องพักครู ชื่อคุณสะกดถูกด้วย"
     choices:
       - id: take_grant
         text: "รับทุนการศึกษาที่แนบมา"
         effects: {happiness: 1, money: {unit: income_x, amount: 0.3}}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
       - id: give_home
         text: "เอาใบประกาศไปให้ที่บ้าน"
         effects: {happiness: 1, relations: 2}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
       - id: tutor_friend
         text: "ติวให้เพื่อนที่ยังไม่ผ่าน"
         effects: {knowledge: 1, relations: 1, network: 1}
+        sets_flags: [exam_15_sat]
         merit: [{cat: dana, level: 1}]
       - id: keep_quiet
         text: "สอดไว้ในสมุด ไม่บอกใคร"
         effects: {happiness: 1, knowledge: 1}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
 
   - id: contest_exam_15_fail
@@ -90,27 +94,31 @@ events:
     category: study
     stage: วัยรุ่น
     years: [2500, 2650]
-    weight: 1
+    weight: 10
     away_block: [abroad, monk]
-    when: {age: [15, 15], school: [lower, upper, voc], craft_exam: fail}
+    when: {age: [14, 16], school: [lower, upper, voc], craft_exam: fail, flags: {not: [exam_15_sat]}}
     title: "สนามวัดความสามารถ"
     text: "โรงเรียนส่งชื่อไปสนามวัดความสามารถของจังหวัด ผลออกมาขาดไปไม่กี่คะแนน เพื่อนโต๊ะข้าง ๆ ถือใบประกาศเดินผ่านหน้าคุณ"
     choices:
       - id: read_again
         text: "ยืมหนังสือมาอ่านจริงจัง"
         effects: {knowledge: 2, happiness: -1}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
       - id: ask_teacher
         text: "ขอกระดาษคำตอบมาดู"
         effects: {knowledge: 1, relations: 1}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
       - id: own_way
         text: "ไปเอาดีทางที่มือถนัดกว่า"
         effects: {happiness: 2}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
       - id: let_go
         text: "โยนใบคะแนนลงก้นกระเป๋า"
         effects: {happiness: 1}
+        sets_flags: [exam_15_sat]
         merit: [{cat: neutral}]
 
   - id: contest_music_province
