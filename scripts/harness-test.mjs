@@ -12709,6 +12709,14 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 43 ผลสุ่มสำเร็จล้างหนี้ ผลร้ายยังติด', district.every((r) => r.id === 'class_th_teacher') && district.some((r) => r.bonded) && district.some((r) => !r.bonded), district.map((r) => +r.bonded).join(''));
   const principal = press('class_th_desk', 'principal', 0);
   check('ใบ 43 จ่ายเงินต้นล้างหนี้', principal.id === 'class_th_desk' && !principal.bonded, JSON.stringify(principal));
+
+  const { catalogHtml } = await import('../src/site/spoilers.mjs');
+  const page = catalogHtml(content);
+  check('ใบ 43 หน้าเฉลยอ่านหน่วย wage_year ออก', page.includes('ต้องมีเงิน 1 ปีของค่าแรงขั้นต่ำ') && page.includes('เงิน −1 ปีของค่าแรงขั้นต่ำ') && !page.includes('wage_year') && !page.includes('ค่าเงินปี undefined'));
+
+  // บวชหรืออยู่ต่างประเทศ การ์ดที่เกิดที่บ้านต้องไม่ออก
+  const away = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'อาชีวะ', outside: { kind: 'abroad' } }, 3);
+  check('ใบ 43 อยู่ต่างประเทศไม่มีใบชนชั้น', content.events.filter((e) => e.id.startsWith('class_th_')).every((e) => e.away_block?.join() === 'abroad,monk'), show(away));
 }
 
 if (fails.length) {
