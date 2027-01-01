@@ -6443,7 +6443,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const E = await import('../src/engine/index.mjs');
   const { DISCIPLE, DISCIPLE_ASK, addMember } = await import('../src/engine/family.mjs');
   const { DISCIPLE_HEIR, LEGACY } = await import('../src/engine/afterlife.mjs');
-  const content = loadContent();
+  // การ์ดฝากลูก (tld 19) ให้ศิษย์เองได้ ตัวควบคุมของบล็อกนี้นับเฉพาะศิษย์จากการ์ดรับศิษย์
+  const all = loadContent();
+  const content = { ...all, events: all.events.filter((e) => e.id !== 'friend_bye_entrust') };
   const bot = BOTS['สายครอบครัว'];
   const isAsk = (card) => card.choices?.length && String(card.id ?? '').startsWith(DISCIPLE_ASK.prefix);
   const askRun = (p) => {
@@ -12569,18 +12571,23 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     stepYear(old);
     check('ใบ 220 เซฟเก่าที่ไม่มีหมุด ไม่ได้ช่องเพิ่ม', !('pins' in old));
     // เล่นจริง: อยู่ต่างประเทศอายุ 28–32 แล้วกลับ การ์ดต้องออกปีเดียวกับหมุด
-    const only = { ...content, events: [...content.events.filter((e) => !e.id.startsWith('drift_')), away] };
+    // การ์ดกลับบ้านของเกมต้องไม่อยู่ ไม่งั้นบางชีวิตกลับจริงกลางช่วงที่เทสตรึงว่าอยู่นอกบ้าน
+    const only = { ...content, events: [...content.events.filter((e) => !e.id.startsWith('drift_') && !JSON.stringify(e).includes('away_leave')), away] };
     let shown = 0, wrong = 0, gone = 0, carried = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const st = at30(seed, only);
       let seen;
+      // สถานะตั้งได้เฉพาะตอนมีการ์ดขึ้น ชีวิตที่ปี 28–29 ไม่มีการ์ดจะได้สถานะหลังเกมคิดปีที่หมุดไปแล้ว
+      let held30 = false;
       const { state } = playLife(seed, only, random, (c, s) => {
         if (!s) return;
         // ทับสถานะนอกบ้านอื่น (เช่น บวชเณร) ด้วย: away_block กันแค่ต่างประเทศ
         if (s.age >= 28 && s.age < 33) { if (s.outside?.from !== 28) s.outside = { kind: 'abroad', from: 28 }; }
         else if (s.outside?.from === 28) delete s.outside;
+        if ((s.age === 28 || s.age === 29) && s.outside?.from === 28) held30 = true;
         if (c.id === away.id) seen = s.age;
       }, st);
+      if (seen !== undefined && !held30) continue;
       const pin = Object.keys(state.pins ?? {}).map((y) => Number(y) - state.birthYear);
       if (seen !== undefined) { shown++; if (String(pin) !== String(seen) || seen < 33) wrong++; }
       else if (state.age < 33) {
