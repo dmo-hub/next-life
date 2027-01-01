@@ -154,6 +154,7 @@ events:
         result: "{ชื่อคนจีบ}พยักหน้าช้า ๆ บอกว่าเข้าใจ แล้วเดินไปหาเพื่อนกลุ่มของเขา"
         effects: {happiness: -1, knowledge: 1}
         family: [{drop: courter}]
+        schedules: [{event: friend_meet_after_no, after_years: [1, 2]}]
         merit: [{cat: neutral}]
       - id: court_uni_exam_excuse
         text: "อ้างว่าติดอ่านหนังสือ"
@@ -222,6 +223,7 @@ events:
         result: "{ชื่อคนจีบ}รับคำง่าย ๆ เดินซื้อของต่อจนครบตลาด แล้วต่างคนต่างกลับ"
         effects: {happiness: -1, money: {unit: income_x, amount: 0.03}}
         family: [{drop: courter}]
+        schedules: [{event: friend_meet_after_no, after_years: [1, 2]}]
         merit: [{cat: neutral}]
       - id: court_friend_ask_first
         text: "ถามกลับว่าเขาคิดยังไง"

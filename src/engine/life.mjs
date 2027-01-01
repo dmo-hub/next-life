@@ -1,6 +1,6 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, focusFriend, friendByeDue, FRIEND_BYE, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, focusFriend, friendByeDue, friendFits, FRIEND_BYE, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
 import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE, yearKey } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
@@ -1842,7 +1842,7 @@ export function stepYear(st, catchUp = false) {
   queueLosses(st, [...parentsLost, ...ageKin(st, year, yearlySaving(st))]);
   // เพื่อนที่จะจากไปปีหน้า: นัดใบบอกลาปีนี้ ใบแรกที่เงื่อนไขผ่าน (1166)
   for (const m of friendByeDue(st)) {
-    const ev = st.content.events.find((e) => FRIEND_BYE.includes(e.id) && !st.done[e.id] && (!e.when || whenOk(st, e.when)));
+    const ev = FRIEND_BYE.map((id) => st.content.events.find((e) => e.id === id)).find((e) => e && !st.done[e.id] && (!e.when || (whenOk(st, e.when) && friendFits(st, e.when.family, m))));
     if (ev) st.scheduled.push({ event: ev.id, age: st.age, who: m.id });
   }
   for (const n of kinIllNews(st, year)) st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), ...n, digest: 'kin_ill', tag: 'sick' });
