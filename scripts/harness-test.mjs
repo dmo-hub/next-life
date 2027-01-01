@@ -12698,6 +12698,59 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
+// ใบ 12 แกน: เพื่อนรุ่นกับเพื่อนคนที่สองเป็นคนละเป้า · วงมีไม่เกินสองคน · รู้ล่วงหน้าหนึ่งปีว่าใครจะจากไป
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const life = (seed = 12) => newLife(mixSeed(seed, 1), content);
+  const two = () => {
+    const st = life();
+    const old = E.cohortOf(st);
+    const next = E.addMember(st, 'friend');
+    return { st, old, next };
+  };
+  {
+    const { st, old, next } = two();
+    const before = [old.bond, next.bond];
+    E.applyFamily(st, { family: [{ bond: 'peer', d: 10 }] });
+    check('ใบ 12 ผลของการ์ดเพื่อนรุ่นลงเพื่อนรุ่น ไม่ลงคนที่เพิ่งได้', old.bond === before[0] + 10 && next.bond === before[1], `${old.bond} · ${next.bond}`);
+    E.applyFamily(st, { family: [{ bond: 'friend', d: 5 }] });
+    check('ใบ 12 ผลของการ์ดเพื่อนในวงลงคนเป้า', next.bond === before[1] + 5 && old.bond === before[0] + 10, `${old.bond} · ${next.bond}`);
+    check('ใบ 12 วงมีสองคนแล้วรับเพิ่มไม่ได้', E.addMember(st, 'friend') === null && E.familyOk(st, { role: 'friend', count: [2, 2] }), '');
+    old.alive = false;
+    check('ใบ 12 เพื่อนรุ่นตายแล้ว การ์ดเพื่อนรุ่นไม่ผ่านแม้ยังมีอีกคน และคนตายไม่กินที่', !E.familyOk(st, { role: 'peer', alive: true }) && E.familyOk(st, { role: 'friend', alive: true }) && E.addMember(st, 'friend') !== null, '');
+  }
+  {
+    const { st, old, next } = two();
+    old.feud = 'enemy';
+    check('ใบ 12 อริไม่นับเป็นเพื่อนในวง', E.familyOk(st, { role: 'friend', count: [1, 1] }) && E.focusOf(st, 'friend')?.id === next.id, '');
+    E.applyFamily(st, { family: [{ leave: 'friend' }] });
+    check('ใบ 12 ออกจากวงเฉพาะคนเป้า แล้วนับเป็นไม่มีเพื่อน', next.left === true && !old.left && E.familyOk(st, { role: 'friend', count: [0, 0] }), '');
+  }
+  {
+    // คนในบ้านต้องได้เลขสุ่มชุดเดิม ไม่ว่าจะมีเพื่อนคนที่สองหรือไม่
+    const a = life(34), b = life(34);
+    E.addMember(b, 'friend');
+    const draw = (st) => [st.kinRng.next(), st.kinCauseRng.next(), st.rng.next()].join();
+    check('ใบ 12 เพื่อนคนที่สองไม่ขยับเลขสุ่มของใคร', draw(a) === draw(b), '');
+  }
+  {
+    // ตัวทำนายต้องตรงกับการทอยจริงของปีถัดไปทุกคน ทั้งคนที่ตายและคนที่รอด
+    let wrong = 0, dead = 0, alive = 0;
+    for (let seed = 0; seed < 600; seed++) {
+      const st = life(1000 + seed);
+      E.addMember(st, 'friend');
+      st.age = 20 + (seed % 70);
+      const friends = st.kin.filter((m) => m.role === 'peer');
+      const said = friends.map((m) => E.diesNextYear(st, m));
+      st.age += 1;
+      E.ageKin(st, st.birthYear + st.age);
+      friends.forEach((m, i) => { if (said[i] !== !m.alive) wrong++; if (m.alive) alive++; else dead++; });
+    }
+    check('ใบ 12 รู้ล่วงหน้าหนึ่งปีตรงกับผลจริงทุกคน', wrong === 0 && dead > 0 && alive > 0, `ผิด ${wrong} · ตาย ${dead} · รอด ${alive}`);
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
