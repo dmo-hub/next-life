@@ -209,7 +209,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 4
-    when: {age: [31, 45], occupation: [labor, factory, service], stats: {network: {min: 60}}}
+    when: {age: [31, 45], occupation: [labor, factory, service], flags: {not: [own_business]}, stats: {network: {min: 60}}}
     title: "มีคนเอ่ยชื่อคุณให้"
     text: "คนที่คุณรู้จักมานานโทรมาตอนค่ำ ที่ทำงานเขามีโต๊ะว่างหนึ่งตัว เขาบอกว่าเอ่ยชื่อคุณกับหัวหน้าไปแล้ว เหลือแค่คุณจะเอาไหม"
     choices:
