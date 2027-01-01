@@ -12791,6 +12791,20 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 46 สายเลือดเริ่มก่อน 18 ได้ชื่อในสมุดตอนอายุ 18', teen === 'heir_book@18', teen);
   const again = nextGen('blood', kid.st.flags.debt_bond ? both : {});
   check('ใบ 46 ส่งต่อเป็นทอด', bonded(again), String(again.st.flags.debt_bond));
+
+  // ทายาทที่รับหนี้ใช้โต๊ะรับเรื่องได้เท่าคนรุ่นแรก: เจอแล้วกลับมาอีกครั้งเดียว
+  const desks = (st) => {
+    const got = [];
+    for (let i = 0; i < 40 && !st.dead; i++) {
+      st.due = [];
+      st.health = 90;
+      stepYear(st);
+      got.push(...st.due.filter((d) => d.ev?.id === 'class_th_desk').map(() => st.age));
+    }
+    return got;
+  };
+  const heirs = [nextGen('blood', both), nextGen('child', both, { seed })].map((r) => desks(r.st));
+  check('ใบ 46 ทายาทรับหนี้เจอโต๊ะรับเรื่อง กลับมาครั้งเดียว ไม่มีครั้งที่สาม', heirs.every((l) => l.length === 2 && l[1] - l[0] >= 3 && l[1] - l[0] <= 5), JSON.stringify(heirs));
 }
 
 if (fails.length) {
