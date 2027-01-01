@@ -504,7 +504,7 @@ export const rules = [
           if (f.count !== undefined && !isRange(f.count, 0, 20)) r(`${p}.count`, 'count ต้องเป็น [จาก, ถึง] 0–20');
           if (f.stage !== undefined && ![].concat(f.stage).every((x) => COURT_STAGES.includes(x))) r(`${p}.stage`, `stage ต้องเป็น ${COURT_STAGES.join(' ')} (หรือรายการ)`);
           if (f.tie !== undefined && (f.role !== 'peer' || ![].concat(f.tie).length || ![].concat(f.tie).every((x) => COHORT_TIES.includes(x)))) r(`${p}.tie`, `tie ใช้กับ role: peer เป็น ${COHORT_TIES.join(' ')} (หรือรายการ)`);
-          if (f.feud !== undefined && (f.role !== 'peer' || ![].concat(f.feud).length || ![].concat(f.feud).every((x) => COHORT_FEUDS.includes(x)))) r(`${p}.feud`, `feud ใช้กับ role: peer เป็น ${COHORT_FEUDS.join(' ')} (หรือรายการ)`);
+          if (f.feud !== undefined && (f.role !== 'peer' || ![].concat(f.feud).length || ![].concat(f.feud).every((x) => x === 'none' || COHORT_FEUDS.includes(x)))) r(`${p}.feud`, `feud ใช้กับ role: peer เป็น none ${COHORT_FEUDS.join(' ')} (หรือรายการ)`);
           if (f.years !== undefined && !isRange(f.years, 0, 120)) r(`${p}.years`, 'years ต้องเป็น [จาก, ถึง] 0–120 (ปีที่จีบ/คบมา)');
           if (f.bond !== undefined && !isRange(f.bond, 0, 100)) r(`${p}.bond`, 'bond ต้องเป็น [จาก, ถึง] 0–100 (ความผูกพันรายคน)');
           if (f.taught !== undefined && !(f.role === 'disciple' && typeof f.taught === 'boolean')) r(`${p}.taught`, 'taught ใช้กับ role disciple เป็น true/false');

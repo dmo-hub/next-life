@@ -191,7 +191,7 @@ function flagCond(f, L, who = '') {
 const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
 const COHORT_TIE_TH = { rival: 'แข่งกัน', respect: 'เคารพกัน', apart: 'ห่างกัน' };
-const COHORT_FEUD_TH = { honor: 'นับถือกัน', rival: 'เป็นคู่ปรับ', enemy: 'เป็นคู่อริ' };
+const COHORT_FEUD_TH = { none: 'ยังไม่เคยแค้นกัน', honor: 'นับถือกัน', rival: 'เป็นคู่ปรับ', enemy: 'เป็นคู่อริ' };
 function famCond(f, L) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;

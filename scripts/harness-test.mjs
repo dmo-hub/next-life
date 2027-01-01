@@ -12220,6 +12220,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   };
   check('tld08 ยังไม่เข้าสาย: ไม่มีช่อง feud', !('feud' in cohortOf(life())));
   check('tld08 เงื่อนไขการ์ด: when.family feud ตรงระดับเท่านั้น', familyOk(life('enemy'), { role: 'peer', feud: 'enemy' }) && !familyOk(life('rival'), { role: 'peer', feud: 'enemy' }) && !familyOk(life(), { role: 'peer', feud: ['honor', 'rival', 'enemy'] }));
+  const open = { role: 'peer', feud: ['none', 'honor', 'rival'] };
+  check('tld08 การ์ดเปิดเรื่อง: เข้าได้ตอนยังไม่เข้าสาย · ปิดเมื่อเป็นอริ', familyOk(life(), open) && familyOk(life('rival'), open) && !familyOk(life('enemy'), open));
   check('tld08 งานศพ: คู่อริไม่ถูกเล่าว่ามา · คู่ปรับยังมา', funeralWho(life('enemy'), 0) === null && funeralWho(life('rival'), 0)?.came === 1);
   check('tld08 จดหมายคำฝาก: ไม่ฝากให้คู่อริ', letterTo(life('enemy')) === null && letterTo(life('rival'))?.cohort === true);
   const made = life('enemy');
