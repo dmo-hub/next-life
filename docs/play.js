@@ -7604,7 +7604,7 @@ function stepYear(st, catchUp = false) {
     if (st.terminal.age <= st.age) st.health = Math.min(st.health, CHRONIC_FLOOR);
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: ILL_TEXT[st.terminal.cause], illness: { cause: st.terminal.cause, left: st.terminal.age - st.age }, tag: 'sick', ...resultSlot(st, 'sick') });
     // ถามเรื่องค่ายาครั้งเดียวต่อชีวิต ต่อจากใบแจ้งโรค · ไม่หักโควตาการ์ดสุ่ม ทางไม่จ่ายจึงได้ชีวิตเดิม
-    const plan = st.health > 0 && st.content.events.find((e) => e.illness_plan && !st.done[e.id] && inYears(e, year) && awayOk(st, e) && whenOk(st, e.when));
+    const plan = st.content.events.find((e) => e.illness_plan && !st.done[e.id] && inYears(e, year) && awayOk(st, e) && whenOk(st, e.when));
     if (plan) {
       st.done[plan.id] = true;
       st.due.push({ kind: 'eraEvent', ev: plan, age: st.age });
@@ -7612,8 +7612,7 @@ function stepYear(st, catchUp = false) {
   }
   // การ์ดของโรคที่นัด (tld 374) แกนส่งเองปีละไม่เกินใบเดียว — เหลือเวลา 1–3 ปี กองสุ่มออกให้ไม่ทัน
   // ปีที่วนชดเชยระหว่างทริปต่างโลกไม่มีใครเห็นการ์ด จึงไม่จดว่าใช้ไปแล้ว
-  // หลอดหมดตั้งแต่ปีที่แจ้ง การ์ดดูแลที่ตามมาก็กดแล้วตายคาการ์ดเหมือนกัน (ใบ 511)
-  if (st.terminal?.told && !catchUp && !(st.health <= 0 && st.terminal.toldAge === st.age)) {
+  if (st.terminal?.told && !catchUp) {
     const care = st.content.events.find((e) => e.ill_care && !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
     if (care) {
       st.done[care.id] = true;
@@ -8346,8 +8345,6 @@ const openChoices = (card) => card.choices.map((_, i) => i).filter((i) => !card.
 // pending เก็บตัวเลือกดิบเรียงตรงการ์ด — เซฟที่ค้างการ์ดนี้จึงเล่นต่อได้แม้ชุดในเนื้อหาเปลี่ยน
 function openResult(st, card) {
   if (card.kind !== 'result' || !card.rc || st.dead || st.court || st.trip || worldEnding(st)) return card;
-  // หลอดหมดแล้วกดข้อไหนที่ไม่บวกสุขภาพก็ตายคาการ์ด ข่าวโรคจึงให้อ่านอย่างเดียวแล้วไปจบที่ขอบปี (ใบ 511)
-  if (card.illness && st.health <= 0) return card;
   const v = resultVariant(st.content.resultChoices, card.rc, card.evId, st.age, st.seed);
   if (!v) return card;
   // ก่อนเริ่มทำงานเด็กไม่มีกระเป๋าจ่าย — ข้อที่เสียเงินไม่ขึ้น
@@ -8449,6 +8446,12 @@ function worldEndCard(st) {
   st.fired[ev.id] = { n: 1, age: st.age };
   return eventCard(st, ev);
 }
+// หลอดหมดในปีที่แจ้งโรค: ปุ่มใบไหนก็กดแล้วตายคาการ์ด ปีนั้นจึงเหลือแค่ข่าวแล้วไปจบที่ขอบปี (ใบ 511 · decisions 1487)
+const sealedYear = (st) => !st.dead && !st.court && !st.trip && st.health <= 0 && st.terminal?.toldAge === st.age;
+const BUTTON_KINDS = ['eraEvent', 'alloc', 'warn', 'memory', 'upgrade'];
+function sealQueue(st) {
+  st.queue = st.queue.map(asLossLine(st)).filter((x) => !BUTTON_KINDS.includes(x.kind)).map(({ rc, ...x }) => x);
+}
 function drawCard(st) {
   // ทริปศาล (B153) ช่องแยกจาก st.trip — st.trip ผูกก้อนต่างโลกทั้งก้อน
   if (st.court && !(st.court.afterQueue && st.queue.length)) {
@@ -8467,6 +8470,7 @@ function drawCard(st) {
     return tripBack(st);
   }
   if (st.pending) throw new Error('ยังมีการ์ดที่รอเลือก');
+  if (sealedYear(st)) sealQueue(st);
   // คิวมาก่อนการตาย — การ์ดงานศพเข้าคิวตอนตายแล้วต้องออกก่อนมรณบัตร
   if (st.dead && !st.queue.length && isGone(st) && !st.searched) return goneSearchCard(st);
   if (st.dead && !st.queue.length) return deathCard(st);
@@ -8526,7 +8530,7 @@ function drawCard(st) {
     return emit(st, openResult(st, card));
   }
   // เส้นเตรียมทหาร (cadet.mjs): ลำดับฉากรอบสมัคร/สนามสอบ ออกต่อจากการ์ดผลของตัวเลือกที่เปิดมัน · ไม่เดินเวลา
-  if (st.cadet && !st.dead && cadetActive(st)) {
+  if (st.cadet && !st.dead && !sealedYear(st) && cadetActive(st)) {
     if (st.cadet.cur) throw new Error('ยังมีการ์ดที่รอเลือก');
     const card = cadetCard(st);
     if (card) return emit(st, openResult(st, card));
@@ -8573,7 +8577,7 @@ function drawCard(st) {
     const end = !st.dead && worldEndCard(st);
     if (end) return end;
     // การ์ดชวนไปต่างโลก (B68d) ออกต้นปี ใบถัดไปต้องไม่เดินเวลา
-    const offer = entryCard(st, stageOf(st.age));
+    const offer = !sealedYear(st) && entryCard(st, stageOf(st.age));
     if (offer) {
       st.advance = false;
       return offer;
@@ -8585,6 +8589,7 @@ function drawCard(st) {
       st.due = [];
       return nextCard(st);
     }
+    if (sealedYear(st)) continue;
     // ชีวิตในโรงเรียนเตรียมทหารรอขึ้นปี 2 (เฟส 3): กองปกติปิดอยู่ ปีนั้นจึงอาจไม่มีการ์ดอื่นพาออกจากลูปนี้
     // ถึงปีที่รอแล้วต้องกลับไปเปิดฉากโรงเรียนต่อ ไม่งั้นเกมข้ามปีไปเรื่อย ๆ จนพ้นช่วงเรียน (S2 เจอตอนวัดในเกมจริง 2026-11-16)
     if (st.cadet?.school && cadetActive(st)) {
