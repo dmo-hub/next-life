@@ -15,7 +15,7 @@ export const CARD_GROUPS = [
   { name: 'อาชีพเฉพาะทาง', files: ['job_*', '*_career', 'singer', 'boxer', 'baller', 'pageant'] },
   { name: 'งานและเงิน', files: ['work_*', 'business', 'debt*', 'corruption', 'office_projects', 'too_honest', 'lottery', 'grey_money', 'career_first', 'crop_rural', 'labor_abroad', 'disciple', 'rank_cash', 'teacher', 'contest'] },
   { name: 'สายเตรียมทหาร', files: ['cadet_*'] },
-  { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
+  { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'spouse_secret', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
   { name: 'ชีวิตประจำวัน', files: ['daily_*', 'life_*', 'street_*', 'tour_local'] },
   { name: 'คนรอบตัว', files: ['people_*', 'nbr_home', 'cohort'] },
   { name: 'วัฒนธรรม', files: ['culture_*', 'meme', 'festivals'] },

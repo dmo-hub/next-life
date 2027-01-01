@@ -184,10 +184,12 @@ check('ตัวกรองการ์ด: กรองแล้วเหล�
 // 5) หน้าเฉลย: นับชิ้นบนหน้าเทียบ content ตรง ๆ — ตัวสร้างทำตกหล่นสักทาง (ตัวเลือกซ่อน · ผลสุ่ม · ป้ายบุญบาป) เลขจะไม่เท่า
 const spoilTh = spoilOnly(pageTh);
 const spoilIsk = `${spoilOnly(pageIsk)}\n${spoilOnly(moreIsk ?? '')}`;
-const nodes = content.events.flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]));
+// การ์ดลับไม่ขึ้นหน้าเฉลย (ข้อ 266) จึงไม่นับเป็นของที่ต้องมี
+const listed = content.events.filter((e) => !e.secret_card);
+const nodes = listed.flatMap((e) => e.choices.flatMap((c) => [c, ...(c.outcomes ?? [])]));
 const want = {
-  การ์ด: content.events.length,
-  ตัวเลือก: content.events.reduce((s, e) => s + e.choices.length, 0),
+  การ์ด: listed.length,
+  ตัวเลือก: listed.reduce((s, e) => s + e.choices.length, 0),
   ผลสุ่ม: nodes.filter((n) => n.weight !== undefined).length,
   ป้ายบุญบาป: nodes.flatMap((n) => n.merit ?? []).filter((t) => meritId(t.cat) !== 'neutral').length,
 };
