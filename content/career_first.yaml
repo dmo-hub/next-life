@@ -13,6 +13,7 @@ events:
     text: "สัปดาห์แรกที่โรงพัก จ่าที่อยู่มานานที่สุดวางซองบาง ๆ ไว้บนโต๊ะ บอกว่าเป็นส่วนแบ่งจากร้านในเขต คนมาใหม่ได้ทุกคน รับไว้คนในโรงพักจะได้ไว้ใจ"
     choices:
       - id: take
+        upright: false
         text: "รับไว้ตามธรรมเนียม"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe, badge_bent]
@@ -22,6 +23,7 @@ events:
           - {weight: 3, ok: true, text: "จ่าตบไหล่ เย็นนั้นทั้งเวรพาไปกินข้าว งานด่วนเรื่องไหนก็มีคนช่วย", effects: {network: 2, money: {unit: income_x, amount: 0.3, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "ซองเดือนต่อมาหนากว่าเดิม จ่าบอกว่ามีงานให้ช่วยดูแลบ่อนในเขตด้วย", effects: {happiness: -2, money: {unit: income_x, amount: 0.5, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
       - id: return_it
+        upright: true
         text: "คืนซองต่อหน้าทุกคน"
         sets_flags: [badge_clean]
         schedules: [{event: echo_police_clean_01, after_years: [6, 14]}]
@@ -30,6 +32,7 @@ events:
           - {weight: 1, ok: true, multipliers: {stats: {knowledge: 1.3}}, text: "สารวัตรเห็นอยู่ อีกเดือนถัดมาเรียกไปช่วยงานสอบสวนคดีใหญ่", effects: {knowledge: 1, happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 2, text: "ทั้งโรงพักเงียบ เวรดึกตกเป็นของคุณทั้งเดือน ไม่มีใครชวนกินข้าวอีก", effects: {relations: -2, happiness: -2}, merit: [{cat: neutral}]}
       - id: give_away
+        upright: false
         text: "รับมา แล้วเอาไปทำบุญ"
         hint: "ราคา: บาปเบา"
         sets_flags: [took_bribe]
@@ -106,6 +109,7 @@ events:
         merit: [{cat: neutral}]
         effects: {happiness: -2}
       - id: sell_file
+        upright: false
         text: "เอาแฟ้มไปต่อรองกับคนรีด"
         hint: "ราคา: บาปหนัก"
         clears_flags: [badge_clean]
@@ -162,6 +166,7 @@ events:
     text: "เจ้าของบ่อนในเขตนัดเจอที่ร้านกาแฟ บอกว่ารู้ว่าคุณไม่รับซอง เลยไม่ให้ซอง แต่จะโอนค่าเทอมเรียนต่อปริญญาโทให้ แค่ตอนตรวจให้โทรบอกก่อนครึ่งชั่วโมง"
     choices:
       - id: accept
+        upright: false
         text: "รับข้อเสนอ"
         hint: "ราคา: บาปหนัก"
         clears_flags: [badge_clean]
@@ -169,10 +174,12 @@ events:
         merit: [{cat: greed_harm, level: 2}]
         effects: {knowledge: 1, money: {unit: income_x, amount: 0.5, grey: true}}
       - id: refuse
+        upright: true
         text: "ปฏิเสธ จ่ายกาแฟเอง"
         merit: [{cat: sila, level: 1}]
         effects: {happiness: 1}
       - id: raid
+        upright: true
         text: "ปฏิเสธ แล้วนำทีมเข้าตรวจ"
         merit: [{cat: help_others, level: 1}]
         outcomes:
@@ -196,6 +203,7 @@ events:
     text: "สิ้นเดือนแรกที่บรรจุ หัวหน้าฝ่ายส่งใบเบิกค่าล่วงเวลามาให้เซ็น ชื่อคุณอยู่ครบทุกเสาร์อาทิตย์ทั้งที่ไม่เคยมา ทุกคนในฝ่ายเซ็นกันหมดแล้ว"
     choices:
       - id: sign
+        upright: false
         text: "เซ็นตามทุกคน"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe, desk_bent]
@@ -286,6 +294,7 @@ events:
         merit: [{cat: neutral}]
         effects: {relations: 1, knowledge: 1}
       - id: soft_hand
+        upright: false
         text: "รับ แล้วผ่อนให้เจ้าประจำ"
         hint: "ราคา: บาปหนัก"
         clears_flags: [desk_clean]
@@ -339,12 +348,14 @@ events:
     text: "หัวหน้ากองเสนอชื่อคุณไปดูงานต่างประเทศสองสัปดาห์ งบมาจากเอกชนที่กำลังยื่นประมูล รายการดูงานมีแต่ห้างกับทะเล"
     choices:
       - id: go
+        upright: false
         text: "ไปดูงาน"
         hint: "ราคา: บาปเบา"
         clears_flags: [desk_clean]
         merit: [{cat: greed_harm, level: 1}]
         effects: {happiness: 2, network: 1}
       - id: refuse
+        upright: true
         text: "ขอสละสิทธิ์"
         merit: [{cat: sila, level: 1}]
         effects: {network: -1, happiness: 1}

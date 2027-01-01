@@ -1,0 +1,62 @@
+# ผิดกติกาเดียว: การ์ดคนซื่อกรองอย่างอื่น · upright ไม่ใช่ true/false · office ในเนื้อหาไม่ใช่ -1 หรือไม่กรองตำแหน่ง · office_hold ไม่ใช่ true
+events:
+  - id: bad_case_reads_stats
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {upright: {min: 3}, stats: {happiness: {min: 50}}}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: bad_case_upright_value
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {age: [20, 50]}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}], upright: 1}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: bad_case_office_up
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {office_rank: {min: 1}}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}], effects: {office: 2}}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: bad_case_office_no_filter
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {age: [20, 50]}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}], effects: {office: -1}}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}
+  - id: bad_case_hold_value
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    text: "ข้อความการ์ด"
+    when: {office_rank: {min: 1}}
+    choices:
+      - {text: "ตกลง", merit: [{cat: neutral}], effects: {office_hold: false}}
+      - {text: "ทางที่สอง", merit: [{cat: neutral}]}
+      - {text: "ทางที่สาม", merit: [{cat: neutral}]}
+      - {text: "ทางที่สี่", merit: [{cat: neutral}]}

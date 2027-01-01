@@ -1343,6 +1343,8 @@ export function applyEffects(st, fx = {}, s = 1, ss = s, hurt = 1, nat = null) {
   if (fx.party) joinParty(st, fx.party);
   if (fx.party_leave) leaveParty(st);
   if (fx.party_found) foundParty(st, fx.party_found);
+  // ถูกตัดชื่อ: ใบเลือกตั้งรอบถัดไปไม่มีขั้นบนให้ลง (ใบ 41 · decisions 1307)
+  if (fx.office_hold) st.officeHold = true;
   if (fx.office !== undefined) {
     setOffice(st, fx.office);
     // ผลของพรรคลงตอนเริ่มวาระระดับชาติ (ชนะครั้งแรกหรือชนะรักษา)
@@ -1958,6 +1960,7 @@ export function stepYear(st, catchUp = false) {
     st.comm.asked = true;
     officeDueCard(commRetireCard(st));
   }
+  uprightDue(st, year, officeDueCard);
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
   if (isAllocAge(st.age)) st.due.push(allocCard(st, year, stage));
@@ -1975,6 +1978,23 @@ export function stepYear(st, catchUp = false) {
   }
   heraldNextYear(st, year);
   discipleAsk(st, year);
+}
+
+// ใบ 41 (เจ้าของเคาะทาง ก): คนซื่อครบเงื่อนไขแล้วเกมนัดการ์ดเอง ไม่ติดช่วงวัย — กองสุ่มของวัยทำงานจั่วไม่ทันคนที่ครบตอนอายุมาก
+// เว้นเท่าตอนของคนเดิมในสายเรื่อง (ARC.same) · เลือกใบด้วย stream แยก ไม่ดึง st.rng ชีวิตที่ไม่เข้าเงื่อนไขจึงเท่าเดิม
+// ปีเลือกตั้งข้าม: ใบแพ้เลือกตั้งจะทำให้ใบนี้พูดถึงตำแหน่งที่ไม่มีแล้ว
+const UPRIGHT_SALT = 0x41a7e5d3;
+function uprightDue(st, year, push) {
+  if (!st.upright || !st.office || officeDue(st) || st.age < (st.uprightAt ?? -Infinity) + ARC.same) return;
+  const open = st.content.events.filter((e) => e.when?.upright && !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
+  if (!open.length) return;
+  const ev = open[makeRng(mixSeed(st.seed ^ UPRIGHT_SALT, st.age)).int(0, open.length - 1)];
+  st.done[ev.id] = true;
+  st.fired[ev.id] = { n: 1, age: st.age };
+  const prev = st.uprightAt;
+  st.uprightAt = st.age;
+  push(ev);
+  st.due.at(-1).uprightPrev = prev;
 }
 
 // ใบ 431: รอบประเมินที่ไม่ถามแล้ว ใช้น้ำหนักของปุ่มแรก "รอผลประเมินตามคิว" · ผ่าน = การ์ดผลใบเดียว ไม่ผ่าน = เงียบ
@@ -2709,6 +2729,14 @@ function drawCard(st) {
         delete st.done[card.ev.id];
         return nextCard(st);
       }
+      // ใบคนซื่อเข้าคิวต้นปี — การ์ดก่อนหน้าในปีเดียวกันอาจทำให้หลุดตำแหน่งหรือล้างตัวนับแล้ว (ใบ 41) · คืนสิทธิ์ให้ออกปีหลังได้
+      if (card.ev.when?.upright && !(whenOk(st, card.ev.when) && awayOk(st, card.ev))) {
+        delete st.done[card.ev.id];
+        delete st.fired[card.ev.id];
+        if (card.uprightPrev === undefined) delete st.uprightAt;
+        else st.uprightAt = card.uprightPrev;
+        return nextCard(st);
+      }
       // การ์ดรับศิษย์ทอยตอนขึ้นปีเช่นกัน — เกษียณก่อนกำหนดหรือไปบวช/ต่างแดนในปีนั้นแล้วต้องไม่ออก และไม่นับว่าถูกถาม
       if (card.ev.id.startsWith(DISCIPLE_ASK.prefix) && !(whenOk(st, card.ev.when) && awayOk(st, card.ev))) {
         delete st.done[card.ev.id];
@@ -3359,6 +3387,9 @@ export function whenOk(st, when) {
   if (when.ancestor && !ancestorOf(st)) return false;
   // false = ต้องไม่ถือตำแหน่ง (ใบ 490) · คู่กับ not.party ได้ความหมาย "ถือตำแหน่ง หรือ สังกัดพรรคนี้ = ไม่ออก"
   if (when.in_office !== undefined && !!st.office !== when.in_office) return false;
+  if (when.office_rank && !(st.office && inBound(st.office.rank, when.office_rank))) return false;
+  // จำนวนครั้งที่ปฏิเสธสินบน/ไม่โกงงบตั้งแต่โกงครั้งล่าสุด (ใบ 41) · ไม่มีช่อง = 0
+  if (when.upright && !inBound(st.upright ?? 0, when.upright)) return false;
   // สังกัดพรรคใดพรรคหนึ่งในรายการ (ใบ 490) · ไม่มี st.party = ไม่สังกัดพรรคใด · "ไม่ได้สังกัด" เขียนผ่าน not
   if (when.party && !when.party.includes(st.party?.id)) return false;
   // ทายาทปุ่มสายเลือด (B76) อ่านทางของแถวผังล่าสุด — ไม่เพิ่มช่อง state ใหม่ ชีวิตทางอื่นจึงเท่าเดิมทุกไบต์
@@ -3457,6 +3488,9 @@ function applyChoice(st, ev, c, text) {
   });
   const told = (c.sets_flags ?? []).flatMap((f) => raiseFlag(st, f));
   for (const f of c.clears_flags ?? []) delete st.flags[f];
+  // true = ปฏิเสธสินบน/ไม่โกงงบ นับเพิ่ม · false = โกง ล้างตัวนับ · ไม่ใส่ = ไม่เกี่ยว (ใบ 41 · decisions 1309)
+  if (c.upright === true) st.upright = (st.upright ?? 0) + 1;
+  else if (c.upright === false) delete st.upright;
   if (c.craft) craftTeacherOp(st, c.craft);
   applyFamily(st, c, ev.category === 'family' && c.effects?.relations > 0 ? c.effects.relations : 0);
   // นัดที่เกิดตอนรับศิษย์เป็นเรื่องของคนนั้น (tld 451) — คนเดียวไม่มีใครให้เรียกผิด จึงเริ่มจดเมื่อรับคนที่สอง พร้อมเติมชื่อให้นัดที่ค้างของคนแรก

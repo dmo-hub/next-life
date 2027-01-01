@@ -29,10 +29,10 @@ const COND_MONEY_MAX = 1;
 
 const KEYS = {
   event: ['loop_cat', 'omen', 'away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'punish', 'tags', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step', 'proto_year', 'drift_event'],
-  choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft'],
+  choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft', 'upright'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
   familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
-  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'exam_gap', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market', 'care_plan'],
+  effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'exam_gap', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market', 'care_plan', 'office', 'office_hold'],
   care_plan: ['fee', 'slow'],
   chronic: STAT_KEYS,
   cond: ['id', 'years', 'chronic', 'money'],
@@ -41,7 +41,7 @@ const KEYS = {
   money: ['unit', 'amount', 'ref_year', 'kind', 'grey'],
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir'],
-  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'party', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'owes', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
+  when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'party', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'owes', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam', 'office_rank', 'upright'],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
@@ -393,6 +393,23 @@ export const rules = [
     },
   },
   {
+    id: 'upright-gate',
+    desc: 'การ์ดคนซื่อ (when.upright) engine นัดเอง จึงห้ามมี weight era at_age · กรองได้แค่ตัวนับ ตำแหน่ง และพรรค ไม่อ่านยอดบุญบาปหรือธง · upright บนตัวเลือกเป็น true/false · effects.office ในเนื้อหาใส่ได้แค่ -1 บนการ์ดที่กรองตำแหน่ง · office_hold ได้แค่ true (ใบ 41)',
+    event(e, ctx, r) {
+      const w = isObj(e.when) ? e.when : {};
+      if (w.upright !== undefined && Object.keys(w).some((k) => !['upright', 'office_rank', 'party'].includes(k))) r('.when', 'การ์ดที่ใช้ when.upright กรองได้แค่ upright office_rank party');
+      if (w.upright !== undefined) for (const k of ['weight', 'era', 'at_age']) if (e[k] !== undefined) r(`.${k}`, `การ์ดคนซื่อเกมนัดเอง ห้ามมี ${k}`);
+      for (const { c, path } of choicesOf(e)) if (c.upright !== undefined && typeof c.upright !== 'boolean') r(`${path}.upright`, 'upright ต้องเป็น true (ปฏิเสธ) หรือ false (โกง)');
+      // ทางที่เกมติดธงรับสินบน/ยักยอกต้องล้างตัวนับความซื่อ · รายชื่อยกเว้น = ฝั่งจ่ายหรือเส้นสาย รอเจ้าของตัดสิน
+      for (const { c, path } of choicesOf(e)) if (c.upright !== false && /"(took_bribe|embezzler)"/.test(JSON.stringify([c.sets_flags, (c.outcomes ?? []).map((o) => o.sets_flags)]))) r(`${path}.upright`, 'ทางที่ติดธง took_bribe/embezzler ต้องมี upright: false');
+      for (const { node, path } of effectSites(e)) {
+        const fx = isObj(node.effects) ? node.effects : {};
+        if (fx.office !== undefined && !(fx.office === -1 && (w.in_office === true || w.office_rank))) r(`${path}.effects.office`, 'office ในเนื้อหาใส่ได้แค่ -1 (พ้นตำแหน่ง) บนการ์ดที่มี when.office_rank หรือ in_office: true');
+        if (fx.office_hold !== undefined && fx.office_hold !== true) r(`${path}.effects.office_hold`, 'office_hold ได้แค่ true');
+      }
+    },
+  },
+  {
     id: 'years-range',
     desc: `years = [จาก, ถึง] ปี พ.ศ. จำนวนเต็ม ${YEAR_MIN}–${YEAR_MAX} จาก ≤ ถึง`,
     event(e, ctx, r) {
@@ -478,6 +495,8 @@ export const rules = [
       if (w.blood_heir !== undefined && w.blood_heir !== true) r('.when.blood_heir', 'blood_heir ต้องเป็น true (เล่นต่อเป็นผู้สืบสายเลือด)');
       if (w.in_office !== undefined && typeof w.in_office !== 'boolean') r('.when.in_office', 'in_office ต้องเป็น true/false (ตอนนี้ถือตำแหน่งการเมืองหรือไม่)');
       if (w.party !== undefined && !nonEmptySubset(w.party, ctx.partyIds)) r('.when.party', `party ต้องเป็นรายการจาก ${ctx.partyIds.join(' ')} (id ใน data/parties.json · own = พรรคที่ผู้เล่นตั้งเอง)`);
+      if (w.office_rank !== undefined && !(isObj(w.office_rank) && Object.keys(w.office_rank).join() === 'min' && isInt(w.office_rank.min) && w.office_rank.min >= 0 && w.office_rank.min <= 4)) r('.when.office_rank', 'office_rank ต้องเป็น {min: 0–4} (ถือตำแหน่งการเมืองตั้งแต่ขั้นนี้)');
+      if (w.upright !== undefined && !(isObj(w.upright) && Object.keys(w.upright).join() === 'min' && isInt(w.upright.min) && w.upright.min >= 1)) r('.when.upright', 'upright ต้องเป็น {min: จำนวนครั้ง 1 ขึ้นไป}');
       if (w.working !== undefined && typeof w.working !== 'boolean') r('.when.working', 'working ต้องเป็น true/false (ทำงานอยู่ปีนี้)');
       if (w.owes !== undefined && !nonEmptySubset(w.owes, DEBTS.map((d) => d.id))) r('.when.owes', `owes ต้องเป็นรายการชนิดหนี้จาก ${DEBTS.map((d) => d.id).join(' ')} (ค้างอยู่อย่างน้อยหนึ่งชนิด)`);
       if (w.not !== undefined) {

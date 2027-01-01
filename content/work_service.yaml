@@ -179,6 +179,7 @@ events:
     text: "คณะกรรมการจัดซื้อมีชื่อคุณอยู่ด้วย ตัวแทนผู้ขายรายหนึ่งนัดกินข้าว ขอแค่เขียนสเปกให้ตรงกับเครื่องรุ่นที่เขาขายได้เจ้าเดียว ราคาแพงกว่าตลาดเกือบเท่าตัว"
     choices:
       - id: write_spec
+        upright: false
         text: "เขียนสเปกให้ รับส่วนแบ่ง"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [took_bribe]
@@ -187,6 +188,7 @@ events:
           - {weight: 3, ok: true, text: "ส่วนแบ่งเข้าบัญชีญาติเป็นงวด ๆ เครื่องที่ซื้อมาใช้ได้ไม่ถึงครึ่งของที่โฆษณา", effects: {money: {unit: income_x, amount: 3, grey: true}, happiness: -1}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "นักข่าวเทียบราคากับตลาดแล้วลงข่าวเต็มหน้า กรรมการทุกคนถูกตั้งสอบ ออกจากราชการพร้อมคดี", effects: {job: labor, money: {unit: income_x, amount: -2}, happiness: -3, relations: -2}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: open_spec
+        upright: true
         text: "เขียนสเปกกลาง ให้หลายเจ้าแข่งกัน"
         merit: [{cat: sila, level: 1}]
         outcomes:
@@ -197,6 +199,7 @@ events:
         effects: {network: -1}
         merit: [{cat: neutral}]
       - id: report_it
+        upright: true
         text: "เก็บหลักฐานส่งหน่วยตรวจสอบ"
         merit: [{cat: help_others, level: 2}]
         outcomes:
@@ -217,6 +220,7 @@ events:
     text: "ต้นเดือนร้านในเขตส่งซองมาที่โต๊ะ หัวหน้าบอกว่าเก็บรวมแล้วส่งขึ้นไปตามระบบ ส่วนหนึ่งเป็นของคนเก็บ"
     choices:
       - id: collect
+        upright: false
         text: "เก็บส่งตามระบบ"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe]
@@ -225,10 +229,12 @@ events:
           - {weight: 3, ok: true, text: "รายได้เสริมเข้ามาทุกเดือนจนชิน หัวหน้าชมว่าทำงานเข้าขา", effects: {income_mult: 1.2, network: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ร้านหนึ่งจดวันและจำนวนเงินไว้ทุกเดือน ยื่นให้ผู้ตรวจพร้อมพยาน ถูกสั่งพักราชการแล้วให้ออก", effects: {job: labor, happiness: -3, relations: -2}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: refuse
+        upright: true
         text: "ไม่รับ ขอย้ายไปงานสอบสวน"
         effects: {income_mult: 0.95, happiness: 1}
         merit: [{cat: sila, level: 1}]
       - id: keep_quiet_cut
+        upright: false
         text: "รับมาแต่ไม่ส่งต่อ เก็บไว้คนเดียว"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe]
@@ -237,6 +243,7 @@ events:
           - {weight: 1, ok: true, text: "สองเดือนแรกไม่มีใครถาม เงินก้อนพอผ่อนรถได้สบาย", effects: {money: {unit: income_x, amount: 1, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 2, text: "หัวหน้ารู้ตั้งแต่เดือนแรก ถูกย้ายไปอยู่โรงพักที่ไกลที่สุดของจังหวัด", effects: {happiness: -2, network: -1}, merit: [{cat: neutral}]}
       - id: report_up
+        upright: true
         text: "ร้องเรียนผู้ตรวจ"
         merit: [{cat: help_others, level: 1}]
         outcomes:
@@ -256,6 +263,7 @@ events:
     text: "รถหรูชนคนขี่มอเตอร์ไซค์บาดเจ็บสาหัสกลางดึก โทรศัพท์จากผู้ใหญ่ดังก่อนสำนวนจะเสร็จ ขอให้คนขับเป็นคนงานของบ้านแทนลูกชายเขา"
     choices:
       - id: swap
+        upright: false
         text: "เปลี่ยนตัวคนขับตามที่ขอ"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [took_bribe]
@@ -321,6 +329,7 @@ events:
           - {weight: 1, ok: true, text: "เจอคนที่อยากกลับบ้านพอดี ยื่นเรื่องคู่กันผ่านในรอบเดียว", effects: {happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 2, text: "ไม่มีใครอยากสลับ ต้องไปตามคำสั่งอยู่ดี ช้ากว่าคนอื่นหนึ่งเดือน", effects: {happiness: -1}, merit: [{cat: neutral}]}
       - id: envelope
+        upright: false
         text: "ฝากซองผู้ใหญ่ ขอยกเลิกคำสั่ง"
         hint: "ราคา: บาปเบา"
         requires: {money: {unit: income_x, amount: 1}, reason: "เงินไม่พอใส่ซอง"}

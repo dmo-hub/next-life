@@ -13,6 +13,7 @@ events:
     text: "ผู้รับเหมาวางซองหนาเตอะไว้ข้างแฟ้ม ยิ้มบอกว่าแค่เซ็นผ่านงานที่วัสดุไม่ตรงสเปก ใครเขาก็ทำกัน ในซองเท่าเงินเดือนหลายเดือน"
     choices:
       - id: take_and_sign
+        upright: false
         text: "รับซอง เซ็นให้เงียบ ๆ"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe]
@@ -21,6 +22,7 @@ events:
           - {weight: 3, ok: true, text: "เงินก้อนเข้ากระเป๋า งานผ่านไปไม่มีใครถาม ตอนกลางคืนนอนไม่ค่อยหลับ", effects: {money: {unit: income_x, amount: 2, grey: true}, happiness: -1}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "สามเดือนต่อมาอาคารร้าวทั้งแถบ ชื่อคนเซ็นอยู่บนเอกสารชัดเจน ถูกไล่ออกพร้อมคดีติดตัว", effects: {job: labor, money: {unit: income_x, amount: -1.5}, happiness: -3, relations: -2}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: ask_double
+        upright: false
         text: "ขอเพิ่มเป็นสองเท่า"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [took_bribe]
@@ -29,6 +31,7 @@ events:
           - {weight: 1, ok: true, text: "ผู้รับเหมาจ่ายไม่อั้น ได้เงินก้อนโตกว่าที่คิด แต่ต่อจากนี้เขามีหลักฐานกุมไว้ในมือ", effects: {money: {unit: income_x, amount: 3, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 2, text: "หักมุม เขาคือเจ้าหน้าที่ล่อซื้อ กุญแจมือคล้องข้อมือกลางออฟฟิศ ข่าวลงทั้งจังหวัด", effects: {job: labor, money: {unit: income_x, amount: -2}, happiness: -3, relations: -3}, sets_flags: [caught_fraud], merit: [{cat: neutral}], next: fraud_sting_bail_01}
       - id: refuse
+        upright: true
         text: "ดันซองคืน ไม่เซ็น"
         merit: [{cat: sila, level: 1}]
         schedules: [{event: echo_fraud_clean_hands_01, after_years: [10, 20]}]
@@ -36,6 +39,7 @@ events:
           - {weight: 2, ok: true, multipliers: {stats: {network: 1.3}}, text: "ผู้บริหารรู้เรื่องทีหลัง เรียกไปชมต่อหน้าที่ประชุม ชื่อเสียงเรื่องมือสะอาดเริ่มเป็นที่รู้กัน", effects: {network: 2, happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "ผู้รับเหมาไปหาคนอื่นเซ็นแทน แล้วเส้นสายเขาก็ทำให้ถูกย้ายไปสาขาที่ห่างไกล", effects: {happiness: -2, relations: -1}, merit: [{cat: neutral}]}
       - id: report
+        upright: true
         text: "เก็บซองเป็นหลักฐาน แจ้งผู้ตรวจ"
         merit: [{cat: help_others, level: 1}, {cat: sila, level: 1}]
         outcomes:
@@ -86,6 +90,7 @@ events:
     text: "งานประมูลก้อนใหญ่ที่รอมาทั้งปีเปิดแล้ว คนในกระซิบว่าราคาไม่สำคัญเท่าไหร่ ใครจ่ายสิบเปอร์เซ็นต์ใต้โต๊ะก่อนคนนั้นได้"
     choices:
       - id: pay_under
+        upright: false
         text: "จ่ายใต้โต๊ะ เอางานให้ได้"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe]
@@ -94,12 +99,14 @@ events:
           - {weight: 3, ok: true, text: "ได้สัญญามาครอง งานไหลเข้าต่อเนื่อง แต่ทุกงานต่อจากนี้ก็ต้องจ่ายแบบเดิม", effects: {income_mult: 1.3, money: {unit: income_x, amount: 1, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "คนรับซองโดนจับก่อน แล้วซัดทอดรายชื่อคนจ่ายทั้งหมด ชื่อเราอยู่บรรทัดแรก", effects: {money: {unit: income_x, amount: -2}, happiness: -2, relations: -1}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: honest_bid
+        upright: true
         text: "ยื่นราคาจริง ไม่จ่ายสักบาท"
         merit: [{cat: sila, level: 1}]
         outcomes:
           - {weight: 1, ok: true, text: "หักมุม เจ้าที่จ่ายใต้โต๊ะถูกตัดสิทธิ์ทั้งหมด งานตกมาเป็นของเราคนเดียว", effects: {money: {unit: income_x, amount: 1.5}, happiness: 2}, merit: [{cat: neutral}]}
           - {weight: 3, text: "แพ้ประมูลตามคาด ทีมงานถามว่าปีหน้าจะยังเล่นแบบนี้อีกไหม", effects: {happiness: -1}, merit: [{cat: neutral}]}
       - id: record_report
+        upright: true
         text: "แอบอัดเสียงไว้ แล้วแจ้งความ"
         merit: [{cat: help_others, level: 1}]
         outcomes:
@@ -163,6 +170,7 @@ events:
     text: "หัวหน้างานกระซิบว่าเบิกวัสดุเกินใบสั่งไว้ทุกงาน ส่วนที่เหลือมีร้านรับซื้อของเก่าปากซอยจ่ายเงินสด ขอแค่เราเซ็นรับของให้ ทำกันมาหลายปีไม่มีใครเช็ก"
     choices:
       - id: sign_overdraw
+        upright: false
         text: "เซ็นให้ รับส่วนแบ่ง"
         hint: "ราคา: บาปเบา"
         sets_flags: [embezzler]
@@ -171,6 +179,7 @@ events:
           - {weight: 3, ok: true, text: "ส่วนแบ่งเข้ามือทุกสิ้นเดือน เงินเก็บโตเร็วกว่าเงินเดือนเสียอีก", effects: {money: {unit: income_x, amount: 1, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "ฝ่ายตรวจนับสต็อกกะทันหัน ของขาดเป็นคันรถ ชื่อเราอยู่ทุกใบเบิก ถูกไล่ออกวันนั้นเลย", effects: {job: labor, money: {unit: income_x, amount: -1.5}, happiness: -2, relations: -1}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: swap_grade
+        upright: false
         text: "แอบใช้ของเกรดต่ำแทนสเปก"
         hint: "ราคา: บาปหนัก"
         sets_flags: [embezzler]
@@ -179,6 +188,7 @@ events:
           - {weight: 2, ok: true, text: "ส่วนต่างราคาเข้ากระเป๋าเต็ม ๆ ของที่ส่งออกไปหน้าตาเหมือนเดิมทุกชิ้น", effects: {money: {unit: income_x, amount: 2, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "ของล็อตนั้นพังคามือลูกค้า ถูกเรียกคืนทั้งล็อต สืบมาถึงเรา ไล่ออกพร้อมโดนเรียกค่าเสียหาย", effects: {job: labor, money: {unit: income_x, amount: -2.5}, happiness: -2, relations: -1}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: refuse_sign
+        upright: true
         text: "ไม่เซ็น เบิกตามจริง"
         merit: [{cat: sila, level: 1}]
         outcomes:
@@ -236,6 +246,7 @@ events:
     text: "ชาวบ้านเลือกให้เป็นเหรัญญิกกองทุนหมู่บ้าน สมุดบัญชีอยู่ในลิ้นชักบ้านเรา ไม่มีใครเปิดดูมาสามปีแล้ว ยอดในสมุดมากกว่าเงินเก็บทั้งชีวิตของเราหลายเท่า"
     choices:
       - id: borrow_quiet
+        upright: false
         text: "ยืมไปหมุนก่อน เดี๋ยวคืน"
         hint: "ราคา: บาปเบา"
         merit: [{cat: greed_harm, level: 1}]
@@ -243,6 +254,7 @@ events:
           - {weight: 2, ok: true, text: "หมุนทันพอดี คืนครบก่อนวันประชุม ยังมีกำไรติดมือ ไม่มีใครรู้", effects: {money: {unit: income_x, amount: 1, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 2, text: "หมุนไม่ทัน วันประชุมใหญ่มีคนขอดูสมุดบัญชี ตัวเลขห่างกันเป็นแสน", effects: {relations: -2, happiness: -2}, sets_flags: [embezzler, caught_fraud], next: fraud_village_meeting_01, merit: [{cat: neutral}]}
       - id: take_and_run
+        upright: false
         text: "เอาเงินก้อนหนีเข้าเมือง"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [embezzler]
@@ -312,6 +324,7 @@ events:
           - {weight: 2, ok: true, text: "โบนัสเข้าบัญชีตามสัญญา ลูกน้องเดินผ่านไม่ทักสักคำ", effects: {money: {unit: income_x, amount: 2, grey: true}, relations: -1}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "ลูกน้องรวมตัวร้องเรียน เจ้าของโยนความผิดมาให้คนเดียว ถูกไล่ออกไม่มีเงินชดเชย", effects: {job: labor, relations: -2, happiness: -2}, merit: [{cat: neutral}]}
       - id: ghost_staff
+        upright: false
         text: "ใส่ชื่อลูกน้องผีเบิกเงินเดือน"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [embezzler]
@@ -462,6 +475,7 @@ events:
         effects: {happiness: -1}
         merit: [{cat: neutral}]
       - id: pay_back_in
+        upright: false
         text: "ยอมจ่ายใต้โต๊ะครั้งนี้"
         hint: "ราคา: บาปเบา"
         sets_flags: [took_bribe]

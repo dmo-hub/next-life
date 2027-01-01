@@ -1070,6 +1070,7 @@ events:
           - {weight: 1, text: "{ผู้ใหญ่}เชิญเขากลับ บอกว่าบ้านนี้สอบเอง", effects: {relations: 1}, sets_flags: [refused_fixer], merit: [{cat: neutral}]}
           - {weight: 1, text: "{ผู้ใหญ่}แอบรวบเงินจ่ายไป ไม่กี่วัน{มือถือ:เบอร์นั้นก็ปิด|คนนั้นก็หายไปเลย ไปถามหาที่ไหนก็ไม่มีใครรู้จัก}", effects: {relations: -1, money: {unit: income_x, amount: -0.5}}, sets_flags: [scam_aware], merit: [{cat: neutral}]}
       - id: pay_secretly
+        upright: false
         text: "แอบรวบรวมเงินจ่ายเอง"
         hint: "ราคา: บาปเบา"
         requires: {money: {unit: income_x, amount: 0.5}}

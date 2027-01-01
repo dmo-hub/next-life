@@ -5450,6 +5450,131 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 491 การ์ดงบปี 2542 ไม่เอ่ย ป.ป.ช. · ปี 2543 เอ่ย', !road[0].includes('ป.ป.ช.') && road[0].includes('มีคำสั่งให้พ้นจากตำแหน่ง') && road[1].includes('ป.ป.ช. มาสอบ'), road.join(' | '));
 }
 
+// ใบ 41 คนซื่อจนโดน: ตัวนับ · ด่านตำแหน่ง/พรรค · พ้นตำแหน่ง · กันขยับขั้น 1 รอบ
+// mutant: ถอดบรรทัด c.upright ใน applyChoice · ถอดเงื่อนไข upright หรือ office_rank ใน whenOk · ถอด !st.officeHold ใน officeTarget
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const card = (id) => content.events.find((e) => e.id === id);
+  const ids = ['upright_accused_01', 'upright_pushed_out_01', 'upright_left_off_01'];
+  const make = (k, rank, upright, party) => {
+    const st = newLife(mixSeed(41, k), content);
+    Object.assign(st, { age: 40, money: 1e9 });
+    if (rank >= 0) E.setOffice(st, rank);
+    if (upright) st.upright = upright;
+    if (party) E.joinParty(st, party);
+    return st;
+  };
+  const open = (st) => ids.map((id) => (E.whenOk(st, card(id).when) ? 1 : 0)).join('');
+  const got = [open(make(1, 1, 3)), open(make(1, 1, 2)), open(make(1, 0, 3)), open(make(1, -1, 3)), open(make(1, 2, 3, 'chaonakaona'))].join(' ');
+  check('ใบ 41 ครบ 3 + นายก อบต. ขึ้นไป · ใบรายชื่อต้องมีพรรค · ต่ำกว่าเกณฑ์ไม่ออก', got === '110 000 000 000 111', got);
+  const play = (st, ev, idx) => { st.pending = ev; choose(st, idx); return st; };
+  const budget = (st) => E.budgetCard(st);
+  const seat = make(2, 1, 0);
+  play(seat, budget(seat), 0);
+  const one = seat.upright;
+  play(seat, budget(seat), 2);
+  const kept = seat.upright;
+  play(seat, budget(seat), 1);
+  check('ใบ 41 ทำตามแบบ +1 · แบ่งหัวคะแนนไม่นับไม่ล้าง · ฮั้วล้าง', one === 1 && kept === 1 && seat.upright === undefined, `${one},${kept},${seat.upright}`);
+  const refuse = content.events.find((e) => e.id === 'fraud_sign_bribe_01');
+  const w = make(3, -1, 0);
+  play(w, refuse, refuse.choices.findIndex((c) => c.id === 'refuse'));
+  const n = w.upright;
+  play(w, refuse, refuse.choices.findIndex((c) => c.id === 'take_and_sign'));
+  check('ใบ 41 ปฏิเสธซองตอนทำงานก็นับ · รับซองล้าง', n === 1 && w.upright === undefined, `${n},${w.upright}`);
+  const quit = play(make(4, 1, 3), card('upright_pushed_out_01'), 1);
+  check('ใบ 41 เซ็นใบลาออก = พ้นตำแหน่ง', quit.office === null, JSON.stringify(quit.office));
+  const top = content.era.careers.office.steps.length;
+  const held = play(make(5, 1, 3, 'chaonakaona'), card('upright_left_off_01'), 0);
+  const first = E.officeCard(held).id;
+  const after = E.officeCard(held).id;
+  check('ใบ 41 ถูกตัดชื่อ: ใบเลือกตั้งรอบถัดไปไม่มีขั้นบนให้ลง รอบต่อไปกลับมาปกติ', first === `office_${top}` && after === 'office_2' && held.officeHold === undefined, `${first} → ${after}`);
+  // เดินปีจริง: เกมนัดเอง · เว้น 4 ปี · ปีเลือกตั้งข้าม · ไม่ครบเกณฑ์ไม่นัด
+  const walk = (upright, electionAt, party) => {
+    const st = make(6, 1, upright, party);
+    st.age = 46;
+    const seen = [];
+    for (let y = 0; y < 9 && !st.dead; y++) {
+      if (st.office) st.office.next = st.age + 1 === electionAt ? st.age + 1 : 200;
+      st.health = 100;
+      E.stepYear(st);
+      for (const x of st.due) if (x.ev?.when?.upright) seen.push(st.age);
+      st.due = [];
+    }
+    return seen.join();
+  };
+  const three = walk(3, undefined, 'chaonakaona'), none = walk(3), two = walk(2), skip = walk(3, 47);
+  check('ใบ 41 ครบเกณฑ์เกมนัดเอง ห่างกัน 4 ปี · ไม่ครบไม่นัด', three === '47,51,55' && none === '47,51' && two === '', `${three} | ${none} | ${two}`);
+  check('ใบ 41 ปีเลือกตั้งไม่นัด เลื่อนไปปีถัดไป', skip === '48,52', skip);
+  // เข้าคิวแล้วหลุดตำแหน่ง/ตัวนับถูกล้างก่อนจั่ว = ไม่ออก และคืนสิทธิ์
+  const drop = (lose) => {
+    const st = make(6, 1, 3);
+    st.age = 46;
+    st.office.next = 200;
+    st.health = 100;
+    E.stepYear(st);
+    const queued = st.due.find((x) => x.ev?.when?.upright);
+    const id = queued.ev.id;
+    st.queue = [queued];
+    st.due = [];
+    lose(st);
+    const got = E.nextCard(st);
+    return got.id !== id && !st.done[id] && !st.fired[id] && st.uprightAt === undefined;
+  };
+  check('ใบ 41 หลุดตำแหน่งก่อนจั่ว ใบไม่ออกและคืนสิทธิ์', drop((st) => { st.office = null; }));
+  check('ใบ 41 ตัวนับถูกล้างก่อนจั่ว ใบไม่ออกและคืนสิทธิ์', drop((st) => { delete st.upright; }));
+  // ใบวางมือ (38) กับใบคนซื่อ (41) ถึงคิวปีเดียวกันได้ · ใบวางมือออกก่อน จึงพ้นตำแหน่งก่อนจั่วใบคนซื่อได้
+  const both = (idx) => {
+    const st = make(6, 1, 3);
+    Object.assign(st, { age: E.COMM.retireAge - 1, health: 100, comm: { good: {}, years: 0, lvl: 1, pay: 0 } });
+    st.office.next = 200;
+    E.stepYear(st);
+    const due = st.due.filter((x) => x.ev?.when?.upright || x.ev?.id.startsWith('office_retire_'));
+    const id = due[1]?.ev.id;
+    const order = due.map((x) => (x.ev.when?.upright ? 'u' : 'r')).join('');
+    st.queue = [...due];
+    st.due = [];
+    E.nextCard(st);
+    choose(st, idx);
+    // การ์ดผลคั่นได้ · เดินต่อภายในปีเดียวกันจนเจอใบคนซื่อหรือคิวหมด
+    let shown = false;
+    for (let i = 0; i < 6 && !shown && st.queue.length; i++) {
+      shown = E.nextCard(st)?.id === id;
+      if (!shown && st.pending) choose(st, 0);
+    }
+    return { st, id, order, shown };
+  };
+  const stay = both(1), left = both(0);
+  check('ใบ 38×41 ถึงคิวปีเดียวกัน อยู่ต่อ = ออกครบทั้งสองใบ', stay.order === 'ru' && stay.shown, `${stay.order},${stay.shown}`);
+  const back = left.st;
+  const refunded = !left.shown && !back.done[left.id] && back.uprightAt === undefined && back.upright === 3;
+  E.setOffice(back, 1);
+  back.office.next = 200;
+  back.health = 100;
+  back.queue = [];
+  back.due = [];
+  E.stepYear(back);
+  const again = back.due.some((x) => x.ev?.when?.upright);
+  check('ใบ 38×41 วางมือ = ใบคนซื่อไม่ออกแต่ไม่หาย ตัวนับคงอยู่ กลับมาถือตำแหน่งแล้วนัดใหม่', left.order === 'ru' && refunded && again, `${left.order},${left.shown},${refunded},${again}`);
+  const out = make(7, 1, 3);
+  out.officeHold = true;
+  E.setOffice(out, -1);
+  check('ใบ 41 พ้นตำแหน่งแล้วคำสั่งกันขยับขั้นหายไปด้วย', out.officeHold === undefined);
+  // สี่ทางฝั่งจ่าย/เส้นสาย: ล้างตัวนับ · ปุ่มอื่นในใบเดียวกันคงไว้
+  const paid = { gov_transfer_01: ['envelope'], career_nepotism_01: ['take_seat', 'pay_bribe'], cadet_fixer_offer: ['pay_secretly'] };
+  const wrong = [];
+  for (const [id, pays] of Object.entries(paid)) {
+    card(id).choices.forEach((c, i) => {
+      const st = make(8, -1, 2);
+      st.edu = 'อุดมศึกษา';
+      play(st, card(id), i);
+      if (st.upright !== (pays.includes(c.id) ? undefined : 2)) wrong.push(`${id}/${c.id}=${st.upright}`);
+    });
+  }
+  check('ใบ 41 จ่ายซอง/รับเส้นล้างตัวนับ · ทางอื่นในใบเดียวกันไม่ล้าง', !wrong.length, wrong.join(' '));
+}
+
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง
 {
   const E = await import('../src/engine/index.mjs');

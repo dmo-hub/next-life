@@ -8,7 +8,7 @@ events:
     first_of: police
     text: "สัปดาห์แรกที่โรงพัก มีซองวางไว้บนโต๊ะ"
     choices:
-      - {text: "รับไว้", sets_flags: [took_bribe], merit: [{cat: neutral}]}
+      - {text: "รับไว้", sets_flags: [took_bribe], upright: false, merit: [{cat: neutral}]}
       - {text: "คืนไป", merit: [{cat: neutral}]}
       - {text: "ขอคิดดูก่อน", merit: [{cat: neutral}]}
       - {text: "ไม่พูดอะไร", merit: [{cat: neutral}]}
