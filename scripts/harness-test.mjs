@@ -12601,6 +12601,35 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
+// แต้มร้านบุญ (tld118): นับเฉพาะปุ่มที่ติด point
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const loopCards = content.events.filter((e) => e.scene === 'loop');
+  const marked = loopCards.flatMap((e) => e.choices.filter((c) => c.point));
+  check('ใบ 118 ปุ่มแต้มครบ 55 (ชุดกว้าง 45 + ที่เติม 10)', marked.length === 55, `${marked.length}`);
+  let got = 0, plain = 0, bad = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const st = newLife(mixSeed(118, seed), content);
+    Object.assign(st, { age: 60, dead: true });
+    const af = E.startAfterlife(st);
+    Object.assign(af, { verdict: { realm: { id: 'human', name: 'มนุษย์' }, net: 0, x: 0, segments: [{ book: 'merit', realm: 'human', years: 30 }] }, path: 'reborn', i: af.steps.indexOf('loop') });
+    for (let guard = 0; guard < 60; guard++) {
+      const card = E.nextAfterCard(af);
+      if (card.kind === 'result') continue;
+      if (card.kind !== 'scene') break;
+      const ev = loopCards.find((e) => e.id === card.id);
+      const i = Math.max(0, ev.choices.findIndex((c) => c.point));
+      const before = af.points ?? 0;
+      E.chooseAfter(af, i);
+      const step = (af.points ?? 0) - before;
+      if (step !== (ev.choices[i].point ? 1 : 0)) bad++;
+      ev.choices[i].point ? got++ : plain++;
+    }
+  }
+  check('ใบ 118 กดปุ่มแต้มได้ 1 แต้ม ปุ่มอื่นไม่ได้', got > 0 && plain > 0 && !bad, `แต้ม ${got} ไม่ได้ ${plain} ผิด ${bad}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
