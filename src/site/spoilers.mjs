@@ -245,6 +245,7 @@ function conditions(e, L) {
   if (w.occupation) out.push(`ทำงาน${any(w.occupation.map((o) => esc(L.occ(o))))}`);
   if (w.ladder) out.push(any(w.ladder.map((l) => esc(L.ladder(l)))));
   if (w.working !== undefined) out.push(w.working ? 'ทำงานอยู่ปีนี้' : 'ไม่ได้ทำงานปีนี้');
+  if (w.boss !== undefined) out.push(w.boss ? 'เป็นนายคน' : 'ยังไม่เป็นนายคน');
   for (const k of Object.keys(MONEY_TH)) if (w[k]) out.push(moneyBound(k, w[k]));
   if (w.owes) out.push(`ยังค้างหนี้${any(w.owes.map(debtName))}`);
   if (w.edu) out.push(`วุฒิ${any(w.edu.map(esc))}`);

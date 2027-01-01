@@ -22,7 +22,7 @@ import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tri
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
-import { DEBT_BOND, thaiStanding, debtBondAtBirth, deskYear, deskBack } from './class_th.mjs';
+import { DEBT_BOND, thaiStanding, isBoss, debtBondAtBirth, deskYear, deskBack } from './class_th.mjs';
 import { stagePeople } from './stagepeople.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
@@ -3400,6 +3400,7 @@ export function whenOk(st, when) {
   if (when.occupation && !(st.workFrom !== null && when.occupation.includes(st.occupation))) return false;
   // ทำงานอยู่ปีนี้ (ใบ 381) — ต่างจาก occupation ที่นับตั้งแต่ได้งานแรกแม้เกษียณ/ออกแล้ว
   if (when.working !== undefined && isWorking(st) !== when.working) return false;
+  if (when.boss !== undefined && isBoss(st, isWorking(st)) !== when.boss) return false;
   // ยกเว้นทั้งก้อน (ใบ 381): ไม่ออกเมื่อเงื่อนไขย่อยผ่านครบทุกข้อ · กันกลุ่มที่ต้องหลายคีย์ร่วมกัน เช่น ลูกจ้างประกันสังคม = อาชีพ + ladder + ไม่ใช่กิจการตัวเอง
   if (when.not && whenOk(st, when.not)) return false;
   if (when.school && !when.school.includes(schoolOf(st))) return false;

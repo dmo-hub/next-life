@@ -12741,6 +12741,18 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 43 อยู่ต่างประเทศไม่มีใบชนชั้น', !away.length && content.events.filter((e) => e.id.startsWith('class_th_')).every((e) => e.away_block?.join() === 'abroad,monk'), show(away));
 }
 
+// ใบ 47/48: ตัวกรองเป็นนายคน (decisions 90 1289)
+{
+  const content = loadContent();
+  const boss = (ladder, rank, occupation, extra = {}) => {
+    const st = Object.assign(newLife(47, content), { age: 45, workFrom: 22, occupation, ladder: ladder && { id: ladder, rank, since: 40 } }, extra);
+    return whenOk(st, { boss: true });
+  };
+  check('ใบ 47 สายยศตั้งแต่ขั้นที่สามเป็นนายคน ขั้นที่สองไม่เป็น', ['gov', 'army', 'police', 'private'].every((l) => boss(l, 2, 'professional') && !boss(l, 1, 'professional')));
+  check('ใบ 47 ชาวนา/ค้าขายเฉพาะขั้นบนสุด · หัวหน้าแรงงานไม่นับ', boss('trade', 3, 'farmer') && boss('trade', 3, 'service') && !boss('trade', 2, 'farmer') && !boss('trade', 2, 'labor'));
+  check('ใบ 47 ตำแหน่งการเมืองเป็นผู้มีอิทธิพลจึงนับ · ไม่มีสายไม่นับ', boss(null, 0, 'labor', { office: { rank: 1, since: 40 } }) && !boss(null, 0, 'labor'));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

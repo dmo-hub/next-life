@@ -20,6 +20,12 @@ const topRank = (st, working) => {
 // นายก อบต. ขึ้นไป · ผู้ใหญ่บ้าน/กำนันนับเมื่อชุมชนถึงระดับตำบล (decisions 1409)
 const holdsOffice = (st) => !!st.office && (st.office.rank >= 1 || (st.comm?.lvl ?? 0) >= 1);
 
+// นายคน (decisions 90 1289): ตัวกรองเดียวที่การ์ดภาระคนเป็นนายกับลูกน้องใช้ · สายยศตั้งแต่ขั้นที่สาม + ผู้มีอิทธิพล
+// สายชาวนา/ค้าขายเข้าทางขั้นบนสุดใน topRank · หัวหน้าแรงงานไม่นับ
+const BOSS_LADDERS = ['gov', 'army', 'police', 'private'];
+const BOSS_RANK = 2;
+export const isBoss = (st, working) => (working && BOSS_LADDERS.includes(st.ladder?.id) && st.ladder.rank >= BOSS_RANK) || topRank(st, working) || holdsOffice(st);
+
 // working ให้ผู้เรียกส่งมา — isWorking อยู่ใน life.mjs ซึ่ง import โมดูลนี้
 export const thaiStanding = (st, working) => (st.flags?.[DEBT_BOND] ? 'bonded' : topRank(st, working) || holdsOffice(st) ? 'influential' : 'common');
 
