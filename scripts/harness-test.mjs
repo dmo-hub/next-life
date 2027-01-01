@@ -12760,6 +12760,9 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     const got = st.kin.find((m) => m.own && !m.cohort && m.role === 'peer');
     const word = E.letterToText(got);
     const panel = E.familyOf(st).find((m) => m.id === got.id);
+    got.alive = false;
+    check('ใบ 12 เพื่อนที่ตายไม่เข้ารายชื่อคนตายของตระกูล', !E.deadKinOf(st).some((x) => x.name === got.name), '');
+    got.alive = true;
     check('ใบ 12 คนที่สองไม่ถูกเรียกว่าเพื่อนรุ่น', word === `เพื่อน ${got.name}` && !panel.cohort && E.letterToText(E.cohortOf(st)).startsWith('เพื่อนรุ่นเดียวกัน'), word);
     check('ใบ 12 คนที่รับคำปฏิเสธได้ = คนเดิม ชื่อเดิม', got?.name === ex.name && got?.sex === ex.sex && got?.born === ex.born, `${got?.name} · ${ex.name}`);
   }
