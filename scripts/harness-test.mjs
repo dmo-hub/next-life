@@ -8427,6 +8427,16 @@ import { whenOk as whenOk31 } from '../src/engine/index.mjs';
   check('tld74 taught: เรียกศิษย์ที่สอนวิชา ไม่ใช่คนแรก · นับ 2 จาก 3', st.kinFocus.disciple === got[1].id && E.familyOk(st, { role: 'disciple', taught: true, count: [2, 2] }) && E.familyOk(st, { role: 'disciple', taught: false, count: [1, 1] }), JSON.stringify(st.kinFocus));
 }
 
+// button() ส่ง click event เข้า handler · start(seed, from) ต้องไม่รับ event เป็น seed (ทุกตระกูลใหม่จะได้ชีวิตเดียวกัน)
+// app.mjs ผูก DOM → ตัดบรรทัดปุ่มมารันกับ button ปลอม
+{
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  const line = app.match(/^\s*(choices\.append\(button\(BTN\.newFamily, .*\);)\s*$/m)?.[1] ?? '';
+  let handler = null, got = null;
+  if (line) new Function('choices', 'button', 'BTN', 'start', line)({ append: () => {} }, (label, cls, fn) => { handler = fn; }, {}, (...a) => { got = a; });
+  handler?.({ type: 'click' });
+  check('ปุ่มเริ่มตระกูลใหม่บนการ์ดหลังตาย: start ไม่รับ click event', got?.length === 0, `${line} · args ${got?.length}`);
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
