@@ -13673,6 +13673,8 @@ function chooseLoop(af, ev, idx) {
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
   const l = af.loop;
+  // แต้มร้านบุญ (tld118): อยู่ในรอบปรโลกนี้เท่านั้น หายตอนไปเกิด · ช่องเกิดเมื่อกดได้แต้มแรก
+  if (c.point) af.points = (af.points ?? 0) + 1;
   addLoop(l, c.effects);
   const o = c.outcomes?.length ? weighted(l.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
   if (o) addLoop(l, o.effects);

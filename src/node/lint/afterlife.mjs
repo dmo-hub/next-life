@@ -93,6 +93,19 @@ export const rules = [
     },
   },
   {
+    id: 'shop-point',
+    desc: 'ปุ่มแต้มร้านบุญ (tld118): point: true ใช้ได้เฉพาะ scene loop และปุ่มนั้นต้องมีทางที่ชีวิตทิพย์ลด (decisions 1361)',
+    event(e, ctx, r) {
+      list(e.choices).forEach((c, i) => {
+        if (c?.point === undefined) return;
+        if (c.point !== true) r(`.choices[${i}].point`, 'point ต้องเป็น true');
+        if (e.scene !== 'loop') r(`.choices[${i}].point`, 'point ใช้ได้เฉพาะ scene loop');
+        const hurts = [c.effects, ...list(c.outcomes).map((o) => o.effects)].some((x) => (x?.health ?? 0) < 0);
+        if (!hurts) r(`.choices[${i}].point`, 'ปุ่มแต้มต้องมีทางที่ชีวิตทิพย์ลด');
+      });
+    },
+  },
+  {
     id: 'acquaintance-shape',
     desc: 'รายชื่อคนรู้จักในวงปรโลก (ใบ 204): meet = ใบที่ให้เจอคนใหม่ (รายชื่ออย่างน้อย 3 ชื่อ ไม่ซ้ำ ≤ 20 ตัวอักษร) · again = ใบต่อเรื่อง ชี้ id ของ meet ที่มีจริง · ใช้ได้เฉพาะ scene loop ภูมินรก (realm: [hell]) · memo อยู่เฉพาะตัวเลือกของใบ meet และมีอย่างน้อย 1 ทางให้ใบ again หยิบ',
     all(events, ctx, r) {

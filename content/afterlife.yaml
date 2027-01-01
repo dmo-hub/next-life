@@ -941,6 +941,7 @@ events:
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - text: "เดินตามเสียงไปให้ถึงต้นทาง"
+        point: true
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "ไปถึงศาลาเก่าที่ไม่มีใครอยู่ เหลือแต่เสียงก้องอยู่ในเสา ฟังแล้วเข้าใจอะไรขึ้นมานิดหนึ่ง", effects: {knowledge: 1, health: -1}}
@@ -959,7 +960,8 @@ events:
         effects: {health: 1}
         merit: [{cat: neutral}]
       - text: "แบ่งให้ดวงวิญญาณที่ยืนอยู่ข้าง ๆ"
-        effects: {knowledge: 1}
+        point: true
+        effects: {knowledge: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ตามสายน้ำไปดูว่าใครทำให้"
         effects: {relations: 1, health: -1}
@@ -984,6 +986,8 @@ events:
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
       - text: "ขอโทษเรื่องที่ค้างใจกันอยู่"
+        point: true
+        effects: {health: -1}
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 2, text: "เขายิ้ม บอกว่าลืมไปนานแล้ว คุณเพิ่งรู้ว่าแบกเรื่องนี้มาคนเดียว", effects: {happiness: 2}}
@@ -1004,8 +1008,9 @@ events:
       - text: "ดูให้จบทั้งเรื่องดีเรื่องร้าย"
         effects: {knowledge: 2, happiness: -1}
         merit: [{cat: neutral}]
-      - text: "หยุดดูเฉพาะตอนที่มีความสุข"
-        effects: {happiness: 1}
+      - text: "นั่งเป็นเพื่อนคนที่ดูของตัวเอง"
+        point: true
+        effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ดูตอนที่เคยทำให้คนอื่นเสียใจ"
         effects: {knowledge: 1, happiness: -1}
@@ -1024,9 +1029,11 @@ events:
     text: "ปีนี้คิดถึงบ้านหลังเดิมขึ้นมาจนเห็นภาพชัด ประตูเปิดอยู่ มีเสียงคนคุยกันข้างใน"
     choices:
       - text: "แวะกลับไปดูให้หายคิดถึง"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เข้าฝันคนในบ้าน"
+        point: true
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, text: "เขาตื่นมาเล่าให้คนทั้งบ้านฟัง มีคนจุดธูปบอกว่าคิดถึง", effects: {relations: 2}}
@@ -1048,6 +1055,7 @@ events:
     text: "ดวงวิญญาณมาต่อแถวยาวไม่เห็นหัวแถว ทุกคนถือป้ายชื่อของตัวเอง บางคนยังงงว่ามาอยู่ตรงนี้ได้อย่างไร"
     choices:
       - text: "ช่วยคนที่เพิ่งมาหาที่ของตัวเอง"
+        point: true
         effects: {knowledge: 1, happiness: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "แอบแซงคิว"
@@ -1161,6 +1169,7 @@ events:
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - text: "เดินหาเปรตตนอื่นมาอยู่เป็นเพื่อน"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
@@ -1200,6 +1209,7 @@ events:
     text: "เปรตตนหนึ่งนั่งหลังเสาไฟ ปากเล็กเท่ารูเข็ม ตัวสั่นไม่หยุด สายตาจับอยู่ที่ส่วนบุญบาง ๆ ในมือคุณ แต่ไม่กล้าขอสักคำ"
     choices:
       - text: "แบ่งให้ครึ่งหนึ่ง"
+        point: true
         effects: {health: -1, relations: 1, happiness: 1}
         merit: [{cat: neutral}]
       - text: "ชวนมานั่งข้าง ๆ เฉย ๆ"
@@ -1232,6 +1242,7 @@ events:
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
       - text: "แบ่งให้ลูกแมวข้างแผง"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ไม่แตะ นอนหลับตาต่อ"
@@ -1308,6 +1319,7 @@ events:
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - text: "คาบชามไปให้หมาแก่ใต้ต้นไม้"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ไม่ไว้ใจ หลบไปกินที่อื่น"
@@ -1360,6 +1372,7 @@ events:
           - {weight: 2, text: "ถูกพาไปฉีดยา ขลิบปลายหูไว้เป็นที่สังเกต แล้วปล่อยกลับมาที่เดิม ท้องอิ่มมาสามวัน", effects: {health: 1}}
           - {weight: 1, text: "ต้องนอนในกรงสามคืน เสียงหมาตัวอื่นร้องไม่หยุดจนไม่ได้หลับ", effects: {happiness: -1}}
       - text: "เห่าเตือนหมาตัวอื่นก่อน"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "มุดลงใต้ท้องรถที่จอดอยู่"
@@ -1413,6 +1426,7 @@ events:
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
       - text: "นอนหน้าห้องลูกทั้งคืน"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
@@ -1434,6 +1448,7 @@ events:
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
       - text: "เลียมือลูกเบา ๆ"
+        point: true
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, text: "ลูกหลุดหัวเราะออกมาทีหนึ่ง บอกว่าทั้งวันได้คุยกับแกอยู่ตัวเดียว", effects: {relations: 1}}
@@ -1533,7 +1548,8 @@ events:
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - text: "ชวนเขามองบานถัดไปด้วยกัน"
-        effects: {relations: 1}
+        point: true
+        effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ไม่ดูเลย เดี๋ยวก็ไปที่ที่ต้องไป"
         effects: {happiness: 1}
@@ -1560,8 +1576,9 @@ events:
         outcomes:
           - {weight: 1, text: "เอาไปส่องแสง เห็นตัวเลขจาง ๆ จำได้ว่าวันนั้นกินข้าวร้านไหน", effects: {happiness: 1}}
           - {weight: 1, text: "ตัวหนังสือหายไปหมดตอนจับ เหลือแต่กระดาษเปล่าแผ่นหนึ่ง", effects: {knowledge: 1, happiness: -1}}
-      - text: "ปิดลิ้นชัก ไม่หยิบอะไร"
-        effects: {happiness: 1}
+      - text: "ดึงลิ้นชักให้คนข้าง ๆ หยิบก่อน"
+        point: true
+        effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
   - id: after_loop_human_radio_01
@@ -1583,8 +1600,9 @@ events:
       - text: "จำทำนองไว้ เผื่อชาติหน้าได้ยิน"
         effects: {knowledge: 1, health: -1}
         merit: [{cat: neutral}]
-      - text: "ปิดวิทยุ ไม่อยากคิดถึงอะไร"
-        effects: {health: 1, happiness: -1}
+      - text: "ฮัมให้คนที่นั่งน้ำตาซึมอยู่ฟัง"
+        point: true
+        effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
   - id: after_loop_human_letter_01
@@ -1598,6 +1616,7 @@ events:
     text: "มีโต๊ะเล็ก ๆ กับกระดาษปึกหนึ่งวางรออยู่ ปีนี้ชื่อใครคนหนึ่งผุดขึ้นมาแล้วไม่ยอมไปไหน เขียนไปก็ไม่มีไปรษณีย์ไหนรับส่ง"
     choices:
       - text: "เขียนขอโทษเรื่องที่ไม่เคยพูด"
+        point: true
         effects: {relations: 1, happiness: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เขียนขอบคุณเรื่องที่เคยลืมบอก"
@@ -1629,7 +1648,8 @@ events:
         effects: {health: 1, happiness: -1}
         merit: [{cat: neutral}]
       - text: "ลองสอนท่านี้ให้คนข้าง ๆ"
-        effects: {relations: 1, knowledge: 1}
+        point: true
+        effects: {relations: 1, knowledge: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ย้อนนึกว่าเรียนท่านี้มาจากใคร"
         effects: {knowledge: 1}
@@ -1654,8 +1674,9 @@ events:
       - text: "วนคิดถึงเรื่องเงินสองร้อยอยู่นาน"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
-      - text: "ไล่นับว่ายังค้างอะไรอีก"
-        effects: {happiness: 1}
+      - text: "ช่วยคนข้าง ๆ นึกว่าค้างอะไรไว้"
+        point: true
+        effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
   - id: after_loop_common_dhamma_02
@@ -1674,6 +1695,7 @@ events:
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - text: "เดินตามเสียงไปหาที่ตั้งลำโพง"
+        point: true
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, text: "ถึงศาลาใต้หลังคาสังกะสี มีป้าสามคนกางร่มนั่งฟังอยู่ แบ่งที่ให้คุณนั่งโดยไม่มองมา", effects: {relations: 1, health: -1}}
@@ -1699,6 +1721,8 @@ events:
         effects: {happiness: 1}
         merit: [{cat: neutral}]
       - text: "ช่วยประคองถุงของคนเล็ก"
+        point: true
+        effects: {health: -1}
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, text: "ถุงไม่หก เด็กหันมามองข้างตัวนิดหนึ่ง แล้วยิ้มโดยไม่รู้ว่ายิ้มให้ใคร", effects: {relations: 1}}
@@ -1717,7 +1741,8 @@ events:
     text: "ริมทางมีผู้ใหญ่คนหนึ่งนั่งบนก้อนหิน หน้าตาเหมือนรูปขาวดำที่แขวนอยู่บนฝาบ้านใครสักหลัง โบกมือเรียกเหมือนรอคุณอยู่ คุณนึกชื่อเขาไม่ออก"
     choices:
       - text: "เข้าไปนั่งข้าง ๆ"
-        effects: {relations: 1}
+        point: true
+        effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ถามว่าเขาคือใคร"
         merit: [{cat: neutral}]
@@ -1741,6 +1766,7 @@ events:
     text: "ศาลาพักหลังเล็กข้างทางมีโอ่งน้ำกับกระป๋องผูกเชือกไว้ตัก ดวงวิญญาณห้าหกดวงนั่งพักอยู่ ไม่มีใครคุยกัน ต่างคนต่างมองทางที่ตัวเองเดินมา"
     choices:
       - text: "ตักน้ำให้คนที่นั่งข้างโอ่ง"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ล้างหน้าให้ตัวเองก่อน"
@@ -1821,6 +1847,7 @@ events:
     text: "แถวที่ลากโซ่ไปช้า ๆ มีคนนั่งพิงเสาอยู่ข้างทาง ชื่อ {คนรู้จัก} เขาหิวน้ำมานานจนปากแตก พอเห็นคุณก็ทำหน้าเหมือนอยากพูดอะไรสักอย่าง แต่ไม่มีแรง"
     choices:
       - text: "แบ่งน้ำที่เหลือให้"
+        point: true
         memo: "แบ่งน้ำให้"
         effects: {health: -1, relations: 1}
         merit: [{cat: neutral}]
@@ -1875,6 +1902,7 @@ events:
     text: "เชือกที่คุณลากอยู่มีคนลากอีกปลาย เขาชื่อ {คนรู้จัก} ต่างคนต่างดึงไปคนละทางมาพักใหญ่ ของที่อยู่กลางเชือกไม่ขยับเลย"
     choices:
       - text: "หันไปลากทางเดียวกับเขา"
+        point: true
         memo: "ยอมลากไปทางเดียวกับเขา"
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
@@ -1904,6 +1932,7 @@ events:
     text: "{คนรู้จัก} ยืนถือปลายเชือกที่ขาดแล้วอยู่ เขาบอกว่าจำได้ว่าคุณ{เรื่องเก่า} แล้วถามว่าวันนี้จะเอายังไง"
     choices:
       - text: "ช่วยเขาผูกเชือกใหม่"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "นั่งดูเขาผูกเอง"
@@ -1930,6 +1959,7 @@ events:
     text: "มีคนนั่งขีดพื้นอยู่ ขีดเป็นแถวยาวจนสุดสายตา เขาบอกว่าชื่อ {คนรู้จัก} นับวันมาตลอด แต่เมื่อกี้หลง ไม่รู้ว่าขีดไหนคือวันนี้"
     choices:
       - text: "ช่วยนับใหม่ตั้งแต่ขีดแรก"
+        point: true
         memo: "ช่วยเขานับวันใหม่"
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
@@ -1959,6 +1989,7 @@ events:
     text: "{คนรู้จัก} กวักมือให้ดูพื้น มีขีดแถวใหม่สั้น ๆ อยู่ข้างแถวเก่า เขาว่าเริ่มตั้งแต่วันที่คุณ{เรื่องเก่า}"
     choices:
       - text: "ขีดต่อให้อีกหนึ่ง"
+        point: true
         effects: {happiness: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "นับแถวใหม่ออกเสียงด้วยกัน"
@@ -1985,6 +2016,7 @@ events:
     text: "เด็กคนหนึ่งเดินตามคุณมา เขาเกิดที่นี่ ได้ยินคนใหม่พูดถึงฝนกันบ่อย เลยมาถามว่าฝนเป็นยังไง"
     choices:
       - text: "เล่าให้ฟังเท่าที่จำได้"
+        point: true
         effects: {relations: 1, happiness: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เอานิ้วเคาะหลังมือเขาแทนเม็ดฝน"
@@ -2009,6 +2041,7 @@ events:
     text: "ชายคนหนึ่งเกิดที่นี่ เขาดูคุณนั่งคิดถึงอะไรอยู่นาน แล้วถามว่าคิดถึงของที่ไม่อยู่ตรงหน้าเนี่ย ทำยังไง"
     choices:
       - text: "ลองสอนเขา"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "บอกว่าไม่รู้จะดีกว่า"
@@ -2033,6 +2066,7 @@ events:
     text: "ตรงนี้มีเงาร่มอยู่หย่อมเดียว พอให้นั่งได้คนเดียว คนที่มาถึงพร้อมคุณหยุดยืน มองเงา แล้วมองคุณ"
     choices:
       - text: "ให้เขานั่ง"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ผลัดกันนั่ง"
@@ -2319,6 +2353,7 @@ events:
         effects: {knowledge: 1}
         merit: [{cat: neutral}]
       - text: "ขยับไปใกล้คนที่แสงอ่อนกว่า"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
@@ -2418,6 +2453,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "ช่วยคนข้าง ๆ ยกของเขา"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "แบกต่อไปให้ถึงเนินข้างหน้า"
@@ -2448,6 +2484,7 @@ events:
           - {weight: 2, text: "เดินได้สิบก้าว ของชิ้นนั้นก็กลับมาอยู่ในมือ", effects: {happiness: -1}}
           - {weight: 1, text: "มีคนเปิดประตูวิ่งตามมา บอกว่าคุณลืมของ", effects: {knowledge: 1}}
       - text: "ถือของให้คนที่เคาะบานข้าง ๆ"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ซุกไว้ในเสื้อ บอกว่าเป็นของคุณ"
@@ -2474,6 +2511,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "ช่วยคนข้างหลังยกของลงจากจาน"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เอานิ้วกดจานอีกข้างไว้"
@@ -2507,6 +2545,7 @@ events:
           - {weight: 1, text: "พอชามมาอยู่ในมือคุณ ข้าวขาวก็มีแกลบขึ้นครึ่งหนึ่ง คนข้าง ๆ หัวเราะจนสำลัก", effects: {relations: 1}}
           - {weight: 1, text: "เขายื่นให้โดยไม่ถาม แล้วก้มหน้ากินชามของคุณจนหมด", effects: {knowledge: 1, happiness: -1}}
       - text: "ตักส่วนที่เป็นข้าวให้คนไม่มีชาม"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
@@ -2530,6 +2569,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "ช่วยเก็บซองที่คนข้างหน้าทำหล่น"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "วิ่งไปให้ถึงตู้"
@@ -2586,6 +2626,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "ล้างแทนคนอ่างข้าง ๆ ที่มือสั่น"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "หาใบที่เคยเป็นของคุณ"
@@ -2614,6 +2655,7 @@ events:
         effects: {happiness: 1, relations: -1}
         merit: [{cat: neutral}]
       - text: "เป็นพยานให้คนคิวถัดไป"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เถียงทีละบรรทัด"
@@ -2670,6 +2712,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "จับแขนคนที่กำลังจะปีนไว้"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ฟังดี ๆ ว่าเขาเรียกว่าอะไร"
@@ -2726,6 +2769,7 @@ events:
         effects: {happiness: 1, relations: -1}
         merit: [{cat: neutral}]
       - text: "ช่วยเข็นเกวียนอีกคันที่ติดหล่ม"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ถามชื่อทีละคน"
@@ -2756,6 +2800,7 @@ events:
           - {weight: 1, text: "หมึกซึมหายไปในกระดาษ เหลือแต่รอยกด", effects: {happiness: -1}}
           - {weight: 1, text: "ตัวเลขอยู่บนกระดาษได้หนึ่งวันเต็ม วันนั้นคุณได้นอน", effects: {happiness: 1}}
       - text: "ทำแทนคนที่ยืนหลับคาเสา"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "หลบไปนั่งหลังเสา"
@@ -2787,6 +2832,7 @@ events:
           - {weight: 1, text: "เขาชนตอบ แล้วต่างคนต่างวางลงพร้อมกัน", effects: {relations: 1}}
           - {weight: 1, text: "เขายกหมดถ้วยแล้วขอของคุณด้วย", effects: {relations: 1, happiness: -1}}
       - text: "จับถ้วยให้คนที่มือสั่น"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
 
@@ -2810,6 +2856,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "พยุงคนที่เดินเซอยู่ข้างหลัง"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ตะโกนเรียกคนในบ้าน"
@@ -2838,6 +2885,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "ช่วยคนที่ถูกผ้าพันทั้งตัว"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เก็บผ้าไปทำตามที่เขียน"
@@ -2866,6 +2914,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "เอาผ้าพันกระพรวนให้คนข้าง ๆ"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ลองแกะออกจากข้อเท้า"
@@ -2896,6 +2945,7 @@ events:
           - {weight: 2, text: "เขาหันมาตามแรงดึง แต่ตามองเลยไหล่คุณไป", effects: {happiness: -1}}
           - {weight: 1, text: "เขาดึงกลับทีหนึ่ง เบากว่าที่คุณดึง", effects: {relations: 1}}
       - text: "นั่งนิ่ง ๆ ให้เขาได้หลับ"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "พันด้ายเพิ่มอีกรอบ"
@@ -2922,6 +2972,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "นั่งเป็นเพื่อนคนที่ปิดหูอยู่"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ลูบอกเบา ๆ อย่างลูบขนสัตว์"
@@ -2950,6 +3001,7 @@ events:
         effects: {happiness: 1, relations: -1}
         merit: [{cat: neutral}]
       - text: "เดินนำไปหาทางด้วยกัน"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ถอนป้ายออก"
@@ -2977,6 +3029,7 @@ events:
         effects: {happiness: 1, knowledge: -1}
         merit: [{cat: neutral}]
       - text: "พัดให้คนที่หน้าแดงกว่า"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "เดินไปถามยมบาลว่าดับยังไง"
@@ -3006,6 +3059,7 @@ events:
           - {weight: 1, text: "ชนหลังเงาตัวเองเข้าเต็มแรง", effects: {happiness: -1}}
           - {weight: 1, text: "เดินได้ไกลกว่าที่คิด ลืมตามาเงาก็ตามอยู่ข้างหลัง", effects: {happiness: 1}}
       - text: "เอาตัวบังเงาของคนข้าง ๆ ให้"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ทำท่าอื่นให้เงาทำตาม"
@@ -3025,6 +3079,7 @@ events:
     text: "คนข้าง ๆ กระซิบขอแลกที่กับคุณ บอกว่าตรงของเขาหนักกว่านิดเดียวเอง พูดจบก็หลบตา"
     choices:
       - text: "แลกให้"
+        point: true
         effects: {relations: 2, health: -1, happiness: -1}
         merit: [{cat: neutral}]
       - text: "ถามว่าเขาทำอะไรมา"
@@ -3259,6 +3314,7 @@ events:
     text: "ปีนี้ถึงเวรเฝ้าประตู คนเพิ่งมาถึงยืนกอดห่อผ้าถามว่าที่นี่ที่ไหน อีกคนกำลังจะไปเกิด ยืนเกาะเสาประตูไม่ยอมก้าว"
     choices:
       - text: "พาคนมาใหม่เดินดูรอบเมือง"
+        point: true
         effects: {relations: 1, health: -1}
         merit: [{cat: neutral}]
       - text: "ยืนเป็นเพื่อนคนที่เกาะเสา"
@@ -3309,6 +3365,7 @@ events:
     text: "มาลัยที่คล้องคอมาตั้งแต่วันแรกกลีบช้ำ ผ้าทิพย์หมอง ซักน้ำในสระเท่าไรก็ไม่ใส ใต้วงแขนมีเหงื่อซึมเป็นครั้งแรก"
     choices:
       - text: "เปลี่ยนมาลัยพวงใหม่"
+        point: true
         merit: [{cat: neutral}]
         outcomes:
           - {weight: 1, text: "พวงใหม่ช้ำตั้งแต่ยังไม่ทันคล้อง คุณถือค้างไว้อย่างนั้น", effects: {happiness: -1, knowledge: 1}}
