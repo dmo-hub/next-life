@@ -363,7 +363,7 @@ events:
         merit: [{cat: neutral}]
         sets_flags: [money_eyed_asked]
 
-  # คนรวยบนสุด (ใบ 136 · decisions 215 227 1210–1213): เงินสดถึงเกณฑ์เดียวกับใบ 81 และรายได้ต่อเดือน ≥ 2 เท่าค่าแรงขั้นต่ำ
+  # คนรวยบนสุด (ใบ 136 · decisions 215 227 1210–1213): เงินสดถึงครึ่งหนึ่งของเกณฑ์ใบ 81 (ใบ 512 · decisions 1425) และรายได้ต่อเดือน ≥ 2 เท่าค่าแรงขั้นต่ำ
   # ใบ land มีทั้งได้และเสีย ⇒ พึ่งเพดานยอดรับของใบ 470 (decisions 1214)
 
   - id: stats_high_rich_club_01
@@ -373,7 +373,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 12}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
+    when: {money_x: {min: 6}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
     title: "โต๊ะประจำริมหน้าต่าง"
     text: "คนรู้จักห่าง ๆ โทรมาชวนไปกินข้าวกลางวันที่สโมสรในเมือง บอกว่าที่นั่งประจำว่างลงหนึ่งที่ ค่าแรกเข้าเขียนอยู่ด้านหลังนามบัตร"
     choices:
@@ -405,7 +405,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 20}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
+    when: {money_x: {min: 10}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
     title: "โต๊ะประจำริมหน้าต่าง"
     text: "คนรู้จักห่าง ๆ โทรมาชวนไปกินข้าวกลางวันที่สโมสรในเมือง บอกว่าที่นั่งประจำว่างลงหนึ่งที่ ค่าแรกเข้าเขียนอยู่ด้านหลังนามบัตร"
     choices:
@@ -437,7 +437,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 50}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
+    when: {money_x: {min: 25}, income_x: {min: 2}, flags: {not: [money_club_asked]}}
     title: "โต๊ะประจำริมหน้าต่าง"
     text: "คนรู้จักห่าง ๆ โทรมาชวนไปกินข้าวกลางวันที่สโมสรในเมือง บอกว่าที่นั่งประจำว่างลงหนึ่งที่ ค่าแรกเข้าเขียนอยู่ด้านหลังนามบัตร"
     choices:
@@ -469,7 +469,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 12}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
+    when: {money_x: {min: 6}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
     title: "ที่ดินก่อนถนนมา"
     text: "ชายเสื้อเชิ้ตรีดเรียบที่รู้จักกันผิวเผินกางแผนที่บนโต๊ะร้านกาแฟ ชี้แปลงติดแนวถนนที่เขาบอกว่ายังไม่มีใครรู้ 'ปิดศุกร์นี้นะ หลังจากนั้นราคาไม่ใช่เท่านี้'"
     choices:
@@ -505,7 +505,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 20}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
+    when: {money_x: {min: 10}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
     title: "ที่ดินก่อนถนนมา"
     text: "ชายเสื้อเชิ้ตรีดเรียบที่รู้จักกันผิวเผินกางแผนที่บนโต๊ะร้านกาแฟ ชี้แปลงติดแนวถนนที่เขาบอกว่ายังไม่มีใครรู้ 'ปิดศุกร์นี้นะ หลังจากนั้นราคาไม่ใช่เท่านี้'"
     choices:
@@ -541,7 +541,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 50}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
+    when: {money_x: {min: 25}, income_x: {min: 2}, flags: {not: [money_land_asked]}}
     title: "ที่ดินก่อนถนนมา"
     text: "ชายเสื้อเชิ้ตรีดเรียบที่รู้จักกันผิวเผินกางแผนที่บนโต๊ะร้านกาแฟ ชี้แปลงติดแนวถนนที่เขาบอกว่ายังไม่มีใครรู้ 'ปิดศุกร์นี้นะ หลังจากนั้นราคาไม่ใช่เท่านี้'"
     choices:
@@ -577,7 +577,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 12}, income_x: {min: 2}, working: true, flags: {has: [own_business], not: [money_sign_asked]}}
+    when: {money_x: {min: 6}, income_x: {min: 2}, working: true, flags: {has: [own_business], not: [money_sign_asked]}}
     title: "ป้ายฝั่งตรงข้าม"
     text: "ป้ายใหม่ขึ้นฝั่งตรงข้ามร้านของคุณ ตัวหนังสือใหญ่กว่า ขายของอย่างเดียวกัน"
     choices:
@@ -609,7 +609,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 20}, income_x: {min: 2}, working: true, flags: {has: [own_business], not: [money_sign_asked]}}
+    when: {money_x: {min: 10}, income_x: {min: 2}, working: true, flags: {has: [own_business], not: [money_sign_asked]}}
     title: "ป้ายฝั่งตรงข้าม"
     text: "ป้ายใหม่ขึ้นฝั่งตรงข้ามร้านของคุณ ตัวหนังสือใหญ่กว่า ขายของอย่างเดียวกัน"
     choices:
@@ -641,7 +641,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 12}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
+    when: {money_x: {min: 6}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
     title: "ซองสีน้ำตาล"
     text: "ซองสีน้ำตาลตีครุฑมาถึงบ้าน ขอเอกสารย้อนหลังห้าปี คนรู้จักคนหนึ่งบอกเบา ๆ ว่ารู้จักคนข้างใน"
     choices:
@@ -677,7 +677,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 20}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
+    when: {money_x: {min: 10}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
     title: "ซองสีน้ำตาล"
     text: "ซองสีน้ำตาลตีครุฑมาถึงบ้าน ขอเอกสารย้อนหลังห้าปี คนรู้จักคนหนึ่งบอกเบา ๆ ว่ารู้จักคนข้างใน"
     choices:
@@ -713,7 +713,7 @@ events:
     years: [2500, 2650]
     weight: 10
     away_block: [abroad, monk]
-    when: {money_x: {min: 50}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
+    when: {money_x: {min: 25}, income_x: {min: 2}, flags: {not: [money_audit_asked]}}
     title: "ซองสีน้ำตาล"
     text: "ซองสีน้ำตาลตีครุฑมาถึงบ้าน ขอเอกสารย้อนหลังห้าปี คนรู้จักคนหนึ่งบอกเบา ๆ ว่ารู้จักคนข้างใน"
     choices:
