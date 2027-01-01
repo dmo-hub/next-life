@@ -12205,6 +12205,34 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   choose(buyer, 0, 'friend');
   check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
 }
+
+// tld 08: คู่อริ (เพื่อนรุ่น feud = enemy) ไม่มางานศพ ยืมไม่ได้ และไม่โดนหักตอนผิดนัด (decisions 1142 1149 1162 1229 1230)
+{
+  const { applyFamily, familyOk, funeralWho, letterTo } = await import('../src/engine/family.mjs');
+  const content = loadContent();
+  const life = (feud) => {
+    const st = newLife(mixSeed(8, 1), content);
+    st.age = 35;
+    st.kin = st.kin.filter((m) => m.cohort);
+    cohortOf(st).bond = 80;
+    if (feud) applyFamily(st, { family: [{ feud }] });
+    return st;
+  };
+  check('tld08 ยังไม่เข้าสาย: ไม่มีช่อง feud', !('feud' in cohortOf(life())));
+  check('tld08 เงื่อนไขการ์ด: when.family feud ตรงระดับเท่านั้น', familyOk(life('enemy'), { role: 'peer', feud: 'enemy' }) && !familyOk(life('rival'), { role: 'peer', feud: 'enemy' }) && !familyOk(life(), { role: 'peer', feud: ['honor', 'rival', 'enemy'] }));
+  check('tld08 งานศพ: คู่อริไม่ถูกเล่าว่ามา · คู่ปรับยังมา', funeralWho(life('enemy'), 0) === null && funeralWho(life('rival'), 0)?.came === 1);
+  check('tld08 จดหมายคำฝาก: ไม่ฝากให้คู่อริ', letterTo(life('enemy')) === null && letterTo(life('rival'))?.cohort === true);
+  check('tld08 วงเงิน: เป็นอริยืมไม่ได้', friendCap62(life('enemy')) === 0 && friendCap62(life('rival')) > 0);
+  const owing = life('enemy');
+  owing.debts = [{ ...newDebt62(content.era, owing.seed, 'friend', 1000, owing.birthYear + owing.age), lender: cohortOf(owing).id }];
+  owing.money = -1;
+  const queued = owing.due.length;
+  friendMissed62(owing);
+  const quiet = cohortOf(owing).bond === 80 && owing.due.length === queued;
+  applyFamily(owing, { family: [{ feud: 'honor' }] });
+  friendMissed62(owing);
+  check('tld08 ผิดนัดตอนเป็นอริ: ไม่หัก ไม่ขึ้นการ์ด และคืนดีแล้วไม่หักย้อน', quiet && cohortOf(owing).bond === 80 && owing.due.length === queued);
+}
 // ขบวน 23: การ์ดดูแลโรค (374) · อัตราลดของโรคที่นัด (191) · ของบำรุง (197) อยู่ด้วยกัน — บวกกันตรง ๆ ไม่ตัวไหนลบล้างหรือคูณอีกตัว
 {
   const E = await import('../src/engine/index.mjs');

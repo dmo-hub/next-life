@@ -111,6 +111,7 @@ function family(f, L) {
   if (f.add) return f.n ? `มี${who}เพิ่ม ${f.n} คน` : `ได้${who}: ${esc(f.kind ?? '')}${f.life ? ` (อายุขัย ${range(f.life, ' ปี')})` : ''}`;
   if (f.bond) return `ความผูกพันกับ${who} ${sgn(f.d)}`;
   if (f.tie) return `กับเพื่อนรุ่น: ${COHORT_TIE_TH[f.tie]}`;
+  if (f.feud) return `กับเพื่อนรุ่น: ${COHORT_FEUD_TH[f.feud]}`;
   if (f.die) return `${who}ตาย`;
   if (f.leave) return `${who}จากไป`;
   if (f.path) return `ลูกได้ทางเรียน: ${esc(L.kidPath[f.path][f.pick])}`;
@@ -190,17 +191,19 @@ function flagCond(f, L, who = '') {
 const COURT_STAGE_TH = { met: 'เพิ่งเจอกัน', courting: 'กำลังจีบกัน' };
 const PARENT_BY_SEX = { ชาย: 'พ่อ', หญิง: 'แม่' };
 const COHORT_TIE_TH = { rival: 'แข่งกัน', respect: 'เคารพกัน', apart: 'ห่างกัน' };
+const COHORT_FEUD_TH = { honor: 'นับถือกัน', rival: 'เป็นคู่ปรับ', enemy: 'เป็นคู่อริ' };
 function famCond(f, L) {
   const role = f.role === 'parent' && PARENT_BY_SEX[f.sex] ? PARENT_BY_SEX[f.sex] : `${FAMILY_ROLE_NAMES[f.role] ?? f.role}${f.sex ? `เพศ${esc(f.sex)}` : ''}`;
   const stage = f.stage === undefined ? '' : ` ที่${[].concat(f.stage).map((x) => COURT_STAGE_TH[x]).join('หรือ')}`;
   const tie = f.tie === undefined ? '' : ` ที่${[].concat(f.tie).map((x) => COHORT_TIE_TH[x]).join('หรือ')}`;
+  const feud = f.feud === undefined ? '' : ` ที่${[].concat(f.feud).map((x) => COHORT_FEUD_TH[x]).join('หรือ')}`;
   const years = f.years ? ` จีบหรือคบมา ${range(f.years, ' ปี')}` : '';
   const bond = f.bond ? ` ผูกพัน ${range(f.bond)}` : '';
   const taught = f.taught === undefined ? '' : f.taught ? ' ที่เรียนวิชาจากคุณ' : ' ที่ไม่ได้เรียนวิชาจากคุณ';
   const kidPath = f.path ? ` ที่${Object.entries(f.path).map(([s, v]) => esc(L.kidPath[s][v])).join(' และ ')}` : '';
   const kidPathNot = f.path_not ? ` ที่ไม่ได้${Object.entries(f.path_not).flatMap(([s, v]) => [].concat(v).map((x) => esc(L.kidPath[s][x]))).join('หรือ')}` : '';
   const arranged = f.arranged ? 'ที่ผู้ใหญ่พามา' : '';
-  const who = `${role}${arranged}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${years}${bond}${kidPath}${kidPathNot}`;
+  const who = `${role}${arranged}${taught}${f.age ? ` อายุ ${range(f.age, ' ปี')}` : ''}${stage}${tie}${feud}${years}${bond}${kidPath}${kidPathNot}`;
   const alive = f.alive === undefined ? '' : f.alive ? 'ที่ยังอยู่' : 'ที่จากไปแล้ว';
   if (f.count) return f.count[1] === 0 ? `ไม่มี${who}${alive}` : `มี${who}${alive} ${range(f.count, ' คน')}`;
   return `มี${who}${alive}`;
