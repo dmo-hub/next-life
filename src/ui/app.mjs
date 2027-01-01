@@ -1,4 +1,5 @@
-import { REALMS, worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, yearKey, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob, treeTier, craftWorkYears, craftTeacherOf, giveHeirloom, shopList, shopBuy, shopBrew, shopRefresh, workIncome, commPay, commLevel, priceWords, choicePriceWords } from '../engine/index.mjs';
+import { REALMS, worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, yearKey, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob, treeTier, craftWorkYears, craftTeacherOf, giveHeirloom, shopList, shopBuy, shopBrew, shopRefresh, workIncome, commPay, commLevel, priceWords, choicePriceWords, legacyUnits } from '../engine/index.mjs';
+import { lifeSummary } from '../engine/results.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
 import { BTN, STAT_HELP, NATURE_STAT_HELP, HELP, HELP_NOTE, FOLLOW_ICON, SHOWN_STATS, ISEKAI_SHOWN, ISEKAI_HP, HEART_ICON, statIcon, menuIcon } from './labels.mjs';
@@ -1261,6 +1262,28 @@ function reckoningBox(r, deeds) {
   box.append(el('p', 'sub', r.lean === 'เสมอ' ? 'บุญบาปพอ ๆ กัน' : `หนักไปทาง${r.lean}`));
   if (!r.top.length) box.append(el('p', 'sub', 'ชีวิตนี้ไม่ได้ทำบุญหรือบาปที่นับได้'));
   if (deeds.length) box.append(deedsPart(deeds));
+  return box;
+}
+
+// กล่องสรุปชีวิต (ใบ 86): หลังเฉลยบัญชีแล้วเท่านั้น และอยู่แค่บนจอ ไม่เข้าภาพแชร์
+const LIFE_SIDES = { happiness: STAT_LABELS.happiness, health: STAT_LABELS.health, estate: 'ทรัพย์สิน', merit: 'บุญบาป', relations: STAT_LABELS.relations };
+function lifeBox(s) {
+  const box = el('div', 'recap lifebox');
+  box.append(el('b', 'pct', `ดีกว่า ${s.percent}%`));
+  box.append(el('p', 'sub', 'ชีวิตนี้ดีกว่าชีวิตจำลองของคนเกิดยุคเดียวกัน ฐานะบ้านใกล้กัน'));
+  box.append(el('div', 'h', `คะแนนรวม ${s.total}/100`));
+  const ul = el('ul');
+  for (const [k, name] of Object.entries(LIFE_SIDES)) {
+    const li = el('li');
+    const bar = el('span', 'bar');
+    const fill = el('i');
+    fill.style.width = `${s.sides[k]}%`;
+    bar.append(fill);
+    li.append(el('span', null, name), bar);
+    ul.append(li);
+  }
+  box.append(ul);
+  if (s.low) box.append(el('p', 'sub', 'บางชาติก็หนักกว่าชาติอื่น คุณอยู่กับมันมาจนสุดทางแล้ว'));
   return box;
 }
 
@@ -4078,6 +4101,9 @@ function renderAfter(card) {
   body.append(el(card.title || card.kind === 'verdict' ? 'p' : 'h3', card.title || card.kind === 'verdict' ? null : 'lead', card.text));
   if (card.reckoning) body.append(reckoningBox(card.reckoning, af.st.deeds));
   if (card.earn) body.append(earnBox(card.earn, `${save.seed}:${st.gen}:v`));
+  // ชาติที่แวะต่างโลกมาก่อน สรุปชาติไทย: af.st กับ thaiVerdict ยังเป็นของชาติไทย (decisions 1021)
+  const life = card.kind === 'carry' && lifeSummary(af.st.content.lifePct, af.st, af.thaiVerdict, legacyUnits(af.st, 1));
+  if (life) body.append(lifeBox(life));
   if (card.lineage) {
     body.append(el('div', 'kicker', 'ผังตระกูล'));
     body.append(af.heir ? lineageView(af.heir.lineage, af.heir.cls, af.heir.lineage.length, 'รุ่นถัดไป', af.heir) : list(card.lineage, 'picks'));
@@ -4097,7 +4123,7 @@ function renderAfter(card) {
     );
   } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
-    choices.append(button(BTN.newFamily, null, start));
+    choices.append(button(BTN.newFamily, null, () => start()));
   } else if (card.choices.length) {
     // ปุ่มที่ซ่อนตอนล็อก DLC (card.hidden) ไม่วาด แต่ i ยังเป็นลำดับเดิมในแถว — เลขที่ afterPick เขียนลงเซฟไม่เลื่อน
     const offer = () => choices.replaceChildren(...card.choices.flatMap((c, i) => {

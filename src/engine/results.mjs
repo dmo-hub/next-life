@@ -94,3 +94,15 @@ export function lifePercent(table, birthYear, cls, raw) {
   const { cuts } = lifeRow(table, birthYear, cls);
   return lifeRank(cuts.total, lifeTotal(cuts, raw));
 }
+
+// กล่องสรุปชีวิตบนการ์ดส่งไปเกิด (ใบ 86) · ไม่มีตารางหรือยังไม่เฉลยบัญชี = null · % ปัดลง ไม่บอกเกินจริง
+export const LIFE_LOW = 30;
+export function lifeSummary(table, st, verdict, units) {
+  const raw = table && lifeScore(st, verdict, units);
+  if (!raw) return null;
+  const { cuts } = lifeRow(table, st.birthYear, st.standing[0].cls);
+  const total = lifeTotal(cuts, raw);
+  const percent = Math.floor(lifeRank(cuts.total, total));
+  const sides = Object.fromEntries(Object.keys(LIFE_SCORE.weights).map((k) => [k, lifeRank(cuts[k], raw[k])]));
+  return { percent, total: Math.round(total), sides, low: percent < LIFE_LOW };
+}

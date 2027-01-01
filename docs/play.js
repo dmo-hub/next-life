@@ -5585,6 +5585,18 @@ function lifePercent(table, birthYear, cls, raw) {
   return lifeRank(cuts.total, lifeTotal(cuts, raw));
 }
 
+// กล่องสรุปชีวิตบนการ์ดส่งไปเกิด (ใบ 86) · ไม่มีตารางหรือยังไม่เฉลยบัญชี = null · % ปัดลง ไม่บอกเกินจริง
+const LIFE_LOW = 30;
+function lifeSummary(table, st, verdict, units) {
+  const raw = table && lifeScore(st, verdict, units);
+  if (!raw) return null;
+  const { cuts } = lifeRow(table, st.birthYear, st.standing[0].cls);
+  const total = lifeTotal(cuts, raw);
+  const percent = Math.floor(lifeRank(cuts.total, total));
+  const sides = Object.fromEntries(Object.keys(LIFE_SCORE.weights).map((k) => [k, lifeRank(cuts[k], raw[k])]));
+  return { percent, total: Math.round(total), sides, low: percent < LIFE_LOW };
+}
+
 // กระเป๋าใบเดียวของสองโลก (world-overlap 24): ชีวิตไทยถือที่ st.items ชาติต่างโลกถือที่ isk.items รูปเดียวกัน · ไม่ดึงเลขสุ่มทุกตัว
 // reg = content.items (ทะเบียน content/rules/items.yaml)
 const emptyItems = (reg) => ({ wear: Object.fromEntries(Object.keys(reg.slots).map((k) => [k, null])), bag: [], cap: reg.cap });
@@ -16288,6 +16300,7 @@ function mergedLines(head, queue, before, year) {
 
 
 
+
 // APP_VERSION · APP_BUILD มาจาก src/version.json — build.mjs ประกาศไว้หัวสคริปต์ ไม่เขียนเลขในไฟล์นี้
 // ชื่อไทยของเกม (B86) — คำว่า "ชาติหน้า" ที่เหลือในเกมเป็นเนื้อเรื่อง ไม่ใช่ชื่อเกม
 const GAME_NAME = 'เกิดใหม่ทั้งที ชาตินี้ขอชิงมาเกิด';
@@ -17543,6 +17556,28 @@ function reckoningBox(r, deeds) {
   box.append(el('p', 'sub', r.lean === 'เสมอ' ? 'บุญบาปพอ ๆ กัน' : `หนักไปทาง${r.lean}`));
   if (!r.top.length) box.append(el('p', 'sub', 'ชีวิตนี้ไม่ได้ทำบุญหรือบาปที่นับได้'));
   if (deeds.length) box.append(deedsPart(deeds));
+  return box;
+}
+
+// กล่องสรุปชีวิต (ใบ 86): หลังเฉลยบัญชีแล้วเท่านั้น และอยู่แค่บนจอ ไม่เข้าภาพแชร์
+const LIFE_SIDES = { happiness: STAT_LABELS.happiness, health: STAT_LABELS.health, estate: 'ทรัพย์สิน', merit: 'บุญบาป', relations: STAT_LABELS.relations };
+function lifeBox(s) {
+  const box = el('div', 'recap lifebox');
+  box.append(el('b', 'pct', `ดีกว่า ${s.percent}%`));
+  box.append(el('p', 'sub', 'ชีวิตนี้ดีกว่าชีวิตจำลองของคนเกิดยุคเดียวกัน ฐานะบ้านใกล้กัน'));
+  box.append(el('div', 'h', `คะแนนรวม ${s.total}/100`));
+  const ul = el('ul');
+  for (const [k, name] of Object.entries(LIFE_SIDES)) {
+    const li = el('li');
+    const bar = el('span', 'bar');
+    const fill = el('i');
+    fill.style.width = `${s.sides[k]}%`;
+    bar.append(fill);
+    li.append(el('span', null, name), bar);
+    ul.append(li);
+  }
+  box.append(ul);
+  if (s.low) box.append(el('p', 'sub', 'บางชาติก็หนักกว่าชาติอื่น คุณอยู่กับมันมาจนสุดทางแล้ว'));
   return box;
 }
 
@@ -20360,6 +20395,9 @@ function renderAfter(card) {
   body.append(el(card.title || card.kind === 'verdict' ? 'p' : 'h3', card.title || card.kind === 'verdict' ? null : 'lead', card.text));
   if (card.reckoning) body.append(reckoningBox(card.reckoning, af.st.deeds));
   if (card.earn) body.append(earnBox(card.earn, `${save.seed}:${st.gen}:v`));
+  // ชาติที่แวะต่างโลกมาก่อน สรุปชาติไทย: af.st กับ thaiVerdict ยังเป็นของชาติไทย (decisions 1021)
+  const life = card.kind === 'carry' && lifeSummary(af.st.content.lifePct, af.st, af.thaiVerdict, legacyUnits(af.st, 1));
+  if (life) body.append(lifeBox(life));
   if (card.lineage) {
     body.append(el('div', 'kicker', 'ผังตระกูล'));
     body.append(af.heir ? lineageView(af.heir.lineage, af.heir.cls, af.heir.lineage.length, 'รุ่นถัดไป', af.heir) : list(card.lineage, 'picks'));
@@ -20379,7 +20417,7 @@ function renderAfter(card) {
     );
   } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
-    choices.append(button(BTN.newFamily, null, start));
+    choices.append(button(BTN.newFamily, null, () => start()));
   } else if (card.choices.length) {
     // ปุ่มที่ซ่อนตอนล็อก DLC (card.hidden) ไม่วาด แต่ i ยังเป็นลำดับเดิมในแถว — เลขที่ afterPick เขียนลงเซฟไม่เลื่อน
     const offer = () => choices.replaceChildren(...card.choices.flatMap((c, i) => {

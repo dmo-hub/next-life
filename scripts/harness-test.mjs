@@ -12445,6 +12445,17 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 220 lint: ขาดปี · นอกช่วง · การ์ดอื่นใส่ปี ตก · การ์ดจริงผ่าน', lint({ proto_year: undefined }) && lint({ proto_year: era.future.from - 1 }) && lint({ proto_year: era.future.to + 1 }) && lint({ id: 'x_not_drift' }) && !lint({}));
 }
 
+// button() ส่ง click event เข้า handler · start(seed, from) ต้องไม่รับ event เป็น seed (คีย์ปีแบบหมุดของใบ 220 เห็น object แล้วพัง)
+// app.mjs ผูก DOM → ตัดบรรทัดปุ่มมารันกับ button ปลอม
+{
+  const app = readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8');
+  const line = app.match(/^\s*(choices\.append\(button\(BTN\.newFamily, .*\);)\s*$/m)?.[1] ?? '';
+  let handler = null, got = null;
+  if (line) new Function('choices', 'button', 'BTN', 'start', line)({ append: () => {} }, (label, cls, fn) => { handler = fn; }, {}, (...a) => { got = a; });
+  handler?.({ type: 'click' });
+  check('ปุ่มเริ่มตระกูลใหม่บนการ์ดหลังตาย: start ไม่รับ click event', got?.length === 0, `${line} · args ${got?.length}`);
+}
+
 // ประกาศชิดซ้ายใน app.mjs ต้องอยู่ระดับบนสุดจริง (แก้ชนเคยทิ้ง askArtFile ไว้ในปีกกา การ์ดระหว่างชาติขึ้นจอว่าง · node --check ผ่าน)
 // export ชื่อที่ไม่ได้ประกาศระดับบนสุด = SyntaxError
 {
@@ -12457,6 +12468,22 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const err = topError(readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'));
   check('app.mjs: ประกาศชิดซ้ายอยู่ระดับบนสุดของไฟล์ทุกชื่อ', !err, err);
   check('ตัวควบคุม: ประกาศชิดซ้ายที่อยู่ในปีกกาต้องฟ้อง', topError('function a() {\nconst hidden = 1;\n}').includes('hidden'));
+}
+
+// ใบ 86 กล่องสรุปชีวิตบนการ์ดส่งไปเกิด
+{
+  const R = await import('../src/engine/results.mjs');
+  // จุดตัด 0..100 ทุกด้าน = ตำแหน่งเท่าค่าดิบ · คะแนนรวมของชีวิตตัวอย่าง = 41.8
+  const flat = (mul) => Array.from({ length: 101 }, (_, i) => i * mul);
+  const row = (mul) => ({ from: 2400, to: 2700, cuts: { happiness: flat(1), health: flat(1), estate: flat(1), merit: flat(1), relations: flat(1), total: flat(mul) } });
+  const table = { groups: [{ cls: 3, rows: [row(1)] }, { cls: 6, rows: [row(1)] }, { cls: 9, rows: [row(2)] }] };
+  const life = (cls) => ({ statTrail: [{ happiness: 21.2, health: 40, relations: 60 }], birthYear: 2540, standing: [{ cls }] });
+  const sum = (cls) => R.lifeSummary(table, life(cls), { net: 80 }, Math.expm1(10));
+  const a = sum(1), b = sum(8);
+  check('ใบ 86 X ปัดลง คะแนนรวมปัดใกล้', a.percent === 41 && a.total === 42 && !a.low, JSON.stringify(a));
+  check('ใบ 86 แท่ง 5 ด้านคือตำแหน่งของแต่ละด้าน', Object.entries({ happiness: 21.2, health: 40, estate: 10, merit: 80, relations: 60 }).every(([k, v]) => Math.abs(a.sides[k] - v) < 1e-6), JSON.stringify(a.sides));
+  check('ใบ 86 เทียบแถวฐานะเกิดของตัวเอง · ต่ำกว่า 30 ขึ้นคำเห็นใจ', b.percent === 20 && b.total === 42 && b.low, JSON.stringify(b));
+  check('ใบ 86 ไม่มีตาราง หรือยังไม่เฉลยบัญชี = ไม่มีกล่อง', R.lifeSummary(null, life(1), { net: 80 }, 0) === null && R.lifeSummary(table, life(1), null, 0) === null);
 }
 
 if (fails.length) {
