@@ -799,9 +799,11 @@ if (fails.length) {
 // ชีวิตละขั้นวน 1–4 · บอทกดตัวเลือกในโซ่ที่ยังไม่เคยกดก่อน · ครึ่งหนึ่งไล่ตั้งของโซ่ (สมัครนักล่า) อีกครึ่งเลี่ยง (ทางคนทั่วไปถูกดึง)
 // ตัดสินจากหลาย seed รวมกัน: seed เดียวผลแกว่ง (ของหายากตกบาง seed ผ่านบาง seed) ⇒ ตัวไหนถึงใน seed ใดก็ได้ = ถึง
 // แต่ละ seed หยุดเองเมื่อถึงครบ · ไม่มีรายชื่อยกเว้น — ของที่รวมทุก seed แล้วยังไม่ถึงให้แก้บอท chase หรือเนื้อหา
+// ใบฉากระหว่างชาติ (มีช่อง scene) ออกเฉพาะในปรโลก ⇒ โซ่ที่มีใบแบบนี้เดิน playAfterlife ต่อจากชีวิตเดิม ปิด hold เฉพาะช่วงนั้น · นับเฉพาะใบฉากจากช่วงนั้น
+// ใบฉากที่ยังขาด (ภูมินรก/เปรตแทบไม่เกิดจากบอทสุ่ม) ได้ชีวิตเสริมอีกชุดที่ตัวเลือกสำรองวนบอททุกสาย · นับเฉพาะใบฉาก ส่วนเดิมจึงไม่เปลี่ยน
 // OVERLAP_CHAIN_CUT=<การ์ด#ตัวเลือก> ตัวควบคุม: ล็อกตัวเลือกนั้นด้วยธงที่ไม่มีใครตั้ง ⇒ ถึงไม่ได้จริง ด่านต้องตก
 {
-  const { OVERLAP_STAGE_MIN } = await import('../src/engine/index.mjs');
+  const { OVERLAP_STAGE_MIN, setAfterlifeHold, afterlifeHeld } = await import('../src/engine/index.mjs');
   const { reachChain, CHAIN_ROOTS } = await import('./gates.mjs');
   const chain = reachChain(content.events, CHAIN_ROOTS.overlap);
   const want = new Set([...chain.events, ...chain.choices]);
@@ -813,19 +815,21 @@ if (fails.length) {
     c.requires = { ...c.requires, flags: { has: ['overlap_chain_cut_never'] } };
   }
   const setsOwn = (c) => [c, ...[].concat(c.outcomes ?? [])].some((x) => (x?.sets_flags ?? []).some((f) => chain.flags.has(f)));
-  const chase = (greedy, hit) => (card, rng, h) => {
+  const chase = (greedy, hit, base = BOTS.สุ่ม) => (card, rng, h) => {
     const ev = h.pending;
-    if (ev?.id !== card.id || ev.choices?.length !== card.choices.length) return BOTS.สุ่ม(card, rng, h);
+    if (!ev || ev.id !== card.id || ev.choices?.length !== card.choices.length) return base(card, rng, h);
     const key = (k) => `${ev.id}#${ev.choices[k].id ?? k}`;
     const ks = card.choices.map((_, k) => k).filter((k) => open(card, k));
     const fresh = ks.filter((k) => chain.choices.has(key(k)) && !hit.has(key(k)));
     const side = ks.filter((k) => setsOwn(ev.choices[k]) === greedy);
     // ตัวเลือกที่พาเข้าใบถัดไปในโซ่ต้องกดซ้ำได้ ไม่งั้นพอกดครั้งแรกแล้วทางเข้าห้องบอสไม่เคยถูกเลือกอีก (ทางตั้งธงข้างเคียงแย่งไปหมด)
     const deep = ks.filter((k) => [ev.choices[k], ...[].concat(ev.choices[k].outcomes ?? [])].some((o) => chain.events.has(o?.next)));
-    const j = fresh.length ? fresh[rng.int(0, fresh.length - 1)] : deep.length && chain.events.has(ev.id) ? deep[rng.int(0, deep.length - 1)] : side.length && (greedy || chain.events.has(ev.id)) ? side[rng.int(0, side.length - 1)] : BOTS.สุ่ม(card, rng, h);
+    const j = fresh.length ? fresh[rng.int(0, fresh.length - 1)] : deep.length && chain.events.has(ev.id) ? deep[rng.int(0, deep.length - 1)] : side.length && (greedy || chain.events.has(ev.id)) ? side[rng.int(0, side.length - 1)] : base(card, rng, h);
     if (chain.choices.has(key(j))) hit.add(key(j));
     return j;
   };
+  const sceneIds = new Set(content.events.filter((e) => e.scene && chain.events.has(e.id)).map((e) => e.id));
+  const scene = [...want].filter((x) => sceneIds.has(x.split('#')[0]));
   const LIMIT = 400, SEEDS = 3;
   // ธง hunter ที่ตัวเลือกปลายโซ่ใช้ออกแค่ขั้น 3–4 (ดันเจียนติด overlap_stage [3,4]) ⇒ แถวนี้ให้ขั้น 3–4 รวม 6/8 ของชีวิต (ขั้น 4 = 3/8) ไม่ใช่ 2/4
   const top = OVERLAP_STAGE_MIN.length - 1;
@@ -837,25 +841,46 @@ if (fails.length) {
     for (let k = 2; k < OVERLAP_STAGE_MIN.length; k++) OVERLAP_STAGE_MIN[k] = k;
     for (let d = 0; d < SEEDS; d++) {
       const sd = seed + d, hit = new Set();
-      let lives = 0;
-      for (let i = 0; i < LIMIT && [...want].some((x) => !hit.has(x)); i++) {
-        const s = newLife(mixSeed(sd ^ 0x0c12, i), content);
+      let lives = 0, extra = 0;
+      // ชีวิตไล่หนึ่งชีวิต: เล่นจนตาย แล้วเดินปรโลกต่อเมื่อยังขาดใบฉาก · คืนของที่ถึงเข้า found
+      const walk = (salt, i, found, base) => {
+        const s = newLife(mixSeed(sd ^ salt, i), content);
         s.overlap = CHASE_STAGES[i % CHASE_STAGES.length];
         // การ์ดผีบรรพบุรุษ (ใบ 18) กั้นด้วยแถวชาติไทยในผังตระกูล · newLife เปล่าไม่มีผัง ⇒ ใส่ให้ชีวิตไล่ตามแบบที่ปรโลกส่งต่อ ไม่ใช่รายชื่อยกเว้น
         s.lineage = [{ gen: 1, name: 'ก้อย', sex: 'หญิง', province: s.province, cls: s.cls, age: 71, cause: 'other' }];
         overlapPlan(s, 0);
+        const greedy = ((i / CHASE_STAGES.length | 0) & 1) === 0;
+        playLife(mixSeed(sd ^ salt, i), content, chase(greedy, found, base), (card) => { if (want.has(card.id)) found.add(card.id); }, s);
+        if (!scene.some((x) => !found.has(x))) return;
+        const seen = new Set(found), held = afterlifeHeld();
+        try {
+          setAfterlifeHold(false);
+          playAfterlife(s, chase(greedy, seen, base), (card) => { if (want.has(card.id)) seen.add(card.id); });
+        } finally {
+          setAfterlifeHold(held);
+        }
+        for (const x of scene) if (seen.has(x)) found.add(x);
+      };
+      for (let i = 0; i < LIMIT && [...want].some((x) => !hit.has(x)); i++) {
         lives++;
-        playLife(mixSeed(sd ^ 0x0c12, i), content, chase(((i / CHASE_STAGES.length | 0) & 1) === 0, hit), (card) => { if (want.has(card.id)) hit.add(card.id); }, s);
+        walk(0x0c12, i, hit);
+      }
+      const bots = Object.values(BOTS);
+      for (let i = 0; i < LIMIT && scene.some((x) => !hit.has(x)); i++) {
+        const found = new Set(hit);
+        extra++;
+        walk(0x0c13, i, found, bots[i % bots.length]);
+        for (const x of scene) if (found.has(x)) hit.add(x);
       }
       for (const x of hit) union.add(x);
-      runs.push({ sd, lives, miss: [...want].filter((x) => !hit.has(x)) });
+      runs.push({ sd, lives, extra, miss: [...want].filter((x) => !hit.has(x)) });
     }
   } finally {
     keep.forEach((v, k) => { OVERLAP_STAGE_MIN[k] = v; });
   }
   const miss = [...want].filter((x) => !union.has(x));
   console.log(`\nโซ่ซ้อนทับ (reachChain · ตัวที่ full ข้าม): ราก ${chain.roots.size} ใบ · ทั้งโซ่ ${chain.events.size} ใบ ${chain.choices.size} ตัวเลือก · ธง ${[...chain.flags].join(' ') || '-'} · ยืมขั้น 1–4 · รวม ${SEEDS} seed${cut ? ` · ตัวควบคุมตัด ${cut}` : ''}`);
-  for (const r of runs) console.log(`  seed ${r.sd}: ${r.lives} ชีวิต · ไม่ถึง ${r.miss.length}${r.miss.length ? `: ${r.miss.join(' ')}` : ''}`);
+  for (const r of runs) console.log(`  seed ${r.sd}: ${r.lives} ชีวิต${r.extra ? ` + เสริมใบฉาก ${r.extra}` : ''} · ไม่ถึง ${r.miss.length}${r.miss.length ? `: ${r.miss.join(' ')}` : ''}`);
   console.log(`  รวมทุก seed ไม่เคยถึง ${miss.length}${miss.length ? `: ${miss.join(' ')}` : ''}`);
   if (!chain.roots.size) console.log('  (ยังไม่มีใบที่กั้นด้วยขั้นซ้อนทับ)');
   if (miss.length) {
