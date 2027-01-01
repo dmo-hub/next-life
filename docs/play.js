@@ -5325,6 +5325,32 @@ function memoryCard(st, stageOf) {
 }
 
 
+
+// ชนชั้นไทย (ใบ 43): คิดสดจากสถานะที่มีอยู่ ไม่เก็บช่องใหม่ในเซฟ · จอไม่ขึ้นป้าย การ์ดบอกฐานะเอง
+const DEBT_BOND = 'debt_bond';
+const DEBT_BOND_BIRTH = { cls: 'ยากไร้', p: 0.02, salt: 0x51b0d943 };
+// สองขั้นบนของสายยศ · สายบริษัทไม่นับ (decisions 1458) · trade นับเฉพาะอาชีพที่ไต่ 4 ขั้น ขั้นบนสุด
+const TOP_TWO = ['gov', 'army', 'police'];
+const TRADE_STEPS = 4;
+// โต๊ะหน้าอำเภอออกในปีสุ่มหลังเข้าเกณฑ์ (decisions 1488): ทอยรายปี จึงไม่ต้องจดปีที่เลือกลงเซฟ
+const DESK = { p: 1 / 3, salt: 0x2d6e1a07 };
+
+const topRank = (st, working) => {
+  if (!working || !st.ladder) return false;
+  const n = stepsOf(st).length;
+  if (TOP_TWO.includes(st.ladder.id)) return st.ladder.rank >= n - 2;
+  return st.ladder.id === 'trade' && n === TRADE_STEPS && st.ladder.rank === n - 1;
+};
+// นายก อบต. ขึ้นไป · ผู้ใหญ่บ้าน/กำนันนับเมื่อชุมชนถึงระดับตำบล (decisions 1409)
+const holdsOffice = (st) => !!st.office && (st.office.rank >= 1 || (st.comm?.lvl ?? 0) >= 1);
+
+// working ให้ผู้เรียกส่งมา — isWorking อยู่ใน life.mjs ซึ่ง import โมดูลนี้
+const thaiStanding = (st, working) => (st.flags?.[DEBT_BOND] ? 'bonded' : topRank(st, working) || holdsOffice(st) ? 'influential' : 'common');
+
+const debtBondAtBirth = (seed, cls) => cls === DEBT_BOND_BIRTH.cls && makeRng((seed ^ DEBT_BOND_BIRTH.salt) >>> 0).next() < DEBT_BOND_BIRTH.p;
+const deskYear = (st) => makeRng(mixSeed(st.seed ^ DESK.salt, st.age)).next() < DESK.p;
+
+
 // บรรทัดคนในการ์ด "เข้าสู่ช่วง…" (ใบ 83 · ข้อความตาม decisions 709) — อ่าน state ล้วน ไม่ดึงเลขสุ่ม
 // ลำดับตัดเสมอเมื่อผูกพันเท่ากัน: คู่ชีวิต → แม่ → พ่อ → ลูก → แฟน → พี่น้อง → หลาน
 const TIE = ['spouse', 'mother', 'father', 'child', 'stepchild', 'partner', 'sibling', 'grandchild'];
@@ -5777,6 +5803,7 @@ function marketRepair(st, { id, price }) {
   h.end += Math.ceil(marketItems(st)[id].years / st.content.market.repair.years_div);
   h.fixed = (h.fixed ?? 0) + 1;
 }
+
 
 
 
@@ -6345,6 +6372,8 @@ function newLife(seed, content, heir = null) {
   nameParents(st);
   // พ่อ/แม่ที่จากไปก่อนเราเกิด (ทางในตระกูล) เป็นประวัติครอบครัวตั้งแต่แรก
   for (const p of st.parents) if (!p.alive) inherit(st, p.cause);
+  // สืบสายเลือดหรือเกิดเป็นลูกหลานไม่สุ่ม · เกิดใหม่บ้านอื่นกับเล่นต่อเป็นศิษย์สุ่มได้ (decisions 1414 1448)
+  if ((!heir || heir.freshHome) && debtBondAtBirth(seed, cls)) st.flags[DEBT_BOND] = true;
   petsAtBirth(st, heir, CLASSES.indexOf(cls));
   sibsAtBirth(st, heir);
   cohortAtBirth(st);
@@ -6962,6 +6991,11 @@ function moneyValue(st, m, spend = false) {
   if (typeof m === 'number') return m;
   if (m.unit === 'income_x') return m.amount * (spend || m.cap || m.amount < 0 ? spendBase(st) : yearlySaving(st));
   if (m.unit === 'owed') return m.amount * st.debts.reduce((a, d) => a + (d.kind === m.kind ? d.balance : 0), 0);
+  // ค่าแรงขั้นต่ำหนึ่งปีของปีนั้น (ใบ 43) — ราคาหนี้ขัดดอกไม่ขึ้นกับรายได้ของคนจ่าย
+  if (m.unit === 'wage_year') {
+    const era = st.content.era;
+    return m.amount * minWage(era, yearKey(st), st.birthYear + st.age) * era.finance.daysPerMonth * 12;
+  }
   if (m.unit === 'fixed_baht') {
     const year = st.birthYear + st.age;
     const ref = m.ref_year ?? year;
@@ -7754,6 +7788,7 @@ function stepYear(st, catchUp = false) {
   }
   heraldNextYear(st, year);
   discipleAsk(st, year);
+  if (!catchUp) classCard(st, year);
 }
 
 // ใบ 431: รอบประเมินที่ไม่ถามแล้ว ใช้น้ำหนักของปุ่มแรก "รอผลประเมินตามคิว" · ผ่าน = การ์ดผลใบเดียว ไม่ผ่าน = เงียบ
@@ -7770,6 +7805,25 @@ function quietReview(st, stage) {
   // นัดที่ผูกกับผล (การ์ดเงินก้อนขั้นบนสุด ใบ 30) ต้องได้เท่าคนที่กดปุ่ม · ไม่ใส่ pick เพราะผู้เล่นไม่ได้เลือก
   for (const s of o.schedules ?? []) st.scheduled.push({ event: s.event, age: st.age + win.int(s.after_years[0], s.after_years[1]), from: st.age });
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ผลประเมินรอบนี้ออกแล้ว ${o.text}`, tag: fxTag(o.effects, []), evId: ev.id, ...(because && { because: nat.text }) });
+}
+
+// การ์ดชนชั้นที่แกนส่งเอง (ใบ 43) เรียงตามลำดับชนะ · ปีละใบเดียว ใบที่แพ้ลำดับรอปีถัดไป · ชีวิตที่ไม่มีธงและไม่ถึงเกณฑ์ไม่ถูกแตะ
+const CLASS_CARDS = [
+  ['class_th_born_debt', (st) => !!st.flags[DEBT_BOND]],
+  ['class_th_first_pay', (st) => !!st.flags[DEBT_BOND] && isWorking(st) && eduRank(st.edu) >= eduRank('อาชีวะ')],
+  ['class_th_rise', (st) => thaiStanding(st, isWorking(st)) === 'influential'],
+  ['class_th_desk', (st) => !!st.flags[DEBT_BOND] && deskYear(st)],
+];
+function classCard(st, year) {
+  for (const [id, due] of CLASS_CARDS) {
+    if (st.done[id] || !due(st)) continue;
+    const ev = st.content.events.find((e) => e.id === id && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
+    if (!ev) continue;
+    st.done[id] = true;
+    st.due.push({ kind: 'eraEvent', ev, age: st.age });
+    takeYearQuota(st);
+    return;
+  }
 }
 
 // มีคนมาขอเป็นศิษย์ (ใบ tld18): รับได้หลายคนต่อชีวิตแต่นัดใน st.scheduled ออกใบเดิมซ้ำไม่ได้ จึงลง st.due ตรงแบบลางภัยยุค
@@ -13986,6 +14040,8 @@ function makeHeir(af, r) {
     ...(tier && lifeTreeMain(st) && { treeParent: lifeTreeMain(st) }),
     // นิสัยพ่อแม่ → แต้มตอนเกิดของทายาท (ft15 · heir_nature) · การ์ดเปิดชีวิตโชว์เป็นคำระดับ ไม่โชว์เลข · พ่อแม่ไม่มีนิสัย = ไม่ส่ง
     ...((tier || af.path === 'kin') && st.nature && { nature: st.nature }),
+    // บ้านที่ไม่ได้สืบสายเลือด (รวมศิษย์) — newLife สุ่มหนี้ขัดดอกได้ (ใบ 43)
+    ...(!blood && af.path !== 'child' && af.path !== 'kin' && { freshHome: true }),
     // ประตูเข้าสายที่รุ่นก่อนเปิดไว้ ส่งต่อเฉพาะทายาทในตระกูล
     ...(tier && lifeGatesOpen(st).length && { gates: lifeGatesOpen(st) }),
     // เริ่มกลางวัย (B76): อายุจริงปีที่รุ่นก่อนตาย · newLife อ่านแล้วข้ามวัยเด็ก
