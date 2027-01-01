@@ -10097,6 +10097,12 @@ function recordPaths(st) {
 // ขั้นที่ถึงต่อสายไว้ให้หน้าจออ่าน ไม่เขียน state: เซฟก่อนมี st.paths ยังเห็นขั้นจากสิ่งที่มีอยู่ตอนนี้
 const pathReach = (st) => LIFE_PATHS.map((p) => ({ ...p, got: Math.max(st.paths?.[p.id] ?? 0, NOW[p.id](st)) }));
 
+// แต้มร้านบุญจากชีวิต (ใบ 119): สายที่ถึงครึ่งทาง (ปัดขึ้น) สายละแต้ม · สายทางลัดไม่ได้ (ร้านบุญ)
+// อ่านเฉพาะที่จดใน st.paths ไม่คิดจากสถานะตอนนี้ เซฟที่ไม่มีบันทึกจึงไม่ได้แต้มเพิ่ม
+const SHOP_BONUS = { cap: 3, skip: ['shortcut'] };
+const pathShopBonus = (st) => Math.min(SHOP_BONUS.cap,
+  LIFE_PATHS.filter((p) => !SHOP_BONUS.skip.includes(p.id) && (st.paths?.[p.id] ?? 0) >= Math.ceil(p.steps.length / 2)).length);
+
 // ตอนจบบนการ์ดตาย: เทียบเป็นสัดส่วนเพราะสายยาวไม่เท่ากัน · เสมอกันเรียงตามตาราง (sort คงลำดับ)
 function pathEndings(st) {
   // คนหายไม่มีศพยังไม่ถือว่าจากไป จึงไม่ตั้งชื่อตอนจบ · โลกสิ้นไม่ใช่คนหาย
@@ -12980,6 +12986,7 @@ const isekaiLineage = (isk, gen) => ({ gen, name: isk.name, isekai: true, world:
 
 
 
+
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
 // จุดอิ่มของตัวคูณการตายมาก — ใช้ ref เดียวกันแล้วเกือบทุกคนชนเพดาน ภูมิกับฐานะชาติหน้าจะไม่แยกคน
 const VERDICT_REF = 30;
@@ -13112,9 +13119,12 @@ const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * M
 function startAfterlife(st) {
   if (!st.dead) throw new Error('ยังไม่ตาย เข้าระหว่างชาติไม่ได้');
   const bhavana = lifeBhavana(st);
+  const points = pathShopBonus(st);
   return {
     st,
     ...(bhavana > 0 && { bhavana }),
+    // แต้มร้านบุญเริ่มจากหลักไมล์ของชีวิตที่เพิ่งจบ แต้มจากวงบวกทับ · เก็บยอดรวมช่องเดียว ผู้เล่นไม่เห็นแยกสาย
+    ...(points > 0 && { points }),
     rng: makeRng(st.seed ^ 0x1b873593),
     botRng: makeRng(st.seed ^ 0x2545f491),
     // เซฟก่อนมีวงเก็บ steps ชุดเดิม (ไม่มี loop) ⇒ โหลดแล้วเล่นแบบเดิมจนเกิด
@@ -13673,7 +13683,7 @@ function chooseLoop(af, ev, idx) {
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
   const l = af.loop;
-  // แต้มร้านบุญ (tld118): อยู่ในรอบปรโลกนี้เท่านั้น หายตอนไปเกิด · ช่องเกิดเมื่อกดได้แต้มแรก
+  // แต้มร้านบุญ (tld118): อยู่ในรอบปรโลกนี้เท่านั้น หายตอนไปเกิด · ช่องเกิดเมื่อมีแต้มแรก
   if (c.point) af.points = (af.points ?? 0) + 1;
   addLoop(l, c.effects);
   const o = c.outcomes?.length ? weighted(l.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;

@@ -12986,6 +12986,30 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 118 กดปุ่มแต้มได้ 1 แต้ม ปุ่มอื่นไม่ได้', got > 0 && plain > 0 && !bad, `แต้ม ${got} ไม่ได้ ${plain} ผิด ${bad}`);
 }
 
+// แต้มหลักไมล์เข้าร้านบุญ (tld119)
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const dead = (paths) => Object.assign(newLife(mixSeed(119, 1), content), { age: 60, dead: true, ...(paths && { paths }) });
+  const points = (paths) => E.startAfterlife(dead(paths)).points;
+  const table = [
+    ['ไม่มีบันทึก', undefined, undefined],
+    ['ต่ำกว่าครึ่งทางทุกสาย', { learn: 1, office: 1, politics: 2, business: 1, family: 1, wealth: 1 }, undefined],
+    ['การเมืองต้องถึงขั้น 3', { politics: 3 }, 1],
+    ['สองสาย', { learn: 2, wealth: 2 }, 2],
+    ['ปลายสายได้แต้มเท่าครึ่งทาง', { learn: 3 }, 1],
+    ['เพดานสาม', { learn: 3, office: 4, family: 4, wealth: 3, dharma: 2 }, 3],
+    ['สายทางลัดไม่ได้แต้ม', { shortcut: 3 }, undefined],
+  ];
+  const wrong = table.map(([name, paths, want]) => [name, want, points(paths)]).filter(([, want, got]) => want !== got);
+  check('ใบ 119 แต้มตามสายที่ถึงครึ่งทาง', !wrong.length, JSON.stringify(wrong));
+  const old = dead();
+  Object.assign(old, { edu: 'อุดมศึกษา' });
+  check('ใบ 119 เซฟไม่มีบันทึกหลักไมล์ไม่ได้แต้มเพิ่ม แม้สถานะถึงครึ่งทาง', !('points' in E.startAfterlife(old)) && E.pathReach(old).find((p) => p.id === 'learn').got === 3);
+  const kept = restore(snapshot({ af: E.startAfterlife(dead({ learn: 2 })) }, content), content).af;
+  check('ใบ 119 แต้มอยู่ต่อหลังเซฟกลางปรโลก', kept.points === 1, `${kept.points}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

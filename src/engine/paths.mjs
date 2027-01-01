@@ -104,6 +104,12 @@ export function recordPaths(st) {
 // ขั้นที่ถึงต่อสายไว้ให้หน้าจออ่าน ไม่เขียน state: เซฟก่อนมี st.paths ยังเห็นขั้นจากสิ่งที่มีอยู่ตอนนี้
 export const pathReach = (st) => LIFE_PATHS.map((p) => ({ ...p, got: Math.max(st.paths?.[p.id] ?? 0, NOW[p.id](st)) }));
 
+// แต้มร้านบุญจากชีวิต (ใบ 119): สายที่ถึงครึ่งทาง (ปัดขึ้น) สายละแต้ม · สายทางลัดไม่ได้ (ร้านบุญ)
+// อ่านเฉพาะที่จดใน st.paths ไม่คิดจากสถานะตอนนี้ เซฟที่ไม่มีบันทึกจึงไม่ได้แต้มเพิ่ม
+const SHOP_BONUS = { cap: 3, skip: ['shortcut'] };
+export const pathShopBonus = (st) => Math.min(SHOP_BONUS.cap,
+  LIFE_PATHS.filter((p) => !SHOP_BONUS.skip.includes(p.id) && (st.paths?.[p.id] ?? 0) >= Math.ceil(p.steps.length / 2)).length);
+
 // ตอนจบบนการ์ดตาย: เทียบเป็นสัดส่วนเพราะสายยาวไม่เท่ากัน · เสมอกันเรียงตามตาราง (sort คงลำดับ)
 export function pathEndings(st) {
   // คนหายไม่มีศพยังไม่ถือว่าจากไป จึงไม่ตั้งชื่อตอนจบ · โลกสิ้นไม่ใช่คนหาย

@@ -17,6 +17,7 @@ import { ladderOf } from './rank.mjs';
 import { commHeir } from './community.mjs';
 import { warnPick } from './warn.mjs';
 import { pastOf } from './past.mjs';
+import { pathShopBonus } from './paths.mjs';
 import { secretStat } from './craft.mjs';
 
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
@@ -151,9 +152,12 @@ const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * M
 export function startAfterlife(st) {
   if (!st.dead) throw new Error('ยังไม่ตาย เข้าระหว่างชาติไม่ได้');
   const bhavana = lifeBhavana(st);
+  const points = pathShopBonus(st);
   return {
     st,
     ...(bhavana > 0 && { bhavana }),
+    // แต้มร้านบุญเริ่มจากหลักไมล์ของชีวิตที่เพิ่งจบ แต้มจากวงบวกทับ · เก็บยอดรวมช่องเดียว ผู้เล่นไม่เห็นแยกสาย
+    ...(points > 0 && { points }),
     rng: makeRng(st.seed ^ 0x1b873593),
     botRng: makeRng(st.seed ^ 0x2545f491),
     // เซฟก่อนมีวงเก็บ steps ชุดเดิม (ไม่มี loop) ⇒ โหลดแล้วเล่นแบบเดิมจนเกิด
@@ -712,7 +716,7 @@ function chooseLoop(af, ev, idx) {
   if (!c) throw new Error('ตัวเลือกไม่ถูกต้อง');
   af.pending = null;
   const l = af.loop;
-  // แต้มร้านบุญ (tld118): อยู่ในรอบปรโลกนี้เท่านั้น หายตอนไปเกิด · ช่องเกิดเมื่อกดได้แต้มแรก
+  // แต้มร้านบุญ (tld118): อยู่ในรอบปรโลกนี้เท่านั้น หายตอนไปเกิด · ช่องเกิดเมื่อมีแต้มแรก
   if (c.point) af.points = (af.points ?? 0) + 1;
   addLoop(l, c.effects);
   const o = c.outcomes?.length ? weighted(l.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
