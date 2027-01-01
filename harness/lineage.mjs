@@ -4,6 +4,7 @@
 import { newLife, playLife, playAfterlife, nextLife, openChoices, TABOO, mixSeed, meritId, MERIT_WEIGHTS, MERIT_LEVELS, SIN_CATS, FLAG_CATS, CLASSES, CARRY, carryLedger, settleBooks, unservedShare, AFTERLIFE_STAGE, REALMS, KIN_TIERS, kinTier, COURT_SCENES, makeRng, lifeTreeMain, treeStartNode } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { stuckCard, unfilledIn, heirChain, secretUnreached } from './gates.mjs';
+import { leakKey } from './leak.mjs';
 import { setAfterlifeHold } from '../src/engine/dlc.mjs';
 // ด่านนี้วัดฉากระหว่างชาติ · วัดชุดเต็ม (ปิด hold ds05)
 setAfterlifeHold(false);
@@ -45,7 +46,7 @@ const BOTS = {
   สายบาป: extreme(-1),
 };
 
-const LEAK = /ledger|merit|sin|karma|byCat|broken|omenTone|omenAge/i;
+const LEAK = leakKey();
 const REVEAL = 'reckoning';
 function* keys(v) {
   if (Array.isArray(v)) for (const x of v) yield* keys(x);

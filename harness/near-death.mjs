@@ -7,6 +7,7 @@
 import { playLife, newLife, mixSeed, NEAR_DEATH, hintLevel, brahmaBound, courtCard, setAfterlifeHold } from '../src/engine/index.mjs';
 import { loadContent } from '../src/node/load.mjs';
 import { random } from './bots.mjs';
+import { leakKey } from './leak.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -23,7 +24,7 @@ const content = loadContent();
 // ชั้นต้องคิดแบบเดียวกับ courtCard — คนมุ่งพรหมได้ชุดสว่างสุดแม้บัญชีบุญยังไม่ถึง
 const levelOf = (st) => hintLevel(st.ledger, brahmaBound(st));
 
-const LEAK = /ledger|merit|sin|karma|byCat|broken|omenTone|omenAge|^joy$|^wit$|^inner$|^know$|^knowLast$/i;
+const LEAK = leakKey(/^joy$|^wit$|^inner$|^know$|^knowLast$/i);
 const LEAK_TEXT = /(บุญ|บาป)\s*[+\-−]?\s*\d/;
 function* keys(v) {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) {

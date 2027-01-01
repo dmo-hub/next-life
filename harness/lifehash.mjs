@@ -5,6 +5,8 @@
 // สองฝั่งรันคนละ process — import engine สองชุดใน process เดียวแคชโมดูลปนกันได้
 // ตัวควบคุม (เปิดเสมอ): ฝั่งใหม่อีกรอบที่บอทกดตัวเลือกอื่นครั้งเดียว ต้องต่างเกือบทุกชีวิต ไม่งั้นตัววัดไม่ไวพอจะเชื่อผล 0
 // --world life (ค่าตั้งต้น) ชีวิตเดียว · isekai ชาติต่างโลกที่เริ่มตรงแบบ harness/isekai · chain สามรุ่นต่อกันผ่านปรโลก+ทายาท (ครอบชาติต่างโลกที่เข้าจากปรโลก)
+// chain วัดสองรอบ: ตามค่า AFTERLIFE_HOLD ที่เกมตั้งไว้ (สิ่งที่ผู้เล่นเจอ) แล้วปลดฉากระหว่างชาติทั้งสองฝั่ง — life/isekai มีรอบเดียวตามค่าเกม
+// ผล chain เทียบกันได้เฉพาะเมื่อรอบจริงกับรอบตัวควบคุม (ctl) ใช้ harness ตัวเดียวกัน — รอบที่รันด้วยไฟล์รุ่นก่อน hash คนละชุด
 // ไม่ครอบ: จอ · build
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -29,14 +31,14 @@ const ISEKAI_BOT_SALT = 0x15e4a1;
 const ISEKAI_CAP = 240;
 
 if (args[0] === '--worker') {
-  const [, root, n, seed, ctl, world, only] = args;
-  console.log(JSON.stringify(await hashLives(root, Number(n), Number(seed), ctl === '1', world, only)));
+  const [, root, n, seed, ctl, world, lift, only] = args;
+  console.log(JSON.stringify(await hashLives(root, Number(n), Number(seed), ctl === '1', world, lift === '1', only)));
 } else {
   process.exit(await main());
 }
 
 // only = "บอท:i" รันชีวิตเดียวนั้นแล้วคืนรายการการ์ด (รุ่น·ช่วง·อายุ·id) แทน hash — เรียกเฉพาะตอนต่างแล้ว รอบปกติไม่เก็บ trace
-async function hashLives(root, n, seed, ctl, world, only) {
+async function hashLives(root, n, seed, ctl, world, lift, only) {
   const [onlyBot, onlyIdx] = only ? [only.slice(0, only.lastIndexOf(':')), Number(only.slice(only.lastIndexOf(':') + 1))] : [];
   const imp = (p) => import(pathToFileURL(path.join(root, p)).href);
   process.chdir(root);
@@ -45,6 +47,10 @@ async function hashLives(root, n, seed, ctl, world, only) {
   const { BOTS } = await imp('harness/bots.mjs');
   const content = loadContent();
   const skip = (k, v) => (k === 'content' || DROP.has(k) ? undefined : v);
+  // ฐานเก่าที่ยังไม่มีสวิตช์ = ไม่มีอะไรให้ปลด
+  if (lift) E.setAfterlifeHold?.(false);
+  const held = !!E.afterlifeHeld?.();
+  const scenes = { story: 0, loop: 0 };
   const out = {};
   for (const [name, bot] of Object.entries(BOTS)) {
     out[name] = [];
@@ -57,6 +63,7 @@ async function hashLives(root, n, seed, ctl, world, only) {
       const see = (card, s) => {
         const json = JSON.stringify(card, skip);
         h.update(json);
+        if (card.kind === 'scene') scenes[card.scene === 'loop' ? 'loop' : 'story']++;
         // digest สั้น: การ์ด id เดิมแต่เนื้อ/ตัวเลือกเปลี่ยน (ใบที่แก้การ์ดเดิม) ต้องชี้ใบนั้นได้ ไม่ใช่เห็นแค่ id เท่ากัน
         if (only) trace.push([`${tag} · อายุ ${s?.age ?? '-'} · ${card.id ?? card.kind ?? card.step}`, createHash('sha256').update(json).digest('hex').slice(0, 6)]);
       };
@@ -99,13 +106,13 @@ async function hashLives(root, n, seed, ctl, world, only) {
       out[name].push(only ? trace : h.digest('hex').slice(0, 16));
     }
   }
-  return out;
+  return { lives: out, scenes, held };
 }
 
-function run(root, n, seed, ctl, world, only = '') {
+function run(root, n, seed, ctl, world, lift = false, only = '') {
   let text;
   try {
-    text = execFileSync(process.execPath, [SELF, '--worker', root, String(n), String(seed), ctl ? '1' : '0', world, ...(only ? [only] : [])], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+    text = execFileSync(process.execPath, [SELF, '--worker', root, String(n), String(seed), ctl ? '1' : '0', world, lift ? '1' : '0', ...(only ? [only] : [])], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     // worker ล้ม (เช่น node_modules ขาดใน worktree ฐาน) — stderr คือต้นเหตุที่หายไป
     const err = (e.stderr?.toString() ?? '').split('\n').slice(0, 5).join('\n');
@@ -148,10 +155,10 @@ function compare(a, b) {
 }
 
 // สายต่างที่ hash เดียวบอกแค่ว่าต่าง — รันสายแรกที่ต่างซ้ำทั้งสองฝั่งแล้วชี้การ์ดแรกที่แยกกัน (รุ่น · ช่วง · อายุ · id)
-function firstSplit(baseDir, n, seed, world, at) {
+function firstSplit(baseDir, n, seed, world, lift, at) {
   const bot = at.slice(0, at.lastIndexOf(':'));
-  const [a] = run(baseDir, n, seed, false, world, at)[bot];
-  const [b] = run(REPO, n, seed, false, world, at)[bot];
+  const [a] = run(baseDir, n, seed, false, world, lift, at).lives[bot];
+  const [b] = run(REPO, n, seed, false, world, lift, at).lives[bot];
   let k = 0;
   while (k < a.length && k < b.length && a[k][0] === b[k][0] && a[k][1] === b[k][1]) k++;
   if (k === a.length && k === b.length) return 'ไล่การ์ดซ้ำแล้วเท่ากัน — ต่างที่ค่าท้ายสาย (state/อายุ/จำนวนการ์ด) ไม่ใช่การ์ดใบใด';
@@ -184,18 +191,32 @@ async function main() {
   console.log(`${unit}เดิมทุกไบต์ · ฐาน ${b.full.slice(0, 7)} vs working tree (HEAD ${head}${dirty ? ' + ไฟล์ยังไม่ commit' : ''}) · ${n} ${unit}/บอท · seed ${seeds.join(' ')}`);
   if (dirty) console.log(dirty.split('\n').map((l) => `  ${l}`).join('\n'));
   let fail = 0;
-  for (const s of seeds) {
-    const r = compare(run(b.dir, n, s, false, world), run(REPO, n, s, false, world));
-    console.log(`  seed ${s}: ต่าง ${r.diff}/${r.total}${r.first ? ` · ตัวแรก ${r.first}` : ''}`);
-    if (r.diff && world === 'chain') console.log(`    ${firstSplit(b.dir, n, s, world, r.at)}`);
-    if (r.diff) fail++;
+  for (const lift of world === 'chain' ? [false, true] : [false]) {
+    const scenes = { story: 0, loop: 0 };
+    let held = false;
+    let tag = '';
+    for (const s of seeds) {
+      const now = run(REPO, n, s, false, world, lift);
+      held = now.held;
+      tag = world === 'chain' ? `[รอบ${held ? 'พัก' : 'ปลด'}] ` : '';
+      for (const k of Object.keys(scenes)) scenes[k] += now.scenes[k];
+      const r = compare(run(b.dir, n, s, false, world, lift).lives, now.lives);
+      console.log(`  ${tag}seed ${s}: ต่าง ${r.diff}/${r.total}${r.first ? ` · ตัวแรก ${r.first}` : ''}`);
+      if (r.diff && world === 'chain') console.log(`    ${firstSplit(b.dir, n, s, world, lift, r.at)}`);
+      if (r.diff) fail++;
+    }
+    const s0 = seeds[0];
+    const c = compare(run(REPO, n, s0, false, world, lift).lives, run(REPO, n, s0, true, world, lift).lives);
+    const share = c.diff / c.total;
+    const sens = share >= CTL_MIN[world];
+    console.log(`${tag}ตัวควบคุม: กดตัวเลือกอื่นที่การตัดสินครั้งที่ ${CTL_AT} (seed ${s0}) ต่าง ${c.diff}/${c.total} (${(100 * share).toFixed(1)}%) · ต้อง ≥ ${100 * CTL_MIN[world]}% → ${sens ? 'ไวพอ' : 'ไม่ไวพอ'}`);
+    if (!sens) return 2;
+    if (world === 'chain') {
+      const ok = held || (scenes.story > 0 && scenes.loop > 0);
+      console.log(`${tag}การ์ดฉากที่ออก: เรื่องเล่า ${scenes.story} · วง ${scenes.loop}${held ? '' : ` (ต้อง > 0 ทั้งคู่) → ${ok ? 'ครอบ' : 'ไม่ครอบ'}`}`);
+      if (!ok) return 2;
+    }
   }
-  const s0 = seeds[0];
-  const c = compare(run(REPO, n, s0, false, world), run(REPO, n, s0, true, world));
-  const share = c.diff / c.total;
-  const sens = share >= CTL_MIN[world];
-  console.log(`ตัวควบคุม: กดตัวเลือกอื่นที่การตัดสินครั้งที่ ${CTL_AT} (seed ${s0}) ต่าง ${c.diff}/${c.total} (${(100 * share).toFixed(1)}%) · ต้อง ≥ ${100 * CTL_MIN[world]}% → ${sens ? 'ไวพอ' : 'ไม่ไวพอ'}`);
-  if (!sens) return 2;
-  console.log(fail ? `ตก: ${unit}ต่างจากฐาน ${fail}/${seeds.length} seed` : `ผ่าน: ${unit}เดิมทุกไบต์ทุกบอททุก seed`);
+  console.log(fail ? `ตก: ${unit}ต่างจากฐาน ${fail} รอบ-seed` : `ผ่าน: ${unit}เดิมทุกไบต์ทุกบอททุก seed`);
   return fail ? 1 : 0;
 }
