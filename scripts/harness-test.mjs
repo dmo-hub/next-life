@@ -12701,9 +12701,22 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   {
     const st = life(77);
     const ex = E.addMember(st, 'courter');
-    ex.left = true;
+    st.kinFocus.courter = ex.id;
+    const gate = { role: 'courter', alive: true, softNo: true };
+    E.applyFamily(st, { family: [{ drop: 'courter', soft: true }] });
+    const other = E.addMember(st, 'courter');
+    st.kinFocus.courter = other.id;
+    E.applyFamily(st, { family: [{ drop: 'courter' }] });
+    const met = E.familyOk(st, gate);
+    ex.alive = false;
+    const gone = !E.familyOk(st, gate);
+    ex.alive = true;
+    check('ใบ 12 ใบหลังปฏิเสธออกเฉพาะตอนคนนั้นยังอยู่', met && gone, `${met} · ${gone}`);
     E.applyFamily(st, { family: [{ add: 'friend', from: 'courter' }] });
     const got = st.kin.find((m) => m.own && !m.cohort && m.role === 'peer');
+    const word = E.letterToText(got);
+    const panel = E.familyOf(st).find((m) => m.id === got.id);
+    check('ใบ 12 คนที่สองไม่ถูกเรียกว่าเพื่อนรุ่น', word === `เพื่อน ${got.name}` && !panel.cohort && E.letterToText(E.cohortOf(st)).startsWith('เพื่อนรุ่นเดียวกัน'), word);
     check('ใบ 12 คนที่รับคำปฏิเสธได้ = คนเดิม ชื่อเดิม', got?.name === ex.name && got?.sex === ex.sex && got?.born === ex.born, `${got?.name} · ${ex.name}`);
   }
   {
