@@ -83,6 +83,10 @@ export function kinGaps(events) {
   return out;
 }
 
+// การ์ดลาง (isekai_omen_*) แกนสร้างเองโดยไม่เลือกคนเป้า คนเป้าที่ค้างมาจากการ์ดใบก่อน ⇒ ไม่นับว่าเรียกชื่อ เว้นแต่ข้อความเอ่ยชื่อคนที่จากไปจริง
+export const omenNoName = (card, st) => !!card.id?.startsWith('isekai_omen_')
+  && !(st.kin ?? []).some((m) => !m.alive && m.name && `${card.title} ${card.text}`.includes(m.name));
+
 // ตอนการ์ดขึ้นจริง: จุดที่ยังเปิดอยู่ (เนื้อการ์ด หรือตัวเลือกที่ไม่ล็อก) แต่คนที่เอ่ยถึงไม่มีชีวิตแล้ว
 const hasLiving = (st, need) => need.role === 'parent'
   ? st.parents.some((p) => p.alive && (!need.sex || p.sex === need.sex))
@@ -99,9 +103,12 @@ export function kinDeadRefs(card, ev, st) {
 // การ์ดที่ล็อกตัวเลือกด้วยครอบครัวจนเหลือตัวกดได้น้อยกว่า min ตอนคนนั้นไม่อยู่ — ข้อความพูดถึงเขาหลายตัวเลือกแบบนี้
 // ควรกั้นทั้งใบด้วย when.family แทน · ล็อกได้ 1 ตัวในการ์ด 4 ตัวเลือก (แบบที่ตัวเลือกพึ่งพ่อแม่ทำมาแต่แรก)
 export const FAMILY_OPEN_MIN = MIN_CHOICES - 1;
+// ยกเว้นรายใบ: ใบศิษย์วิชาลับขึ้นเฉพาะคนไม่มีลูก แต่ข้อ 845 ให้ปุ่มสอนลูกโชว์ล็อกแทนการซ่อน ⇒ กดได้ 2/4 โดยตั้งใจ
+export const LOCK_SHORT_OK = new Set(['old_secret_pupil_01']);
 export function familyLockShort(events, min = FAMILY_OPEN_MIN) {
   const out = [];
   for (const e of events) {
+    if (LOCK_SHORT_OK.has(e.id)) continue;
     const cs = e.choices ?? [];
     // เงื่อนไขเดียวกับที่การ์ดกั้นทั้งใบไว้แล้ว ล็อกไม่ได้จริง
     const locked = cs.filter((c) => c.requires?.family && !c.requires.family.every((f) => meets(e.when?.family, [], { role: f.role, sex: f.sex }))).length;

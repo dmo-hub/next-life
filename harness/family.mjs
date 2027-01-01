@@ -10,7 +10,7 @@ import { NOT_MINE } from '../src/engine/family.mjs';
 import { readFileSync } from 'node:fs';
 import { loadContent } from '../src/node/load.mjs';
 import { BOTS, random } from './bots.mjs';
-import { kinGaps, kinDeadRefs, familyLockShort, FAMILY_OPEN_MIN, reunionChance } from './kin.mjs';
+import { kinGaps, kinDeadRefs, familyLockShort, FAMILY_OPEN_MIN, reunionChance, omenNoName, LOCK_SHORT_OK } from './kin.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -127,7 +127,7 @@ for (const [bot, pick] of Object.entries(BOTS)) {
         if (ev) for (const k of kinDeadRefs(card, ev, st)) kinDead.set(k, (kinDead.get(k) ?? 0) + 1);
         for (const r of ['spouse', 'child', 'grandchild']) {
           const f = focusOf(st, r);
-          if (f && !f.alive) deadNamed++;
+          if (f && !f.alive && !omenNoName(card, st)) deadNamed++;
         }
         const kids = st.kin.filter((m) => m.role === 'child' && m.alive && !m.left);
         if (kids.length > 1) {
@@ -235,12 +235,23 @@ check('สมาชิกตายตามตารางชีพ (ตาย�
 check('  ตัวควบคุม qx อายุ +20 ต้องหลุดกรอบ', ratioShift >= 0.9 && ratioShift <= 1.1 ? 1 : 0, ` ${fmt(ratioShift)}`);
 check('คนที่จากไปไม่กลับมามีชีวิต', revive);
 check('การ์ดไม่เรียกชื่อคนที่จากไป', deadNamed);
+{
+  const st = { kin: [{ role: 'child', alive: false, name: 'สมชาย' }] };
+  const omen = { id: 'isekai_omen_x', title: 'ลาง', text: 'หมาหอนทั้งคืน' };
+  const ok = omenNoName(omen, st) && !omenNoName({ ...omen, text: 'สมชายมายืนหน้าบ้าน' }, st) && !omenNoName({ ...omen, id: 'old_x' }, st);
+  check('  ตัวควบคุม ลางที่เอ่ยชื่อคนตาย และการ์ดอื่น ยังถูกนับ', ok ? 0 : 1);
+}
 // B138: ด่านคงที่ไล่ทุกการ์ด (ครอบการ์ดที่บอทยังไม่เคยเจอ) + ด่านตอนเล่นจริง (จับเงื่อนไขที่เขียนไว้แต่ไม่ตรงคนที่เอ่ยถึง)
 {
   const gaps = kinGaps(content.events);
   check('ข้อความที่เอ่ยถึงคนในบ้านมีเงื่อนไขให้เขายังอยู่', gaps.length, gaps.length ? ` · ${gaps.slice(0, 5).map((g) => `${g.id} ${g.at} ${g.who} «${g.text}»`).join(' · ')}` : '');
   const short = familyLockShort(content.events);
   check(`ล็อกด้วยครอบครัวแล้วยังกดได้ ≥ ${FAMILY_OPEN_MIN} ตัวเลือก`, short.length, short.length ? ` · ${short.map((x) => `${x.id} ${x.open}/${x.of}`).join(' · ')}` : '');
+  const lock = { requires: { family: [{ role: 'child' }] } };
+  const twin = (id) => ({ id, when: {}, choices: [lock, lock, {}, {}] });
+  const [exempt] = LOCK_SHORT_OK;
+  const ctl = familyLockShort([twin(exempt), twin('x_other')]);
+  check('  ตัวควบคุม ยกเว้นเฉพาะใบที่ระบุ ใบอื่นที่ล็อกแบบเดียวกันยังตก', ctl.length === 1 && ctl[0].id === 'x_other' ? 0 : 1);
   const dead = [...kinDead].sort((a, b) => b[1] - a[1]);
   check('การ์ดที่ขึ้นไม่เอ่ยถึงคนในบ้านที่ไม่อยู่แล้ว', dead.reduce((t, [, v]) => t + v, 0), dead.length ? ` · ${dead.slice(0, 5).map(([k, v]) => `${k} ×${v}`).join(' · ')}` : '');
 }
