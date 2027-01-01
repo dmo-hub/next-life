@@ -153,7 +153,7 @@ export function addMember(st, role, extra = {}) {
   // ลูกติดใช้ id/เลขสุ่มชุด own ด้วย: เข้าบ้านแล้วเลขสุ่มของคนในบ้านคนอื่นไม่ขยับ
   const cohort = role === 'peer' && extra.cohort === true;
   const own = role === 'partner' || role === 'courter' || role === 'sibling' || role === 'stepchild' || role === 'disciple' || cohort;
-  const id = cohort ? COHORT_ID_BASE + 1 : role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : role === 'disciple' ? DISC_ID_BASE + (st.discSeq = (st.discSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
+  const id = cohort ? extra.id ?? COHORT_ID_BASE + 1 : role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : role === 'disciple' ? DISC_ID_BASE + (st.discSeq = (st.discSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
   // สัตว์ติดบ้าน/ส่งต่อทายาทส่ง sex born maxAge มาเอง — ไม่ดึง kinRng ลำดับสุ่มของคนในบ้านจึงไม่ขยับ
   const mate = role === 'spouse' || role === 'partner' || role === 'courter';
   const disc = role === 'disciple' ? makeRng(mixSeed(st.seed ^ DISCIPLE.salt, id)) : null;
@@ -209,6 +209,21 @@ export function cohortAtBirth(st) {
 export const cohortOf = (st) => st.kin?.find((m) => m.cohort) ?? null;
 // ความสัมพันธ์กับเพื่อนรุ่น: แข่งกัน · เคารพกัน · ห่างกัน — ช่อง tie บนตัวเพื่อนเกิดเมื่อผู้เล่นเลือกครั้งแรก ก่อนนั้นไม่มีช่อง
 export const COHORT_TIES = ['rival', 'respect', 'apart'];
+// คู่แข่ง (tld 08): ระดับอารมณ์แยกจากความผูกพันและจาก tie เพราะตัวเลือกแข่งกันบนการ์ดเพื่อนรุ่นให้ความผูกพันขึ้น · ช่อง feud เกิดเมื่อเข้าสายเท่านั้น
+export const COHORT_FEUDS = ['honor', 'rival', 'enemy'];
+export const isEnemy = (m) => m?.feud === 'enemy';
+// คนกด "แข่งกัน" แล้วเพื่อนตายก่อนเรื่องเปิด: คนใหม่รับช่องเพื่อนรุ่นต่อ การ์ดเปิดเรื่องชุดเดิมจึงใช้ได้ · ตายหลังอายุนี้ไม่เหลือใบเปิดเรื่องให้แข่ง
+const NEW_RIVAL_BEFORE = 60;
+export function replaceLostRival(st) {
+  const old = cohortOf(st);
+  if (!old || old.alive || old.feud || old.tie !== 'rival' || !(old.diedAge < NEW_RIVAL_BEFORE)) return null;
+  const m = addMember(st, 'peer', { cohort: true, id: old.id + 1, sex: st.sex, born: st.birthYear });
+  m.tie = 'rival';
+  delete old.cohort;
+  // คนมาใหม่ไม่มีอดีตร่วมให้ใบเพื่อนรุ่นช่วงหลังเล่า · สองใบนั้นออกจากนัดอย่างเดียว ถอนนัดจึงพอ
+  st.scheduled = st.scheduled.filter((x) => x.event !== 'cohort_mid' && x.event !== 'cohort_old');
+  return m;
+}
 
 // เงินของเราตอนคู่เข้าบ้าน (จาก trail รายปี) · ไม่มี since/trail (เซฟเก่า) = ไม่แบ่ง · ฐานติดลบนับ 0 · ไม่งอก = ไม่เสีย
 function splitMarital(st, m) {
@@ -476,6 +491,7 @@ export function applyFamily(st, c, care = 0) {
       if (m?.alive && (op.path !== 'p3' || kinInRange(memberAge(st, m), st.content.kidPath.p3_age))) (m.path ??= {})[op.path] = op.pick;
     }
     if (op.tie && cohortOf(st)?.alive) cohortOf(st).tie = op.tie;
+    if (op.feud && cohortOf(st)?.alive) cohortOf(st).feud = op.feud;
     if (op.adopt) adoptStepchild(st, focusOf(st, op.adopt));
     // คนจีบหลุด (โดนปฏิเสธ/เราปฏิเสธ): เฉพาะคนเป้าของการ์ด — สั่งซ้ำบนใบเดียวไม่ลามไปอีกคน
     if (op.drop) {
@@ -792,10 +808,10 @@ const famPool = (st, f) => {
   const year = kinYearOf(st);
   return f.role === 'parent'
     ? st.parents.map((p) => ({ alive: p.alive, age: p.age, sex: p.sex, bond: p.bond ?? BOND_START.parent }))
-    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, craft: m.craft, arranged: m.arranged, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role], path: m.path }));
+    : (st.kin ?? []).filter((m) => m.role === f.role && !m.left).map((m) => ({ id: m.id, alive: m.alive, age: memberAge(st, m, year), sex: m.sex, stage: m.stage, tie: m.tie, feud: m.feud, died: m.diedAge ?? undefined, craft: m.craft, arranged: m.arranged, years: m.since === undefined ? undefined : st.age - m.since, bond: m.bond ?? BOND_START[m.role], path: m.path }));
 };
 // stage (คนจีบ: met|courting) · years = ปีที่คบ/จีบมา (นับจาก since) — ไม่ใส่ช่อง = ไม่เช็ก · ใส่แล้วสมาชิกที่ไม่มีค่านั้นไม่ผ่าน · path = ทางเรียนที่ลงไว้ ต้องตรงทุกขั้น
-const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.taught === undefined || !!m.craft === f.taught) && (f.arranged === undefined || m.arranged === f.arranged) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond)) && (f.path === undefined || Object.entries(f.path).every(([step, pick]) => m.path?.[step] === pick)) && (f.path_not === undefined || Object.entries(f.path_not).every(([step, picks]) => ![].concat(picks).includes(m.path?.[step])));
+const famFit = (m, f) => (f.alive === undefined || m.alive === f.alive) && (f.died === undefined || (m.died !== undefined && kinInRange(m.died, f.died))) && (f.sex === undefined || m.sex === f.sex) && kinInRange(m.age, f.age) && (f.stage === undefined || [].concat(f.stage).includes(m.stage)) && (f.tie === undefined || [].concat(f.tie).includes(m.tie)) && (f.feud === undefined || [].concat(f.feud).includes(m.feud ?? 'none')) && (f.taught === undefined || !!m.craft === f.taught) && (f.arranged === undefined || m.arranged === f.arranged) && (f.years === undefined || (m.years !== undefined && kinInRange(m.years, f.years))) && (f.bond === undefined || kinInRange(m.bond, f.bond)) && (f.path === undefined || Object.entries(f.path).every(([step, pick]) => m.path?.[step] === pick)) && (f.path_not === undefined || Object.entries(f.path_not).every(([step, picks]) => ![].concat(picks).includes(m.path?.[step])));
 export function familyOk(st, f) {
   const n = famPool(st, f).filter((m) => famFit(m, f)).length;
   return f.count ? kinInRange(n, f.count) : n > 0;
@@ -936,7 +952,7 @@ export function deadKinOf(st) {
   return [
     ...st.parents.filter((p) => !p.alive && !p.ancestor).map((p) => one(p, 'parent')),
     // เพื่อนรุ่นไม่ใช่ญาติ: ถ้านับ เขาจะมาเป็นผีญาติของตระกูลรุ่นต่อไป
-    ...(st.kin ?? []).filter((m) => !m.alive && m.role !== 'herd' && !m.cohort).map((m) => one(m, m.role)),
+    ...(st.kin ?? []).filter((m) => !m.alive && m.role !== 'herd' && m.role !== 'peer').map((m) => one(m, m.role)),
   ];
 }
 
@@ -1009,7 +1025,7 @@ export function funeralWho(st, guests) {
   const came = {}, away = {};
   let n = 0;
   for (const m of st.kin ?? []) {
-    if (!FUNERAL_WHO.roles.includes(m.role) || !m.alive || isDivorced(m)) continue;
+    if (!FUNERAL_WHO.roles.includes(m.role) || !m.alive || isDivorced(m) || isEnemy(m)) continue;
     const to = (m.bond ?? BOND_START[m.role]) >= FUNERAL_WHO.come ? came : away;
     to[m.role] = (to[m.role] ?? 0) + 1;
     if (to === came) n++;
@@ -1023,6 +1039,8 @@ export function funeralWho(st, guests) {
     const avg = (k) => (trail.length ? trail.reduce((t, p) => t + p[k], 0) / trail.length : st[k]);
     parts.push(`${rest}${avg('network') * 3 > avg('relations') * 2 ? 'เป็นคนในวงการที่เคยร่วมงานกันมา' : 'เป็นเพื่อนบ้านและคนที่เคยช่วยเหลือกันมา'}`);
   } else if (n) parts.push('ศาลามีแต่คนในบ้าน');
+  const foe = cohortOf(st);
+  if (foe?.alive && isEnemy(foe)) parts.push(`เก้าอี้ที่เผื่อไว้ให้${foe.name}ว่างจนเก็บศาลา`);
   return parts.length ? { text: parts.join(' · '), came: n } : null;
 }
 
@@ -1032,7 +1050,7 @@ export const LETTER_TO = [['child', 'grandchild'], ['disciple'], ['peer'], ['spo
 export const LETTER_BOND = 0;
 export function letterTo(st) {
   for (const roles of LETTER_TO) {
-    const ok = (st.kin ?? []).filter((m) => roles.includes(m.role) && m.alive && !isDivorced(m) && (m.bond ?? BOND_START[m.role]) >= LETTER_BOND);
+    const ok = (st.kin ?? []).filter((m) => roles.includes(m.role) && m.alive && !isDivorced(m) && !isEnemy(m) && (m.bond ?? BOND_START[m.role]) >= LETTER_BOND);
     if (ok.length) return ok.reduce((a, m) => ((m.bond ?? BOND_START[m.role]) > (a.bond ?? BOND_START[a.role]) || ((m.bond ?? BOND_START[m.role]) === (a.bond ?? BOND_START[a.role]) && m.id < a.id) ? m : a));
   }
   return null;

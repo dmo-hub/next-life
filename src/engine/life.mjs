@@ -1,6 +1,6 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
 import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE, yearKey } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
@@ -1595,6 +1595,18 @@ function focusFeudSib(st) {
   if (m) st.kinFocus.sibling = m.id;
 }
 
+// ลูกของคู่อริ (tld 08): เกมนัดส่งเองหลังเขาตาย เพราะกองสุ่มไม่รับประกันว่าจะได้เจอ · สุ่มปีจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
+const RIVAL_HEIR = 'feud_heir';
+const RIVAL_HEIR_SALT = 0x7e1d08;
+const RIVAL_HEIR_YEARS = [1, 3];
+function bookRivalHeir(st) {
+  const m = cohortOf(st);
+  if (!m || m.alive || !isEnemy(m) || st.done[RIVAL_HEIR] || st.scheduled.some((x) => x.event === RIVAL_HEIR)) return;
+  const ev = st.content.events.find((e) => e.id === RIVAL_HEIR);
+  if (!ev || !whenOk(st, ev.when)) return;
+  st.scheduled.push({ event: ev.id, age: st.age + makeRng(mixSeed(st.seed ^ RIVAL_HEIR_SALT, st.gen ?? 1)).int(...RIVAL_HEIR_YEARS), wait: true });
+}
+
 // นิทานวัยชรา (B96 · thai-life-deep ใบ 23): อายุถึงแล้วมีหลานอยู่ด้วย = เล่าเรื่องใหญ่สุดที่ไม่ใช่บาปครั้งเดียวต่อชีวิต
 // เรื่องใหญ่สุด = บุญน้ำหนักมากสุดใน deeds · เท่ากันเอาเรื่องแรก (ตรงกับที่หน้าปรโลกเลือกโชว์) · ไม่ดึงเลขสุ่ม การ์ดไม่มีผล
 // ไม่มีบุญสักเรื่อง/ไม่มีหลาน = ไม่มีการ์ด ไม่มีช่อง st.tale · ข้อความไม่บอกว่าเป็นบุญ
@@ -1916,6 +1928,8 @@ export function stepYear(st, catchUp = false) {
     st.due.push({ kind: 'stage', age: st.age, stage, text: `เข้าสู่ช่วง${stage}`, recap: stageRecap(st, st.age - 1), ...peopleField(st) });
     st.stageMark = markStage(st);
   }
+  replaceLostRival(st);
+  bookRivalHeir(st);
   if (!catchUp) tellTale(st, stage);
   finishTrack(st, year);
   // สายยศ (B40): ปีในขั้นนับตามความสุข ถึงคิวแล้วการ์ดเลื่อนขั้น · ผู้ใหญ่บ้าน/กำนันพ้นตำแหน่งตอนเกษียณ · ครบวาระ/ถูกชวนลงสมัคร = การ์ดเลือกตั้ง
@@ -2259,7 +2273,7 @@ export const FRIEND_LOAN = { bond: 60, close: 80, share: 0.5, closeShare: 1, mis
 export function friendCap(st, year = st.birthYear + st.age) {
   const m = cohortOf(st);
   const bond = m ? (m.bond ?? BOND_START.peer) : 0;
-  if (!m?.alive || bond < FRIEND_LOAN.bond) return 0;
+  if (!m?.alive || isEnemy(m) || bond < FRIEND_LOAN.bond) return 0;
   const { payRatio } = cohortNow(st);
   if (!payRatio) return 0;
   const yearly = payRatio * minWage(st.content.era, yearKey(st), year) * st.content.era.finance.daysPerMonth * 12;
@@ -2275,7 +2289,9 @@ export function friendMissed(st) {
   for (const d of st.debts) {
     const m = d.lender === undefined || d.missed ? null : lenderOf(st, d);
     if (!m?.alive) continue;
+    // ก้อนที่ผิดนัดตอนเป็นอริจดว่าผิดแล้วโดยไม่หักและไม่บอก — คืนดีทีหลังจึงไม่โดนหักย้อน
     d.missed = true;
+    if (isEnemy(m)) continue;
     bondAdd(st, [m], -FRIEND_LOAN.missed);
     // ข้อความตาม decisions 1093
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: `ถึงงวดแล้วคุณมีเงินไม่ครบ ${m.name}บอกว่าไม่เป็นไร แล้ววางสายเร็วกว่าทุกที`, tag: 'bad' });
@@ -2859,6 +2875,7 @@ function drawCard(st) {
     // years ของเหตุการณ์กั้นปีปฏิทินจริง — ด่าน build ตรวจปีสินทรัพย์/ระบบจาก years จึงต้องบังคับที่นี่ด้วย
     const year = st.birthYear + st.age;
     arcDefer(st);
+    feudHold(st);
     awayDefer(st);
     waitDefer(st, year);
     let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
@@ -2957,6 +2974,16 @@ function waitDefer(st, year) {
     }
     const e = ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
     if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
+  }
+}
+
+// ใบเพื่อนรุ่นวัยทำงานกับวัยปลายไม่ออกตอนเป็นคู่อริ: เลื่อนนัดทีละปีจนอายุนัดสูงสุดของใบ คืนดีทันก็ยังเจอ · ไม่ดึงเลขสุ่ม
+const FEUD_HELD = ['cohort_mid', 'cohort_old'];
+function feudHold(st) {
+  if (!isEnemy(cohortOf(st))) return;
+  for (const [event, mid] of COHORT_PLAN.meets) {
+    if (!FEUD_HELD.includes(event) || st.age >= mid + COHORT_PLAN.spread) continue;
+    for (const x of st.scheduled) if (x.event === event && x.age === st.age) x.age += 1;
   }
 }
 

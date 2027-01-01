@@ -17,7 +17,7 @@ export const CARD_GROUPS = [
   { name: 'สายเตรียมทหาร', files: ['cadet_*'] },
   { name: 'ครอบครัว', files: ['child_family', 'child_far', 'child_infant', 'old_family', 'echoes_family', 'life_divorce', 'life_not_mine', 'life_reconcile_ex', 'pets', 'remarry', 'remarry_divorced', 'heir', 'grief', 'funeral', 'sib_feud', 'close_asks'] },
   { name: 'ชีวิตประจำวัน', files: ['daily_*', 'life_*', 'street_*', 'tour_local'] },
-  { name: 'คนรอบตัว', files: ['people_*', 'nbr_home', 'cohort'] },
+  { name: 'คนรอบตัว', files: ['people_*', 'nbr_home', 'cohort', 'friend_rival'] },
   { name: 'วัฒนธรรม', files: ['culture_*', 'meme', 'festivals'] },
   { name: 'ด่านชีวิต', files: ['ordeal_*', 'dilemmas', 'risky_cases', 'court', 'dungeon', 'overlap', 'world_end'] },
   { name: 'สังคม', files: ['era_*', 'echoes', 'echoes_bankrupt', 'echoes_debt', 'sex_roles', 'sin_deeds'] },
