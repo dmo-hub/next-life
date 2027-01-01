@@ -294,8 +294,10 @@ check('การ์ดย้อนไม่มีช่อง {} ดิบ', mem
       const bot = (card, rng, s, told) => {
         if (told && !hit && s.age === told.at && s.terminal?.rate > 0 && s.pending?.choices && !s.trip && !s.court) {
           hit = true;
-          s.terminal.eff = s.terminal.rate * paid;
-          s.health = s.terminal.eff * mult;
+          // ไม่ได้ดูแลต้องไม่มี eff ไม่งั้นไม่มีตัวควบคุมไหนผ่านทาง rate
+          if (paid < 1) s.terminal.eff = s.terminal.rate * paid;
+          else delete s.terminal.eff;
+          s.health = s.terminal.rate * paid * mult;
           s.pending = { ...s.pending, choices: s.pending.choices.map((c) => ({ ...c, effects: undefined, outcomes: [{ weight: 1, text: 'ทดสอบ', effects: { die: 'road' } }] })) };
         }
         return random(card, rng);
