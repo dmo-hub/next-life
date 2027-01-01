@@ -144,6 +144,7 @@ body { margin:0; background:var(--page); color:var(--ink); font:calc(16px * var(
 .ms > li > b { display:block; font-size:calc(14px * var(--ts, 1)); }
 .ms ol { list-style:none; margin:4px 0 0; padding:0; display:flex; gap:4px; }
 .ms ol li { flex:1 1 0; min-width:0; border-top:6px solid var(--rule2); padding-top:3px; font-size:calc(12px * var(--ts, 1)); line-height:1.35; color:var(--muted); overflow-wrap:anywhere; }
+.ms ol li.past { border-top-color:color-mix(in srgb, var(--dg) 35%, var(--rule2)); }
 .ms ol li.got { border-top-color:var(--dg); color:var(--ink); font-weight:600; }
 .ms-now { display:none; margin:3px 0 0; font-size:calc(14px * var(--ts, 1)); font-weight:600; }
 @media (max-width:520px) { .ms ol li > span:first-child { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } .ms-now { display:block; } }

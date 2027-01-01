@@ -9416,6 +9416,8 @@ const NOW = {
   learn: (st) => {
     if (st.edu === 'อุดมศึกษา') return 3;
     if (st.edu === 'อาชีวะ' || st.school === 'uni' || (UPPER_SCHOOLS.includes(st.school) && st.age >= 18)) return 2;
+    // เซฟก่อนมี st.paths: ด่านจบ ม.ปลายที่เคยตอบยังอยู่ใน log
+    if (st.log?.some((e) => e.id === 'school_gate_upper')) return 2;
     return st.edu ? 1 : 0;
   },
   office: (st) => (st.ladder && OFFICE_LADDERS.includes(st.ladder.id) ? OFFICE_STEP[st.ladder.rank] ?? 0 : 0),
@@ -9440,7 +9442,8 @@ const NOW = {
   wealth: (st) => (st.flags.home_owner && !st.flags.home_inherited ? 1 : 0),
   shortcut: (st) => {
     const had = st.paths?.shortcut ?? 0;
-    if (!had && !openedHere(st, 'mo7')) return 0;
+    // ต้องเคยรับเงินผิดทางในชีวิตนี้ เปิดโหนดทางลัดอย่างเดียวไม่นับ · ฟอกแล้วธงหลุดก็ยังมีอายุที่เคยติด
+    if (!had && !st.flags.dirty_money && st.flagAge?.dirty_money === undefined) return 0;
     const got = had >= 2 || (st.workFrom !== null && standingOf(st) >= rich());
     if (!got) return 1;
     return st.dead && !st.flags.caught_fraud ? 3 : 2;
@@ -15688,9 +15691,10 @@ function milestonePanel() {
     const li = el('li');
     const steps = el('ol');
     p.steps.forEach((t, i) => {
-      const step = el('li', i < p.got ? 'got' : null);
+      // ติ๊กเฉพาะขั้นสูงสุด ขั้นล่างเป็นทางผ่าน ไม่อ้างว่าทำแล้ว (เจ้าของเคาะ 1527)
+      const step = el('li', i === p.got - 1 ? 'got' : i < p.got ? 'past' : null);
       step.append(el('span', null, t));
-      if (i < p.got) step.append(el('span', 'sr', ' ถึงแล้ว'));
+      if (i === p.got - 1) step.append(el('span', 'sr', ' ถึงแล้ว'));
       steps.append(step);
     });
     li.append(el('b', null, p.name), steps);
