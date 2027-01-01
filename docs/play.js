@@ -487,7 +487,7 @@ function addMember(st, role, extra = {}) {
   // ลูกติดใช้ id/เลขสุ่มชุด own ด้วย: เข้าบ้านแล้วเลขสุ่มของคนในบ้านคนอื่นไม่ขยับ
   const cohort = role === 'peer' && extra.cohort === true;
   const own = role === 'partner' || role === 'courter' || role === 'sibling' || role === 'stepchild' || role === 'disciple' || cohort;
-  const id = cohort ? COHORT_ID_BASE + 1 : role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : role === 'disciple' ? DISC_ID_BASE + (st.discSeq = (st.discSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
+  const id = cohort ? extra.id ?? COHORT_ID_BASE + 1 : role === 'sibling' ? SIB_ID_BASE + (st.sibSeq = (st.sibSeq ?? 0) + 1) : role === 'disciple' ? DISC_ID_BASE + (st.discSeq = (st.discSeq ?? 0) + 1) : own ? OWN_ID_BASE + (st.ownSeq = (st.ownSeq ?? 0) + 1) : ++st.kinSeq;
   // สัตว์ติดบ้าน/ส่งต่อทายาทส่ง sex born maxAge มาเอง — ไม่ดึง kinRng ลำดับสุ่มของคนในบ้านจึงไม่ขยับ
   const mate = role === 'spouse' || role === 'partner' || role === 'courter';
   const disc = role === 'disciple' ? makeRng(mixSeed(st.seed ^ DISCIPLE.salt, id)) : null;
@@ -546,6 +546,16 @@ const COHORT_TIES = ['rival', 'respect', 'apart'];
 // คู่แข่ง (tld 08): ระดับอารมณ์แยกจากความผูกพันและจาก tie เพราะตัวเลือกแข่งกันบนการ์ดเพื่อนรุ่นให้ความผูกพันขึ้น · ช่อง feud เกิดเมื่อเข้าสายเท่านั้น
 const COHORT_FEUDS = ['honor', 'rival', 'enemy'];
 const isEnemy = (m) => m?.feud === 'enemy';
+// คนกด "แข่งกัน" แล้วเพื่อนตายก่อนเรื่องเปิด: คนใหม่รับช่องเพื่อนรุ่นต่อ การ์ดเปิดเรื่องชุดเดิมจึงใช้ได้ · ตายหลังอายุนี้ไม่เหลือใบเปิดเรื่องให้แข่ง
+const NEW_RIVAL_BEFORE = 60;
+function replaceLostRival(st) {
+  const old = cohortOf(st);
+  if (!old || old.alive || old.feud || old.tie !== 'rival' || !(old.diedAge < NEW_RIVAL_BEFORE)) return null;
+  const m = addMember(st, 'peer', { cohort: true, id: old.id + 1, sex: st.sex, born: st.birthYear });
+  m.tie = 'rival';
+  delete old.cohort;
+  return m;
+}
 
 // เงินของเราตอนคู่เข้าบ้าน (จาก trail รายปี) · ไม่มี since/trail (เซฟเก่า) = ไม่แบ่ง · ฐานติดลบนับ 0 · ไม่งอก = ไม่เสีย
 function splitMarital(st, m) {
@@ -1361,6 +1371,8 @@ function funeralWho(st, guests) {
     const avg = (k) => (trail.length ? trail.reduce((t, p) => t + p[k], 0) / trail.length : st[k]);
     parts.push(`${rest}${avg('network') * 3 > avg('relations') * 2 ? 'เป็นคนในวงการที่เคยร่วมงานกันมา' : 'เป็นเพื่อนบ้านและคนที่เคยช่วยเหลือกันมา'}`);
   } else if (n) parts.push('ศาลามีแต่คนในบ้าน');
+  const foe = cohortOf(st);
+  if (foe?.alive && isEnemy(foe)) parts.push(`เก้าอี้ที่เผื่อไว้ให้${foe.name}ว่างจนเก็บศาลา`);
   return parts.length ? { text: parts.join(' · '), came: n } : null;
 }
 
@@ -7705,6 +7717,7 @@ function stepYear(st, catchUp = false) {
     st.due.push({ kind: 'stage', age: st.age, stage, text: `เข้าสู่ช่วง${stage}`, recap: stageRecap(st, st.age - 1), ...peopleField(st) });
     st.stageMark = markStage(st);
   }
+  replaceLostRival(st);
   bookRivalHeir(st);
   if (!catchUp) tellTale(st, stage);
   finishTrack(st, year);

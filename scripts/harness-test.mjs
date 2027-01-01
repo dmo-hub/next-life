@@ -12225,7 +12225,12 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const gone = (age) => { const st = life('enemy'); Object.assign(cohortOf(st), { alive: false, diedAge: age }); return st; };
   const heir = { role: 'peer', alive: false, feud: 'enemy', died: [40, 120] };
   check('tld08 ลูกของเขา: เพื่อนตายก่อนอายุ 40 ไม่มีใบ', familyOk(gone(55), heir) && !familyOk(gone(12), heir) && !familyOk(life('enemy'), heir));
-  check('tld08 งานศพ: คู่อริไม่ถูกเล่าว่ามา · คู่ปรับยังมา', funeralWho(life('enemy'), 0) === null && funeralWho(life('rival'), 0)?.came === 1);
+  check('tld08 งานศพ: คู่อริไม่ถูกเล่าว่ามา · คู่ปรับยังมา', funeralWho(life('enemy'), 0)?.came === 0 && funeralWho(life('rival'), 0)?.came === 1);
+  const foe = life('enemy');
+  const chair = `เก้าอี้ที่เผื่อไว้ให้${cohortOf(foe).name}ว่างจนเก็บศาลา`;
+  const deadFoe = life('enemy');
+  cohortOf(deadFoe).alive = false;
+  check('tld08 งานศพ: ตายขณะเป็นอริและเขายังอยู่ มีบรรทัดเก้าอี้ว่าง · เขาตายก่อน/คู่ปรับ ไม่มี', funeralWho(foe, 0)?.text === chair && funeralWho(deadFoe, 0) === null && !funeralWho(life('rival'), 0).text.includes('เก้าอี้'));
   check('tld08 จดหมายคำฝาก: ไม่ฝากให้คู่อริ', letterTo(life('enemy')) === null && letterTo(life('rival'))?.cohort === true);
   const made = life('enemy');
   applyFamily(made, { family: [{ feud: 'honor' }] });
@@ -12240,6 +12245,17 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   applyFamily(owing, { family: [{ feud: 'honor' }] });
   friendMissed62(owing);
   check('tld08 ผิดนัดตอนเป็นอริ: ไม่หัก ไม่ขึ้นการ์ด และคืนดีแล้วไม่หักย้อน', quiet && cohortOf(owing).bond === 80 && owing.due.length === queued);
+  const { replaceLostRival } = await import('../src/engine/family.mjs');
+  const lost = (diedAge, tie = 'rival', feud) => {
+    const st = life(feud);
+    Object.assign(cohortOf(st), { alive: false, diedAge, ...(tie && { tie }) });
+    return st;
+  };
+  const swap = lost(30);
+  const first = cohortOf(swap);
+  const next = replaceLostRival(swap);
+  check('tld08 เพื่อนตายก่อนเรื่องเปิด: คนใหม่รับช่องเพื่อนรุ่น เป็นคู่แข่ง id และชื่อไม่ซ้ำ', cohortOf(swap) === next && next.alive && next.tie === 'rival' && next.id !== first.id && next.name !== first.name && !first.cohort && familyOk(swap, open));
+  check('tld08 ไม่มีคนใหม่: ตายตอน 60 · ไม่เคยกดแข่ง · เรื่องเปิดแล้ว · ยังอยู่', [lost(60), lost(30, null), lost(30, 'respect'), lost(30, 'rival', 'rival'), life()].every((st) => replaceLostRival(st) === null));
   const E = await import('../src/engine/index.mjs');
   const card = { id: 'feud_heir', type: 'A', stage: 'กลางคน', category: 'society', years: [2500, 2650], title: 'ลูก', text: 'ลูก', when: { family: [heir] }, choices: [{ id: 'a', text: 'ก' }] };
   const withCard = { ...content, events: [...content.events, card] };
