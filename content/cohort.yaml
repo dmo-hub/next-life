@@ -81,7 +81,7 @@ events:
     category: society
     stage: ทำงาน
     years: [2500, 2650]
-    when: {family: [{role: peer, alive: true}]}
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}]}
     title: "ร่มที่ยืมไป"
     text: "{ชื่อเพื่อนรุ่น}มายืนหน้าบ้าน ถือร่มมาคืนคันหนึ่ง บอกว่ายืมไปตั้งแต่เมื่อไรก็ลืมแล้ว คุณเองก็จำไม่ได้ว่าเคยมีร่มคันนี้ ถามข่าวกันได้ความว่า{งานเพื่อนรุ่น} {บ้านเพื่อนรุ่น} ระหว่างคุย{ชื่อเพื่อนรุ่น}{นิสัยเพื่อน:ทักคนที่เดินผ่านหน้าบ้าน|มองหนังสือบนชั้นในบ้าน|ชี้ว่ารางน้ำหน้าบ้านหลุด|ชะโงกข้ามประตูเข้ามาดู|ยืนมองต้นไม้หน้าบ้านนาน}"
     choices:
@@ -117,7 +117,7 @@ events:
     category: society
     stage: กลางคน
     years: [2500, 2650]
-    when: {family: [{role: peer, alive: true}]}
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}]}
     title: "รายชื่อคนรุ่นเดียวกัน"
     text: "{ชื่อเพื่อนรุ่น}เอากระดาษรายชื่อคนรุ่นเดียวกันมาให้ดู ขีดฆ่าไปแล้วหลายชื่อ ชื่อคุณสองคนอยู่ติดกัน ถามข่าวกันได้ความว่า{งานเพื่อนรุ่น} {บ้านเพื่อนรุ่น} {ชื่อเพื่อนรุ่น}{นิสัยเพื่อน:เล่าทีละชื่อแล้วยื่นปากกา|ทวนปีเกิดแล้วยื่นปากกา|นับซ้ำแล้วยื่นปากกาให้|ดันปากกาใส่มือคุณ|วางปากกาลงข้างมือคุณ} บอกว่าช่วยเก็บรายชื่อนี้ต่อที"
     choices:
@@ -149,3 +149,96 @@ events:
         family: [{bond: peer, d: 20}]
         result: "สายแรกไม่มีคนรับ สายที่สองถามว่าใคร บอกชื่อไปสองรอบกว่าจะหัวเราะกัน"
         merit: [{cat: neutral}]
+
+  # ให้เพื่อนยืมเงิน (tld 09): อายุชวน คืนกี่ปี ดอก และโอกาสคืนตามนิสัยอยู่ใต้ lend · การ์ดผลไม่มีปุ่ม เงินลงตอนการ์ดออก
+  - id: cohort_loan
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [22, 35], family: [{role: peer, alive: true, feud: [none, honor, rival]}], flags: {not: [lent_friend, in_debt]}}
+    title: "ซองที่พับมาแล้ว"
+    text: "{ชื่อเพื่อนรุ่น}นั่งคุยเรื่องอื่นอยู่นาน ก่อนวางซองเปล่าที่พับครึ่งลงบนโต๊ะ บอกว่าจะเปิดร้าน ขาดอยู่ก้อนหนึ่ง 'มีเมื่อไรคืนเมื่อนั้น' มือยังไม่ปล่อยจากซอง"
+    choices:
+      - id: cohort_loan_give
+        text: "หยิบเงินใส่ซองให้"
+        requires: {money: {unit: income_year, amount: 0.5}}
+        effects: {money: {unit: income_year, amount: -0.5}}
+        lend: {offer_age: [22, 30], after_years: [10, 30], rate: 0.05, returns: {duty: 70, calm: 60, learn: 50, social: 45, bold: 25}, back: cohort_loan_back, gone: cohort_loan_gone, closed: cohort_loan_closed, heir_back: cohort_loan_heir_back, heir_gone: cohort_loan_heir_gone}
+        family: [{bond: peer, d: 10}]
+        result: "ซองกลับเข้ากระเป๋าเสื้อ เขาตบมันเบา ๆ สองทีก่อนลุก"
+        merit: [{cat: neutral}]
+      - id: cohort_loan_no
+        text: "เลื่อนซองกลับไป บอกว่าไม่มี"
+        effects: {}
+        family: [{bond: peer, d: -10}]
+        result: "เขาบอกว่าไม่เป็นไร แล้วพับซองอีกทบหนึ่ง"
+        merit: [{cat: neutral}]
+      - id: cohort_loan_think
+        text: "ช่วยคิดว่าจะหาจากไหนได้อีก"
+        effects: {}
+        result: "ไล่ชื่อคนรู้จักกันจนน้ำแข็งละลายหมดแก้ว"
+        merit: [{cat: neutral}]
+      - id: cohort_loan_night
+        text: "บอกว่าขอคิดดูสักคืน"
+        effects: {}
+        result: "คืนนั้นซองเปล่ายังวางอยู่บนโต๊ะ"
+        merit: [{cat: neutral}]
+
+  - id: cohort_loan_back
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}]}
+    title: "ซองใบเดิม"
+    text: "{ชื่อเพื่อนรุ่น}ยื่นซองที่เหลืองจนกรอบมาให้ ข้างในเป็นเงินครบกับส่วนที่เกินมา หลังซองมีเลขปีเขียนไว้ตั้งแต่วันที่รับไป"
+    lend_end: {pay: true, bond: 10}
+    choices: []
+
+  - id: cohort_loan_gone
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}]}
+    title: "ยอดที่ไม่มีใครพูดถึง"
+    text: "{ชื่อเพื่อนรุ่น}เจอคุณก็ยังทัก ชวนคุยเรื่องฝนเรื่องของแพง แล้วขอตัวไปก่อน กระดาษจดยอดในลิ้นชักคุณเหลืองลงทุกปี"
+    lend_end: {bond: -20}
+    choices: []
+
+  - id: cohort_loan_closed
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    title: "กระดาษในลิ้นชัก"
+    text: "กระดาษจดยอดยังอยู่ที่เดิม คนที่จะคืนจากไปแล้ว คุณอ่านลายมือตัวเองอีกรอบแล้วพับเก็บ"
+    lend_end: {}
+    choices: []
+
+  - id: cohort_loan_heir_back
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [18, 120]}
+    title: "คนที่มาถามหา"
+    text: "คนแปลกหน้าถามหาคนในบ้านคุณคนหนึ่ง พอรู้ว่าไม่อยู่แล้ว ก็ยื่นซองให้คุณแทน บอกว่าเป็นเงินที่ติดกันไว้นานมาก"
+    lend_end: {pay: true}
+    choices: []
+
+  - id: cohort_loan_heir_gone
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [18, 120]}
+    title: "ยอดที่ไม่มีใครทวง"
+    text: "ในกล่องของเก่าที่บ้านมีกระดาษจดยอดเงินกับชื่อคนหนึ่ง ขีดเส้นใต้สองเส้น ไม่มีรอยขีดฆ่า"
+    lend_end: {}
+    choices: []

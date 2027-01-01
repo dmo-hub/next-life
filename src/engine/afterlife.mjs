@@ -1100,7 +1100,9 @@ function makeHeir(af, r) {
   const deadKin = overlap && !pupil ? [...(st.deadKin ?? []), ...deadKinOf(st)] : [];
   const kinGone = blood ? kinGoneOf(st, blood) : [];
   // นัดรอได้ที่ยังค้าง (ใบ 145) ตกถึงทายาทในตระกูลเป็นการ์ดฝั่งทายาท (heir) · นัดที่ไม่มีการ์ดฝั่งทายาทจบไปกับผู้ตาย
-  const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event]).map((x) => x.heir))] : [];
+  // เงินที่ให้ยืม: เขาตายก่อนเรา = ไม่มีใครมาคืนทายาท (decisions 1562) · ใบปิดเรื่องสลับตอนถึงปีนัดเท่านั้น จึงต้องกรองตรงนี้ด้วย
+  const lenderGone = (x) => x.who !== undefined && st.content.events.find((e) => e.id === x.heir)?.lend_end && !st.kin.some((m) => m.id === x.who && m.alive);
+  const pending = tier ? [...new Set(st.scheduled.filter((x) => x.wait && x.heir && !st.done[x.event] && !lenderGone(x)).map((x) => x.heir))] : [];
   return {
     seed: mixSeed(st.seed, 0x5eed + gen),
     gen: gen + 1 + af.isekaiLives.length,
@@ -1159,6 +1161,8 @@ function makeHeir(af, r) {
     past: pastOf(st, thai.realm.id, isGone(st), second?.id),
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
+    // เงินที่ยังค้างตามไปเฉพาะเมื่อมีใบผลของมันตามไปด้วย ไม่งั้นรุ่นถัดไปถือยอดค้างที่ไม่มีวันปิด
+    ...(st.lent && pending.some((id) => st.content.events.find((e) => e.id === id)?.lend_end) && { lent: st.lent }),
   };
 }
 

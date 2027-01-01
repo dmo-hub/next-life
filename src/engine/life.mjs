@@ -1,7 +1,7 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { prayJob, prayMother, prayOf } from './pray.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
 import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE, yearKey } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
@@ -523,6 +523,7 @@ export function newLife(seed, content, heir = null) {
     // ข้อห้ามตระกูล {ชนิด: ระยะรุ่น} (dynasty-3) — แยกจาก parentFlags เพราะถือได้ไกลกว่าเพดาน tier · เซฟเก่าไม่มีช่องนี้ อ่านแบบ ?.
     taboos: heir?.taboos ?? {},
     // นัดรอได้ที่ค้างตอนรุ่นก่อนตาย (ใบ 145) ออกการ์ดฝั่งทายาทตั้งแต่ปีถัดจากที่เริ่มเล่น แล้วรอจนเงื่อนไขครบ
+    ...(heir?.lent && { lent: { ...heir.lent, inherited: true } }),
     scheduled: (heir?.pending ?? []).map((event) => ({ event, age: (heir.start?.age ?? 0) + 1, wait: true })),
     baseHappiness: s.happiness,
     // ราคาปีนี้เป็นกี่เท่าของปีเกิด
@@ -1184,6 +1185,8 @@ const doctorShort = (st) => Math.max(0, Math.ceil(doctorFee(st) - st.money));
 export function moneyValue(st, m, spend = false) {
   if (typeof m === 'number') return m;
   if (m.unit === 'income_x') return m.amount * (spend || m.cap || m.amount < 0 ? spendBase(st) : yearlySaving(st));
+  // income_year = จำนวนเท่าของรายได้จริงต่อปี (ไม่ใช่เงินเก็บแบบ income_x)
+  if (m.unit === 'income_year') return m.amount * 12 * monthlyIncome(st);
   if (m.unit === 'owed') return m.amount * st.debts.reduce((a, d) => a + (d.kind === m.kind ? d.balance : 0), 0);
   if (m.unit === 'fixed_baht') {
     const year = st.birthYear + st.age;
@@ -1596,6 +1599,18 @@ function focusFeudSib(st) {
   if (m) st.kinFocus.sibling = m.id;
 }
 
+// ลูกของคู่อริ (tld 08): เกมนัดส่งเองหลังเขาตาย เพราะกองสุ่มไม่รับประกันว่าจะได้เจอ · สุ่มปีจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
+const RIVAL_HEIR = 'feud_heir';
+const RIVAL_HEIR_SALT = 0x7e1d08;
+const RIVAL_HEIR_YEARS = [1, 3];
+function bookRivalHeir(st) {
+  const m = cohortOf(st);
+  if (!m || m.alive || !isEnemy(m) || st.done[RIVAL_HEIR] || st.scheduled.some((x) => x.event === RIVAL_HEIR)) return;
+  const ev = st.content.events.find((e) => e.id === RIVAL_HEIR);
+  if (!ev || !whenOk(st, ev.when)) return;
+  st.scheduled.push({ event: ev.id, age: st.age + makeRng(mixSeed(st.seed ^ RIVAL_HEIR_SALT, st.gen ?? 1)).int(...RIVAL_HEIR_YEARS), wait: true });
+}
+
 // นิทานวัยชรา (B96 · thai-life-deep ใบ 23): อายุถึงแล้วมีหลานอยู่ด้วย = เล่าเรื่องใหญ่สุดที่ไม่ใช่บาปครั้งเดียวต่อชีวิต
 // เรื่องใหญ่สุด = บุญน้ำหนักมากสุดใน deeds · เท่ากันเอาเรื่องแรก (ตรงกับที่หน้าปรโลกเลือกโชว์) · ไม่ดึงเลขสุ่ม การ์ดไม่มีผล
 // ไม่มีบุญสักเรื่อง/ไม่มีหลาน = ไม่มีการ์ด ไม่มีช่อง st.tale · ข้อความไม่บอกว่าเป็นบุญ
@@ -1917,6 +1932,8 @@ export function stepYear(st, catchUp = false) {
     st.due.push({ kind: 'stage', age: st.age, stage, text: `เข้าสู่ช่วง${stage}`, recap: stageRecap(st, st.age - 1), ...peopleField(st) });
     st.stageMark = markStage(st);
   }
+  replaceLostRival(st);
+  bookRivalHeir(st);
   if (!catchUp) tellTale(st, stage);
   finishTrack(st, year);
   // สายยศ (B40): ปีในขั้นนับตามความสุข ถึงคิวแล้วการ์ดเลื่อนขั้น · ผู้ใหญ่บ้าน/กำนันพ้นตำแหน่งตอนเกษียณ · ครบวาระ/ถูกชวนลงสมัคร = การ์ดเลือกตั้ง
@@ -2260,7 +2277,8 @@ export const FRIEND_LOAN = { bond: 60, close: 80, share: 0.5, closeShare: 1, mis
 export function friendCap(st, year = st.birthYear + st.age) {
   const m = cohortOf(st);
   const bond = m ? (m.bond ?? BOND_START.peer) : 0;
-  if (!m?.alive || bond < FRIEND_LOAN.bond) return 0;
+  // เขายังค้างเราอยู่ ยืมกลับไม่ได้ (decisions 1150)
+  if (!m?.alive || isEnemy(m) || bond < FRIEND_LOAN.bond || (st.lent && !st.lent.inherited)) return 0;
   const { payRatio } = cohortNow(st);
   if (!payRatio) return 0;
   const yearly = payRatio * minWage(st.content.era, yearKey(st), year) * st.content.era.finance.daysPerMonth * 12;
@@ -2276,7 +2294,9 @@ export function friendMissed(st) {
   for (const d of st.debts) {
     const m = d.lender === undefined || d.missed ? null : lenderOf(st, d);
     if (!m?.alive) continue;
+    // ก้อนที่ผิดนัดตอนเป็นอริจดว่าผิดแล้วโดยไม่หักและไม่บอก — คืนดีทีหลังจึงไม่โดนหักย้อน
     d.missed = true;
+    if (isEnemy(m)) continue;
     bondAdd(st, [m], -FRIEND_LOAN.missed);
     // ข้อความตาม decisions 1093
     st.due.push({ kind: 'result', type: 'A', age: st.age, stage: stageOf(st.age), text: `ถึงงวดแล้วคุณมีเงินไม่ครบ ${m.name}บอกว่าไม่เป็นไร แล้ววางสายเร็วกว่าทุกที`, tag: 'bad' });
@@ -2301,7 +2321,8 @@ export function loanOptions(st, gap) {
 // ยอดที่ขาดของตัวเลือก — ปัดขึ้นเป็นบาทเต็ม กู้แล้วต้องกดได้แน่ ไม่ติดเศษทศนิยม
 function choiceGap(st, c) {
   const q = c.requires;
-  if (!q?.money || lockReason(st, c) === null) return null;
+  // กู้มาให้คนอื่นยืมต่อไม่ได้ (ใบ 09)
+  if (c.lend || !q?.money || lockReason(st, c) === null) return null;
   if (st.pending?.id === FUNERAL.rite && st.funeralPick && c.id !== st.funeralPick) return null;
   if (q.age && (st.age < (q.age.min ?? 0) || st.age > (q.age.max ?? Infinity))) return null;
   const gap = moneyValue(st, q.money, true) - (st.dead ? deadPurse(st) : st.money);
@@ -2370,6 +2391,7 @@ function eventCard(st, ev, news = null, echoFrom = undefined, who = undefined) {
   if (ev.id.startsWith(SIB_FEUD)) focusFeudSib(st);
   // การ์ดเล่าเรื่อง (choices: [] ใบ 07) ไม่มีอะไรให้เลือก — ไม่ตั้ง pending ไม่งั้นใบถัดไปเปิดไม่ได้
   st.pending = ev.choices.length ? ev : null;
+  if (ev.lend_end && st.lent) lendEnd(st, ev.lend_end);
   // ตัดสินแบบงานศพตอนการ์ดออก (หลังคำสั่งเสียครบ) ครั้งเดียว — lockReason อ่านค่านี้ทั้งตอนวาดและตอนกด
   if (ev.id === FUNERAL.rite) st.funeralPick ??= pickRite(st, ev);
   if (ev.arc) arcFired(st, ev);
@@ -2860,9 +2882,10 @@ function drawCard(st) {
     // years ของเหตุการณ์กั้นปีปฏิทินจริง — ด่าน build ตรวจปีสินทรัพย์/ระบบจาก years จึงต้องบังคับที่นี่ด้วย
     const year = st.birthYear + st.age;
     arcDefer(st);
+    feudHold(st);
     awayDefer(st);
     waitDefer(st, year);
-    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
+    let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e) && lendOk(st, e));
     // ผลย้อนที่นัดไว้ปีนี้กินโควตาแบบเรื่องต่อ — หลักไมล์ที่ออกจาก dueAt เหมือนกันไม่หัก
     if (ev && !quotaFree(st, ev) && st.scheduled.some((x) => x.event === ev.id && x.age === st.age && !x.milestone)) takeYearQuota(st, ev.id.startsWith('cadet_') ? 0.5 : 1);
     // กองสุ่มจับได้ปีละ poolRounds รอบ หลังหลักไมล์/นัดของปีนั้นหมดแล้ว · การ์ดที่จับได้อาจนัดตอนต่อปีเดียวกัน — ค้นนัดก่อนรอบถัดไป
@@ -2945,6 +2968,8 @@ function arcDefer(st) {
 // คนในนัด (who) จากไปก่อน = สลับเป็นการ์ดปิดสาย ซึ่งรอเงื่อนไขของมันเองต่อ · นัดที่ไม่มี wait ไม่ถูกแตะ
 function waitDefer(st, year) {
   if (!st.scheduled.length) return;
+  // เขาจากไปแล้ว = เงียบไป ไม่มีใบแทน
+  if (st.scheduled.some((x) => x.goneYear <= year)) st.scheduled = st.scheduled.filter((x) => !(x.goneYear <= year));
   const ix = lifeEventIndex(st.content.events);
   for (const x of st.scheduled) {
     if (!x.wait || x.age > st.age) continue;
@@ -2957,8 +2982,51 @@ function waitDefer(st, year) {
       delete x.heir;
     }
     const e = ix.pos.has(x.event) && st.content.events[ix.pos.get(x.event)];
-    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
+    if (e && !st.done[e.id] && !(inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && lendOk(st, e) && !(e.arc && st.age < arcFrom(st, e.arc)))) x.age = st.age + 1;
   }
+}
+
+// ใบเพื่อนรุ่นวัยทำงานกับวัยปลายไม่ออกตอนเป็นคู่อริ: เลื่อนนัดทีละปีจนอายุนัดสูงสุดของใบ คืนดีทันก็ยังเจอ · ไม่ดึงเลขสุ่ม
+const FEUD_HELD = ['cohort_mid', 'cohort_old'];
+function feudHold(st) {
+  if (!isEnemy(cohortOf(st))) return;
+  for (const [event, mid] of COHORT_PLAN.meets) {
+    if (!FEUD_HELD.includes(event) || st.age >= mid + COHORT_PLAN.spread) continue;
+    for (const x of st.scheduled) if (x.event === event && x.age === st.age) x.age += 1;
+  }
+}
+
+// ใบชวนให้ยืม (ใบ 09): ต้องมีรายได้ (ยอดคิดจากรายได้ปี) และไม่มีหนี้ค้างกันสองทาง (decisions 1150)
+const lendOk = (st, e) => !e.choices?.some((c) => c.lend) || (monthlyIncome(st) > 0 && !st.lent && !st.debts.some((d) => d.kind === 'friend'));
+
+const LEND_SALT = { offer: 0x0c0901, fate: 0x0c0902 };
+const STRANGER_SALT = 0x0c1101;
+// คนที่นัดไว้แต่ไม่ได้อยู่ในบ้าน ตายตามตารางชีพได้ก่อนถึงนัด (decisions 1401) · ปีตายตัดสินตอนนัดด้วยสายสุ่มของตัวเอง ผลส่วนอื่นไม่ขยับ
+function strangerGone(st, ages) {
+  const year = st.birthYear + st.age;
+  const rng = makeRng(mixSeed(st.seed ^ STRANGER_SALT, year));
+  const age = rng.int(...ages);
+  const sex = SEXES[rng.int(0, 1)];
+  let n = 0;
+  while (age + n < MAX_AGE && rng.next() >= lifeQx(st.content.era, yearKey(st), sex, year + n, age + n)) n++;
+  return year + n;
+}
+// คืนหรือหาย และอีกกี่ปี ตัดสินตอนให้ยืมด้วยสายสุ่มของตัวเอง — ผลเกมส่วนอื่นไม่ขยับ · เงินต้นจดใน st.lent เพราะแถวนัดถูกทิ้งก่อนการ์ดผลออก
+function lend(st, deal, amount) {
+  const m = cohortOf(st);
+  const natures = st.content.nature.natures;
+  const rng = makeRng(mixSeed(st.seed ^ LEND_SALT.fate, m.id));
+  const back = rng.next() * 100 < deal.returns[Object.keys(natures)[cohortNature(natures, st.seed, m.id)]];
+  const age = st.age + rng.int(...deal.after_years);
+  st.lent = { amount, year: st.birthYear + st.age, rate: deal.rate };
+  st.scheduled.push({ event: back ? deal.back : deal.gone, age, from: st.age, wait: true, who: m.id, closed: deal.closed, heir: back ? deal.heir_back : deal.heir_gone });
+}
+
+// การ์ดผลของเงินที่ให้ยืมไม่มีปุ่ม เงินกับความผูกพันจึงลงตอนการ์ดออก · คืน = เงินต้นบวกดอกเดี่ยว (decisions 1145)
+function lendEnd(st, end) {
+  if (end.pay) st.money += st.lent.amount * (1 + st.lent.rate * (st.birthYear + st.age - st.lent.year));
+  if (end.bond) bondAdd(st, [cohortOf(st)].filter((m) => m?.alive), end.bond);
+  delete st.lent;
 }
 
 // สถานะอยู่นอกบ้าน (ใบ 237 · ข้อ 426–428 443–445): ไม่มี st.away = อยู่บ้าน ⇒ ชีวิตที่ไม่ไปไหนไม่ถูกแตะเลขสุ่มหรือช่องเซฟเลย
@@ -3517,7 +3585,7 @@ function applyChoice(st, ev, c, text) {
     } else {
       // คนในนัดจดเป็น id · นัดรอได้ = คนที่การ์ดใบนี้พูดถึง (บทนั้นยังไม่มีใคร = ไม่ผูกคน) · นัดธรรมดา = ศิษย์ที่เพิ่งรับ (tld 451) ห้ามลงนัดรอได้ เพราะไม่มี closed ให้สลับตอนคนตาย
       const bound = s.wait ? s.who && focusOf(st, s.who)?.id : who;
-      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(bound !== undefined && bound !== null && { who: bound, ...(s.wait && { closed: s.closed }) }), ...(s.heir && { heir: s.heir }) });
+      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(bound !== undefined && bound !== null && { who: bound, ...(s.wait && { closed: s.closed }) }), ...(s.heir && { heir: s.heir }), ...(s.mortal && { goneYear: strangerGone(st, s.mortal) }) });
     }
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้
@@ -3678,7 +3746,9 @@ export function choose(st, idx, loan) {
   const ill = ev.run !== undefined && st.health <= 0;
   const nat = natureBoost(st, ev);
   const flagsBefore = { ...st.flags };
+  const moneyBefore = st.money;
   let because = applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat);
+  if (c.lend) lend(st, c.lend, moneyBefore - st.money);
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
@@ -4008,6 +4078,13 @@ export function cohortPlan(st) {
   for (const [event, mid] of COHORT_PLAN.meets) {
     const age = mid + rng.int(-COHORT_PLAN.spread, COHORT_PLAN.spread);
     if (age > st.age && st.content.events.some((e) => e.id === event)) st.scheduled.push({ event, age });
+  }
+  // ใบชวนให้ยืม (ใบ 09) ใช้สายสุ่มแยก อายุนัดเจอด้านบนจึงเท่าเดิม
+  for (const e of st.content.events) {
+    const deal = e.choices?.find((c) => c.lend)?.lend;
+    if (!deal) continue;
+    const age = makeRng(mixSeed(st.seed, LEND_SALT.offer)).int(...deal.offer_age);
+    if (age > st.age) st.scheduled.push({ event: e.id, age, wait: true });
   }
 }
 

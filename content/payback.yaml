@@ -1,0 +1,299 @@
+# ตอบแทน (tld 11): ช่วยคนไว้แล้วเขาจำได้ · ศิษย์กลับมาดูแลครู · ความสัมพันธ์สูงหรือต่ำมีคนเห็น
+# ใบ payback_return/harm มาทางนัดรอจังหวะอย่างเดียว · คนแปลกหน้ายังไม่มีชื่อจนกว่าจะมีระบบรายคน
+
+events:
+  - id: payback_road_01
+    away_block: [abroad, monk]
+    type: A
+    category: health
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {age: [31, 40]}
+    title: "คนข้างทาง"
+    text: "ฝนเพิ่งหยุด รถเครื่องคันหนึ่งล้มอยู่ คนขับเป็นคนแปลกหน้า นั่งกุมขาอยู่บนไหล่ถนน รถคันอื่นชะลอดูแล้วก็ขับผ่านไป"
+    choices:
+      - id: take_him
+        text: "พาไปส่งโรงพยาบาล"
+        effects: {happiness: 1}
+        schedules: [{event: payback_return_01, after_years: [25, 40], wait: true, mortal: [20, 35]}]
+        result: "คุณรออยู่จนหมอเรียกเข้าไป แล้วกลับบ้านโดยไม่ได้ถามชื่อ"
+        merit: [{cat: help_others, level: 2}]
+      - id: call_help
+        text: "โทรเรียกคนมาช่วยแล้วรอ"
+        effects: {happiness: 1}
+        result: "รถกู้ภัยมาถึงตอนฟ้ามืด คุณชี้ให้เขาแล้วขับต่อ"
+        merit: [{cat: help_others, level: 1}]
+      - id: drive_on
+        text: "ขับผ่านไป"
+        effects: {}
+        result: "ในกระจกมองหลัง เขายังนั่งอยู่ที่เดิม"
+        merit: [{cat: neutral}]
+      - id: pick_wallet
+        text: "หยิบกระเป๋าเงินที่ตกไป"
+        effects: {money: {unit: fixed_baht, amount: 2000, ref_year: 2560}, happiness: -1}
+        schedules: [{event: payback_harm_01, after_years: [10, 25], wait: true}]
+        result: "เขาเงยหน้ามองคุณอยู่นาน ไม่ได้ร้องตาม"
+        merit: [{cat: greed_harm, level: 2}]
+
+  - id: payback_return_01
+    away_block: [abroad, monk]
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    when: {age: [55, 99], stats: {health: {max: 30}}}
+    title: "คนที่จำคุณได้"
+    text: "คืนที่อาการหนักที่สุด มีคนมานั่งข้างเตียง ผมขาวทั้งหัว เดินลากขาข้างหนึ่ง เขาถามว่าจำถนนเส้นนั้นตอนฝนหยุดได้ไหม แล้วบอกว่าคุยกับหมอไว้แล้ว"
+    choices:
+      - id: accept
+        text: "ยอมให้เขาพาไปรักษา"
+        effects: {health: 3, happiness: -1}
+        result: "เขาจัดรถ จัดเตียง และนั่งรอหน้าห้องจนคุณออกมา"
+        merit: [{cat: neutral}]
+      - id: talk_only
+        text: "ขอแค่ให้นั่งคุยด้วย"
+        effects: {happiness: 3}
+        result: "คุยกันจนพยาบาลมาเตือน เขาบอกว่าพรุ่งนี้จะมาอีก"
+        merit: [{cat: neutral}]
+      - id: refuse
+        text: "บอกว่าไม่ต้องตอบแทน"
+        effects: {happiness: 1}
+        result: "เขาพยักหน้า วางตะกร้าผลไม้ไว้ แล้วยังนั่งอยู่ต่ออีกพัก"
+        merit: [{cat: neutral}]
+      - id: forgot
+        text: "บอกว่าจำไม่ได้"
+        effects: {}
+        result: "เขายิ้ม บอกว่าไม่เป็นไร เขาจำได้คนเดียวก็พอ"
+        merit: [{cat: neutral}]
+
+  - id: payback_harm_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [35, 70]}
+    title: "คนที่จำหน้าคุณได้"
+    text: "คุณต้องการลายเซ็นของคนคนหนึ่งให้ทันวันนี้ พอเขาเงยหน้าจากโต๊ะ ก็มองคุณอยู่นาน แล้วขยับขาข้างที่เคยเจ็บ"
+    choices:
+      - id: apologize
+        text: "ยกมือไหว้ขอโทษ"
+        effects: {happiness: -1, money: {unit: income_x, amount: -0.3}}
+        result: "เขารับไหว้ แต่แฟ้มยังอยู่ที่เดิมอีกหลายสัปดาห์"
+        merit: [{cat: neutral}]
+      - id: pay_back
+        text: "คืนเงินพร้อมดอกเบี้ย"
+        effects: {money: {unit: income_x, amount: -0.6}, happiness: 1}
+        result: "เขานับเงินต่อหน้าคุณทีละใบ แล้วจึงหยิบปากกา"
+        merit: [{cat: neutral}]
+      - id: deny
+        text: "ทำเป็นไม่เคยเจอกัน"
+        effects: {money: {unit: income_x, amount: -1}, network: -3}
+        result: "เขาปิดแฟ้ม บอกว่าเอกสารไม่ครบ"
+        merit: [{cat: neutral}]
+      - id: walk_away
+        text: "ถอนเรื่องกลับ"
+        effects: {happiness: -2, network: -1}
+        result: "คุณเดินออกมาพร้อมแฟ้มในมือ ได้ยินเขาเรียกคิวต่อไป"
+        merit: [{cat: neutral}]
+
+  - id: payback_pupil_money_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [60, 95], family: [{role: disciple, alive: true, age: [30, 99]}]}
+    title: "ซองจากศิษย์"
+    text: "{ชื่อศิษย์}วางซองหนาไว้บนโต๊ะ บอกว่าวันที่ครูสอนให้ ไม่ได้เก็บค่าครูสักบาท ปีนี้กิจการพอมีเหลือแล้ว"
+    choices:
+      - id: take
+        text: "รับไว้"
+        effects: {money: {unit: fixed_baht, amount: 30000, ref_year: 2560}, happiness: 2}
+        family: [{bond: disciple, d: 5}]
+        result: "{ชื่อศิษย์}ยิ้มกว้างเหมือนวันแรกที่ทำเป็น"
+        merit: [{cat: neutral}]
+      - id: half
+        text: "รับครึ่ง ที่เหลือคืน"
+        effects: {money: {unit: fixed_baht, amount: 15000, ref_year: 2560}, relations: 2}
+        family: [{bond: disciple, d: 8}]
+        result: "{ชื่อศิษย์}เก็บอีกครึ่งใส่กระเป๋า บอกว่าจะเอาไปสอนคนต่อ"
+        merit: [{cat: dana, level: 1}]
+      - id: temple
+        text: "ชวนเอาไปทำบุญด้วยกัน"
+        effects: {happiness: 3}
+        family: [{bond: disciple, d: 8}]
+        result: "สองคนช่วยกันเขียนชื่อครูของครูลงหน้าซอง"
+        merit: [{cat: dana, level: 2}]
+      - id: give_back
+        text: "คืนทั้งซอง"
+        effects: {relations: 1}
+        result: "{ชื่อศิษย์}รับคืนช้า ๆ แล้วเดินเข้าครัวไปหุงข้าวแทน"
+        merit: [{cat: neutral}]
+
+  - id: payback_pupil_home_01
+    away_block: [abroad, monk]
+    type: A
+    category: health
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [70, 99], stats: {health: {max: 45}}, family: [{role: disciple, alive: true, age: [30, 99]}]}
+    title: "ห้องว่างบ้านศิษย์"
+    text: "{ชื่อศิษย์}เห็นครูลุกจากเก้าอี้ลำบาก กลับไปได้สองวันก็มาใหม่ บอกว่าจัดห้องชั้นล่างไว้แล้ว ติดราวจับเสร็จเมื่อเช้า"
+    choices:
+      - id: move
+        text: "ย้ายไปอยู่ด้วย"
+        effects: {health: 3, happiness: -1}
+        family: [{bond: disciple, d: 10}]
+        result: "เช้าแรกมีเสียงเครื่องมือดังจากข้างบ้าน จังหวะเดียวกับที่คุณเคยสอน"
+        merit: [{cat: neutral}]
+      - id: visit
+        text: "ขอให้แวะมาแทน"
+        effects: {health: 2, money: {unit: fixed_baht, amount: -1000, ref_year: 2560}}
+        family: [{bond: disciple, d: 5}]
+        result: "{ชื่อศิษย์}มาทุกวันพระ หิ้วแกงมาหม้อหนึ่ง"
+        merit: [{cat: neutral}]
+      - id: own_house
+        text: "ขออยู่บ้านตัวเอง"
+        effects: {happiness: 1}
+        result: "{ชื่อศิษย์}ไม่เถียง แค่เอาราวจับชุดนั้นมาติดให้ที่บ้านคุณ"
+        merit: [{cat: neutral}]
+      - id: proud
+        text: "บอกว่ายังไม่แก่ขนาดนั้น"
+        effects: {health: -1}
+        result: "คุณลุกให้ดูหนึ่งที {ชื่อศิษย์}รอจนคุณนั่งลงได้จึงกลับ"
+        merit: [{cat: neutral}]
+
+  - id: payback_pupil_sick_01
+    away_block: [abroad, monk]
+    type: A
+    category: health
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 6
+    when: {age: [46, 59], family: [{role: disciple, alive: true, age: [25, 99]}]}
+    title: "ข่าวจากโรงพยาบาล"
+    text: "คนที่บ้าน{ชื่อศิษย์}โทรมา เสียงแห้ง บอกว่าเข้าโรงพยาบาลมาหลายวันแล้ว ค่ารักษายังไม่รู้จะหาจากไหน"
+    choices:
+      - id: pay
+        text: "ออกค่ารักษาให้"
+        effects: {money: {unit: income_x, amount: -0.6}, happiness: 2, relations: 2}
+        family: [{bond: disciple, d: 10}]
+        result: "{ชื่อศิษย์}จับมือคุณไว้ ไม่ได้พูดอะไร"
+        merit: [{cat: help_others, level: 2}]
+      - id: visit
+        text: "ไปเยี่ยม ช่วยตามกำลัง"
+        effects: {money: {unit: income_x, amount: -0.1}, relations: 1}
+        family: [{bond: disciple, d: 5}]
+        result: "คุณวางซองเล็กไว้ใต้หมอน อยู่คุยจนหมดเวลาเยี่ยม"
+        merit: [{cat: help_others, level: 1}]
+      - id: run_shop
+        text: "ไปเฝ้างานแทนให้"
+        effects: {health: -2, happiness: 1}
+        family: [{bond: disciple, d: 8}]
+        result: "มือคุณช้ากว่าเมื่อก่อน แต่งานออกทันวันส่งทุกชิ้น"
+        merit: [{cat: help_others, level: 2}]
+      - id: stay
+        text: "ฝากคำอวยพรไป"
+        effects: {happiness: -1}
+        result: "ปลายสายตอบรับเบา ๆ แล้ววางหู"
+        merit: [{cat: neutral}]
+
+  - id: payback_referral_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [31, 45], occupation: [labor, factory, service], flags: {not: [own_business]}, stats: {network: {min: 60}}}
+    title: "มีคนเอ่ยชื่อคุณให้"
+    text: "คนที่คุณรู้จักมานานโทรมาตอนค่ำ ที่ทำงานเขามีโต๊ะว่างหนึ่งตัว เขาบอกว่าเอ่ยชื่อคุณกับหัวหน้าไปแล้ว เหลือแค่คุณจะเอาไหม"
+    choices:
+      - id: take_office
+        text: "ไปทำงานในสำนักงาน"
+        effects: {job: clerk, happiness: 1}
+        result: "วันแรกคุณใส่เสื้อเชิ้ตตัวที่รีดไว้ตั้งแต่เมื่อคืน"
+        merit: [{cat: neutral}]
+      - id: take_craft
+        text: "ขอเป็นตำแหน่งช่างแทน"
+        effects: {job: technician}
+        result: "เขาโทรกลับไปถามให้ แล้วบอกว่าเริ่มได้ต้นเดือน"
+        merit: [{cat: neutral}]
+      - id: pass_on
+        text: "ยกโอกาสให้คนที่ลำบากกว่า"
+        effects: {relations: 3}
+        result: "คุณอ่านเบอร์โทรของอีกคนให้เขาจดช้า ๆ สองรอบ"
+        merit: [{cat: help_others, level: 1}]
+      - id: decline
+        text: "ขอบคุณ แต่ไม่ไป"
+        effects: {}
+        result: "เขาบอกว่าไม่เป็นไร ไว้มีอีกจะโทรมาใหม่"
+        merit: [{cat: neutral}]
+
+  - id: payback_roof_01
+    away_block: [abroad, monk]
+    type: A
+    category: work_money
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [46, 59], stats: {relations: {min: 85}}}
+    title: "หลังคาบ้าน"
+    text: "พายุเอาหลังคาไปครึ่งแถบ ยังไม่ทันได้ออกปากกับใคร เช้าวันรุ่งขึ้นก็มีคนแบกบันไดมาสามคน อีกคนหิ้วหม้อข้าวตามหลัง"
+    choices:
+      - id: together
+        text: "ขึ้นไปช่วยมุงด้วย"
+        effects: {happiness: 3, relations: 1}
+        result: "เย็นนั้นหลังคาปิดสนิท มีคนขอข้าวจานที่สาม"
+        merit: [{cat: neutral}]
+      - id: feed
+        text: "ลงครัวทำกับข้าวเลี้ยง"
+        effects: {happiness: 2, relations: 2, money: {unit: fixed_baht, amount: -500, ref_year: 2560}}
+        result: "หม้อแกงหมดเกลี้ยงก่อนตะปูตัวสุดท้าย"
+        merit: [{cat: dana, level: 1}]
+      - id: pay_wage
+        text: "จ่ายค่าแรงให้ทุกคน"
+        effects: {money: {unit: fixed_baht, amount: -3000, ref_year: 2560}}
+        result: "คนแก่สุดดันเงินกลับมา บอกว่าเอาไว้ซื้อกระเบื้อง"
+        merit: [{cat: neutral}]
+      - id: hire
+        text: "ขอบคุณ แต่จ้างช่างเอง"
+        effects: {relations: -2, money: {unit: fixed_baht, amount: -5000, ref_year: 2560}}
+        result: "บันไดสามอันถูกแบกกลับไปทางเดิม"
+        merit: [{cat: neutral}]
+
+  - id: payback_alone_01
+    away_block: [abroad, monk]
+    type: A
+    category: family
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 4
+    when: {age: [46, 59], stats: {relations: {max: 45}}}
+    title: "ไม่มีใครมา"
+    text: "น้ำเข้าบ้านถึงหน้าแข้ง ฝั่งตรงข้ามมีคนลุยน้ำมาช่วยกันยกตู้ หน้าบ้านคุณมีแค่คลื่นจากรถที่ขับผ่าน"
+    choices:
+      - id: own_fault
+        text: "ยอมรับว่าเราห่างเขาเอง"
+        effects: {happiness: -1, relations: 2}
+        result: "คุณนับดูว่าไม่ได้เหยียบบ้านใครมากี่ปี แล้วจำไว้ว่าบ้านฝั่งตรงข้ามมีงานเดือนหน้า"
+        merit: [{cat: neutral}]
+      - id: go_ask
+        text: "เดินไปขอแรงบ้านข้าง"
+        effects: {relations: 3}
+        result: "บ้านที่สามเปิดประตู เขามองคุณอยู่ครู่หนึ่งก่อนคว้ารองเท้าบูต"
+        merit: [{cat: neutral}]
+      - id: carry
+        text: "ก้มหน้าขนต่อ"
+        effects: {health: -2, happiness: -1}
+        result: "ตู้ใบสุดท้ายขึ้นที่สูงตอนตีหนึ่ง คุณนั่งพิงมันทั้งเสื้อเปียก"
+        merit: [{cat: neutral}]
+      - id: snap
+        text: "บอกว่าไม่ต้องง้อใคร"
+        effects: {happiness: -2, relations: -1}
+        result: "เสียงตัวเองก้องอยู่ในบ้าน แล้วคุณก็ก้มลงยกกระสอบข้าวต่อ"
+        merit: [{cat: neutral}]
