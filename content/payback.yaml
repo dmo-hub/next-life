@@ -9,7 +9,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 3
-    when: {age: [25, 40]}
+    when: {age: [31, 40]}
     title: "คนข้างทาง"
     text: "ฝนเพิ่งหยุด รถเครื่องคันหนึ่งล้มอยู่ คนขับเป็นคนแปลกหน้า นั่งกุมขาอยู่บนไหล่ถนน รถคันอื่นชะลอดูแล้วก็ขับผ่านไป"
     choices:
@@ -37,6 +37,7 @@ events:
         merit: [{cat: greed_harm, level: 2}]
 
   - id: payback_return_01
+    away_block: [abroad, monk]
     type: A
     category: health
     stage: ชรา
@@ -104,7 +105,7 @@ events:
     stage: ชรา
     years: [2500, 2650]
     weight: 6
-    when: {age: [55, 95], family: [{role: disciple, alive: true, age: [30, 99]}]}
+    when: {age: [60, 95], family: [{role: disciple, alive: true, age: [30, 99]}]}
     title: "ซองจากศิษย์"
     text: "{ชื่อศิษย์}วางซองหนาไว้บนโต๊ะ บอกว่าวันที่ครูสอนให้ ไม่ได้เก็บค่าครูสักบาท ปีนี้กิจการพอมีเหลือแล้ว"
     choices:
@@ -173,7 +174,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 6
-    when: {age: [45, 90], family: [{role: disciple, alive: true, age: [25, 99]}]}
+    when: {age: [46, 59], family: [{role: disciple, alive: true, age: [25, 99]}]}
     title: "ข่าวจากโรงพยาบาล"
     text: "คนที่บ้าน{ชื่อศิษย์}โทรมา เสียงแห้ง บอกว่าเข้าโรงพยาบาลมาหลายวันแล้ว ค่ารักษายังไม่รู้จะหาจากไหน"
     choices:
@@ -208,7 +209,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 4
-    when: {age: [22, 50], occupation: [labor, factory, service], stats: {network: {min: 60}}}
+    when: {age: [31, 45], occupation: [labor, factory, service], stats: {network: {min: 60}}}
     title: "มีคนเอ่ยชื่อคุณให้"
     text: "คนที่คุณรู้จักมานานโทรมาตอนค่ำ ที่ทำงานเขามีโต๊ะว่างหนึ่งตัว เขาบอกว่าเอ่ยชื่อคุณกับหัวหน้าไปแล้ว เหลือแค่คุณจะเอาไหม"
     choices:
@@ -240,7 +241,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 4
-    when: {age: [30, 80], stats: {relations: {min: 85}}}
+    when: {age: [46, 59], stats: {relations: {min: 85}}}
     title: "หลังคาบ้าน"
     text: "พายุเอาหลังคาไปครึ่งแถบ ยังไม่ทันได้ออกปากกับใคร เช้าวันรุ่งขึ้นก็มีคนแบกบันไดมาสามคน อีกคนหิ้วหม้อข้าวตามหลัง"
     choices:
@@ -272,7 +273,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 4
-    when: {age: [30, 70], stats: {relations: {max: 45}}}
+    when: {age: [46, 59], stats: {relations: {max: 45}}}
     title: "ไม่มีใครมา"
     text: "น้ำเข้าบ้านถึงหน้าแข้ง ฝั่งตรงข้ามมีคนลุยน้ำมาช่วยกันยกตู้ หน้าบ้านคุณมีแค่คลื่นจากรถที่ขับผ่าน"
     choices:
