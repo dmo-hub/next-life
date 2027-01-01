@@ -1600,6 +1600,8 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
     delete p.items;
     p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    // ตัดคนออกแล้วต้องตัดบันทึกสูญเสียของเขาด้วย เกมจริงไม่ลบคนออกจากบ้าน
+    p.kinLoss = (p.kinLoss ?? []).filter((l) => l.role !== 'child');
     const heirKid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
     for (const bond of sibBonds) addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = bond;
     p.flags.has_kids = true;
@@ -1631,6 +1633,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
     for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
     p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    p.kinLoss = (p.kinLoss ?? []).filter((l) => l.role !== 'child');
     const kid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
     addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = 90;
     p.flags.has_kids = true;
