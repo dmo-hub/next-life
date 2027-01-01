@@ -5333,7 +5333,8 @@ const DEBT_BOND_BIRTH = { cls: 'ยากไร้', p: 0.02, salt: 0x51b0d943 }
 const TOP_TWO = ['gov', 'army', 'police'];
 const TRADE_STEPS = 4;
 // โต๊ะหน้าอำเภอออกในปีสุ่มหลังเข้าเกณฑ์ (decisions 1488): ทอยรายปี จึงไม่ต้องจดปีที่เลือกลงเซฟ
-const DESK = { p: 1 / 3, salt: 0x2d6e1a07 };
+// รอไม่เกิน 5 ปีจากอายุ 18: ถึง lastAge แล้วออกแน่ คนที่ติดหนี้ตอนโตกว่านั้นได้ปีถัดไปทันที
+const DESK = { p: 1 / 3, lastAge: 23, salt: 0x2d6e1a07, back: [3, 5], backSalt: 0x67a1c3f5 };
 
 const topRank = (st, working) => {
   if (!working || !st.ladder) return false;
@@ -5348,7 +5349,9 @@ const holdsOffice = (st) => !!st.office && (st.office.rank >= 1 || (st.comm?.lvl
 const thaiStanding = (st, working) => (st.flags?.[DEBT_BOND] ? 'bonded' : topRank(st, working) || holdsOffice(st) ? 'influential' : 'common');
 
 const debtBondAtBirth = (seed, cls) => cls === DEBT_BOND_BIRTH.cls && makeRng((seed ^ DEBT_BOND_BIRTH.salt) >>> 0).next() < DEBT_BOND_BIRTH.p;
-const deskYear = (st) => makeRng(mixSeed(st.seed ^ DESK.salt, st.age)).next() < DESK.p;
+const deskYear = (st) => st.age >= DESK.lastAge || makeRng(mixSeed(st.seed ^ DESK.salt, st.age)).next() < DESK.p;
+// ปีที่โต๊ะกลับมาใช้คีย์แยกจากปีแรก ไม่ดึง st.rng
+const deskBack = (st) => st.age >= st.deskAt + makeRng(mixSeed(st.seed ^ DESK.backSalt, st.deskAt)).int(...DESK.back);
 
 
 // บรรทัดคนในการ์ด "เข้าสู่ช่วง…" (ใบ 83 · ข้อความตาม decisions 709) — อ่าน state ล้วน ไม่ดึงเลขสุ่ม
@@ -7816,10 +7819,14 @@ const CLASS_CARDS = [
 ];
 function classCard(st, year) {
   for (const [id, due] of CLASS_CARDS) {
-    if (st.done[id] || !due(st)) continue;
+    // โต๊ะกลับมาอีกครั้งเดียวถ้ายังติดหนี้ (decisions 1543 · when.flags ของใบกันคนหลุดหนี้): deskAt คืออายุที่เจอครั้งแรก ลบเมื่อกลับมาแล้ว
+    const back = id === 'class_th_desk' && st.deskAt !== undefined;
+    if (back ? !deskBack(st) : st.done[id] || !due(st)) continue;
     const ev = st.content.events.find((e) => e.id === id && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
     if (!ev) continue;
     st.done[id] = true;
+    if (back) delete st.deskAt;
+    else if (id === 'class_th_desk') st.deskAt = st.age;
     st.due.push({ kind: 'eraEvent', ev, age: st.age });
     takeYearQuota(st);
     return;
