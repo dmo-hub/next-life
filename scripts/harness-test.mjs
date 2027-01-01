@@ -12903,6 +12903,14 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 09 รุ่นที่สองไม่ได้ยอดค้างที่ไม่มีใบผล', af2.heir.pending?.includes('cohort_child') && !('lent' in af2.heir), JSON.stringify([af2.heir.pending, af2.heir.lent]));
 }
 
+// ตอบแทน (ใบ 11): การ์ดต้นเรื่องนัดผลแบบรอจังหวะ — นัดธรรมดาจะหายเงียบเมื่อปีครบกำหนดเงื่อนไขยังไม่ผ่าน
+{
+  const content = loadContent();
+  const road = content.events.find((e) => e.id === 'payback_road_01');
+  const appts = road.choices.flatMap((c) => c.schedules ?? []);
+  check('ใบ 11 นัดจากคนข้างทางรอได้ทุกนัด และชี้การ์ดที่ออกทางนัดอย่างเดียว', appts.map((s) => s.event).join() === 'payback_return_01,payback_harm_01' && appts.every((s) => s.wait && !content.events.find((e) => e.id === s.event).weight), JSON.stringify(appts));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
