@@ -2932,6 +2932,8 @@ function arcDefer(st) {
 // คนในนัด (who) จากไปก่อน = สลับเป็นการ์ดปิดสาย ซึ่งรอเงื่อนไขของมันเองต่อ · นัดที่ไม่มี wait ไม่ถูกแตะ
 function waitDefer(st, year) {
   if (!st.scheduled.length) return;
+  // เขาจากไปแล้ว = เงียบไป ไม่มีใบแทน
+  if (st.scheduled.some((x) => x.goneYear <= year)) st.scheduled = st.scheduled.filter((x) => !(x.goneYear <= year));
   const ix = lifeEventIndex(st.content.events);
   for (const x of st.scheduled) {
     if (!x.wait || x.age > st.age) continue;
@@ -2962,6 +2964,17 @@ function feudHold(st) {
 const lendOk = (st, e) => !e.choices?.some((c) => c.lend) || (monthlyIncome(st) > 0 && !st.lent && !st.debts.some((d) => d.kind === 'friend'));
 
 const LEND_SALT = { offer: 0x0c0901, fate: 0x0c0902 };
+const STRANGER_SALT = 0x0c1101;
+// คนที่นัดไว้แต่ไม่ได้อยู่ในบ้าน ตายตามตารางชีพได้ก่อนถึงนัด (decisions 1401) · ปีตายตัดสินตอนนัดด้วยสายสุ่มของตัวเอง ผลส่วนอื่นไม่ขยับ
+function strangerGone(st, ages) {
+  const year = st.birthYear + st.age;
+  const rng = makeRng(mixSeed(st.seed ^ STRANGER_SALT, year));
+  const age = rng.int(...ages);
+  const sex = SEXES[rng.int(0, 1)];
+  let n = 0;
+  while (age + n < MAX_AGE && rng.next() >= lifeQx(st.content.era, st.seed, sex, year + n, age + n)) n++;
+  return year + n;
+}
 // คืนหรือหาย และอีกกี่ปี ตัดสินตอนให้ยืมด้วยสายสุ่มของตัวเอง — ผลเกมส่วนอื่นไม่ขยับ · เงินต้นจดใน st.lent เพราะแถวนัดถูกทิ้งก่อนการ์ดผลออก
 function lend(st, deal, amount) {
   const m = cohortOf(st);
@@ -3530,7 +3543,7 @@ function applyChoice(st, ev, c, text) {
     } else {
       // คนในนัดจดเป็น id · นัดรอได้ = คนที่การ์ดใบนี้พูดถึง (บทนั้นยังไม่มีใคร = ไม่ผูกคน) · นัดธรรมดา = ศิษย์ที่เพิ่งรับ (tld 451) ห้ามลงนัดรอได้ เพราะไม่มี closed ให้สลับตอนคนตาย
       const bound = s.wait ? s.who && focusOf(st, s.who)?.id : who;
-      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(bound !== undefined && bound !== null && { who: bound, ...(s.wait && { closed: s.closed }) }), ...(s.heir && { heir: s.heir }) });
+      st.scheduled.push({ event: s.event, age, from: st.age, pick: text, ...(s.wait && { wait: true }), ...(bound !== undefined && bound !== null && { who: bound, ...(s.wait && { closed: s.closed }) }), ...(s.heir && { heir: s.heir }), ...(s.mortal && { goneYear: strangerGone(st, s.mortal) }) });
     }
   }
   // ปิดสายเรื่องรายคน: หน้าจบบอกว่าจบแล้ว · กองสุ่มเลิกหยิบตอนใหม่ของสายนี้

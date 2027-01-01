@@ -40,7 +40,7 @@ const KEYS = {
   debt: ['kind', 'amount'],
   money: ['unit', 'amount', 'ref_year', 'kind', 'grey'],
   merit: ['cat', 'level'],
-  schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir'],
+  schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir', 'mortal'],
   when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'party', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'owes', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam'],
   pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
   bound: ['min', 'max'],

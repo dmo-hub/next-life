@@ -12908,6 +12908,42 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const content = loadContent();
   const road = content.events.find((e) => e.id === 'payback_road_01');
   const appts = road.choices.flatMap((c) => c.schedules ?? []);
+  // คนแปลกหน้าตายก่อนได้ (decisions 1401): เรียกผ่านปุ่มจริง แล้วดูว่านัดหายตามปีของเขา
+  const { nextCard, choose, newLife: born } = await import('../src/engine/index.mjs');
+  const { snapshot, restore } = await import('../src/engine/save.mjs');
+  const ID = 'payback_return_01';
+  const meet = (seed) => {
+    const st = born(seed, content);
+    Object.assign(st, { age: 35, advance: true, due: [], queue: [], health: 100, pending: road });
+    choose(st, 0);
+    return st;
+  };
+  const rows11 = Array.from({ length: 200 }, (_, i) => meet(i + 1).scheduled.find((x) => x.event === ID));
+  const years = rows11.map((x) => x.goneYear - x.from).filter(Number.isFinite);
+  check('ใบ 11 นัดของคนแปลกหน้าจดปีที่เขาจากไป', years.length === 200 && new Set(years).size > 20, `${years.length}`);
+  const arrive = (patch) => {
+    const st = meet(11);
+    Object.assign(st, { age: 64, health: 25, pending: null });
+    const row = st.scheduled.find((x) => x.event === ID);
+    row.age = 65;
+    st.scheduled = [row];
+    patch(st, row);
+    for (let i = 0; i < 12 && st.age < 68; i++) {
+      st.health = 25;
+      const c = nextCard(st);
+      if (!c || c.kind === 'death') break;
+      if (c.id === ID) return { seen: true, st };
+      if (c.choices?.length) choose(st, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return { seen: false, st };
+  };
+  const alive = arrive((st, row) => { row.goneYear = st.birthYear + 90; });
+  check('ใบ 11 เขายังอยู่: มาตามนัด', alive.seen);
+  const dead = arrive((st, row) => { row.goneYear = st.birthYear + 50; });
+  check('ใบ 11 เขาจากไปก่อน: เงียบไป นัดถูกทิ้ง', !dead.seen && !dead.st.scheduled.some((x) => x.event === ID));
+  const saved = meet(11);
+  const back = restore(snapshot(saved, content), content);
+  check('ใบ 11 ปีของเขาอยู่รอดหลังเซฟแล้วโหลด', (back.st ?? back).scheduled.find((x) => x.event === ID)?.goneYear === saved.scheduled.find((x) => x.event === ID).goneYear);
   check('ใบ 11 นัดจากคนข้างทางรอได้ทุกนัด และชี้การ์ดที่ออกทางนัดอย่างเดียว', appts.map((s) => s.event).join() === 'payback_return_01,payback_harm_01' && appts.every((s) => s.wait && !content.events.find((e) => e.id === s.event).weight), JSON.stringify(appts));
 }
 
