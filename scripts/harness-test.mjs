@@ -12457,6 +12457,54 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ตัวควบคุม: ประกาศชิดซ้ายที่อยู่ในปีกกาต้องฟ้อง', topError('function a() {\nconst hidden = 1;\n}').includes('hidden'));
 }
 
+// ใบ 511: หลอดหมดในปีที่แจ้งโรค = การ์ดแจ้งโรคไม่มีปุ่ม ไม่มีการ์ดค่ายา/ดูแลตามมา แล้วจบที่ขอบปี
+{
+  const content = loadContent();
+  // care = การ์ดโรคหัวใจใช้ได้ (อายุ 98 · เหลือ 2 ปี) · ใบค่ายาใช้ when อายุถึง 100 จึงเข้าเกณฑ์ด้วย
+  const run = (seed, set) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { age: 97, due: [], queue: [], workFrom: 20 }, set);
+    st.terminal = { cause: 'heart', age: 100, told: false };
+    stepYear(st);
+    const health = st.health;
+    const due = st.due.map((d) => (d.illness ? 'told' : d.ev?.illness_plan ? 'plan' : d.ev?.ill_care ? 'care' : null)).filter(Boolean);
+    let card = null;
+    for (let g = 0; g < 20 && !card?.illness; g++) {
+      card = nextCard(st);
+      if (card.kind === 'death' || (!card.illness && card.choices?.length)) break;
+    }
+    const buttons = card?.illness ? card.choices?.length ?? 0 : -1;
+    // อ่านข่าวจบ เดินต่อจนตาย: ต้องจบในปีเดียวกัน และไม่มีใบค่ายา/ใบดูแลโผล่
+    const later = [];
+    let end = null;
+    for (let g = 0; !buttons && g < 20 && end?.kind !== 'death'; g++) {
+      end = nextCard(st);
+      later.push(end.id ?? end.kind);
+      if (end.kind !== 'death' && end.choices?.length) choose(st, openChoices(end)[0]);
+    }
+    const care = later.filter((id) => content.events.some((e) => e.id === id && (e.illness_plan || e.ill_care)));
+    return { health, due, buttons, death: end?.kind, age: st.age, care };
+  };
+  const seeds = Array.from({ length: 12 }, (_, k) => mixSeed(511, k));
+  const drained = (r) => r.health <= 0 && r.buttons === 0 && r.due.join() === 'told' && r.death === 'death' && r.age === 98 && !r.care.length;
+  const show = (l) => l.map((r) => `${r.health.toFixed(2)}/${r.buttons}/${r.due.join('+')}/${r.death ?? '-'}@${r.age}`).join(' ');
+  // หลอดหมดจากส่วนแก่ของ barYear
+  const bar = seeds.map((s) => run(s, { health: 0.1 }));
+  check('ใบ 511 หลอดหมดจากส่วนแก่: การ์ดแจ้งโรคไม่มีปุ่ม ไม่มีใบตาม จบที่ขอบปี', bar.filter((r) => r.health <= 0).length >= 10 && bar.filter((r) => r.health <= 0).every(drained), show(bar));
+  // หลอดรอด barYear แต่หมดจากคนในบ้านไม่เหลือ (KIN_LONELY ใน queueLosses/ageKin)
+  const lone = seeds.map((s) => {
+    const probe = newLife(s, content);
+    return run(s, { health: 0.2, frail: probe.healthNatural, kin: [], parents: [] });
+  });
+  check('ใบ 511 หลอดหมดหลังข่าวคนในบ้าน: ผลเดียวกัน', lone.every(drained), show(lone));
+  // ตัวควบคุม: หลอดเหลือ = ปุ่มครบ ใบค่ายาและใบดูแลตามมาเหมือนเดิม
+  const alive = seeds.map((s) => {
+    const probe = newLife(s, content);
+    return run(s, { health: 60, frail: probe.healthNatural, kin: [], parents: [] });
+  });
+  check('ใบ 511 ตัวควบคุม: หลอดเหลือ ปุ่มครบ มีใบค่ายาและใบดูแล', alive.every((r) => r.health > 0 && r.buttons >= 2 && r.due.includes('care')) && alive.filter((r) => r.due.includes('plan')).length >= 8, show(alive));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
