@@ -2972,7 +2972,7 @@ function strangerGone(st, ages) {
   const age = rng.int(...ages);
   const sex = SEXES[rng.int(0, 1)];
   let n = 0;
-  while (age + n < MAX_AGE && rng.next() >= lifeQx(st.content.era, st.seed, sex, year + n, age + n)) n++;
+  while (age + n < MAX_AGE && rng.next() >= lifeQx(st.content.era, yearKey(st), sex, year + n, age + n)) n++;
   return year + n;
 }
 // คืนหรือหาย และอีกกี่ปี ตัดสินตอนให้ยืมด้วยสายสุ่มของตัวเอง — ผลเกมส่วนอื่นไม่ขยับ · เงินต้นจดใน st.lent เพราะแถวนัดถูกทิ้งก่อนการ์ดผลออก
