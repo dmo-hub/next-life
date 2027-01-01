@@ -745,11 +745,50 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     ...art.groups.filter((g) => files[g.id] !== g.text).map((g) => `${artFile(g.id)} ไม่ตรงภาพใน src/ui/cardpics (ยังไม่ build)`),
     ...misplaced(files),
     ...(!app.includes(`const ART_SRC = ${JSON.stringify(art.srcByStage)};`) ? ['play.js ไม่ได้ขอไฟล์ภาพตามวัย/hash ปัจจุบัน'] : []),
+    ...(!app.includes(`const ART_BARE = ${JSON.stringify(art.bare)};`) ? ['play.js ไม่รู้ว่าใบไหนยังไม่มีภาพ'] : []),
     ...(core(sw).some((f) => f.startsWith('play-art')) ? ['ภาพอยู่ใน CORE ของ service worker'] : []),
     ...(!sw.includes(`const ART = "nl-art-${art.hash}";`) ? ['sw.js ไม่มีแคชภาพตาม hash'] : []),
     ...list.filter((f) => !ART_FILES.includes(f)).map((f) => `ไฟล์ภาพค้าง ${f}`),
   ];
-  const drawn = (src) => /const pic = !scene && card\.kind === 'event' && cardPic\(card\.id\);/.test(src) && /else if \(pic\) body\.append\(pic\);/.test(src) && /\n  fitPic\(box\);/.test(src) && /\n  askArt\(st\.age\);/.test(src) && /ART_SRC\[stageOf\(age\)\], ART_SRC\[stageOf\(age \+ ART_AHEAD\)\]/.test(src);
+  const drawn = (src) => /const pic = !scene && card\.kind === 'event' && cardPic\(card\.id\);/.test(src) && /else if \(pic\) body\.append\(pic\);/.test(src) && /\n  fitPic\(box\);/.test(src) && /\n  askArt\(st\.age\);/.test(src) && /STAGES\.filter\(\(s\) => s\.from <= age \+ ART_AHEAD\)\.map\(\(s\) => ART_SRC\[s\.name\]\)/.test(src);
+  // รันโค้ดภาพการ์ดของหน้าเล่นกับ DOM ปลอม: ช่องจองก่อนไฟล์มา · เติมเมื่อมา · ใบไม่มีภาพ/ไฟล์เสียไม่จอง · อายุมากขอไฟล์วัยก่อนด้วย
+  const lazyGap = async (src) => {
+    const code = src.replaceAll('\r\n', '\n').match(/\nconst ART_AHEAD = [^]*?(?=\n\/\/ ข้อ 429:)/)?.[0];
+    if (!code) return ['ไม่พบโค้ดภาพการ์ด'];
+    const tags = [], self = {};
+    const node = () => ({ dataset: {}, kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, setAttribute() {} });
+    const srcs = { 'เด็ก': 'young', 'หนุ่มสาว': 'adult', 'ชรา': 'late', isekai: 'late' };
+    const stages = [{ name: 'เด็ก', from: 0 }, { name: 'หนุ่มสาว', from: 19 }, { name: 'ชรา', from: 60 }];
+    const events = [{ id: 'old', stage: 'ชรา' }, { id: 'none', stage: 'ชรา' }, { id: 'kid', stage: 'เด็ก' }];
+    const isekai = [{ id: 'away' }];
+    const api = new Function('STAGES', 'stageOf', 'ART_SRC', 'ART_BARE', 'CONTENT', 'document', 'self', 'el', 'svgEl', `${code}\nreturn { askArt, cardPic };`)(
+      stages, (age) => stages.findLast((s) => age >= s.from).name, srcs, ['none'], { events, isekai }, { createElement: node, head: { append: (s) => tags.push(s) } }, self, node, node);
+    const paths = (box) => box?.kids[0]?.kids.length ?? -1;
+    const out = [];
+    api.askArt(25);
+    if (tags.map((t) => t.src).join() !== 'young,adult') out.push(`อายุ 25 ขอ ${tags.map((t) => t.src).join()}`);
+    const box = api.cardPic('old');
+    if (paths(box) !== 0) out.push('ไฟล์ยังไม่มา ไม่จองช่องภาพ');
+    if (api.cardPic('none')) out.push('ใบไม่มีภาพถูกจองช่อง');
+    const asked = tags.length;
+    if (api.cardPic('made_by_engine') || tags.length !== asked) out.push('การ์ดที่ไม่มีใน content ถูกจองช่อง/ขอไฟล์');
+    if (paths(api.cardPic('away')) !== 0) out.push('การ์ดต่างโลกไม่จองช่อง');
+    self.NL_CARD_ART = { w: 200, h: 125, pics: { old: [['s', 'M0 0h1']] } };
+    tags.find((t) => t.src === 'late')?.onload();
+    await new Promise((ok) => setTimeout(ok));
+    if (paths(box) !== 1) out.push('ไฟล์มาแล้วไม่เติมช่องภาพ');
+    // หน้าใหม่ (โหลดซ้ำ) ตอนอายุมาก
+    tags.length = 0;
+    const fresh = new Function('STAGES', 'stageOf', 'ART_SRC', 'ART_BARE', 'CONTENT', 'document', 'self', 'el', 'svgEl', `${code}\nreturn { askArt, cardPic };`)(
+      stages, (age) => stages.findLast((s) => age >= s.from).name, srcs, ['none'], { events, isekai }, { createElement: node, head: { append: (s) => tags.push(s) } }, {}, node, node);
+    fresh.askArt(70);
+    if (tags.map((t) => t.src).join() !== 'young,adult,late') out.push(`อายุ 70 ขอ ${tags.map((t) => t.src).join()}`);
+    tags.find((t) => t.src === 'young')?.onerror?.();
+    await new Promise((ok) => setTimeout(ok));
+    if (fresh.cardPic('kid')) out.push('ไฟล์โหลดไม่ได้ยังจองช่องใบต่อไป');
+    return out;
+  };
+  const lazy = await lazyGap(appSrc);
   const isk = (src) => src.replace(/\r\n/g, '\n').match(/\nfunction renderIsekai\(card\) \{\n[^]*?\n\}\n/)?.[0] ?? '';
   const drawnIsk = (src) => /\n  const pic = card\.step === 'event' && cardPic\(card\.id\);\n  if \(pic\) body\.append\(pic\);/.test(isk(src)) && /\n  fitPic\(box\);/.test(isk(src)) && /\n  askArtSrc\(\[ART_SRC\.isekai\]\);/.test(isk(src));
   // หน้า "เล่นต่อ" ต้องขอไฟล์ภาพเอง: การ์ดใบแรกหลังเปิดเกมใหม่วาดก่อนใบอื่นได้ขอ
@@ -765,7 +804,7 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
   const gaps = cardPicGaps(pics, ids);
   const appNow = read(PLAY_FILES.app), swNow = read(PLAY_FILES.sw);
   const holes = catHoles(pics);
-  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ']), ...(drawnIsk(appSrc) ? [] : ['renderIsekai ไม่วาดภาพการ์ด/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพต่างโลก']), ...(resumed(appSrc) ? [] : ['home() ไม่ขอไฟล์ภาพ — กด "เล่นต่อ" แล้วการ์ดไม่มีภาพ']), ...(afterDrawn(appSrc) ? [] : ['app.mjs renderAfter ไม่วาดภาพการ์ดฉาก/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพ'])];
+  const miss = [...gaps.orphan.map((id) => `ภาพไม่มีการ์ด ${id}`), ...gaps.broken.map((id) => `ชิ้นพัง ${id}`), ...holes.map((id) => `หมวดมีแฟ้มแต่ไม่มีภาพ ${id}`), ...artGap(fileNow, appNow, swNow, docsArt()), ...lazy, ...(drawn(appSrc) ? [] : ['app.mjs ไม่วาดภาพการ์ด/ไม่เรียก fitPic/askArt ตามอายุ']), ...(drawnIsk(appSrc) ? [] : ['renderIsekai ไม่วาดภาพการ์ด/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพต่างโลก']), ...(resumed(appSrc) ? [] : ['home() ไม่ขอไฟล์ภาพ — กด "เล่นต่อ" แล้วการ์ดไม่มีภาพ']), ...(afterDrawn(appSrc) ? [] : ['app.mjs renderAfter ไม่วาดภาพการ์ดฉาก/ไม่เรียก fitPic/ไม่ขอไฟล์ภาพ'])];
   const one = Object.keys(pics)[0];
   const [g0, g1] = art.groups;
   const moved = one && (() => {
@@ -775,7 +814,18 @@ check('ภาพหมวดการ์ดผลครบ 10 หมวด · �
     const cut = (t) => (t.includes(`${piece},`) ? t.replace(`${piece},`, '') : t.replace(`,${piece}`, '').replace(piece, ''));
     return { ...fileNow, [from.id]: cut(fileNow[from.id]), [to.id]: fileNow[to.id].replace('pics, {', `pics, {${piece},`).replace(',})', '})') };
   })();
+  // ตัวควบคุม: ถอดตัวแก้ทีละชิ้น ต้องจับได้ทุกชิ้น
+  const lfSrc = appSrc.replaceAll('\r\n', '\n');
+  const lazyCtl = [
+    ['  askArtSrc([src]);\n  const file', '  const file'],
+    ['  file.ready.then(fill);\n', ''],
+    ['CONTENT.isekai.some((x) => x.id === id) ? ART_SRC.isekai : null', 'ART_SRC.isekai'],
+    ['STAGES.filter((s) => s.from <= age + ART_AHEAD).map((s) => ART_SRC[s.name])', '[ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]'],
+  ];
+  const lazyCaught = [];
+  for (const [a, b] of lazyCtl) lazyCaught.push(lfSrc.includes(a) && (await lazyGap(lfSrc.replace(a, b))).length > 0);
   const ctl = {
+    'ถอดการขอ/เติมภาพของใบที่เปิด': lazyCaught.every(Boolean),
     'id ภาพปลอม': cardPicGaps({ ...pics, no_such_card: [['s', 'M0 0h1']] }, ids).orphan.includes('no_such_card'),
     'ชิ้นบทบาทผิด': cardPicGaps({ x: [['zz', 'M0 0']] }, ['x']).broken.length === 1 && cardPicGaps({ x: [[['s', 'M0 0']]] }, ['x']).broken.length === 1,
     'ถอดภาพในหมวด': !one || catHoles(Object.fromEntries(Object.entries(pics).filter(([id]) => id !== one))).includes(one),

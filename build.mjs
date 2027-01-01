@@ -26,7 +26,7 @@ for (const f of files) {
 }
 // ต่อทุกโมดูลไว้ scope เดียว: function ชื่อซ้ำไม่ error แต่ตัวหลังทับตัวแรกเงียบ ๆ — ชื่อชั้นบนสุดซ้ำข้ามไฟล์ต้องหยุด build
 // เลขเวอร์ชันจองชื่อไว้ก่อน: โมดูลไหนประกาศเลขเองอีก = มีซอร์สถือเลขสองที่ build หยุด
-const owner = new Map([['APP_VERSION', 'src/version.json'], ['APP_BUILD', 'src/version.json'], ['RELEASE_NOTES', 'docs/whatsnew.html'], ['ART_SRC', 'src/ui/cardpics']]);
+const owner = new Map([['APP_VERSION', 'src/version.json'], ['APP_BUILD', 'src/version.json'], ['RELEASE_NOTES', 'docs/whatsnew.html'], ['ART_SRC', 'src/ui/cardpics'], ['ART_BARE', 'src/ui/cardpics']]);
 for (const f of files) {
   for (const [, name] of read(f).matchAll(/^(?:export )?(?:async )?(?:function\*? |const |let |class )([A-Za-z_$][\w$]*)/gm)) {
     if (owner.has(name)) throw new Error(`ชื่อ ${name} ซ้ำใน ${owner.get(name)} กับ ${f} — ต่อเป็นสคริปต์เดียวแล้วตัวหลังจะทับ`);
@@ -51,7 +51,7 @@ const art = cardArtBuild(await loadCardPics(), [...content.events, ...content.is
 for (const g of art.groups) out(artFile(g.id), g.text);
 for (const f of readdirSync(new URL('./docs/', import.meta.url))) if (/^play-art.*\.js$/.test(f) && !ART_FILES.includes(f)) rmSync(new URL(`./docs/${f}`, import.meta.url));
 const artHash = art.hash;
-out(PLAY_FILES.app, `(() => {\n${versionLines(ver)}${notesLines(notes)}const ART_SRC = ${JSON.stringify(art.srcByStage)};\nconst CONTENT = self.NL_CONTENT;\n${code}\n})();\n`);
+out(PLAY_FILES.app, `(() => {\n${versionLines(ver)}${notesLines(notes)}const ART_SRC = ${JSON.stringify(art.srcByStage)};\nconst ART_BARE = ${JSON.stringify(art.bare)};\nconst CONTENT = self.NL_CONTENT;\n${code}\n})();\n`);
 
 // ฟอนต์ไฟล์ในเว็บชุดเดียวทุกหน้า (ข้อ 205) · ต้นฉบับ src/ui/fonts ตัดเหลือไทยทั้งบล็อก + ASCII + เครื่องหมายที่เกมใช้ (src/ui/fonts/README.md)
 // ภาพแชร์ (canvas) รอ document.fonts.load ก่อนวาด ⇒ ได้ Srisakdi จริงแม้ฟอนต์ไม่ได้ฝังในหน้าแล้ว

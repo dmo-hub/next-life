@@ -2591,22 +2591,30 @@ function artSvg(cls, w, h, parts) {
   for (const p of parts) svg.append(svgEl('path', { d: p.d, fill: p.fill ?? 'none', ...(p.stroke && { stroke: p.stroke, 'stroke-width': p.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) }));
   return svg;
 }
-// ภาพประจำการ์ด (ใบ 210 · ข้อ 410 492 494): ข้อมูลอยู่ไฟล์แยกตามวัย ขอหลังการ์ดแรก — ยังไม่มา/โหลดไม่ได้ = การ์ดไม่มีภาพ ไม่รอ
-// ขอไฟล์ของวัยตอนนี้ + วัยของอีก ART_AHEAD ปี ⇒ ไฟล์วัยถัดไปมาถึงก่อนข้ามวัย · ไฟล์ที่ได้แล้วเก็บไว้ (การ์ดนัดย้อนของวัยก่อนยังมีภาพ)
-// ไม่วาดใบที่กำลังเปิดซ้ำเมื่อภาพมาถึง: ภาพโผล่กลางการอ่านดันข้อความกับปุ่มกระโดด · สีของแต่ละบทบาทอยู่ CSS (.cp .r-*)
+// ภาพประจำการ์ด (ใบ 210 · ข้อ 410 492 494): ข้อมูลอยู่ไฟล์แยกตามวัย การ์ดไม่รอไฟล์ — ไฟล์ของใบนั้นยังไม่มา = จองช่องขนาดเท่าภาพแล้วเติมเมื่อมาถึง
+// ขอไฟล์ของทุกวัยตั้งแต่เกิดถึงอีก ART_AHEAD ปีข้างหน้า ⇒ ไฟล์วัยถัดไปมาถึงก่อนข้ามวัย · โหลดหน้าใหม่ตอนอายุมาก การ์ดนัดย้อนของวัยก่อนก็ยังมีภาพ
+// การ์ดออกก่อนวัยของตัวเองได้ (งานศพของคนตายเร็ว) จึงขอไฟล์ตามใบที่เปิดด้วย · ไม่วาดใบที่เปิดอยู่ซ้ำและไม่แทรกช่องทีหลัง: ปุ่มต้องไม่กระโดดใต้นิ้ว
+// โหลดไม่ได้ = ช่องของใบที่เปิดอยู่ว่างไว้ ใบต่อไปไม่จอง · สีของแต่ละบทบาทอยู่ CSS (.cp .r-*)
 const ART_AHEAD = 3;
 let cardArt = null;
-const artAsked = new Set();
-const askArt = (age) => askArtSrc([ART_SRC[stageOf(age)], ART_SRC[stageOf(age + ART_AHEAD)]]);
+const artFiles = new Map();
+const askArt = (age) => askArtSrc(STAGES.filter((s) => s.from <= age + ART_AHEAD).map((s) => ART_SRC[s.name]));
 const askArtFile = (src) => askArtSrc([src]);
 function askArtSrc(list) {
   for (const src of list) {
-    if (!src || artAsked.has(src)) continue;
-    artAsked.add(src);
+    if (!src || artFiles.has(src)) continue;
+    const file = { done: false };
+    artFiles.set(src, file);
     const sc = document.createElement('script');
     sc.src = src;
     sc.async = true;
-    sc.onload = () => (cardArt = self.NL_CARD_ART ?? null);
+    file.ready = new Promise((ok) => {
+      sc.onload = sc.onerror = () => {
+        cardArt = self.NL_CARD_ART ?? null;
+        file.done = true;
+        ok();
+      };
+    });
     document.head.append(sc);
   }
 }
@@ -2615,13 +2623,29 @@ function cpSvg(cls, w, h, parts) {
   for (const [r, d, sw] of parts) svg.append(svgEl('path', { class: `r-${r}`, d, ...(sw !== undefined && { 'stroke-width': sw }) }));
   return svg;
 }
+// การ์ดต่างโลกไม่มีวัย ภาพอยู่ไฟล์เดียวกับ ART_SRC.isekai · การ์ดที่ engine ประกอบเองไม่อยู่ใน content = ไม่มีไฟล์ให้ขอ ไม่จองช่อง
+const artSrcOf = (id) => {
+  const e = CONTENT.events.find((x) => x.id === id);
+  if (e) return ART_SRC[e.stage] ?? ART_SRC.isekai;
+  return CONTENT.isekai.some((x) => x.id === id) ? ART_SRC.isekai : null;
+};
 function cardPic(id) {
-  const parts = cardArt?.pics?.[id];
-  if (!parts) return null;
-  const svg = cpSvg('cp', cardArt.w, cardArt.h, parts);
   const box = el('div', 'cpic');
   box.dataset.pic = id;
-  box.append(svg);
+  const fill = () => {
+    const parts = cardArt?.pics?.[id];
+    if (parts) box.replaceChildren(cpSvg('cp', cardArt.w, cardArt.h, parts));
+    return !!parts;
+  };
+  if (fill()) return box;
+  if (ART_BARE.includes(id)) return null;
+  const src = artSrcOf(id);
+  askArtSrc([src]);
+  const file = artFiles.get(src);
+  if (!file || file.done) return null;
+  // ช่องเปล่าสูงเท่าภาพจาก aspect-ratio ของ .cp
+  box.append(cpSvg('cp', 200, 125, []));
+  file.ready.then(fill);
   return box;
 }
 // ข้อ 429: ปุ่มล่างสุดต้องอยู่ในจอแรกก่อนภาพ (แนว B131) — ภาพดันปุ่มพ้นจอ = หดภาพพอให้ปุ่มขึ้น · หดถึงขั้นต่ำแล้วยังพ้น = ถอดภาพ
