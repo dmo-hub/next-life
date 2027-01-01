@@ -12679,11 +12679,33 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const child7 = years({ age: 6, flags: { debt_bond: true } }, 6);
   check('ใบ 43 เด็กติดหนี้ได้สมุดของเถ้าแก่ครั้งเดียว', show(child7) === 'born_debt@7', show(child7));
   const grad = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'อาชีวะ' }, 20);
-  check('ใบ 43 จบอาชีวะได้เงินก้อนแรก และโต๊ะรับเรื่องตามมาปีอื่น ใบละครั้ง', grad[0]?.id === 'class_th_first_pay' && grad.filter((x) => x.id === 'class_th_desk').length === 1 && grad.length === 2 && grad[0].age !== grad[1].age, show(grad));
+  check('ใบ 43 จบอาชีวะได้เงินก้อนแรก และโต๊ะรับเรื่องตามมาปีอื่น', grad[0]?.id === 'class_th_first_pay' && grad.filter((x) => x.id === 'class_th_desk').length === 2 && grad.length === 3 && new Set(grad.map((x) => x.age)).size === 3, show(grad));
   const school = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'มัธยม' }, 20);
-  check('ใบ 43 วุฒิไม่ถึงอาชีวะไม่ได้เงินก้อนแรก', show(school).startsWith('desk@') && school.length === 1, show(school));
+  check('ใบ 43 วุฒิไม่ถึงอาชีวะไม่ได้เงินก้อนแรก', school.length === 2 && school.every((x) => x.id === 'class_th_desk'), show(school));
   const waits = Array.from({ length: 60 }, (_, k) => years({ age: 17, flags: { debt_bond: true } }, 25, 100 + k)[0]?.age);
-  check('ใบ 43 โต๊ะรับเรื่องสุ่มปีหลังอายุ 18', waits.every((a) => a >= 18) && new Set(waits).size >= 4 && waits.filter((a) => a <= 22).length >= 45, [...new Set(waits)].sort((a, b) => a - b).join());
+  check('ใบ 43 โต๊ะรับเรื่องสุ่มปีหลังอายุ 18 ช้าสุดอายุ 23', waits.every((a) => a >= 18 && a <= 23) && new Set(waits).size >= 4 && waits.includes(23), [...new Set(waits)].sort((a, b) => a - b).join());
+  const late = Array.from({ length: 20 }, (_, k) => years({ age: 30, flags: { debt_bond: true } }, 3, 200 + k)[0]?.age);
+  check('ใบ 43 ติดหนี้ตอนโตได้โต๊ะรับเรื่องปีถัดไป', late.every((a) => a === 31), late.join());
+  const twice = Array.from({ length: 60 }, (_, k) => years({ age: 17, flags: { debt_bond: true } }, 40, 300 + k));
+  const gaps = twice.map((l) => (l.length === 2 ? l[1].age - l[0].age : null));
+  check('ใบ 43 ยังติดหนี้ โต๊ะกลับมาครั้งเดียวใน 3-5 ปี', gaps.every((g) => g >= 3 && g <= 5) && new Set(gaps).size === 3, [...new Set(gaps)].sort().join());
+  // หลุดหนี้หลังเจอครั้งแรก ต้องไม่กลับมา · เซฟกลางทางโหลดแล้วยังกลับมา
+  const afterDesk = (k) => {
+    const st = newLife(mixSeed(43, k), content);
+    Object.assign(st, { age: 22, due: [], queue: [], flags: { debt_bond: true } });
+    for (let i = 0; i < 2 && st.deskAt === undefined; i++) { st.due = []; st.health = 90; stepYear(st); }
+    return st;
+  };
+  const more = (st) => {
+    let n = 0;
+    for (let i = 0; i < 10 && !st.dead; i++) { st.due = []; st.health = 90; stepYear(st); n += st.due.filter((d) => d.ev?.id === 'class_th_desk').length; }
+    return n;
+  };
+  const freed = afterDesk(7);
+  delete freed.flags.debt_bond;
+  const kept = restore(snapshot({ st: afterDesk(7) }, content), content).st;
+  const got = [more(freed), more(kept)];
+  check('ใบ 43 หลุดหนี้แล้วโต๊ะไม่กลับ · เซฟที่โหลดใหม่ยังกลับ', got.join() === '0,1', got.join());
   const boss = years({ age: 40, office: { rank: 1, since: 40, next: 99 }, workFrom: 20 }, 5);
   check('ใบ 43 ผู้มีอิทธิพลได้ซองครั้งเดียว', show(boss) === 'rise@41', show(boss));
   const none = years({ age: 6 }, 30);

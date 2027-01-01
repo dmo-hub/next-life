@@ -22,7 +22,7 @@ import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tri
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
 import { memoryCard, memoryEligible } from './memory.mjs';
-import { DEBT_BOND, thaiStanding, debtBondAtBirth, deskYear } from './class_th.mjs';
+import { DEBT_BOND, thaiStanding, debtBondAtBirth, deskYear, deskBack } from './class_th.mjs';
 import { stagePeople } from './stagepeople.mjs';
 import { jobWord } from './jobwords.mjs';
 import { pastLifeOk, pastTalent, talentStart, treasureUnits, BURY } from './past.mjs';
@@ -2011,10 +2011,14 @@ const CLASS_CARDS = [
 ];
 function classCard(st, year) {
   for (const [id, due] of CLASS_CARDS) {
-    if (st.done[id] || !due(st)) continue;
+    // โต๊ะกลับมาอีกครั้งเดียวถ้ายังติดหนี้ (decisions 1543 · when.flags ของใบกันคนหลุดหนี้): deskAt คืออายุที่เจอครั้งแรก ลบเมื่อกลับมาแล้ว
+    const back = id === 'class_th_desk' && st.deskAt !== undefined;
+    if (back ? !deskBack(st) : st.done[id] || !due(st)) continue;
     const ev = st.content.events.find((e) => e.id === id && inYears(e, year) && whenOk(st, e.when) && awayOk(st, e));
     if (!ev) continue;
     st.done[id] = true;
+    if (back) delete st.deskAt;
+    else if (id === 'class_th_desk') st.deskAt = st.age;
     st.due.push({ kind: 'eraEvent', ev, age: st.age });
     takeYearQuota(st);
     return;

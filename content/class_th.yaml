@@ -64,8 +64,8 @@ events:
     stage: หนุ่มสาว
     years: [2500, 2650]
     when: {flags: {has: [debt_bond]}}
-    title: "เงินก้อนแรกกับสมุด"
-    text: "เงินก้อนแรกจากงานเต็มตัวมาถึงมือ คุณถือซองกับตารางยอดที่คิดเองไปหาเจ้าหนี้ ตั้งใจจะเลิกทำงานใช้หนี้ให้ได้ เขาอ่านอยู่นาน แล้วถามว่า 'ใครสอนให้คิดแบบนี้'"
+    title: "ซองเงินกับสมุด"
+    text: "เงินค่าจ้างงวดนี้มาถึงมือ คุณถือซองกับตารางยอดที่คิดเองไปหาเจ้าหนี้ ตั้งใจจะเลิกทำงานใช้หนี้ให้ได้ เขาอ่านอยู่นาน แล้วถามว่า 'ใครสอนให้คิดแบบนี้'"
     choices:
       - {id: own, text: "จ่ายตามที่คิด ขอฉีกหน้านั้น", clears_flags: [debt_bond], effects: {money: {unit: income_x, amount: -0.5}, happiness: 2}, merit: [{cat: neutral}]}
       - {id: theirs, text: "จ่ายตามยอดเจ้าหนี้ให้จบ", clears_flags: [debt_bond], effects: {money: {unit: income_x, amount: -1}, happiness: 1}, merit: [{cat: neutral}]}
