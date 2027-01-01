@@ -636,7 +636,15 @@ const sceneNoCard = (pairs, evs) => pairs.filter(([id]) => !evs.has(id) && !ENGI
 const evIds = new Set(content.events.map((e) => e.id));
 const sceneMiss = [...sceneBadParts([...new Set(sceneUsed)], sceneArt).map((id) => `ภาพ ${id} พัง/ไม่มี`), ...sceneNoCard(sceneMap, evIds).map((id) => `ไม่มีการ์ด ${id}`)];
 const sceneCtl = sceneNoCard([...sceneMap, ['no_such_card', 'death']], evIds).includes('no_such_card') && sceneBadParts(['death'], () => ({ parts: [...sceneArt('death').parts, [sceneArt('death').parts[0]]] })).length === 1;
-check('ภาพฉากสำคัญ: ทุกชิ้นวาดได้ · การ์ดที่ผูกมีจริง', sceneMiss.length || sceneMap.length < 5 || !sceneCtl, ` ${ART_SCENE_IDS.length} ภาพ · ผูก ${sceneMap.length} การ์ด + แรกเกิด + การ์ดตาย${sceneMiss.length ? ` · ${sceneMiss.join(' | ')}` : ''} · ตัวควบคุม${sceneCtl ? 'จับได้' : 'จับไม่ได้'}`);
+check('ภาพฉากสำคัญ: ทุกชิ้นวาดได้ · การ์ดที่ผูกมีจริง', sceneMiss.length || sceneMap.length < 1 || !sceneCtl, ` ${ART_SCENE_IDS.length} ภาพ · ผูก ${sceneMap.length} การ์ด + แรกเกิด + การ์ดตาย${sceneMiss.length ? ` · ${sceneMiss.join(' | ')}` : ''} · ตัวควบคุม${sceneCtl ? 'จับได้' : 'จับไม่ได้'}`);
+// หน้าเล่นวาดฉากก่อนภาพประจำการ์ด — ผูกฉากให้การ์ดที่วาดภาพเองแล้ว = ภาพนั้นหายเงียบ
+{
+  const own = await loadCardPics();
+  const hidden = (pairs) => pairs.filter(([id]) => Object.hasOwn(own, id)).map(([id]) => id);
+  const bad = hidden(sceneMap);
+  const ctlHit = hidden([['young_wedding_poor_01', 'wed_ask']]).length === 1;
+  check('ภาพฉากสำคัญ: ไม่ทับภาพประจำการ์ด', bad.length || !ctlHit, `${bad.length ? ` ฉากทับภาพของการ์ด: ${bad.join(' ')}` : ''} · ตัวควบคุม${ctlHit ? 'จับได้' : 'จับไม่ได้'}`);
+}
 
 // 9a3) ภาพหมวดการ์ดผล (ui-redo 62 · ข้อ 120): ครบ 10 หมวด ทุกชิ้นเป็น path จริง · ป้ายใบ 60 ทุกค่าตกหมวดที่มีภาพ · หน้าเล่นวาดภาพหมวดจริง (ภาพหมวดหาย = การ์ดผลไม่มีภาพเงียบ ๆ)
 // ตัวควบคุม: ถอดภาพ 1 หมวด · ชิ้นภาพซ้อน array · ป้ายที่ไม่มีหมวด · ถอดการวาดออกจาก app.mjs ⇒ ต้องถูกจับ
