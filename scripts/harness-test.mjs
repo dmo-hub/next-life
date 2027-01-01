@@ -1100,6 +1100,71 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 222 นัดเฉพาะคนภาคของใบ อายุ 15–70 · ชาติแรกไม่นัด', outside === 0 && off === 0 && first === 0, `ผิดภาค ${outside} · ผิดอายุ ${off} · ชาติแรก ${first}`);
 }
 
+// แผงคนในบ้าน (ใบ 481): เรื่องที่ผ่านด้วยกันและสภาพตอนนี้ อ่านอย่างเดียว
+{
+  const E = await import('../src/engine/index.mjs');
+  const { sharedPast, nowLine, memoryKeys, CARD_MEMORY } = await import('../src/engine/shared-past.mjs');
+  const content = loadContent();
+  const base = () => Object.assign(newLife(481, content), { age: 50, kin: [], log: [] });
+  const st = base();
+  const born = (age) => st.birthYear + st.age - age;
+  const person = (role, id, extra = {}) => ({ id, role, alive: true, born: born(20), sex: 'หญิง', ...extra });
+  const texts = (m, key = m.id) => sharedPast(st, m, key).map((x) => `${x.age} ${x.text}`).join(' | ');
+  const spouse = person('spouse', 1, { dated: { since: 25 }, since: 27, reconciledAge: 46 });
+  check('ใบ 481 คู่: คบ แต่ง คืนดี ใหม่สุดก่อน', texts(spouse) === '46 กลับมากินข้าวโต๊ะเดียวกัน | 27 แต่งงานกัน | 25 เริ่มคบกัน', texts(spouse));
+  check('ใบ 481 คู่ที่แยกกันอยู่และหย่า', texts(person('spouse', 1, { since: 27, status: 'apart', left: true, leftAge: 43 })).startsWith('43 แยกกันอยู่') && texts(person('spouse', 1, { since: 27, divorcedAge: 40 })).startsWith('40 หย่ากัน'));
+  check('ใบ 481 หย่าแล้วกลับมาแต่ง บอกจำนวนปี', texts(person('spouse', 1, { since: 44, reunited: 44, reunitedGap: 3 })).includes('แต่งกันอีกรอบ หลังหย่าไป 3 ปี'));
+  check('ใบ 481 แฟนที่เลิกกันแล้วไม่มีเรื่องเริ่มคบ', texts(person('partner', 2, { since: 20, status: 'ex', left: true })) === '');
+  check('ใบ 481 ลูก: เกิด · บุญธรรมบอกอายุตอนรับ', texts(person('child', 3, { born: born(20) })) === '30 เกิด' && texts(person('child', 3, { born: born(20), adopted: true, adoptAge: 9 })) === '39 รับเป็นลูกตอนเขา 9 ขวบ');
+  check('ใบ 481 พี่และพ่อแม่ไม่มีเรื่องเกิด · น้องมี', texts(person('sibling', 4, { born: born(60) })) === '' && texts(person('sibling', 4, { born: born(40) })) === '10 เกิด' && texts({ alive: true, sex: 'หญิง', age: 80 }, 'p0') === '');
+  check('ใบ 481 ตาย: จากไปตามอายุเราตอนนั้น · ไม่มีช่องจดไว้ไม่เดา', texts(person('child', 3, { born: born(20), alive: false, diedAge: 5 })) === '35 จากไป | 30 เกิด' && texts({ alive: false, sex: 'ชาย' }, 'p1') === '' && texts({ alive: false, diedAtYou: 33 }, 'p1') === '33 จากไป');
+  check('ใบ 481 เซฟเก่าไม่มีช่อง since ไม่มีเรื่องแต่ง', texts(person('spouse', 1)) === '');
+  check('ใบ 481 สัตว์ เพื่อนรุ่น คนจีบ ไม่มีเรื่อง', ['pet', 'herd', 'peer', 'courter', 'disciple'].every((role) => texts(person(role, 5, { since: 20, alive: false, diedAge: 3 })) === '' && nowLine(st, person(role, 5)) === null));
+  st.log = [{ id: 'mid_child_far_01', age: 45, mem: [3] }, { id: 'old_kids_care_02', age: 49, mem: [3] }, { id: 'mid_child_far_01', age: 44, mem: [9] }];
+  check('ใบ 481 เรื่องจากการ์ดขึ้นเฉพาะคนที่จดไว้ ใหม่สุดก่อน', texts(person('child', 3, { born: born(20) })) === `49 ${CARD_MEMORY.old_kids_care_02[1]} | 45 ${CARD_MEMORY.mid_child_far_01[1]} | 30 เกิด`, texts(person('child', 3, { born: born(20) })));
+  st.log = [];
+  const now = (m) => nowLine(st, m);
+  const sick = { ill: { toldAt: 60 } };
+  check('ใบ 481 ตอนนี้: ป่วยที่แจ้งแล้วเท่านั้น', now({ alive: true, ...sick }) === 'ตอนนี้ป่วยอยู่' && now({ alive: true, ill: {} }) === null && now(person('spouse', 1, sick)) === 'ตอนนี้ป่วยอยู่' && now(person('partner', 2, sick)) === 'ตอนนี้ป่วยอยู่');
+  check('ใบ 481 ตอนนี้: พ่อแม่หายไปต่างโลก · คู่แยกบ้าน · พี่น้องย้ายออก', now({ alive: false, gone: true }) === 'ไม่มีใครเห็นมาตั้งแต่ปีนั้น' && now(person('spouse', 1, { status: 'apart', left: true })) === 'ตอนนี้อยู่คนละบ้าน' && now(person('sibling', 4, { left: true })) === 'ย้ายออกไปแล้ว' && now(person('sibling', 4)) === null);
+  check('ใบ 481 ตอนนี้: ลูกเล็ก เรียน ไกล อยู่อีกบ้าน', now(person('child', 3, { born: born(1) })) === 'ตอนนี้ยังต้องอุ้ม' && now(person('child', 3, { born: born(16), path: { p2: 'general' } })) === 'ตอนนี้เรียนสายที่เลือกกันไว้' && now(person('child', 3, { born: born(23), path: { p2: 'general', p3: 'uni' } })) === null && now(person('child', 3, { born: born(16), path: { p2: 'work' } })) === null && now(person('child', 3, { far: true })) === 'ตอนนี้อยู่ไกลบ้าน' && now(person('child', 3, { left: true })) === 'ตอนนี้อยู่กับอีกบ้าน');
+  st.kin = [{ id: 7, role: 'grandchild', alive: true, of: 3, born: born(1), sex: 'ชาย' }];
+  check('ใบ 481 ตอนนี้: ลูกมีลูกแล้ว · หลานเล็ก', now(person('child', 3)) === 'ตอนนี้มีลูกของตัวเองแล้ว' && now(st.kin[0]) === 'ตอนนี้ยังต้องอุ้ม' && now(person('grandchild', 8, { born: born(9) })) === null);
+  check('ใบ 481 ตอนนี้: ตาย หย่า เลิก ไม่มีบรรทัด', now(person('child', 3, { alive: false, diedAge: 2 })) === null && now(person('spouse', 1, { status: 'divorced', left: true, ...sick })) === null && now(person('partner', 2, { status: 'ex', ...sick })) === null);
+  // การ์ดผูกคน: พ่อแม่ทั้งคู่ที่ยังอยู่ · ใบระบุคนเดียว · ใบที่ไม่ได้คัดไม่ผูกใคร · ลูกต้องตรงเงื่อนไขของใบ
+  const two = base();
+  two.parents = [{ sex: 'หญิง', alive: true }, { sex: 'ชาย', alive: true }];
+  const keys = (id, when) => memoryKeys(two, { id, when }).join();
+  check('ใบ 481 การ์ดพ่อแม่ผูกทั้งสองคน · ใบแม่ผูกแม่ · ใบนอกรายชื่อไม่ผูก', keys('kid_move_01') === 'p0,p1' && keys('baby_spoon_01') === 'p0' && keys('young_wedding_01') === '');
+  two.kin = [{ id: 11, role: 'child', alive: true, sex: 'หญิง', born: two.birthYear + 29 }, { id: 12, role: 'child', alive: true, sex: 'ชาย', born: two.birthYear + 29 }];
+  two.kinFocus = { child: 11 };
+  check('ใบ 481 ใบลูกชายผูกลูกชาย แม้คนเป้าที่สุ่มไว้เป็นลูกสาว', keys('draftee_son_lottery_01', { family: [{ role: 'child', sex: 'ชาย', age: [20, 23] }] }) === '12');
+  const away = (outside) => memoryKeys({ ...two, outside, parents: two.parents }, { id: 'dilemma_father_care_01', away_call: { text: 'x' } }).join();
+  check('ใบ 481 ใบแบบโทรตามตอนอยู่ไกลบ้านไม่จดเรื่อง · อยู่บ้านยังจด', away(true) === '' && away(false) === 'p1', `${away(true)} / ${away(false)}`);
+  // แฟนที่ repairLife เติมให้เซฟเก่า
+  const wed = content.events.find((e) => e.id === 'young_wedding_01');
+  const old = newLife(481, content);
+  old.age = 26;
+  old.kin = [];
+  old.queue = [{ ev: wed }];
+  E.repairLife(old, null);
+  const filled = old.kin.find((m) => m.role === 'partner');
+  check('ใบ 481 แฟนที่เติมให้เซฟเก่าไม่มีเรื่องเริ่มคบ', !!filled && sharedPast(old, filled, filled.id).length === 0, JSON.stringify(filled));
+  check('ใบ 481 แฟนที่เติมแล้วแต่งงาน ยังไม่เล่าเรื่องเริ่มคบ', texts(person('spouse', 1, { dated: { since: 26, filled: true }, since: 28 })) === '28 แต่งงานกัน');
+  const ids = new Set(content.events.map((e) => e.id));
+  check('ใบ 481 การ์ดที่คัดมีจริงทุกใบ', Object.keys(CARD_MEMORY).every((id) => ids.has(id)), Object.keys(CARD_MEMORY).filter((id) => !ids.has(id)).join(' '));
+  // ชีวิตจริง: จดได้ และแผงหลังตายไม่มีเรื่อง
+  const first = (card) => Math.max(0, (card.choices ?? []).findIndex((_, i) => !card.locked?.[i]));
+  let wrote = 0, shown = 0, after = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    const end = E.playLife(seed, content, first).state;
+    wrote += end.log.some((r) => r.mem) ? 1 : 0;
+    after += E.familyOf(end).some((m) => m.shared || m.nowText) ? 1 : 0;
+    shown += E.familyOf({ ...end, dead: false }).some((m) => m.shared) ? 1 : 0;
+  }
+  check('ใบ 481 ชีวิตจริงจดเรื่องจากการ์ดได้ แผงมีเรื่อง และหลังตายซ่อนหมด', wrote > 0 && shown > 0 && after === 0, `จด ${wrote} · มีเรื่อง ${shown} · หลังตาย ${after}`);
+}
+
 // การ์ดจากโค้ดมีครบ 4 ปุ่ม และปุ่มที่เติมต่อท้าย: การ์ดชวนข้ามโลกกดปุ่มใหม่แล้วชีวิตเดินต่อเหมือนปฏิเสธ
 {
   const E = await import('../src/engine/index.mjs');

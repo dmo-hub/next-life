@@ -7,6 +7,7 @@ import { cohortNature } from './cohort.mjs';
 import { kinDeathRoll, kinCause, inherit, KIN_ILL_TEXT } from './death.mjs';
 import { yearKey } from './era.mjs';
 import { craftSecret, craftTop } from './craft.mjs';
+import { nowLine, sharedPast } from './shared-past.mjs';
 
 export const KIN_ROLES = ['partner', 'spouse', 'child', 'grandchild'];
 export const FAMILY_ROLE_NAMES = { parent: 'พ่อแม่', partner: 'แฟน', spouse: 'คู่ครอง', child: 'ลูก', grandchild: 'หลาน', pet: 'สัตว์คู่ใจ', sibling: 'พี่น้อง', herd: 'ฝูงสัตว์', peer: 'เพื่อนรุ่น', courter: 'คนจีบ', stepchild: 'ลูกติด', disciple: 'ศิษย์' };
@@ -362,7 +363,7 @@ function dropCourter(st, m) {
 }
 function marryPartner(st, m) {
   m.born = Math.min(m.born, kinYearOf(st) - COURT_MIN.spouse);
-  m.dated = { since: m.since, ...(m.endedBy && { endedBy: m.endedBy }) };
+  m.dated = { since: m.since, ...(m.endedBy && { endedBy: m.endedBy }), ...(m.filled && { filled: true }) };
   m.role = 'spouse';
   m.since = st.age;
   delete m.status;
@@ -1097,5 +1098,13 @@ export function familyOf(st) {
   const parents = st.parents.map((p) => ({ role: 'parent', name: p.name ?? null, sex: p.sex, age: p.alive ? p.age : diedOf(p), alive: p.alive, diedAge: diedOf(p), ...causeOf(p), ...bondOf(p) }));
   // คนจีบที่ยังอยู่ (ไม่หลุด) ส่งพร้อม stage ให้จอวาดหัวแยก "กำลังจีบ" นอกคนในบ้าน · ไม่ส่ง bond · แฟนที่ยังคบส่ง together (ปีที่คบ)
   const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...natureOf(m), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.path && { path: kidPathText(st.content.kidPath, m.path) }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }) }));
-  return [...parents, ...kin];
+  // เราตายแล้วแผงเดียวกันใช้บนการ์ดตายกับปรโลก — ซ่อนทั้งเรื่องและบรรทัดสภาพ
+  if (st.dead) return [...parents, ...kin];
+  const told = (row, src, key) => {
+    const shared = sharedPast(st, src, key);
+    const nowText = nowLine(st, src);
+    return { ...row, ...(shared.length && { shared }), ...(nowText && { nowText }) };
+  };
+  const byId = new Map((st.kin ?? []).map((m) => [m.id, m]));
+  return [...parents.map((row, i) => told(row, st.parents[i], `p${i}`)), ...kin.map((row) => told(row, byId.get(row.id), row.id))];
 }

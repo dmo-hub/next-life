@@ -143,7 +143,10 @@ function giveLover(st, ev) {
   if (st.kin.some((m) => m.alive && ((m.role === 'spouse' && m.status !== 'divorced') || (m.role === 'partner' && !m.left)))) return;
   const unmet = (ev?.when?.family ?? []).map(({ years, ...f }) => f).filter((f) => !familyOk(st, f));
   if (unmet.length && isWedding(ev) && unmet.every((f) => f.role === 'partner' && f.alive && f.count?.[0] === 1)) {
-    scheduleAsk(st, addMember(st, 'partner'));
+    const lover = addMember(st, 'partner');
+    // ปีที่เติมไม่ใช่ปีที่เริ่มคบ แผงคนในบ้านจึงห้ามเล่า
+    lover.filled = true;
+    scheduleAsk(st, lover);
   }
 }
 // repairLife กับ turningOk ใช้ตัวเดียวกัน
