@@ -4671,6 +4671,18 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   out.officeHold = true;
   E.setOffice(out, -1);
   check('ใบ 41 พ้นตำแหน่งแล้วคำสั่งกันขยับขั้นหายไปด้วย', out.officeHold === undefined);
+  // สี่ทางฝั่งจ่าย/เส้นสาย: ล้างตัวนับ · ปุ่มอื่นในใบเดียวกันคงไว้
+  const paid = { gov_transfer_01: ['envelope'], career_nepotism_01: ['take_seat', 'pay_bribe'], cadet_fixer_offer: ['pay_secretly'] };
+  const wrong = [];
+  for (const [id, pays] of Object.entries(paid)) {
+    card(id).choices.forEach((c, i) => {
+      const st = make(8, -1, 2);
+      st.edu = 'อุดมศึกษา';
+      play(st, card(id), i);
+      if (st.upright !== (pays.includes(c.id) ? undefined : 2)) wrong.push(`${id}/${c.id}=${st.upright}`);
+    });
+  }
+  check('ใบ 41 จ่ายซอง/รับเส้นล้างตัวนับ · ทางอื่นในใบเดียวกันไม่ล้าง', !wrong.length, wrong.join(' '));
 }
 
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง

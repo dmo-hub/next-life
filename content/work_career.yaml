@@ -358,6 +358,7 @@ events:
     text: "ญาติผู้ใหญ่ที่นั่งตำแหน่งสูงกระซิบว่า มีเก้าอี้ว่างหนึ่งที่ ถ้าอยากได้ ชื่อคนที่สอบได้ที่หนึ่งจะหายไปจากประกาศเอง"
     choices:
       - id: take_seat
+        upright: false
         text: "รับตำแหน่งที่ญาติฝาก"
         hint: "ราคา: บาปหนัก"
         requires: {edu: อาชีวะ, reason: "ตำแหน่งนี้ต้องมีวุฒิอาชีวะขึ้นไป"}
@@ -367,6 +368,7 @@ events:
           - {weight: 3, ok: true, text: "ได้นั่งโต๊ะทำงานสบาย เงินเดือนดี ไม่มีใครกล้าถามที่มา", effects: {job: clerk, happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 1, text: "คนที่ถูกเบียดร้องเรียนจนมีการสอบสวน ถูกไล่ออกพร้อมข่าวฉาว", effects: {job: labor, happiness: -3, relations: -2}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: pay_bribe
+        upright: false
         text: "จ่ายใต้โต๊ะซื้อเก้าอี้ผู้จัดการ"
         hint: "ราคา: บาปหนักมาก"
         requires: {edu: อุดมศึกษา, reason: "เก้าอี้นี้ต้องจบปริญญาตรี"}

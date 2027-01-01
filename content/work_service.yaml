@@ -329,6 +329,7 @@ events:
           - {weight: 1, ok: true, text: "เจอคนที่อยากกลับบ้านพอดี ยื่นเรื่องคู่กันผ่านในรอบเดียว", effects: {happiness: 1}, merit: [{cat: neutral}]}
           - {weight: 2, text: "ไม่มีใครอยากสลับ ต้องไปตามคำสั่งอยู่ดี ช้ากว่าคนอื่นหนึ่งเดือน", effects: {happiness: -1}, merit: [{cat: neutral}]}
       - id: envelope
+        upright: false
         text: "ฝากซองผู้ใหญ่ ขอยกเลิกคำสั่ง"
         hint: "ราคา: บาปเบา"
         requires: {money: {unit: income_x, amount: 1}, reason: "เงินไม่พอใส่ซอง"}
