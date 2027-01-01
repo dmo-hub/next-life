@@ -9747,7 +9747,7 @@ function cohortPlan(st) {
 // ขั้นความเพี้ยน: ค่าแยกจากค่าซ้อนทับ ไม่เขียนกลับไปที่ค่านั้น · ชีวิตแรกของเซฟ = 0 เสมอ แม้ทริปกลับบ้านดันค่าซ้อนทับขึ้นแล้ว
 // รุ่น 2 ขึ้นไปได้อย่างน้อยขั้น 1 แล้วตามขั้นซ้อนทับเมื่อสูงกว่า
 // ขั้น 4 ได้จำนวนเท่าขั้น 3 (เจ้าของเคาะ world-drift ข้อ 34) · ตัดที่แถวสุดท้ายกันค่าซ้อนทับเพิ่มขั้นในอนาคตแล้วอ่านแถวที่ไม่มี
-const DRIFT_PLAN = { salt: 0x510e527f, prefix: 'drift_', ages: [15, 70], wide: [6, MAX_AGE], quota: [[0, 0], [1, 1], [2, 3], [4, 6], [4, 6]] };
+const DRIFT_PLAN = { salt: 0x510e527f, prefix: 'drift_', ages: [15, 70], wide: [6, 70], quota: [[0, 0], [1, 1], [2, 3], [4, 6], [4, 6]] };
 const driftStageOf = (st) => ((st.gen ?? 1) < 2 ? 0 : Math.min(Math.max(1, overlapStageOf(st)), DRIFT_PLAN.quota.length - 1));
 // เหตุ = drift_event ของใบ (ไม่ใส่ = ใบนั้นเป็นเหตุของตัวเอง) · โควตาและ "ออกไปแล้ว" นับต่อเหตุ
 function driftEvents(st) {
@@ -9760,7 +9760,7 @@ function driftEvents(st) {
   }
   return [...events.values()];
 }
-// เหตุที่ใบต่อกันครบตั้งแต่ 6 ขวบถึงสิ้นอายุ นัดได้ตลอดช่วงนั้น (world-drift ข้อ 40) · เหตุที่ใบไม่ครบวัยคงช่วงเดิม
+// เหตุที่ใบต่อกันครบตั้งแต่ 6 ขวบ นัดได้ตั้งแต่วัยเด็ก (world-drift ข้อ 40) · เพดานคง 70: สุ่มถึงสิ้นอายุแล้วนัดส่วนมากตกหลังตาย
 const driftAges = (cards) => {
   let next = DRIFT_PLAN.wide[0];
   for (const [a0, a1] of cards.map((c) => c.when?.age ?? DRIFT_PLAN.ages).sort((a, b) => a[0] - b[0])) {

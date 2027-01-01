@@ -1,5 +1,5 @@
 # ภัยแต่งชนิดใหม่ (world-drift ใบ 223): เหตุละหนึ่งการ์ดต่อช่วงวัย · แกนนัดเป็นเหตุแล้วเลือกใบตามอายุปีที่นัด
-# กติกา id/weight/era เหมือน drift.yaml · ช่วงอายุต่อกันครบตั้งแต่ 6 ขวบ แกนจึงนัดเหตุเหล่านี้ได้ตั้งแต่เด็กจนสิ้นอายุ
+# กติกา id/weight/era เหมือน drift.yaml · ช่วงอายุต่อกันครบตั้งแต่ 6 ขวบ แกนจึงนัดเหตุเหล่านี้ได้ตั้งแต่เด็ก
 events:
   - id: drift_quake_child_01
     drift_event: drift_quake
@@ -656,6 +656,12 @@ events:
     choices:
       - id: c1
         text: "ร่วมลงขัน"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {money: {unit: income_x, amount: -0.1}, network: 1}
+        merit: [{cat: neutral}]
+      - id: c5
+        text: "ลงขันซื้อผ้าคลุมโอ่งของทั้งซอย"
+        show_if: {religion: [อิสลาม, คริสต์]}
         effects: {money: {unit: income_x, amount: -0.1}, network: 1}
         merit: [{cat: neutral}]
       - id: c2
