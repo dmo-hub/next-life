@@ -202,7 +202,7 @@ function endingList() {
   const ul = el('ul', 'd-ends');
   for (const e of ends) {
     const li = el('li', e.tip ? 'tip' : null);
-    li.append(el('b', null, e.name), el('small', null, `${e.path} · ${e.step}`));
+    li.append(el('b', null, e.name), el('small', null, e.step === e.path ? e.path : `${e.path} · ${e.step}`));
     ul.append(li);
   }
   return ul;
