@@ -2,6 +2,7 @@
 # ใบที่ไม่มี weight แกนส่งเอง ปีละไม่เกินใบเดียว (classCard ใน src/engine/life.mjs)
 events:
   - id: class_th_born_debt
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: เด็ก
@@ -16,6 +17,7 @@ events:
       - {id: refuse, text: "ไม่ยอมไป ให้ผู้ใหญ่ว่ากันเอง", effects: {happiness: 1, relations: -1}, merit: [{cat: neutral}]}
 
   - id: class_th_teacher
+    away_block: [abroad, monk]
     type: A
     category: work_money
     stage: เด็ก
@@ -36,6 +38,7 @@ events:
       - {id: talk, text: "ขอครูช่วยคุยกับเถ้าแก่", effects: {network: 1}, merit: [{cat: neutral}]}
 
   - id: class_th_desk
+    away_block: [abroad, monk]
     type: A
     category: work_money
     stage: หนุ่มสาว
@@ -55,6 +58,7 @@ events:
       - {id: later, text: "ขอเบอร์ไว้ ค่อยกลับมาใหม่", effects: {knowledge: 1}, merit: [{cat: neutral}]}
 
   - id: class_th_first_pay
+    away_block: [abroad, monk]
     type: A
     category: work_money
     stage: หนุ่มสาว
@@ -69,6 +73,7 @@ events:
       - {id: borrow, text: "ยืมเพื่อนที่ทำงานมาปิดยอด", clears_flags: [debt_bond], effects: {relations: -1}, merit: [{cat: neutral}]}
 
   - id: class_th_rise
+    away_block: [abroad, monk]
     type: A
     category: society
     stage: ทำงาน
