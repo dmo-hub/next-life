@@ -2095,7 +2095,8 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('วงปรโลก: ค่าเริ่มตามภูมิ · ปัญญาธรรม/ผูกพัน = ครึ่งความรู้/ความสัมพันธ์ตอนตาย', !!start && start.health === want.health && start.happiness === Math.max(0, Math.min(100, want.happiness + (a.af.court?.happiness ?? 0))) && start.knowledge === Math.max(0, Math.min(100, Math.round(a.af.st.knowledge * E.LOOP.inherit) + (a.af.court?.knowledge ?? 0))) && start.relations === Math.round(a.af.st.relations * E.LOOP.inherit), start ? `${start.health}/${start.happiness}/${start.knowledge}/${start.relations}` : '');
 
   // บาปหนัก = นรก 30 ปี ชีวิตทิพย์เริ่ม 30 ลดปีละ 2 ⇒ หมดก่อนครบ · ตัวควบคุม: ไม่ลดเอง + เริ่มเต็ม ⇒ อยู่ครบ (การ์ดบางใบหักชีวิตทิพย์เองด้วย)
-  const heavy = (st) => { st.ledger.sin += 200; };
+  // ส่วนเกิน 20 = ขุมตื้น · บวกก้อนใหญ่จะตกโลกันตร์ซึ่งชีวิตทิพย์ไม่ลดและไม่มีใบสังคม
+  const heavy = (st) => { st.ledger.sin = 28; };
   const h = drive(begin(life(1, heavy))).af.loop;
   check('วงปรโลก: ชีวิตทิพย์หมดก่อนครบปี = ไปเกิดเร็วขึ้น', h?.realm === 'hell' && h.end === 'spent' && h.year < h.years, h ? `${h.realm} ${h.year}/${h.years}` : 'ไม่เข้าวง');
   const [drain, hp] = [E.LOOP.drain, E.LOOP.start.hell.health];
@@ -2279,7 +2280,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   };
   const yearCount = /\d+ ปี/;
   const intro = /^(กำหนดในภูมิ\S+ครั้งนี้|ต้องรอเกิดเป็นมนุษย์อีก) (\d+) ปีทิพย์ /;
-  const short = /พญายมชี้ว่า(ไปภูมิ\S+|รอเกิดเป็นมนุษย์)$/;
+  const short = /พญายมชี้ว่า(ไปภูมิ\S+( ขุม\S+| โลกันตร์)?|รอเกิดเป็นมนุษย์)$/;
   const born = thaiCards(E.startAfterlife(life(0)), 'reborn');
   const court = born.find((c) => c.kind === 'verdict');
   const scenes = born.filter((c) => c.loop && c.kind === 'scene');
@@ -9046,7 +9047,7 @@ try {
   const P = (id) => E.PATHS.findIndex((p) => p.id === id);
   const life = (k, sin) => {
     const { state } = playLife(mixSeed(1, 2040 + k), content, BOTS.สุ่ม);
-    if (sin) state.ledger.sin += 200;
+    if (sin) state.ledger.sin = 28; // ขุมตื้น: โลกันตร์ไม่มีใบ meet
     return state;
   };
   const firstOpen = (card) => Math.max(0, (card.locked ?? []).findIndex((x) => !x));
