@@ -963,6 +963,33 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('ใบ 42 ตารางนัดซ้อนทับขั้น 3–4 อายุ 14: ทุกนัดอยู่ในช่วง when.age ของใบ · มีนัดใบที่ติด age จริง', out === 0 && aged > 0, `นัด ${plans} · ติด age ${aged} · นอกช่วง ${out}`);
 }
 
+// ภัยแต่งชนิดใหม่ (world-drift ใบ 223): เหตุที่ใบครบวัยนัดได้ตั้งแต่ 6 ขวบถึงสิ้นอายุ · เหตุที่ไม่ครบคงช่วงเดิม
+{
+  const E = await import('../src/engine/index.mjs');
+  const real = loadContent();
+  const names = ['drift_quake', 'drift_blackout', 'drift_locust', 'drift_saltrain'];
+  const cards = real.events.filter((e) => names.includes(e.drift_event));
+  const gap = names.filter((n) => cards.filter((c) => c.drift_event === n).map((c) => c.when.age.join('-')).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)).join() !== '6-12,13-18,19-30,31-45,46-59,60-120');
+  check('ใบ 223 ภัยแต่งสี่เหตุ เหตุละหกใบต่อช่วงวัยกันครบ', cards.length === 24 && !gap.length, `${cards.length} ใบ · ขาด ${gap}`);
+  const plans = (events, n) => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const st = newLife(mixSeed(223, i), { ...real, events });
+      E.driftPlan(st, 0, 4);
+      out.push(...st.scheduled.filter((x) => x.drift));
+    }
+    return out;
+  };
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const got = plans(real.events, 600).filter((x) => byId.has(x.event));
+  const off = got.filter((x) => x.age < byId.get(x.event).when.age[0] || x.age > byId.get(x.event).when.age[1]).length;
+  const young = got.filter((x) => x.age < 15).length, old = got.filter((x) => x.age > 70).length;
+  check('ใบ 223 นัดได้ทั้งก่อน 15 และหลัง 70 · ใบตรงวัยปีที่นัด · ไม่ต่ำกว่า 6', off === 0 && young > 0 && old > 0 && got.every((x) => x.age >= 6), `ผิดวัย ${off} · ก่อน15 ${young} · หลัง70 ${old}`);
+  // ตัวควบคุม: ถอดใบวัยเด็กออก เหตุไม่ครบวัย ต้องกลับไปนัดในช่วงเดิม
+  const short = plans(real.events.filter((e) => !(byId.has(e.id) && e.when.age[0] === 6)), 600).filter((x) => byId.has(x.event));
+  check('ใบ 223 ตัวควบคุม: เหตุใบไม่ครบวัยคงช่วง 15–70', short.length > 0 && short.every((x) => x.age >= 15 && x.age <= 70), `${short.filter((x) => x.age < 15 || x.age > 70).length}/${short.length}`);
+}
+
 // เหตุแต่งหนึ่งเหตุหลายใบตามวัย (world-drift ใบ 489): นัดเป็นเหตุ แล้วหยิบใบตามอายุในปีที่นัด
 {
   const E = await import('../src/engine/index.mjs');

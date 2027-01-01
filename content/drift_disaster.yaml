@@ -1,0 +1,701 @@
+# ภัยแต่งชนิดใหม่ (world-drift ใบ 223): เหตุละหนึ่งการ์ดต่อช่วงวัย · แกนนัดเป็นเหตุแล้วเลือกใบตามอายุปีที่นัด
+# กติกา id/weight/era เหมือน drift.yaml · ช่วงอายุต่อกันครบตั้งแต่ 6 ขวบ แกนจึงนัดเหตุเหล่านี้ได้ตั้งแต่เด็กจนสิ้นอายุ
+events:
+  - id: drift_quake_child_01
+    drift_event: drift_quake
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    title: "พื้นห้องเรียนโยก"
+    text: "โต๊ะเลื่อนไปเองทั้งแถว ครูสั่งให้มุดลงใต้โต๊ะ กระดานดำแกว่งดังกึกกัก พอทุกอย่างนิ่ง เพื่อนข้าง ๆ ยังกำชายเสื้อคุณไว้ไม่ปล่อย"
+    choices:
+      - id: c1
+        text: "จูงเพื่อนออกไปสนาม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ถามครูว่าดินขยับได้ยังไง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ร้องไห้หาที่บ้าน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "กอดกระเป๋ารอครูเรียกชื่อ"
+        effects: {happiness: -1, health: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_quake_teen_01
+    drift_event: drift_quake
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {age: [13, 18]}
+    title: "ทางกลับบ้าน"
+    text: "ตึกแถวหน้าโรงเรียนร้าวเป็นทางยาว ถนนกลับบ้านถูกปิดไปครึ่ง คุณยืนรอรถที่ไม่มา นึกไม่ออกว่าป่านนี้ที่บ้านอยู่กันครบไหม"
+    choices:
+      - id: c1
+        text: "เดินกลับบ้านเอง"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "อยู่ช่วยกวาดเศษปูน"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "นั่งรอจนรถมา"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ไปส่งรุ่นน้องถึงบ้านก่อน"
+        effects: {relations: 1}
+        merit: [{cat: help_others, level: 1}]
+
+  - id: drift_quake_young_01
+    drift_event: drift_quake
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [19, 30]}
+    title: "ห้องเช่าชั้นเจ็ด"
+    text: "ตู้ล้มขวางประตู ผนังห้องมีรอยเป็นรูปกากบาท เจ้าของหอบอกว่า 'แค่ปูนฉาบ อยู่ได้' คนห้องข้าง ๆ เริ่มหิ้วกระเป๋าลงบันได"
+    choices:
+      - id: c1
+        text: "ย้ายออกคืนนั้น"
+        effects: {money: {unit: income_x, amount: -0.3}, health: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "อยู่ต่อ นอนใกล้ประตู"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ชวนทั้งชั้นไปคุยกับเจ้าของ"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ขอไปนอนบ้านเพื่อนสักพัก"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_quake_work_01
+    drift_event: drift_quake
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [31, 45]}
+    title: "บ้านร้าว"
+    text: "เสาหน้าบ้านปริออกจนเห็นเหล็กข้างใน ช่างคนแรกบอกให้ทุบทิ้ง ช่างคนที่สองบอกว่าฉาบทับก็พอ คืนนั้นทุกคนย้ายที่นอนมาไว้กลางบ้าน"
+    choices:
+      - id: c1
+        text: "จ้างวิศวกรมาดู"
+        effects: {money: {unit: income_x, amount: -0.2}, knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ฉาบทับไปก่อน"
+        effects: {money: {unit: income_x, amount: -0.05}}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "กู้มาซ่อมทั้งเสา"
+        effects: {money: {unit: income_x, amount: -1}, debt: {kind: bank_loan, amount: {unit: income_x, amount: 1}}, health: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "หาที่เช่าอยู่ระหว่างรอ"
+        effects: {money: {unit: income_x, amount: -0.3}, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: drift_quake_mid_01
+    drift_event: drift_quake
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [46, 59]}
+    title: "เวรเฝ้าซอย"
+    text: "บ้านหลังท้ายซอยถล่มลงมาครึ่งหลัง ของมีค่ายังอยู่ใต้กองปูน คนในซอยตกลงกันผลัดเวรนั่งเฝ้า แบ่งน้ำแบ่งถ่านไฟฉายกัน"
+    choices:
+      - id: c1
+        text: "รับเวรดึก"
+        effects: {health: -1, network: 1}
+        merit: [{cat: help_others, level: 1}]
+      - id: c2
+        text: "ออกค่าน้ำค่าถ่านแทน"
+        effects: {money: {unit: income_x, amount: -0.1}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ปิดบ้านตัวเองเฝ้าของตัวเอง"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "รวมคนช่วยขุดของออกมา"
+        effects: {health: -1, network: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_quake_old_01
+    drift_event: drift_quake
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    when: {age: [60, 120]}
+    title: "เก้าอี้ตัวเดิม"
+    text: "ตอนพื้นโยก คุณลุกจากเก้าอี้ไม่ทัน ได้แต่จับที่วางแขนไว้ เด็กข้างบ้านวิ่งมาเคาะประตูถามว่ายังอยู่ดีไหม รูปบนผนังเอียงไปทุกใบ"
+    choices:
+      - id: c1
+        text: "ให้เด็กพาออกไปนั่งข้างนอก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ค่อย ๆ จัดรูปให้ตรง"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "บอกว่าไม่เป็นไร อยู่คนเดียวได้"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ออกไปดูว่าบ้านไหนยังเงียบ"
+        effects: {health: -1}
+        merit: [{cat: help_others, level: 1}]
+
+  - id: drift_blackout_child_01
+    drift_event: drift_blackout
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    title: "คืนนอนนอกชาน"
+    text: "วิทยุบอกว่าดับทุกจังหวัด สามคืนแล้ว พัดลมตั้งนิ่งอยู่มุมห้อง ผู้ใหญ่ปูเสื่อไว้นอกชาน คุณนอนนับดาวจนเหงื่อแห้ง ได้ยินเสียงบ้านอื่นคุยกันข้ามรั้ว"
+    choices:
+      - id: c1
+        text: "พัดให้คนที่หลับก่อน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "แอบไปเล่นกับเด็กบ้านอื่น"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "งอแงจนทั้งบ้านนอนไม่หลับ"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "หัดจุดตะเกียงกับผู้ใหญ่"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_blackout_teen_01
+    drift_event: drift_blackout
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {age: [13, 18]}
+    title: "เทียนก่อนวันสอบ"
+    text: "พรุ่งนี้สอบ ไฟที่ดับทั้งประเทศยังไม่มา เทียนเล่มสุดท้ายเหลือครึ่งนิ้ว หนังสือเปิดค้างอยู่หน้าเดิมเพราะเหงื่อหยดจนกระดาษย่น"
+    choices:
+      - id: c1
+        text: "อ่านจนเทียนดับ"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ไปอ่านที่ศาลาใต้ไฟถนน"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "นอนเลย ไปเดาเอา"
+        effects: {health: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ชวนเพื่อนมาติวเทียนเล่มเดียว"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_blackout_young_01
+    drift_event: drift_blackout
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [19, 30]}
+    title: "น้ำแข็งก้อนสุดท้าย"
+    text: "ไฟดับทั้งประเทศ ร้านน้ำแข็งหน้าปากซอยมีคนต่อแถวยาวถึงถนน บางคนบอกว่าจะเอาไปแช่ยาให้คนป่วย ตรงหน้าคุณเหลืออยู่ก้อนเดียว"
+    choices:
+      - id: c1
+        text: "ยกให้คนที่จะแช่ยา"
+        merit: [{cat: dana, level: 1}]
+      - id: c2
+        text: "ซื้อกลับบ้านตัวเอง"
+        effects: {money: {unit: income_x, amount: -0.1}, health: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ซื้อแล้วทุบแบ่งกันสองบ้าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "รับจ้างเข็นน้ำแข็งส่งตามบ้าน"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: drift_blackout_work_01
+    drift_event: drift_blackout
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [31, 45]}
+    title: "ของในตู้เย็น"
+    text: "หมูที่ซื้อไว้ทั้งสัปดาห์เริ่มมีกลิ่น โรงงานทั้งประเทศหยุดเพราะไม่มีไฟ หัวหน้าส่งข่าวมาว่าวันที่หยุดอาจไม่จ่าย"
+    choices:
+      - id: c1
+        text: "ทำกับข้าวแจกก่อนของเสีย"
+        effects: {relations: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: c2
+        text: "หางานรายวันทำแทน"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "รอไฟมา นั่งคิดค่าใช้จ่าย"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "เคล้าเกลือตากเก็บไว้กิน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_blackout_mid_01
+    drift_event: drift_blackout
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [46, 59]}
+    title: "เครื่องปั่นไฟ"
+    text: "ไฟดับทั้งประเทศ คุณหาเครื่องปั่นไฟมาได้เครื่องหนึ่ง เสียงดังไปทั้งซอย คนข้างบ้านเดินถือสายไฟม้วนหนึ่งมายืนรอที่หน้ารั้ว ยังไม่พูดอะไร"
+    choices:
+      - id: c1
+        text: "ให้ต่อสายฟรี"
+        effects: {relations: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: c2
+        text: "ให้ต่อ ช่วยกันออกค่าน้ำมัน"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "บอกว่าเครื่องรับไม่ไหว"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ยกไปตั้งที่สถานีอนามัย"
+        effects: {money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: dana, level: 1}]
+
+  - id: drift_blackout_old_01
+    drift_event: drift_blackout
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    when: {age: [60, 120]}
+    title: "ผ้าชุบน้ำ"
+    text: "อากาศร้อนจนลุกนั่งก็หน้ามืด ผ้าชุบน้ำบนหน้าผากอุ่นเร็วกว่าที่เคย วิทยุใส่ถ่านบอกว่าดับทุกจังหวัด ให้คนแก่ออกไปอยู่ที่ร่ม"
+    choices:
+      - id: c1
+        text: "ไปนอนศาลาวัดกับคนอื่น"
+        hide_if: {religion: [อิสลาม, คริสต์]}
+        effects: {happiness: -1, health: 1, relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "อยู่บ้าน เปิดหน้าต่างทุกบาน"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ฝากคนไปตามที่บ้านมารับ"
+        effects: {money: {unit: income_x, amount: -0.2}, health: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "แช่เท้าในกะละมังรอลม"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: c5
+        text: "ชวนคนข้างบ้านมานั่งด้วย"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_locust_child_01
+    drift_event: drift_locust
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    title: "ฟ้ามืดตอนบ่าย"
+    text: "เสียงหึ่งมาก่อนเงา แล้วแดดก็หายไปทั้งผืน ตั๊กแตนเกาะเต็มมุ้งลวด เด็กทั้งซอยคว้าสวิงกับถุงปุ๋ยวิ่งออกไป"
+    choices:
+      - id: c1
+        text: "ออกไปช้อนกับเพื่อน"
+        effects: {happiness: 1, network: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ปิดหน้าต่างช่วยที่บ้าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "นั่งดูว่ามันกินใบไม้ยังไง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "เก็บตัวตายใส่กล่องไม้ขีด"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_locust_teen_01
+    drift_event: drift_locust
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {age: [13, 18]}
+    title: "กิโลละเท่าไร"
+    text: "พ่อค้ามารับซื้อตั๊กแตนทอดถึงปากซอย ให้ราคาดีกว่าค่าขนมทั้งเดือน ตอนกลางคืนมันเกาะใต้ใบกล้วยนิ่งจนเก็บด้วยมือเปล่าได้"
+    choices:
+      - id: c1
+        text: "จับขายทั้งคืน"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "จับพอกินในบ้าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ไม่แตะ กลัวยาที่ฉีดไว้"
+        effects: {happiness: -1, health: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ตั้งกระทะทอดขายเองหน้าบ้าน"
+        effects: {money: {unit: income_x, amount: 0.1}, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_locust_young_01
+    drift_event: drift_locust
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [19, 30]}
+    title: "ผักแพงทั้งตลาด"
+    text: "คะน้าหายจากแผง ข้าวแกงขึ้นราคาแล้วยังตักผักน้อยลง แม่ค้าบอกว่า 'ของมันโดนกินหมดตั้งแต่ในสวน'"
+    choices:
+      - id: c1
+        text: "ปลูกผักใส่กระถางกินเอง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "กินข้าวคลุกน้ำปลาไปก่อน"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "รวมเงินกับเพื่อนซื้อเหมา"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "รับจ้างในสวนที่ยังเหลือ"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: drift_locust_work_01
+    drift_event: drift_locust
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [31, 45]}
+    title: "ยาฉีดหรือแรงคน"
+    text: "ฝูงลงที่นาแถวบ้านเกิด คนทางนั้นขอเงินซื้อยาฉีด อีกฝ่ายบอกว่ายาแรงขนาดนั้นลงน้ำแล้วปลาตาย ให้ใช้ตาข่ายกับแรงคนแทน"
+    choices:
+      - id: c1
+        text: "ส่งเงินค่ายาไป"
+        effects: {money: {unit: income_x, amount: -0.2}, relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ลางานกลับไปช่วยกางตาข่าย"
+        effects: {health: -1}
+        merit: [{cat: help_others, level: 1}]
+      - id: c3
+        text: "บอกว่าปีนี้ช่วยไม่ไหว"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ไปถามอำเภอว่าช่วยอะไรได้"
+        effects: {network: 1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_locust_mid_01
+    drift_event: drift_locust
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [46, 59]}
+    title: "หนี้ค่าปุ๋ยของคนข้างบ้าน"
+    text: "นาของคนข้างบ้านเหลือแต่ตอ เขามานั่งที่บันไดบ้านคุณนานโดยไม่พูดอะไร แก้วน้ำที่ยกให้ยังเต็มอยู่"
+    choices:
+      - id: c1
+        text: "ให้ยืมเงินไม่คิดดอก"
+        effects: {money: {unit: income_x, amount: -0.3}}
+        merit: [{cat: dana, level: 1}]
+      - id: c2
+        text: "พาไปติดต่อขอเงินช่วย"
+        effects: {network: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "นั่งเป็นเพื่อนจนเย็น"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ลงแรงช่วยเขาปลูกรอบใหม่"
+        effects: {health: -1, relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_locust_old_01
+    drift_event: drift_locust
+    proto_year: 2554
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    when: {age: [60, 120]}
+    title: "เรื่องที่เคยได้ยิน"
+    text: "คุณบอกเด็ก ๆ ว่าสมัยก่อนคนตีปี๊บไล่ ทุกคนหัวเราะ จนเย็นนั้นมีเสียงปี๊บดังขึ้นจากบ้านหลังหนึ่ง แล้วก็อีกหลัง"
+    choices:
+      - id: c1
+        text: "หยิบปี๊บออกไปตีด้วย"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "เล่าต่อว่าปีนั้นกินอะไรกัน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "นั่งฟังอยู่ในบ้าน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "สอนเด็กผูกตาข่ายกันแปลงผัก"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_saltrain_child_01
+    drift_event: drift_saltrain
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    when: {age: [6, 12]}
+    title: "ฝนรสแปลก"
+    text: "คุณอ้าปากรับน้ำฝนเหมือนทุกครั้ง แล้วต้องถุยออกมา มันเค็ม ผู้ใหญ่ชิมตามแล้วมองหน้ากัน โอ่งทุกใบถูกปิดฝา"
+    choices:
+      - id: c1
+        text: "เก็บใส่ขวดไว้ดู"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ช่วยปิดโอ่ง"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "วิ่งเล่นฝนต่อ"
+        effects: {happiness: 1, health: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ไปดูผักว่าเหี่ยวหรือยัง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_saltrain_teen_01
+    drift_event: drift_saltrain
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: วัยรุ่น
+    years: [2500, 2650]
+    when: {age: [13, 18]}
+    title: "ต้นไม้หน้าโรงเรียน"
+    text: "ใบหูกวางหน้าโรงเรียนไหม้ที่ขอบทั้งต้น ครูวิทยาศาสตร์บอกว่ายังไม่มีใครอธิบายได้ ข่าวที่เล่าต่อกันมีคำอธิบายเป็นสิบแบบ"
+    choices:
+      - id: c1
+        text: "จดวันที่ฝนตกไว้ทุกครั้ง"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "เล่าต่อข่าวที่น่ากลัวที่สุด"
+        effects: {network: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ตักน้ำจืดไปล้างใบให้"
+        merit: [{cat: help_others, level: 1}]
+      - id: c4
+        text: "ชวนเพื่อนย้ายกระถางเข้าร่ม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_saltrain_young_01
+    drift_event: drift_saltrain
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {age: [19, 30]}
+    title: "สนิมบนมอเตอร์ไซค์"
+    text: "ผ่านไปสองสัปดาห์ โซ่รถขึ้นสนิมแดง เสื้อที่ตากไว้แข็งเป็นแผ่น คนเริ่มซื้อผ้าคลุมจนหมดร้าน"
+    choices:
+      - id: c1
+        text: "ล้างรถทุกเย็น"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ซื้อผ้าคลุมราคาสองเท่า"
+        effects: {money: {unit: income_x, amount: -0.1}}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "รับจ้างล้างรถคนในซอย"
+        effects: {money: {unit: income_x, amount: 0.2}, health: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "จอดรถไว้ เดินเอาแทน"
+        effects: {health: 1, happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: drift_saltrain_work_01
+    drift_event: drift_saltrain
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [31, 45]}
+    title: "รสข้าวเปลี่ยน"
+    text: "ข้าวหม้อเย็นนี้เค็มจนต้องวางช้อน แกงก็เค็ม น้ำชาก็เค็ม ร้านข้าวแกงหน้าปากซอยปิดป้ายว่าพักจนกว่าจะหาน้ำจืดได้"
+    choices:
+      - id: c1
+        text: "ซื้อน้ำจืดแพง ๆ มาหุง"
+        effects: {money: {unit: income_x, amount: -0.2}, health: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "คิดกับข้าวจืดสู้รสน้ำ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "กินตามเดิม"
+        effects: {health: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "รับกรองน้ำขายในซอย"
+        effects: {money: {unit: income_x, amount: 0.3}, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: drift_saltrain_mid_01
+    drift_event: drift_saltrain
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [46, 59]}
+    title: "ขอฝนให้จืด"
+    text: "คนในละแวกนัดกันทำพิธีขอให้ฝนกลับมาเป็นเหมือนเดิม ของไหว้ตั้งยาวไปตามทาง มีคนมาถามว่าบ้านคุณจะร่วมไหม"
+    choices:
+      - id: c1
+        text: "ร่วมลงขัน"
+        effects: {money: {unit: income_x, amount: -0.1}, network: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "ไม่ร่วม ไปวางถังกรองน้ำแทน"
+        effects: {knowledge: 1}
+        merit: [{cat: dana, level: 1}]
+      - id: c3
+        text: "ปิดประตูอยู่บ้าน"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ถามคนริมทะเลว่าอยู่ยังไง"
+        effects: {knowledge: 1, network: 1}
+        merit: [{cat: neutral}]
+
+  - id: drift_saltrain_old_01
+    drift_event: drift_saltrain
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    when: {age: [60, 120]}
+    title: "รสที่จำได้"
+    text: "ฝนตกอีกรอบ คุณรองใส่ฝ่ามือแล้วแตะลิ้น เค็มเท่าเดิม น้ำฝนในโอ่งที่เคยตักให้คนในบ้านกินหวานกว่านี้"
+    choices:
+      - id: c1
+        text: "เล่าเรื่องน้ำฝนสมัยก่อน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - id: c2
+        text: "คว่ำโอ่งเก็บเข้าใต้ถุน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - id: c3
+        text: "ตั้งโอ่งไว้อย่างนั้น รอฝนจืด"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - id: c4
+        text: "ชวนคนข้างบ้านมาชิมด้วย"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]

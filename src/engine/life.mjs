@@ -3968,7 +3968,7 @@ export function cohortPlan(st) {
 // ขั้นความเพี้ยน: ค่าแยกจากค่าซ้อนทับ ไม่เขียนกลับไปที่ค่านั้น · ชีวิตแรกของเซฟ = 0 เสมอ แม้ทริปกลับบ้านดันค่าซ้อนทับขึ้นแล้ว
 // รุ่น 2 ขึ้นไปได้อย่างน้อยขั้น 1 แล้วตามขั้นซ้อนทับเมื่อสูงกว่า
 // ขั้น 4 ได้จำนวนเท่าขั้น 3 (เจ้าของเคาะ world-drift ข้อ 34) · ตัดที่แถวสุดท้ายกันค่าซ้อนทับเพิ่มขั้นในอนาคตแล้วอ่านแถวที่ไม่มี
-export const DRIFT_PLAN = { salt: 0x510e527f, prefix: 'drift_', ages: [15, 70], quota: [[0, 0], [1, 1], [2, 3], [4, 6], [4, 6]] };
+export const DRIFT_PLAN = { salt: 0x510e527f, prefix: 'drift_', ages: [15, 70], wide: [6, MAX_AGE], quota: [[0, 0], [1, 1], [2, 3], [4, 6], [4, 6]] };
 export const driftStageOf = (st) => ((st.gen ?? 1) < 2 ? 0 : Math.min(Math.max(1, overlapStageOf(st)), DRIFT_PLAN.quota.length - 1));
 // เหตุ = drift_event ของใบ (ไม่ใส่ = ใบนั้นเป็นเหตุของตัวเอง) · โควตาและ "ออกไปแล้ว" นับต่อเหตุ
 function driftEvents(st) {
@@ -3981,6 +3981,14 @@ function driftEvents(st) {
   }
   return [...events.values()];
 }
+// เหตุที่ใบต่อกันครบตั้งแต่ 6 ขวบถึงสิ้นอายุ นัดได้ตลอดช่วงนั้น (world-drift ข้อ 40) · เหตุที่ใบไม่ครบวัยคงช่วงเดิม
+const driftAges = (cards) => {
+  let next = DRIFT_PLAN.wide[0];
+  for (const [a0, a1] of cards.map((c) => c.when?.age ?? DRIFT_PLAN.ages).sort((a, b) => a[0] - b[0])) {
+    if (a0 <= next && a1 >= next) next = a1 + 1;
+  }
+  return next > DRIFT_PLAN.wide[1] ? DRIFT_PLAN.wide : DRIFT_PLAN.ages;
+};
 const driftFired = (st, events) => {
   const of = new Map(events.flatMap((cards) => cards.map((c) => [c.id, c.drift_event ?? c.id])));
   return new Set(Object.keys(st.done).filter((id) => id.startsWith(DRIFT_PLAN.prefix)).map((id) => of.get(id) ?? id)).size;
@@ -4013,7 +4021,8 @@ export function driftPlan(st, run = 0, stage = driftStageOf(st)) {
     const [cards] = pool.splice(rng.int(0, pool.length - 1), 1);
     // สุ่มปีจากปีที่มีใบรองรับ แล้วหยิบใบที่ when.age ผ่าน ⇒ การ์ดออกตรงปีที่นัด · ช่วงว่างระหว่างใบไม่ถูกนัด
     const years = [];
-    for (let age = Math.max(st.age + 1, DRIFT_PLAN.ages[0]); age <= DRIFT_PLAN.ages[1]; age++) {
+    const [from, to] = driftAges(cards);
+    for (let age = Math.max(st.age + 1, from); age <= to; age++) {
       if (cards.some((c) => covers(c, age))) years.push(age);
     }
     if (!years.length) continue;
