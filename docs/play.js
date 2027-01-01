@@ -7158,6 +7158,7 @@ const omenGapOf = (st) => {
 // เดินหนึ่งปี: ทุกอย่างไหลเป็นรายปีในลูปนี้ที่เดียว การกระโดดหลายปีจึงได้ผลเท่ากับเดินทีละปีเสมอ
 // catchUp = วนปีที่หายไประหว่างทริปต่างโลก (ผู้เล่นไม่อยู่บ้าน) — ไม่เล่านิทานในปีพวกนั้น ปีแรกหลังกลับเล่าแทน
 function stepYear(st, catchUp = false) {
+  noteWealthYear(st);
   const prevStage = stageOf(st.age);
   // จำก่อน lifeTreeYear: ปีที่ทุ่มครบ มันเลื่อน cur ไปโหนดถัดไปแล้ว
   const omenGap = omenGapOf(st);
@@ -9430,6 +9431,7 @@ function nextGoal(st) {
 
 // หลักไมล์ต่อสาย (ใบ 487 · ตาราง 8 สายของ adopt-study 37): จำขั้นสูงสุดที่ชีวิตนี้เคยถึง
 // อ่านจากช่องและธงที่มีอยู่ ไม่ดึงเลขสุ่ม ไม่มีอะไรในชีวิตอ่านกลับ
+// มั่งคั่ง 2 และ 3 ต้องอยู่ระดับนั้นติดกันหลายปี ตัวนับอยู่ใน st.wealthHold = { age ปีที่นับล่าสุด, two, three }
 // st.paths = { <id>: ขั้น 1..n } · สายที่ยังไม่ถึงขั้นแรกไม่มีคีย์ · ชีวิตที่ไม่ถึงสักสายไม่มี st.paths
 // ขั้นที่เกมยังไม่มีของให้อ่านคงชื่อไว้ในตาราง (เลขขั้นอื่นไม่เลื่อน) แต่ไม่มีใครถึง (เลขขั้นอยู่ใน unreached)
 
@@ -9447,6 +9449,7 @@ const LIFE_PATHS = [
 const OFFICE_LADDERS = ['gov', 'army', 'police'];
 const UPPER_SCHOOLS = ['upper', 'cadet', 'police_cadet'];
 const OFFICE_STEP = [1, 1, 2, 3, 4];
+const WEALTH_HOLD_YEARS = 5;
 // เรียกตอนใช้: paths กับ life อ้างกันเป็นวง อ่าน CLASSES ตอนโหลดโมดูลจะพัง
 const rich = () => CLASSES.length - 2;   // ร่ำรวย ขึ้นไป
 
@@ -9479,15 +9482,8 @@ const NOW = {
     if (st.flags.has_kids || has('child')) return 2;
     return st.flags.married || has('spouse') ? 1 : 0;
   },
-  wealth: (st) => {
-    // ก่อนได้งาน ฐานะคือฐานะบ้านเกิด ไม่นับว่าสร้างเอง
-    if (st.workFrom !== null) {
-      const now = standingOf(st);
-      if (now === CLASSES.length - 1) return 3;
-      if (now - CLASSES.indexOf(st.cls) >= 2) return 2;
-    }
-    return st.flags.home_owner ? 1 : 0;
-  },
+  // ขั้น 2 และ 3 จดรายปีใน noteWealthYear · บ้านมรดกไม่ได้หาเอง (ตรงกับฉายาคนมีบ้าน)
+  wealth: (st) => (st.flags.home_owner && !st.flags.home_inherited ? 1 : 0),
   shortcut: (st) => {
     const had = st.paths?.shortcut ?? 0;
     if (!had && !openedHere(st, 'mo7')) return 0;
@@ -9501,7 +9497,21 @@ function noteUpperDone(st) {
   if ((st.paths?.learn ?? 0) < 2) (st.paths ??= {}).learn = 2;
 }
 
+// ปีละครั้งต่ออายุ: เรียกจาก stepYear ตอนจบปี และตอนตายเพราะปีสุดท้ายไม่มีปีถัดไปให้เดิน
+function noteWealthYear(st) {
+  // ก่อนได้งาน ฐานะคือฐานะบ้านเกิด ไม่นับว่าสร้างเอง
+  if (st.workFrom === null || st.wealthHold?.age === st.age) return;
+  const now = standingOf(st);
+  const top = now === CLASSES.length - 1;
+  if (!top && now - CLASSES.indexOf(st.cls) < 2) return;
+  const run = st.wealthHold?.age === st.age - 1 ? st.wealthHold : { two: 0, three: 0 };
+  st.wealthHold = { age: st.age, two: run.two + 1, three: top ? run.three + 1 : 0 };
+  const step = st.wealthHold.three >= WEALTH_HOLD_YEARS ? 3 : st.wealthHold.two >= WEALTH_HOLD_YEARS ? 2 : 0;
+  if (step > (st.paths?.wealth ?? 0)) (st.paths ??= {}).wealth = step;
+}
+
 function recordPaths(st) {
+  if (st.dead) noteWealthYear(st);
   for (const { id } of LIFE_PATHS) {
     const step = NOW[id](st);
     if (step > (st.paths?.[id] ?? 0)) (st.paths ??= {})[id] = step;
