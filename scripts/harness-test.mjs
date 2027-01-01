@@ -12770,6 +12770,34 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 09 หาย: ไม่ได้เงิน ผูกพัน −20', gone.id === deal.gone && gone.paid === 0 && [-21, -20].includes(gone.bond) && !gone.st.lent, JSON.stringify([gone.id, gone.paid, gone.bond]));
   check('ใบ 09 เพื่อนตายก่อนคืน: ออกใบปิดสาย', closed.id === deal.closed && closed.paid === 0 && !closed.st.lent, JSON.stringify([closed.id, closed.paid]));
 
+  // เป็นคู่อริ: ไม่มาขอยืม ยืมเขาไม่ได้ · เงินที่ให้ไปก่อนรอจนคืนดี ตายก่อนคืนดี = ใบปิดเรื่อง
+  const feudAt = (level) => (st, peer) => { (peer ?? st.kin.find((m) => m.cohort)).feud = level; };
+  const noAsk = atOffer(1e7, feudAt('enemy'));
+  check('ใบ 09 คู่อริไม่มาขอยืม นัดรอต่อ', noAsk.c?.id !== 'cohort_loan' && !!row(noAsk.st), `${noAsk.c?.id}`);
+  const rival = atOffer(1e7, feudAt('rival'));
+  check('ใบ 09 คู่แข่งที่ยังไม่แตกหักมาขอยืมได้ (ตัวควบคุม)', rival.c?.id === 'cohort_loan', `${rival.c?.id}`);
+  const mate = born();
+  Object.assign(mate.kin.find((m) => m.cohort), { bond: 90, feud: 'enemy' });
+  check('ใบ 09 คู่อริ ยืมเขาไม่ได้', friendCap(mate, mate.birthYear + 30) === 0);
+  for (const event of [deal.back, deal.gone]) {
+    const held = due(event, feudAt('enemy'));
+    check(`ใบ 09 ${event} ไม่ออกตอนเป็นคู่อริ นัดยังอยู่`, !held.id && !!held.st.lent && held.st.scheduled.some((x) => x.event === event), `${held.id}`);
+    let peer;
+    const made = due(event, (st, p) => { peer = p; p.feud = 'enemy'; });
+    peer.feud = 'rival';
+    let after = null;
+    for (let i = 0; i < 12 && after === null; i++) {
+      made.st.health = 100;
+      const c = nextCard(made.st);
+      if (!c || c.kind === 'death') break;
+      if (c.id === event) after = c.id;
+      else pick(made.st, c);
+    }
+    check(`ใบ 09 ${event} ออกหลังคืนดี`, after === event && !made.st.lent, `${after}`);
+    const lost = due(event, (st, p) => Object.assign(p, { feud: 'enemy', alive: false }));
+    check(`ใบ 09 ${event} เขาตายก่อนคืนดี: ใบปิดเรื่อง ไม่ได้เงิน`, lost.id === deal.closed && lost.paid === 0 && !lost.st.lent, JSON.stringify([lost.id, lost.paid]));
+  }
+
   // ตายก่อนถึงกำหนด: ทายาทรับยอดเดิม
   const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
   if (!p.kin.some((m) => m.role === 'child' && m.alive)) addMember(p, 'child', { born: p.birthYear + p.age - 20 });

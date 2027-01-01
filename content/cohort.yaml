@@ -157,7 +157,7 @@ events:
     category: society
     stage: หนุ่มสาว
     years: [2500, 2650]
-    when: {age: [22, 35], family: [{role: peer, alive: true}], flags: {not: [lent_friend, in_debt]}}
+    when: {age: [22, 35], family: [{role: peer, alive: true, feud: [none, honor, rival]}], flags: {not: [lent_friend, in_debt]}}
     title: "ซองที่พับมาแล้ว"
     text: "{ชื่อเพื่อนรุ่น}นั่งคุยเรื่องอื่นอยู่นาน ก่อนวางซองเปล่าที่พับครึ่งลงบนโต๊ะ บอกว่าจะเปิดร้าน ขาดอยู่ก้อนหนึ่ง 'มีเมื่อไรคืนเมื่อนั้น' มือยังไม่ปล่อยจากซอง"
     choices:
@@ -192,6 +192,7 @@ events:
     category: society
     stage: กลางคน
     years: [2500, 2650]
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}]}
     title: "ซองใบเดิม"
     text: "{ชื่อเพื่อนรุ่น}ยื่นซองที่เหลืองจนกรอบมาให้ ข้างในเป็นเงินครบกับส่วนที่เกินมา หลังซองมีเลขปีเขียนไว้ตั้งแต่วันที่รับไป"
     lend_end: {pay: true, bond: 10}
@@ -203,6 +204,7 @@ events:
     category: society
     stage: กลางคน
     years: [2500, 2650]
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}]}
     title: "ยอดที่ไม่มีใครพูดถึง"
     text: "{ชื่อเพื่อนรุ่น}เจอคุณก็ยังทัก ชวนคุยเรื่องฝนเรื่องของแพง แล้วขอตัวไปก่อน กระดาษจดยอดในลิ้นชักคุณเหลืองลงทุกปี"
     lend_end: {bond: -20}
