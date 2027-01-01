@@ -12697,7 +12697,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
       let seen;
       const { state } = playLife(seed, only, random, (c, s) => {
         if (!s) return;
-        if (s.age >= 28 && s.age < 33) s.outside ??= { kind: 'abroad', from: 28 };
+        // ทับสถานะนอกบ้านอื่น (เช่น บวชเณร) ด้วย: away_block กันแค่ต่างประเทศ
+        if (s.age >= 28 && s.age < 33) { if (s.outside?.from !== 28) s.outside = { kind: 'abroad', from: 28 }; }
         else if (s.outside?.from === 28) delete s.outside;
         if (c.id === away.id) seen = s.age;
       }, st);
