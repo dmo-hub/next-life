@@ -6,10 +6,18 @@ on:
   push:
     branches: [main, 'lane-*/**']
 
+env:
+  # ใบ 515: harness:test แบ่งขนาน · เพิ่มจำนวนส่วนต้องแก้ matrix คู่กัน
+  SHARDS: 3
+
 jobs:
-  gates:
+  shard:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,14 +25,53 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run lint:test
-      # old saves and player collections must survive the change; quick, so they run before harness:test
-      - run: npm run keep
-      - run: npm run save
-      - run: npm run harness:test
+      - run: node scripts/harness-shard.mjs --shard ${{ matrix.shard }}/$SHARDS --out shard-out
         env:
           # the run holds more than the default ~4 GB heap; ticket 497 tracks the cause
           NODE_OPTIONS: --max-old-space-size=8192
+      # a failed shard still reports which checks failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harness-shard-${{ matrix.shard }}
+          path: shard-out/shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
+  # branch protection and the train checks read this job by name
+  gates:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: harness-shard-*
+          path: shard-out
+          merge-multiple: true
+      - name: every harness:test block ran once and passed
+        run: node scripts/harness-shard.mjs --verify shard-out --of $SHARDS --names shard-out/harness-names.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harness-summary
+          path: |
+            shard-out/harness-names.txt
+            shard-out/harness-times.json
+          if-no-files-found: ignore
+      - name: every shard job succeeded
+        if: needs.shard.result != 'success'
+        run: exit 1
+      - run: npm run lint:test
+      # old saves and player collections must survive the change
+      - run: npm run keep
+      - run: npm run save
       - run: npm run site:check
       - run: npm run check:data
       # docs/*.html in the PR must match what build.mjs produces

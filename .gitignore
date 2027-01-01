@@ -32,3 +32,6 @@ node_modules/
 .claude/knowledge/*
 !.claude/knowledge/lore/
 .vscode/
+
+shard-out/
+scripts/.harness-shard-*.mjs
