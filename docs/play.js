@@ -7337,8 +7337,10 @@ function uprightDue(st, year, push) {
   const ev = open[makeRng(mixSeed(st.seed ^ UPRIGHT_SALT, st.age)).int(0, open.length - 1)];
   st.done[ev.id] = true;
   st.fired[ev.id] = { n: 1, age: st.age };
+  const prev = st.uprightAt;
   st.uprightAt = st.age;
   push(ev);
+  st.due.at(-1).uprightPrev = prev;
 }
 
 // ใบ 431: รอบประเมินที่ไม่ถามแล้ว ใช้น้ำหนักของปุ่มแรก "รอผลประเมินตามคิว" · ผ่าน = การ์ดผลใบเดียว ไม่ผ่าน = เงียบ
@@ -8027,6 +8029,14 @@ function drawCard(st) {
       // ใบรับมือยุคถูกเลือกตอนขึ้นปี ก่อนด่านเรียนต่อของปีเดียวกันได้ตอบ — เลิกเรียนไปแล้วใบเรื่องโรงเรียนต้องไม่ออก
       if (card.ev.era && !whenOk(st, card.ev.when)) {
         delete st.done[card.ev.id];
+        return nextCard(st);
+      }
+      // ใบคนซื่อเข้าคิวต้นปี — การ์ดก่อนหน้าในปีเดียวกันอาจทำให้หลุดตำแหน่งหรือล้างตัวนับแล้ว (ใบ 41) · คืนสิทธิ์ให้ออกปีหลังได้
+      if (card.ev.when?.upright && !(whenOk(st, card.ev.when) && awayOk(st, card.ev))) {
+        delete st.done[card.ev.id];
+        delete st.fired[card.ev.id];
+        if (card.uprightPrev === undefined) delete st.uprightAt;
+        else st.uprightAt = card.uprightPrev;
         return nextCard(st);
       }
       // การ์ดรับศิษย์ทอยตอนขึ้นปีเช่นกัน — เกษียณก่อนกำหนดหรือไปบวช/ต่างแดนในปีนั้นแล้วต้องไม่ออก และไม่นับว่าถูกถาม

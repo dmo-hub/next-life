@@ -109,6 +109,7 @@ events:
         merit: [{cat: neutral}]
         effects: {happiness: -2}
       - id: sell_file
+        upright: false
         text: "เอาแฟ้มไปต่อรองกับคนรีด"
         hint: "ราคา: บาปหนัก"
         clears_flags: [badge_clean]
@@ -202,6 +203,7 @@ events:
     text: "สิ้นเดือนแรกที่บรรจุ หัวหน้าฝ่ายส่งใบเบิกค่าล่วงเวลามาให้เซ็น ชื่อคุณอยู่ครบทุกเสาร์อาทิตย์ทั้งที่ไม่เคยมา ทุกคนในฝ่ายเซ็นกันหมดแล้ว"
     choices:
       - id: sign
+        upright: false
         text: "เซ็นตามทุกคน"
         hint: "ราคา: บาปหนัก"
         sets_flags: [took_bribe, desk_bent]
@@ -292,6 +294,7 @@ events:
         merit: [{cat: neutral}]
         effects: {relations: 1, knowledge: 1}
       - id: soft_hand
+        upright: false
         text: "รับ แล้วผ่อนให้เจ้าประจำ"
         hint: "ราคา: บาปหนัก"
         clears_flags: [desk_clean]

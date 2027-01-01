@@ -19,6 +19,7 @@ import { REALMS } from '../../engine/afterlife.mjs';
 import { PAST_GONE, PAST_PROVINCE } from '../../engine/past.mjs';
 import { isObj, isInt, isRange, list, choicesOf, effectSites, textsOf, placeholdersIn, isLedgerPlaceholder, isCondPlaceholder, isMoney } from './util.mjs';
 // คนที่ when.kin_illness เลือกได้ = พ่อแม่ + คนในบ้านที่แกนออกการ์ดแจ้งป่วย (เพื่อนรุ่นไม่แจ้ง)
+const UPRIGHT_OPEN = ['cadet_fixer_offer/pay_secretly', 'career_nepotism_01/take_seat', 'career_nepotism_01/pay_bribe', 'gov_transfer_01/envelope'];
 const KIN_ILL_ROLES = ['parent', 'spouse', 'child', 'grandchild'];
 // ตายในดันเจียนไม่มีกลุ่มสาเหตุของตัวเอง — ลงกลุ่มบาดเจ็บเดิมให้ด่าน causes และสถิติตายตามอายุยังเทียบ WHO ได้
 const DUNGEON_CAUSES = ['accident', 'assault'];
@@ -381,6 +382,8 @@ export const rules = [
       if (w.upright !== undefined && Object.keys(w).some((k) => !['upright', 'office_rank', 'party'].includes(k))) r('.when', 'การ์ดที่ใช้ when.upright กรองได้แค่ upright office_rank party');
       if (w.upright !== undefined) for (const k of ['weight', 'era', 'at_age']) if (e[k] !== undefined) r(`.${k}`, `การ์ดคนซื่อเกมนัดเอง ห้ามมี ${k}`);
       for (const { c, path } of choicesOf(e)) if (c.upright !== undefined && typeof c.upright !== 'boolean') r(`${path}.upright`, 'upright ต้องเป็น true (ปฏิเสธ) หรือ false (โกง)');
+      // ทางที่เกมติดธงรับสินบน/ยักยอกต้องล้างตัวนับความซื่อ · รายชื่อยกเว้น = ฝั่งจ่ายหรือเส้นสาย รอเจ้าของตัดสิน
+      for (const { c, path } of choicesOf(e)) if (c.upright !== false && /"(took_bribe|embezzler)"/.test(JSON.stringify([c.sets_flags, (c.outcomes ?? []).map((o) => o.sets_flags)])) && !UPRIGHT_OPEN.includes(`${e.id}/${c.id}`)) r(`${path}.upright`, 'ทางที่ติดธง took_bribe/embezzler ต้องมี upright: false');
       for (const { node, path } of effectSites(e)) {
         const fx = isObj(node.effects) ? node.effects : {};
         if (fx.office !== undefined && !(fx.office === -1 && (w.in_office === true || w.office_rank))) r(`${path}.effects.office`, 'office ในเนื้อหาใส่ได้แค่ -1 (พ้นตำแหน่ง) บนการ์ดที่มี when.office_rank หรือ in_office: true');

@@ -4650,6 +4650,27 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const three = walk(3, undefined, 'chaonakaona'), none = walk(3), two = walk(2), skip = walk(3, 47);
   check('ใบ 41 ครบเกณฑ์เกมนัดเอง ห่างกัน 4 ปี · ไม่ครบไม่นัด', three === '47,51,55' && none === '47,51' && two === '', `${three} | ${none} | ${two}`);
   check('ใบ 41 ปีเลือกตั้งไม่นัด เลื่อนไปปีถัดไป', skip === '48,52', skip);
+  // เข้าคิวแล้วหลุดตำแหน่ง/ตัวนับถูกล้างก่อนจั่ว = ไม่ออก และคืนสิทธิ์
+  const drop = (lose) => {
+    const st = make(6, 1, 3);
+    st.age = 46;
+    st.office.next = 200;
+    st.health = 100;
+    E.stepYear(st);
+    const queued = st.due.find((x) => x.ev?.when?.upright);
+    const id = queued.ev.id;
+    st.queue = [queued];
+    st.due = [];
+    lose(st);
+    const got = E.nextCard(st);
+    return got.id !== id && !st.done[id] && !st.fired[id] && st.uprightAt === undefined;
+  };
+  check('ใบ 41 หลุดตำแหน่งก่อนจั่ว ใบไม่ออกและคืนสิทธิ์', drop((st) => { st.office = null; }));
+  check('ใบ 41 ตัวนับถูกล้างก่อนจั่ว ใบไม่ออกและคืนสิทธิ์', drop((st) => { delete st.upright; }));
+  const out = make(7, 1, 3);
+  out.officeHold = true;
+  E.setOffice(out, -1);
+  check('ใบ 41 พ้นตำแหน่งแล้วคำสั่งกันขยับขั้นหายไปด้วย', out.officeHold === undefined);
 }
 
 // tld 36 พรรค: บังคับตำแหน่งแล้วเดินปีจริง · เช็กน้ำหนักของพรรคตั้งเองเรียก foundParty ตรง

@@ -179,6 +179,7 @@ events:
           - {weight: 3, ok: true, text: "ส่วนแบ่งเข้ามือทุกสิ้นเดือน เงินเก็บโตเร็วกว่าเงินเดือนเสียอีก", effects: {money: {unit: income_x, amount: 1, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "ฝ่ายตรวจนับสต็อกกะทันหัน ของขาดเป็นคันรถ ชื่อเราอยู่ทุกใบเบิก ถูกไล่ออกวันนั้นเลย", effects: {job: labor, money: {unit: income_x, amount: -1.5}, happiness: -2, relations: -1}, sets_flags: [caught_fraud], merit: [{cat: neutral}]}
       - id: swap_grade
+        upright: false
         text: "แอบใช้ของเกรดต่ำแทนสเปก"
         hint: "ราคา: บาปหนัก"
         sets_flags: [embezzler]
@@ -245,6 +246,7 @@ events:
     text: "ชาวบ้านเลือกให้เป็นเหรัญญิกกองทุนหมู่บ้าน สมุดบัญชีอยู่ในลิ้นชักบ้านเรา ไม่มีใครเปิดดูมาสามปีแล้ว ยอดในสมุดมากกว่าเงินเก็บทั้งชีวิตของเราหลายเท่า"
     choices:
       - id: borrow_quiet
+        upright: false
         text: "ยืมไปหมุนก่อน เดี๋ยวคืน"
         hint: "ราคา: บาปเบา"
         merit: [{cat: greed_harm, level: 1}]
@@ -252,6 +254,7 @@ events:
           - {weight: 2, ok: true, text: "หมุนทันพอดี คืนครบก่อนวันประชุม ยังมีกำไรติดมือ ไม่มีใครรู้", effects: {money: {unit: income_x, amount: 1, grey: true}}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 2, text: "หมุนไม่ทัน วันประชุมใหญ่มีคนขอดูสมุดบัญชี ตัวเลขห่างกันเป็นแสน", effects: {relations: -2, happiness: -2}, sets_flags: [embezzler, caught_fraud], next: fraud_village_meeting_01, merit: [{cat: neutral}]}
       - id: take_and_run
+        upright: false
         text: "เอาเงินก้อนหนีเข้าเมือง"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [embezzler]
@@ -321,6 +324,7 @@ events:
           - {weight: 2, ok: true, text: "โบนัสเข้าบัญชีตามสัญญา ลูกน้องเดินผ่านไม่ทักสักคำ", effects: {money: {unit: income_x, amount: 2, grey: true}, relations: -1}, merit: [{cat: neutral}], sets_flags: [dirty_money]}
           - {weight: 1, text: "ลูกน้องรวมตัวร้องเรียน เจ้าของโยนความผิดมาให้คนเดียว ถูกไล่ออกไม่มีเงินชดเชย", effects: {job: labor, relations: -2, happiness: -2}, merit: [{cat: neutral}]}
       - id: ghost_staff
+        upright: false
         text: "ใส่ชื่อลูกน้องผีเบิกเงินเดือน"
         hint: "ราคา: บาปหนักมาก"
         sets_flags: [embezzler]
