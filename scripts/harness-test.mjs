@@ -1048,6 +1048,10 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
       if (x.age < 15 || x.age > 70) off++;
     }
   }
+  // จับคู่รายใบ: นับแค่จำนวนภาคแล้วสลับภาคสองใบจะยังผ่าน ทั้งที่เรื่องบนดอยไปออกกับคนริมทะเล
+  const HOME = { north: 'เหนือ', northeast: 'ตะวันออกเฉียงเหนือ', central: 'กลาง', east: 'ตะวันออก', west: 'ตะวันตก', south: 'ใต้', bkk: 'กรุงเทพฯ และปริมณฑล' };
+  const wrong = Object.entries(HOME).filter(([k, v]) => local.get(`drift_local_${k}_01`)?.when.region?.join() !== v).map(([k]) => k);
+  check('ใบ 222 ใบของภาคไหนออกภาคนั้น', wrong.length === 0, `ผิดคู่ ${wrong.join(' ') || 0}`);
   check('ใบ 222 เจ็ดใบเจ็ดภาค นัดได้ครบทุกใบ', local.size === 7 && regions.size === 7 && seen.size === 7, `ใบ ${local.size} · ภาค ${regions.size} · นัดได้ ${seen.size}`);
   check('ใบ 222 นัดเฉพาะคนภาคของใบ อายุ 15–70 · ชาติแรกไม่นัด', outside === 0 && off === 0 && first === 0, `ผิดภาค ${outside} · ผิดอายุ ${off} · ชาติแรก ${first}`);
 }
