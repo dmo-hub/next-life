@@ -405,6 +405,18 @@ export const rules = [
     },
   },
   {
+    id: 'show-if-shape',
+    desc: 'show_if / hide_if: flags (รวมใต้ not) ต้องเป็น {has: [...], not: [...]}',
+    event(e, ctx, r) {
+      // แกนอ่านแค่ .has/.not รูปอื่น (เช่น array) ผ่านเสมอ: show_if เห็นทุกคน · hide_if ซ่อนทุกคน
+      for (const { c, path } of choicesOf(e)) for (const k of ['show_if', 'hide_if']) {
+        for (const [at, f] of [['flags', c[k]?.flags], ['not.flags', c[k]?.not?.flags]]) {
+          if (f !== undefined && (!isObj(f) || ['has', 'not'].some((q) => f[q] !== undefined && !Array.isArray(f[q])))) r(`${path}.${k}.${at}`, 'flags ต้องเป็น {has: [...], not: [...]}');
+        }
+      }
+    },
+  },
+  {
     id: 'when-shape',
     desc: 'เงื่อนไขเกิดแบบประกาศ: ช่วงอายุ/ปี · ฐานะ · ภาค · เพศ · ค่าสถานะ min/max · ธง has/not · สมาชิกครอบครัว — ค่าต้องอยู่ในรายการ',
     event(e, ctx, r) {
