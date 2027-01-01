@@ -87,6 +87,7 @@ export const PLACEHOLDERS = {
   ชื่อลูกติด: 'ก'.repeat(20),
   ชื่อศิษย์: 'ก'.repeat(20),
   ชื่อเพื่อนรุ่น: 'ก'.repeat(20),
+  ชื่อเพื่อน: 'ก'.repeat(20),
   งานเพื่อนรุ่น: 'เคยเป็นช่างเทคนิค',
   บ้านเพื่อนรุ่น: 'แต่งงานแล้ว มีลูก 9 คน',
   ชื่อหลาน: 'ก'.repeat(20),
@@ -152,4 +153,4 @@ export const FLAG_RE = /^[a-z][a-z0-9_]*(:[a-z0-9_]+)?$/;
 export const ID_RE = /^[a-z][a-z0-9_]*$/;
 export const YEAR_MIN = 2400;
 export const YEAR_MAX = 2700;
-export const FAMILY_ROLES = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'sibling', 'stepchild', 'disciple'];
+export const FAMILY_ROLES = ['parent', 'partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'sibling', 'stepchild', 'disciple', 'friend'];
