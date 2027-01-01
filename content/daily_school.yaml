@@ -546,7 +546,7 @@ events:
     stage: ทำงาน
     years: [2500, 2650]
     weight: 60
-    when: {age: [34, 45], flags: {not: [kid_voc_talk]}, family: [{role: child, alive: true, age: [18, 19], path: {p2: voc}}]}
+    when: {age: [34, 45], flags: {not: [kid_voc_talk]}, family: [{role: child, alive: true, age: [18, 19], path: {p2: voc}, path_not: {p3: [uni, work]}}]}
     title: "ลูกจบ ปวช."
     text: "{ชื่อลูก}จบ ปวช.แล้ว ครูฝึกที่โรงงานบอกว่ามีที่ให้ต่อ ปวส.อีกสองปี เรียนไปฝึกไป หรือจะเข้างานเลยตอนนี้ก็มีคนรับ ลูกถือใบแสดงผลการเรียนยืนรอฟังคำตอบ"
     choices:
@@ -582,7 +582,7 @@ events:
     stage: กลางคน
     years: [2500, 2650]
     weight: 60
-    when: {age: [46, 50], flags: {not: [kid_voc_talk]}, family: [{role: child, alive: true, age: [18, 19], path: {p2: voc}}]}
+    when: {age: [46, 50], flags: {not: [kid_voc_talk]}, family: [{role: child, alive: true, age: [18, 19], path: {p2: voc}, path_not: {p3: [uni, work]}}]}
     title: "ลูกจบ ปวช."
     text: "{ชื่อลูก}จบ ปวช.แล้ว ครูฝึกที่โรงงานบอกว่ามีที่ให้ต่อ ปวส.อีกสองปี เรียนไปฝึกไป หรือจะเข้างานเลยตอนนี้ก็มีคนรับ ลูกถือใบแสดงผลการเรียนยืนรอฟังคำตอบ"
     choices:
