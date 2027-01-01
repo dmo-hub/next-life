@@ -83,6 +83,17 @@ export const loopYears = (net) => Math.min(LOOP.cap, LOOP.base + Math.floor(Math
 // ภูมิทุกข์ตัดจากบาปส่วนที่เกิน · loopYears กับ REALMS.upTo ยังใช้กับเซฟที่ตัดสินไว้ก่อนมีช่อง segments (decisions 187)
 export const BOOKS = { sin: { at: 8, div: 2 }, merit: { at: 25, div: 3 } };
 export const SIN_REALMS = [{ id: 'beast', under: 6 }, { id: 'peta', under: 15 }, { id: 'hell', under: Infinity }];
+// ขุมนรก (tld203 · decisions 1341-1346): ตัดจากบาปส่วนที่เกินเล่มเดียวกับปีทิพย์ · ขุมที่ 9 = โลกันตร์
+// ชื่อขุมเป็นป้ายแยก realm.name ยังเป็น "นรก" — ฉายา fam_no_hell เทียบชื่อภูมิ
+export const PITS = { names: ['สัญชีพ', 'กาลสูตต', 'สังฆาฏ', 'โรรุพ', 'มหาโรรุพ', 'ดาป', 'มหาดาป', 'อวีจี', 'โลกันตร์'], from: [15, 18, 21, 24, 27, 30, 33, 36, 40], depth: ['shallow', 'shallow', 'mid', 'mid', 'deep', 'deep', 'deep', 'deep', 'lokantara'] };
+export const PIT_DEPTHS = [...new Set(PITS.depth)];
+export const LOKANTARA = PITS.names.length;
+// ลึกลดช้า · โลกันตร์ไม่ลดและการ์ดใบละหลายปี (สัตว์นรกไม่ตายจนกรรมสิ้น)
+export const PIT_DRAIN = { shallow: 2, mid: 1.5, deep: 1, lokantara: 0 };
+export const LOKANTARA_STEP = 5;
+export const pitFor = (excess) => Math.max(1, PITS.from.filter((x) => excess >= x).length);
+export const pitDepth = (pit) => PITS.depth[pit - 1];
+export const pitLabel = (pit) => (pit === LOKANTARA ? ` ${PITS.names[pit - 1]}` : ` ขุม${PITS.names[pit - 1]}`);
 export function segmentsOf(ledger, brahma = false) {
   if (brahma && ledger.sin < BRAHMA.sinUnder) return [{ book: 'merit', realm: 'brahma', years: BRAHMA.years, step: BRAHMA.step }];
   const out = [];
@@ -92,12 +103,19 @@ export function segmentsOf(ledger, brahma = false) {
     if (excess < 0) continue;
     const realm = book === 'merit' ? 'deva' : SIN_REALMS.find((r) => excess < r.under).id;
     const years = Math.min(left, LOOP.base + Math.floor(excess / b.div));
-    if (years) out.push({ book, realm, years });
+    const pit = realm === 'hell' ? pitFor(excess) : 0;
+    if (years) out.push({ book, realm, years, ...(pit && { pit }), ...(pit === LOKANTARA && { step: LOKANTARA_STEP }) });
     left -= years;
   }
   return out.length ? out : [{ book: null, realm: 'human', years: LOOP.base }];
 }
 const realmById = (id) => REALMS.find((r) => r.id === id);
+// เซฟกลางวงก่อนมีขุมคิดจากบัญชีตอนโหลด · ไม่ให้ตกโลกันตร์กลางวง (ปุ่มปล่อยวางจะหายระหว่างเล่น)
+function loopPit(af) {
+  const l = af.loop;
+  if (l.realm !== 'hell') return 0;
+  return l.segs?.[l.at].pit ?? Math.min(LOKANTARA - 1, pitFor(af.st.ledger.sin - BOOKS.sin.at));
+}
 
 // ส่งต่อข้ามชาติ (ใบ 09): ฝั่งที่ชี้ปลายทางถูกหักไปส่วนหนึ่งก่อน แล้วสุ่มส่งต่อ min–max ของที่เหลือ
 export const CARRY = { spend: 0.5, min: 0.3, max: 0.7 };
@@ -206,6 +224,12 @@ function pickScene(af, scene, rng = af.rng) {
   // ancestor ใช้ใบกลาง: ไม่มีใบของพรหม ฉากนั้นเล่าเรื่องลูกหลานบนโลก ไม่ใช่ชีวิตในภูมิ
   if (realm === 'brahma' && (scene === 'realm' || scene === 'loop')) pool = pool.filter((e) => e.realm?.includes(realm) && !(scene === 'loop' && af.loop.seen?.includes(e.id)));
   if (scene === 'loop') pool = omenPick(af.loop, pool);
+  // โลกันตร์รับเฉพาะใบของตัวเอง (ไม่มียมบาลและสังคม) · ขุมอื่นรับใบกลางกับใบของระดับตัวเอง
+  if (scene === 'loop') {
+    const pit = loopPit(af);
+    const depth = pit && pitDepth(pit);
+    pool = pool.filter((e) => (depth === 'lokantara' ? e.depth === depth : !e.depth || e.depth === depth));
+  }
   if (!pool.length) throw new Error(`ไม่มีฉาก ${scene} ที่ออกได้ (ภูมิ ${realm})`);
   if (scene === 'loop' && (realm === 'hell' || realm === 'deva')) pool = hellPile(af, pool);
   return weighted(rng, pool, pool.map((e) => (e.weight ?? 1) * poolMultiplier(af.st, e.multipliers)));
@@ -298,8 +322,9 @@ function verdictCard(af) {
   // ชาติไทยตอนปรโลกเปิดยังไม่บอกจำนวนปี (decisions 977 978): คนที่ไม่เข้าวงต้องไม่เห็นตัวเลข · รวมคนถูกเรียกตัว
   const untold = !af.from && af.steps.includes('loop') && dlcOpen(af.st, 'afterlife') && (loops || term > 0);
   // 2 ช่วง = บาปก่อนเสมอ · ชาติไทยยังไม่บอกจำนวนปี (decisions 977)
-  const both = next && (untold ? `ไปภูมิ${realm.name}ก่อน แล้วจึงขึ้นภูมิ${next.name}` : loops ? `ไปภูมิ${realm.name} กำหนด ${segments[0].years} ปีทิพย์ แล้วขึ้นภูมิ${next.name}อีก ${segments[1].years} ปีทิพย์` : `ไปภูมิ${realm.name}ก่อน แล้วจึงขึ้นภูมิ${next.name}`);
-  const where = both || (untold ? (realm.id === 'human' ? 'รอเกิดเป็นมนุษย์' : `ไปภูมิ${realm.name}`) : loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name} กำหนด ${term} ปีของภูมินั้น`);
+  const pit = segments[0].pit ? pitLabel(segments[0].pit) : '';
+  const both = next && (untold ? `ไปภูมิ${realm.name}${pit}ก่อน แล้วจึงขึ้นภูมิ${next.name}` : loops ? `ไปภูมิ${realm.name}${pit} กำหนด ${segments[0].years} ปีทิพย์ แล้วขึ้นภูมิ${next.name}อีก ${segments[1].years} ปีทิพย์` : `ไปภูมิ${realm.name}${pit}ก่อน แล้วจึงขึ้นภูมิ${next.name}`);
+  const where = both || (untold ? (realm.id === 'human' ? 'รอเกิดเป็นมนุษย์' : `ไปภูมิ${realm.name}${pit}`) : loops ? (realm.id === 'human' ? `รอเกิดเป็นมนุษย์อีก ${term} ปีทิพย์` : `ไปภูมิ${realm.name}${pit} กำหนด ${term} ปีทิพย์`) : realm.id === 'human' ? 'ไปเกิดเป็นมนุษย์ทันที ไม่ต้องรอ' : `ไปภูมิ${realm.name}${pit} กำหนด ${term} ปีของภูมินั้น`);
   const back = af.from ? `ดวงวิญญาณของ${af.from.name}ถูกดึงกลับจากต่างโลกมายืนหน้าปรโลกอีกครั้ง ` : '';
   // ชาติต่างโลกให้สกิลบนการ์ดจบของมันแล้ว — ตอนกลับมาปรโลกจึงไม่ให้ซ้ำจากชีวิตไทยเดิม
   const earn = af.from ? [] : thaiEarn(af.st);
@@ -642,7 +667,8 @@ function loopEmit(af, card) {
   const l = af.loop;
   l.cards++;
   const { rng, cards, seen, ...view } = l;
-  return { stage: AFTERLIFE_STAGE, ...card, loop: { ...view, year: card.kind === 'scene' ? l.year + 1 : l.year } };
+  const pit = loopPit(af);
+  return { stage: AFTERLIFE_STAGE, ...card, loop: { ...view, ...(pit && { pit }), year: card.kind === 'scene' ? l.year + 1 : l.year } };
 }
 
 function loopFx(c) {
@@ -680,7 +706,7 @@ function loopCard(af) {
     ...choiceHints(ev, af.st),
     fx: ev.choices.map(loopFx),
     // ไม่อยู่ใน choices — บอทเลือกตัวเลือกไม่เห็น · เลขต่อท้าย เซฟเดิมไม่เลื่อน
-    letGo: ev.choices.length,
+    ...(loopPit(af) !== LOKANTARA && { letGo: ev.choices.length }),
   }));
 }
 
@@ -703,7 +729,7 @@ function addLoop(l, fx = {}) {
 
 // ผลในวงลงค่าวงอย่างเดียว · ป้ายบุญบาปบนการ์ดวงเป็น neutral (ด่าน lint) จึงไม่ลงบัญชี · ปีเดินหลังผลการ์ด
 function chooseLoop(af, ev, idx) {
-  if (idx === ev.choices.length) {
+  if (idx === ev.choices.length && loopPit(af) !== LOKANTARA) {
     af.pending = null;
     af.loop.end = 'released';
     return;
@@ -716,7 +742,8 @@ function chooseLoop(af, ev, idx) {
   const o = c.outcomes?.length ? weighted(l.rng, c.outcomes, c.outcomes.map((x) => x.weight * poolMultiplier(af.st, x.multipliers))) : null;
   if (o) addLoop(l, o.effects);
   const step = l.segs?.[l.at].step ?? 1;
-  l.health = clamp100(l.health - LOOP.drain * step);
+  const pit = loopPit(af);
+  l.health = clamp100(l.health - (pit ? PIT_DRAIN[pitDepth(pit)] : LOOP.drain) * step);
   l.year = Math.min(l.years, l.year + step);
   // เจอคนในใบ meet: ทางที่เลือกมี memo = เรื่องที่เกมจำไว้ให้ใบ again หยิบกลับมา
   const who = acqWho(l, ev);

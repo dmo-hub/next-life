@@ -1,6 +1,6 @@
 // กติกาฉากช่วงที่ 7 (B06): ฉากระหว่างชาติอ่านโดย afterlife.mjs ไม่ใช่ลูปชีวิต — ฟิลด์ที่ลูปชีวิตใช้จึงไม่มีผลที่นี่
 import { AFTERLIFE_STAGE, STAT_KEYS, CATEGORIES } from './vocab.mjs';
-import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS, BRAHMA } from '../../engine/afterlife.mjs';
+import { SCENES, REALM_SCENES, REALMS, LOOP_KEYS, BRAHMA, PIT_DEPTHS, LOOP, LOKANTARA_STEP } from '../../engine/afterlife.mjs';
 import { COURT_SCENES, NEAR_DEATH } from '../../engine/court.mjs';
 import { meritId, SIN_CATS } from '../../engine/merit.mjs';
 import { isObj, list, choicesOf, effectSites } from './util.mjs';
@@ -90,6 +90,26 @@ export const rules = [
           if (fit.length < min) r(xs[0], '', `scene ${scene}${realm ? ` ภูมิ ${realm}` : ''} ${min > 1 ? `ต้องมีใบที่ไม่มี when อย่างน้อย ${min} ใบ มี ${fit.length}` : 'ไม่มีใบที่ไม่มี when'}`);
         }
       }
+    },
+  },
+  {
+    id: 'hell-depth',
+    desc: `ขุมนรก (tld203): depth = ${PIT_DEPTHS.join('|')} ใช้ได้เฉพาะ scene loop realm [hell] · ใบ lokantara ไม่ขยับชีวิตทิพย์ ไม่มี meet/again และมีใบที่ไม่มี when พอไม่ให้วนถี่`,
+    event(e, ctx, r) {
+      if (e.depth === undefined) return;
+      if (!(e.scene === 'loop' && list(e.realm).join() === 'hell')) r('.depth', 'depth ใช้ได้เฉพาะ scene loop realm [hell]');
+      if (!PIT_DEPTHS.includes(e.depth)) r('.depth', `depth ต้องเป็นหนึ่งใน ${PIT_DEPTHS.join(' ')}`);
+      if (e.depth !== 'lokantara') return;
+      // สัตว์นรกในโลกันตร์ไม่ตายจนกรรมสิ้น — ผลที่ลดชีวิตทิพย์จะพาออกก่อนครบปี
+      for (const { node, path } of effectSites(e)) if (node.effects?.health !== undefined) r(`${path}.effects.health`, 'ใบโลกันตร์ไม่ขยับชีวิตทิพย์');
+      for (const k of ['meet', 'again']) if (e[k] !== undefined) r(`.${k}`, `ใบโลกันตร์ไม่มี ${k}`);
+    },
+    all(events, ctx, r) {
+      const deep = events.filter((x) => x.e.depth !== undefined);
+      if (!deep.length) return;
+      const min = Math.ceil(LOOP.cap / LOKANTARA_STEP / 2);
+      const n = deep.filter((x) => x.e.depth === 'lokantara' && x.e.when === undefined).length;
+      if (n < min) r(deep[0], '', `ใบโลกันตร์ที่ไม่มี when ต้องมีอย่างน้อย ${min} ใบ มี ${n}`);
     },
   },
   {

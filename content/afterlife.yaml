@@ -3347,3 +3347,315 @@ events:
       - text: "กำที่วางแขนไว้แน่น"
         effects: {happiness: -1}
         merit: [{cat: neutral}]
+
+  # ขุมนรก (tld203) · แหล่ง: เกมแต่ง (ความมืดและน้ำของโลกันตร์ตามไตรภูมิ) · ข้อความร่าง เจ้าของยังไม่อ่าน
+  - id: after_loop_hell_shallow_bell_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: shallow
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ระฆังพัก"
+    text: "ขุมนี้ยังมีระฆังบอกพัก ได้ยินแล้วทุกคนวางของลงพร้อมกัน นั่งได้ชั่วหม้อข้าวเดือด แล้วระฆังก็ดังอีกที"
+    choices:
+      - text: "นั่งให้เต็มเวลา"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามคนข้าง ๆ ว่ามานานแค่ไหน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "นับว่าระฆังดังกี่หน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ทำต่อไม่หยุดพัก"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_shallow_gate_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: shallow
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงจากอีกฝั่งกำแพง"
+    text: "กำแพงตรงนี้บาง ได้ยินเสียงตลาด เสียงคนเรียกกันกินข้าว แว่วเข้ามาเป็นพัก ๆ แล้วก็หายไป"
+    choices:
+      - text: "แนบหูฟังจนเสียงหาย"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ตะโกนตอบกลับไป"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินออกห่างจากกำแพง"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เรียกคนข้าง ๆ มาฟังด้วยกัน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_shallow_list_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: shallow
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ป้ายวันพ้นโทษ"
+    text: "ป้ายไม้เขียนชื่อกับวันพ้นแขวนไว้เป็นแถว บางแผ่นถูกปลดไปแล้วเหลือแต่ตะปู แผ่นของคุณยังอยู่ ตัวเลขเลือนไปครึ่งหนึ่ง"
+    choices:
+      - text: "เพ่งอ่านตัวเลขที่เหลือ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "มองตะปูของคนที่ไปแล้ว"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "อ่านป้ายให้คนที่มองไม่ชัด"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เดินผ่านไป ไม่อยากรู้"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_mid_heat_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: mid
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "หินเย็นแผ่นเดียว"
+    text: "พื้นเป็นเหล็กอุ่นจนต้องสลับเท้ายืน มีแผ่นหินเย็นอยู่แผ่นเดียว พอดีสองคนถ้ายืนชิดกัน"
+    choices:
+      - text: "ขยับให้อีกคนขึ้นมายืนด้วย"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ยืนคนเดียวให้นานที่สุด"
+        effects: {happiness: 1, relations: -1}
+        merit: [{cat: neutral}]
+      - text: "สลับเท้าอยู่ข้างล่างต่อไป"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งลงทั้งที่ร้อน"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_mid_name_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: mid
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ชื่อที่เริ่มเลือน"
+    text: "มีคนถามชื่อคุณ คุณอ้าปากจะตอบ แล้วนิ่งไปนานกว่าจะนึกออก เขารอจนได้ยินครบทั้งชื่อ"
+    choices:
+      - text: "พูดชื่อตัวเองซ้ำจนแน่ใจ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ถามชื่อเขากลับ แล้วจำไว้"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "ตอบชื่อเล่นสมัยเด็ก"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "บอกว่าชื่อไม่สำคัญแล้ว"
+        effects: {happiness: -1, knowledge: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_mid_road_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: mid
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ทางที่วนกลับมา"
+    text: "เดินมาครบรอบก็เจอก้อนหินที่คุณวางไว้เป็นเครื่องหมาย ข้าง ๆ มีหินอีกหลายก้อนที่คนอื่นวางไว้"
+    choices:
+      - text: "วางหินเพิ่มอีกก้อน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "นั่งพักข้างกองหิน"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "เรียงหินที่ล้มของคนอื่นให้"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "เตะกองหินกระจาย"
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_deep_still_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: deep
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "ขีดบนผนัง"
+    text: "ที่ขุมลึกไม่มีกลางวันกลางคืน ขีดที่คุณขีดไว้เต็มผนังสามด้าน แล้วคุณจำไม่ได้ว่าเริ่มจากด้านไหน"
+    choices:
+      - text: "นับใหม่จากขีดที่จำได้"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เลิกนับ"
+        effects: {happiness: 1, knowledge: -1}
+        merit: [{cat: neutral}]
+      - text: "ขีดให้คนที่ยกมือไม่ขึ้น"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ลูบรอยขีดเก่าทีละเส้น"
+        effects: {happiness: -1, knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_deep_memory_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: deep
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "กลิ่นข้าวสุก"
+    text: "จู่ ๆ ก็ได้กลิ่นข้าวเพิ่งหุง ที่นี่ไม่มีใครหุงข้าว กลิ่นอยู่นานพอให้นึกถึงครัวหลังหนึ่งได้ทั้งหลัง"
+    choices:
+      - text: "หลับตานึกถึงครัวนั้น"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "นึกว่าใครเคยนั่งกินด้วยกัน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "เดินตามกลิ่นไปจนหมดแรง"
+        effects: {knowledge: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "กลั้นหายใจรอให้กลิ่นหมด"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_deep_voice_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: deep
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงของตัวเอง"
+    text: "คุณไม่ได้พูดกับใครมานาน พอลองเปล่งเสียง เสียงที่ออกมาแหบจนคิดว่าเป็นของคนอื่น"
+    choices:
+      - text: "ฮัมเพลงที่พอจำได้"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "พูดกับคนที่นอนอยู่ใกล้ ๆ"
+        effects: {relations: 1, health: -1}
+        merit: [{cat: neutral}]
+      - text: "ท่องเรื่องที่เกิดขึ้นตามลำดับ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "เงียบต่อไป"
+        effects: {happiness: -1, relations: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_lokan_dark_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: lokantara
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "มืดจนไม่เห็นมือ"
+    text: "ไม่มีพื้น ไม่มีฟ้า มีผนังเย็นให้เกาะอยู่ด้านเดียว คุณยกมือขึ้นมาตรงหน้า มองไม่เห็นอะไรเลย"
+    choices:
+      - text: "เกาะผนังไว้ให้แน่น"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นึกหน้าคนที่บ้าน"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "คลำไปทีละคืบ"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "อยู่นิ่ง ๆ รอ"
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_lokan_water_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: lokantara
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เสียงน้ำข้างล่าง"
+    text: "ข้างล่างมีน้ำ ได้ยินมันขยับช้า ๆ ไม่รู้ว่าลึกแค่ไหน และไม่รู้ว่าอยู่ใกล้หรือไกล"
+    choices:
+      - text: "ฟังจังหวะน้ำไปเรื่อย ๆ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ดึงตัวขึ้นให้สูงอีกหน่อย"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นึกถึงแม่น้ำที่เคยข้าม"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "นับระลอกที่ได้ยิน"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_lokan_flash_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: lokantara
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "สว่างชั่วพริบตา"
+    text: "แสงวาบขึ้นทีหนึ่ง สั้นเท่าฟ้าแลบ คุณเห็นว่ามีคนอื่นเกาะผนังอยู่เต็มไปหมด แล้วก็มืดเหมือนเดิม"
+    choices:
+      - text: "จำภาพที่เห็นไว้"
+        effects: {knowledge: 1}
+        merit: [{cat: neutral}]
+      - text: "ส่งเสียงบอกว่าอยู่ตรงนี้"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "หลับตารอแสงครั้งต่อไป"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "บอกตัวเองว่าตาฝาด"
+        effects: {happiness: -1}
+        merit: [{cat: neutral}]
+
+  - id: after_loop_hell_lokan_wait_01
+    type: B
+    stage: ระหว่างชาติ
+    scene: loop
+    realm: [hell]
+    depth: lokantara
+    years: [2400, 2700]
+    lore_ref: lore-afterlife.md#2
+    title: "เรื่องเดิมที่วนกลับมา"
+    text: "คุณเลิกถามว่าผ่านมานานแค่ไหน ความหิวมาแล้วก็อยู่ ความคิดวนกลับมาที่เรื่องเดียว เรื่องที่ทำไว้ตอนยังมีลมหายใจ"
+    choices:
+      - text: "คิดให้จบเรื่อง"
+        effects: {knowledge: 1, happiness: -1}
+        merit: [{cat: neutral}]
+      - text: "นึกคำที่ยังไม่ได้บอก"
+        effects: {relations: 1}
+        merit: [{cat: neutral}]
+      - text: "นึกถึงวันที่บ้านยังเปิดไฟรอ"
+        effects: {happiness: 1}
+        merit: [{cat: neutral}]
+      - text: "ไม่คิดอะไรอีก"
+        effects: {knowledge: -1}
+        merit: [{cat: neutral}]
