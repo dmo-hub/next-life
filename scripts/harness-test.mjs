@@ -11117,9 +11117,14 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
   check('tld06 ช่องงาน/บ้าน: เพื่อนตายแล้วหยุดที่ตอนตาย', then !== later && slotAt(70) === then);
   // ตารางหน้าจบ: เทียบกับเส้นชีวิตดิบและ state ตรง ๆ ไม่ผ่าน cohortNow
   const tab = { n: 0, bad: 0, short: 0, seen: new Set() };
+  // คนที่เจอการ์ดชิงตำแหน่ง เพื่อนได้งานตามสายของการ์ด (tld 49) · คำเขียนตรง ๆ และอ่านสายจากการ์ดที่ออกจริง ไม่อ่านค่าที่ engine จดไว้
+  const RIVAL_WORK = { gov: 'รับราชการ', army: 'เป็นทหาร', police: 'เป็นตำรวจ', private: 'ทำงานบริษัท', farmer: 'ค้าขาย', service: 'ค้าขาย' };
   for (let i = 0; i < 120; i++) {
-    let end = null;
-    const st = playLife(mixSeed(6, i), cards, BOTS.สุ่ม, (card) => { if (card.kind === 'death') end = card; }).state;
+    let end = null, rivalWork = null;
+    const st = playLife(mixSeed(6, i), cards, BOTS.สุ่ม, (card, s) => {
+      if (card.kind === 'death') end = card;
+      if (card.id === 'promo_rival') rivalWork = RIVAL_WORK[s.ladder.id === 'trade' ? s.occupation : s.ladder.id];
+    }).state;
     if (!end) continue;
     if (end.short) { tab.short++; if (end.cohort) tab.bad++; continue; }
     tab.n++;
@@ -11129,12 +11134,14 @@ for (const [a, b] of rows) console.log(`${a.padEnd(w)}  ${b}`);
     const ok = end.cohort?.name === f.name && Object.keys(rows).join() === 'อายุ,งาน,ลูก,สาเหตุ'
       && num(rows.อายุ[0]) === st.age && num(rows.อายุ[1]) === at && rows.อายุ[1].includes('ยังอยู่') === f.alive
       && num(rows.ลูก[0]) === st.kin.filter((m) => m.role === 'child').length && num(rows.ลูก[1]) === l.kids.filter((x) => x <= at).length
-      && (at < st.content.era.cohort.workFrom[l.level] ? /^ยัง(ไม่ทำงาน|เรียนอยู่)$/.test(rows.งาน[1]) : rows.งาน[1].endsWith(COHORT_JOB_WORDS[l.job]))
+      && (rivalWork ? rows.งาน[1] === (at >= st.content.era.cohort.retireAt ? `เคย${rivalWork}` : rivalWork)
+        : at < st.content.era.cohort.workFrom[l.level] ? /^ยัง(ไม่ทำงาน|เรียนอยู่)$/.test(rows.งาน[1]) : rows.งาน[1].endsWith(COHORT_JOB_WORDS[l.job]))
       && (rows.สาเหตุ[1] === '–') === f.alive && Object.values(rows).flat().every((v) => v && !/undefined|null|NaN/.test(v));
     if (!ok) tab.bad++;
     tab.seen.add(f.alive ? 'อยู่' : 'ตายก่อน');
+    if (rivalWork) tab.met = (tab.met ?? 0) + 1;
   }
-  check('tld06 ตารางจบ: ทุกแถวตรงเส้นชีวิตของเรากับเพื่อน · ใบเด็กไม่มีตาราง', tab.n > 0 && tab.short > 0 && tab.bad === 0 && tab.seen.size === 2, `ตาราง ${tab.n} · ใบเด็ก ${tab.short} · ผิด ${tab.bad} · ${[...tab.seen].join('/')}`);
+  check('tld06 ตารางจบ: ทุกแถวตรงเส้นชีวิตของเรากับเพื่อน · ใบเด็กไม่มีตาราง', tab.n > 0 && tab.short > 0 && tab.bad === 0 && tab.seen.size === 2 && tab.met > 0 && tab.met < tab.n, `ตาราง ${tab.n} · ใบเด็ก ${tab.short} · เจอการ์ด ${tab.met} · ผิด ${tab.bad} · ${[...tab.seen].join('/')}`);
   const kidGone = newLife(mixSeed(6, 3), content);
   kidGone.age = 40;
   Object.assign(cohortOf(kidGone), { alive: false, diedAge: 3, cause: 'self_harm' });
@@ -12723,6 +12730,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('tld49 ระดับแค้น: สู้ = คู่ปรับ · ใส่ร้าย = อริ เลื่อนแน่ · ถอย = นับถือกัน', fight.family[0].feud === 'rival' && slander.family[0].feud === 'enemy' && slander.outcomes.length === 1 && slander.outcomes[0].effects.promote === 1 && quit.family[0].feud === 'honor' && quit.outcomes[0].effects.promote === 0);
   const [foeFight, foeSlander, foeQuit] = R.askRivalPromo(life('gov', 0, { feud: 'enemy' })).choices;
   check('tld49 เป็นอริอยู่แล้ว: สู้กับถอยไม่ล้างแค้น', !foeFight.family && !foeQuit.family);
+  check('tld49 เป็นอริอยู่แล้ว: ถอนชื่อใช้ประโยคคู่อริ · ไม่เป็นอริใช้ประโยคเดิม', foeQuit.outcomes[0].text.startsWith('เขารับไปเหมือนเป็นของเขาอยู่แล้ว') && quit.outcomes[0].text.startsWith('เขาได้โต๊ะริมหน้าต่าง'));
   check('tld49 เป็นอริอยู่แล้ว: ชนะ แพ้ ใส่ร้าย ใช้ประโยคคู่อริ', foeFight.outcomes[0].text.startsWith('เขาลุกออกไปก่อนใคร') && foeFight.outcomes[1].text.startsWith('เขาเดินผ่านคุณช้า') && foeSlander.outcomes[0].text.startsWith('อีกสามวันมีคนมาบอก'));
   const trade = (occupation) => { const x = life('trade'); x.occupation = occupation; const c = R.askRivalPromo(x); return [c.title, c.choices[1].text, cohortOf(x).work]; };
   check('tld49 ชาวนากับค้าขาย: หัวการ์ดกับปุ่มแยกสาย · คู่แข่งจดงานค้าขาย', JSON.stringify([trade('farmer'), trade('service')]) === JSON.stringify([['เก้าอี้ตัวเดียว', 'เอาเรื่องเขาไปเล่าให้กรรมการ', 'ค้าขาย'], ['ห้องหัวมุมห้องเดียว', 'เอาเรื่องเขาไปบอกเจ้าของตึก', 'ค้าขาย']]));

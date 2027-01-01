@@ -226,6 +226,7 @@ const RIVAL_FOE = {
   win: 'เขาลุกออกไปก่อนใคร ไม่มองหน้าคุณ',
   lose: 'เขาเดินผ่านคุณช้า ๆ แล้วยิ้มให้คนข้างหลัง',
   slander: 'อีกสามวันมีคนมาบอกว่า เขารู้แล้วว่าเป็นคุณ',
+  yield: 'เขารับไปเหมือนเป็นของเขาอยู่แล้ว ไม่ได้หันมาทางคุณ',
 };
 // ขั้นบนสุดของสายที่มีขั้นเฉพาะอาชีพ
 const occTop = (st) => !!ladderOf(st).byOcc?.[st.occupation] && st.ladder.rank + 2 === stepsOf(st).length;
@@ -273,7 +274,7 @@ function rivalPromoCard(st) {
         text: 'ถอนชื่อ ให้เขาได้ไป',
         merit: RIVAL_YIELD,
         ...feud('honor'),
-        outcomes: [{ weight: 1, text: scene.yield, effects: { promote: 0 } }],
+        outcomes: [{ weight: 1, text: line.yield, effects: { promote: 0 } }],
       },
     ],
   };
