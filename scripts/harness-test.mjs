@@ -12703,6 +12703,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
 
 // ใบ 12 แกน: เพื่อนรุ่นกับเพื่อนคนที่สองเป็นคนละเป้า · วงมีไม่เกินสองคน · รู้ล่วงหน้าหนึ่งปีว่าใครจะจากไป
 {
+  const { CHRONIC: CHRONIC12 } = await import('../src/engine/death.mjs');
   const E = await import('../src/engine/index.mjs');
   const content = loadContent();
   const life = (seed = 12) => newLife(mixSeed(seed, 1), content);
@@ -12792,19 +12793,27 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     check('ใบ 12 คู่แข่งคนใหม่แทนคนที่ตาย วงยังไม่เกินสอง', !!heir && E.familyOk(st, { role: 'friend', alive: true, count: [2, 2] }) && E.addMember(st, 'friend') === null, '');
   }
   {
-    // ตัวทำนายต้องตรงกับการทอยจริงของปีถัดไปทุกคน ทั้งคนที่ตายและคนที่รอด
-    let wrong = 0, dead = 0, alive = 0;
-    for (let seed = 0; seed < 600; seed++) {
+    // ตัวทำนายต้องตรงกับการทอยจริงของปีถัดไปทุกคน: บอกลาเฉพาะคนที่จะตายด้วยโรคเรื้อรัง และการถามไม่ทิ้งร่องรอยบนตัวเพื่อน
+    let wrong = 0, sick = 0, sudden = 0, alive = 0, marked = 0;
+    // เดินทีละปี: นัดโรคเรื้อรังเกิดล่วงหน้าหลายปี กระโดดอายุแล้วจะไม่มีใครป่วย
+    for (let seed = 0; seed < 300; seed++) {
       const st = life(1000 + seed);
       E.addMember(st, 'friend');
-      st.age = 20 + (seed % 70);
       const friends = st.kin.filter((m) => m.role === 'peer');
-      const said = friends.map((m) => E.diesNextYear(st, m));
-      st.age += 1;
-      E.ageKin(st, st.birthYear + st.age);
-      friends.forEach((m, i) => { if (said[i] !== !m.alive) wrong++; if (m.alive) alive++; else dead++; });
+      for (st.age = 20; st.age < 95 && friends.some((m) => m.alive); ) {
+        const living = friends.filter((m) => m.alive);
+        const said = living.map((m) => { const before = JSON.stringify(m); const yes = E.diesNextYear(st, m); if (JSON.stringify(m) !== before) marked++; return yes; });
+        st.age += 1;
+        E.ageKin(st, st.birthYear + st.age);
+        living.forEach((m, i) => {
+          const chronic = !m.alive && CHRONIC12.includes(m.cause);
+          if (said[i] !== chronic) wrong++;
+          if (m.alive) alive++; else if (chronic) sick++; else sudden++;
+        });
+      }
     }
-    check('ใบ 12 รู้ล่วงหน้าหนึ่งปีตรงกับผลจริงทุกคน', wrong === 0 && dead > 0 && alive > 0, `ผิด ${wrong} · ตาย ${dead} · รอด ${alive}`);
+    check('ใบ 12 รู้ล่วงหน้าหนึ่งปีเฉพาะโรคเรื้อรัง', wrong === 0 && sick > 0 && sudden > 0 && alive > 0, `ผิด ${wrong} · เรื้อรัง ${sick} · กะทันหัน ${sudden} · รอด ${alive}`);
+    check('ใบ 12 ทอยล่วงหน้าไม่แตะตัวเพื่อน', marked === 0, `${marked}`);
   }
 }
 
