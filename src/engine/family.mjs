@@ -212,6 +212,20 @@ export const COHORT_TIES = ['rival', 'respect', 'apart'];
 // คู่แข่ง (tld 08): ระดับอารมณ์แยกจากความผูกพันและจาก tie เพราะตัวเลือกแข่งกันบนการ์ดเพื่อนรุ่นให้ความผูกพันขึ้น · ช่อง feud เกิดเมื่อเข้าสายเท่านั้น
 export const COHORT_FEUDS = ['honor', 'rival', 'enemy'];
 export const isEnemy = (m) => m?.feud === 'enemy';
+// กระบวนท่า (ใบ 73 · decisions 1390-1392 1463): เต็มแรง > ลูกล่อ > ตั้งรับ > เต็มแรง
+export const DUEL_BEATS = { force: 'trick', trick: 'guard', guard: 'force' };
+export const DUEL = { edge: 0.15, grow: 0.05, cap: 2 };
+// คู่แข่งเก่งขึ้นตามจำนวนครั้งที่แข่งกันมาแล้ว มีเพดานให้ชีวิตที่เจอบ่อยยังชนะได้
+export function duelChance(base, mine, theirs, met = 0) {
+  const edge = DUEL_BEATS[mine] === theirs ? 1 + DUEL.edge : DUEL_BEATS[theirs] === mine ? 1 - DUEL.edge : 1;
+  return base * edge * (1 - DUEL.grow * Math.min(met, DUEL.cap));
+}
+// ช่องเกิดเมื่อแข่งครั้งแรก เซฟเก่าและชีวิตที่ไม่เคยแข่งจึงไม่ต่างจากเดิม
+export function noteDuel(m, won) {
+  const d = (m.duel ??= { n: 0, won: 0 });
+  d.n += 1;
+  if (won) d.won += 1;
+}
 // คนกด "แข่งกัน" แล้วเพื่อนตายก่อนเรื่องเปิด: คนใหม่รับช่องเพื่อนรุ่นต่อ การ์ดเปิดเรื่องชุดเดิมจึงใช้ได้ · ตายหลังอายุนี้ไม่เหลือใบเปิดเรื่องให้แข่ง
 const NEW_RIVAL_BEFORE = 60;
 export function replaceLostRival(st) {
@@ -1096,6 +1110,6 @@ export function familyOf(st) {
   const natureOf = (m) => (m.role === 'peer' && m.alive && natures ? { nature: Object.values(natures)[cohortNature(natures, st.seed, m.id)].name } : {});
   const parents = st.parents.map((p) => ({ role: 'parent', name: p.name ?? null, sex: p.sex, age: p.alive ? p.age : diedOf(p), alive: p.alive, diedAge: diedOf(p), ...causeOf(p), ...bondOf(p) }));
   // คนจีบที่ยังอยู่ (ไม่หลุด) ส่งพร้อม stage ให้จอวาดหัวแยก "กำลังจีบ" นอกคนในบ้าน · ไม่ส่ง bond · แฟนที่ยังคบส่ง together (ปีที่คบ)
-  const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...natureOf(m), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.path && { path: kidPathText(st.content.kidPath, m.path) }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }) }));
+  const kin = (st.kin ?? []).filter((m) => m.role !== 'courter' || (m.alive && !m.left)).map((m) => ({ id: m.id, role: m.role, name: m.name, sex: m.sex, age: memberAge(st, m, year), alive: m.alive, diedAge: m.diedAge, ...causeOf(m), ...(m.role !== 'courter' && bondOf(m)), ...natureOf(m), ...(m.role === 'courter' && { stage: m.stage }), ...(m.role === 'partner' && !m.left && spouseStatus(m) === 'together' && m.since !== undefined && { together: st.age - m.since }), ...(m.kind && { kind: m.kind }), ...(m.order && { order: m.order }), ...(m.role === 'sibling' && { rank: m.born < st.birthYear ? 'elder' : m.born > st.birthYear ? 'younger' : 'twin' }), ...(m.of !== undefined && { of: m.of }), ...(m.path && { path: kidPathText(st.content.kidPath, m.path) }), ...(m.left && { left: true }), ...((m.role === 'spouse' || m.role === 'partner') && m.status && m.status !== 'together' && { status: m.status }), ...(m.role === 'spouse' && spouseSpan(st, m)), ...(m.role === 'child' && m.by != null && { by: m.by }), ...(m.duel && { duel: { ...m.duel } }) }));
   return [...parents, ...kin];
 }

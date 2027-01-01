@@ -12206,6 +12206,27 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('tld62 ยืม: กดยืมผ่าน choose แล้วหนี้จำคนให้ยืม', buyer.debts.length === 1 && buyer.debts[0].kind === 'friend' && buyer.debts[0].lender === cohortOf(buyer).id);
 }
 
+// ใบ 73: กระบวนท่า คู่แข่งเก่งขึ้น ชนะ/แพ้
+{
+  const F = await import('../src/engine/family.mjs');
+  const moves = Object.keys(F.DUEL_BEATS);
+  check('ใบ 73 ท่าข่มเป็นวงครบสามท่า', moves.length === 3 && F.DUEL_BEATS.force === 'trick' && F.DUEL_BEATS.trick === 'guard' && F.DUEL_BEATS.guard === 'force');
+  const near = (x, y) => Math.abs(x - y) < 1e-9;
+  check('ใบ 73 ข่มได้ ×1.15 · โดนข่ม ×0.85 · ท่าเดียวกันเท่าเดิม', near(F.duelChance(0.5, 'force', 'trick'), 0.575) && near(F.duelChance(0.5, 'trick', 'force'), 0.425) && near(F.duelChance(0.5, 'guard', 'guard'), 0.5));
+  check('ใบ 73 คู่แข่งเก่งขึ้นครั้งละ 5% เพดานสองขั้น', near(F.duelChance(0.5, 'guard', 'guard', 1), 0.475) && near(F.duelChance(0.5, 'guard', 'guard', 2), 0.45) && near(F.duelChance(0.5, 'guard', 'guard', 9), 0.45));
+  const rival = { id: 1 };
+  F.noteDuel(rival, true);
+  F.noteDuel(rival, false);
+  F.noteDuel(rival, true);
+  check('ใบ 73 จดครั้งที่แข่งและครั้งที่ชนะ', rival.duel.n === 3 && rival.duel.won === 2, JSON.stringify(rival.duel));
+  const st = newLife(73, loadContent());
+  const row = () => F.familyOf(st).find((m) => m.id === 900);
+  st.kin.push({ id: 900, role: 'peer', cohort: true, alive: true, born: st.birthYear, sex: 'ชาย', name: 'คู่แข่ง' });
+  check('ใบ 73 ยังไม่เคยแข่ง = แผงไม่มีช่อง', !('duel' in row()));
+  F.noteDuel(st.kin.at(-1), false);
+  check('ใบ 73 แผงได้สถิติแข่งของคนนั้น', row().duel?.n === 1 && row().duel.won === 0, JSON.stringify(row()));
+}
+
 // tld 08: คู่อริ (เพื่อนรุ่น feud = enemy) ไม่มางานศพ ยืมไม่ได้ และไม่โดนหักตอนผิดนัด (decisions 1142 1149 1162 1229 1230)
 {
   const { applyFamily, familyOk, funeralWho, letterTo } = await import('../src/engine/family.mjs');
