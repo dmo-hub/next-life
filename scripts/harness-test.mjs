@@ -13293,7 +13293,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const last = Object.assign(open(5), { advance: true, due: [], queue: [], health: 0, workFrom: 20, paths: { shortcut: 2 } });
   E.nextCard(last);
   check('ใบ 487 จดหลังจั่ว: ตายในปีนั้นได้ขั้นปลายสาย', last.dead && last.paths.shortcut === 3, JSON.stringify([last.dead, last.paths]));
-  // มั่งคั่ง 2/3 ต้องอยู่ระดับนั้นติดกัน 5 ปี (ใบ 510)
+  // มั่งคั่ง 2 ต้องอยู่ระดับนั้นติดกัน 5 ปี · ขั้น 3 ติดกัน 20 ปี (ใบ 510 · 488-10)
   // ตั้งเป็นคนเกษียณไม่มีบำนาญฐาน: ฐานะมาจากเงินเก็บอย่างเดียว เลือกระดับได้ด้วยยอดเงิน
   const rich = (money, age = 40) => Object.assign(open(age), { workFrom: 20, cls: E.CLASSES[0], money, retiredAt: 21, retireBase: null });
   const moneyAt = (level) => {
@@ -13309,24 +13309,28 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     return st.paths?.wealth ?? 0;
   };
   check('ใบ 510 ตัวตั้งเทส: ยอดเงินพาถึงระดับบนสุดกับระดับขยับ 2 ขั้นได้ และเงินศูนย์ไม่ถึง', top > 0 && mid !== null && E.standingOf(rich(0)) < 2, JSON.stringify([top, mid, E.standingOf(rich(0))]));
-  check('ใบ 510 อยู่ระดับบนสุด 4 ปียังไม่นับ ปีที่ 5 ได้ขั้น 3', years(rich(top), 4) === 0 && years(rich(top), 5) === 3);
+  check('ใบ 510 อยู่ระดับบนสุด 4 ปียังไม่นับ ปีที่ 5 ถึง 19 ได้ขั้น 2', years(rich(top), 4) === 0 && years(rich(top), 5) === 2 && years(rich(top), 19) === 2);
+  check('ใบ 488 ระดับบนสุดปีที่ 20 ได้ขั้น 3', years(rich(top), 20) === 3);
+  const kept = rich(0);
+  kept.paths = { wealth: 3 };
+  check('ใบ 488 เซฟที่ได้ขั้น 3 ไปแล้วไม่ถูกถอด', years(kept, 5) === 3 && rec(kept).wealth === 3, JSON.stringify(kept.paths));
   check('ใบ 510 ขยับ 2 ขั้นแต่ไม่ถึงบนสุด 5 ปี ได้ขั้น 2', years(rich(mid), 4) === 0 && years(rich(mid), 9) === 2);
   const broke = rich(top);
-  years(broke, 4);
+  years(broke, 19);
   broke.money = 0;
   years(broke, 1);
   broke.money = top;
-  check('ใบ 510 หลุดระดับหนึ่งปีต้องนับใหม่', years(broke, 4) === 0 && years(broke, 1) === 3);
+  check('ใบ 510 หลุดระดับหนึ่งปีต้องนับใหม่', years(broke, 19) === 2 && years(broke, 1) === 3);
   const twice = rich(top);
   for (let i = 0; i < 9; i++) E.noteWealthYear(twice);
   check('ใบ 510 เรียกซ้ำอายุเดิมนับปีเดียว', (twice.paths?.wealth ?? 0) === 0 && twice.wealthHold.two === 1, JSON.stringify(twice.wealthHold));
   const dying = rich(top);
-  years(dying, 4);
+  years(dying, 19);
   dying.dead = true;
-  check('ใบ 510 ปีที่ตายนับเป็นปีที่ 5', rec(dying)?.wealth === 3, JSON.stringify(dying.paths));
+  check('ใบ 510 ปีที่ตายนับเป็นปีที่ 20', rec(dying)?.wealth === 3, JSON.stringify(dying.paths));
   const saved = rich(top);
   saved.flags.home_owner = true;
-  check('ใบ 510 เซฟเก่าไม่มีตัวนับ: เริ่มนับจากปีที่เปิดเล่นต่อ', saved.wealthHold === undefined && rec(saved).wealth === 1 && years(saved, 5) === 3, JSON.stringify(saved.paths));
+  check('ใบ 510 เซฟเก่าไม่มีตัวนับ: เริ่มนับจากปีที่เปิดเล่นต่อ', saved.wealthHold === undefined && rec(saved).wealth === 1 && years(saved, 20) === 3, JSON.stringify(saved.paths));
   const home = (flags) => {
     const st = open(30);
     Object.assign(st.flags, flags);

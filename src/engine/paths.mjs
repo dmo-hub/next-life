@@ -29,7 +29,8 @@ export const LIFE_PATHS = [
 const OFFICE_LADDERS = ['gov', 'army', 'police'];
 const UPPER_SCHOOLS = ['upper', 'cadet', 'police_cadet'];
 const OFFICE_STEP = [1, 1, 2, 3, 4];
-const WEALTH_HOLD_YEARS = 5;
+// ปลายสายยาวกว่าขั้น 2 ให้เป็นของหายาก (เจ้าของเคาะ 488-10)
+const WEALTH_HOLD_YEARS = { two: 5, three: 20 };
 // เรียกตอนใช้: paths กับ life อ้างกันเป็นวง อ่าน CLASSES ตอนโหลดโมดูลจะพัง
 const rich = () => CLASSES.length - 2;   // ร่ำรวย ขึ้นไป
 
@@ -89,7 +90,7 @@ export function noteWealthYear(st) {
   if (!top && now - CLASSES.indexOf(st.cls) < 2) return;
   const run = st.wealthHold?.age === st.age - 1 ? st.wealthHold : { two: 0, three: 0 };
   st.wealthHold = { age: st.age, two: run.two + 1, three: top ? run.three + 1 : 0 };
-  const step = st.wealthHold.three >= WEALTH_HOLD_YEARS ? 3 : st.wealthHold.two >= WEALTH_HOLD_YEARS ? 2 : 0;
+  const step = st.wealthHold.three >= WEALTH_HOLD_YEARS.three ? 3 : st.wealthHold.two >= WEALTH_HOLD_YEARS.two ? 2 : 0;
   if (step > (st.paths?.wealth ?? 0)) (st.paths ??= {}).wealth = step;
 }
 
