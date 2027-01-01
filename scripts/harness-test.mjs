@@ -12755,6 +12755,14 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     check('ใบ 19 ศิษย์ครบ 3 ปุ่มรับสอนถูกซ่อน (1379)', open2 && E.familyOk(st, teach.hide_if.family[0]), '');
   }
   {
+    const { st, old } = two();
+    old.tie = 'rival';
+    old.alive = false;
+    old.diedAge = 30;
+    const heir = E.replaceLostRival(st);
+    check('ใบ 12 คู่แข่งคนใหม่แทนคนที่ตาย วงยังไม่เกินสอง', !!heir && E.familyOk(st, { role: 'friend', alive: true, count: [2, 2] }) && E.addMember(st, 'friend') === null, '');
+  }
+  {
     // ตัวทำนายต้องตรงกับการทอยจริงของปีถัดไปทุกคน ทั้งคนที่ตายและคนที่รอด
     let wrong = 0, dead = 0, alive = 0;
     for (let seed = 0; seed < 600; seed++) {
