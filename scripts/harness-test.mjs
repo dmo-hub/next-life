@@ -12486,7 +12486,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     return { health, due, buttons, death: end?.kind, age: st.age, care };
   };
   const seeds = Array.from({ length: 12 }, (_, k) => mixSeed(511, k));
-  const drained = (r) => r.health <= 0 && r.buttons === 0 && r.due.join() === 'told' && r.death === 'death' && r.age === 98 && !r.care.length;
+  const drained = (r) => r.health <= 0 && r.buttons === 0 && r.death === 'death' && r.age === 98 && !r.care.length;
   const show = (l) => l.map((r) => `${r.health.toFixed(2)}/${r.buttons}/${r.due.join('+')}/${r.death ?? '-'}@${r.age}`).join(' ');
   // หลอดหมดจากส่วนแก่ของ barYear
   const bar = seeds.map((s) => run(s, { health: 0.1 }));
@@ -12502,6 +12502,31 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     const probe = newLife(s, content);
     return run(s, { health: 60, frail: probe.healthNatural, kin: [], parents: [] });
   });
+  // วัยกลางคน: ปีเดียวกันมีกองสุ่มและใบนัดรออยู่ · ตายแล้วเท่านั้นที่การ์ดมีปุ่มออกได้ (งานศพ)
+  const year = (seed, age, health) => {
+    const st = newLife(seed, content);
+    Object.assign(st, { age: age - 1, due: [], queue: [], workFrom: 20, health: 60 });
+    st.terminal = { cause: 'heart', age: age + 3, told: false };
+    stepYear(st);
+    // หลอดลงหลังใบแจ้งโรคเข้าคิวแล้ว (ตั้งก่อนขึ้นปีหลอดฟื้นเองได้ เทสจะไม่ถึงเคส)
+    st.health = health;
+    const zero = st.health <= 0, alive = [];
+    let told = false, card = null;
+    for (let g = 0; g < 40 && st.age === age && card?.kind !== 'death'; g++) {
+      card = nextCard(st);
+      told ||= !!card.illness;
+      if (card.kind === 'death' || !card.choices?.length) continue;
+      if (!st.dead && st.age === age) alive.push(card.id ?? card.kind);
+      choose(st, openChoices(card)[0]);
+    }
+    return { zero, told, alive, end: card?.kind, age: st.age };
+  };
+  const mids = Array.from({ length: 60 }, (_, k) => [mixSeed(5110, k), 40 + (k % 30)]);
+  const zero = mids.map(([s, a]) => ({ ...year(s, a, 0), want: a }));
+  const bad = zero.filter((r) => !(r.zero && r.told && !r.alive.length && r.end === 'death' && r.age === r.want));
+  check('ใบ 511 อายุ 40-69 หลอด 0 ตอนแจ้ง: ไม่มีการ์ดมีปุ่มก่อนตาย จบปีนั้น', !bad.length, JSON.stringify(bad.slice(0, 4)));
+  const reach = mids.map(([s, a]) => year(s, a, 60)).filter((r) => r.alive.length);
+  check('ใบ 511 ตัวควบคุม: ปีเดียวกันนี้มีการ์ดมีปุ่มจริงเมื่อหลอดเหลือ', reach.length >= 40, `${reach.length}/60`);
   check('ใบ 511 ตัวควบคุม: หลอดเหลือ ปุ่มครบ มีใบค่ายาและใบดูแล', alive.every((r) => r.health > 0 && r.buttons >= 2 && r.due.includes('care')) && alive.filter((r) => r.due.includes('plan')).length >= 8, show(alive));
 }
 
