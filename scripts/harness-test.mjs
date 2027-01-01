@@ -12222,6 +12222,9 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('tld08 เงื่อนไขการ์ด: when.family feud ตรงระดับเท่านั้น', familyOk(life('enemy'), { role: 'peer', feud: 'enemy' }) && !familyOk(life('rival'), { role: 'peer', feud: 'enemy' }) && !familyOk(life(), { role: 'peer', feud: ['honor', 'rival', 'enemy'] }));
   check('tld08 งานศพ: คู่อริไม่ถูกเล่าว่ามา · คู่ปรับยังมา', funeralWho(life('enemy'), 0) === null && funeralWho(life('rival'), 0)?.came === 1);
   check('tld08 จดหมายคำฝาก: ไม่ฝากให้คู่อริ', letterTo(life('enemy')) === null && letterTo(life('rival'))?.cohort === true);
+  const made = life('enemy');
+  applyFamily(made, { family: [{ feud: 'honor' }] });
+  check('tld08 จดหมายคำฝาก: คืนดีแล้วฝากได้อีก', letterTo(made)?.cohort === true);
   check('tld08 วงเงิน: เป็นอริยืมไม่ได้', friendCap62(life('enemy')) === 0 && friendCap62(life('rival')) > 0);
   const owing = life('enemy');
   owing.debts = [{ ...newDebt62(content.era, owing.seed, 'friend', 1000, owing.birthYear + owing.age), lender: cohortOf(owing).id }];
