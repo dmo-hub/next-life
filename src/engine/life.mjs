@@ -1,7 +1,7 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
 import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
-import { memoryKeys } from './shared-past.mjs';
+import { closingVoices, memoryKeys } from './shared-past.mjs';
 import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE, yearKey } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
@@ -3809,7 +3809,13 @@ function deathCard(st) {
   if (pets) card.pets = pets;
   // ใบ 338: ลูกที่ยังอยู่ได้บรรทัดชะตาคนละบรรทัด · ไม่มีลูก = ไม่มีช่อง (การ์ดเหมือนเดิมทุกไบต์)
   const fates = childFates(st, standingOf(st));
-  if (fates) card.fates = fates;
+  // คนใกล้สุดพูดถึงเรา (ใบ 482) · คนหายไม่มีใครรู้ว่าตาย และตายตอนเด็กมีบันทึกของตัวเอง
+  const voices = st.age >= STAGES[1].from && !isGone(st) ? closingVoices(st, BOND_START) : [];
+  if (voices.length) card.voices = voices;
+  // ลูกที่พูดแล้วไม่ขึ้นซ้ำที่แท็บครอบครัว · คิดชะตาครบทุกคนก่อนแล้วค่อยถอด คำของลูกคนอื่นจึงไม่ขยับ
+  const kids = (st.kin ?? []).filter((m) => m.role === 'child' && m.alive);
+  const rest = fates?.filter((_, i) => !voices.some((v) => v.key === kids[i].id));
+  if (rest?.length) card.fates = rest;
   if (st.funeral) {
     const { text, cost } = st.funeral;
     const guests = funeralGuests(st);

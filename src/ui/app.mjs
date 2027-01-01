@@ -3264,6 +3264,7 @@ function render(card) {
     const clan = el('div', 'fam');
     clan.append(...clanParts());
     const memo = [];
+    for (const v of card.voices ?? []) memo.push(el('p', 'sub', `${v.who} '${v.say}'`));
     if (card.funeral) memo.push(el('p', 'sub', `งานศพ: ${card.funeral.text} · แขกมาส่งราว ${card.funeral.guests.toLocaleString('en-US')} คน${card.funeral.cost ? ` · ค่าใช้จ่าย ${baht(card.funeral.cost)}` : ''}`));
     if (card.funeral?.who) memo.push(el('p', 'sub', card.funeral.who));
     if (card.lastImage) memo.push(el('p', 'sub', `ภาพสุดท้ายที่นึกถึง: ${card.lastImage}`));
