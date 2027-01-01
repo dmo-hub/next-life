@@ -57,6 +57,12 @@ events:
         requires: {flags: {not: [wish_bury]}, reason: "สั่งไว้แล้ว"}
         sets_flags: [wish_bury]
         merit: [{cat: neutral}]
+      # อธิษฐานก่อนตาย (ใบ 168) ต่อท้ายเสมอ ดัชนีปุ่มเดิมจึงไม่ขยับ · ขอได้ 1 เรื่อง (1373) · เฉพาะของที่ร้านบุญไม่ขาย (284)
+      - id: pray
+        text: "ตั้งจิตอธิษฐาน"
+        opens: funeral_pray_01
+        requires: {flags: {not: [wish_pray]}, reason: "อธิษฐานไว้แล้ว"}
+        merit: [{cat: neutral}]
 
   - id: funeral_rite_01
     type: A
@@ -93,6 +99,140 @@ events:
         merit: [{cat: dana, level: 3}]
       - id: temple
         text: "ให้วัดหรือมูลนิธิช่วยจัดให้"
+        merit: [{cat: neutral}]
+
+  # ---------- อธิษฐานก่อนตาย (ใบ 168) · ไม่อยู่ในกองสุ่ม · แกนเปิดตาม opens แล้วกลับมาที่คำสั่งเสีย ----------
+  - id: funeral_pray_01
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    title: "ตั้งจิตอธิษฐาน"
+    text: "คุณหลับตา รวบลมหายใจที่เหลือไว้กับเรื่องเดียว ถ้าได้เกิดอีกครั้ง อยากให้บ้านหลังนั้นเป็นแบบไหน"
+    choices:
+      - id: job
+        text: "งานที่บ้านนั้นทำกิน"
+        opens: funeral_pray_job_01
+        merit: [{cat: neutral}]
+      - id: era
+        text: "บ้านเมืองตอนที่เกิด"
+        opens: funeral_pray_era_01
+        merit: [{cat: neutral}]
+      - id: parents
+        text: "วัยของคนที่รออุ้ม"
+        opens: funeral_pray_parents_01
+        merit: [{cat: neutral}]
+      - id: none
+        text: "ไม่ขออะไร ปล่อยให้เป็นไป"
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        merit: [{cat: neutral}]
+
+  - id: funeral_pray_job_01
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    title: "งานที่บ้านนั้นทำกิน"
+    text: "คุณเห็นมือคู่หนึ่งที่จะอุ้มคุณขึ้นมา และนึกว่าอยากให้มือคู่นั้นทำมาหากินอะไร"
+    choices:
+      - id: farm
+        text: "จับจอบจับเคียว"
+        prays: occ_farm
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "กลิ่นดินหลังฝนลอยมาแวบหนึ่ง แล้วก็จางไป"
+        merit: [{cat: neutral}]
+      - id: hand
+        text: "ใช้แรงและฝีมือ"
+        prays: occ_hand
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "ได้ยินเสียงค้อนกระทบไม้สองสามที แล้วก็เงียบ"
+        merit: [{cat: neutral}]
+      - id: trade
+        text: "ค้าขายหรือบริการคน"
+        prays: occ_trade
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เสียงเรียกลูกค้าดังมาจากที่ไกล ๆ แล้วเบาลง"
+        merit: [{cat: neutral}]
+      - id: desk
+        text: "นั่งโต๊ะใช้วิชา"
+        prays: occ_desk
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เสียงพลิกกระดาษดังอยู่ข้างหูครู่หนึ่ง"
+        merit: [{cat: neutral}]
+
+  - id: funeral_pray_era_01
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    title: "บ้านเมืองตอนที่เกิด"
+    text: "คุณนึกถึงโลกที่จะลืมตาขึ้นมาเจอ ว่าอยากให้ข้างนอกหน้าต่างเป็นแบบไหน"
+    choices:
+      - id: fields
+        text: "สมัยทุ่งนายังกว้าง"
+        prays: era_fields
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เห็นทางดินยาวไปกลางคันนาจนสุดตา"
+        merit: [{cat: neutral}]
+      - id: factory
+        text: "สมัยโรงงานผุดขึ้น"
+        prays: era_factory
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เห็นแสงไฟโรงงานสว่างทั้งคืนอยู่ปลายถนน"
+        merit: [{cat: neutral}]
+      - id: phone
+        text: "สมัยมือถืออยู่ในมือ"
+        prays: era_phone
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เห็นจอเล็ก ๆ สว่างอยู่ในห้องมืด"
+        merit: [{cat: neutral}]
+      - id: none
+        text: "ไม่ขออะไร ปล่อยให้เป็นไป"
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        merit: [{cat: neutral}]
+
+  - id: funeral_pray_parents_01
+    type: A
+    category: family
+    stage: ชรา
+    years: [2500, 2650]
+    title: "วัยของคนที่รออุ้ม"
+    text: "คุณนึกถึงสองคนที่จะรออยู่ อยากไปเจอเขาตอนช่วงไหนของชีวิต"
+    choices:
+      - id: young
+        text: "ตอนที่ยังหนุ่มสาว"
+        prays: par_young
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เห็นคนสองคนหัวเราะกันบนรถเครื่องคันเก่า"
+        merit: [{cat: neutral}]
+      - id: settled
+        text: "ตอนที่เริ่มเป็นผู้ใหญ่"
+        prays: par_mid
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เห็นคนสองคนช่วยกันกางมุ้งในห้องเล็ก ๆ"
+        merit: [{cat: neutral}]
+      - id: grown
+        text: "ตอนที่ผ่านอะไรมามากแล้ว"
+        prays: par_grown
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "เห็นมือหยาบคู่หนึ่งค่อย ๆ พับผ้าอ้อมเก็บ"
+        merit: [{cat: neutral}]
+      - id: none
+        text: "ไม่ขออะไร ปล่อยให้เป็นไป"
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
         merit: [{cat: neutral}]
 
   # ---------- จดหมายคำฝาก (afterfall-3) · ไม่อยู่ในกองสุ่ม ----------

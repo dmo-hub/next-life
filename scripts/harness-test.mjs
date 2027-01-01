@@ -12956,6 +12956,68 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const before = JSON.stringify(old);
   check('ใบ 488 เซฟไม่มี st.paths ยังเห็นขั้น และการอ่านไม่เขียน state', E.pathReach(old).find((p) => p.id === 'learn').got === 3 && JSON.stringify(old) === before);
 }
+// ใบ 168: อธิษฐานก่อนตาย · กดผ่านใบจริง ติดไปเฉพาะทางที่สุ่มบ้านใหม่ เอียงสัดส่วนเล็กน้อย
+{
+  const content = loadContent();
+  const E = await import('../src/engine/index.mjs');
+  const { PRAY_WISHES, prayOf, prayYear } = await import('../src/engine/pray.mjs');
+  const { pickBirthYear } = await import('../src/engine/era.mjs');
+  const card = (id) => content.events.find((e) => e.id === id);
+  const choices = content.events.filter((e) => /^funeral_(wishes|pray)/.test(e.id)).flatMap((e) => e.choices);
+  check('ใบ 168 opens ชี้การ์ดจริง และคำขอบนการ์ดครบตามตาราง', choices.every((c) => !c.opens || card(c.opens)) && choices.filter((c) => c.prays).map((c) => c.prays).sort().join() === Object.keys(PRAY_WISHES).sort().join());
+  check('ใบ 168 บัญชีกลาง ×1.2 แกว่ง ×1.1–1.3 ตามบุญ', [-1, 0, 1].map((l) => prayOf('occ_farm', l).x.toFixed(1)).join() === '1.1,1.2,1.3');
+
+  const run = (pathId, picks) => {
+    const { state: st } = playLife(mixSeed(168, 1), content, BOTS.สุ่ม);
+    const kid = addMember(st, 'child', { born: st.birthYear + st.age - 20 });
+    Object.assign(st, { due: [], queue: [], pending: card('funeral_wishes_01') });
+    delete st.flags.wish_pray;
+    delete st.wishBirth;
+    const seen = [];
+    for (const id of picks) {
+      let c = st.pending ?? nextCard(st);
+      while (c && !c.choices?.length) c = nextCard(st);
+      seen.push(c.id);
+      choose(st, card(c.id).choices.findIndex((x) => x.id === id));
+    }
+    const af = E.startAfterlife(st);
+    const P = E.PATHS.findIndex((x) => x.id === pathId);
+    for (let c = E.nextAfterCard(af); !c.done; c = E.nextAfterCard(af)) {
+      if (c.kind === 'path') E.chooseAfter(af, P, kid.id);
+      else if (c.choices?.length) E.chooseAfter(af, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return { st, heir: af.heir, seen };
+  };
+  const flow = ['pray', 'era', 'fields'];
+  const reborn = run('reborn', flow), child = run('child', flow), none = run('reborn', ['pray', 'none']);
+  check('ใบ 168 กดจากคำสั่งเสียสามใบ ได้คำขอเดียว', reborn.seen.join() === 'funeral_wishes_01,funeral_pray_01,funeral_pray_era_01' && reborn.st.wishBirth.ask === 'era_fields' && !!reborn.st.flags.wish_pray, reborn.seen.join());
+  check('ใบ 168 ติดไปทางเกิดใหม่ ทางลูกหลานหายเงียบ ไม่ขอก็ไม่มี', reborn.heir.wishBirth?.ask === 'era_fields' && !('wishBirth' in child.heir) && !('wishBirth' in none.heir) && !!none.st.flags.wish_pray);
+
+  // ไปต่างโลกก่อน คำขอติดไปจนกลับมาเกิดเป็นคน (decisions 1569)
+  const P = (id) => E.PATHS.findIndex((x) => x.id === id);
+  const trip = E.playAfterlife(run('reborn', flow).st, (c, rng, af) => (c.kind === 'path' ? P(af.isekaiLives.length ? 'reborn' : 'isekai') : Math.max(0, (c.locked ?? []).findIndex((x) => !x))));
+  check('ใบ 168 ผ่านชาติต่างโลกแล้วเกิดใหม่ คำขอยังอยู่', trip.isekaiLives.length > 0 && trip.heir?.wishBirth?.ask === 'era_fields', `${trip.isekaiLives.length} · ${trip.path} · ${trip.heir?.wishBirth?.ask}`);
+  const N = 4000;
+  const share = (list) => list.filter(Boolean).length / list.length;
+  const expect = (p, x) => (x * p) / (1 + (x - 1) * p);
+  const wishYear = prayOf('era_fields', 0);
+  const years = Array.from({ length: N }, (_, i) => { const y = pickBirthYear(makeRng(mixSeed(9, i)), content.era); return [y, prayYear(content.era, wishYear, i + 1, y)]; });
+  const inF = (y) => y <= 2519;
+  const p0 = share(years.map(([a]) => inF(a))), p1 = share(years.map(([, b]) => inF(b)));
+  check('ใบ 168 ยุคที่ขอออกบ่อยขึ้นตามน้ำหนัก ไม่การันตี และไม่ดันคนที่ได้อยู่แล้วออก', Math.abs(p1 - expect(p0, 1.2)) < 0.02 && p1 > p0 && p1 < 0.6 && years.every(([a, b]) => (inF(a) ? a === b : a === b || inF(b))), `${p0.toFixed(3)} → ${p1.toFixed(3)}`);
+
+  const heir = { ...reborn.heir, occupation: null, parents: null, legacy: null, start: undefined, wishBirth: undefined };
+  const lives = (wishBirth) => Array.from({ length: 1500 }, (_, i) => newLife(mixSeed(11, i), content, { ...heir, ...(wishBirth && { wishBirth }) }));
+  const face = (s) => [s.familyOcc, s.parents[0].age, s.parents[1].age - s.parents[0].age, s.province, s.religion, s.name].join();
+  const plain = lives(null);
+  for (const [ask, hit] of [['occ_farm', (s) => s.familyOcc === 'farmer'], ['par_young', (s) => s.parents[0].age <= 24]]) {
+    const got = lives(prayOf(ask, 1));
+    const a = share(plain.map(hit)), b = share(got.map(hit));
+    check(`ใบ 168 ${ask}: สัดส่วนสูงขึ้นเล็กน้อย ชีวิตที่ไม่ถูกย้ายเหมือนเดิม`, b > a && b - a < 0.1 && got.every((s, i) => hit(s) || face(s) === face(plain[i])), `${a.toFixed(3)} → ${b.toFixed(3)}`);
+  }
+  check('ใบ 168 ตัวควบคุม: ตัวคูณ 1 = ชีวิตเดิมทุกคน', lives({ ask: 'par_young', x: 1 }).every((s, i) => face(s) === face(plain[i])));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

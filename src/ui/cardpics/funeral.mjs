@@ -5,7 +5,7 @@ import { gl, s, a, al, k, l, f, n, circ, rect, GROUND } from './parts.mjs';
 const torso = (x, top, foot, w) => `M${x - w} ${foot}V${top + w}q0-${w} ${w}-${w}t${w} ${w}V${foot}z`;
 const body = (x, top = 56, foot = 108, w = 9) => circ(x, top - 9, 8) + torso(x, top, foot, w);
 
-export default {
+const cards = {
   funeral_wishes_01: [
     GROUND,
     s(rect(18, 86, 112, 10)),
@@ -42,3 +42,7 @@ export default {
     f('M138 58l-4-5M144 54l-2-7', 1.2),
   ],
 };
+// ใบย่อยของคำสั่งเสีย (อธิษฐาน · ใบ 168) อยู่ฉากเดียวกับคำสั่งเสีย จึงใช้ภาพเดียวกัน
+for (const id of ['funeral_pray_01', 'funeral_pray_job_01', 'funeral_pray_era_01', 'funeral_pray_parents_01']) cards[id] = cards.funeral_wishes_01;
+
+export default cards;
