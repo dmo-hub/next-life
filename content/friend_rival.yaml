@@ -30,7 +30,7 @@ events:
     choices:
       - {id: split, text: "ขอแบ่งน้ำกันคนละครึ่งคืน", effects: {relations: 1, money: {unit: income_x, amount: -0.1}}, family: [{feud: honor}], result: "คืนนั้นผลัดกันนั่งเฝ้าปากเหมือง คนหลับมีคนปลุก", merit: [{cat: help_others, level: 1}]}
       - {id: crowd, text: "เรียกคนรู้จักมายืนข้างตัว", effects: {network: 1, relations: -1}, family: [{feud: rival}], result: "{ชื่อเพื่อนรุ่น}นับหัวคนฝั่งคุณอยู่นาน แล้วแบกจอบกลับ", merit: [{cat: neutral}]}
-      - {id: night, text: "แอบไปเปิดน้ำตอนดึก", effects: {money: {unit: income_x, amount: 0.2}, relations: -2}, family: [{feud: enemy}], result: "เช้ามานาคุณน้ำเต็ม รอยเท้าในโคลนยังอยู่ครบ", hint: "ราคา: บาปเบา", merit: [{cat: greed_harm, level: 1}]}
+      - {id: night, text: "แอบไปเปิดน้ำตอนดึก", effects: {money: {unit: income_x, amount: 0.2}, relations: -2}, family: [{feud: enemy}], result: "เช้ามานาคุณน้ำเต็ม รอยเท้าในโคลนยังอยู่ครบ", hint: "ราคา: บาปเบา", sets_flags: [tie_open, tie_harm], merit: [{cat: greed_harm, level: 1}]}
       - {id: yield, text: "ยกให้เขาไปก่อนปีนี้", effects: {money: {unit: income_x, amount: -0.2}, relations: 1}, result: "{ชื่อเพื่อนรุ่น}มองคุณเดินกลับ จนลืมเปิดคันนา", merit: [{cat: neutral}]}
 
   - id: feud_land
@@ -45,7 +45,7 @@ events:
     text: "ที่ดินส่วนที่บ้านแบ่งให้คุณ มีด้านหนึ่งติดที่ของ{ชื่อเพื่อนรุ่น} วันรังวัดหลักปูนอยู่ลึกเข้ามาสองศอก {ชื่อเพื่อนรุ่น}ยืนกอดอก บอกว่า 'มันอยู่ตรงนี้มาก่อนเราสองคนเกิดแล้ว'"
     choices:
       - {id: office, text: "ยื่นเรื่องให้ที่ดินชี้ขาด", effects: {money: {unit: income_x, amount: -0.2}}, family: [{feud: rival}], result: "เจ้าหน้าที่นัดอีกสามเดือน หลักปูนยังปักอยู่ที่เดิม", merit: [{cat: sila, level: 1}]}
-      - {id: move, text: "ย้ายหลักกลับตอนกลางคืน", effects: {money: {unit: income_x, amount: 0.3}, relations: -2}, family: [{feud: enemy}], result: "{ชื่อเพื่อนรุ่น}เดินวัดด้วยก้าวของตัวเองทุกเช้า แล้วมองมาทางบ้านคุณ", hint: "ราคา: บาปหนัก", merit: [{cat: greed_harm, level: 2}]}
+      - {id: move, text: "ย้ายหลักกลับตอนกลางคืน", effects: {money: {unit: income_x, amount: 0.3}, relations: -2}, family: [{feud: enemy}], result: "{ชื่อเพื่อนรุ่น}เดินวัดด้วยก้าวของตัวเองทุกเช้า แล้วมองมาทางบ้านคุณ", hint: "ราคา: บาปหนัก", sets_flags: [tie_open, tie_harm], merit: [{cat: greed_harm, level: 2}]}
       - {id: half, text: "แบ่งกันคนละศอก", effects: {relations: 1, happiness: 1}, family: [{feud: honor}], result: "สองคนช่วยกันตอกหลักใหม่ ค้อนอันเดียวส่งกันไปมา", merit: [{cat: neutral}]}
       - {id: give, text: "ปล่อยสองศอกนั้นไป", effects: {happiness: -1}, result: "ปีนั้นกล้วยของ{ชื่อเพื่อนรุ่น}ขึ้นตรงที่ดินสองศอกพอดี", merit: [{cat: dana, level: 1}]}
 
@@ -62,7 +62,7 @@ events:
     choices:
       - {id: quality, text: "ทำของให้ดีกว่าเดิม", effects: {health: -1, money: {unit: income_x, amount: 0.1}}, family: [{feud: rival}], result: "ลูกค้าบางคนข้ามถนนไปแล้วข้ามกลับมา", merit: [{cat: neutral}]}
       - {id: cut, text: "ลดราคาลงไปสู้", effects: {money: {unit: income_x, amount: -0.2}}, family: [{feud: rival}], result: "สิ้นเดือนสองร้านปิดบัญชีดึกเท่ากัน ไฟสองฝั่งมองเห็นกัน", merit: [{cat: neutral}]}
-      - {id: rumor, text: "เล่าว่าของร้านนั้นเก่า", effects: {money: {unit: income_x, amount: 0.3}, relations: -2}, family: [{feud: enemy}], result: "ของ{ชื่อเพื่อนรุ่น}เหลือเต็มแผง คำที่คุณเล่าวนกลับมาถึงหูเขาในสามวัน", hint: "ราคา: บาปหนัก", merit: [{cat: greed_harm, level: 2}]}
+      - {id: rumor, text: "เล่าว่าของร้านนั้นเก่า", effects: {money: {unit: income_x, amount: 0.3}, relations: -2}, family: [{feud: enemy}], result: "ของ{ชื่อเพื่อนรุ่น}เหลือเต็มแผง คำที่คุณเล่าวนกลับมาถึงหูเขาในสามวัน", hint: "ราคา: บาปหนัก", sets_flags: [tie_open, tie_harm], merit: [{cat: greed_harm, level: 2}]}
       - {id: share, text: "แบ่งกันขายคนละอย่าง", effects: {network: 1}, family: [{feud: honor}], result: "ใครถามหาของที่ไม่มี คุณชี้ข้ามถนน", merit: [{cat: help_others, level: 1}]}
 
   - id: feud_down
@@ -76,9 +76,9 @@ events:
     title: "ของกองหน้าบ้านเขา"
     text: "ข้าวของของ{ชื่อเพื่อนรุ่น}กองอยู่หน้าบ้าน เจ้าหนี้ให้ย้ายออกภายในเย็นนี้ เขานั่งบนลังใบหนึ่ง เห็นคุณเดินผ่านแล้วหันหน้าไปอีกทาง"
     choices:
-      - {id: help, text: "ช่วยขนของไปฝากไว้ที่บ้าน", effects: {relations: 1, health: -1}, family: [{feud: honor}, {bond: peer, d: 20}], result: "ลังใบสุดท้ายเขายกเอง วางในบ้านคุณแล้วยืนเงียบอยู่นาน", merit: [{cat: help_others, level: 2}]}
-      - {id: gloat, text: "หยุดยืนดูแล้วพูดให้ได้ยิน", effects: {happiness: 1, relations: -2}, family: [{feud: enemy}, {bond: peer, d: -20}], result: "{ชื่อเพื่อนรุ่น}ลุกจากลัง มองคุณตรง ๆ เป็นครั้งแรกของวัน", hint: "ราคา: บาปเบา", merit: [{cat: greed_harm, level: 1}]}
-      - {id: money, text: "ฝากเงินไว้กับคนในบ้านเขา", effects: {money: {unit: income_x, amount: -0.3}}, family: [{feud: honor}], result: "เขาไม่ได้มาพูดอะไร แต่เลิกเดินเลี่ยงหน้าบ้านคุณ", merit: [{cat: dana, level: 2}]}
+      - {id: help, text: "ช่วยขนของไปฝากไว้ที่บ้าน", effects: {relations: 1, health: -1}, family: [{feud: honor}, {bond: peer, d: 20}], result: "ลังใบสุดท้ายเขายกเอง วางในบ้านคุณแล้วยืนเงียบอยู่นาน", sets_flags: [tie_open], clears_flags: [tie_harm], merit: [{cat: help_others, level: 2}]}
+      - {id: gloat, text: "หยุดยืนดูแล้วพูดให้ได้ยิน", effects: {happiness: 1, relations: -2}, family: [{feud: enemy}, {bond: peer, d: -20}], result: "{ชื่อเพื่อนรุ่น}ลุกจากลัง มองคุณตรง ๆ เป็นครั้งแรกของวัน", hint: "ราคา: บาปเบา", sets_flags: [tie_open, tie_harm], merit: [{cat: greed_harm, level: 1}]}
+      - {id: money, text: "ฝากเงินไว้กับคนในบ้านเขา", effects: {money: {unit: income_x, amount: -0.3}}, family: [{feud: honor}], result: "เขาไม่ได้มาพูดอะไร แต่เลิกเดินเลี่ยงหน้าบ้านคุณ", sets_flags: [tie_open], clears_flags: [tie_harm], merit: [{cat: dana, level: 2}]}
       - {id: pass, text: "เดินผ่านไปเหมือนไม่เห็น", effects: {happiness: -1}, result: "คุณเดินอ้อมกลับอีกทาง ไกลกว่าเดิมเท่าตัว", merit: [{cat: neutral}]}
 
   - id: feud_mediate
@@ -108,7 +108,7 @@ events:
     title: "ดอกไม้หนึ่งกำ"
     text: "คุณยืนอยู่หน้าร้านดอกไม้พักหนึ่ง บ้าน{ชื่อเพื่อนรุ่น}อยู่ห่างไปสามซอย เรื่องระหว่างกันเขายังไม่ลืม"
     choices:
-      - {id: bow, text: "ถือดอกไม้ไปขอโทษ", effects: {happiness: 1, relations: 1}, family: [{feud: honor}, {bond: peer, d: 20}], result: "{ชื่อเพื่อนรุ่น}ยืนอยู่หลังประตูนาน แล้วเอื้อมมือมารับดอกไม้", merit: [{cat: sila, level: 2}]}
+      - {id: bow, text: "ถือดอกไม้ไปขอโทษ", effects: {happiness: 1, relations: 1}, family: [{feud: honor}, {bond: peer, d: 20}], result: "{ชื่อเพื่อนรุ่น}ยืนอยู่หลังประตูนาน แล้วเอื้อมมือมารับดอกไม้", sets_flags: [tie_open], clears_flags: [tie_harm], merit: [{cat: sila, level: 2}]}
       - {id: gift, text: "ฝากของไปโดยไม่พูดอะไร", effects: {money: {unit: income_x, amount: -0.1}}, family: [{feud: rival}], result: "ของไม่ถูกส่งคืน วันต่อมา{ชื่อเพื่อนรุ่น}พยักหน้าให้ทีหนึ่ง", merit: [{cat: dana, level: 1}]}
       - {id: home, text: "เดินผ่านร้านไป กลับบ้าน", effects: {happiness: -1}, result: "คนขายถามว่าไม่เอาแล้วหรือ คุณส่ายหน้า", merit: [{cat: neutral}]}
       - {id: proud, text: "บอกตัวเองว่าเขาเริ่มก่อน", effects: {happiness: 1}, result: "คืนนั้นคุณทวนเรื่องตั้งแต่ต้น หยุดตรงกลางทุกรอบ", merit: [{cat: neutral}]}

@@ -35,8 +35,10 @@ export function pastOf(st, realm, gone, realm2) {
     realms: addOnce(addOnce(prev?.realms ?? [], realm), realm2),
     jobs: addOnce(prev?.jobs ?? [], job),
     treasures: [...(prev?.treasures ?? []), ...(st.buried > 0 ? [{ province: st.province, units: st.buried }] : [])],
-    wish: null,
+    wish: st.wishBirth?.ask === 'meet' ? st.wishBirth.x : null,
     barami: prev?.barami ?? 0,
+    // คนที่ช่วยหรือทำร้ายล่าสุดของชีวิตนี้ ตามไปชาติถัดไปชาติเดียว
+    ...(st.flags?.tie_open && { tie: st.flags.tie_harm ? 'harm' : 'help' }),
   };
 }
 
@@ -56,6 +58,7 @@ export function pastLifeOk(st, w) {
   const p = st.past;
   if (w.any !== undefined && w.any !== !!p) return false;
   if (!p) return w.any === false && Object.keys(w).length === 1;
+  if (w.tie !== undefined && w.tie !== p.tie) return false;
   if (w.province !== undefined && (w.province === 'same') !== (p.province === st.province)) return false;
   if (w.job && !w.job.includes(p.job)) return false;
   if (w.met_job !== undefined && w.met_job !== (st.workFrom !== null && !!p.job && st.occupation === p.job)) return false;

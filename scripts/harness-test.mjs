@@ -13364,6 +13364,32 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 11 นัดจากคนข้างทางรอได้ทุกนัด และชี้การ์ดที่ออกทางนัดอย่างเดียว', appts.map((s) => s.event).join() === 'payback_return_01,payback_harm_01' && appts.every((s) => s.wait && !content.events.find((e) => e.id === s.event).weight), JSON.stringify(appts));
 }
 
+// ใบ 167: ช่วยหรือทำร้ายใครไว้ ชาติถัดไปเจอคนคุ้นตามทิศนั้น · ขอเจอได้จากคำอธิษฐาน
+{
+  const content = loadContent();
+  const E = await import('../src/engine/index.mjs');
+  const { pastLifeOk } = await import('../src/engine/past.mjs');
+  const card = (id) => content.events.find((e) => e.id === id);
+  const live = (flags) => {
+    const st = newLife(mixSeed(167, 1), content);
+    Object.assign(st.flags, flags);
+    return st;
+  };
+  const pastTie = (flags) => pastOf(live(flags), 'human').tie;
+  check('ใบ 167 จดทิศของคนล่าสุด ไม่ได้ผูกใครไว้ไม่มีช่อง', pastTie({ tie_open: 1 }) === 'help' && pastTie({ tie_open: 1, tie_harm: 1 }) === 'harm' && !('tie' in pastOf(live({}), 'human')));
+  const pray = card('funeral_pray_01').choices;
+  const meet = pray.find((c) => c.id === 'meet');
+  check('ใบ 167 ปุ่มขอเจอขึ้นเฉพาะเมื่อมีคนผูกไว้ และต่อท้ายปุ่มเดิม', pray.at(-1) === meet && choiceHidden(live({}), meet) && !choiceHidden(live({ tie_open: 1 }), meet));
+  const ids = ['oldtie_friend_help', 'oldtie_friend_harm', 'oldtie_boss_help', 'oldtie_boss_harm'];
+  const fits = (past) => ids.filter((id) => pastLifeOk({ ...live({}), past }, card(id).when.past_life)).join();
+  const past = pastOf(live({}), 'human');
+  check('ใบ 167 การ์ดเจอคนเดิมตรงทิศ ชีวิตไม่มีคนผูกไม่เห็นสักใบ', fits({ ...past, tie: 'help' }) === 'oldtie_friend_help,oldtie_boss_help' && fits({ ...past, tie: 'harm' }) === 'oldtie_friend_harm,oldtie_boss_harm' && fits(past) === '' && fits(undefined) === '');
+  check('ใบ 167 ทุกปุ่มบนการ์ดเจอคนเดิมปิดการเจอครั้งต่อไป', ids.every((id) => card(id).choices.every((c) => c.sets_flags?.includes('tie_met'))));
+  const asked = live({ tie_open: 1 });
+  asked.wishBirth = { ask: 'meet', x: 1.2 };
+  check('ใบ 167 คำขอเจอติดไปกับความจำ ไม่ขอเป็น null', pastOf(asked, 'human').wish === 1.2 && pastOf(live({}), 'human').wish === null);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

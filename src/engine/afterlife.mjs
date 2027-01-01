@@ -1158,7 +1158,8 @@ function makeHeir(af, r) {
     // ก้อน DLC ของตระกูลไปกับทายาททุกทาง · ตระกูลที่ไม่มีช่อง = ปลดครบ ต้องส่ง DLC_OPEN ตรง ๆ ไม่งั้น newLife ใช้ค่าเริ่มของเครื่อง
     dlc: dlcNext(st),
     // ความจำข้ามชาติไปกับทุกทางเกิด · ภูมิ = ภูมิที่ปรโลกชี้ให้ชาติไทย (แบบแถวผังตระกูล)
-    past: pastOf(st, thai.realm.id, isGone(st), second?.id),
+    // คำขอเจอคนเดิมหายในทางลูกหลานและศิษย์ เหมือนคำอธิษฐานเรื่องบ้านเกิด (decisions 1370)
+    past: { ...pastOf(st, thai.realm.id, isGone(st), second?.id), ...((tier || pupil) && { wish: null }) },
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
     // เงินที่ยังค้างตามไปเฉพาะเมื่อมีใบผลของมันตามไปด้วย ไม่งั้นรุ่นถัดไปถือยอดค้างที่ไม่มีวันปิด

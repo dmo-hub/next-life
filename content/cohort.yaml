@@ -163,6 +163,8 @@ events:
     choices:
       - id: cohort_loan_give
         text: "หยิบเงินใส่ซองให้"
+        clears_flags: [tie_harm]
+        sets_flags: [tie_open]
         requires: {money: {unit: income_year, amount: 0.5}}
         effects: {money: {unit: income_year, amount: -0.5}}
         lend: {offer_age: [22, 30], after_years: [10, 30], rate: 0.05, returns: {duty: 70, calm: 60, learn: 50, social: 45, bold: 25}, back: cohort_loan_back, gone: cohort_loan_gone, closed: cohort_loan_closed, heir_back: cohort_loan_heir_back, heir_gone: cohort_loan_heir_gone}

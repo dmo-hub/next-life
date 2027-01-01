@@ -1040,6 +1040,8 @@ export const FILL = {
   // ใช้ได้เฉพาะ result ของตัวเลือกรับ (ใบ tld18) — ก่อนรับ ค่าคือศิษย์คนก่อน
   ชื่อศิษย์: (st) => focusOf(st, 'disciple')?.name ?? 'ศิษย์',
   ชื่อเพื่อนรุ่น: (st) => cohortOf(st)?.name ?? 'เพื่อนรุ่นเดียวกัน',
+  // ชื่อใหม่ของคนจากชาติก่อน: คิดจาก seed ไม่จดลง state และไม่ดึงสายสุ่ม
+  ชื่อคนคุ้น: (st) => pickName(mixSeed(st.seed, 0x167c), mixSeed(st.seed, 0x167d) & 1 ? 'ชาย' : 'หญิง', st.birthYear, st.content.era.names, [st.name, cohortOf(st)?.name]),
   งานเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortJobText(cohortNow(st)) : 'มีงานของตัวเอง'),
   บ้านเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortHomeText(cohortNow(st)) : 'มีบ้านของตัวเอง'),
   ชื่อหลาน: (st) => focusOf(st, 'grandchild')?.name ?? 'หลาน',
@@ -3111,7 +3113,7 @@ function drawPool(st, year) {
   if (!pool.length || st.rng.next() >= chance) return null;
   // การ์ดทาง B (สายลี้ลับ/ลาง) มีเป้าจำนวนต่อชีวิต — จับหลายรอบแล้วหรี่น้ำหนักตามรอบ ไม่ให้ล้นเป้า
   const b = poolEffectScale(stage);
-  return weighted(st.rng, pool, pool.map((e) => e.weight * poolMultiplier(st, e.multipliers) * (e.type === 'B' ? b : 1) * lifeFocusMul(st, e)));
+  return weighted(st.rng, pool, pool.map((e) => e.weight * poolMultiplier(st, e.multipliers) * (e.type === 'B' ? b : 1) * lifeFocusMul(st, e) * (e.when?.past_life?.tie ? st.past?.wish ?? 1 : 1)));
 }
 
 // ชื่อปณิธานที่สำเร็จของชีวิตนี้ — การ์ดตายกับสมุดอนุสรณ์ใช้ชุดเดียวกัน

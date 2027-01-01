@@ -14,6 +14,8 @@ export const PRAY_WISHES = {
   par_young: { mother: [18, 24] },
   par_mid: { mother: [25, 32] },
   par_grown: { mother: [33, 40] },
+  // ไม่เอียงการเกิด: เอียงเฉพาะน้ำหนักการ์ดเจอคนเดิม (past.wish)
+  meet: {},
 };
 
 export const prayOf = (ask, level) => ({ ask, x: PRAY.base + PRAY.swing * level });

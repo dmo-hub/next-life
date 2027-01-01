@@ -42,7 +42,7 @@ const KEYS = {
   merit: ['cat', 'level'],
   schedule: ['event', 'after_years', 'chance', 'wait', 'who', 'closed', 'heir', 'mortal'],
   when: ['age', 'year', 'class', 'region', 'province', 'religion', 'sex', 'identity', 'speech', 'stats', 'flags', 'family', 'occupation', 'edu', 'loss', 'school', 'ladder', 'illness', 'kin_illness', 'child_far', 'child_not_mine', 'ex_spouse', 'divorced', 'love_free', 'heredity', 'filial', 'spouse', 'parent_flags', 'home_flags', 'overlap_stage', 'kin_ghost', 'ancestor', 'blood_heir', 'in_office', 'party', 'dark_gate', 'past_life', 'tree', 'cond', 'working', 'owes', 'not', ...MONEY_KEYS, 'tree_tier', 'secret_skill', 'teacher', 'craft', 'craft_exam', 'office_rank', 'upright'],
-  pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure'],
+  pastLife: ['any', 'province', 'job', 'cause', 'realm', 'talent', 'met_job', 'treasure', 'tie'],
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
@@ -1305,13 +1305,14 @@ export const rules = [
   },
   {
     id: 'past-life',
-    desc: `when.past_life = ความจำชาติก่อน (ใบ 159): any true/false · province ${PAST_PROVINCE.join('|')} · job [id อาชีพ] · cause [กลุ่มสาเหตุตาย | ${PAST_GONE}] · realm [${REALMS.map((x) => x.id).join('|')}] เคยไปสักชาติ · talent|met_job|treasure true/false — อย่างน้อยหนึ่งช่อง · ใช้ในฉากระหว่างชาติไม่ได้ (ฉากนั้นอ่านชีวิตที่เพิ่งจบ)`,
+    desc: `when.past_life = ความจำชาติก่อน (ใบ 159): any true/false · province ${PAST_PROVINCE.join('|')} · job [id อาชีพ] · cause [กลุ่มสาเหตุตาย | ${PAST_GONE}] · realm [${REALMS.map((x) => x.id).join('|')}] เคยไปสักชาติ · talent|met_job|treasure true/false · tie help|harm ชาติก่อนช่วยหรือทำร้ายคนล่าสุด — อย่างน้อยหนึ่งช่อง · ใช้ในฉากระหว่างชาติไม่ได้ (ฉากนั้นอ่านชีวิตที่เพิ่งจบ)`,
     event(e, ctx, r) {
       const w = isObj(e.when) ? e.when.past_life : undefined;
       if (w === undefined) return;
       const p = '.when.past_life';
       if (!isObj(w) || !Object.keys(w).length) return r(p, 'past_life ต้องเป็น object ที่มีอย่างน้อยหนึ่งช่อง');
       if (e.stage === AFTERLIFE_STAGE) r(p, 'ฉากระหว่างชาติใช้ past_life ไม่ได้');
+      if (w.tie !== undefined && !['help', 'harm'].includes(w.tie)) r(`${p}.tie`, 'tie ต้องเป็น help harm');
       for (const k of ['any', 'talent', 'met_job', 'treasure']) if (w[k] !== undefined && typeof w[k] !== 'boolean') r(`${p}.${k}`, `${k} ต้องเป็น true/false`);
       if (w.any === false && Object.keys(w).length > 1) r(`${p}.any`, 'any: false (ไม่มีชาติก่อน) ใช้คู่ช่องอื่นไม่ได้ — การ์ดไม่มีวันออก');
       if (w.province !== undefined && !PAST_PROVINCE.includes(w.province)) r(`${p}.province`, `province ต้องเป็น ${PAST_PROVINCE.join(' ')}`);

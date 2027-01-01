@@ -127,6 +127,15 @@ events:
         opens: funeral_wishes_01
         sets_flags: [wish_pray]
         merit: [{cat: neutral}]
+      # ต่อท้ายปุ่มเดิม ดัชนีจึงไม่ขยับ · ซ่อนเมื่อชีวิตนี้ไม่ได้ช่วยหรือทำร้ายใคร
+      - id: meet
+        text: "ขอเจอคนคนนั้นอีกครั้ง"
+        show_if: {flags: {has: [tie_open]}}
+        prays: meet
+        opens: funeral_wishes_01
+        sets_flags: [wish_pray]
+        result: "หน้าคนคนนั้นชัดขึ้นมาครู่หนึ่ง แล้วก็เลือนไป"
+        merit: [{cat: neutral}]
 
   - id: funeral_pray_job_01
     type: A

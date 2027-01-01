@@ -114,3 +114,130 @@ events:
         text: "กินข้าวต่อเหมือนไม่ได้พูดอะไร"
         effects: {happiness: 1}
         merit: [{cat: neutral}]
+
+  # คนจากชาติก่อน (ใบ 167): ชื่อใหม่ แค่รู้สึกคุ้น ห้ามบอกว่าเคยรู้จักกันชาติก่อน · ชีวิตหนึ่งเจอได้คนเดียว (ธง tie_met)
+
+  - id: oldtie_friend_help
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 40
+    when: {age: [8, 12], flags: {not: [tie_met]}, past_life: {tie: help}}
+    title: "ข้าวครึ่งกล่อง"
+    text: "กลางวันนั้นคุณลืมห่อข้าวมา ยังไม่ทันบอกใคร {ชื่อคนคุ้น}ที่เพิ่งย้ายเข้าห้องก็ดันกล่องข้าวมาให้ครึ่งหนึ่ง คุณมองมือคู่นั้นอยู่นาน เหมือนเคยเห็นที่ไหน"
+    choices:
+      - id: share
+        text: "กินด้วยกันทุกวันนับจากนั้น"
+        effects: {relations: 2}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: snack
+        text: "วันรุ่งขึ้นห่อขนมมาคืน"
+        effects: {happiness: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: ask
+        text: "ถามว่าเคยเจอกันหรือเปล่า"
+        effects: {happiness: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: thanks
+        text: "ขอบคุณ แล้วกินเงียบ ๆ"
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+
+  - id: oldtie_friend_harm
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: เด็ก
+    years: [2500, 2650]
+    weight: 40
+    when: {age: [8, 12], flags: {not: [tie_met]}, past_life: {tie: harm}}
+    title: "โต๊ะที่ลากหนี"
+    text: "{ชื่อคนคุ้น}ย้ายมาได้วันเดียวก็ลากโต๊ะหนีจากคุณ ใครถามก็ตอบว่าไม่รู้เหมือนกัน แค่เห็นหน้าแล้วไม่ชอบ คุณเห็นคิ้วที่ขมวดนั้นแล้วเผลอยกมือจะขอโทษ ทั้งที่ยังไม่ได้ทำอะไร"
+    choices:
+      - id: follow
+        text: "ลากโต๊ะตามไปนั่งข้าง ๆ"
+        effects: {relations: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: ask
+        text: "ถามตรง ๆ ว่าทำอะไรให้"
+        effects: {knowledge: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: snack
+        text: "วางขนมไว้บนโต๊ะเขา"
+        effects: {happiness: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: apart
+        text: "ต่างคนต่างนั่ง"
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+
+  - id: oldtie_boss_help
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 40
+    when: {age: [19, 30], working: true, flags: {not: [tie_met, own_business]}, past_life: {tie: help}}
+    title: "เก้าอี้ที่เลื่อนให้"
+    text: "หัวหน้าคนใหม่ชื่อ{ชื่อคนคุ้น} เจอกันเช้าแรกก็เลื่อนเก้าอี้ให้คุณ ถามว่ากินอะไรมาหรือยัง คนโต๊ะข้างกระซิบว่าปกติไม่เคยทำแบบนี้กับใคร"
+    choices:
+      - id: sit
+        text: "นั่งคุยเรื่องบ้านให้ฟัง"
+        effects: {network: 3}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: work
+        text: "ตั้งใจทำงานให้สมน้ำใจ"
+        effects: {knowledge: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: meal
+        text: "ชวนไปกินข้าวกลางวัน"
+        effects: {relations: 2}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: bow
+        text: "ยกมือไหว้ แล้วไปโต๊ะตัวเอง"
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+
+  - id: oldtie_boss_harm
+    away_block: [monk, abroad]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 40
+    when: {age: [19, 30], working: true, flags: {not: [tie_met, own_business]}, past_life: {tie: harm}}
+    title: "แฟ้มกองที่หนาสุด"
+    text: "หัวหน้าคนใหม่ชื่อ{ชื่อคนคุ้น} ยังไม่ทันถามชื่อคุณก็ขมวดคิ้วตั้งแต่คุณเดินเข้าประตู แล้วยกแฟ้มกองที่หนาที่สุดมาวางบนโต๊ะคุณ"
+    choices:
+      - id: finish
+        text: "ทำจนเสร็จทุกแฟ้ม"
+        effects: {knowledge: 1, health: -1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: talk
+        text: "ขอคุยกันสองคน"
+        effects: {relations: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: grumble
+        text: "บ่นให้คนโต๊ะข้างฟัง"
+        effects: {network: 1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]
+      - id: avoid
+        text: "เดินเลี่ยงทุกครั้งที่เห็น"
+        effects: {happiness: -1}
+        sets_flags: [tie_met]
+        merit: [{cat: neutral}]

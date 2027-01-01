@@ -15,6 +15,8 @@ events:
     choices:
       - id: take_him
         text: "พาไปส่งโรงพยาบาล"
+        clears_flags: [tie_harm]
+        sets_flags: [tie_open]
         effects: {happiness: 1}
         schedules: [{event: payback_return_01, after_years: [25, 40], wait: true, mortal: [20, 35]}]
         result: "คุณรออยู่จนหมอเรียกเข้าไป แล้วกลับบ้านโดยไม่ได้ถามชื่อ"
@@ -31,6 +33,7 @@ events:
         merit: [{cat: neutral}]
       - id: pick_wallet
         text: "หยิบกระเป๋าเงินที่ตกไป"
+        sets_flags: [tie_open, tie_harm]
         effects: {money: {unit: fixed_baht, amount: 2000, ref_year: 2560}, happiness: -1}
         schedules: [{event: payback_harm_01, after_years: [10, 25], wait: true}]
         result: "เขาเงยหน้ามองคุณอยู่นาน ไม่ได้ร้องตาม"
@@ -180,6 +183,8 @@ events:
     choices:
       - id: pay
         text: "ออกค่ารักษาให้"
+        clears_flags: [tie_harm]
+        sets_flags: [tie_open]
         effects: {money: {unit: income_x, amount: -0.6}, happiness: 2, relations: 2}
         family: [{bond: disciple, d: 10}]
         result: "{ชื่อศิษย์}จับมือคุณไว้ ไม่ได้พูดอะไร"
@@ -192,6 +197,8 @@ events:
         merit: [{cat: help_others, level: 1}]
       - id: run_shop
         text: "ไปเฝ้างานแทนให้"
+        clears_flags: [tie_harm]
+        sets_flags: [tie_open]
         effects: {health: -2, happiness: 1}
         family: [{bond: disciple, d: 8}]
         result: "มือคุณช้ากว่าเมื่อก่อน แต่งานออกทันวันส่งทุกชิ้น"
