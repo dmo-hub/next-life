@@ -66,8 +66,8 @@ const watchBar = (st) => {
   return w;
 };
 // นัดแล้วตายก่อนนัดด้วยเหตุอื่นได้ (อุบัติเหตุ) · การดูแลที่บวกหลอดเกินหนึ่งปีของอัตราลดยืดชีวิตเลยนัดได้ (ใบ 191)
-// ปีนัด: หลอดพออยู่ต่ออีกปี (health ≥ rate) ตายด้วยเหตุอื่นได้ (decisions 850) · ไม่พอต้องตายด้วยโรคที่บอกไว้ · ไม่มี rate = ไม่ยอม
-const illMissed = (told, age, st, health) => !!told && age === told.at && st.cause !== told.cause && !(health >= (st.terminal?.rate ?? Infinity));
+// ปีนัด: หลอดพออยู่ต่ออีกปี (health ≥ อัตราที่ลดจริง: eff เมื่อจ่ายค่ายา ไม่งั้น rate) ตายด้วยเหตุอื่นได้ (decisions 850) · ไม่พอต้องตายด้วยโรคที่บอกไว้ · ไม่มี rate = ไม่ยอม
+const illMissed = (told, age, st, health) => !!told && age === told.at && st.cause !== told.cause && !(health >= (st.terminal?.eff ?? st.terminal?.rate ?? Infinity));
 // วงหลักกับตัวควบคุมเล่นชีวิตและนับผ่านฟังก์ชันนี้ตัวเดียว (คนละยอด) — ลบบรรทัดนับแล้วตัวควบคุมต้องตกด้วย
 // สาเหตุนอกตารางสถิติยุคไม่นับ
 const playTallied = (lifeSeed, bot, onCard, tally) => {
@@ -286,14 +286,16 @@ check('การ์ดย้อนไม่มีช่อง {} ดิบ', mem
 }
 // ปีนัดการ์ดสั่งตายด้วยอุบัติเหตุ: หลอดครึ่งอัตราลดต้องถูกจับ · หลอดเกินอัตราลดต้องไม่ถูกจับ — เดินท่อและตัวนับเดียวกับข้างบน
 {
-  const forced = (mult) => {
+  // paid = สัดส่วนอัตราลดที่เหลือหลังจ่ายค่ายา (ใบ 60) · 1 = ไม่ได้ดูแล
+  const forced = (mult, paid = 1) => {
     let lives = 0, missed = 0, drift = 0;
     for (let i = 0; i < 60 && lives < 10; i++) {
       let set = false, hit = false;
       const bot = (card, rng, s, told) => {
         if (told && !hit && s.age === told.at && s.terminal?.rate > 0 && s.pending?.choices && !s.trip && !s.court) {
           hit = true;
-          s.health = s.terminal.rate * mult;
+          s.terminal.eff = s.terminal.rate * paid;
+          s.health = s.terminal.eff * mult;
           s.pending = { ...s.pending, choices: s.pending.choices.map((c) => ({ ...c, effects: undefined, outcomes: [{ weight: 1, text: 'ทดสอบ', effects: { die: 'road' } }] })) };
         }
         return random(card, rng);
@@ -309,15 +311,18 @@ check('การ์ดย้อนไม่มีช่อง {} ดิบ', mem
       lives++;
       missed += one.wrong;
       // หลอดตอนตายต้องยังเป็นค่าที่บังคับไว้ ไม่งั้นตัวควบคุมไม่ได้ทดสอบเกณฑ์ที่ตั้งใจ
-      if (!(Math.abs(atDeath / st.terminal?.rate - mult) < 1e-9)) drift++;
+      if (!(Math.abs(atDeath / (st.terminal?.rate * paid) - mult) < 1e-9)) drift++;
     }
     return { lives, missed, drift };
   };
   // ชิดเกณฑ์ 1 เท่าของอัตราลด — ห่างกว่านี้ เกณฑ์เพี้ยนจะรอด
   const low = forced(0.95), high = forced(1.05), empty = forced(0);
+  const careLow = forced(0.95, 0.5), careHigh = forced(1.05, 0.5);
   check('  ตัวควบคุม ปีนัดหลอดไม่พออีกปีแล้วตายอุบัติเหตุ = ถูกจับทุกชีวิต', low.lives >= 5 && low.missed === low.lives && !low.drift ? 0 : 1, ` ${low.missed}/${low.lives}`);
   check('  ตัวควบคุม ปีนัดหลอดพออีกปีแล้วตายอุบัติเหตุ = ไม่ถูกจับ', high.lives >= 5 && high.missed === 0 && !high.drift ? 0 : 1, ` ${high.missed}/${high.lives}`);
   check('  ตัวควบคุม ปีนัดหลอดหมดแล้วตายอุบัติเหตุ = ถูกจับทุกชีวิต', empty.lives >= 5 && empty.missed === empty.lives && !empty.drift ? 0 : 1, ` ${empty.missed}/${empty.lives}`);
+  check('  ตัวควบคุม จ่ายค่ายาแล้วหลอดไม่พอตามอัตราที่ลดจริง = ถูกจับทุกชีวิต', careLow.lives >= 5 && careLow.missed === careLow.lives && !careLow.drift ? 0 : 1, ` ${careLow.missed}/${careLow.lives}`);
+  check('  ตัวควบคุม จ่ายค่ายาแล้วหลอดพอตามอัตราที่ลดจริง = ไม่ถูกจับ', careHigh.lives >= 5 && careHigh.missed === 0 && !careHigh.drift ? 0 : 1, ` ${careHigh.missed}/${careHigh.lives}`);
 }
 console.log(fail ? `ไม่ผ่าน ${fail} ข้อ` : 'ผ่านทั้งหมด');
 if (fail) process.exitCode = 1;
