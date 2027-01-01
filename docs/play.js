@@ -18886,12 +18886,14 @@ function cardPic(id) {
 // ขอบล่างของจอแรก = ขอบบนเมนูล่าง (ลอยทับเนื้อการ์ด) · วัดเป็นพิกัดหน้า ไม่ขึ้นกับระยะเลื่อนตอนวาด
 // ภาพหมวดการ์ดผลไม่ถูกถอด: หดได้ถึงความสูงขั้นต่ำของมันแล้วคงไว้ แม้ปุ่มยังพ้นจอ (ใบ 350)
 // data-fit บอกผลให้ตัววัดนับได้: full · long (ปุ่มพ้นจอเพราะเรื่องยาว คงภาพ) · shrunk · floor (ภาพหมวดถึงขั้นต่ำ ปุ่มยังพ้น) · hid
-const PIC_MIN_H = 48;
+const PIC_MIN_H = 32;
 const CAT_MIN_H = 60;
 function fitPic(box) {
   const pic = box.querySelector('.cpic');
   if (!pic) return;
   box.dataset.pic = pic.dataset.pic;
+  // แผงค้างด้านขวาบีบคอลัมน์การ์ดจนเรื่องตัดบรรทัดเพิ่ม ต้องเปิดก่อนวัด (ปกติเปิดทีหลังใน microtask)
+  pinAgain();
   const over = () => {
     const last = [...box.querySelectorAll('.choices button')].filter((b) => b.offsetParent).pop();
     if (!last) return 0;
