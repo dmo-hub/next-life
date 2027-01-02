@@ -44,7 +44,15 @@ const choiceKey = (c) => c.id ?? `#${createHash('sha1').update(c.text).digest('h
 const choiceKeys = (events) => Object.fromEntries(events.map((e) => [e.id, (e.choices ?? []).map(choiceKey)]));
 // เงื่อนไข+ผลของการ์ด (ไม่รวมคำปุ่ม): เปลี่ยนโดยจำนวนปุ่มเท่าเดิม = การ์ดค้างอาจถูกทิ้งหรือกดแล้วได้ผลคนละอย่าง
 const cardMark = (e) => createHash('sha1').update(JSON.stringify([e.when ?? null, (e.choices ?? []).map(({ text, ...c }) => c)])).digest('hex').slice(0, 8);
-const movedCards = (base, now) => Object.keys(base).filter((id) => now[id] && base[id].some((k, i) => now[id][i] !== k));
+// ปุ่มที่เจ้าของรับให้เขียนแทน (decisions 1505): ยกเว้นเฉพาะตำแหน่ง+แฮชเดิม+แฮชใหม่ตรงตัว · อย่างอื่นขยับยังตก
+const REWRITTEN = {
+  after_loop_common_review_01: [1, '#647eb785', '#787606a8'],
+  after_loop_human_drawer_01: [3, '#809d8322', '#96c8e663'],
+  after_loop_human_radio_01: [3, '#2c63003b', '#43ad6d0e'],
+  after_loop_human_small_01: [3, '#e68e53d5', '#20f3c8c2'],
+};
+const allowed = (id, i, was, is) => REWRITTEN[id]?.join() === [i, was, is].join();
+const movedCards = (base, now) => Object.keys(base).filter((id) => now[id] && base[id].some((k, i) => now[id][i] !== k && !allowed(id, i, k, now[id][i])));
 // การ์ดที่ของอื่นอ้างถึง: ผลย้อน/การ์ดต่อจากตัวเลือก + การ์ดที่ปลดภาพในสมุดภาพ (ช่อง era ของการ์ด · PIC_FOLLOW ของหน้าเว็บ)
 function referencedEvents() {
   const ref = new Set();
@@ -255,6 +263,10 @@ check(`  เซฟฐานไม่เกิน ${SNAPS_MAX_KB} KB`, kb > SNAPS
   // คิวไม่มีวันหมด = เดินผ่าน nextCard จริงแต่ไปไม่ถึงความตาย ต้องจบที่เพดาน ไม่ใช่ผ่านหรือค้าง
   const endless = replay(snaps.find((s) => !s.after), content, 1, (st) => st.queue.push({ kind: 'result', type: 'B', age: st.age, text: 'วน' }));
   check(`  ตัวควบคุม: เซฟที่วนไม่จบ → ถูกจับที่เพดาน ${PLAY_MAX} การ์ด`, endless.err?.includes(`ไม่จบใน ${PLAY_MAX}`) ? 0 : 1);
+  const [rid, [ri, was, is]] = Object.entries(REWRITTEN)[0];
+  const row = (k, at = ri) => Array.from({ length: ri + 2 }, (_, i) => (i === at ? k : `#${i}`));
+  const moves = (id, a, b) => movedCards({ [id]: a }, { [id]: b }).length;
+  check('  ตัวควบคุม: รายการยกเว้นผ่านเฉพาะคู่ที่ระบุ · ปุ่มอื่น แฮชอื่น ใบอื่น ยังตก', !moves(rid, row(was), row(is)) && moves(rid, row(was), row('#x')) && moves('other', row(was), row(is)) && moves(rid, row(was), row(is).with(ri + 1, '#x')) && moves(rid, row(was, ri + 1), row(is, ri + 1)) ? 0 : 1);
   const two = Object.keys(now.choices).find((id) => now.choices[id].length > 1);
   const [a, b, ...rest] = now.choices[two];
   const seen = (list) => movedCards({ [two]: now.choices[two] }, { [two]: list }).length;

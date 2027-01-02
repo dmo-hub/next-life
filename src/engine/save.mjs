@@ -4,7 +4,7 @@
 import { makeRng } from './rng.mjs';
 import { pickRealName, pickReligion, DEFAULT_RELIGION } from './birth.mjs';
 import { beliefFaith } from './belief.mjs';
-import { REALMS, relockPaths } from './afterlife.mjs';
+import { REALMS, relockPaths, rewordLoop } from './afterlife.mjs';
 import { pastFromLineage } from './past.mjs';
 import { lifeTreeMigrate, lifeGatesMigrate, choose, oustFraud, isOfficeCard, redrawCard, fill, overlapOf, OVERLAP_STAGE_MIN, WORLD_END } from './life.mjs';
 import { familyOk, addMember, memberAge } from './family.mjs';
@@ -72,6 +72,7 @@ export function restore(text, content) {
   if (snap.o !== OFFICE_SCHEME) officeV1(root, content);
   if (snap.w === undefined) holdWorldEnd(root.st);
   if (root.af?.pending?.path && root.card?.kind === 'path') relockPaths(root.af, root.card);
+  if (root.af?.pending && root.card?.choices) rewordLoop(root.af, root.card);
   bagV1(root.st, root.st?.trip);
   bagV1(root.af?.st, root.af?.isekai);
   return root;

@@ -800,7 +800,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('กองนรก: หมวดหนักสุดที่ไม่มีใบ ข้ามไปหมวดหนักสุดที่มีใบ', !overBare.length, `${bare[0]} · ${overBare[0] ?? ''}`);
 
   // ใบ again คุมรอบด้วย ACQ_MAX เอง ไม่นับ · ใบ meet ออกได้ครั้งเดียวต่อวง จึงหายจากรอบสอง
-  const fits = (byCat) => inHell.filter((e) => !e.again && (!e.punish || e.punish.some((c) => byCat[c])) && !e.when);
+  const fits = (byCat) => inHell.filter((e) => !e.again && (!e.punish || e.punish.some((c) => byCat[c])) && !e.when && (!e.depth || e.depth === 'shallow'));
   const size = fits(two).length;
   const loops = runs(two, 40, size * 3).map((r) => r.filter((id) => !byId.get(id).again));
   const early = loops.filter((r) => new Set(r.slice(0, size)).size !== size);
@@ -854,6 +854,77 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('กองนรก: ใบ again ยังออกได้ไม่ขวางการเริ่มกองใหม่', spent.some((id) => id !== AGAIN), `ได้ใบ again ${spent.filter((id) => id === AGAIN).length}/60`);
   const restart = draws(300, pile, (i) => { const af = open(i); scene(af); return af; });
   check('กองนรก: เริ่มกองใหม่กันแค่ใบล่าสุด', !restart.includes(pile.at(-1)) && restart.includes(pile.at(-2)) && restart.includes(pile.at(-3)), `ใบรองสุดท้าย ${restart.filter((id) => id === pile.at(-2)).length} · ใบที่สาม ${restart.filter((id) => id === pile.at(-3)).length}`);
+}
+
+// ขุมนรก (tld203): ขุมตัดจากเล่มบาป · ลึกปีมากชีวิตทิพย์ลดช้า · โลกันตร์ปล่อยวางไม่ได้
+{
+  const E = await import('../src/engine/index.mjs');
+  const { REALMS, BOOKS, LOKANTARA, segmentsOf, pitDepth } = await import('../src/engine/afterlife.mjs');
+  const content = loadContent();
+  const byId = new Map(content.events.filter((e) => e.scene === 'loop').map((e) => [e.id, e]));
+  const hell = REALMS.find((r) => r.id === 'hell');
+  const ledgerOf = (excess) => ({ sin: BOOKS.sin.at + excess, merit: 0, byCat: {} });
+  const segs = [15, 25, 34, 40].map((x) => segmentsOf(ledgerOf(x))[0]);
+  check('ใบ 203 บาปหนักขึ้นได้ขุมลึกขึ้นและปีมากขึ้น · เกินอวีจีเป็นโลกันตร์', segs.map((g) => g.pit).join() === `1,4,7,${LOKANTARA}` && segs.every((g, i) => !i || g.years > segs[i - 1].years) && segs[3].step === 5 && !segs[0].step, segs.map((g) => `${g.pit}:${g.years}`).join(' '));
+
+  const enter = (excess, seed, strip = false) => {
+    const st = newLife(mixSeed(203, seed), content);
+    Object.assign(st, { age: 60, dead: true });
+    Object.assign(st.ledger, ledgerOf(excess));
+    const af = E.startAfterlife(st);
+    const segments = segmentsOf(st.ledger);
+    if (strip) for (const g of segments) { delete g.pit; delete g.step; }
+    Object.assign(af, { verdict: { realm: hell, net: -10, x: 0, segments }, path: 'reborn', i: af.steps.indexOf('loop') });
+    return af;
+  };
+  const noHealth = (card) => Math.max(0, byId.get(card.id).choices.findIndex((c) => !c.effects?.health && !c.outcomes));
+  // คืนชีวิตทิพย์ทุกใบ ให้เห็นกองครบโดยวงไม่จบเร็ว
+  const walk = (excess, seed, n) => {
+    const af = enter(excess, seed);
+    const ids = [];
+    for (let guard = 0; ids.length < n && guard < n * 3; guard++) {
+      const card = E.nextAfterCard(af);
+      if (card.kind !== 'scene') continue;
+      ids.push(card.id);
+      Object.assign(af.loop, { years: 99, health: 100 });
+      E.chooseAfter(af, 0);
+    }
+    return ids;
+  };
+  for (const [excess, depth] of [[15, 'shallow'], [22, 'mid'], [28, 'deep']]) {
+    const ids = Array.from({ length: 30 }, (_, i) => walk(excess, i, 12)).flat();
+    const wrong = ids.filter((id) => byId.get(id).depth && byId.get(id).depth !== depth);
+    const own = new Set(ids.filter((id) => byId.get(id).depth === depth));
+    check(`ใบ 203 ขุมระดับ ${depth}: ได้ใบของระดับตัวเองกับใบกลาง ไม่ข้ามระดับ`, ids.length === 360 && !wrong.length && own.size === 3 && ids.some((id) => !byId.get(id).depth), `${wrong[0] ?? ''} ใบของระดับ ${own.size}`);
+    const af = enter(excess, 1);
+    const card = E.nextAfterCard(af);
+    const before = af.loop.health;
+    E.chooseAfter(af, noHealth(card));
+    const drop = before - af.loop.health;
+    const want = { shallow: 2, mid: 1.5, deep: 1 }[depth];
+    check(`ใบ 203 ขุมระดับ ${depth}: ชีวิตทิพย์ลดปีละ ${want} และมีปุ่มปล่อยวาง`, drop === want && card.letGo !== undefined && card.loop.pit === pitDepthPit(excess), `ลด ${drop} ขุม ${card.loop.pit}`);
+  }
+  function pitDepthPit(excess) { return segmentsOf(ledgerOf(excess))[0].pit; }
+
+  const af = enter(40, 1);
+  const cards = [];
+  let refused = false, health = null, moved = false, end = null;
+  for (let guard = 0; guard < 40 && end === null; guard++) {
+    const card = E.nextAfterCard(af);
+    if (card.kind === 'loopEnd') { end = af.loop.end; break; }
+    if (card.kind !== 'scene') continue;
+    cards.push(card);
+    health ??= af.loop.health;
+    try { E.chooseAfter(af, card.choices.length); } catch { refused = true; E.chooseAfter(af, 0); }
+    moved ||= af.loop.health !== health;
+  }
+  const years = segmentsOf(ledgerOf(40))[0].years;
+  check('ใบ 203 โลกันตร์: เฉพาะใบโลกันตร์ ใบละ 5 ปี อยู่ครบปี ชีวิตทิพย์ไม่ลด ปล่อยวางไม่ได้', cards.length === Math.ceil(years / 5) && cards.every((c) => byId.get(c.id).depth === 'lokantara' && c.letGo === undefined && c.loop.pit === LOKANTARA) && refused && !moved && end === 'served', `${cards.length} ใบ / ${years} ปี · ${end} · ปฏิเสธ ${refused} · ชีวิตทิพย์ขยับ ${moved}`);
+  check('ใบ 203 ชื่อภูมิคง "นรก" ทุกขุม', hell.name === 'นรก' && af.verdict.realm.name === 'นรก' && pitDepth(LOKANTARA) === 'lokantara');
+
+  const old = enter(45, 1, true);
+  const oc = E.nextAfterCard(old);
+  check('ใบ 203 เซฟกลางวงไม่มีช่องขุม: คิดจากบัญชี ไม่ตกโลกันตร์กลางวง', oc.loop.pit === LOKANTARA - 1 && oc.letGo !== undefined, `ขุม ${oc.loop.pit}`);
 }
 
 // บรรทัดสภาพโลก (world-overlap 17): ขั้น 3 ขึ้นไปเห็นบนการ์ดเปิดชีวิตและสรุปช่วงวัยตามช่วงที่เพิ่งจบ · ขั้นต่ำกว่าไม่มีช่อง
@@ -2024,7 +2095,8 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   check('วงปรโลก: ค่าเริ่มตามภูมิ · ปัญญาธรรม/ผูกพัน = ครึ่งความรู้/ความสัมพันธ์ตอนตาย', !!start && start.health === want.health && start.happiness === Math.max(0, Math.min(100, want.happiness + (a.af.court?.happiness ?? 0))) && start.knowledge === Math.max(0, Math.min(100, Math.round(a.af.st.knowledge * E.LOOP.inherit) + (a.af.court?.knowledge ?? 0))) && start.relations === Math.round(a.af.st.relations * E.LOOP.inherit), start ? `${start.health}/${start.happiness}/${start.knowledge}/${start.relations}` : '');
 
   // บาปหนัก = นรก 30 ปี ชีวิตทิพย์เริ่ม 30 ลดปีละ 2 ⇒ หมดก่อนครบ · ตัวควบคุม: ไม่ลดเอง + เริ่มเต็ม ⇒ อยู่ครบ (การ์ดบางใบหักชีวิตทิพย์เองด้วย)
-  const heavy = (st) => { st.ledger.sin += 200; };
+  // ส่วนเกิน 20 = ขุมตื้น · บวกก้อนใหญ่จะตกโลกันตร์ซึ่งชีวิตทิพย์ไม่ลดและไม่มีใบสังคม
+  const heavy = (st) => { st.ledger.sin = 28; };
   const h = drive(begin(life(1, heavy))).af.loop;
   check('วงปรโลก: ชีวิตทิพย์หมดก่อนครบปี = ไปเกิดเร็วขึ้น', h?.realm === 'hell' && h.end === 'spent' && h.year < h.years, h ? `${h.realm} ${h.year}/${h.years}` : 'ไม่เข้าวง');
   const [drain, hp] = [E.LOOP.drain, E.LOOP.start.hell.health];
@@ -2208,7 +2280,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   };
   const yearCount = /\d+ ปี/;
   const intro = /^(กำหนดในภูมิ\S+ครั้งนี้|ต้องรอเกิดเป็นมนุษย์อีก) (\d+) ปีทิพย์ /;
-  const short = /พญายมชี้ว่า(ไปภูมิ\S+|รอเกิดเป็นมนุษย์)$/;
+  const short = /พญายมชี้ว่า(ไปภูมิ\S+( ขุม\S+| โลกันตร์)?|รอเกิดเป็นมนุษย์)$/;
   const born = thaiCards(E.startAfterlife(life(0)), 'reborn');
   const court = born.find((c) => c.kind === 'verdict');
   const scenes = born.filter((c) => c.loop && c.kind === 'scene');
@@ -8975,7 +9047,7 @@ try {
   const P = (id) => E.PATHS.findIndex((p) => p.id === id);
   const life = (k, sin) => {
     const { state } = playLife(mixSeed(1, 2040 + k), content, BOTS.สุ่ม);
-    if (sin) state.ledger.sin += 200;
+    if (sin) state.ledger.sin = 28; // ขุมตื้น: โลกันตร์ไม่มีใบ meet
     return state;
   };
   const firstOpen = (card) => Math.max(0, (card.locked ?? []).findIndex((x) => !x));
@@ -12607,7 +12679,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const content = loadContent();
   const loopCards = content.events.filter((e) => e.scene === 'loop');
   const marked = loopCards.flatMap((e) => e.choices.filter((c) => c.point));
-  check('ใบ 118 ปุ่มแต้มครบ 55 (ชุดกว้าง 45 + ที่เติม 10)', marked.length === 55, `${marked.length}`);
+  check('ใบ 118 ปุ่มแต้มครบ 59 (ชุดกว้าง 45 + ที่เติม 10 + ขุมนรกใบ 203 4 ปุ่ม)', marked.length === 59, `${marked.length}`);
   let got = 0, plain = 0, bad = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const st = newLife(mixSeed(118, seed), content);
@@ -12619,7 +12691,8 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
       if (card.kind === 'result') continue;
       if (card.kind !== 'scene') break;
       const ev = loopCards.find((e) => e.id === card.id);
-      const i = Math.max(0, ev.choices.findIndex((c) => c.point));
+      // สลับกดปุ่มไม่มี point รอบเว้นรอบ — การ์ดเกือบทุกใบมีปุ่มแต้ม ถ้ากดปุ่มแต้มเสมอจะไม่เคยเจอฝั่งไม่ได้แต้ม
+      const i = Math.max(0, ev.choices.findIndex((c) => !!c.point === (guard % 2 === 0)));
       const before = af.points ?? 0;
       E.chooseAfter(af, i);
       const step = (af.points ?? 0) - before;
@@ -12628,6 +12701,18 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     }
   }
   check('ใบ 118 กดปุ่มแต้มได้ 1 แต้ม ปุ่มอื่นไม่ได้', got > 0 && plain > 0 && !bad, `แต้ม ${got} ไม่ได้ ${plain} ผิด ${bad}`);
+
+  // เซฟเก่าที่ค้างใบซึ่งปุ่มถูกเขียนแทน: โหลดแล้วคำบนปุ่มต้องเป็นของเนื้อหาปัจจุบัน
+  const { snapshot, restore } = await import('../src/engine/save.mjs');
+  const NEW = 'นั่งเป็นเพื่อนคนที่ดูของตัวเอง', OLD = 'หยุดดูเฉพาะตอนที่มีความสุข';
+  const ev = loopCards.find((e) => e.choices.some((c) => c.text === NEW));
+  const st = newLife(mixSeed(118, 1), content);
+  Object.assign(st, { age: 60, dead: true });
+  const af = E.startAfterlife(st);
+  af.pending = ev;
+  const card = { kind: 'scene', scene: 'loop', id: ev.id, choices: ev.choices.map((c) => (c.text === NEW ? OLD : c.text)) };
+  const back = restore(snapshot({ st, af, card, ui: {} }, content), content).card;
+  check('ใบ 118 เซฟเก่าค้างปุ่มที่ถูกเขียนแทน โหลดแล้วเห็นคำใหม่', back.choices.includes(NEW) && !back.choices.includes(OLD), JSON.stringify(back.choices));
 }
 
 if (fails.length) {
