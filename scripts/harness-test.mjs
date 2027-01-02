@@ -9492,6 +9492,8 @@ try {
     if (!pay.seen || !pay.T || pay.st.cause !== 'heart') continue; // !T = ป่วยเองก่อนถึงจุดตั้งนัด เงินไม่ได้ถูกตั้ง
     const free = play(s, 2, 1e9), none = play(s, 2, 1e9, bare);
     const broke = play(s, 0, -1e9), brokeNone = play(s, 2, -1e9, bare);
+    // เงินติดลบพาชีวิตไปอีกทาง บางคู่ตายหรือไปต่างโลกก่อนถึงนัด ไม่เคยเจอการ์ดจึงวัดอะไรไม่ได้
+    if (!broke.seen && broke.st.age < broke.T) continue;
     sum.pairs++;
     if (pay.seen > 1) sum.twice++;
     if (pay.st.age > free.st.age) sum.later++;
