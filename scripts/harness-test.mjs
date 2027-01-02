@@ -4676,7 +4676,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const all = [...TITLES, ...FAMILY_TITLES];
   const bad = (f) => all.filter(f).map((t) => t.id).join(' ');
   const noSay = bad((t) => typeof t.say !== 'string' || !t.say.trim());
-  check('ใบ tld334 ฉายาประจำตัวและฉายาตระกูลมีบรรทัดเสียงคนรอบตัวครบ', all.length === 37 && !noSay, `${all.length} ฉายา ${noSay}`);
+  check('ใบ tld334 ฉายาประจำตัวและฉายาตระกูลมีบรรทัดเสียงคนรอบตัวครบ', all.length === 39 && !noSay, `${all.length} ฉายา ${noSay}`);
   check('ใบ tld334 บรรทัดไม่ซ้ำกัน และไม่ซ้ำคำใบ้', new Set(all.map((t) => t.say)).size === all.length && !bad((t) => t.say === t.hint));
   const leak = bad((t) => /[0-9๐-๙]|บุญ|บาป|กุศล|นรก/.test(t.say ?? ''));
   check('ใบ tld334 บรรทัดไม่มีตัวเลขและไม่บอกบัญชีบุญบาป', !leak, leak);
