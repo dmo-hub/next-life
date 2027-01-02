@@ -1,0 +1,30 @@
+# ผิดกติกาเดียว: การ์ดเหตุแต่งมีคำต้องห้าม · ok_ = การ์ดอื่นใช้คำเดียวกันได้
+events:
+  - id: drift_bad_words_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    proto_year: 2551
+    text: "ข่าวรัฐประหารดังมาจากวิทยุหน้าบ้าน"
+    choices: &c
+      - {text: "ไป", merit: [{cat: neutral}]}
+      - {text: "ไม่ไป", merit: [{cat: neutral}]}
+      - {text: "รอก่อน", merit: [{cat: neutral}]}
+      - {text: "ถามที่บ้าน", merit: [{cat: neutral}]}
+  - id: drift_bad_words_02
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    proto_year: 2551
+    text: "นายกฯ จะมาเปิดงานที่ตลาด"
+    choices: *c
+  - id: ok_words_01
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 1
+    text: "เก้าอี้นายกฯ กับข่าวรัฐประหารอยู่ในหน้าหนังสือพิมพ์"
+    choices: *c
