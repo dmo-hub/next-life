@@ -5906,7 +5906,14 @@ const moodCard = (ev) => !!ev && (MOOD_CATS.includes(ev.category) || ev.id === '
 // สัญญากับมาร (B156): ยืมโชค = น้ำหนักทางสำเร็จคูณ luck จนถึงอายุที่สัญญาหมด (ยังโดนเพดาน okMax) · รอดตายได้ครั้งเดียวต่อชีวิต
 // ราคาคือบาป mara_pact บนตัวเลือก (lint pact-shape) · st.pact อยู่กับชีวิตนี้ ไม่ส่งต่อรุ่น
 const PACT = { luck: 1.5, maxYears: 10, surviveText: 'ความตายเฉียดผ่านไปเหมือนมีใครเบี่ยงทางให้ ในหัวมีเสียงหัวเราะเบา ๆ ดังอยู่ครู่หนึ่ง' };
-const pactLuck = (st) => (st.age < (st.pact?.luck ?? 0) ? PACT.luck : 1);
+const pactLuck = (st) => (st.age < (st.pact?.luck ?? 0) ? PACT.luck : 1) * (st.bless?.luck ?? 1);
+// พรใจนิ่ง (ร้านบุญ): สุขที่การ์ดทำให้เสียเหลือตามสัดส่วนของพร · แหล่งอื่นไม่ลด
+function calmed(st, run) {
+  const was = st.happiness;
+  const out = run();
+  if (st.bless?.calm && st.happiness < was) st.happiness = was - (was - st.happiness) * st.bless.calm;
+  return out;
+}
 function signPact(st, p) {
   st.pact ??= {};
   if (p.luck) st.pact.luck = Math.max(st.pact.luck ?? 0, st.age + p.luck);
@@ -6274,6 +6281,7 @@ function newLife(seed, content, heir = null) {
     ...(dlc && { dlc }),
     // ความจำข้ามชาติ (past.mjs) + อาชีพที่ติดพรสวรรค์มา — ชีวิตแรกไม่มีช่อง
     ...(heir?.past && { past: heir.past }),
+    ...(heir?.bless && { bless: heir.bless }),
     ...(pastTalent(heir?.past) && { talent: pastTalent(heir.past) }),
     // คนตายที่ตระกูลจำได้ (deadKinOf) — มีเฉพาะตระกูลค่าซ้อน > 0 · เซฟเก่าไม่มีช่อง = ยังไม่มีผีญาติ
     ...(heir?.deadKin && { deadKin: heir.deadKin }),
@@ -6549,7 +6557,7 @@ function barYear(st, catchUp = false) {
 // ตัวคูณมีแค่กรรม — สุขภาพมีผลผ่านหลอดที่เหลือตอนโดนกดแทน
 function yearHazards(st, py, age) {
   const keys = st.content.era.causes.keys;
-  const hz = causeHazards(st, py, age, karmaMultiplier(st.ledger));
+  const hz = causeHazards(st, py, age, karmaMultiplier(st.ledger) * (st.bless?.long ?? 1));
   // เด็กเล็กยังไม่มีนัดจากปีก่อนครบทุกระยะ — ส่วนที่นัดไม่ถึงของโรคเรื้อรังตายปีนี้เลย
   const span = ILL_YEARS[1] - ILL_YEARS[0] + 1;
   const unscheduled = (span - Math.max(0, Math.min(span, age - ILL_YEARS[0] + 1))) / span;
@@ -7766,7 +7774,7 @@ function quietReview(st, stage) {
   if (!o.ok) return promote(st, 0);
   // อ่านนิสัยก่อนผลลง (เลื่อนขั้นเปลี่ยนอาชีพ) · ป้ายติดบนการ์ดผลเอง เพราะใบถัดไปของปีอาจเป็นเรื่องอื่น
   const nat = natureBoost(st, ev);
-  const because = applyEffects(st, o.effects, 1, 1, 1, nat);
+  const because = calmed(st, () => applyEffects(st, o.effects, 1, 1, 1, nat));
   // นัดที่ผูกกับผล (การ์ดเงินก้อนขั้นบนสุด ใบ 30) ต้องได้เท่าคนที่กดปุ่ม · ไม่ใส่ pick เพราะผู้เล่นไม่ได้เลือก
   for (const s of o.schedules ?? []) st.scheduled.push({ event: s.event, age: st.age + win.int(s.after_years[0], s.after_years[1]), from: st.age });
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ผลประเมินรอบนี้ออกแล้ว ${o.text}`, tag: fxTag(o.effects, []), evId: ev.id, ...(because && { because: nat.text }) });
@@ -9415,7 +9423,7 @@ function choose(st, idx, loan) {
   const ill = ev.run !== undefined && st.health <= 0;
   const nat = natureBoost(st, ev);
   const flagsBefore = { ...st.flags };
-  let because = applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat);
+  let because = calmed(st, () => applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat));
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
@@ -9454,7 +9462,7 @@ function choose(st, idx, loan) {
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
     // ตายในการ์ด ญาติประคองไม่ได้ — ป้าย "หนักแค่ครึ่งเดียว" จะขัดกับมรณบัตรใบถัดไป
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
-    because = applyEffects(st, cardFx(ev, o.effects), s, ss, helper ? KIN_AID.scale : 1, nat) || because;
+    because = calmed(st, () => applyEffects(st, cardFx(ev, o.effects), s, ss, helper ? KIN_AID.scale : 1, nat)) || because;
     if (doomHit) {
       st.health = clamp(st.health - doomHit);
       st.wound = (st.wound ?? 0) + doomHit;
@@ -12851,10 +12859,107 @@ const isekaiMemory = (isk) => Object.keys(ISEKAI_STAT).reduce((a, b) => (isk.st[
 // lore = ของที่โลกนี้จำจากชาตินี้ (isekaiWorldLore อ่านกลับ) · legend = ชาตินี้ดังพอให้โลกจำชื่อ (isekaiWorldLegends อ่านกลับ) · ใส่เฉพาะชาติที่มี แถวของชาติอื่นรูปเดิม
 const isekaiLineage = (isk, gen) => ({ gen, name: isk.name, isekai: true, world: isekaiFrame(isk).name, ending: isk.ending.title, path: 'isekai', realm: 'ต่างโลก', broke: false, ...(isk.lore.length && { lore: { world: isk.world, ids: isk.lore.slice() } }), ...(isk.legend && { legend: { ...isk.legend } }) });
 
+// ร้านบุญท้ายวงปรโลก (tld118): รายการ ราคา เงื่อนไขการซื้อ และผลที่ลงชาติหน้า
+// ร้านไม่ดึงเลขสุ่มของโลก — ของเลือกเกิดทับหลังสุ่มครบแล้ว คนที่ไม่ซื้อจึงได้ทายาทเท่าเดิมทุกไบต์
+
+
+// ค่าจอ: ข้อความผ่านการเคาะแล้ว · ลำดับในรายการคือลำดับบนจอ
+const SHOP = [
+  { id: 'bless_health', group: 'พร', name: 'เกิดมาแข็งแรง', note: 'ชีวิตเริ่มต้นสูง', price: 4 },
+  { id: 'bless_wit', group: 'พร', name: 'หัวไว', note: 'ความรู้เริ่มต้นสูง', price: 4 },
+  { id: 'bless_charm', group: 'พร', name: 'คนเอ็นดู', note: 'ความสัมพันธ์เริ่มต้นสูง', price: 3 },
+  { id: 'bless_long', group: 'พร', name: 'อายุยืน', note: 'ตายช้าลง', price: 6 },
+  { id: 'bless_luck', group: 'พร', name: 'ดวงดี', note: 'เรื่องเสี่ยงมักออกมาดี', price: 5 },
+  { id: 'bless_calm', group: 'พร', name: 'ใจเบา', note: 'ความสุขเริ่มต้นสูง', price: 3 },
+  { id: 'brahma_still', group: 'พรพรหม', name: 'ใจนิ่ง', note: 'เรื่องร้ายทำให้สุขตกน้อยลง', price: 6 },
+  { id: 'birth_sex', group: 'เลือกเกิด', name: 'เลือกเพศ', note: 'หญิงหรือชาย', price: 2, pick: 'sex' },
+  { id: 'birth_region', group: 'เลือกเกิด', name: 'เลือกภูมิภาค', note: 'เกิดในภาคที่เลือก', price: 2, pick: 'region', place: true },
+  { id: 'birth_province', group: 'เลือกเกิด', name: 'เลือกจังหวัด', note: 'รวมภูมิภาคด้วย', price: 3, pick: 'province', place: true },
+  { id: 'birth_near', group: 'เลือกเกิด', name: 'เกิดใกล้คนรู้จัก', note: 'จังหวัดเดิมของชาติก่อน', price: 3, place: true },
+  { id: 'birth_class', group: 'เลือกเกิด', name: 'ฐานะดีขึ้น 1 ขั้น', note: 'บ้านที่เกิดมีมากขึ้น', price: 10 },
+];
+const SHOP_ITEM = Object.fromEntries(SHOP.map((x) => [x.id, x]));
+const SHOP_LEAVE = 'ไปเกิด';
+const SHOP_TEXT = 'ก่อนไปเกิด เอาแต้มบุญไปแลกอะไรติดตัวได้';
+
+// ขนาดผลพร: ค่าชั่วคราวรอเจ้าของเลือกจากผลวัด ยกเว้นใจนิ่ง (สุขที่เสียลดครึ่ง)
+const BLESS = { health: 10, knowledge: 10, relations: 10, happiness: 10, long: 0.85, luck: 1.2, calm: 0.5 };
+const START_STAT = { bless_health: 'health', bless_wit: 'knowledge', bless_charm: 'relations', bless_calm: 'happiness' };
+const LIFELONG = { bless_long: 'long', bless_luck: 'luck', brahma_still: 'calm' };
+
+// ปิดร้านใช้กับด่านเทียบชีวิตเท่านั้น (ต้องต่างจากฐาน 0)
+let shopOn = true;
+const setShop = (on) => { shopOn = on; };
+const shopOpen = (af) => shopOn && !!af.loop;
+
+const shopOwned = (af, id) => (af.bought ?? []).find((b) => b.id === id);
+// ของที่กำหนดที่เกิดซื้อได้อย่างเดียวต่อรอบ
+const shopPlaceTaken = (af, item) => !!item.place && (af.bought ?? []).some((b) => SHOP_ITEM[b.id].place);
+const shopOffered = (af, item) => (item.group !== 'เลือกเกิด' || af.path === 'reborn') && (item.group !== 'พรพรหม' || af.loop.realm === 'brahma');
+
+// แถวที่ขึ้นจอ: ซื้อแล้ว/ปิด = เห็นแต่กดไม่ได้ · แต้มไม่พอ = ไม่ขึ้น
+function shopRows(af) {
+  const points = af.points ?? 0;
+  return SHOP.filter((x) => shopOffered(af, x)).flatMap((x) => {
+    const got = shopOwned(af, x.id);
+    const closed = !got && shopPlaceTaken(af, x);
+    if (!got && !closed && x.price > points) return [];
+    return [{ ...x, ...(got && { got: true, ...(got.value && { value: got.value }) }), ...(closed && { closed: true }) }];
+  });
+}
+
+// ตัวเลือกของจอเลือกย่อย
+function shopValues(af, pick) {
+  const regions = af.st.content.era.birth.regions;
+  if (pick === 'sex') return ['หญิง', 'ชาย'];
+  if (pick === 'region') return regions.map((r) => r.name);
+  return regions.flatMap((r) => r.provinces.map((p) => p.name));
+}
+
+function buyShopItem(af, id, chosen) {
+  const item = SHOP_ITEM[id];
+  if (!item || !shopOffered(af, item) || shopOwned(af, id) || shopPlaceTaken(af, item) || item.price > (af.points ?? 0)) throw new Error('ซื้อรายการนี้ไม่ได้');
+  // ตัวขับที่กดเลขปุ่มเฉย ๆ (บอท ด่าน) ไม่ส่งค่ามา = ใช้ค่าของชาตินี้
+  const value = item.pick ? chosen ?? af.st[item.pick] : null;
+  if (item.pick && !shopValues(af, item.pick).includes(value)) throw new Error('ต้องเลือกค่าของรายการนี้');
+  af.points -= item.price;
+  (af.bought ??= []).push({ id, ...(item.pick && { value }) });
+}
+
+// ทับผลลงบนทายาทที่สร้างเสร็จแล้ว · ไม่ซื้อ = คืนตัวเดิม
+function applyShop(af, heir) {
+  if (!af.bought?.length) return heir;
+  const regions = af.st.content.era.birth.regions;
+  const out = { ...heir, bonus: { ...heir.bonus } };
+  const place = (name) => {
+    const r = regions.find((x) => x.name === name);
+    out.region = { name: r.name, ses: r.ses };
+  };
+  for (const { id, value } of af.bought) {
+    if (START_STAT[id]) out.bonus[START_STAT[id]] += BLESS[START_STAT[id]];
+    else if (LIFELONG[id]) out.bless = { ...out.bless, [LIFELONG[id]]: BLESS[LIFELONG[id]] };
+    else if (id === 'birth_sex') out.sex = value;
+    else if (id === 'birth_region') {
+      place(value);
+      out.province = null;
+    } else if (id === 'birth_province') {
+      place(regions.find((r) => r.provinces.some((p) => p.name === value)).name);
+      out.province = value;
+    } else if (id === 'birth_near') {
+      place(af.st.region);
+      out.province = af.st.province;
+    } else if (id === 'birth_class') {
+      out.cls = CLASSES[Math.min(CLASSES.length - 1, CLASSES.indexOf(out.cls) + 1)];
+    }
+  }
+  return out;
+}
+
 // ช่วงระหว่างชาติ (ใบ 05 · 09) + ส่งต่อรุ่นถัดไป — ลำดับตามใบ 09:
 // บันทึกการตาย → ส่วนบุญ/อนุโมทนา → เทวทูต 5 → ปรโลกเปิดบัญชีชี้ปลายทาง → ทางเกิด → ภูมิปลายทาง หรือ ผีบรรพบุรุษ → ส่งต่อ 30–70% → รุ่นถัดไป
 // ฉากเป็นเนื้อหา (stage ระหว่างชาติ + scene) ผ่านด่าน build ชุดเดียวกับการ์ดชีวิต · ปรโลก/ทางเกิด/ส่งต่อเป็นการ์ดที่แกนสร้าง
 // ใช้ stream สุ่มของตัวเอง — ระหว่างชาติไม่กินเลขสุ่มของโลกของชีวิตใด · ชีวิตที่มี heir ดึงเลขสุ่มของโลกตำแหน่งเดียวกับชีวิตแรก (harness/lineage ตรวจ)
+
 
 
 
@@ -13028,7 +13133,7 @@ function startAfterlife(st) {
     botRng: makeRng(st.seed ^ 0x2545f491),
     // เซฟก่อนมีวงเก็บ steps ชุดเดิม (ไม่มี loop) ⇒ โหลดแล้วเล่นแบบเดิมจนเกิด
     // โลกสิ้น (world-overlap 33): ปรโลกย่อใบเดียวแล้วเกิดเลย
-    steps: st.worldEnded ? ['world', 'born'] : ['transfer', 'devaduta', 'verdict', 'path', 'scene', 'loop', 'carry'],
+    steps: st.worldEnded ? ['world', 'born'] : ['transfer', 'devaduta', 'verdict', 'path', 'scene', 'loop', 'shop', 'carry'],
     i: 0,
     loop: null,
     queue: [],
@@ -13309,7 +13414,7 @@ const carryAmount = (h) => (h.kept === undefined ? (h.carried >= 0.55 ? 'มา�
 
 function carryCard(af) {
   const r = CARRY.min + af.rng.next() * (CARRY.max - CARRY.min);
-  af.heir = makeHeir(af, r);
+  af.heir = applyShop(af, makeHeir(af, r));
   const h = af.heir;
   const amount = carryAmount(h);
   const who = af.path === 'blood' ? `เล่นต่อเป็น${h.name} ${h.tier ? kinTier(h.tier).name : 'ศิษย์'}อายุ ${h.start.age} ปี` : af.path === 'child' ? `กลับมาเกิดเป็น${kinTier(h.tier).name}ของตัวเอง` : af.from ? 'กลับจากต่างโลกมาเกิดใหม่' : 'ไปเกิดใหม่';
@@ -13405,7 +13510,7 @@ function closeIsekai(af) {
   af.isekai = null;
   af.path = null;
   // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด (เจ้าของเคาะ) · ดวงวิญญาณจากเซฟก่อนมีวงไม่มีขั้น loop ติดมา จึงเล่นแบบเดิมจนเกิด
-  af.steps = ['verdict', ...(af.steps.includes('loop') ? ['loop'] : []), 'path', 'scene', 'carry'];
+  af.steps = ['verdict', ...(af.steps.includes('loop') ? ['loop', 'shop'] : []), 'path', 'scene', 'carry'];
   af.loop = null;
   af.i = 0;
 }
@@ -13654,8 +13759,41 @@ function nextAfterCard(af) {
   if (step === 'path') return pathCard(af);
   if (step === 'scene') return sceneCard(af, pickScene(af, af.path === 'child' ? 'ancestor' : 'realm'));
   if (step === 'keep') return keepCard(af);
+  if (step === 'shop') return shopOpen(af) ? shopCard(af) : nextAfterCard(af);
   if (step === 'carry') return carryCard(af);
   throw new Error('ระหว่างชาติจบแล้ว — ต่อด้วย nextLife');
+}
+
+// ร้านบุญ: ซื้อแล้วค้างที่ขั้นร้านจนกดไปเกิด · นับเป็นการ์ดเดียวไม่ว่าซื้อกี่อย่าง
+function shopCard(af) {
+  const rows = shopRows(af);
+  af.pending = { shop: rows.map((x) => x.id), choices: [...rows, SHOP_LEAVE].map(() => ({ merit: [] })) };
+  const card = { kind: 'shop', type: 'B', text: SHOP_TEXT, points: af.points ?? 0, rows, choices: [...rows.map((x) => x.name), SHOP_LEAVE], locked: [...rows.map((x) => !!(x.got || x.closed)), false] };
+  if (af.shopSeen) return { stage: AFTERLIFE_STAGE, ...card };
+  af.shopSeen = true;
+  return emitAfter(af, card);
+}
+// value = ค่าจากจอเลือกย่อย (เพศ ภาค จังหวัด)
+function chooseShop(af, p, idx, value) {
+  if (idx === p.shop.length) {
+    af.pending = null;
+    return;
+  }
+  const id = p.shop[idx];
+  if (!id) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  buyShopItem(af, id, value);
+  af.pending = null;
+  af.i--;
+}
+// บอทซื้อด้วย stream แยก ไม่ขยับเลขสุ่มของโลก · 1 ใน 3 ไม่ซื้อเลย
+const SHOP_BOT = { salt: 0x6d2b79f5, skip: 1 / 3 };
+function botShop(af, card, rng, skips) {
+  const open = card.rows.map((_, i) => i).filter((i) => !card.locked[i]);
+  if (skips || !open.length) return chooseAfter(af, card.rows.length);
+  const i = open[rng.int(0, open.length - 1)];
+  const pick = card.rows[i].pick;
+  const values = pick && shopValues(af, pick);
+  chooseAfter(af, i, values ? values[rng.int(0, values.length - 1)] : null);
 }
 
 // สะสมไว้จนเข้าวง · ช่องเกิดเฉพาะเมื่อมีค่า ชีวิตที่ไม่ขยับจึงเท่าเดิม
@@ -13682,6 +13820,7 @@ function chooseAfter(af, idx, heirId = null) {
   if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
   if (p?.keep) return chooseKeep(af, p, idx);
+  if (p?.shop) return chooseShop(af, p, idx, heirId);
   if (p?.world) return chooseWorld(af, idx);
   if (p?.path) {
     const path = idx < p.choices.length ? PATHS[idx] : null;
@@ -14082,6 +14221,8 @@ function playAfterlife(st, pickChoice, onCard) {
   const af = startAfterlife(st);
   const letGo = makeRng(st.seed ^ LETGO.seed);
   const lets = letGo.next() < LETGO.rate, at = letGo.next();
+  const shopRng = makeRng(st.seed ^ SHOP_BOT.salt);
+  const skips = shopRng.next() < SHOP_BOT.skip;
   for (;;) {
     const card = nextAfterCard(af);
     onCard?.(card, af);
@@ -14094,6 +14235,7 @@ function playAfterlife(st, pickChoice, onCard) {
     const gap = press - (done + (card.loop?.year ?? 0) - 1);
     const step = segs?.[card.loop.at].step ?? 1;
     if (lets && card.letGo !== undefined && ((gap >= 0 && gap < step) || (card.loop.year === 1 && press > done && press < planned))) chooseAfter(af, card.letGo);
+    else if (card.kind === 'shop') botShop(af, card, shopRng, skips);
     else if (card.choices?.length) chooseAfter(af, warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, af.botRng, af));
     // ชาติต่างโลกไม่มีใบทุ่มเทเข้าช่วงวัยแล้ว (ui-redo 83) — บอทตั้งโฟกัสตาแรกของช่วงจากใบเลือกรูปเดิม
     else if (card.entered && af.isekai) isekaiFocusPick(af.isekai, pickChoice({ stage: card.stage, ...isekaiFocusCard(af.isekai) }, af.botRng, af));
@@ -20432,7 +20574,7 @@ function rebirth() {
 
 // ช่วงที่ 7 (ใบ 05 · 09): การ์ดลายรดน้ำทุกใบ · ไม่มีแถบค่าสถานะชีวิต — ชีวิตจบแล้ว (วงปรโลกมีแถบ 4 ค่าของตัวเอง)
 const AFTER_KICKER = { transfer: 'ส่วนบุญจากคนข้างหลัง', devaduta: 'ปรโลก', realm: 'ภูมิปลายทาง', ancestor: 'ผีบรรพบุรุษ', loop: 'ปีทิพย์' };
-const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น' };
+const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', shop: 'ร้านบุญ', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น' };
 const AFTER_REALM_ART = { deva: 'after_heaven', hell: 'after_hell' };
 // วงปรโลก (03a): แถว 4 ค่าแบบแถบสถานะ ใต้หัวการ์ด · ชีวิตทิพย์ต่ำ = สีเตือนแบบชีวิต
 function loopBar(l) {
@@ -20454,7 +20596,7 @@ function renderAfter(card) {
   const box = el('article', 'card a b af');
   const top = el('div', 'top');
   // หัวแถบเป็นชื่อเกมเหมือนหน้าเปิด (ui-redo 66 · เจ้าของ) · ฉากที่อยู่บอกด้วยป้ายบนการ์ดแทน
-  top.append(el('b', null, GAME_NAME), el('small', null, card.loop ? `${genLabel()}${st.name} · ภูมิ${REALMS.find((r) => r.id === card.loop.realm).name}${card.loop.pit ? pitLabel(card.loop.pit) : ''} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(goneKind(st))} ${st.age}`));
+  top.append(el('b', null, GAME_NAME), el('small', null, card.kind === 'shop' ? `แต้มบุญ ${card.points}` : card.loop ? `${genLabel()}${st.name} · ภูมิ${REALMS.find((r) => r.id === card.loop.realm).name}${card.loop.pit ? pitLabel(card.loop.pit) : ''} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(goneKind(st))} ${st.age}`));
   const body = el('div', 'body');
   const choices = el('div', 'choices');
   const next = () => play(T.afterNext);
@@ -20494,7 +20636,11 @@ function renderAfter(card) {
   if (card.ask) body.append(el('p', 'sub', card.ask));
   if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
   if (card.given) body.append(el('p', 'note', card.given));
-  if (card.gift) {
+  if (card.kind === 'shop') {
+    body.append(shopPanel(card));
+    choices.classList.add('pin');
+    choices.append(button(SHOP_LEAVE, null, () => play(afterPick(card.rows.length))));
+  } else if (card.gift) {
     choices.append(
       el('p', 'ix-ask', `ของชิ้นสุดท้าย — ${card.gift.item} จะให้ใคร · ให้พี่น้อง คนที่เล่นต่อจะไม่ได้ของชิ้นนี้`),
       ...card.gift.to.map((p, k) => numbered(button(p.name, null, () => play(giftPick(k)), p.word), k + 1)),
@@ -20520,6 +20666,64 @@ function renderAfter(card) {
   root.append(panels(box, false), lifeMenu(card, box, true));
   fitPic(box);
   fxCard(box, card);
+}
+
+// ร้านบุญ (tld118): ตาราง 2 ช่อง · ของที่ต้องเลือกค่ากางจอเลือกใต้หมวดของมัน ถามยืนยันก่อนลงเซฟ
+const SHOP_ASK = {
+  sex: (v) => `เกิดเป็น${v} ใช่ไหม`,
+  region: (v) => `เกิดใน${v.startsWith('กรุงเทพ') ? '' : 'ภาค'}${v} ใช่ไหม`,
+  province: (v) => `เกิดที่${v === 'กรุงเทพมหานคร' ? '' : 'จังหวัด'}${v} ใช่ไหม`,
+};
+function shopPanel(card) {
+  const box = el('div', 'shop');
+  let open = null, asking = null;
+  const grid = (cls, buttons) => {
+    const g = el('div', cls);
+    g.append(...buttons);
+    return g;
+  };
+  const buyRow = (i) => play(card.rows[i].pick ? shopPick(i, shopValues(af, card.rows[i].pick).indexOf(asking)) : afterPick(i));
+  const picker = (i) => {
+    const row = card.rows[i];
+    const pick = el('div', 'shop-pick');
+    pick.append(el('h3', null, `${row.name} · ${row.price} แต้ม`));
+    const value = (v) => button(v, null, () => {
+      asking = v;
+      draw('.shop-pick button');
+    });
+    if (asking) {
+      const again = button('เลือกใหม่', null, () => {
+        asking = null;
+        draw('.shop-pick button');
+      });
+      again.dataset.prev = '';
+      pick.append(el('p', 'sub', SHOP_ASK[row.pick](asking)), grid('choices', [button('ยืนยัน', null, () => buyRow(i)), again]));
+    } else if (row.pick === 'province') {
+      for (const r of af.st.content.era.birth.regions) pick.append(el('div', 'kicker', r.name), grid('shop-values three', r.provinces.map((p) => value(p.name))));
+    } else pick.append(grid('shop-values', shopValues(af, row.pick).map(value)));
+    return pick;
+  };
+  const cell = (row, i) => {
+    const b = button(row.got ? `✓ ${row.name}` : row.name, row.got ? 'รับแล้ว' : row.closed ? 'ปิด' : `${row.price} แต้ม`, () => {
+      if (!row.pick) return buyRow(i);
+      open = open === i ? null : i;
+      asking = null;
+      draw(open === null ? `[data-row="${i}"]` : '.shop-pick button');
+    }, row.value ?? row.note);
+    b.dataset.row = String(i);
+    if (card.locked[i]) b.disabled = true;
+    else if (row.pick) b.setAttribute('aria-expanded', String(open === i));
+    return b;
+  };
+  function draw(focus) {
+    box.replaceChildren(...[...new Set(card.rows.map((r) => r.group))].flatMap((group) => {
+      const at = card.rows.flatMap((r, i) => (r.group === group ? [i] : []));
+      return [el('div', 'kicker', group), grid('shop-grid', at.map((i) => cell(card.rows[i], i))), ...(at.includes(open) ? [picker(open)] : [])];
+    }));
+    if (focus) box.querySelector(focus)?.focus();
+  }
+  draw();
+  return box;
 }
 
 // ปุ่มปล่อยวาง (tld 110): ยืนยันอีกครั้งก่อนลงเซฟ ถอยกลับไม่ลงเซฟ
@@ -20919,7 +21123,10 @@ const SPEND_TOK = /^\$([0-9a-z])([0-9a-z])$/;
 // ผู้รับของชิ้นสุดท้าย (tld373) = "&<ลำดับผู้รับ>"
 const giftPick = (k) => `&${k.toString(36)}`;
 const GIFT_TOK = /^&([0-9a-z])$/;
-const tokens = (log) => log.match(/[~@$]..|&.|[^]/g) ?? [];
+// ซื้อของร้านบุญที่ต้องเลือกค่า = "^<แถว><ค่า>" · ลำดับค่ามาจาก shopValues ของสถานะเดียวกัน
+const shopPick = (i, v) => `^${i.toString(36)}${String.fromCharCode(33 + v)}`;
+const SHOP_TOK = /^\^([0-9a-z])(.)$/;
+const tokens = (log) => log.match(/[~@$^]..|&.|[^]/g) ?? [];
 let save = null;
 
 // อายุของการ์ดชีวิตใบก่อน/ใบนี้ — จำใน apply ไม่ใช่ตอนวาด เพราะเล่นซ้ำจากเซฟไม่ได้วาดทุกใบ
@@ -21036,6 +21243,13 @@ function step(tok) {
   }
   const gift = GIFT_TOK.exec(tok);
   if (gift) return giveHeirloom(af, parseInt(gift[1], 36));
+  const shop = SHOP_TOK.exec(tok);
+  if (shop) {
+    const i = parseInt(shop[1], 36);
+    const value = shopValues(af, SHOP.find((x) => x.id === af.pending?.shop?.[i])?.pick)[shop[2].charCodeAt(0) - 33];
+    chooseAfter(af, i, value);
+    return nextAfterCard(af);
+  }
   const blood = BLOOD_TOK.exec(tok);
   if (blood) {
     const heir = heirCandidates(af.st)[parseInt(blood[2], 36)];

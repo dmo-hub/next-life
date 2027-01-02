@@ -1,4 +1,4 @@
-import { fameWord, fameMoveLine, REALMS, worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, yearKey, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob, treeTier, craftWorkYears, craftTeacherOf, giveHeirloom, shopList, shopBuy, shopBrew, shopRefresh, workIncome, commPay, commLevel, priceWords, choicePriceWords, legacyUnits, pitLabel } from '../engine/index.mjs';
+import { fameWord, fameMoveLine, REALMS, worldWitnesses, FAMILY_ROLE_NAMES, goneKind, newLife, sideJob, condLabels, dlcOpen, DLC_KEYS, DLC_OPEN, DLC_LOCKED, setDlcDefault, setAfterlifeHold, afterlifeHeld, nextCard, yearKey, causeWords, causeBookWords, goalNames, choose, chooseSpend, statsOf, provinceLabel, closingOf, STAT_LABELS, STAT_KEYS, STAGES, isWorking, monthlyIncome, jobText, promoText, moodMul, totalDebt, startAfterlife, nextAfterCard, chooseAfter, nextLife, lineageText, titlesOf, stageSummary, TITLES, heirCandidates, heirWords, FAMILY_TITLES, TIERS, horoscope, familyOf, MERIT_LEVELS, CLASSES, standingOf, classNow, ISEKAI_STAT, ISEKAI_STAGES, ISEKAI_ROLES, roleInfo, snapshot, restore, repairLife, nextGoal, schoolOf, lifeEndWord, isGone, ENTRY, ISEKAI_LORE, ISEKAI_WORLDS, isekaiWorldLore, LINEAGE_BRIEF, LOAN_KINDS, lifeQx, MAX_AGE, classOdds, regionRatio, protoYear, ISEKAI_CAREER_T, focusWords, FOCUS_FLOW, FOCUS_FLOW_NAME, isekaiFocusOpen, isekaiFocusList, setIsekaiFocus, useIsekaiCards, itemIds, itemsOf, itemsVisible, ISEKAI_SKILLS, SKILL, skillBookAdd, bookCarryOffers, LOOP_KEYS, LOOP_LABELS, CONT_LIFE, arcSummary, stageOf, overlapOf, overlapStageOf, speechSex, lifeTreeDefs, lifeTreeStart, lifeTreeRespec, lifeTreeRusty, treeInvestNode, treeOffersNow, treeWaiting, treeReach, turningPoint, turningOk, turningTry, lifeTreeRest, lifeTreeBurnt, lifeCraftTrain, craftStop, craftLevel, craftRank, craftOpen, craftWord, challengePick, challengeMet, treeYearOk, pastMainJob, treeTier, craftWorkYears, craftTeacherOf, giveHeirloom, shopList, shopBuy, shopBrew, shopRefresh, workIncome, commPay, commLevel, priceWords, choicePriceWords, legacyUnits, pitLabel, SHOP, SHOP_LEAVE, shopValues } from '../engine/index.mjs';
 import { lifeSummary } from '../engine/results.mjs';
 import { eraArt, eraPicArt, ERA_PICS, avatarArt, artTier, ERA_ART_W, ERA_ART_H, AVATAR_SIZE, ART_INK, sceneArt, ERA_FRAME, catArt, resultArtCat, artThemed, CAT_ART_W, CAT_ART_H } from './art.mjs';
 import { shelfMemoArt, shelfTitleArt, shelfLineageArt } from './shelfart.mjs';
@@ -4060,7 +4060,7 @@ function rebirth() {
 
 // ช่วงที่ 7 (ใบ 05 · 09): การ์ดลายรดน้ำทุกใบ · ไม่มีแถบค่าสถานะชีวิต — ชีวิตจบแล้ว (วงปรโลกมีแถบ 4 ค่าของตัวเอง)
 const AFTER_KICKER = { transfer: 'ส่วนบุญจากคนข้างหลัง', devaduta: 'ปรโลก', realm: 'ภูมิปลายทาง', ancestor: 'ผีบรรพบุรุษ', loop: 'ปีทิพย์' };
-const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น' };
+const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', shop: 'ร้านบุญ', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น' };
 const AFTER_REALM_ART = { deva: 'after_heaven', hell: 'after_hell' };
 // วงปรโลก (03a): แถว 4 ค่าแบบแถบสถานะ ใต้หัวการ์ด · ชีวิตทิพย์ต่ำ = สีเตือนแบบชีวิต
 function loopBar(l) {
@@ -4082,7 +4082,7 @@ function renderAfter(card) {
   const box = el('article', 'card a b af');
   const top = el('div', 'top');
   // หัวแถบเป็นชื่อเกมเหมือนหน้าเปิด (ui-redo 66 · เจ้าของ) · ฉากที่อยู่บอกด้วยป้ายบนการ์ดแทน
-  top.append(el('b', null, GAME_NAME), el('small', null, card.loop ? `${genLabel()}${st.name} · ภูมิ${REALMS.find((r) => r.id === card.loop.realm).name}${card.loop.pit ? pitLabel(card.loop.pit) : ''} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(goneKind(st))} ${st.age}`));
+  top.append(el('b', null, GAME_NAME), el('small', null, card.kind === 'shop' ? `แต้มบุญ ${card.points}` : card.loop ? `${genLabel()}${st.name} · ภูมิ${REALMS.find((r) => r.id === card.loop.realm).name}${card.loop.pit ? pitLabel(card.loop.pit) : ''} · ปีที่ ${Math.max(1, card.loop.year)}/${card.loop.years}` : `${genLabel()}${st.name} · ${lifeEndWord(goneKind(st))} ${st.age}`));
   const body = el('div', 'body');
   const choices = el('div', 'choices');
   const next = () => play(T.afterNext);
@@ -4122,7 +4122,11 @@ function renderAfter(card) {
   if (card.ask) body.append(el('p', 'sub', card.ask));
   if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
   if (card.given) body.append(el('p', 'note', card.given));
-  if (card.gift) {
+  if (card.kind === 'shop') {
+    body.append(shopPanel(card));
+    choices.classList.add('pin');
+    choices.append(button(SHOP_LEAVE, null, () => play(afterPick(card.rows.length))));
+  } else if (card.gift) {
     choices.append(
       el('p', 'ix-ask', `ของชิ้นสุดท้าย — ${card.gift.item} จะให้ใคร · ให้พี่น้อง คนที่เล่นต่อจะไม่ได้ของชิ้นนี้`),
       ...card.gift.to.map((p, k) => numbered(button(p.name, null, () => play(giftPick(k)), p.word), k + 1)),
@@ -4148,6 +4152,64 @@ function renderAfter(card) {
   root.append(panels(box, false), lifeMenu(card, box, true));
   fitPic(box);
   fxCard(box, card);
+}
+
+// ร้านบุญ (tld118): ตาราง 2 ช่อง · ของที่ต้องเลือกค่ากางจอเลือกใต้หมวดของมัน ถามยืนยันก่อนลงเซฟ
+const SHOP_ASK = {
+  sex: (v) => `เกิดเป็น${v} ใช่ไหม`,
+  region: (v) => `เกิดใน${v.startsWith('กรุงเทพ') ? '' : 'ภาค'}${v} ใช่ไหม`,
+  province: (v) => `เกิดที่${v === 'กรุงเทพมหานคร' ? '' : 'จังหวัด'}${v} ใช่ไหม`,
+};
+function shopPanel(card) {
+  const box = el('div', 'shop');
+  let open = null, asking = null;
+  const grid = (cls, buttons) => {
+    const g = el('div', cls);
+    g.append(...buttons);
+    return g;
+  };
+  const buyRow = (i) => play(card.rows[i].pick ? shopPick(i, shopValues(af, card.rows[i].pick).indexOf(asking)) : afterPick(i));
+  const picker = (i) => {
+    const row = card.rows[i];
+    const pick = el('div', 'shop-pick');
+    pick.append(el('h3', null, `${row.name} · ${row.price} แต้ม`));
+    const value = (v) => button(v, null, () => {
+      asking = v;
+      draw('.shop-pick button');
+    });
+    if (asking) {
+      const again = button('เลือกใหม่', null, () => {
+        asking = null;
+        draw('.shop-pick button');
+      });
+      again.dataset.prev = '';
+      pick.append(el('p', 'sub', SHOP_ASK[row.pick](asking)), grid('choices', [button('ยืนยัน', null, () => buyRow(i)), again]));
+    } else if (row.pick === 'province') {
+      for (const r of af.st.content.era.birth.regions) pick.append(el('div', 'kicker', r.name), grid('shop-values three', r.provinces.map((p) => value(p.name))));
+    } else pick.append(grid('shop-values', shopValues(af, row.pick).map(value)));
+    return pick;
+  };
+  const cell = (row, i) => {
+    const b = button(row.got ? `✓ ${row.name}` : row.name, row.got ? 'รับแล้ว' : row.closed ? 'ปิด' : `${row.price} แต้ม`, () => {
+      if (!row.pick) return buyRow(i);
+      open = open === i ? null : i;
+      asking = null;
+      draw(open === null ? `[data-row="${i}"]` : '.shop-pick button');
+    }, row.value ?? row.note);
+    b.dataset.row = String(i);
+    if (card.locked[i]) b.disabled = true;
+    else if (row.pick) b.setAttribute('aria-expanded', String(open === i));
+    return b;
+  };
+  function draw(focus) {
+    box.replaceChildren(...[...new Set(card.rows.map((r) => r.group))].flatMap((group) => {
+      const at = card.rows.flatMap((r, i) => (r.group === group ? [i] : []));
+      return [el('div', 'kicker', group), grid('shop-grid', at.map((i) => cell(card.rows[i], i))), ...(at.includes(open) ? [picker(open)] : [])];
+    }));
+    if (focus) box.querySelector(focus)?.focus();
+  }
+  draw();
+  return box;
 }
 
 // ปุ่มปล่อยวาง (tld 110): ยืนยันอีกครั้งก่อนลงเซฟ ถอยกลับไม่ลงเซฟ
@@ -4547,7 +4609,10 @@ const SPEND_TOK = /^\$([0-9a-z])([0-9a-z])$/;
 // ผู้รับของชิ้นสุดท้าย (tld373) = "&<ลำดับผู้รับ>"
 const giftPick = (k) => `&${k.toString(36)}`;
 const GIFT_TOK = /^&([0-9a-z])$/;
-const tokens = (log) => log.match(/[~@$]..|&.|[^]/g) ?? [];
+// ซื้อของร้านบุญที่ต้องเลือกค่า = "^<แถว><ค่า>" · ลำดับค่ามาจาก shopValues ของสถานะเดียวกัน
+const shopPick = (i, v) => `^${i.toString(36)}${String.fromCharCode(33 + v)}`;
+const SHOP_TOK = /^\^([0-9a-z])(.)$/;
+const tokens = (log) => log.match(/[~@$^]..|&.|[^]/g) ?? [];
 let save = null;
 
 // อายุของการ์ดชีวิตใบก่อน/ใบนี้ — จำใน apply ไม่ใช่ตอนวาด เพราะเล่นซ้ำจากเซฟไม่ได้วาดทุกใบ
@@ -4664,6 +4729,13 @@ function step(tok) {
   }
   const gift = GIFT_TOK.exec(tok);
   if (gift) return giveHeirloom(af, parseInt(gift[1], 36));
+  const shop = SHOP_TOK.exec(tok);
+  if (shop) {
+    const i = parseInt(shop[1], 36);
+    const value = shopValues(af, SHOP.find((x) => x.id === af.pending?.shop?.[i])?.pick)[shop[2].charCodeAt(0) - 33];
+    chooseAfter(af, i, value);
+    return nextAfterCard(af);
+  }
   const blood = BLOOD_TOK.exec(tok);
   if (blood) {
     const heir = heirCandidates(af.st)[parseInt(blood[2], 36)];

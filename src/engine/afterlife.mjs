@@ -2,6 +2,7 @@
 // บันทึกการตาย → ส่วนบุญ/อนุโมทนา → เทวทูต 5 → ปรโลกเปิดบัญชีชี้ปลายทาง → ทางเกิด → ภูมิปลายทาง หรือ ผีบรรพบุรุษ → ส่งต่อ 30–70% → รุ่นถัดไป
 // ฉากเป็นเนื้อหา (stage ระหว่างชาติ + scene) ผ่านด่าน build ชุดเดียวกับการ์ดชีวิต · ปรโลก/ทางเกิด/ส่งต่อเป็นการ์ดที่แกนสร้าง
 // ใช้ stream สุ่มของตัวเอง — ระหว่างชาติไม่กินเลขสุ่มของโลกของชีวิตใด · ชีวิตที่มี heir ดึงเลขสุ่มของโลกตำแหน่งเดียวกับชีวิตแรก (harness/lineage ตรวจ)
+import { applyShop, shopOpen, shopRows, buyShopItem, shopValues, SHOP_LEAVE, SHOP_TEXT } from './shop.mjs';
 import { makeRng, mixSeed } from './rng.mjs';
 import { dlcOpen, dlcEarn, dlcNext, afterlifeHeld } from './dlc.mjs';
 import { pickBirthYear, yearKey } from './era.mjs';
@@ -176,7 +177,7 @@ export function startAfterlife(st) {
     botRng: makeRng(st.seed ^ 0x2545f491),
     // เซฟก่อนมีวงเก็บ steps ชุดเดิม (ไม่มี loop) ⇒ โหลดแล้วเล่นแบบเดิมจนเกิด
     // โลกสิ้น (world-overlap 33): ปรโลกย่อใบเดียวแล้วเกิดเลย
-    steps: st.worldEnded ? ['world', 'born'] : ['transfer', 'devaduta', 'verdict', 'path', 'scene', 'loop', 'carry'],
+    steps: st.worldEnded ? ['world', 'born'] : ['transfer', 'devaduta', 'verdict', 'path', 'scene', 'loop', 'shop', 'carry'],
     i: 0,
     loop: null,
     queue: [],
@@ -457,7 +458,7 @@ export const carryAmount = (h) => (h.kept === undefined ? (h.carried >= 0.55 ? '
 
 function carryCard(af) {
   const r = CARRY.min + af.rng.next() * (CARRY.max - CARRY.min);
-  af.heir = makeHeir(af, r);
+  af.heir = applyShop(af, makeHeir(af, r));
   const h = af.heir;
   const amount = carryAmount(h);
   const who = af.path === 'blood' ? `เล่นต่อเป็น${h.name} ${h.tier ? kinTier(h.tier).name : 'ศิษย์'}อายุ ${h.start.age} ปี` : af.path === 'child' ? `กลับมาเกิดเป็น${kinTier(h.tier).name}ของตัวเอง` : af.from ? 'กลับจากต่างโลกมาเกิดใหม่' : 'ไปเกิดใหม่';
@@ -553,7 +554,7 @@ function closeIsekai(af) {
   af.isekai = null;
   af.path = null;
   // ใบ 120: ตายในต่างโลกเล่นวงก่อนเลือกทางเกิด (เจ้าของเคาะ) · ดวงวิญญาณจากเซฟก่อนมีวงไม่มีขั้น loop ติดมา จึงเล่นแบบเดิมจนเกิด
-  af.steps = ['verdict', ...(af.steps.includes('loop') ? ['loop'] : []), 'path', 'scene', 'carry'];
+  af.steps = ['verdict', ...(af.steps.includes('loop') ? ['loop', 'shop'] : []), 'path', 'scene', 'carry'];
   af.loop = null;
   af.i = 0;
 }
@@ -802,8 +803,41 @@ export function nextAfterCard(af) {
   if (step === 'path') return pathCard(af);
   if (step === 'scene') return sceneCard(af, pickScene(af, af.path === 'child' ? 'ancestor' : 'realm'));
   if (step === 'keep') return keepCard(af);
+  if (step === 'shop') return shopOpen(af) ? shopCard(af) : nextAfterCard(af);
   if (step === 'carry') return carryCard(af);
   throw new Error('ระหว่างชาติจบแล้ว — ต่อด้วย nextLife');
+}
+
+// ร้านบุญ: ซื้อแล้วค้างที่ขั้นร้านจนกดไปเกิด · นับเป็นการ์ดเดียวไม่ว่าซื้อกี่อย่าง
+function shopCard(af) {
+  const rows = shopRows(af);
+  af.pending = { shop: rows.map((x) => x.id), choices: [...rows, SHOP_LEAVE].map(() => ({ merit: [] })) };
+  const card = { kind: 'shop', type: 'B', text: SHOP_TEXT, points: af.points ?? 0, rows, choices: [...rows.map((x) => x.name), SHOP_LEAVE], locked: [...rows.map((x) => !!(x.got || x.closed)), false] };
+  if (af.shopSeen) return { stage: AFTERLIFE_STAGE, ...card };
+  af.shopSeen = true;
+  return emitAfter(af, card);
+}
+// value = ค่าจากจอเลือกย่อย (เพศ ภาค จังหวัด)
+function chooseShop(af, p, idx, value) {
+  if (idx === p.shop.length) {
+    af.pending = null;
+    return;
+  }
+  const id = p.shop[idx];
+  if (!id) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  buyShopItem(af, id, value);
+  af.pending = null;
+  af.i--;
+}
+// บอทซื้อด้วย stream แยก ไม่ขยับเลขสุ่มของโลก · 1 ใน 3 ไม่ซื้อเลย
+const SHOP_BOT = { salt: 0x6d2b79f5, skip: 1 / 3 };
+function botShop(af, card, rng, skips) {
+  const open = card.rows.map((_, i) => i).filter((i) => !card.locked[i]);
+  if (skips || !open.length) return chooseAfter(af, card.rows.length);
+  const i = open[rng.int(0, open.length - 1)];
+  const pick = card.rows[i].pick;
+  const values = pick && shopValues(af, pick);
+  chooseAfter(af, i, values ? values[rng.int(0, values.length - 1)] : null);
 }
 
 // สะสมไว้จนเข้าวง · ช่องเกิดเฉพาะเมื่อมีค่า ชีวิตที่ไม่ขยับจึงเท่าเดิม
@@ -830,6 +864,7 @@ export function chooseAfter(af, idx, heirId = null) {
   if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
   if (p?.keep) return chooseKeep(af, p, idx);
+  if (p?.shop) return chooseShop(af, p, idx, heirId);
   if (p?.world) return chooseWorld(af, idx);
   if (p?.path) {
     const path = idx < p.choices.length ? PATHS[idx] : null;
@@ -1230,6 +1265,8 @@ export function playAfterlife(st, pickChoice, onCard) {
   const af = startAfterlife(st);
   const letGo = makeRng(st.seed ^ LETGO.seed);
   const lets = letGo.next() < LETGO.rate, at = letGo.next();
+  const shopRng = makeRng(st.seed ^ SHOP_BOT.salt);
+  const skips = shopRng.next() < SHOP_BOT.skip;
   for (;;) {
     const card = nextAfterCard(af);
     onCard?.(card, af);
@@ -1242,6 +1279,7 @@ export function playAfterlife(st, pickChoice, onCard) {
     const gap = press - (done + (card.loop?.year ?? 0) - 1);
     const step = segs?.[card.loop.at].step ?? 1;
     if (lets && card.letGo !== undefined && ((gap >= 0 && gap < step) || (card.loop.year === 1 && press > done && press < planned))) chooseAfter(af, card.letGo);
+    else if (card.kind === 'shop') botShop(af, card, shopRng, skips);
     else if (card.choices?.length) chooseAfter(af, warnPick(card) >= 0 ? warnPick(card) : pickChoice(card, af.botRng, af));
     // ชาติต่างโลกไม่มีใบทุ่มเทเข้าช่วงวัยแล้ว (ui-redo 83) — บอทตั้งโฟกัสตาแรกของช่วงจากใบเลือกรูปเดิม
     else if (card.entered && af.isekai) isekaiFocusPick(af.isekai, pickChoice({ stage: card.stage, ...isekaiFocusCard(af.isekai) }, af.botRng, af));

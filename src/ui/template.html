@@ -395,6 +395,16 @@ body:has(.tv-tabs) .mnav .tv-burn { display:none; }
 .echo-list { margin:0; padding-left:20px; font-size:calc(12px * var(--ts, 1)); display:flex; flex-direction:column; gap:2px; overflow-wrap:anywhere; }
 .a .spark.echo path:not(.hit) { stroke:var(--ink2); } .a .spark .mk.arc circle { fill:var(--ink2); stroke:none; } .a .echo-list { color:var(--ink2); }
 .choices { padding:8px 20px 20px; display:flex; flex-direction:column; gap:10px; margin-top:auto; }
+/* ร้านบุญ (tld118): ชื่อบนป้ายราคาล่างในช่องเดียวกัน · ข้อความตัดบรรทัดได้ในช่องแคบ */
+.shop { display:flex; flex-direction:column; gap:10px; }
+.shop-grid, .shop-values { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.shop-values.three { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.shop-grid .choice { flex-direction:column; align-items:flex-start; justify-content:space-between; gap:6px; }
+.shop-grid .choice .fx { max-width:100%; }
+.shop-values .choice { min-width:0; justify-content:center; text-align:center; padding-left:4px; padding-right:4px; }
+.shop-values .choice > span { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.shop-pick { display:flex; flex-direction:column; gap:8px; }
+.shop-pick .choices { padding:0; }
 /* การ์ดเปิดชีวิต (ui-redo ใบ 74): ปุ่มติดเหนือเมนูล่างเมื่อเนื้อยาวเกินจอ · sticky ยังกินที่ในการ์ด เลื่อนสุดแล้วบรรทัดท้ายจึงอยู่เหนือปุ่ม ไม่จมใต้ปุ่ม
    · พื้นทึบสีกระดาษ เนื้อที่เลื่อนผ่านไม่ทะลุหลังปุ่ม · เงาบนบอกว่ายังมีเนื้อต่อข้างใต้ */
 .choices.pin { position:sticky; bottom:0; z-index:2; background:var(--paper); border-radius:0 0 var(--rk) var(--rk); box-shadow:0 -10px 12px -10px rgb(0 0 0 / .18); }

@@ -127,7 +127,14 @@ const moodCard = (ev) => !!ev && (MOOD_CATS.includes(ev.category) || ev.id === '
 // สัญญากับมาร (B156): ยืมโชค = น้ำหนักทางสำเร็จคูณ luck จนถึงอายุที่สัญญาหมด (ยังโดนเพดาน okMax) · รอดตายได้ครั้งเดียวต่อชีวิต
 // ราคาคือบาป mara_pact บนตัวเลือก (lint pact-shape) · st.pact อยู่กับชีวิตนี้ ไม่ส่งต่อรุ่น
 export const PACT = { luck: 1.5, maxYears: 10, surviveText: 'ความตายเฉียดผ่านไปเหมือนมีใครเบี่ยงทางให้ ในหัวมีเสียงหัวเราะเบา ๆ ดังอยู่ครู่หนึ่ง' };
-const pactLuck = (st) => (st.age < (st.pact?.luck ?? 0) ? PACT.luck : 1);
+const pactLuck = (st) => (st.age < (st.pact?.luck ?? 0) ? PACT.luck : 1) * (st.bless?.luck ?? 1);
+// พรใจนิ่ง (ร้านบุญ): สุขที่การ์ดทำให้เสียเหลือตามสัดส่วนของพร · แหล่งอื่นไม่ลด
+function calmed(st, run) {
+  const was = st.happiness;
+  const out = run();
+  if (st.bless?.calm && st.happiness < was) st.happiness = was - (was - st.happiness) * st.bless.calm;
+  return out;
+}
 function signPact(st, p) {
   st.pact ??= {};
   if (p.luck) st.pact.luck = Math.max(st.pact.luck ?? 0, st.age + p.luck);
@@ -495,6 +502,7 @@ export function newLife(seed, content, heir = null) {
     ...(dlc && { dlc }),
     // ความจำข้ามชาติ (past.mjs) + อาชีพที่ติดพรสวรรค์มา — ชีวิตแรกไม่มีช่อง
     ...(heir?.past && { past: heir.past }),
+    ...(heir?.bless && { bless: heir.bless }),
     ...(pastTalent(heir?.past) && { talent: pastTalent(heir.past) }),
     // คนตายที่ตระกูลจำได้ (deadKinOf) — มีเฉพาะตระกูลค่าซ้อน > 0 · เซฟเก่าไม่มีช่อง = ยังไม่มีผีญาติ
     ...(heir?.deadKin && { deadKin: heir.deadKin }),
@@ -770,7 +778,7 @@ function barYear(st, catchUp = false) {
 // ตัวคูณมีแค่กรรม — สุขภาพมีผลผ่านหลอดที่เหลือตอนโดนกดแทน
 function yearHazards(st, py, age) {
   const keys = st.content.era.causes.keys;
-  const hz = causeHazards(st, py, age, karmaMultiplier(st.ledger));
+  const hz = causeHazards(st, py, age, karmaMultiplier(st.ledger) * (st.bless?.long ?? 1));
   // เด็กเล็กยังไม่มีนัดจากปีก่อนครบทุกระยะ — ส่วนที่นัดไม่ถึงของโรคเรื้อรังตายปีนี้เลย
   const span = ILL_YEARS[1] - ILL_YEARS[0] + 1;
   const unscheduled = (span - Math.max(0, Math.min(span, age - ILL_YEARS[0] + 1))) / span;
@@ -1987,7 +1995,7 @@ function quietReview(st, stage) {
   if (!o.ok) return promote(st, 0);
   // อ่านนิสัยก่อนผลลง (เลื่อนขั้นเปลี่ยนอาชีพ) · ป้ายติดบนการ์ดผลเอง เพราะใบถัดไปของปีอาจเป็นเรื่องอื่น
   const nat = natureBoost(st, ev);
-  const because = applyEffects(st, o.effects, 1, 1, 1, nat);
+  const because = calmed(st, () => applyEffects(st, o.effects, 1, 1, 1, nat));
   // นัดที่ผูกกับผล (การ์ดเงินก้อนขั้นบนสุด ใบ 30) ต้องได้เท่าคนที่กดปุ่ม · ไม่ใส่ pick เพราะผู้เล่นไม่ได้เลือก
   for (const s of o.schedules ?? []) st.scheduled.push({ event: s.event, age: st.age + win.int(s.after_years[0], s.after_years[1]), from: st.age });
   st.due.push({ kind: 'result', type: 'A', age: st.age, stage, text: `ผลประเมินรอบนี้ออกแล้ว ${o.text}`, tag: fxTag(o.effects, []), evId: ev.id, ...(because && { because: nat.text }) });
@@ -3636,7 +3644,7 @@ export function choose(st, idx, loan) {
   const ill = ev.run !== undefined && st.health <= 0;
   const nat = natureBoost(st, ev);
   const flagsBefore = { ...st.flags };
-  let because = applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat);
+  let because = calmed(st, () => applyEffects(st, cardFx(ev, c.effects), s, ss, 1, nat));
   const gotC = c.effects?.loot && gainLoot(st, c.effects.loot);
   const ousted = applyChoice(st, ev, c, text);
   if (st.tree && st.content.tree) treeCard(st, st.content.tree.nodes, ev.category, st.age);
@@ -3675,7 +3683,7 @@ export function choose(st, idx, loan) {
     wound = c.outcomes.find((x) => x.effects?.die)?.effects.die;
     // ตายในการ์ด ญาติประคองไม่ได้ — ป้าย "หนักแค่ครึ่งเดียว" จะขัดกับมรณบัตรใบถัดไป
     const helper = !o.ok && !doom && hurts(st, o.effects) ? (kinAid(st) ?? netAid(st, ev, o)) : null;
-    because = applyEffects(st, cardFx(ev, o.effects), s, ss, helper ? KIN_AID.scale : 1, nat) || because;
+    because = calmed(st, () => applyEffects(st, cardFx(ev, o.effects), s, ss, helper ? KIN_AID.scale : 1, nat)) || because;
     if (doomHit) {
       st.health = clamp(st.health - doomHit);
       st.wound = (st.wound ?? 0) + doomHit;

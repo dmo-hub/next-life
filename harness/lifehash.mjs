@@ -49,6 +49,8 @@ async function hashLives(root, n, seed, ctl, world, lift, only) {
   const skip = (k, v) => (k === 'content' || DROP.has(k) ? undefined : v);
   // ฐานเก่าที่ยังไม่มีสวิตช์ = ไม่มีอะไรให้ปลด
   if (lift) E.setAfterlifeHold?.(false);
+  // เทียบกับฐานที่ยังไม่มีร้านบุญ: ปิดร้านแล้วต้องต่าง 0
+  if (process.env.LIFEHASH_NO_SHOP) E.setShop?.(false);
   const held = !!E.afterlifeHeld?.();
   const scenes = { story: 0, loop: 0 };
   const out = {};

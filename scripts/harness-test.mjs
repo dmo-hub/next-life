@@ -12715,6 +12715,76 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 118 เซฟเก่าค้างปุ่มที่ถูกเขียนแทน โหลดแล้วเห็นคำใหม่', back.choices.includes(NEW) && !back.choices.includes(OLD), JSON.stringify(back.choices));
 }
 
+// ร้านบุญ (tld118): ซื้อแล้วชาติหน้าเห็นผล · ที่เกิดซื้อได้อย่างเดียว · ไม่ซื้อ = ทายาทเท่าเดิม
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const visit = ({ points = 99, path = 'reborn', realm = 'human' } = {}) => {
+    const st = newLife(mixSeed(1180, 3), content);
+    Object.assign(st, { age: 60, dead: true });
+    const af = E.startAfterlife(st);
+    Object.assign(af, { verdict: { realm: { id: 'human', name: 'มนุษย์' }, net: 0, x: 0, segments: [{ book: 'merit', realm: 'human', years: 30 }] }, path, points, loop: { realm }, i: af.steps.indexOf('shop') });
+    return { st, af, card: E.nextAfterCard(af) };
+  };
+  const take = (v, id, value) => {
+    E.chooseAfter(v.af, v.card.rows.findIndex((r) => r.id === id), value);
+    v.card = E.nextAfterCard(v.af);
+  };
+  const leave = (v) => {
+    E.chooseAfter(v.af, v.card.rows.length);
+    E.nextAfterCard(v.af);
+    return v.af.heir;
+  };
+  const plain = leave(visit());
+  const got = (id, value, opt) => {
+    const v = visit(opt);
+    take(v, id, value);
+    return { v, heir: leave(v) };
+  };
+  E.setShop(false);
+  const off = visit();
+  E.setShop(true);
+  check('ใบ 118 ร้าน: ไม่ซื้อ กับปิดร้าน ได้ทายาทเท่ากันทุกไบต์', off.card.kind === 'carry' && JSON.stringify(off.af.heir) === JSON.stringify(plain), off.card.kind);
+
+  const stat = { bless_health: 'health', bless_wit: 'knowledge', bless_charm: 'relations', bless_calm: 'happiness' };
+  const weak = Object.entries(stat).filter(([id, k]) => got(id).heir.bonus[k] - plain.bonus[k] !== E.BLESS[k]).map(([id]) => id);
+  check('ใบ 118 ร้าน: พรค่าเริ่ม 4 อย่าง บวกเข้า bonus ของทายาท', !weak.length, weak.join(' '));
+  const life = (heir) => newLife(heir.seed, content, heir);
+  const long = life(got('bless_long').heir), luck = life(got('bless_luck').heir), calm = life(got('brahma_still', null, { realm: 'brahma' }).heir), base = life(plain);
+  check('ใบ 118 ร้าน: อายุยืน ดวงดี ใจนิ่ง ติดตัวชาติหน้า · ไม่ซื้อไม่มีช่อง', long.bless.long === E.BLESS.long && luck.bless.luck === E.BLESS.luck && calm.bless.calm === E.BLESS.calm && base.bless === undefined, JSON.stringify([long.bless, luck.bless, calm.bless, base.bless]));
+  check('ใบ 118 ร้าน: อายุยืนลดโอกาสตายปีเดียวกัน', E.deathChance({ ...base, age: 70, bless: { long: E.BLESS.long } }) < E.deathChance({ ...base, age: 70 }), '');
+
+  const other = plain.sex === 'หญิง' ? 'ชาย' : 'หญิง';
+  const north = content.era.birth.regions.find((r) => r.name !== plain.region.name);
+  const far = north.provinces[0].name;
+  const sex = got('birth_sex', other).heir, region = got('birth_region', north.name).heir, prov = got('birth_province', far).heir, cls = got('birth_class').heir;
+  const near = got('birth_near');
+  check('ใบ 118 ร้าน: เลือกเพศ ภาค จังหวัด จังหวัดเดิม ฐานะ ลงถึงชีวิตใหม่', life(sex).sex === other && life(region).region === north.name && life(prov).province === far && life(prov).region === north.name && life(near.heir).province === near.v.st.province && E.CLASSES.indexOf(cls.cls) === Math.min(E.CLASSES.length - 1, E.CLASSES.indexOf(plain.cls) + 1), JSON.stringify([life(sex).sex, life(region).region, life(prov).province, life(near.heir).province, near.v.st.province, plain.cls, cls.cls]));
+
+  const places = { birth_region: north.name, birth_province: far, birth_near: null };
+  const leaks = [];
+  for (const first of Object.keys(places)) {
+    const v = visit();
+    take(v, first, places[first]);
+    for (const second of Object.keys(places).filter((id) => id !== first)) {
+      const i = v.card.rows.findIndex((r) => r.id === second);
+      if (!(v.card.rows[i]?.closed && v.card.locked[i])) leaks.push(`จอ ${first}>${second}`);
+      try { E.buyShopItem(v.af, second, places[second]); leaks.push(`แกน ${first}>${second}`); } catch { /* ต้องซื้อไม่ได้ */ }
+    }
+    if (v.card.rows.find((r) => r.id === 'birth_sex')?.closed) leaks.push(`เพศปิดตาม ${first}`);
+  }
+  check('ใบ 118 ร้าน: ที่เกิดซื้อได้อย่างเดียว ครบ 3 ทาง ทั้งจอและแกน', !leaks.length, leaks.join(' · '));
+
+  const poor = visit({ points: 2 });
+  const kin = visit({ path: 'child' });
+  check('ใบ 118 ร้าน: แต้มไม่พอไม่ขึ้น · ทางลูกหลานไม่มีเลือกเกิด · พรพรหมเฉพาะจบจากพรหม · แต้ม 0 เปิดได้', poor.card.rows.every((r) => r.price <= 2) && poor.card.rows.length && kin.card.rows.every((r) => r.group === 'พร') && !visit().card.rows.some((r) => r.group === 'พรพรหม') && visit({ points: 0 }).card.rows.length === 0, JSON.stringify(poor.card.choices));
+  const twice = visit();
+  take(twice, 'bless_wit');
+  let again = false;
+  try { E.buyShopItem(twice.af, 'bless_wit'); again = true; } catch { /* อย่างละครั้ง */ }
+  check('ใบ 118 ร้าน: หักแต้มตามราคา ซื้อซ้ำไม่ได้ นับเป็นการ์ดเดียว', !again && twice.af.points === 95 && twice.af.cards === 1, `${twice.af.points} ${twice.af.cards}`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

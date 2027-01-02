@@ -18,6 +18,7 @@ export * from './life.mjs';
 export * from './goal.mjs';
 export * from './isekai.mjs';
 export * from './afterlife.mjs';
+export * from './shop.mjs';
 export * from './intro.mjs';
 export * from './titles.mjs';
 export * from './pace.mjs';

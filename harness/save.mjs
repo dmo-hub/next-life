@@ -20,7 +20,7 @@ function run(s, bot, cut = -1, nudge = false, sizes = null, ct = content) {
   const h = createHash('sha256');
   const bRng = makeRng(s ^ 0x5bd1e995);
   let root = { st: newLife(s, ct), af: null };
-  let i = 0, rcAt = -1, rcKept = false;
+  let i = 0, rcAt = -1, rcKept = false, loopAt = -1;
   const hop = (card) => {
     if (i++ !== cut) return card;
     const text = snapshot({ ...root, card }, ct);
@@ -43,11 +43,12 @@ function run(s, bot, cut = -1, nudge = false, sizes = null, ct = content) {
   root.af = startAfterlife(root.st);
   for (let g = 0; g < 400; g++) {
     const card = hop(nextAfterCard(root.af));
+    if (loopAt < 0 && card.scene === 'loop') loopAt = i - 1;
     h.update(JSON.stringify(card));
     if (card.choices?.length) chooseAfter(root.af, bot(card, root.af.botRng, root.af));
     if (card.done) break;
   }
-  return { hash: h.digest('hex'), cards: i, rcAt, rcKept };
+  return { hash: h.digest('hex'), cards: i, rcAt, rcKept, loopAt };
 }
 
 const fail = [];
@@ -61,8 +62,8 @@ for (const [name, bot] of Object.entries(BOTS)) {
   for (let k = 0; k < n / Object.keys(BOTS).length; k++) {
     const s = mixSeed(seed, k);
     const base = run(s, bot);
-    // จุดตัด 3 จุด: ต้นชีวิต · กลาง · ช่วงระหว่างชาติ (การ์ดท้าย ๆ)
-    for (const cut of [5, Math.floor(base.cards / 2), base.cards - 3]) {
+    // จุดตัด: ต้นชีวิต · กลาง · ช่วงระหว่างชาติ (การ์ดท้าย ๆ) · การ์ดวงใบแรก (ท้ายชีวิตมีร้านบุญต่อวง จุดท้าย ๆ จึงไม่ตกในวง)
+    for (const cut of [5, Math.floor(base.cards / 2), base.cards - 3, ...(base.loopAt < 0 ? [] : [base.loopAt])]) {
       const got = run(s, bot, cut, false, sizes);
       pairs++;
       if (got.hash !== base.hash) fail.push(`${lifted ? 'ปลด · ' : ''}${name} seed ${s} ตัดที่การ์ด ${cut}/${base.cards}`);
