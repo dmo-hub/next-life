@@ -8,7 +8,7 @@ import { pickRegion, pickProvince, pickReligion, placeName, regionRatio, classOd
 import { monthlyWage, minWage, pickOccupation, portfolioReturn, lendingRate, assetOpen, assetName, isAllocAge, allocOptions, periodReturns, formatReturn, ALLOC, DISCLAIMER, newDebt, payDebt, debtDone, debtOpen, debtName, complainDebt, firstPay } from './finance.mjs';
 import { newLedger, recordMerit, addMerit, karmaMultiplier, omenTone, omenText, OMEN, netLedger, ledgerLevel, meritName, SIN_CATS, meritId, MERIT_LEVELS } from './merit.mjs';
 import { TRACKS, SCHOOL_FROM, EDU, eduRank, schoolGate, jobCard, netAid, untilOf } from './career.mjs';
-import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE } from './rank.mjs';
+import { jobWage, officePay, officeFull, rankName, enterByJob, enterLadder, promote, setOffice, ageRank, promoDue, promoCard, promoQuiet, askPromo, refreshPromo, officeDue, officeCard, partyPickDue, partyPickCard, ladderOf, recruitDue, recruitCard, severanceDays, rankLevel, earlyDue, earlyCard, offerDue, offerCard, offerStillOpen, enterPrivate, ladderStartPay, officeName, budgetDue, budgetCard, partyCardDue, foundGoodCard, officeLost, officeCapDue, officeCapEnd, OFFICE, shameDue } from './rank.mjs';
 import { partyOf, partyTerm, partyDissolveDue, joinParty, leaveParty, foundParty } from './party.mjs';
 import { commProject, commYear, commPay, commRetireDue, commRetireCard } from './community.mjs';
 import { beliefOk, beliefFired, beliefChoice } from './belief.mjs';
@@ -1021,6 +1021,9 @@ export const FILL = {
   ที่ตั้ง: (st) => campusName(st),
   // ชื่อ + นามสกุล (บท S1 2026-11-06 ใช้กับ "นตท.{ชื่อเต็ม}") · เกมยังไม่มีนามสกุล = ชื่อเฉย ๆ · คำนำหน้าไม่ใส่ใน {ชื่อ}/{ชื่อเต็ม} (เจ้าของเคาะ A1)
   ชื่อเต็ม: (st) => (st.surname ? `${st.name} ${st.surname}` : st.name),
+  // คำตามเพศที่ใช้พูด (decisions 1335)
+  ราชา: (st) => (speechSex(st) === 'หญิง' ? 'ราชินี' : 'ราชา'),
+  ไอ้: (st) => (speechSex(st) === 'หญิง' ? 'เจ๊' : 'ไอ้'),
   อายุถนน: (st) => st.projects?.road ?? st.age,
   อายุโรงทาน: (st) => st.projects?.alms ?? st.age,
   อายุฝาย: (st) => st.projects?.dike ?? st.age,
@@ -1971,6 +1974,14 @@ export function stepYear(st, catchUp = false) {
   if (commRetireDue(st)) {
     st.comm.asked = true;
     officeDueCard(commRetireCard(st));
+  }
+  for (const id of shameDue(st)) {
+    const ev = st.content.events.find((e) => e.id === `shame_${id}`);
+    // ไปไกลบ้าน/บวชอยู่ = ยังไม่จดป้าย ปีที่กลับมาค่อยออก
+    if (!ev || !awayOk(st, ev)) continue;
+    (st.shame ??= []).push(id);
+    st.done[ev.id] = true;
+    officeDueCard(ev);
   }
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });

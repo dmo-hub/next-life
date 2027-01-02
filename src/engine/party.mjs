@@ -21,11 +21,17 @@ const product = (xs) => xs.reduce((a, b) => a * b, 1);
 // สนาม ส.ส. = ขั้นเต็มเวลาขั้นแรกที่มีคนชิงได้
 export const mpRank = (steps) => steps.findIndex((s) => s.full && !s.vacant);
 
+// ย้ายตรงจากพรรคหนึ่งไปอีกพรรคเท่านั้นที่นับ (decisions 1310 1350): ยุบ · ถอนตัว · หลุดแล้วเข้าใหม่ ไม่ผ่านตรงนี้เพราะ st.party หายไปก่อน
+const countSwitch = (st, id) => {
+  if (st.party && st.party.id !== id) st.switches = (st.switches ?? 0) + 1;
+};
 export function joinParty(st, id) {
+  countSwitch(st, id);
   st.party = { id, terms: 0, streak: 0 };
 }
 // ตั้งพรรค = หัวหน้าทันที (ผลของการเป็นหัวหน้าเป็นของใบ tld 37)
 export function foundParty(st, { name, good }) {
+  countSwitch(st, OWN_PARTY);
   st.party = { id: OWN_PARTY, name, good, leader: true, terms: 0, streak: 0 };
 }
 // 3 พรรคที่ให้เลือกตอนลง ส.ส. ขณะไม่มีพรรค · คีย์จาก seed + อายุ ไม่ดึง stream ของชีวิต

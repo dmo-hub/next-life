@@ -12698,6 +12698,93 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
+// ป้ายอัปยศ (tld 50 · decisions 1288 1310 1332-1336 1350): ตั้งสถานะตรง ๆ เพราะบอทแทบไม่ย้ายพรรคครบสองครั้ง
+// mutant: ถอด officeTop จากเงื่อนไขหัวคิว · นับการย้ายใน leaveParty · ถอด !f.st.shame จาก stumbled แล้วต้องตก
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const mp = content.era.careers.office.steps.findIndex((s) => s.full && !s.vacant);
+  const make = (salt = 1) => {
+    const st = newLife(mixSeed(50, salt), content);
+    st.age = 40;
+    return st;
+  };
+  const cards = (st) => {
+    st.due = [];
+    E.stepYear(st);
+    return st.due.filter((c) => c.ev?.id?.startsWith('shame_')).map((c) => c.ev.id).join();
+  };
+
+  const holder = make();
+  E.setOffice(holder, 0);
+  holder.flags.project_scandal = true;
+  const first = cards(holder);
+  const again = cards(holder);
+  check('ใบ 50 โครงการพังแล้วโยน/กดข่าว + เคยมีตำแหน่ง = การ์ดหัวคิวใบเดียว ไม่ซ้ำ', first === 'shame_kickback' && again === '' && holder.shame.join() === 'kickback', `${first} · ${again}`);
+  const plain = make(2);
+  plain.flags.project_scandal = true;
+  plain.flags.caught_fraud = true;
+  check('ใบ 50 ไม่เคยมีตำแหน่ง โดนจับโกงก็ไม่ได้ป้าย', cards(plain) === '' && !plain.shame);
+  const out = make(3);
+  E.setOffice(out, 0);
+  out.office = null;
+  out.flags.caught_fraud = true;
+  check('ใบ 50 พ้นตำแหน่งแล้วโดนจับโกง ยังได้ป้ายหัวคิว', cards(out) === 'shame_kickback');
+
+  const move = make(4);
+  E.joinParty(move, 'chaonakaona');
+  E.joinParty(move, 'chaonakaona');
+  E.leaveParty(move);
+  E.joinParty(move, 'khonbanrao');
+  const indirect = move.switches ?? 0;
+  E.joinParty(move, 'chaonakaona');
+  E.foundParty(move, { name: 'ทดสอบ', good: content.era.careers.office.parties.found.goods[0].id });
+  check('ใบ 50 นับเฉพาะย้ายตรง: หลุดแล้วเข้าใหม่และเข้าพรรคเดิมไม่นับ · ดูดกับตั้งพรรคเองนับ', indirect === 0 && move.switches === 2, `${indirect} → ${move.switches}`);
+
+  const eel = (switches, rank, salt) => {
+    const st = make(salt);
+    if (rank !== null) E.setOffice(st, rank);
+    st.switches = switches;
+    return st;
+  };
+  const got = [cards(eel(2, mp, 5)), cards(eel(1, mp, 5)), cards(eel(2, 0, 5)), cards(eel(2, null, 5))];
+  check('ใบ 50 ปลาไหลออกเฉพาะย้ายครบ 2 และเป็น ส.ส.', got.join('|') === 'shame_eel|||', got.join('|'));
+  const late = eel(2, null, 6);
+  cards(late);
+  E.setOffice(late, mp);
+  check('ใบ 50 ย้ายครบตอนไม่อยู่สภา ได้ป้ายตอนกลับเข้าสภา', cards(late) === 'shame_eel');
+
+  const monk = make(7);
+  E.setOffice(monk, 0);
+  monk.flags.project_scandal = true;
+  monk.outside = { kind: 'monk', from: 40 };
+  const away = cards(monk);
+  const kept = !monk.shame;
+  delete monk.outside;
+  check('ใบ 50 บวชอยู่ยังไม่ออก ไม่จดป้าย · สึกแล้วออก', away === '' && kept && cards(monk) === 'shame_kickback');
+
+  const ev = (id) => content.events.find((e) => e.id === id);
+  const deltas = ['shame_kickback', 'shame_eel'].flatMap((id) => ev(id).choices.map((c) => JSON.stringify([c.effects, c.merit.map((m) => m.cat)])));
+  const allowed = new Set([JSON.stringify([{ relations: -1 }, ['neutral']]), JSON.stringify([{ happiness: -1, network: 1 }, ['neutral']])]);
+  check('ใบ 50 การ์ดป้ายมีสองผลตามที่เคาะ ไม่นับบุญบาป', deltas.length === 8 && deltas.every((d) => allowed.has(d)) && new Set(deltas).size === 2);
+  const cracks = content.events.filter((e) => /^proj_.*_crack$/.test(e.id));
+  const marked = cracks.flatMap((e) => e.choices.filter((c) => c.sets_flags?.includes('project_scandal')).map((c) => c.id));
+  check('ใบ 50 เฉพาะทางโยนกับกดข่าวของโครงการพังที่เป็นเรื่องฉาว', cracks.length === 4 && marked.join() === Array(4).fill('blame,silence').join(), marked.join());
+
+  const woman = make(8);
+  woman.sex = 'หญิง';
+  woman.shame = ['kickback', 'eel'];
+  woman.flags.caught_fraud = true;
+  const man = make(8);
+  man.sex = 'ชาย';
+  man.shame = ['kickback', 'eel'];
+  const names = (st) => E.titlesOf(st).titles.map((t) => t.name);
+  check('ใบ 50 คำป้ายตามเพศ ทั้งการ์ดและฉายา', E.fill('{ราชา} {ไอ้}', woman) === 'ราชินี เจ๊' && E.fill('{ราชา} {ไอ้}', man) === 'ราชา ไอ้' && names(woman).includes('ราชินีหัวคิว') && names(man).includes('ไอ้ปลาไหล'), `${names(woman)} / ${names(man)}`);
+  const title = (id) => E.TITLES.find((t) => t.id === id);
+  const facts = (shame) => ({ st: { flags: { caught_fraud: true }, shame } });
+  check('ใบ 50 ได้ป้ายแล้วไม่ได้ "ผู้เคยก้าวพลาด" · ไม่มีป้ายยังได้', !title('stumbled').test({ ...facts(['kickback']), flags: { caught_fraud: true } }) && title('stumbled').test({ ...facts(undefined), flags: { caught_fraud: true } }));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

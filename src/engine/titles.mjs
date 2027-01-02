@@ -10,6 +10,7 @@ import { nationalIncome } from './birth.mjs';
 import { ladderOf } from './rank.mjs';
 import { treeEver } from './tree.mjs';
 import { hashStr } from './rng.mjs';
+import { speechSex } from './family.mjs';
 
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
@@ -242,7 +243,10 @@ export const TITLES = [
   { id: 'scarred', tier: 'ตำนาน', name: 'แผลในใจที่ผ่านมาได้', hint: 'เคยถูกรังแก แต่จากไปอย่างมีความสุข', say: 'เพื่อนเก่าแปลกใจว่าเด็กที่เคยก้มหน้า โตมาเป็นคนหัวเราะง่าย', test: (f) => has(f, 'bullied') && f.st.happiness >= 75 },
   { id: 'kind_fooled', tier: 'ทั่วไป', name: 'ใจดีจนโดนหลอก', hint: 'ไว้ใจคนผิดเรื่องเงิน', say: 'ใครรู้เรื่องก็ว่าเสียเงินเพราะมองคนในแง่ดีเกินไป', test: (f) => has(f, 'ponzi_victim') },
   // caught_fraud = ทุจริตเองแล้วถูกจับ/ไล่ออก — แยกจากฉายาเหยื่อ ใช้คำเห็นใจแบบเดียวกับด้านลบตัวอื่น
-  { id: 'stumbled', tier: 'ทั่วไป', name: 'ผู้เคยก้าวพลาด', hint: 'เคยถูกจับได้เพราะเลือกทางลัด', say: 'คนสนิทว่าพลาดไปครั้งนั้น แล้วก็ต้องอยู่กับมันต่อมา', test: (f) => has(f, 'caught_fraud') },
+  { id: 'stumbled', tier: 'ทั่วไป', name: 'ผู้เคยก้าวพลาด', hint: 'เคยถูกจับได้เพราะเลือกทางลัด', say: 'คนสนิทว่าพลาดไปครั้งนั้น แล้วก็ต้องอยู่กับมันต่อมา', test: (f) => has(f, 'caught_fraud') && !f.st.shame },
+  // ป้ายอัปยศ (tld 50): อ่านป้ายที่การ์ดจดไว้อย่างเดียว · ได้ป้ายแล้วไม่ให้ "ผู้เคยก้าวพลาด" ซ้ำ (decisions 1336)
+  { id: 'shame_kickback', tier: 'ทั่วไป', name: 'ราชาหัวคิว', nameF: 'ราชินีหัวคิว', hint: 'คนเรียกกันหลังเรื่องหัวคิวแดง', say: 'ร้านกาแฟยังเรียกชื่อนี้อยู่ แม้เจ้าตัวไม่อยู่ฟังแล้ว', test: (f) => !!f.st.shame?.includes('kickback') },
+  { id: 'shame_eel', tier: 'ทั่วไป', name: 'ไอ้ปลาไหล', nameF: 'เจ๊ปลาไหล', hint: 'เปลี่ยนเสื้อพรรคบ่อยจนคนจำได้', say: 'คนรุ่นหลังเจอรูปถือโล่ปลาในหนังสือพิมพ์เก่า', test: (f) => !!f.st.shame?.includes('eel') },
   { id: 'guarantor', tier: 'หายาก', name: 'ผู้แบกหนี้แทนคนอื่น', hint: 'เซ็นค้ำให้คนที่ไว้ใจ', say: 'ญาติยังพูดถึงลายเซ็นใบนั้น ว่าเซ็นให้เพราะเชื่อใจเขา', test: (f) => has(f, 'guarantor') },
   { id: 'lone_walker', tier: 'หายาก', name: 'ผู้เดินทางคนเดียว', hint: 'อยู่จนแก่โดยไม่มีครอบครัวของตัวเอง', say: 'เพื่อนบ้านจำภาพคนนั่งกินข้าวคนเดียว ที่ทักทีไรก็ทักตอบ', test: (f) => f.age >= 70 && !has(f, 'has_kids', 'married') && f.st.relations < 20 },
   { id: 'comeback', tier: 'ตำนาน', name: 'ล้มแล้วลุก', hint: 'ล้มละลายแล้วกลับมามีเงินเหลือ', say: 'ใครที่นึกว่าจบแล้ว ได้เห็นลุกกลับมายืนอีกรอบ', test: (f) => f.st.bankruptcies >= 1 && f.debt <= 0 && f.worth >= 0 },
@@ -303,7 +307,7 @@ export const FAMILY_TITLES = [
 // ผลรวมของชีวิตนี้ที่การ์ดตาย/สมุดฉายาใช้ · titles เรียงหายากก่อน (ลำดับใน TITLES ภายในระดับเดียวกัน)
 export function titlesOf(st) {
   const f = lifeFacts(st);
-  const pick = ({ id, name, tier, hint }) => ({ id, name, tier, hint });
+  const pick = ({ id, name, nameF, tier, hint }) => ({ id, name: (speechSex(st) === 'หญิง' && nameF) || name, tier, hint });
   const titles = TITLES.filter((t) => t.test(f)).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).slice(0, TITLE_CAP).map(pick);
   // แถวต่างโลก (B68) ไม่มีฐานะ/อายุ/ภูมิแบบชาติไทย — ฉายาตระกูลนับเฉพาะชาติไทย
   const thai = st.lineage.filter((l) => !l.isekai);

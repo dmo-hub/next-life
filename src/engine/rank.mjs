@@ -375,6 +375,15 @@ const inviteCard = (st) => {
   };
 };
 
+// ป้ายอัปยศ (tld 50 · decisions 1288 1332 1333): อ่านเฉพาะเรื่องที่คนรู้ ไม่อ่านบัญชีบุญบาป · ได้ป้ายละครั้ง ป้ายมาพร้อมการ์ด
+// ปลาไหลออกเฉพาะตอนเป็น ส.ส. ขึ้นไป (ฉากอยู่ในสภา) · พ้นตำแหน่งก่อน = ตัวนับอยู่ต่อ กลับเข้าสภาค่อยได้
+export const SHAME = { switches: 2 };
+const SHAME_RULES = [
+  { id: 'kickback', when: (st) => st.officeTop >= 0 && !!(st.flags.project_scandal || st.flags.caught_fraud) },
+  { id: 'eel', when: (st) => st.switches >= SHAME.switches && officeFull(st) && st.office.rank >= mpRank(st.content.era.careers.office.steps) },
+];
+export const shameDue = (st) => SHAME_RULES.filter((r) => !st.shame?.includes(r.id) && r.when(st)).map((r) => r.id);
+
 // ก่อนปีนี้การ์ดไม่เอ่ยชื่อ กกต. ป.ป.ช. (decisions 1000 1001) · ดูปีในเกมของการ์ด
 export const AGENCY_YEAR = 2543;
 const agenciesExist = (st) => st.birthYear + st.age >= AGENCY_YEAR;

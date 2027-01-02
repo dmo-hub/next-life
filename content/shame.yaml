@@ -1,0 +1,63 @@
+# ป้ายอัปยศ (tld 50 · decisions 1332–1336): engine เป็นคนหยิบออก (rank.mjs shameDue) ไม่มี weight
+# ทางหลบ = ความสัมพันธ์ -1 · ทางรับหน้าชื่น = ความสุข -1 คอนเน็คชั่น +1 · ไม่นับบุญบาป
+events:
+  - id: shame_kickback
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    title: "ฉายาจากร้านกาแฟ"
+    text: "ร้านกาแฟหน้าตลาดตั้งชื่อใหม่ให้คุณว่า '{ราชา}หัวคิว' เด็กเสิร์ฟเผลอเรียกต่อหน้า แล้วยืนถือแก้วค้างอยู่"
+    choices:
+      - id: move
+        text: "ย้ายไปกินร้านอื่น"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+        result: "ร้านใหม่อยู่ไกลออกไปสามซอย วันที่สองเจ้าของร้านถามว่าใช่คนที่เขาเรียกกันไหม"
+      - id: sit
+        text: "นั่งลงที่โต๊ะกลางร้าน"
+        effects: {happiness: -1, network: 1}
+        merit: [{cat: neutral}]
+        result: "คุณบอกเด็กว่า{ราชา}ขอหวานน้อย ทั้งร้านเงียบอยู่พักหนึ่งก่อนมีคนหลุดหัวเราะ"
+      - id: paper
+        text: "ก้มอ่านหนังสือพิมพ์ต่อ"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+        result: "หน้าเดิมอยู่ในมือจนกาแฟเย็น ไม่มีใครเรียกอีก แต่ไม่มีใครมานั่งร่วมโต๊ะ"
+      - id: full
+        text: "บอกเด็กให้เรียกเต็มยศ"
+        effects: {happiness: -1, network: 1}
+        merit: [{cat: neutral}]
+        result: "เด็กเรียกเสียงดังฟังชัด คนโต๊ะข้าง ๆ เลื่อนเก้าอี้มาถามว่ายศนี้ได้มายังไง"
+
+  - id: shame_eel
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    office_ok: "ห้องประชุมสภา ออกเฉพาะคนที่เป็น ส.ส. ขึ้นไป"
+    title: "ฉายาจากนักข่าวสภา"
+    text: "นักข่าวสภาตั้งฉายาปลายปี ของคุณคือ '{ไอ้}ปลาไหล' มีโล่พลาสติกรูปปลาให้ด้วย ช่างภาพยืนรออยู่หน้าห้องประชุม"
+    choices:
+      - id: back
+        text: "ออกทางประตูหลัง"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+        result: "ข่าวใช้รูปหลังคุณตอนมุดขึ้นรถ คำบรรยายใต้ภาพมีคำเดียว"
+      - id: take
+        text: "รับโล่ ยิ้มให้กล้อง"
+        effects: {happiness: -1, network: 1}
+        merit: [{cat: neutral}]
+        result: "คุณชูโล่ขึ้นระดับอก บอกว่าปลาไหลอยู่ได้ทุกน้ำ รูปนั้นถูกใช้ซ้ำทุกครั้งที่มีข่าวคุณ"
+      - id: proxy
+        text: "ให้คนอื่นออกไปรับแทน"
+        effects: {relations: -1}
+        merit: [{cat: neutral}]
+        result: "ข่าวใช้รูปคนรับแทนคู่กับชื่อคุณ เย็นนั้นเขาขอย้ายโต๊ะทำงาน"
+      - id: two
+        text: "ขอโล่อีกอันไปตั้งที่บ้าน"
+        effects: {happiness: -1, network: 1}
+        merit: [{cat: neutral}]
+        result: "นักข่าวหัวเราะ บอกว่าทำมาอันเดียว อันนั้นจึงได้ไปอยู่บนหลังตู้โทรทัศน์"
