@@ -214,7 +214,8 @@ export const COHORT_FEUDS = ['honor', 'rival', 'enemy'];
 export const isEnemy = (m) => m?.feud === 'enemy';
 // กระบวนท่า (ใบ 73 · decisions 1390-1392 1463): เต็มแรง > ลูกล่อ > ตั้งรับ > เต็มแรง
 export const DUEL_BEATS = { force: 'trick', trick: 'guard', guard: 'force' };
-export const DUEL = { edge: 0.15, grow: 0.05, cap: 2 };
+// base = โอกาสตั้งต้นเมื่อไม่มีทักษะ · perRank บวกต่อขั้นของทักษะที่เก่งสุด (ตัวเลขรอเจ้าของเคาะ 73-6) · sharp = ความรู้ขั้นที่ใบ้ตรงท่า
+export const DUEL = { edge: 0.15, grow: 0.05, cap: 2, base: 0.5, perRank: 0.05, sharp: 60, gap: [5, 9], max: 4, ages: [12, 70] };
 // คู่แข่งเก่งขึ้นตามจำนวนครั้งที่แข่งกันมาแล้ว มีเพดานให้ชีวิตที่เจอบ่อยยังชนะได้
 export function duelChance(base, mine, theirs, met = 0) {
   const edge = DUEL_BEATS[mine] === theirs ? 1 + DUEL.edge : DUEL_BEATS[theirs] === mine ? 1 - DUEL.edge : 1;

@@ -548,7 +548,8 @@ const COHORT_FEUDS = ['honor', 'rival', 'enemy'];
 const isEnemy = (m) => m?.feud === 'enemy';
 // กระบวนท่า (ใบ 73 · decisions 1390-1392 1463): เต็มแรง > ลูกล่อ > ตั้งรับ > เต็มแรง
 const DUEL_BEATS = { force: 'trick', trick: 'guard', guard: 'force' };
-const DUEL = { edge: 0.15, grow: 0.05, cap: 2 };
+// base = โอกาสตั้งต้นเมื่อไม่มีทักษะ · perRank บวกต่อขั้นของทักษะที่เก่งสุด (ตัวเลขรอเจ้าของเคาะ 73-6) · sharp = ความรู้ขั้นที่ใบ้ตรงท่า
+const DUEL = { edge: 0.15, grow: 0.05, cap: 2, base: 0.5, perRank: 0.05, sharp: 60, gap: [5, 9], max: 4, ages: [12, 70] };
 // คู่แข่งเก่งขึ้นตามจำนวนครั้งที่แข่งกันมาแล้ว มีเพดานให้ชีวิตที่เจอบ่อยยังชนะได้
 function duelChance(base, mine, theirs, met = 0) {
   const edge = DUEL_BEATS[mine] === theirs ? 1 + DUEL.edge : DUEL_BEATS[theirs] === mine ? 1 - DUEL.edge : 1;
@@ -5948,6 +5949,11 @@ function signPact(st, p) {
 // (ไม่ดึงเลขสุ่มเพิ่ม · ป้าย % กับผลจริงใช้ตัวเดียวกัน)
 // drop = ถอดเหตุตัวเดียวออกจากน้ำหนัก (whyPushes ใช้เทียบ) · ไม่ส่ง = น้ำหนักจริง
 const outcomeWeights = (st, ev, c, drop) => {
+  // ท่าแข่งตัดสินด้วยสูตรของมันเอง อารมณ์กับบุญบาปไม่เอียง
+  if (c.duel) {
+    const p = duelWinP(st, c.duel);
+    return c.outcomes.map((o) => (o.ok ? p : 1 - p));
+  }
   const mood = moodCard(ev) && drop !== 'stat:happiness' ? moodMul(st) : 1;
   const tree = drop === 'tree' ? 1 : lifeTreeRoll(st, ev?.category);
   const m = mood * (drop === 'karma' ? 1 : pactLuck(st)) * thaiSkillMul(st.skills, ev?.category) * tree;
@@ -6490,6 +6496,8 @@ function choiceFx(st, ev, c) {
 
 // ทางที่เอียงด้วยบัญชีบุญบาปโชว์ ? — % จะบอกยอดบัญชีที่ต้องซ่อนจนตาย
 function outcomeFx(st, c, ev) {
+  // % จะบอกท่าของคู่แข่งตรง ๆ แทนคำใบ้
+  if (c.duel) return 'สำเร็จ ?';
   if (!c.outcomes.some((o) => o.ok)) return riskLabel(c.outcomes);
   if (c.outcomes.some((o) => o.multipliers?.karma || o.multipliers?.wish)) return 'สำเร็จ ?';
   return `สำเร็จ ~${successPct(st, c, ev)}%`;
@@ -6848,6 +6856,8 @@ const FILL = {
   // ใช้ได้เฉพาะ result ของตัวเลือกรับ (ใบ tld18) — ก่อนรับ ค่าคือศิษย์คนก่อน
   ชื่อศิษย์: (st) => focusOf(st, 'disciple')?.name ?? 'ศิษย์',
   ชื่อเพื่อนรุ่น: (st) => cohortOf(st)?.name ?? 'เพื่อนรุ่นเดียวกัน',
+  เรื่องประลอง: (st) => st.content.craft?.skills[duelSkill(st)]?.name ?? 'ฝีมือ',
+  ใบ้ท่า: (st) => duelHint(st),
   งานเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortJobText(cohortNow(st)) : 'มีงานของตัวเอง'),
   บ้านเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortHomeText(cohortNow(st)) : 'มีบ้านของตัวเอง'),
   ชื่อหลาน: (st) => focusOf(st, 'grandchild')?.name ?? 'หลาน',
@@ -7401,6 +7411,37 @@ const feudSib = (st) => st.kin.filter((k) => k.role === 'sibling' && k.alive).so
 function focusFeudSib(st) {
   const m = feudSib(st);
   if (m) st.kinFocus.sibling = m.id;
+}
+
+// ประลองกับคู่แข่ง (ใบ 73) · ท่าของเขาและช่วงเว้นมาจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
+const DUEL_CARD = 'duel_match';
+const DUEL_SALT = 0x5d0e17;
+const DUEL_GAP_SALT = 0x2a9c41;
+const duelMove = (st) => Object.keys(DUEL_BEATS)[makeRng(mixSeed(st.seed ^ DUEL_SALT, st.age)).int(0, 2)];
+const duelSkill = (st) => (st.content.craft ? craftTop(st, st.content.craft, st.age) : null);
+function duelWinP(st, mine) {
+  const skill = duelSkill(st);
+  const base = DUEL.base + DUEL.perRank * (skill ? craftLevel(st, st.content.craft, skill, st.age) : 0);
+  return duelChance(base, mine, duelMove(st), cohortOf(st)?.duel?.n ?? 0);
+}
+const DUEL_HINT = {
+  force: 'ได้ข่าวว่า{ชื่อเพื่อนรุ่น}ซ้อมแต่ของหนักมาทั้งเดือน',
+  guard: 'คนแถวนั้นเล่าว่า{ชื่อเพื่อนรุ่น}ซ้อมยืนนิ่ง รอให้อีกฝั่งลงมือก่อน',
+  trick: 'เด็กข้างเวทีบอกว่าเห็น{ชื่อเพื่อนรุ่น}ซ้อมหลอกซ้ายไปขวาอยู่หลายคืน',
+  vague: 'ถามใครก็ได้ความแค่ว่าเขาซ้อมมา แต่ไม่มีใครบอกได้ว่าซ้อมอะไร',
+};
+const duelHint = (st) => DUEL_HINT[st.knowledge >= DUEL.sharp ? duelMove(st) : 'vague'].replace('{ชื่อเพื่อนรุ่น}', cohortOf(st)?.name ?? 'เพื่อนรุ่นเดียวกัน');
+// นัดเองเพราะกองสุ่มแบ่งตามช่วงวัยและไม่รับประกันว่าจะได้เจอซ้ำ
+function bookDuel(st) {
+  const m = cohortOf(st);
+  if (!m?.alive || m.tie !== 'rival' || st.age < DUEL.ages[0] || st.age > DUEL.ages[1]) return;
+  const seen = st.fired[DUEL_CARD];
+  if (seen?.n >= DUEL.max || st.scheduled.some((x) => x.event === DUEL_CARD)) return;
+  const ev = st.content.events.find((e) => e.id === DUEL_CARD);
+  if (!ev || !whenOk(st, ev.when) || !awayOk(st, ev)) return;
+  const wait = makeRng(mixSeed(st.seed ^ DUEL_GAP_SALT, seen?.n ?? 0)).int(...DUEL.gap);
+  delete st.done[DUEL_CARD];
+  st.scheduled.push({ event: DUEL_CARD, age: seen ? Math.max(st.age, seen.age + wait) : st.age + makeRng(mixSeed(st.seed ^ DUEL_GAP_SALT, 99)).int(1, 3) });
 }
 
 // ลูกของคู่อริ (tld 08): เกมนัดส่งเองหลังเขาตาย เพราะกองสุ่มไม่รับประกันว่าจะได้เจอ · สุ่มปีจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
@@ -8652,6 +8693,7 @@ function drawCard(st) {
     const year = st.birthYear + st.age;
     arcDefer(st);
     feudHold(st);
+    bookDuel(st);
     awayDefer(st);
     waitDefer(st, year);
     let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
@@ -9499,6 +9541,7 @@ function choose(st, idx, loan) {
     o = weighted(st.rng, c.outcomes, outcomeWeights(st, ev, c));
     // วัดเหตุก่อนผลของทางนี้ลง — ต้องเป็นค่าเดียวกับที่ใช้จับทาง
     const why = whyText(st, pickWhy(whyPushes(st, ev, c, o)));
+    if (c.duel && cohortOf(st)) noteDuel(cohortOf(st), !!o.ok);
     doom = o.effects?.die;
     // ผลสั่งตายไม่ตายตรงแล้ว (ใบ 192): กดหลอดแบบเหตุเฉียบพลัน เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล ใช้ stream สุ่มเดียวกับ deathRoll
     // สุ่มเฉพาะตอนผลนี้ออก — ตัวสุ่มของชีวิตที่ไม่เจอห้องบอสไม่ขยับ

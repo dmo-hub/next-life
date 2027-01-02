@@ -12227,6 +12227,34 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 73 ยังไม่เคยแข่ง = แผงไม่มีช่อง', !('duel' in row()));
   F.noteDuel(st.kin.at(-1), false);
   check('ใบ 73 แผงได้สถิติแข่งของคนนั้น', row().duel?.n === 1 && row().duel.won === 0, JSON.stringify(row()));
+  // การ์ดประลองจริง: นัดเอง ไม่โชว์ % จดผลทุกครั้ง
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const first = (card) => Math.max(0, (card.choices ?? []).findIndex((_, i) => !card.locked?.[i]));
+  const play = (pickDuel) => {
+    const seen = { cards: [], lives: 0, noted: 0, mismatch: 0 };
+    for (let seed = 0; seed < 60; seed++) {
+      let n = 0;
+      const end = E.playLife(seed, content, (card) => {
+        if (card.id !== 'duel_match') return first(card);
+        n++;
+        seen.cards.push(card);
+        return pickDuel;
+      }).state;
+      if (!n) continue;
+      seen.lives++;
+      // คู่แข่งคนแรกตายแล้วมีคนใหม่รับช่องเพื่อนรุ่น สถิติจึงอยู่ได้สองคน
+      const noted = end.kin.reduce((a, m) => a + (m.duel?.n ?? 0), 0);
+      seen.noted += noted;
+      if (pickDuel !== 3 && noted !== n) seen.mismatch++;
+    }
+    return seen;
+  };
+  const fought = play(0);
+  check('ใบ 73 ชีวิตเล่นจริงเจอการ์ดประลองและจดผลทุกครั้ง', fought.lives > 0 && fought.noted > 0 && fought.mismatch === 0, `${fought.lives} ชีวิต · จด ${fought.noted} · ไม่ตรง ${fought.mismatch}`);
+  check('ใบ 73 ปุ่มท่าไม่บอก % และข้อความไม่เหลือช่องแทนคำ', fought.cards.every((c) => !/~[0-9]+%/.test(JSON.stringify(c.choices)) && !c.text.includes('{')), fought.cards[0]?.text);
+  const skipped = play(3);
+  check('ใบ 73 ไม่ลงแข่ง = ไม่นับสถิติ', skipped.lives > 0 && skipped.noted === 0, `${skipped.lives} · ${skipped.noted}`);
 }
 
 // tld 08: คู่อริ (เพื่อนรุ่น feud = enemy) ไม่มางานศพ ยืมไม่ได้ และไม่โดนหักตอนผิดนัด (decisions 1142 1149 1162 1229 1230)

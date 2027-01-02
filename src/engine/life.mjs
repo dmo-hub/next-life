@@ -1,6 +1,6 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
-import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
+import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, DUEL, DUEL_BEATS, duelChance, noteDuel, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START } from './family.mjs';
 import { cohortAt, cohortJobText, cohortHomeText, cohortNature } from './cohort.mjs';
 import { pickBirthYear, lifeQx, priceRatio, inflationRate, infantMortality, eraEventsAt, protoYear, qx, MAX_AGE, yearKey } from './era.mjs';
 import { CHRONIC, ILL_YEARS, causeHazards, causeShares, pickCause, kinDeathRoll, inherit, careHelp, HIT, HIT_KILL, isAcute, frailOf, FRAIL_CAP } from './death.mjs';
@@ -17,7 +17,7 @@ import { cadetActive, cadetCard, chooseCadet, cadetAfterChoice } from './cadet.m
 import { introCard, eraStory } from './intro.mjs';
 import { poolRounds, poolEffectScale, poolStatScale } from './pace.mjs';
 import { treeStartBranch, treeStartNode, treeCtl, treeOffers, treeInvest, treeCard, treeYearEnd, treeRollMul, treeCardMul, treeMeetMul, treeGateEvent, treeGateDone, treeRespec, treeRest, treeBurnYear, treeBurnt, treeRusty, treeRustMul, treeMainBranch, treeTier } from './tree.mjs';
-import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeacherIs, craftTeacherOp, craftIn, craftExam } from './craft.mjs';
+import { craftTrain, craftStop, craftYearEnd, craftSecret, craftGift, craftTeacherIs, craftTeacherOp, craftIn, craftExam, craftTop, craftLevel } from './craft.mjs';
 import { entryCard, ENTRY, lifeEndWord, isGone, goneKind, GONE_SEARCH, TRIP, tripRoll, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, tripCarry, tripLineage, isekaiWorldLore, isekaiWorldLegends, SKILL, SKILL_UP, skillUp, upgradeOffer, skillsBack, thaiSkillMul, isekaiThaiMedic, entryGoes, ENTRY_EVENTS } from './isekai.mjs';
 import { emptyItems, placeItem, packItems } from './items.mjs';
 import { WARN, crossedLow, humanWarnCard, warnPick } from './warn.mjs';
@@ -137,6 +137,11 @@ function signPact(st, p) {
 // (ไม่ดึงเลขสุ่มเพิ่ม · ป้าย % กับผลจริงใช้ตัวเดียวกัน)
 // drop = ถอดเหตุตัวเดียวออกจากน้ำหนัก (whyPushes ใช้เทียบ) · ไม่ส่ง = น้ำหนักจริง
 const outcomeWeights = (st, ev, c, drop) => {
+  // ท่าแข่งตัดสินด้วยสูตรของมันเอง อารมณ์กับบุญบาปไม่เอียง
+  if (c.duel) {
+    const p = duelWinP(st, c.duel);
+    return c.outcomes.map((o) => (o.ok ? p : 1 - p));
+  }
   const mood = moodCard(ev) && drop !== 'stat:happiness' ? moodMul(st) : 1;
   const tree = drop === 'tree' ? 1 : lifeTreeRoll(st, ev?.category);
   const m = mood * (drop === 'karma' ? 1 : pactLuck(st)) * thaiSkillMul(st.skills, ev?.category) * tree;
@@ -679,6 +684,8 @@ function choiceFx(st, ev, c) {
 
 // ทางที่เอียงด้วยบัญชีบุญบาปโชว์ ? — % จะบอกยอดบัญชีที่ต้องซ่อนจนตาย
 function outcomeFx(st, c, ev) {
+  // % จะบอกท่าของคู่แข่งตรง ๆ แทนคำใบ้
+  if (c.duel) return 'สำเร็จ ?';
   if (!c.outcomes.some((o) => o.ok)) return riskLabel(c.outcomes);
   if (c.outcomes.some((o) => o.multipliers?.karma || o.multipliers?.wish)) return 'สำเร็จ ?';
   return `สำเร็จ ~${successPct(st, c, ev)}%`;
@@ -1037,6 +1044,8 @@ export const FILL = {
   // ใช้ได้เฉพาะ result ของตัวเลือกรับ (ใบ tld18) — ก่อนรับ ค่าคือศิษย์คนก่อน
   ชื่อศิษย์: (st) => focusOf(st, 'disciple')?.name ?? 'ศิษย์',
   ชื่อเพื่อนรุ่น: (st) => cohortOf(st)?.name ?? 'เพื่อนรุ่นเดียวกัน',
+  เรื่องประลอง: (st) => st.content.craft?.skills[duelSkill(st)]?.name ?? 'ฝีมือ',
+  ใบ้ท่า: (st) => duelHint(st),
   งานเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortJobText(cohortNow(st)) : 'มีงานของตัวเอง'),
   บ้านเพื่อนรุ่น: (st) => (cohortOf(st) ? cohortHomeText(cohortNow(st)) : 'มีบ้านของตัวเอง'),
   ชื่อหลาน: (st) => focusOf(st, 'grandchild')?.name ?? 'หลาน',
@@ -1590,6 +1599,37 @@ const feudSib = (st) => st.kin.filter((k) => k.role === 'sibling' && k.alive).so
 function focusFeudSib(st) {
   const m = feudSib(st);
   if (m) st.kinFocus.sibling = m.id;
+}
+
+// ประลองกับคู่แข่ง (ใบ 73) · ท่าของเขาและช่วงเว้นมาจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
+const DUEL_CARD = 'duel_match';
+const DUEL_SALT = 0x5d0e17;
+const DUEL_GAP_SALT = 0x2a9c41;
+const duelMove = (st) => Object.keys(DUEL_BEATS)[makeRng(mixSeed(st.seed ^ DUEL_SALT, st.age)).int(0, 2)];
+const duelSkill = (st) => (st.content.craft ? craftTop(st, st.content.craft, st.age) : null);
+function duelWinP(st, mine) {
+  const skill = duelSkill(st);
+  const base = DUEL.base + DUEL.perRank * (skill ? craftLevel(st, st.content.craft, skill, st.age) : 0);
+  return duelChance(base, mine, duelMove(st), cohortOf(st)?.duel?.n ?? 0);
+}
+const DUEL_HINT = {
+  force: 'ได้ข่าวว่า{ชื่อเพื่อนรุ่น}ซ้อมแต่ของหนักมาทั้งเดือน',
+  guard: 'คนแถวนั้นเล่าว่า{ชื่อเพื่อนรุ่น}ซ้อมยืนนิ่ง รอให้อีกฝั่งลงมือก่อน',
+  trick: 'เด็กข้างเวทีบอกว่าเห็น{ชื่อเพื่อนรุ่น}ซ้อมหลอกซ้ายไปขวาอยู่หลายคืน',
+  vague: 'ถามใครก็ได้ความแค่ว่าเขาซ้อมมา แต่ไม่มีใครบอกได้ว่าซ้อมอะไร',
+};
+const duelHint = (st) => DUEL_HINT[st.knowledge >= DUEL.sharp ? duelMove(st) : 'vague'].replace('{ชื่อเพื่อนรุ่น}', cohortOf(st)?.name ?? 'เพื่อนรุ่นเดียวกัน');
+// นัดเองเพราะกองสุ่มแบ่งตามช่วงวัยและไม่รับประกันว่าจะได้เจอซ้ำ
+function bookDuel(st) {
+  const m = cohortOf(st);
+  if (!m?.alive || m.tie !== 'rival' || st.age < DUEL.ages[0] || st.age > DUEL.ages[1]) return;
+  const seen = st.fired[DUEL_CARD];
+  if (seen?.n >= DUEL.max || st.scheduled.some((x) => x.event === DUEL_CARD)) return;
+  const ev = st.content.events.find((e) => e.id === DUEL_CARD);
+  if (!ev || !whenOk(st, ev.when) || !awayOk(st, ev)) return;
+  const wait = makeRng(mixSeed(st.seed ^ DUEL_GAP_SALT, seen?.n ?? 0)).int(...DUEL.gap);
+  delete st.done[DUEL_CARD];
+  st.scheduled.push({ event: DUEL_CARD, age: seen ? Math.max(st.age, seen.age + wait) : st.age + makeRng(mixSeed(st.seed ^ DUEL_GAP_SALT, 99)).int(1, 3) });
 }
 
 // ลูกของคู่อริ (tld 08): เกมนัดส่งเองหลังเขาตาย เพราะกองสุ่มไม่รับประกันว่าจะได้เจอ · สุ่มปีจาก stream แยก ชีวิตอื่นจึงดึงเลขสุ่มเท่าเดิม
@@ -2841,6 +2881,7 @@ function drawCard(st) {
     const year = st.birthYear + st.age;
     arcDefer(st);
     feudHold(st);
+    bookDuel(st);
     awayDefer(st);
     waitDefer(st, year);
     let ev = dueAt(st).find((e) => !st.done[e.id] && inYears(e, year) && whenOk(st, e.when) && beliefOk(st, e) && awayOk(st, e) && nomOk(st, e));
@@ -3688,6 +3729,7 @@ export function choose(st, idx, loan) {
     o = weighted(st.rng, c.outcomes, outcomeWeights(st, ev, c));
     // วัดเหตุก่อนผลของทางนี้ลง — ต้องเป็นค่าเดียวกับที่ใช้จับทาง
     const why = whyText(st, pickWhy(whyPushes(st, ev, c, o)));
+    if (c.duel && cohortOf(st)) noteDuel(cohortOf(st), !!o.ok);
     doom = o.effects?.die;
     // ผลสั่งตายไม่ตายตรงแล้ว (ใบ 192): กดหลอดแบบเหตุเฉียบพลัน เกินหลอด = ตาย · ไม่เกิน = รอดเป็นแผล ใช้ stream สุ่มเดียวกับ deathRoll
     // สุ่มเฉพาะตอนผลนี้ออก — ตัวสุ่มของชีวิตที่ไม่เจอห้องบอสไม่ขยับ
