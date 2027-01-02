@@ -1,4 +1,5 @@
 import { makeRng, mixSeed, hashStr } from './rng.mjs';
+import { prayJob, prayMother, prayOf } from './pray.mjs';
 import { dlcOpen, dlcStamp, getDlcDefault } from './dlc.mjs';
 import { sibsAtBirth, exPartnerOf, childFarOk, focusChildFar, childNotMineOk, focusChildNotMine, exSpouseOk, focusExSpouse, loveFreeOk, divorcedOk, childMate, childMateWord, BIRTH_IDENTITY, identityOf, speechSex, newKin, nameParents, applyFamily, ageKin, familyOk, focusOf, livingChildren, kinAid, KIN_AID, pickFocus, lossText, lossOk, lastLoss, petsAtBirth, petsAfter, childFates, funeralWho, pickKinGhost, petCall, lossCall, focusCourter, focusChildFit, petArrivals, petArriveText, DISCIPLE, DISCIPLE_ASK, parentDied, kinIllNews, kinIllOk, spouseOk, lastSpouseLoss, spouseYears, filialNote, filialOk, filialMirrorText, illParentWord, letterTo, letterToText, focusBonded, focusDisciple, cohortOf, cohortAtBirth, isEnemy, replaceLostRival, memberAge, spouseStatus, bondAdd, BOND_START, isDivorced, focusFriend, friendByeDue, FRIEND_BYE, friendFits } from './family.mjs';
 import { closingVoices, memoryKeys } from './shared-past.mjs';
@@ -415,11 +416,11 @@ export function newLife(seed, content, heir = null) {
   // ค่าเริ่มสุ่มจาก stream แยก — ไม่กินเลขสุ่มของโลก ลำดับสุ่มการตายจึงเหมือนก่อนมีการสุ่มนี้
   const jit = makeRng(seed ^ 0x6a09e667);
   const s = Object.fromEntries(Object.entries(startStats(cls)).map(([k, v]) => [k, clamp(v + (jit.next() * 2 - 1) * START_JITTER + (heir?.bonus[k] ?? 0))]));
-  const occupation = (heir?.occupation && era.finance.occupations.find((o) => o.id === heir.occupation)) ?? pickOccupation(era, seed, cls);
+  const occupation = (heir?.occupation && era.finance.occupations.find((o) => o.id === heir.occupation)) ?? prayJob(era, heir?.wishBirth, seed, cls, pickOccupation(era, seed, cls));
   // พ่อแม่ใช้ stream แยก — การมีพ่อแม่ไม่กินเลขสุ่มของโลก ลำดับสุ่มการตายของตัวเองจึงไม่ขยับ
   // อายุพ่อแม่ตอนเกิดเป็นค่าตั้งของเกม (ยังไม่มีข้อมูลอายุแม่ตอนคลอดรายยุคในชุดข้อมูล)
   const famRng = makeRng(seed ^ 0x3c6ef372);
-  const motherAge = famRng.int(18, 40);
+  const motherAge = prayMother(heir?.wishBirth, seed, famRng.int(18, 40));
   const parents = heir?.parents ?? [
     { sex: 'หญิง', age: motherAge, alive: true },
     { sex: 'ชาย', age: motherAge + famRng.int(0, 8), alive: true },
@@ -3842,6 +3843,10 @@ export function choose(st, idx, loan) {
   if (ev.id.startsWith('office_pick_') && c.effects?.party) after.push({ kind: 'eraEvent', ev: officeCard(st, { fromPick: true }), age: st.age });
   if (c.effects?.found_name) after.push({ kind: 'eraEvent', ev: foundGoodCard(st, c.effects.found_name), age: st.age });
   if (c.dig !== undefined) after.push(digTreasure(st, c.dig));
+  // อธิษฐานก่อนตาย (ใบ 168): จดคำขอ แล้วเปิดใบย่อย/กลับไปคำสั่งเสียตาม opens
+  if (c.prays) st.wishBirth = prayOf(c.prays, ledgerLevel(st.ledger));
+  const opened = c.opens && st.content.events.find((e) => e.id === c.opens);
+  if (opened) after.push({ kind: 'eraEvent', ev: opened, age: st.age });
   // จดหมายคำฝาก: เลือกคำฝากใบย่อยก่อน แล้วคำสั่งเสียกลับมาตามปกติ
   const pick = c.letter && st.content.events.find((e) => e.id === LETTER.pick);
   if (pick) {

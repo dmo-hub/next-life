@@ -2,6 +2,7 @@
 // บันทึกการตาย → ส่วนบุญ/อนุโมทนา → เทวทูต 5 → ปรโลกเปิดบัญชีชี้ปลายทาง → ทางเกิด → ภูมิปลายทาง หรือ ผีบรรพบุรุษ → ส่งต่อ 30–70% → รุ่นถัดไป
 // ฉากเป็นเนื้อหา (stage ระหว่างชาติ + scene) ผ่านด่าน build ชุดเดียวกับการ์ดชีวิต · ปรโลก/ทางเกิด/ส่งต่อเป็นการ์ดที่แกนสร้าง
 // ใช้ stream สุ่มของตัวเอง — ระหว่างชาติไม่กินเลขสุ่มของโลกของชีวิตใด · ชีวิตที่มี heir ดึงเลขสุ่มของโลกตำแหน่งเดียวกับชีวิตแรก (harness/lineage ตรวจ)
+import { prayYear } from './pray.mjs';
 import { makeRng, mixSeed } from './rng.mjs';
 import { dlcOpen, dlcEarn, dlcNext, afterlifeHeld } from './dlc.mjs';
 import { pickBirthYear, yearKey } from './era.mjs';
@@ -1095,13 +1096,13 @@ function makeHeir(af, r) {
     birthYear = blood ? blood.born : Math.min(lastBirth, year);
   } else if (st.worldEnded) {
     // โลกใหม่ (decisions 1115): ปีเกิดสุ่มแบบชีวิตแรก ฐานะตามกรรมล้วน — ฐานะบ้านของโลกเดิมไม่เหลือให้อิง
-    birthYear = pickBirthYear(rng, era);
+    birthYear = prayYear(era, st.wishBirth, st.seed, pickBirthYear(rng, era));
     region = pickRegion(rng, era.birth);
     cls = CLASSES[clampIdx(Math.round(4.5 + 4.5 * x + gauss(rng) * FATE.sd))];
     // ปุ่มตระกูล (decisions 1114): ข้อห้ามตามไปเหมือนลูก · นิสัยอยู่ท้ายฟังก์ชัน
     if (af.path === 'kin') taboos = heirTaboos(st, 1);
   } else {
-    birthYear = pickBirthYear(rng, era);
+    birthYear = prayYear(era, st.wishBirth, st.seed, pickBirthYear(rng, era));
     region = pickRegion(rng, era.birth);
     cls = CLASSES[mixStanding(death, clampIdx(Math.round(4.5 + 4.5 * x + gauss(rng) * FATE.sd)))];
   }
@@ -1147,6 +1148,8 @@ function makeHeir(af, r) {
     carried,
     kept: ledger.merit + ledger.sin,
     tier: tier?.tier ?? null,
+    // คำอธิษฐาน (ใบ 168): เฉพาะทางที่สุ่มบ้านใหม่ ทางในตระกูลและศิษย์หายเงียบ (decisions 1370)
+    ...(!tier && !pupil && st.wishBirth && { wishBirth: st.wishBirth }),
     parentFlags,
     homeFlags,
     ...(house && { house }),
