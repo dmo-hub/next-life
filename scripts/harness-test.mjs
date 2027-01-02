@@ -1860,6 +1860,8 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
     delete p.items;
     p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    // ตัดคนออกแล้วต้องตัดบันทึกสูญเสียของเขาด้วย เกมจริงไม่ลบคนออกจากบ้าน
+    p.kinLoss = (p.kinLoss ?? []).filter((l) => l.role !== 'child');
     const heirKid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
     for (const bond of sibBonds) addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = bond;
     p.flags.has_kids = true;
@@ -1891,6 +1893,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
     const { state: p } = playLife(mixSeed(1, 2525), content, BOTS.สุ่ม);
     for (const f of Object.keys(p.flags)) if (f.startsWith('has_amulet')) delete p.flags[f];
     p.kin = p.kin.filter((m) => !['child', 'grandchild', 'disciple'].includes(m.role));
+    p.kinLoss = (p.kinLoss ?? []).filter((l) => l.role !== 'child');
     const kid = addMember(p, 'child', { born: p.birthYear + p.age - 18 });
     addMember(p, 'child', { born: p.birthYear + p.age - 20 }).bond = 90;
     p.flags.has_kids = true;
@@ -6945,7 +6948,9 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const E = await import('../src/engine/index.mjs');
   const { DISCIPLE, DISCIPLE_ASK, addMember } = await import('../src/engine/family.mjs');
   const { DISCIPLE_HEIR, LEGACY } = await import('../src/engine/afterlife.mjs');
-  const content = loadContent();
+  // การ์ดฝากลูก (tld 19) ให้ศิษย์เองได้ ตัวควบคุมของบล็อกนี้นับเฉพาะศิษย์จากการ์ดรับศิษย์
+  const all = loadContent();
+  const content = { ...all, events: all.events.filter((e) => e.id !== 'friend_bye_entrust') };
   const bot = BOTS['สายครอบครัว'];
   const isAsk = (card) => card.choices?.length && String(card.id ?? '').startsWith(DISCIPLE_ASK.prefix);
   const askRun = (p) => {
@@ -13099,18 +13104,23 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
     stepYear(old);
     check('ใบ 220 เซฟเก่าที่ไม่มีหมุด ไม่ได้ช่องเพิ่ม', !('pins' in old));
     // เล่นจริง: อยู่ต่างประเทศอายุ 28–32 แล้วกลับ การ์ดต้องออกปีเดียวกับหมุด
-    const only = { ...content, events: [...content.events.filter((e) => !e.id.startsWith('drift_')), away] };
+    // การ์ดกลับบ้านของเกมต้องไม่อยู่ ไม่งั้นบางชีวิตกลับจริงกลางช่วงที่เทสตรึงว่าอยู่นอกบ้าน
+    const only = { ...content, events: [...content.events.filter((e) => !e.id.startsWith('drift_') && !JSON.stringify(e).includes('away_leave')), away] };
     let shown = 0, wrong = 0, gone = 0, carried = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const st = at30(seed, only);
       let seen;
+      // สถานะตั้งได้เฉพาะตอนมีการ์ดขึ้น ชีวิตที่ปี 28–29 ไม่มีการ์ดจะได้สถานะหลังเกมคิดปีที่หมุดไปแล้ว
+      let held30 = false;
       const { state } = playLife(seed, only, random, (c, s) => {
         if (!s) return;
         // ทับสถานะนอกบ้านอื่น (เช่น บวชเณร) ด้วย: away_block กันแค่ต่างประเทศ
         if (s.age >= 28 && s.age < 33) { if (s.outside?.from !== 28) s.outside = { kind: 'abroad', from: 28 }; }
         else if (s.outside?.from === 28) delete s.outside;
+        if ((s.age === 28 || s.age === 29) && s.outside?.from === 28) held30 = true;
         if (c.id === away.id) seen = s.age;
       }, st);
+      if (seen !== undefined && !held30) continue;
       const pin = Object.keys(state.pins ?? {}).map((y) => Number(y) - state.birthYear);
       if (seen !== undefined) { shown++; if (String(pin) !== String(seen) || seen < 33) wrong++; }
       else if (state.age < 33) {
@@ -13524,6 +13534,122 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const card = E.nextCard(booked);
   check('ขบวน 19 นัดอาชีพปีถัดจากการ์ดเพื่อนรุ่นออกตรงปี', card.id === 'arc_factory_02' && booked.age === 41, JSON.stringify([card.id, booked.age, booked.scheduled]));
 }
+// ใบ 12 แกน: เพื่อนรุ่นกับเพื่อนคนที่สองเป็นคนละเป้า · วงมีไม่เกินสองคน · รู้ล่วงหน้าหนึ่งปีว่าใครจะจากไป
+{
+  const { CHRONIC: CHRONIC12 } = await import('../src/engine/death.mjs');
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const life = (seed = 12) => newLife(mixSeed(seed, 1), content);
+  const two = () => {
+    const st = life();
+    const old = E.cohortOf(st);
+    const next = E.addMember(st, 'friend');
+    return { st, old, next };
+  };
+  {
+    const { st, old, next } = two();
+    const before = [old.bond, next.bond];
+    E.applyFamily(st, { family: [{ bond: 'peer', d: 10 }] });
+    check('ใบ 12 ผลของการ์ดเพื่อนรุ่นลงเพื่อนรุ่น ไม่ลงคนที่เพิ่งได้', old.bond === before[0] + 10 && next.bond === before[1], `${old.bond} · ${next.bond}`);
+    E.applyFamily(st, { family: [{ bond: 'friend', d: 5 }] });
+    check('ใบ 12 ผลของการ์ดเพื่อนในวงลงคนเป้า', next.bond === before[1] + 5 && old.bond === before[0] + 10, `${old.bond} · ${next.bond}`);
+    check('ใบ 12 วงมีสองคนแล้วรับเพิ่มไม่ได้', E.addMember(st, 'friend') === null && E.familyOk(st, { role: 'friend', count: [2, 2] }), '');
+    old.alive = false;
+    check('ใบ 12 เพื่อนรุ่นตายแล้ว การ์ดเพื่อนรุ่นไม่ผ่านแม้ยังมีอีกคน และคนตายไม่กินที่', !E.familyOk(st, { role: 'peer', alive: true }) && E.familyOk(st, { role: 'friend', alive: true }) && E.addMember(st, 'friend') !== null, '');
+  }
+  {
+    const { st, old, next } = two();
+    old.feud = 'enemy';
+    check('ใบ 12 อริไม่นับเป็นเพื่อนในวง', E.familyOk(st, { role: 'friend', count: [1, 1] }) && E.focusOf(st, 'friend')?.id === next.id, '');
+    E.applyFamily(st, { family: [{ leave: 'friend' }] });
+    check('ใบ 12 ออกจากวงเฉพาะคนเป้า แล้วนับเป็นไม่มีเพื่อน', next.left === true && !old.left && E.familyOk(st, { role: 'friend', count: [0, 0] }), '');
+  }
+  {
+    // คนในบ้านต้องได้เลขสุ่มชุดเดิม ไม่ว่าจะมีเพื่อนคนที่สองหรือไม่
+    const a = life(34), b = life(34);
+    E.addMember(b, 'friend');
+    const draw = (st) => [st.kinRng.next(), st.kinCauseRng.next(), st.rng.next()].join();
+    check('ใบ 12 เพื่อนคนที่สองไม่ขยับเลขสุ่มของใคร', draw(a) === draw(b), '');
+  }
+  {
+    const { st, old, next } = two();
+    E.applyFamily(st, { family: [{ cut: 'friend' }] });
+    check('ใบ 12 ตัดขาดคนที่สอง = ออกจากวง ไม่เป็นอริ', next.left === true && next.feud === undefined && !old.left, `${next.left} · ${next.feud}`);
+    st.kinFocus.friend = old.id;
+    E.applyFamily(st, { family: [{ cut: 'friend' }] });
+    check('ใบ 12 ตัดขาดเพื่อนรุ่น = เป็นคู่อริ ยังไม่หายไปไหน', old.feud === 'enemy' && !old.left, `${old.feud} · ${old.left}`);
+  }
+  {
+    const st = life(77);
+    const ex = E.addMember(st, 'courter');
+    st.kinFocus.courter = ex.id;
+    const gate = { role: 'courter', alive: true, softNo: true };
+    E.applyFamily(st, { family: [{ drop: 'courter', soft: true }] });
+    const other = E.addMember(st, 'courter');
+    st.kinFocus.courter = other.id;
+    E.applyFamily(st, { family: [{ drop: 'courter' }] });
+    const met = E.familyOk(st, gate);
+    ex.alive = false;
+    const gone = !E.familyOk(st, gate);
+    ex.alive = true;
+    check('ใบ 12 ใบหลังปฏิเสธออกเฉพาะตอนคนนั้นยังอยู่', met && gone, `${met} · ${gone}`);
+    E.applyFamily(st, { family: [{ add: 'friend', from: 'courter' }] });
+    const got = st.kin.find((m) => m.own && !m.cohort && m.role === 'peer');
+    const word = E.letterToText(got);
+    const panel = E.familyOf(st).find((m) => m.id === got.id);
+    got.alive = false;
+    check('ใบ 12 เพื่อนที่ตายไม่เข้ารายชื่อคนตายของตระกูล', !E.deadKinOf(st).some((x) => x.name === got.name), '');
+    got.alive = true;
+    check('ใบ 12 คนที่สองไม่ถูกเรียกว่าเพื่อนรุ่น', word === `เพื่อน ${got.name}` && !panel.cohort && E.letterToText(E.cohortOf(st)).startsWith('เพื่อนรุ่นเดียวกัน'), word);
+    check('ใบ 12 คนที่รับคำปฏิเสธได้ = คนเดิม ชื่อเดิม', got?.name === ex.name && got?.sex === ex.sex && got?.born === ex.born, `${got?.name} · ${ex.name}`);
+  }
+  {
+    const { st, next } = two();
+    const opposite = next.sex !== st.sex;
+    check('ใบ 12 second เลือกคนที่ไม่ใช่เพื่อนรุ่น · opposite เทียบเพศกับเรา', E.familyOk(st, { role: 'friend', second: true, count: [1, 1] }) && E.familyOk(st, { role: 'friend', second: true, opposite }) && !E.familyOk(st, { role: 'friend', second: true, opposite: !opposite }), '');
+  }
+  {
+    const teach = content.events.find((e) => e.id === 'friend_bye_entrust').choices[0];
+    const st = life(88);
+    st.age = 50;
+    for (let i = 0; i < 2; i++) E.addMember(st, 'disciple');
+    const open2 = !E.familyOk(st, teach.hide_if.family[0]);
+    E.addMember(st, 'disciple');
+    check('ใบ 19 ศิษย์ครบ 3 ปุ่มรับสอนถูกซ่อน (1379)', open2 && E.familyOk(st, teach.hide_if.family[0]), '');
+  }
+  {
+    const { st, old } = two();
+    old.tie = 'rival';
+    old.alive = false;
+    old.diedAge = 30;
+    const heir = E.replaceLostRival(st);
+    check('ใบ 12 คู่แข่งคนใหม่แทนคนที่ตาย วงยังไม่เกินสอง', !!heir && E.familyOk(st, { role: 'friend', alive: true, count: [2, 2] }) && E.addMember(st, 'friend') === null, '');
+  }
+  {
+    // ตัวทำนายต้องตรงกับการทอยจริงของปีถัดไปทุกคน: บอกลาเฉพาะคนที่จะตายด้วยโรคเรื้อรัง และการถามไม่ทิ้งร่องรอยบนตัวเพื่อน
+    let wrong = 0, sick = 0, sudden = 0, alive = 0, marked = 0;
+    // เดินทีละปี: นัดโรคเรื้อรังเกิดล่วงหน้าหลายปี กระโดดอายุแล้วจะไม่มีใครป่วย
+    for (let seed = 0; seed < 300; seed++) {
+      const st = life(1000 + seed);
+      E.addMember(st, 'friend');
+      const friends = st.kin.filter((m) => m.role === 'peer');
+      for (st.age = 20; st.age < 95 && friends.some((m) => m.alive); ) {
+        const living = friends.filter((m) => m.alive);
+        const said = living.map((m) => { const before = JSON.stringify(m); const yes = E.diesNextYear(st, m); if (JSON.stringify(m) !== before) marked++; return yes; });
+        st.age += 1;
+        E.ageKin(st, st.birthYear + st.age);
+        living.forEach((m, i) => {
+          const chronic = !m.alive && CHRONIC12.includes(m.cause);
+          if (said[i] !== chronic) wrong++;
+          if (m.alive) alive++; else if (chronic) sick++; else sudden++;
+        });
+      }
+    }
+    check('ใบ 12 รู้ล่วงหน้าหนึ่งปีเฉพาะโรคเรื้อรัง', wrong === 0 && sick > 0 && sudden > 0 && alive > 0, `ผิด ${wrong} · เรื้อรัง ${sick} · กะทันหัน ${sudden} · รอด ${alive}`);
+    check('ใบ 12 ทอยล่วงหน้าไม่แตะตัวเพื่อน', marked === 0, `${marked}`);
+  }
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

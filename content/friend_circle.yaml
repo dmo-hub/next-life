@@ -1,0 +1,240 @@
+# เพื่อนในวงกับดราม่า (tld 12) รวมคำฝากลูก (tld 19) · ข้อความและเลขเจ้าของรับแล้ว
+# ใบไม่มี weight (คำปฏิเสธ · บอกลา) เกมนัดเอง ใส่แล้วจะออกทางกองสุ่มซ้ำ
+events:
+  - id: friend_meet_road
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {age: [25, 45], family: [{role: friend, count: [0, 1]}]}
+    title: "รถล้มกลางฝน"
+    text: "ฝนลงหนัก มีคนนั่งกุมข้อเท้าอยู่ข้างทาง มอเตอร์ไซค์นอนตะแคงในร่องน้ำ รถคันอื่นชะลอแล้วก็ขับผ่านไป เขาเงยหน้ามองคุณ แต่ไม่ได้โบก"
+    choices:
+      - {id: clinic, text: "จอดแล้วพาไปหาหมอ", effects: {relations: 1}, family: [{add: friend}, {bond: friend, d: 20}], result: "สองเดือนต่อมา{ชื่อเพื่อน}เดินกะเผลกมาหน้าบ้าน ถือเสื้อกันฝนของคุณที่ซักแล้ว", merit: [{cat: help_others, level: 2}]}
+      - {id: wait, text: "โทรเรียกคนมารับ นั่งรอด้วย", effects: {relations: 1}, family: [{add: friend}, {bond: friend, d: 10}], result: "เขาจดชื่อคุณไว้บนซองบุหรี่เปียก ๆ แล้วก็โทรมาจริง", merit: [{cat: help_others, level: 1}]}
+      - {id: lift, text: "ช่วยยกรถขึ้นแล้วไปต่อ", effects: {happiness: 1}, result: "มองกระจกหลังเห็นเขายกมือขึ้นครึ่งทาง", merit: [{cat: help_others, level: 1}]}
+      - {id: pass_by, text: "ขับผ่านไป", effects: {}, result: "ถึงบ้านแล้วยังได้ยินเสียงฝนอยู่นาน", merit: [{cat: neutral}]}
+
+  - id: friend_meet_after_no
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    when: {family: [{role: friend, count: [0, 1]}, {role: courter, alive: true, softNo: true}]}
+    title: "คนที่รับคำปฏิเสธได้"
+    text: "คนที่คุณเคยบอกว่าเป็นได้แค่เพื่อน ส่งข้อความมาหลังหายไปหลายเดือน ถามว่า 'ร้านข้าวต้มเจ้านั้นยังเปิดอยู่ไหม ไปกินกันแบบเพื่อนได้หรือยัง'"
+    choices:
+      - {id: go, text: "ไป แล้วคุยเหมือนเดิม", effects: {happiness: 1}, family: [{add: friend, from: courter}, {bond: friend, d: 20}], result: "{ชื่อเพื่อน}สั่งกับข้าวที่คุณชอบโดยไม่ถาม แล้วเล่าเรื่องคนใหม่ให้ฟัง", merit: [{cat: neutral}]}
+      - {id: group, text: "ชวนคนอื่นไปด้วย", effects: {relations: 1}, family: [{add: friend, from: courter}, {bond: friend, d: 10}], result: "โต๊ะสี่คนคุยกันจนร้านเก็บเก้าอี้", merit: [{cat: neutral}]}
+      - {id: busy, text: "ตอบว่าช่วงนี้ไม่ว่าง", effects: {}, result: "เขาส่งรูปการ์ตูนยกนิ้วมาอันหนึ่ง แล้วไม่ได้ถามอีก", merit: [{cat: neutral}]}
+      - {id: ignore, text: "ไม่ตอบ", effects: {relations: -1}, result: "ข้อความค้างอยู่บนสุดหลายวัน แล้วค่อย ๆ เลื่อนลงไป", merit: [{cat: neutral}]}
+
+  - id: friend_find_chess_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {family: [{role: friend, count: [0, 1]}]}
+    title: "กระดานใต้ต้นก้ามปู"
+    text: "ใต้ต้นก้ามปูปากซอยมีกระดานหมากรุกวางอยู่ มีคนนั่งเดินหมากสองฝั่งอยู่คนเดียว พอเห็นคุณหยุดมอง เขาก็ดันม้านั่งตัวเตี้ยออกมาด้วยเท้า"
+    choices:
+      - {id: play, text: "นั่งลงเล่น", effects: {happiness: 1}, family: [{add: friend}, {bond: friend, d: 20}], result: "แพ้สามกระดานรวด {ชื่อเพื่อน}บอกว่าพรุ่งนี้มาแก้มือ", merit: [{cat: neutral}]}
+      - {id: watch, text: "นั่งดู แล้วช่วยบอกตา", effects: {relations: 1}, family: [{add: friend}, {bond: friend, d: 10}], result: "{ชื่อเพื่อน}บ่นว่าเสียงดัง แต่เขยิบที่ให้ทุกเย็น", merit: [{cat: neutral}]}
+      - {id: coffee, text: "ซื้อกาแฟมาวางให้", effects: {happiness: 1}, result: "เขารับไปโดยไม่ละตาจากกระดาน", merit: [{cat: neutral}]}
+      - {id: walk_on, text: "เดินเลยไป", effects: {}, result: "เสียงหมากกระแทกกระดานดังตามมาถึงกลางซอย", merit: [{cat: neutral}]}
+
+  - id: friend_find_chess_02
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 3
+    when: {family: [{role: friend, count: [0, 1]}]}
+    title: "กระดานใต้ต้นก้ามปู"
+    text: "ใต้ต้นก้ามปูปากซอยมีกระดานหมากรุกวางอยู่ มีคนนั่งเดินหมากสองฝั่งอยู่คนเดียว พอเห็นคุณหยุดมอง เขาก็ดันม้านั่งตัวเตี้ยออกมาด้วยเท้า"
+    choices:
+      - {id: play, text: "นั่งลงเล่น", effects: {happiness: 1}, family: [{add: friend}, {bond: friend, d: 20}], result: "แพ้สามกระดานรวด {ชื่อเพื่อน}บอกว่าพรุ่งนี้มาแก้มือ", merit: [{cat: neutral}]}
+      - {id: watch, text: "นั่งดู แล้วช่วยบอกตา", effects: {relations: 1}, family: [{add: friend}, {bond: friend, d: 10}], result: "{ชื่อเพื่อน}บ่นว่าเสียงดัง แต่เขยิบที่ให้ทุกเย็น", merit: [{cat: neutral}]}
+      - {id: coffee, text: "ซื้อกาแฟมาวางให้", effects: {happiness: 1}, result: "เขารับไปโดยไม่ละตาจากกระดาน", merit: [{cat: neutral}]}
+      - {id: walk_on, text: "เดินเลยไป", effects: {}, result: "เสียงหมากกระแทกกระดานดังตามมาถึงกลางซอย", merit: [{cat: neutral}]}
+
+  - id: friend_find_run
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {family: [{role: friend, count: [0, 1]}]}
+    title: "รอบสนามตอนตีห้า"
+    text: "ที่สนามหน้าอำเภอมีกลุ่มคนออกกำลังตอนเช้ามืด คนท้ายแถวหอบจนต้องหยุด เห็นคุณหยุดอยู่ใกล้ ๆ ก็ถามว่า 'มาพรุ่งนี้ไหม ฉันจะได้ไม่เป็นคนสุดท้าย'"
+    choices:
+      - {id: promise, text: "รับปากว่าจะมา", effects: {health: 1, happiness: -1}, family: [{add: friend}, {bond: friend, d: 20}], result: "ผลัดกันเป็นคนสุดท้ายอยู่ทั้งฤดูหนาว", merit: [{cat: neutral}]}
+      - {id: holidays, text: "บอกว่ามาเฉพาะวันหยุด", effects: {relations: 1}, family: [{add: friend}, {bond: friend, d: 10}], result: "{ชื่อเพื่อน}ขีดวันหยุดไว้ในปฏิทินร้านยา", merit: [{cat: neutral}]}
+      - {id: alone, text: "วิ่งต่อคนเดียว", effects: {health: 1, relations: -1}, result: "ได้ยินเขานับรอบไล่หลังมา", merit: [{cat: neutral}]}
+      - {id: bed, text: "กลับไปนอน", effects: {happiness: 1}, result: "ตื่นอีกทีแดดเต็มหน้าต่าง", merit: [{cat: neutral}]}
+
+  - id: friend_find_fair
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 3
+    when: {family: [{role: friend, count: [0, 1]}]}
+    title: "งานประจำปีของอำเภอ"
+    text: "งานประจำปีคนแน่น คุณมาคนเดียว คนข้าง ๆ ที่ซุ้มปาลูกโป่งถือตุ๊กตาเต็มสองแขน ยื่นลูกดอกที่เหลือให้แล้วบอกว่า 'ถือไม่ไหวแล้ว ปาแทนที'"
+    choices:
+      - {id: throw, text: "ปาให้", effects: {happiness: 1}, family: [{add: friend}, {bond: friend, d: 20}], result: "ไม่โดนสักลูก {ชื่อเพื่อน}หัวเราะจนตุ๊กตาหล่น", merit: [{cat: neutral}]}
+      - {id: carry, text: "ช่วยถือตุ๊กตา", effects: {relations: 1}, family: [{add: friend}, {bond: friend, d: 10}], result: "เดินถือตามกันจนไฟงานดับ", merit: [{cat: neutral}]}
+      - {id: ask_doll, text: "ขอตุ๊กตาไปตัวหนึ่ง", effects: {happiness: 1}, result: "ได้ตัวที่หูเบี้ยวมา", merit: [{cat: neutral}]}
+      - {id: shake, text: "ส่ายหน้าแล้วเดินต่อ", effects: {}, result: "เดินครบสองรอบแล้วกลับบ้าน", merit: [{cat: neutral}]}
+
+  - id: friend_party_young
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: หนุ่มสาว
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: friend, alive: true}]}
+    title: "รถกระบะไปทะเล"
+    text: "{ชื่อเพื่อน}ยืมกระบะมาได้คันหนึ่ง จอดบีบแตรหน้าบ้านตั้งแต่ยังไม่สว่าง บอกว่าน้ำมันมีพอไปถึงทะเล ส่วนขากลับค่อยคิด"
+    choices:
+      - {id: hop_in, text: "คว้าผ้าขาวม้าแล้วขึ้นรถ", effects: {happiness: 2, health: -1}, family: [{bond: friend, d: 20}], result: "ขากลับช่วยกันเข็นอยู่สองกิโล ไม่มีใครบ่นเรื่องทะเล", merit: [{cat: neutral}]}
+      - {id: drive, text: "ไปด้วย ขอเป็นคนขับเอง", effects: {happiness: 1}, family: [{bond: friend, d: 10}], result: "ถึงก่อนเที่ยง {ชื่อเพื่อน}หลับตั้งแต่ครึ่งทาง", merit: [{cat: neutral}]}
+      - {id: order, text: "ฝากซื้อของทะเลแล้วไม่ไป", effects: {relations: 1}, result: "ได้ปลาหมึกแห้งถุงหนึ่งกับรูปถ่ายเบลอ ๆ สามใบ", merit: [{cat: neutral}]}
+      - {id: work, text: "บอกว่าต้องทำงาน", effects: {}, family: [{bond: friend, d: -10}], result: "เสียงแตรดังอีกทีตอนเลี้ยวออกปากซอย", merit: [{cat: neutral}]}
+
+  - id: friend_party_work
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: friend, alive: true}]}
+    title: "ตั้งวงหลังเลิกงาน"
+    text: "{ชื่อเพื่อน}โทรมาตอนจะเลิกงาน บอกว่าจับได้ปลาตัวใหญ่ ต้มไว้หม้อหนึ่งแล้ว ขาดแต่คนกิน"
+    choices:
+      - {id: stay, text: "ไป แล้วอยู่จนหม้อแห้ง", effects: {happiness: 1, health: -1}, family: [{bond: friend, d: 20}], result: "เช้ามาหัวหนัก แต่จำได้ว่าหัวเราะเรื่องอะไร", merit: [{cat: neutral}]}
+      - {id: quick, text: "ไปกินข้าวแล้วรีบกลับ", effects: {relations: 1}, family: [{bond: friend, d: 10}], result: "{ชื่อเพื่อน}ตักใส่ถุงให้กลับไปกินอีกมื้อ", merit: [{cat: neutral}]}
+      - {id: host, text: "ชวนมากินที่บ้านแทน", effects: {relations: 1}, family: [{bond: friend, d: 10}], result: "หม้อปลาเดินทางข้ามตำบลมาทั้งหม้อ กลิ่นติดเบาะไปอีกอาทิตย์", merit: [{cat: neutral}]}
+      - {id: later, text: "ขอเป็นวันหลัง", effects: {}, family: [{bond: friend, d: -10}], result: "วันหลังปลาหมดแล้ว", merit: [{cat: neutral}]}
+
+  - id: friend_party_old_01
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: friend, alive: true}]}
+    title: "โต๊ะเดิมที่ร้านประจำ"
+    text: "โต๊ะเดิมที่ร้านประจำเคยนั่งกันจนเก้าอี้ไม่พอ ปีนี้มากันไม่ถึงครึ่ง {ชื่อเพื่อน}เลื่อนเก้าอี้ว่างออก แล้วถามว่าปีหน้าจะยังนัดไหม"
+    choices:
+      - {id: call, text: "บอกว่านัด จะเป็นคนโทรตาม", effects: {relations: 1, happiness: -1}, family: [{bond: friend, d: 20}], result: "สมุดเบอร์โทรย้ายมาอยู่กับคุณ", merit: [{cat: neutral}]}
+      - {id: sing, text: "ชวนร้องเพลงที่เคยร้องกัน", effects: {happiness: 1}, family: [{bond: friend, d: 10}], result: "จำเนื้อได้คนละท่อน ต่อกันจนจบพอดี", merit: [{cat: neutral}]}
+      - {id: absent, text: "เล่าถึงคนที่ไม่ได้มา", effects: {relations: 1}, result: "เล่าทีละชื่อจนอาหารเย็นชืด", merit: [{cat: neutral}]}
+      - {id: leave_early, text: "ขอตัวกลับก่อน", effects: {}, family: [{bond: friend, d: -10}], result: "{ชื่อเพื่อน}เดินมาส่งถึงปากซอย แล้วยืนอยู่จนคุณเลี้ยว", merit: [{cat: neutral}]}
+
+  - id: friend_party_old_02
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: friend, alive: true}]}
+    title: "โต๊ะเดิมที่ร้านประจำ"
+    text: "โต๊ะเดิมที่ร้านประจำเคยนั่งกันจนเก้าอี้ไม่พอ ปีนี้มากันไม่ถึงครึ่ง {ชื่อเพื่อน}เลื่อนเก้าอี้ว่างออก แล้วถามว่าปีหน้าจะยังนัดไหม"
+    choices:
+      - {id: call, text: "บอกว่านัด จะเป็นคนโทรตาม", effects: {relations: 1, happiness: -1}, family: [{bond: friend, d: 20}], result: "สมุดเบอร์โทรย้ายมาอยู่กับคุณ", merit: [{cat: neutral}]}
+      - {id: sing, text: "ชวนร้องเพลงที่เคยร้องกัน", effects: {happiness: 1}, family: [{bond: friend, d: 10}], result: "จำเนื้อได้คนละท่อน ต่อกันจนจบพอดี", merit: [{cat: neutral}]}
+      - {id: absent, text: "เล่าถึงคนที่ไม่ได้มา", effects: {relations: 1}, result: "เล่าทีละชื่อจนอาหารเย็นชืด", merit: [{cat: neutral}]}
+      - {id: leave_early, text: "ขอตัวกลับก่อน", effects: {}, family: [{bond: friend, d: -10}], result: "{ชื่อเพื่อน}เดินมาส่งถึงปากซอย แล้วยืนอยู่จนคุณเลี้ยว", merit: [{cat: neutral}]}
+
+  - id: friend_split
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: peer, alive: true, feud: [none, honor, rival]}, {role: friend, alive: true, second: true}]}
+    title: "สองคนไม่มองหน้ากัน"
+    text: "{ชื่อเพื่อนรุ่น}กับ{ชื่อเพื่อน}ทะเลาะกันเรื่องใครพูดอะไรลับหลัง ต่างคนต่างมาหาคุณคนละเย็น ลงท้ายเหมือนกันว่า 'แกว่าใครผิด'"
+    choices:
+      - {id: side_peer, text: "เข้าข้างเพื่อนรุ่น", effects: {}, family: [{bond: peer, d: 20}, {bond: friend, d: -20}], result: "{ชื่อเพื่อน}พยักหน้าช้า ๆ แล้วไม่โทรมาอีกหลายเดือน", merit: [{cat: neutral}]}
+      - {id: side_other, text: "เข้าข้างอีกคน", effects: {}, family: [{bond: peer, d: -20}, {bond: friend, d: 20}], result: "{ชื่อเพื่อนรุ่น}ถามว่ารู้จักกันมากี่ปีแล้ว", merit: [{cat: neutral}]}
+      - {id: one_table, text: "นัดสองคนมานั่งโต๊ะเดียว", effects: {relations: 1, happiness: -1}, family: [{bond: peer, d: 10}, {bond: friend, d: 10}], result: "นั่งเงียบกันครึ่งชั่วโมง แล้วมีคนหนึ่งเลื่อนจานกับแกล้มไปให้อีกคน", merit: [{cat: neutral}]}
+      - {id: stay_out, text: "บอกว่าไม่ยุ่ง", effects: {}, family: [{bond: peer, d: -10}, {bond: friend, d: -10}], result: "ทั้งสองคนบอกว่าเข้าใจ เสียงไม่เหมือนคนเข้าใจ", merit: [{cat: neutral}]}
+
+  - id: friend_betray
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: friend, alive: true, bond: [60, 100]}]}
+    title: "เรื่องที่เล่าให้ฟังคนเดียว"
+    text: "คนขายของหน้าปากซอยถามถึงเรื่องที่คุณเคยเล่าให้{ชื่อเพื่อน}ฟังคนเดียว ถามด้วยน้ำเสียงห่วงใย และรู้ละเอียดกว่าที่ควรรู้"
+    choices:
+      - {id: forgive, text: "ไปถามต่อหน้า แล้วให้อภัย", effects: {relations: 1, happiness: -1}, family: [{bond: friend, d: -20}], result: "{ชื่อเพื่อน}รับว่าพูดตอนเมา ยกมือไหว้ทั้งที่ไม่เคยไหว้กันมาก่อน", merit: [{cat: neutral}]}
+      - {id: cut_off, text: "ตัดขาด", effects: {happiness: -1}, family: [{cut: friend}], result: "เจอกันที่ตลาด ต่างคนต่างเลือกผักอยู่คนละแผง", merit: [{cat: neutral}]}
+      - {id: silent, text: "ไม่พูด แต่ไม่เล่าอะไรอีก", effects: {}, family: [{bond: friend, d: -20}], result: "ยังคุยกันเรื่องฝนเรื่องราคาของเหมือนเดิม", merit: [{cat: neutral}]}
+      - {id: laugh, text: "หัวเราะ บอกว่าเรื่องจริง", effects: {happiness: 1}, family: [{bond: friend, d: -10}], result: "คนขายของทำหน้าเสียดาย", merit: [{cat: neutral}]}
+
+  - id: friend_jealous
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 2
+    when: {family: [{role: spouse, alive: true}, {role: friend, alive: true, second: true, opposite: true}]}
+    title: "เจอกันบ่อยไปไหม"
+    text: "{ชื่อคู่}เก็บจานไปครึ่งโต๊ะแล้วจึงพูดว่า เดือนนี้คุณไปหา{ชื่อเพื่อน}หลายหนแล้ว พูดจบก็เปิดน้ำล้างจานแรงจนคุยกันไม่ได้ยิน"
+    choices:
+      - {id: less, text: "ลดการเจอลง", effects: {}, family: [{bond: spouse, d: 10}, {bond: friend, d: -20}], result: "{ชื่อเพื่อน}ถามสองครั้งว่าเป็นอะไร แล้วเลิกถาม", merit: [{cat: neutral}]}
+      - {id: bring, text: "ชวนคู่ไปด้วยทุกครั้ง", effects: {relations: 1, happiness: -1}, family: [{bond: spouse, d: 10}], result: "มื้อแรกเกร็งทั้งโต๊ะ มื้อที่สามสองคนนั้นนินทาคุณด้วยกัน", merit: [{cat: neutral}]}
+      - {id: tell, text: "เล่าให้ฟังว่าคุยอะไรกัน", effects: {relations: 1}, result: "{ชื่อคู่}ฟังจนจบ แล้วถามว่า 'แค่นั้นเอง'", merit: [{cat: neutral}]}
+      - {id: overthink, text: "บอกว่าคิดมากไปเอง", effects: {happiness: -1}, family: [{bond: spouse, d: -15}], result: "คืนนั้นหมอนถูกย้ายไปอยู่ปลายเตียง", merit: [{cat: neutral}]}
+
+  - id: friend_bye_entrust
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [35, 120], family: [{role: friend, alive: true, dying: true, kids: true, age: [0, 60]}]}
+    title: "ฝากไว้ด้วยนะ"
+    text: "{ชื่อเพื่อน}ให้คุณขยับเข้าไปนั่งชิดเตียง คุยเรื่องเก่าได้สองสามเรื่องก็เหนื่อย แล้วมองไปที่ลูกซึ่งนั่งพับผ้าอยู่ข้างประตู บอกว่า 'ช่วยสอนมันต่อที'"
+    choices:
+      - {id: teach, text: "รับปากว่าจะสอนเอง", hide_if: {family: [{role: disciple, count: [3, 20]}]}, effects: {happiness: 1, relations: 1}, family: [{add: disciple, craft: any}, {bond: disciple, d: 8}], result: "วันรุ่งขึ้น{ชื่อศิษย์}มายืนรออยู่หน้าบ้าน ถือปิ่นโตของที่บ้านมาด้วย", merit: [{cat: neutral}]}
+      - {id: look_in, text: "รับปากแค่จะแวะดูให้", effects: {relations: 1}, result: "{ชื่อเพื่อน}พยักหน้า หลับตาลงทั้งที่ยังจับมือคุณอยู่", merit: [{cat: neutral}]}
+      - {id: cannot, text: "บอกตรง ๆ ว่าสอนไม่ไหว", effects: {}, result: "{ชื่อเพื่อน}เงียบไปครู่หนึ่ง แล้วชวนคุยเรื่องอื่น", merit: [{cat: neutral}]}
+      - {id: ask_child, text: "ถามเจ้าตัวก่อนว่าอยากไหม", effects: {relations: 1}, result: "เด็กหยุดพับผ้า มองไปที่เตียงก่อนมองคุณ แล้วขอคิดดูก่อน", merit: [{cat: neutral}]}
+      - {id: keepsake, text: "ยกของติดตัวคุณให้เด็กไว้", effects: {happiness: 1}, result: "เด็กรับไปถือไว้สองมือ {ชื่อเพื่อน}มองตามจนเก็บเข้าย่าม", merit: [{cat: neutral}]}
+
+  - id: friend_bye_young
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    when: {age: [20, 120], family: [{role: friend, alive: true, dying: true}]}
+    title: "เรื่องที่ยังไม่ได้บอก"
+    text: "{ชื่อเพื่อน}ผอมจนนาฬิกาเลื่อนไปมาบนข้อมือ ถอดมันวางบนโต๊ะข้างเตียง แล้วบอกว่ามีเรื่องหนึ่งค้างอยู่นานแล้ว"
+    choices:
+      - {id: listen, text: "นั่งฟังจนจบ", effects: {relations: 1}, family: [{bond: friend, d: 20}], result: "เป็นเรื่องที่เคยแอบหยิบของชิ้นเล็ก ๆ ของคุณไป เล่าเสร็จก็หลับ", merit: [{cat: neutral}]}
+      - {id: trade, text: "เล่าของตัวเองแลกกัน", effects: {happiness: 1}, family: [{bond: friend, d: 20}], result: "หัวเราะจนพยาบาลเข้ามาดู", merit: [{cat: neutral}]}
+      - {id: after, text: "บอกว่าหายแล้วค่อยเล่า", effects: {happiness: -1}, result: "{ชื่อเพื่อน}รับคำ แล้วสวมนาฬิกากลับเข้าข้อมือ", merit: [{cat: neutral}]}
+      - {id: go_home, text: "ขอกลับก่อน จะมาใหม่", effects: {happiness: -1}, family: [{bond: friend, d: -10}], result: "เดินถึงบันไดแล้วหันกลับไปมอง ม่านปิดแล้ว", merit: [{cat: neutral}]}

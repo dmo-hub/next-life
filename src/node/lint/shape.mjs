@@ -31,7 +31,7 @@ const KEYS = {
   event: ['loop_cat', 'omen', 'away_block', 'away_call', 'away_only', 'id', 'type', 'stage', 'years', 'at_age', 'category', 'title', 'text', 'choices', 'when', 'weight', 'multipliers', 'hidden', 'lore_ref', 'fact', 'systems', 'belief', 'era', 'repeat', 'scene', 'realm', 'punish', 'tags', 'meet', 'again', 'prelude', 'near', 'first_of', 'herald_of', 'ambient', 'run', 'arc', 'heavy', 'office_ok', 'quota_free', 'rarity', 'secret_card', 'after_bankrupt', 'ill_care', 'illness_plan', 'crisis_step', 'proto_year', 'drift_event', 'depth'],
   choice: ['id', 'text', 'label', 'effects', 'cost', 'outcomes', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'hidden', 'pair_id', 'intent', 'redeem', 'requires', 'ticket', 'family', 'hint', 'pact', 'filial', 'gate', 'letter', 'nature', 'upgrade', 'arc_end', 'show_if', 'hide_if', 'memo', 'result', 'next', 'only_sex', 'silly', 'breaks', 'bury', 'dig', 'plea', 'court', 'use_item', 'belief_shift', 'craft', 'upright'],
   outcome: ['weight', 'ok', 'text', 'effects', 'merit', 'sets_flags', 'clears_flags', 'schedules', 'multipliers', 'next', 'family', 'upgrade', 'arc_end', 'court'],
-  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'feud', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged'],
+  familyOp: ['add', 'n', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'by', 'marry', 'far', 'back', 'die', 'cause', 'bond', 'd', 'tie', 'feud', 'kind', 'life', 'name', 'adopted', 'age', 'adopt', 'path', 'pick', 'teach', 'craft', 'arranged', 'from', 'cut', 'soft'],
   effects: [...EFFECT_KEYS, 'invest', 'income_mult', 'edu_up', 'chronic', 'job', 'ladder', 'school', 'exam_gap', 'debt', 'settle', 'away_enter', 'away_leave', 'pool_stop', 'complain', 'severance', 'retire', 'grey_seize', 'grey_launder', 'die', 'loot', 'identity', 'office_out', 'cond', 'cond_end', 'market', 'care_plan', 'office', 'office_hold'],
   care_plan: ['fee', 'slow'],
   chronic: STAT_KEYS,
@@ -46,7 +46,7 @@ const KEYS = {
   bound: ['min', 'max'],
   ratioMul: ['min', 'max', 'v'],
   whenFlags: ['has', 'not'],
-  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'feud', 'died', 'years', 'bond', 'path', 'path_not', 'health', 'relations', 'taught', 'arranged'],
+  family: ['role', 'sex', 'age', 'alive', 'count', 'stage', 'tie', 'feud', 'dying', 'softNo', 'second', 'opposite', 'kids', 'died', 'years', 'bond', 'path', 'path_not', 'health', 'relations', 'taught', 'arranged'],
   multipliers: ['class', 'sex', 'stats', 'karma', 'family_fame', 'flags', 'parent_flags', 'home_flags', 'occupation', 'wish', 'rank', 'hunter_rank', 'overlap_stage', 'spend', ...MONEY_KEYS],
   repeat: ['gap', 'max'],
   prelude: ['before', 'chance'],
@@ -529,6 +529,9 @@ export const rules = [
           if (f.sex !== undefined && !SEXES.includes(f.sex)) r(`${p}.sex`, `sex ต้องเป็น ${SEXES.join(' ')}`);
           if (f.count !== undefined && !isRange(f.count, 0, 20)) r(`${p}.count`, 'count ต้องเป็น [จาก, ถึง] 0–20');
           if (f.stage !== undefined && ![].concat(f.stage).every((x) => COURT_STAGES.includes(x))) r(`${p}.stage`, `stage ต้องเป็น ${COURT_STAGES.join(' ')} (หรือรายการ)`);
+          if (f.dying !== undefined && (f.role !== 'friend' || typeof f.dying !== 'boolean')) r(`${p}.dying`, 'dying ใช้กับ role: friend เป็น true หรือ false');
+          if (f.softNo !== undefined && (f.role !== 'courter' || f.softNo !== true)) r(`${p}.softNo`, 'softNo: true ใช้กับ role: courter');
+          for (const k of ['second', 'opposite', 'kids']) if (f[k] !== undefined && (f.role !== 'friend' || typeof f[k] !== 'boolean')) r(`${p}.${k}`, `${k} ใช้กับ role: friend เป็น true หรือ false`);
           if (f.tie !== undefined && (f.role !== 'peer' || ![].concat(f.tie).length || ![].concat(f.tie).every((x) => COHORT_TIES.includes(x)))) r(`${p}.tie`, `tie ใช้กับ role: peer เป็น ${COHORT_TIES.join(' ')} (หรือรายการ)`);
           if (f.feud !== undefined && (f.role !== 'peer' || ![].concat(f.feud).length || ![].concat(f.feud).every((x) => x === 'none' || COHORT_FEUDS.includes(x)))) r(`${p}.feud`, `feud ใช้กับ role: peer เป็น none ${COHORT_FEUDS.join(' ')} (หรือรายการ)`);
           if (f.died !== undefined && !(Array.isArray(f.died) && f.died.length === 2 && f.died.every(Number.isInteger) && f.died[0] <= f.died[1])) r(`${p}.died`, 'died = อายุตอนตาย [ต่ำสุด, สูงสุด] เป็นจำนวนเต็ม');
@@ -1046,20 +1049,23 @@ export const rules = [
   {
     // ผลครอบครัวของตัวเลือก/ผลสุ่ม (B36a · B36a2): เพิ่มสมาชิก · คู่แยกทาง · คนในบ้านจากไป · ความผูกพันขึ้นลง — op ละอย่าง
     id: 'family-ops',
-    desc: 'family = [{add: spouse|child|grandchild|peer|disciple, n?: 1–3} | {add: pet|herd, kind, life: [จาก, ถึง], name?} | {add: disciple, craft?: ด้านทักษะ|any} | {add: stepchild, age: 0–15} | {adopt: stepchild} | {leave: spouse|pet|herd} | {separate: spouse} | {divorce: spouse} | {breakup: partner, by?: us|them} | {drop: courter} | {marry: partner} | {die: role, cause?} | {bond: role|all, d: ±1–30} | {tie: rival|respect|apart} | {feud: honor|rival|enemy} | {teach: eldest|youngest|disciple}] — op ละอย่าง · cause = สาเหตุที่การ์ดเล่า (คน: กลุ่มใน data/death-causes.json ยกเว้น self_harm · pet: old|sick|accident · herd ไม่มี)',
+    desc: 'family = [{add: spouse|child|grandchild|peer|disciple, n?: 1–3} | {add: pet|herd, kind, life: [จาก, ถึง], name?} | {add: disciple, craft?: ด้านทักษะ|any} | {add: stepchild, age: 0–15} | {adopt: stepchild} | {leave: spouse|pet|herd} | {separate: spouse} | {divorce: spouse} | {breakup: partner, by?: us|them} | {drop: courter} | {marry: partner} | {die: role, cause?} | {bond: role|all, d: ±1–30} | {tie: rival|respect|apart} | {feud: honor|rival|enemy} | {teach: eldest|youngest|disciple} | {add: friend, from?: courter} | {cut: friend}] — op ละอย่าง · cause = สาเหตุที่การ์ดเล่า (คน: กลุ่มใน data/death-causes.json ยกเว้น self_harm · pet: old|sick|accident · herd ไม่มี)',
     event(e, ctx, r) {
       for (const { node, path } of effectSites(e)) {
         if (node.family === undefined) continue;
         if (!Array.isArray(node.family) || !node.family.length) { r(`${path}.family`, 'family ต้องเป็นรายการไม่ว่าง'); continue; }
         node.family.forEach((o, i) => {
           const p = `${path}.family[${i}]`;
-          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond', 'tie', 'feud', 'adopt', 'path', 'teach'].filter((k) => isObj(o) && o[k] !== undefined);
+          const kinds = ['add', 'leave', 'separate', 'divorce', 'reconcile', 'remarry', 'custody', 'paternity', 'breakup', 'drop', 'marry', 'far', 'back', 'die', 'bond', 'tie', 'feud', 'adopt', 'path', 'teach', 'cut'].filter((k) => isObj(o) && o[k] !== undefined);
           if (kinds.length !== 1) return r(p, 'ต้องมี add leave separate divorce reconcile remarry custody paternity breakup drop marry far back die bond adopt tie feud path หรือ teach อย่างเดียว');
           // ทางเรียนของลูก (ใบ 379): path = ขั้น p1|p2|p3 · pick = ทางของขั้นนั้นตาม KID_PATH
           if (o.path !== undefined && !(Object.hasOwn(KID_PATH, o.path) && KID_PATH[o.path].includes(o.pick))) r(`${p}.path`, `path ต้องคู่กับ pick ของขั้นนั้น: ${Object.entries(KID_PATH).map(([k, v]) => `${k}=${v.join('|')}`).join(' · ')}`);
           if (o.teach !== undefined && !['eldest', 'youngest', 'disciple'].includes(o.teach)) r(`${p}.teach`, 'teach ต้องเป็น eldest youngest disciple');
           if (o.pick !== undefined && o.path === undefined) r(`${p}.pick`, 'pick ใช้กับ path เท่านั้น');
-          if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'stepchild', 'disciple'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter stepchild disciple');
+          if (o.add !== undefined && !['partner', 'spouse', 'child', 'grandchild', 'pet', 'herd', 'peer', 'courter', 'stepchild', 'disciple', 'friend'].includes(o.add)) r(`${p}.add`, 'add ต้องเป็น partner spouse child grandchild pet herd peer courter stepchild disciple friend');
+          if (o.from !== undefined && !(o.add === 'friend' && o.from === 'courter')) r(`${p}.from`, 'from ใช้กับ add: friend เป็น courter');
+          if (o.soft !== undefined && !(o.drop === 'courter' && o.soft === true)) r(`${p}.soft`, 'soft: true ใช้กับ drop: courter');
+          if (o.cut !== undefined && o.cut !== 'friend') r(`${p}.cut`, 'cut ใช้ได้กับ friend');
           if (o.craft !== undefined && !(o.add === 'disciple' && (o.craft === 'any' || ctx.craftSkills?.includes(o.craft)))) r(`${p}.craft`, `craft ใช้กับ add: disciple เป็น any|${ctx.craftSkills?.join('|')}`);
           if (o.adopt !== undefined && o.adopt !== 'stepchild') r(`${p}.adopt`, 'adopt ใช้ได้กับ stepchild');
           // สัตว์ไม่มีตารางชีพในข้อมูล — อายุขัยของชนิดต้องมาจากเนื้อหา · ชนิดต้องอยู่ในตารางของแกน (ผลต่อปีอ่านจากตาราง ชนิดสะกดผิด = ไม่มีผลเงียบ)
