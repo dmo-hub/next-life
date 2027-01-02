@@ -12785,6 +12785,32 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 50 ได้ป้ายแล้วไม่ได้ "ผู้เคยก้าวพลาด" · ไม่มีป้ายยังได้', !title('stumbled').test({ ...facts(['kickback']), flags: { caught_fraud: true } }) && title('stumbled').test({ ...facts(undefined), flags: { caught_fraud: true } }));
 }
 
+// ขั้นชื่อเสียงคิดสด (tld 51 · decisions 87 1326–1331)
+// mutant: นับฐานะเดี่ยว · หักจับโกงกับป้ายซ้อนกัน · ใช้ lvl ที่รับมาแทน commOwn แล้วต้องตก
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const base = () => ({ flags: {}, fame: 0, bankruptcies: 0 });
+  const tier = (over, ctx = {}, opt) => E.renownOf({ ...base(), ...over }, { standing: 0, worth: 0, ...ctx }, opt);
+  const rich = E.FAME.rich;
+  check('ใบ 51 ฐานะอย่างเดียวไม่นับ · มีแต้มอื่นด้วยจึงนับ', tier({}, { standing: 9 }) === 0 && tier({ officeTop: 1 }) === 1 && tier({ officeTop: 1 }, { standing: rich }) === 2, [tier({}, { standing: 9 }), tier({ officeTop: 1 }), tier({ officeTop: 1 }, { standing: rich })].join());
+  const comm = (lvl, own) => tier({ comm: { lvl, ...(own !== undefined && { own }) } });
+  check('ใบ 51 ตำบล +1 · ต้นแบบ +2 · ขั้นที่รับมาไม่นับซ้ำ', [comm(0), comm(1), comm(2), comm(2, 0)].join() === '0,1,2,0', [comm(0), comm(1), comm(2), comm(2, 0)].join());
+  check('ใบ 51 ชื่อเสียงตระกูลรุ่นก่อนช่วยขั้นสดครึ่งหนึ่ง', tier({ fame: 2 }) === 1 && tier({ fame: 2, officeTop: 1 }) === 2);
+  const marked = { officeTop: 4, flags: { caught_fraud: true }, shame: ['kickback', 'eel'] };
+  check('ใบ 51 จับโกงกับป้ายรวมกันหักครั้งเดียว · ก่อนหักป้ายคืนแต้ม', tier(marked) === 2 && tier(marked, {}, { shame: false }) === 3, `${tier(marked)} ${tier(marked, {}, { shame: false })}`);
+  check('ใบ 51 ล้มละลายกับติดลบหัก · หนีบ 0–3', tier({ officeTop: 1, bankruptcies: 1 }) === 0 && tier({ officeTop: 1 }, { worth: -1 }) === 0 && tier({}, { worth: -1 }) === 0 && tier({ officeTop: 4, fame: 3, comm: { lvl: 2 } }) === 3);
+  const st = newLife(mixSeed(51, 1), content);
+  st.age = 40;
+  st.fame = 0;
+  const on = (when) => E.whenOk(st, when);
+  const before = [on({ renown: { min: 2 } }), on({ shamed: false })];
+  st.comm = { lvl: 2, good: {}, years: 8, pay: 0 };
+  const after = on({ renown: { min: 2 } });
+  st.shame = ['kickback'];
+  check('ใบ 51 when.renown เปลี่ยนในชีวิตเดียว · when.shamed', !before[0] && before[1] && after && !on({ renown: { min: 2 } }) && on({ renown: { min: 2, before_shame: true } }) && on({ shamed: true }) && !on({ shamed: false }));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);

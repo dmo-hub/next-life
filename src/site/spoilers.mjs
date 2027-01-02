@@ -236,6 +236,8 @@ function conditions(e, L) {
   if (w.ancestor) out.push('มีชาติก่อนในผังตระกูล');
   if (w.blood_heir) out.push('เล่นต่อเป็นผู้สืบสายเลือด');
   if (w.tree) out.push(`ปลดโหนดต้นไม้ ${w.tree.map((id) => esc(L.node(id))).join(' + ')} แล้ว`);
+  if (w.renown) out.push('มีชื่อเสียงในถิ่นถึงเกณฑ์');
+  if (w.shamed !== undefined) out.push(w.shamed ? 'ติดป้ายอัปยศ' : 'ไม่มีป้ายอัปยศ');
   if (w.in_office !== undefined) out.push(w.in_office ? 'ยังอยู่ในตำแหน่ง' : 'ไม่ได้ถือตำแหน่ง');
   if (w.party) out.push(`สังกัด${any(w.party.map((id) => esc(L.party(id))))}`);
   for (const [b, n] of Object.entries(w.tree_tier ?? {})) out.push(L.tier(b, n));

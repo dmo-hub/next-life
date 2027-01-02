@@ -10,6 +10,7 @@ import { newLedger, recordMerit, netLedger, SIN_CATS } from './merit.mjs';
 import { goalsMet, titlesOf } from './titles.mjs';
 import { heirPets, heirSibs, isDivorced, letterTo, deadKinOf, pickKinGhost, speechSex, spouseOf, parentSpouseOf, kidPathBonus, giftSibBond } from './family.mjs';
 import { CHRONIC } from './death.mjs';
+import { FAME } from './renown.mjs';
 import { newLife, causeWords, CLASSES, STAT_KEYS, STAT_LABELS, levelValue, whenOk, poolMultiplier, fill, reckoning, weighted, AFTERLIFE_STAGE, disputes, choiceHints, noteDeed, standingOf, funeralGuests, realAt, netWorth, lifeTreeMain, lifeGatesOpen, overlapOf, overlapStep, overlapLeftIsekai, overlapStageOf, OVERLAP_STAGE_MIN, TABOO, worldDue } from './life.mjs';
 import { goneKind, ISEKAI, ISEKAI_SKILLS, SKILL, carryPick, skillsBack, startIsekai, nextIsekaiCard, chooseIsekai, isekaiFocusCard, isekaiFocusPick, isekaiCalled, isekaiMemory, isekaiLineage, isekaiWorldLore, isekaiWorldLegends, lifeEndWord, isGone, isekaiThaiMedic } from './isekai.mjs';
 import { itemIds, packItems } from './items.mjs';
@@ -110,9 +111,6 @@ export const FATE = { sd: 1.2, childStep: 3, stat: 10, bonusCap: 12, kin: 0.3 };
 // ตายพร้อมหนี้ = ชั้นล่างสุด ⇒ รุ่นถัดไปตกชั้นได้จริง · ไม่ดึงเลขสุ่มเพิ่ม (รุ่นแรกเท่า main)
 export const STAND_MIX = 0.5;
 const deathStanding = (st) => ((st.estate?.money ?? 0) < 0 ? 0 : standingOf(st));
-// ชื่อเสียงตระกูล (B95b · เจ้าของเคาะ 4 ขั้น) — แต้มของรุ่นที่เพิ่งจบ บวกกับครึ่งหนึ่งของขั้นเดิม ปัดครึ่งลง (ปัดขึ้นแล้วขั้น 1 ไม่จางเลย) ⇒ ไม่ทำอะไรต่อสองสามรุ่นก็จางเอง
-// office = แต้มตามตำแหน่งสูงสุดที่เคยได้ (ผู้นำท้องถิ่น นายก อบต. ส.ส. หัวหน้าพรรค นายกฯ) · rich = ฐานะตอนตายตั้งแต่ระดับ 8 (index 7) · guests = แขกงานศพที่นับว่างานใหญ่ · network = คอนเน็คชั่นตั้งต้นของทายาทต่อขั้น
-export const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ตระกูลมีบารมีในถิ่น', 'ตระกูลที่รู้จักทั้งจังหวัด'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
 // ชื่อขั้นที่ขึ้นจอ (ใบ 156) · ขั้น 0 ไม่มีคำ · ชาติต่างโลกมี st.fame คนละความหมาย ห้ามส่งเข้ามา
 export const fameWord = (s) => (s?.fame > 0 ? FAME.names[s.fame] : null);
 // บรรทัดตอนส่งต่อรุ่น · ศิษย์กับคนแปลกหน้าออกจากบ้านไป ชื่อบ้านเดิมไม่ได้ตก จึงไม่พูด (decisions 1325)

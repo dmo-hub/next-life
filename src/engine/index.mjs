@@ -8,6 +8,7 @@ export * from './career.mjs';
 export * from './party.mjs';
 export * from './community.mjs';
 export * from './rank.mjs';
+export * from './renown.mjs';
 export * from './warn.mjs';
 export * from './memory.mjs';
 export * from './stagepeople.mjs';
