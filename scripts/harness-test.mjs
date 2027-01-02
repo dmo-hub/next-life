@@ -9501,7 +9501,10 @@ try {
 
   let paired = 0, twice = 0, nameOk = 0, memoOk = 0, rawLeft = 0, orderBad = 0, leftAcq = 0, other = 0, noTail = 0, noTailMeet = 0, ctrlMeet = 0, ctrlAgain = 0;
   for (let k = 0; k < 40; k++) {
-    const r = play(E.startAfterlife(life(k, true)), { pick: withMemo });
+    // รายชื่อคนรู้จักเปลี่ยนเมื่อย้ายภูมิ จึงจดคนตอนใบ again ออก
+    let seen;
+    const see = (card, af) => { if (card.id === AGAIN) { const x = (af.loop.known ?? []).find((y) => y.id === MEET); seen = x && { ...x }; } return false; };
+    const r = play(E.startAfterlife(life(k, true)), { pick: withMemo, stop: see });
     const who = r.af.loop.known ?? [];
     const ids = r.cards.filter((c) => c.kind === 'scene').map((c) => c.id);
     const mi = ids.indexOf(MEET);
@@ -9512,11 +9515,11 @@ try {
     if (ids.filter((i) => i === MEET).length > 1 || ids.filter((i) => i === AGAIN).length > 1) twice++;
     if (mi >= 0 && ai >= 0) {
       paired++;
-      const person = who.find((x) => x.id === MEET);
+      const person = seen;
       const again = r.cards.find((c) => c.id === AGAIN);
       if (person && again.text.includes(person.name) && r.cards.find((c) => c.id === MEET).text.includes(person.name)) nameOk++;
       if (person?.memo && again.text.includes(person.memo)) memoOk++;
-      if (person?.n > 2) twice++;
+      if (person?.n > 2 || who.find((x) => x.id === MEET)?.n > 2) twice++;
     }
     // ไม่เลือกทางที่มี memo → ไม่มีใบต่อ
     const n = play(E.startAfterlife(life(k, true)), { pick: without });
