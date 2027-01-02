@@ -4937,7 +4937,7 @@ const aloneLife = (...a) => { const st = newLife(...a); st.kin = st.kin.filter((
   const all = [...TITLES, ...FAMILY_TITLES];
   const bad = (f) => all.filter(f).map((t) => t.id).join(' ');
   const noSay = bad((t) => typeof t.say !== 'string' || !t.say.trim());
-  check('ใบ tld334 ฉายาประจำตัวและฉายาตระกูลมีบรรทัดเสียงคนรอบตัวครบ', all.length === 37 && !noSay, `${all.length} ฉายา ${noSay}`);
+  check('ใบ tld334 ฉายาประจำตัวและฉายาตระกูลมีบรรทัดเสียงคนรอบตัวครบ', all.length === 38 && !noSay, `${all.length} ฉายา ${noSay}`);
   check('ใบ tld334 บรรทัดไม่ซ้ำกัน และไม่ซ้ำคำใบ้', new Set(all.map((t) => t.say)).size === all.length && !bad((t) => t.say === t.hint));
   const leak = bad((t) => /[0-9๐-๙]|บุญ|บาป|กุศล|นรก/.test(t.say ?? ''));
   check('ใบ tld334 บรรทัดไม่มีตัวเลขและไม่บอกบัญชีบุญบาป', !leak, leak);
@@ -13508,6 +13508,7 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
 
 {
   // tld 170 บารมีข้ามชาติ: บังคับถึงเกณฑ์ด้วย past.barami แล้วเดินระหว่างชาติจริง
+  const content = loadContent();
   const dead = (barami, extra = {}) => {
     const st = playLife(mixSeed(170, 1), content, BOTS['สุ่ม']).state;
     st.past = { lives: 2, province: null, job: null, jobYears: 0, cause: 'other', realm: 'human', realms: [], jobs: [], treasures: [], wish: null, barami, ...extra };
