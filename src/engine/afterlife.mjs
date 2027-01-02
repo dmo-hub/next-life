@@ -16,7 +16,7 @@ import { itemIds, packItems } from './items.mjs';
 import { ladderOf } from './rank.mjs';
 import { commHeir } from './community.mjs';
 import { warnPick } from './warn.mjs';
-import { pastOf } from './past.mjs';
+import { pastOf, baramiOf, BARAMI } from './past.mjs';
 import { secretStat } from './craft.mjs';
 
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
@@ -753,6 +753,39 @@ function chooseLoop(af, ev, idx) {
 
 const AFTER_STORY = ['transfer', 'devaduta', 'scene', 'loop'];
 
+// นิพพาน/โพธิสัตว์ (tld 170): ขึ้นหลังการ์ดตัดสิน ก่อนวงและทางเกิด · คนไม่ถึงเกณฑ์ไม่มีขั้นนี้ จึงเดินเท่าเดิม
+const nirvanaDue = (af) => !af.bodhi && !af.st.past?.bodhi && !af.st.worldEnded && baramiOf(af.st) >= BARAMI.need;
+const NIRVANA_PATHS = [
+  { text: 'ดับสิ้น นิพพาน', hint: 'สายตระกูลจบที่ชาตินี้ ไม่มีการเกิดอีก' },
+  { text: 'ตั้งปรารถนาโพธิสัตว์ เกิดต่อ', hint: 'กลับไปเลือกทางเกิดตามเดิม จะไม่ถามอีกทั้งสาย' },
+];
+const NIRVANA_END = 'เสียงในศาลาเงียบลงทีละเสียง บัญชีเล่มสุดท้ายถูกปิด ไม่มีใครเรียกชื่อคุณอีก';
+const livesOf = (af) => (af.st.past?.lives ?? 0) + 1;
+function nirvanaCard(af) {
+  af.pending = { nirvana: true, choices: NIRVANA_PATHS.map(() => ({ merit: [] })) };
+  return emitAfter(af, {
+    kind: 'nirvana',
+    type: 'B',
+    title: 'สิ้นสุดวัฏสงสาร?',
+    text: 'บุญที่สะสมมาเต็มแล้ว พญายมวางบัญชีลง บอกว่าทางข้างหน้าคุณเลือกเองได้',
+    lives: livesOf(af),
+    choices: NIRVANA_PATHS.map((p) => p.text),
+    hints: NIRVANA_PATHS.map((p) => p.hint),
+    // บอทไม่กดจบสาย (openChoices) — ด่านต่อรุ่นจึงยังเดินได้
+    manual: [true, false],
+  });
+}
+function chooseNirvana(af, idx) {
+  if (!NIRVANA_PATHS[idx]) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  af.pending = null;
+  if (idx === 1) {
+    af.bodhi = true;
+    return;
+  }
+  af.steps = [...af.steps.slice(0, af.i), 'end'];
+}
+const endCard = (af) => emitAfter(af, { kind: 'nirvana', type: 'B', title: 'นิพพาน', text: NIRVANA_END, lives: livesOf(af), choices: [], done: true, ended: true });
+
 // การ์ดถัดไปของช่วงที่ 7 · การ์ด carry (done) เป็นใบสุดท้าย แล้วผู้เรียกต่อ nextLife
 export function nextAfterCard(af) {
   if (af.pending) throw new Error('ยังมีการ์ดที่รอเลือก');
@@ -781,7 +814,12 @@ export function nextAfterCard(af) {
     return loopCard(af);
   }
   if (step === 'transfer' || step === 'devaduta') return sceneCard(af, pickScene(af, step));
-  if (step === 'verdict') return verdictCard(af);
+  if (step === 'verdict') {
+    if (nirvanaDue(af)) af.steps.splice(af.i, 0, 'nirvana');
+    return verdictCard(af);
+  }
+  if (step === 'nirvana') return nirvanaCard(af);
+  if (step === 'end') return endCard(af);
   if (step === 'world') return worldCard(af);
   if (step === 'born') return bornCard(af);
   // กดรับการ์ดชวนในชีวิต (B68d) = ถูกเรียกไปแล้ว ไม่มีการ์ดเลือกทางเกิด
@@ -821,6 +859,7 @@ export function chooseAfter(af, idx, heirId = null) {
   if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
   if (p?.keep) return chooseKeep(af, p, idx);
+  if (p?.nirvana) return chooseNirvana(af, idx);
   if (p?.world) return chooseWorld(af, idx);
   if (p?.path) {
     const path = idx < p.choices.length ? PATHS[idx] : null;
@@ -1182,7 +1221,7 @@ function makeHeir(af, r) {
     // ก้อน DLC ของตระกูลไปกับทายาททุกทาง · ตระกูลที่ไม่มีช่อง = ปลดครบ ต้องส่ง DLC_OPEN ตรง ๆ ไม่งั้น newLife ใช้ค่าเริ่มของเครื่อง
     dlc: dlcNext(st),
     // ความจำข้ามชาติไปกับทุกทางเกิด · ภูมิ = ภูมิที่ปรโลกชี้ให้ชาติไทย (แบบแถวผังตระกูล)
-    past: pastOf(st, thai.realm.id, isGone(st), second?.id),
+    past: pastOf(st, thai.realm.id, isGone(st), second?.id, af.bodhi),
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
   };

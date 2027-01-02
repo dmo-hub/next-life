@@ -24,7 +24,7 @@ import { cadetCard, chooseCadet } from '../src/engine/cadet.mjs';
 import { newLedger } from '../src/engine/merit.mjs';
 import { memoryEligible } from '../src/engine/memory.mjs';
 import { thaiStanding } from '../src/engine/class_th.mjs';
-import { TITLES, FAMILY_TITLES } from '../src/engine/titles.mjs';
+import { TITLES, FAMILY_TITLES, titlesOf } from '../src/engine/titles.mjs';
 import { RELIGION_CLOSING, nationalIncome } from '../src/engine/birth.mjs';
 import { BURY, treasureUnits, pastOf, stageOf, speechSex, filialMirrorText, addMember, startAfterlife, nextAfterCard, chooseAfter, PATHS, HEIR_AGE, protoYear, portfolioReturn } from '../src/engine/index.mjs';
 // เทสกติการะหว่างชาติวัดชุดเต็ม (ปิด hold ds05) · บล็อกของ hold เปิดเองแล้วคืนค่า
@@ -13504,6 +13504,37 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   // บวชหรืออยู่ต่างประเทศ การ์ดที่เกิดที่บ้านต้องไม่ออก
   const away = years({ age: 25, flags: { debt_bond: true }, workFrom: 22, edu: 'อาชีวะ', outside: { kind: 'abroad' } }, 3);
   check('ใบ 43 อยู่ต่างประเทศไม่มีใบชนชั้น', !away.length && content.events.filter((e) => e.id.startsWith('class_th_')).every((e) => e.away_block?.join() === 'abroad,monk'), show(away));
+}
+
+{
+  // tld 170 บารมีข้ามชาติ: บังคับถึงเกณฑ์ด้วย past.barami แล้วเดินระหว่างชาติจริง
+  const dead = (barami, extra = {}) => {
+    const st = playLife(mixSeed(170, 1), content, BOTS['สุ่ม']).state;
+    st.past = { lives: 2, province: null, job: null, jobYears: 0, cause: 'other', realm: 'human', realms: [], jobs: [], treasures: [], wish: null, barami, ...extra };
+    return st;
+  };
+  const walk = (st, pick) => {
+    const af = startAfterlife(st);
+    const seen = [];
+    for (let i = 0; i < 400; i++) {
+      const c = nextAfterCard(af);
+      seen.push(c);
+      if (c.done) break;
+      if (c.kind === 'nirvana' && c.choices.length) chooseAfter(af, pick);
+      else if (c.choices.length) chooseAfter(af, openChoices(c)[0]);
+    }
+    return { af, seen, kinds: seen.map((c) => c.kind) };
+  };
+  const low = walk(dead(0), 1);
+  check('tld 170 ตัวควบคุม: บุญไม่ถึง 150 ไม่มีจอนิพพาน ไม่มีฉายา', !low.kinds.includes('nirvana') && !titlesOf(dead(0)).titles.some((t) => t.id === 'barami'), low.kinds.join(' '));
+  const out = walk(dead(150), 0);
+  const end = out.seen.at(-1);
+  check('tld 170 เลือกนิพพาน: จอขึ้นถัดจากการ์ดตัดสิน แล้วสายจบ ไม่มีทายาท', out.kinds.indexOf('nirvana') === out.kinds.indexOf('verdict') + 1 && end.ended === true && end.done && !out.af.heir && !out.kinds.includes('path'), out.kinds.join(' '));
+  const stay = walk(dead(150), 1);
+  check('tld 170 เลือกเกิดต่อ: ไปเลือกทางเกิดตามเดิม ทายาทจำว่าไม่ต้องถามอีก และสะสมต่อ', stay.kinds.includes('path') && stay.af.heir?.past.bodhi === true && stay.af.heir.past.barami >= 150, stay.kinds.join(' '));
+  const again = walk(dead(200, { bodhi: true }), 0);
+  check('tld 170 สายที่ตั้งปรารถนาแล้วไม่ถามซ้ำ ฉายายังติด', !again.kinds.includes('nirvana') && again.af.heir?.past.bodhi === true && titlesOf(dead(200, { bodhi: true })).titles[0]?.id === 'barami', again.kinds.join(' '));
+  check('tld 170 ปุ่มนิพพานบอทไม่กด', openChoices(out.seen.find((c) => c.kind === 'nirvana')).join() === '1');
 }
 
 if (fails.length) {

@@ -7,6 +7,9 @@
 export const PAST_TALENT = { years: 10, mul: 1.1 };
 // วิธีตายของชีวิตที่หายไปต่างโลก — ไม่มีศพ ไม่มีสาเหตุในกลุ่มสาเหตุตาย
 export const PAST_GONE = 'gone';
+// บารมีข้ามชาติ (tld 170 · decisions 1296–1301): นับครั้งที่ทำเรื่องบุญสะสมทุกชาติไทย ครบ need แล้วได้เลือกนิพพาน
+export const BARAMI = { need: 150 };
+export const baramiOf = (st) => (st.past?.barami ?? 0) + (st.deeds ?? []).filter((d) => !d.bad).length;
 export const PAST_PROVINCE = ['same', 'other'];
 // ฝังทองตอนคำสั่งเสีย (ข้อ 6): ฝังได้ไม่เกิน share ของมรดกที่เหลือหลังงานศพ — กันซื้อตัวเลือกด้วยมรดกก้อนใหญ่ข้ามชาติ (ข้อ 286)
 export const BURY = { share: 0.1 };
@@ -21,8 +24,9 @@ export function pastMainJob(st) {
 const addOnce = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 // ความจำที่ชีวิตที่เพิ่งจบฝากให้ชาติถัดไป · realm = id ภูมิที่ปรโลกชี้ให้ชาตินี้ · gone = หายไปต่างโลก
-// รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = ช่องของกิมมิคข้อ 7 10 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
-export function pastOf(st, realm, gone, realm2) {
+// bodhi = เลือกเกิดต่อบนจอนิพพานแล้ว ไม่ถามซ้ำทั้งสาย (decisions 1299)
+// รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = wish = ช่องของกิมมิคข้อ 7 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
+export function pastOf(st, realm, gone, realm2, bodhi) {
   const prev = st.past;
   const { job, years } = pastMainJob(st);
   return {
@@ -36,7 +40,8 @@ export function pastOf(st, realm, gone, realm2) {
     jobs: addOnce(prev?.jobs ?? [], job),
     treasures: [...(prev?.treasures ?? []), ...(st.buried > 0 ? [{ province: st.province, units: st.buried }] : [])],
     wish: null,
-    barami: prev?.barami ?? 0,
+    barami: baramiOf(st),
+    ...((prev?.bodhi || bodhi) && { bodhi: true }),
   };
 }
 

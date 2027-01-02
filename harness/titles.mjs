@@ -24,8 +24,8 @@ const gens = opt('gens', 3);
 const seed = opt('seed', 1);
 const SEEDS = 3;
 const MIN_RATE = 0.001;
-// ยกเว้นด่าน (1) ตาม id (ใบ 138 · เจ้าของเคาะ 702): ทั้งสองเป็นป้ายทั่วไปที่เพดาน 3 ป้ายตัดทิ้งก่อน ไม่ใช่เพราะป้ายผิดชั้น (raw ผ่านด่าน 3) · ห้ามเพิ่มตัวอื่นโดยไม่ผ่านเจ้าของ
-const STAGE1_EXEMPT = new Set(['t:centenarian', 't:tree_mind']);
+// ยกเว้นด่าน (1) ตาม id (ใบ 138 · เจ้าของเคาะ 702): ทั้งสองเป็นป้ายทั่วไปที่เพดาน 3 ป้ายตัดทิ้งก่อน ไม่ใช่เพราะป้ายผิดชั้น (raw ผ่านด่าน 3) · ห้ามเพิ่มตัวอื่นโดยไม่ผ่านเจ้าของ · barami สะสมข้ามชาติ (tld 170) ยกเว้นด่าน (1) (3) มีเทสบังคับถึงเกณฑ์ใน harness-test แทน
+const STAGE1_EXEMPT = new Set(['t:centenarian', 't:tree_mind', 't:barami']);
 // id ที่พิมพ์ผิด (เช่นลืม prefix t: หรือ f:) ทำให้การยกเว้นไม่ทำงานเงียบ ๆ — ตกก่อนจำลอง
 const rowIds = new Set([...TITLES.map((t) => `t:${t.id}`), ...FAMILY_TITLES.map((t) => `f:${t.id}`)]);
 const unknownExempt = [...STAGE1_EXEMPT].filter((id) => !rowIds.has(id));
@@ -114,6 +114,7 @@ const wilson = (c, total) => {
 let tierFail = 0, tierWarn = 0, tierThin = 0;
 console.log('\nป้ายชั้นเทียบอัตรา raw ก่อนเพดาน (ด่าน 3)');
 for (const t of TITLES) {
+  if (t.id === 'barami') continue;
   const c = rawCount.get(t.id) ?? 0;
   if (c < (count.get(`t:${t.id}`) ?? 0)) { tierFail++; console.log(`  ${t.name}: raw ${c} < ได้จริง — นับ raw ผิด`); }
   const [lo, hi] = wilson(c, lives);

@@ -4153,7 +4153,7 @@ function rebirth() {
 
 // ช่วงที่ 7 (ใบ 05 · 09): การ์ดลายรดน้ำทุกใบ · ไม่มีแถบค่าสถานะชีวิต — ชีวิตจบแล้ว (วงปรโลกมีแถบ 4 ค่าของตัวเอง)
 const AFTER_KICKER = { transfer: 'ส่วนบุญจากคนข้างหลัง', devaduta: 'ปรโลก', realm: 'ภูมิปลายทาง', ancestor: 'ผีบรรพบุรุษ', loop: 'ปีทิพย์' };
-const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น' };
+const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น', nirvana: 'บารมีข้ามชาติ' };
 const AFTER_REALM_ART = { deva: 'after_heaven', hell: 'after_hell' };
 // วงปรโลก (03a): แถว 4 ค่าแบบแถบสถานะ ใต้หัวการ์ด · ชีวิตทิพย์ต่ำ = สีเตือนแบบชีวิต
 function loopBar(l) {
@@ -4189,7 +4189,9 @@ function renderAfter(card) {
   if (own) body.append(own);
   else if (pic) body.append(sceneSvg(pic, false));
   body.append(el('span', 'kicker', card.kind === 'scene' ? AFTER_KICKER[card.scene] : card.loop?.end === 'released' && card.kind === 'loopEnd' ? 'ปล่อยวาง' : AFTER_TOP[card.kind]));
+  if (card.kind === 'nirvana') body.append(lotus());
   if (card.title) body.append(el('h3', null, card.title));
+  if (card.lives) body.append(el('p', 'sub', `เดินทางมาแล้ว ${card.lives} ชาติ`));
   if (card.scene === 'devaduta') {
     const wait = petsWaiting(af.st);
     if (wait) body.append(el('p', 'sub', wait));
@@ -4213,13 +4215,17 @@ function renderAfter(card) {
   if (card.keep) body.append(el('p', 'sub', `พกไปด้วย: ${card.keep}`));
   if (card.note) body.append(el('p', 'note', card.note));
   if (card.ask) body.append(el('p', 'sub', card.ask));
-  if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
+  if (card.done && !card.ended && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
   if (card.given) body.append(el('p', 'note', card.given));
   if (card.gift) {
     choices.append(
       el('p', 'ix-ask', `ของชิ้นสุดท้าย — ${card.gift.item} จะให้ใคร · ให้พี่น้อง คนที่เล่นต่อจะไม่ได้ของชิ้นนี้`),
       ...card.gift.to.map((p, k) => numbered(button(p.name, null, () => play(giftPick(k)), p.word), k + 1)),
     );
+  } else if (card.ended) {
+    choices.append(enter(button(BTN.newFamily, null, () => start())));
+  } else if (card.kind === 'nirvana') {
+    nirvanaPick(card, choices);
   } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
     choices.append(button(BTN.newFamily, null, () => start()));
@@ -4262,6 +4268,31 @@ function letGoConfirm(card, choices, back) {
 
 // หน้าเลือกผู้สืบสายเลือด (B76): แทนแถวปุ่มบนการ์ดทางใบเดิม · เลือกคนแล้วจึงลงเซฟ ถอยกลับไม่ลงเซฟ
 // ลำดับตามรายชื่อของเอนจิน (card.heirs) ไม่เรียงใหม่ — ลำดับนี้คือเลขในเซฟ
+const lotus = () => {
+  const x = el('div', 'lotus');
+  x.innerHTML = fxSvg(64, 40, '<path d="M32 4c6 7 8 14 0 28-8-14-6-21 0-28zM12 13c9 1 15 7 20 19-12 0-19-7-20-19zM52 13c-1 12-8 19-20 19 5-12 11-18 20-19zM3 27c10-3 20 0 29 7-12 4-23 2-29-7zM61 27c-6 9-17 11-29 7 9-7 19-10 29-7z"/>');
+  return x;
+};
+
+// จอนิพพาน (tld 170): ปุ่มคู่ นิพพานก่อน · ดับสิ้นแล้วย้อนไม่ได้ จึงถามยืนยัน ถอยกลับไม่ลงเซฟ
+function nirvanaPick(card, choices) {
+  const offer = () => {
+    const pair = el('div', 'nv-pair');
+    pair.append(...card.choices.map((c, i) => button(c, null, () => (i ? play(afterPick(i)) : sure()), card.hints[i])));
+    choices.replaceChildren(pair);
+  };
+  const sure = () => {
+    const again = button('กลับไปคิดก่อน', null, () => {
+      offer();
+      choices.querySelector('button').focus();
+    });
+    again.dataset.prev = '';
+    choices.replaceChildren(el('p', 'ix-ask', `ยืนยันดับสิ้น? ${card.hints[0]} ย้อนกลับไม่ได้`), button('ยืนยัน ดับสิ้น นิพพาน', null, () => play(afterPick(0))), again);
+    choices.querySelector('button').focus();
+  };
+  offer();
+}
+
 function heirPick(card, i, choices, back) {
   const again = button('กลับไปเลือกทาง', null, () => {
     back();

@@ -10,6 +10,7 @@ import { nationalIncome } from './birth.mjs';
 import { ladderOf } from './rank.mjs';
 import { treeEver } from './tree.mjs';
 import { hashStr } from './rng.mjs';
+import { baramiOf, BARAMI } from './past.mjs';
 
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
@@ -193,6 +194,7 @@ export function lifeFacts(st) {
   const worth = netWorth(st);
   return {
     st,
+    barami: baramiOf(st),
     age: st.age,
     clsIdx: CLASSES.indexOf(st.cls),
     flags: st.flags,
@@ -260,6 +262,8 @@ export const TITLES = [
   // ฉายารูปต้นไม้ (ใบ ft14) — อ่านแค่ความลึกกับแขนงกายใจ ไม่ซ้ำแกนฉายาแบบชีวิต
   { id: 'tree_deep', tier: 'หายาก', name: 'รากหยั่งลึก', hint: 'ปลดโหนดต้นไม้ไล่ลงไปลึกถึงสี่ชั้น', say: 'สนใจเรื่องไหนแล้วต้องไปให้สุด ใคร ๆ ก็ว่าอย่างนั้น', test: (f) => f.treeDepth >= 4 },
   { id: 'tree_mind', tier: 'ทั่วไป', name: 'ฝึกกายฝึกใจ', hint: 'ปลดโหนดสายกายใจครบสามโหนด', say: 'เพื่อนบอกว่าเรื่องหนักแค่ไหนก็ยังนิ่งได้', test: (f) => f.treeSkill >= 3 },
+  // บารมีข้ามชาติ (tld 170): ได้ทุกชาติตั้งแต่สะสมครบ
+  { id: 'barami', tier: 'ตำนาน', sure: true, name: 'ผู้บำเพ็ญบารมี', hint: 'ทำเรื่องบุญสะสมข้ามหลายชาติจนเต็ม', say: 'คนเฒ่าคนแก่ว่าคนแบบนี้ไม่ได้เพิ่งเริ่มทำดีเมื่อชาตินี้', test: (f) => f.barami >= BARAMI.need },
 ];
 
 // ฉายาตระกูล (ใบ 04) — ข้ามรุ่น · ch = ผังตระกูลรุ่นก่อน + ชีวิตนี้ · lin = รุ่นก่อนเท่านั้น
@@ -304,7 +308,9 @@ export const FAMILY_TITLES = [
 export function titlesOf(st) {
   const f = lifeFacts(st);
   const pick = ({ id, name, tier, hint }) => ({ id, name, tier, hint });
-  const titles = TITLES.filter((t) => t.test(f)).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).slice(0, TITLE_CAP).map(pick);
+  // sure = ได้แน่นอนเมื่อถึงเงื่อนไข (decisions 1300) ไม่ถูกเพดานเบียดออก แต่นับรวมในเพดาน
+  const got = TITLES.filter((t) => t.test(f)).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier));
+  const titles = [...got.filter((t) => t.sure), ...got.filter((t) => !t.sure)].slice(0, TITLE_CAP).map(pick);
   // แถวต่างโลก (B68) ไม่มีฐานะ/อายุ/ภูมิแบบชาติไทย — ฉายาตระกูลนับเฉพาะชาติไทย
   const thai = st.lineage.filter((l) => !l.isekai);
   const chain = familyChain(st, f.worth < 0);
@@ -316,7 +322,8 @@ export function titlesOf(st) {
 // seen = id ฉายาที่เครื่องนี้เคยได้ · ชาติประจำวันส่ง null ให้ทุกเครื่องได้ตัวเดียวกันตามคีย์วัน
 // ไม่สุ่มฉายาตระกูล เพราะต้องหลายรุ่น ไม่ใช่เป้าของชีวิตเดียว
 export function challengePick(seen, key) {
-  const pool = TITLES.filter((t) => !seen?.includes(t.id));
+  // ฉายาสะสมข้ามชาติตั้งเป็นเป้าของชีวิตเดียวไม่ได้ และกันออกแล้วกองเดิมไม่เลื่อน
+  const pool = TITLES.filter((t) => !t.sure && !seen?.includes(t.id));
   const t = pool[pool.length ? hashStr(`challenge:${key}`) % pool.length : 0];
   return t ? { id: t.id, name: t.name, tier: t.tier, hint: t.hint } : null;
 }

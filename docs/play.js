@@ -5632,6 +5632,9 @@ function stagePeople(st) {
 const PAST_TALENT = { years: 10, mul: 1.1 };
 // วิธีตายของชีวิตที่หายไปต่างโลก — ไม่มีศพ ไม่มีสาเหตุในกลุ่มสาเหตุตาย
 const PAST_GONE = 'gone';
+// บารมีข้ามชาติ (tld 170 · decisions 1296–1301): นับครั้งที่ทำเรื่องบุญสะสมทุกชาติไทย ครบ need แล้วได้เลือกนิพพาน
+const BARAMI = { need: 150 };
+const baramiOf = (st) => (st.past?.barami ?? 0) + (st.deeds ?? []).filter((d) => !d.bad).length;
 const PAST_PROVINCE = ['same', 'other'];
 // ฝังทองตอนคำสั่งเสีย (ข้อ 6): ฝังได้ไม่เกิน share ของมรดกที่เหลือหลังงานศพ — กันซื้อตัวเลือกด้วยมรดกก้อนใหญ่ข้ามชาติ (ข้อ 286)
 const BURY = { share: 0.1 };
@@ -5646,8 +5649,9 @@ function pastMainJob(st) {
 const addOnce = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 // ความจำที่ชีวิตที่เพิ่งจบฝากให้ชาติถัดไป · realm = id ภูมิที่ปรโลกชี้ให้ชาตินี้ · gone = หายไปต่างโลก
-// รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = ช่องของกิมมิคข้อ 7 10 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
-function pastOf(st, realm, gone, realm2) {
+// bodhi = เลือกเกิดต่อบนจอนิพพานแล้ว ไม่ถามซ้ำทั้งสาย (decisions 1299)
+// รายการสะสม (ภูมิ/อาชีพที่เคยเป็น) ต่อจากความจำเดิม · treasures = ที่ฝังรอ (st.buried ของชีวิตที่เพิ่งจบ ต่อท้าย) · wish/barami = wish = ช่องของกิมมิคข้อ 7 ส่งต่อค่าเดิมจนกว่าใบนั้นจะเติม
+function pastOf(st, realm, gone, realm2, bodhi) {
   const prev = st.past;
   const { job, years } = pastMainJob(st);
   return {
@@ -5661,7 +5665,8 @@ function pastOf(st, realm, gone, realm2) {
     jobs: addOnce(prev?.jobs ?? [], job),
     treasures: [...(prev?.treasures ?? []), ...(st.buried > 0 ? [{ province: st.province, units: st.buried }] : [])],
     wish: null,
-    barami: prev?.barami ?? 0,
+    barami: baramiOf(st),
+    ...((prev?.bodhi || bodhi) && { bodhi: true }),
   };
 }
 
@@ -14060,6 +14065,39 @@ function chooseLoop(af, ev, idx) {
 
 const AFTER_STORY = ['transfer', 'devaduta', 'scene', 'loop'];
 
+// นิพพาน/โพธิสัตว์ (tld 170): ขึ้นหลังการ์ดตัดสิน ก่อนวงและทางเกิด · คนไม่ถึงเกณฑ์ไม่มีขั้นนี้ จึงเดินเท่าเดิม
+const nirvanaDue = (af) => !af.bodhi && !af.st.past?.bodhi && !af.st.worldEnded && baramiOf(af.st) >= BARAMI.need;
+const NIRVANA_PATHS = [
+  { text: 'ดับสิ้น นิพพาน', hint: 'สายตระกูลจบที่ชาตินี้ ไม่มีการเกิดอีก' },
+  { text: 'ตั้งปรารถนาโพธิสัตว์ เกิดต่อ', hint: 'กลับไปเลือกทางเกิดตามเดิม จะไม่ถามอีกทั้งสาย' },
+];
+const NIRVANA_END = 'เสียงในศาลาเงียบลงทีละเสียง บัญชีเล่มสุดท้ายถูกปิด ไม่มีใครเรียกชื่อคุณอีก';
+const livesOf = (af) => (af.st.past?.lives ?? 0) + 1;
+function nirvanaCard(af) {
+  af.pending = { nirvana: true, choices: NIRVANA_PATHS.map(() => ({ merit: [] })) };
+  return emitAfter(af, {
+    kind: 'nirvana',
+    type: 'B',
+    title: 'สิ้นสุดวัฏสงสาร?',
+    text: 'บุญที่สะสมมาเต็มแล้ว พญายมวางบัญชีลง บอกว่าทางข้างหน้าคุณเลือกเองได้',
+    lives: livesOf(af),
+    choices: NIRVANA_PATHS.map((p) => p.text),
+    hints: NIRVANA_PATHS.map((p) => p.hint),
+    // บอทไม่กดจบสาย (openChoices) — ด่านต่อรุ่นจึงยังเดินได้
+    manual: [true, false],
+  });
+}
+function chooseNirvana(af, idx) {
+  if (!NIRVANA_PATHS[idx]) throw new Error('ตัวเลือกไม่ถูกต้อง');
+  af.pending = null;
+  if (idx === 1) {
+    af.bodhi = true;
+    return;
+  }
+  af.steps = [...af.steps.slice(0, af.i), 'end'];
+}
+const endCard = (af) => emitAfter(af, { kind: 'nirvana', type: 'B', title: 'นิพพาน', text: NIRVANA_END, lives: livesOf(af), choices: [], done: true, ended: true });
+
 // การ์ดถัดไปของช่วงที่ 7 · การ์ด carry (done) เป็นใบสุดท้าย แล้วผู้เรียกต่อ nextLife
 function nextAfterCard(af) {
   if (af.pending) throw new Error('ยังมีการ์ดที่รอเลือก');
@@ -14088,7 +14126,12 @@ function nextAfterCard(af) {
     return loopCard(af);
   }
   if (step === 'transfer' || step === 'devaduta') return sceneCard(af, pickScene(af, step));
-  if (step === 'verdict') return verdictCard(af);
+  if (step === 'verdict') {
+    if (nirvanaDue(af)) af.steps.splice(af.i, 0, 'nirvana');
+    return verdictCard(af);
+  }
+  if (step === 'nirvana') return nirvanaCard(af);
+  if (step === 'end') return endCard(af);
   if (step === 'world') return worldCard(af);
   if (step === 'born') return bornCard(af);
   // กดรับการ์ดชวนในชีวิต (B68d) = ถูกเรียกไปแล้ว ไม่มีการ์ดเลือกทางเกิด
@@ -14128,6 +14171,7 @@ function chooseAfter(af, idx, heirId = null) {
   if (af.isekai) return chooseIsekai(af.isekai, idx, af.st.content);
   const p = af.pending;
   if (p?.keep) return chooseKeep(af, p, idx);
+  if (p?.nirvana) return chooseNirvana(af, idx);
   if (p?.world) return chooseWorld(af, idx);
   if (p?.path) {
     const path = idx < p.choices.length ? PATHS[idx] : null;
@@ -14489,7 +14533,7 @@ function makeHeir(af, r) {
     // ก้อน DLC ของตระกูลไปกับทายาททุกทาง · ตระกูลที่ไม่มีช่อง = ปลดครบ ต้องส่ง DLC_OPEN ตรง ๆ ไม่งั้น newLife ใช้ค่าเริ่มของเครื่อง
     dlc: dlcNext(st),
     // ความจำข้ามชาติไปกับทุกทางเกิด · ภูมิ = ภูมิที่ปรโลกชี้ให้ชาติไทย (แบบแถวผังตระกูล)
-    past: pastOf(st, thai.realm.id, isGone(st), second?.id),
+    past: pastOf(st, thai.realm.id, isGone(st), second?.id, af.bodhi),
     ...(deadKin.length && { deadKin }),
     ...(pending.length && { pending }),
   };
@@ -14824,6 +14868,7 @@ function eraStory(st, e, media) {
 
 
 
+
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
 const flagsOf = (c) => c?.sets_flags ?? [];
@@ -15006,6 +15051,7 @@ function lifeFacts(st) {
   const worth = netWorth(st);
   return {
     st,
+    barami: baramiOf(st),
     age: st.age,
     clsIdx: CLASSES.indexOf(st.cls),
     flags: st.flags,
@@ -15073,6 +15119,8 @@ const TITLES = [
   // ฉายารูปต้นไม้ (ใบ ft14) — อ่านแค่ความลึกกับแขนงกายใจ ไม่ซ้ำแกนฉายาแบบชีวิต
   { id: 'tree_deep', tier: 'หายาก', name: 'รากหยั่งลึก', hint: 'ปลดโหนดต้นไม้ไล่ลงไปลึกถึงสี่ชั้น', say: 'สนใจเรื่องไหนแล้วต้องไปให้สุด ใคร ๆ ก็ว่าอย่างนั้น', test: (f) => f.treeDepth >= 4 },
   { id: 'tree_mind', tier: 'ทั่วไป', name: 'ฝึกกายฝึกใจ', hint: 'ปลดโหนดสายกายใจครบสามโหนด', say: 'เพื่อนบอกว่าเรื่องหนักแค่ไหนก็ยังนิ่งได้', test: (f) => f.treeSkill >= 3 },
+  // บารมีข้ามชาติ (tld 170): ได้ทุกชาติตั้งแต่สะสมครบ
+  { id: 'barami', tier: 'ตำนาน', sure: true, name: 'ผู้บำเพ็ญบารมี', hint: 'ทำเรื่องบุญสะสมข้ามหลายชาติจนเต็ม', say: 'คนเฒ่าคนแก่ว่าคนแบบนี้ไม่ได้เพิ่งเริ่มทำดีเมื่อชาตินี้', test: (f) => f.barami >= BARAMI.need },
 ];
 
 // ฉายาตระกูล (ใบ 04) — ข้ามรุ่น · ch = ผังตระกูลรุ่นก่อน + ชีวิตนี้ · lin = รุ่นก่อนเท่านั้น
@@ -15117,7 +15165,9 @@ const FAMILY_TITLES = [
 function titlesOf(st) {
   const f = lifeFacts(st);
   const pick = ({ id, name, tier, hint }) => ({ id, name, tier, hint });
-  const titles = TITLES.filter((t) => t.test(f)).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).slice(0, TITLE_CAP).map(pick);
+  // sure = ได้แน่นอนเมื่อถึงเงื่อนไข (decisions 1300) ไม่ถูกเพดานเบียดออก แต่นับรวมในเพดาน
+  const got = TITLES.filter((t) => t.test(f)).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier));
+  const titles = [...got.filter((t) => t.sure), ...got.filter((t) => !t.sure)].slice(0, TITLE_CAP).map(pick);
   // แถวต่างโลก (B68) ไม่มีฐานะ/อายุ/ภูมิแบบชาติไทย — ฉายาตระกูลนับเฉพาะชาติไทย
   const thai = st.lineage.filter((l) => !l.isekai);
   const chain = familyChain(st, f.worth < 0);
@@ -15129,7 +15179,8 @@ function titlesOf(st) {
 // seen = id ฉายาที่เครื่องนี้เคยได้ · ชาติประจำวันส่ง null ให้ทุกเครื่องได้ตัวเดียวกันตามคีย์วัน
 // ไม่สุ่มฉายาตระกูล เพราะต้องหลายรุ่น ไม่ใช่เป้าของชีวิตเดียว
 function challengePick(seen, key) {
-  const pool = TITLES.filter((t) => !seen?.includes(t.id));
+  // ฉายาสะสมข้ามชาติตั้งเป็นเป้าของชีวิตเดียวไม่ได้ และกันออกแล้วกองเดิมไม่เลื่อน
+  const pool = TITLES.filter((t) => !t.sure && !seen?.includes(t.id));
   const t = pool[pool.length ? hashStr(`challenge:${key}`) % pool.length : 0];
   return t ? { id: t.id, name: t.name, tier: t.tier, hint: t.hint } : null;
 }
@@ -20975,7 +21026,7 @@ function rebirth() {
 
 // ช่วงที่ 7 (ใบ 05 · 09): การ์ดลายรดน้ำทุกใบ · ไม่มีแถบค่าสถานะชีวิต — ชีวิตจบแล้ว (วงปรโลกมีแถบ 4 ค่าของตัวเอง)
 const AFTER_KICKER = { transfer: 'ส่วนบุญจากคนข้างหลัง', devaduta: 'ปรโลก', realm: 'ภูมิปลายทาง', ancestor: 'ผีบรรพบุรุษ', loop: 'ปีทิพย์' };
-const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น' };
+const AFTER_TOP = { verdict: 'ปรโลก', path: 'ทางเกิด', carry: 'ส่งไปเกิด', keep: 'ก่อนข้ามโลก', result: 'ผลที่ตามมา', loopEnd: 'ครบวง', world: 'โลกสิ้น', nirvana: 'บารมีข้ามชาติ' };
 const AFTER_REALM_ART = { deva: 'after_heaven', hell: 'after_hell' };
 // วงปรโลก (03a): แถว 4 ค่าแบบแถบสถานะ ใต้หัวการ์ด · ชีวิตทิพย์ต่ำ = สีเตือนแบบชีวิต
 function loopBar(l) {
@@ -21011,7 +21062,9 @@ function renderAfter(card) {
   if (own) body.append(own);
   else if (pic) body.append(sceneSvg(pic, false));
   body.append(el('span', 'kicker', card.kind === 'scene' ? AFTER_KICKER[card.scene] : card.loop?.end === 'released' && card.kind === 'loopEnd' ? 'ปล่อยวาง' : AFTER_TOP[card.kind]));
+  if (card.kind === 'nirvana') body.append(lotus());
   if (card.title) body.append(el('h3', null, card.title));
+  if (card.lives) body.append(el('p', 'sub', `เดินทางมาแล้ว ${card.lives} ชาติ`));
   if (card.scene === 'devaduta') {
     const wait = petsWaiting(af.st);
     if (wait) body.append(el('p', 'sub', wait));
@@ -21035,13 +21088,17 @@ function renderAfter(card) {
   if (card.keep) body.append(el('p', 'sub', `พกไปด้วย: ${card.keep}`));
   if (card.note) body.append(el('p', 'note', card.note));
   if (card.ask) body.append(el('p', 'sub', card.ask));
-  if (card.done && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
+  if (card.done && !card.ended && overlapOf(af.heir ?? af.st) > 0) body.append(el('p', 'note', OVERLAP_RESET_WARN));
   if (card.given) body.append(el('p', 'note', card.given));
   if (card.gift) {
     choices.append(
       el('p', 'ix-ask', `ของชิ้นสุดท้าย — ${card.gift.item} จะให้ใคร · ให้พี่น้อง คนที่เล่นต่อจะไม่ได้ของชิ้นนี้`),
       ...card.gift.to.map((p, k) => numbered(button(p.name, null, () => play(giftPick(k)), p.word), k + 1)),
     );
+  } else if (card.ended) {
+    choices.append(enter(button(BTN.newFamily, null, () => start())));
+  } else if (card.kind === 'nirvana') {
+    nirvanaPick(card, choices);
   } else if (card.done) {
     choices.append(enter(button(BTN.rebirth, null, rebirth)));
     choices.append(button(BTN.newFamily, null, () => start()));
@@ -21084,6 +21141,31 @@ function letGoConfirm(card, choices, back) {
 
 // หน้าเลือกผู้สืบสายเลือด (B76): แทนแถวปุ่มบนการ์ดทางใบเดิม · เลือกคนแล้วจึงลงเซฟ ถอยกลับไม่ลงเซฟ
 // ลำดับตามรายชื่อของเอนจิน (card.heirs) ไม่เรียงใหม่ — ลำดับนี้คือเลขในเซฟ
+const lotus = () => {
+  const x = el('div', 'lotus');
+  x.innerHTML = fxSvg(64, 40, '<path d="M32 4c6 7 8 14 0 28-8-14-6-21 0-28zM12 13c9 1 15 7 20 19-12 0-19-7-20-19zM52 13c-1 12-8 19-20 19 5-12 11-18 20-19zM3 27c10-3 20 0 29 7-12 4-23 2-29-7zM61 27c-6 9-17 11-29 7 9-7 19-10 29-7z"/>');
+  return x;
+};
+
+// จอนิพพาน (tld 170): ปุ่มคู่ นิพพานก่อน · ดับสิ้นแล้วย้อนไม่ได้ จึงถามยืนยัน ถอยกลับไม่ลงเซฟ
+function nirvanaPick(card, choices) {
+  const offer = () => {
+    const pair = el('div', 'nv-pair');
+    pair.append(...card.choices.map((c, i) => button(c, null, () => (i ? play(afterPick(i)) : sure()), card.hints[i])));
+    choices.replaceChildren(pair);
+  };
+  const sure = () => {
+    const again = button('กลับไปคิดก่อน', null, () => {
+      offer();
+      choices.querySelector('button').focus();
+    });
+    again.dataset.prev = '';
+    choices.replaceChildren(el('p', 'ix-ask', `ยืนยันดับสิ้น? ${card.hints[0]} ย้อนกลับไม่ได้`), button('ยืนยัน ดับสิ้น นิพพาน', null, () => play(afterPick(0))), again);
+    choices.querySelector('button').focus();
+  };
+  offer();
+}
+
 function heirPick(card, i, choices, back) {
   const again = button('กลับไปเลือกทาง', null, () => {
     back();
