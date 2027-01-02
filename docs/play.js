@@ -2887,6 +2887,26 @@ function commMigrate(st) {
   c.pay = officeBasePay(st);
 }
 
+// ชื่อเสียง: ค่าคงที่ของชื่อเสียงตระกูล (คิดตอนตาย · afterlife.mjs) และขั้นคิดสดระหว่างชีวิต (tld 51)
+// โมดูลแยกเพราะ life.mjs (เงื่อนไขการ์ด) กับ afterlife.mjs ต้องอ่านชุดเดียวกัน
+
+// ชื่อเสียงตระกูล (B95b · เจ้าของเคาะ 4 ขั้น) — แต้มของรุ่นที่เพิ่งจบ บวกกับครึ่งหนึ่งของขั้นเดิม ปัดครึ่งลง (ปัดขึ้นแล้วขั้น 1 ไม่จางเลย) ⇒ ไม่ทำอะไรต่อสองสามรุ่นก็จางเอง
+// office = แต้มตามตำแหน่งสูงสุดที่เคยได้ (ผู้นำท้องถิ่น นายก อบต. ส.ส. หัวหน้าพรรค นายกฯ) · rich = ฐานะตอนตายตั้งแต่ระดับ 8 (index 7) · guests = แขกงานศพที่นับว่างานใหญ่ · network = คอนเน็คชั่นตั้งต้นของทายาทต่อขั้น
+const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ตระกูลมีบารมีในถิ่น', 'ตระกูลที่รู้จักทั้งจังหวัด'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
+
+// ขั้นชื่อเสียงคิดสด (decisions 75 87 1326–1329): อ่านช่องเดิมล้วน ไม่เก็บค่าใหม่ ไม่ดึงเลขสุ่ม ไม่โชว์บนจอ
+// ตัดแต้มงานศพ · ปณิธานตระกูลนับตอนตายอย่างเดิม · ฐานะอย่างเดียวไม่นับ · จับโกงกับป้ายอัปยศรวมกันหักครั้งเดียว
+// index = FAME.office ต่อขั้นการเมือง · community = ตำบล/ตำบลต้นแบบ ที่สร้างเองตอนมีตำแหน่ง (ขั้นที่รับมาอยู่ในชื่อเสียงตระกูลแล้ว)
+const RENOWN = { community: [0, 1, 2] };
+// standing/worth ส่งมาจากผู้เรียก — อยู่ใน life.mjs ซึ่ง import โมดูลนี้ · shame: false = ขั้นก่อนหักป้าย (การ์ดคนเกรง · decisions 1330)
+function renownOf(st, { standing, worth }, { shame = true } = {}) {
+  const known = (FAME.office[st.officeTop ?? -1] ?? 0) + (st.flags.national_champion ? 1 : 0) + RENOWN.community[commOwn(st)] + (st.fame ?? 0) * FAME.decay;
+  const rich = known > 0 && standing >= FAME.rich ? 1 : 0;
+  const broke = (st.bankruptcies > 0 ? 1 : 0) + (worth < 0 ? 1 : 0);
+  const marked = shame && (st.flags.caught_fraud || st.shame?.length) ? 1 : 0;
+  return Math.max(0, Math.min(FAME.names.length - 1, Math.ceil(known + rich - broke - marked - 0.5)));
+}
+
 // จังหวะการ์ด (B37a): ปีหนึ่งจับกองสุ่มได้หลายรอบ แต่ละรอบใช้โอกาสของช่วงวัย (POOL_CHANCE) เท่าเดิม
 // ปีเงียบจึงยังมีได้ · ใบเดิมไม่ซ้ำในชีวิตเหมือนเดิม — รอบที่กองไม่มีใบให้จับไม่ดึงเลขสุ่ม
 // POOL_ROUNDS_OFF = ทุกช่วง 1 รอบ เท่าก่อนมีจังหวะนี้ทุกหลัก (ใช้พิสูจน์ trace ว่าแกนไม่เปลี่ยนผลเกม)
@@ -5810,6 +5830,7 @@ function marketRepair(st, { id, price }) {
   h.end += Math.ceil(marketItems(st)[id].years / st.content.market.repair.years_div);
   h.fixed = (h.fixed ?? 0) + 1;
 }
+
 
 
 
@@ -9211,6 +9232,9 @@ function whenOk(st, when) {
   if (when.in_office !== undefined && !!st.office !== when.in_office) return false;
   // สังกัดพรรคใดพรรคหนึ่งในรายการ (ใบ 490) · ไม่มี st.party = ไม่สังกัดพรรคใด · "ไม่ได้สังกัด" เขียนผ่าน not
   if (when.party && !when.party.includes(st.party?.id)) return false;
+  // ขั้นชื่อเสียงคิดสด (tld 51) · before_shame = ขั้นก่อนหักป้าย
+  if (when.renown && !inBound(renownOf(st, { standing: standingOf(st), worth: netWorth(st) }, { shame: !when.renown.before_shame }), when.renown)) return false;
+  if (when.shamed !== undefined && !!(st.shame?.length) !== when.shamed) return false;
   // ทายาทปุ่มสายเลือด (B76) อ่านทางของแถวผังล่าสุด — ไม่เพิ่มช่อง state ใหม่ ชีวิตทางอื่นจึงเท่าเดิมทุกไบต์
   if (when.blood_heir && st.lineage?.at(-1)?.path !== 'blood') return false;
   for (const [k, b] of Object.entries(when.stats ?? {})) if (!inBound(st[k], b)) return false;
@@ -12942,6 +12966,7 @@ const isekaiLineage = (isk, gen) => ({ gen, name: isk.name, isekai: true, world:
 
 
 
+
 // ระดับกรรมที่ปรโลก (−1..1) = บัญชีสุทธิ ÷ ref · ref แยกจากตัวคูณกรรมระหว่างชีวิต (KARMA.ref) เพราะบัญชีทั้งชีวิตสะสมไกลกว่า
 // จุดอิ่มของตัวคูณการตายมาก — ใช้ ref เดียวกันแล้วเกือบทุกคนชนเพดาน ภูมิกับฐานะชาติหน้าจะไม่แยกคน
 const VERDICT_REF = 30;
@@ -13033,9 +13058,6 @@ const FATE = { sd: 1.2, childStep: 3, stat: 10, bonusCap: 12, kin: 0.3 };
 // ตายพร้อมหนี้ = ชั้นล่างสุด ⇒ รุ่นถัดไปตกชั้นได้จริง · ไม่ดึงเลขสุ่มเพิ่ม (รุ่นแรกเท่า main)
 const STAND_MIX = 0.5;
 const deathStanding = (st) => ((st.estate?.money ?? 0) < 0 ? 0 : standingOf(st));
-// ชื่อเสียงตระกูล (B95b · เจ้าของเคาะ 4 ขั้น) — แต้มของรุ่นที่เพิ่งจบ บวกกับครึ่งหนึ่งของขั้นเดิม ปัดครึ่งลง (ปัดขึ้นแล้วขั้น 1 ไม่จางเลย) ⇒ ไม่ทำอะไรต่อสองสามรุ่นก็จางเอง
-// office = แต้มตามตำแหน่งสูงสุดที่เคยได้ (ผู้นำท้องถิ่น นายก อบต. ส.ส. หัวหน้าพรรค นายกฯ) · rich = ฐานะตอนตายตั้งแต่ระดับ 8 (index 7) · guests = แขกงานศพที่นับว่างานใหญ่ · network = คอนเน็คชั่นตั้งต้นของทายาทต่อขั้น
-const FAME = { names: ['ไร้ชื่อ', 'มีหน้ามีตา', 'ตระกูลมีบารมีในถิ่น', 'ตระกูลที่รู้จักทั้งจังหวัด'], decay: 0.5, rich: 7, guests: 300, network: 5, office: [0, 1, 2, 2, 3] };
 // ชื่อขั้นที่ขึ้นจอ (ใบ 156) · ขั้น 0 ไม่มีคำ · ชาติต่างโลกมี st.fame คนละความหมาย ห้ามส่งเข้ามา
 const fameWord = (s) => (s?.fame > 0 ? FAME.names[s.fame] : null);
 // บรรทัดตอนส่งต่อรุ่น · ศิษย์กับคนแปลกหน้าออกจากบ้านไป ชื่อบ้านเดิมไม่ได้ตก จึงไม่พูด (decisions 1325)
