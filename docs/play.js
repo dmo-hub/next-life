@@ -2100,11 +2100,17 @@ const product = (xs) => xs.reduce((a, b) => a * b, 1);
 // สนาม ส.ส. = ขั้นเต็มเวลาขั้นแรกที่มีคนชิงได้
 const mpRank = (steps) => steps.findIndex((s) => s.full && !s.vacant);
 
+// ย้ายตรงจากพรรคหนึ่งไปอีกพรรคเท่านั้นที่นับ (decisions 1310 1350): ยุบ · ถอนตัว · หลุดแล้วเข้าใหม่ ไม่ผ่านตรงนี้เพราะ st.party หายไปก่อน
+const countSwitch = (st, id) => {
+  if (st.party && st.party.id !== id) st.switches = (st.switches ?? 0) + 1;
+};
 function joinParty(st, id) {
+  countSwitch(st, id);
   st.party = { id, terms: 0, streak: 0 };
 }
 // ตั้งพรรค = หัวหน้าทันที (ผลของการเป็นหัวหน้าเป็นของใบ tld 37)
 function foundParty(st, { name, good }) {
+  countSwitch(st, OWN_PARTY);
   st.party = { id: OWN_PARTY, name, good, leader: true, terms: 0, streak: 0 };
 }
 // 3 พรรคที่ให้เลือกตอนลง ส.ส. ขณะไม่มีพรรค · คีย์จาก seed + อายุ ไม่ดึง stream ของชีวิต
@@ -2533,6 +2539,15 @@ const inviteCard = (st) => {
     ],
   };
 };
+
+// ป้ายอัปยศ (tld 50 · decisions 1288 1332 1333): อ่านเฉพาะเรื่องที่คนรู้ ไม่อ่านบัญชีบุญบาป · ได้ป้ายละครั้ง ป้ายมาพร้อมการ์ด
+// ปลาไหลออกเฉพาะตอนเป็น ส.ส. ขึ้นไป (ฉากอยู่ในสภา) · พ้นตำแหน่งก่อน = ตัวนับอยู่ต่อ กลับเข้าสภาค่อยได้
+const SHAME = { switches: 2 };
+const SHAME_RULES = [
+  { id: 'kickback', when: (st) => st.officeTop >= 0 && !!(st.flags.project_scandal || st.flags.caught_fraud) },
+  { id: 'eel', when: (st) => st.switches >= SHAME.switches && officeFull(st) && st.office.rank >= mpRank(st.content.era.careers.office.steps) },
+];
+const shameDue = (st) => SHAME_RULES.filter((r) => !st.shame?.includes(r.id) && r.when(st)).map((r) => r.id);
 
 // ก่อนปีนี้การ์ดไม่เอ่ยชื่อ กกต. ป.ป.ช. (decisions 1000 1001) · ดูปีในเกมของการ์ด
 const AGENCY_YEAR = 2543;
@@ -6818,6 +6833,9 @@ const FILL = {
   ที่ตั้ง: (st) => campusName(st),
   // ชื่อ + นามสกุล (บท S1 2026-11-06 ใช้กับ "นตท.{ชื่อเต็ม}") · เกมยังไม่มีนามสกุล = ชื่อเฉย ๆ · คำนำหน้าไม่ใส่ใน {ชื่อ}/{ชื่อเต็ม} (เจ้าของเคาะ A1)
   ชื่อเต็ม: (st) => (st.surname ? `${st.name} ${st.surname}` : st.name),
+  // คำตามเพศที่ใช้พูด (decisions 1335)
+  ราชา: (st) => (speechSex(st) === 'หญิง' ? 'ราชินี' : 'ราชา'),
+  ไอ้: (st) => (speechSex(st) === 'หญิง' ? 'เจ๊' : 'ไอ้'),
   อายุถนน: (st) => st.projects?.road ?? st.age,
   อายุโรงทาน: (st) => st.projects?.alms ?? st.age,
   อายุฝาย: (st) => st.projects?.dike ?? st.age,
@@ -7768,6 +7786,14 @@ function stepYear(st, catchUp = false) {
   if (commRetireDue(st)) {
     st.comm.asked = true;
     officeDueCard(commRetireCard(st));
+  }
+  for (const id of shameDue(st)) {
+    const ev = st.content.events.find((e) => e.id === `shame_${id}`);
+    // ไปไกลบ้าน/บวชอยู่ = ยังไม่จดป้าย ปีที่กลับมาค่อยออก
+    if (!ev || !awayOk(st, ev)) continue;
+    (st.shame ??= []).push(id);
+    st.done[ev.id] = true;
+    officeDueCard(ev);
   }
   if (recruitDue(st)) st.due.push({ kind: 'eraEvent', ev: recruitCard(st), age: st.age });
   if (isWorking(st) && earlyDue(st)) st.due.push({ kind: 'eraEvent', ev: earlyCard(st), age: st.age });
@@ -14385,6 +14411,7 @@ function eraStory(st, e, media) {
 
 
 
+
 const lv = (v) => (v ? Math.sign(v) * LEVELS[Math.abs(v)] / LEVELS[1] : 0);
 const tags = (c) => (c?.merit ?? []).map((t) => ({ id: meritId(t.cat), level: t.level ?? 1 }));
 const flagsOf = (c) => c?.sets_flags ?? [];
@@ -14616,7 +14643,10 @@ const TITLES = [
   { id: 'scarred', tier: 'ตำนาน', name: 'แผลในใจที่ผ่านมาได้', hint: 'เคยถูกรังแก แต่จากไปอย่างมีความสุข', say: 'เพื่อนเก่าแปลกใจว่าเด็กที่เคยก้มหน้า โตมาเป็นคนหัวเราะง่าย', test: (f) => has(f, 'bullied') && f.st.happiness >= 75 },
   { id: 'kind_fooled', tier: 'ทั่วไป', name: 'ใจดีจนโดนหลอก', hint: 'ไว้ใจคนผิดเรื่องเงิน', say: 'ใครรู้เรื่องก็ว่าเสียเงินเพราะมองคนในแง่ดีเกินไป', test: (f) => has(f, 'ponzi_victim') },
   // caught_fraud = ทุจริตเองแล้วถูกจับ/ไล่ออก — แยกจากฉายาเหยื่อ ใช้คำเห็นใจแบบเดียวกับด้านลบตัวอื่น
-  { id: 'stumbled', tier: 'ทั่วไป', name: 'ผู้เคยก้าวพลาด', hint: 'เคยถูกจับได้เพราะเลือกทางลัด', say: 'คนสนิทว่าพลาดไปครั้งนั้น แล้วก็ต้องอยู่กับมันต่อมา', test: (f) => has(f, 'caught_fraud') },
+  { id: 'stumbled', tier: 'ทั่วไป', name: 'ผู้เคยก้าวพลาด', hint: 'เคยถูกจับได้เพราะเลือกทางลัด', say: 'คนสนิทว่าพลาดไปครั้งนั้น แล้วก็ต้องอยู่กับมันต่อมา', test: (f) => has(f, 'caught_fraud') && !f.st.shame },
+  // ป้ายอัปยศ (tld 50): อ่านป้ายที่การ์ดจดไว้อย่างเดียว · ได้ป้ายแล้วไม่ให้ "ผู้เคยก้าวพลาด" ซ้ำ (decisions 1336)
+  { id: 'shame_kickback', tier: 'ทั่วไป', name: 'ราชาหัวคิว', nameF: 'ราชินีหัวคิว', hint: 'คนเรียกกันหลังเรื่องหัวคิวแดง', say: 'ร้านกาแฟยังเรียกชื่อนี้อยู่ แม้เจ้าตัวไม่อยู่ฟังแล้ว', test: (f) => !!f.st.shame?.includes('kickback') },
+  { id: 'shame_eel', tier: 'ทั่วไป', name: 'ไอ้ปลาไหล', nameF: 'เจ๊ปลาไหล', hint: 'เปลี่ยนเสื้อพรรคบ่อยจนคนจำได้', say: 'คนรุ่นหลังเจอรูปถือโล่ปลาในหนังสือพิมพ์เก่า', test: (f) => !!f.st.shame?.includes('eel') },
   { id: 'guarantor', tier: 'หายาก', name: 'ผู้แบกหนี้แทนคนอื่น', hint: 'เซ็นค้ำให้คนที่ไว้ใจ', say: 'ญาติยังพูดถึงลายเซ็นใบนั้น ว่าเซ็นให้เพราะเชื่อใจเขา', test: (f) => has(f, 'guarantor') },
   { id: 'lone_walker', tier: 'หายาก', name: 'ผู้เดินทางคนเดียว', hint: 'อยู่จนแก่โดยไม่มีครอบครัวของตัวเอง', say: 'เพื่อนบ้านจำภาพคนนั่งกินข้าวคนเดียว ที่ทักทีไรก็ทักตอบ', test: (f) => f.age >= 70 && !has(f, 'has_kids', 'married') && f.st.relations < 20 },
   { id: 'comeback', tier: 'ตำนาน', name: 'ล้มแล้วลุก', hint: 'ล้มละลายแล้วกลับมามีเงินเหลือ', say: 'ใครที่นึกว่าจบแล้ว ได้เห็นลุกกลับมายืนอีกรอบ', test: (f) => f.st.bankruptcies >= 1 && f.debt <= 0 && f.worth >= 0 },
@@ -14677,7 +14707,7 @@ const FAMILY_TITLES = [
 // ผลรวมของชีวิตนี้ที่การ์ดตาย/สมุดฉายาใช้ · titles เรียงหายากก่อน (ลำดับใน TITLES ภายในระดับเดียวกัน)
 function titlesOf(st) {
   const f = lifeFacts(st);
-  const pick = ({ id, name, tier, hint }) => ({ id, name, tier, hint });
+  const pick = ({ id, name, nameF, tier, hint }) => ({ id, name: (speechSex(st) === 'หญิง' && nameF) || name, tier, hint });
   const titles = TITLES.filter((t) => t.test(f)).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).slice(0, TITLE_CAP).map(pick);
   // แถวต่างโลก (B68) ไม่มีฐานะ/อายุ/ภูมิแบบชาติไทย — ฉายาตระกูลนับเฉพาะชาติไทย
   const thai = st.lineage.filter((l) => !l.isekai);
