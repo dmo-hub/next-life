@@ -12809,6 +12809,32 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const after = on({ renown: { min: 2 } });
   st.shame = ['kickback'];
   check('ใบ 51 when.renown เปลี่ยนในชีวิตเดียว · when.shamed', !before[0] && before[1] && after && !on({ renown: { min: 2 } }) && on({ renown: { min: 2, before_shame: true } }) && on({ shamed: true }) && !on({ shamed: false }));
+  const card = (id) => content.events.find((e) => e.id === id);
+  const gate = (id) => E.whenOk(st, card(id).when);
+  const ids = ['renown_ask', 'renown_fear', 'renown_visit', 'renown_challenge'];
+  delete st.shame;
+  st.comm = undefined;
+  st.kin = (st.kin ?? []).filter((m) => m.role !== 'peer');
+  st.kin.push({ id: 'p51', cohort: true, role: 'peer', alive: true, sex: 'ชาย', born: st.birthYear, name: 'ทดสอบ' });
+  const low = ids.filter(gate);
+  st.comm = { lvl: 2, good: {}, years: 8, pay: 0 };
+  const high = ids.filter(gate);
+  const peer = st.kin.at(-1);
+  peer.tie = 'rival';
+  const rival = gate('renown_challenge');
+  peer.tie = 'respect';
+  peer.feud = 'honor';
+  const grudge = gate('renown_challenge');
+  st.shame = ['kickback'];
+  const shamed = ids.filter(gate);
+  check('ใบ 51 การ์ด 4 ใบเปิดตามขั้น ป้าย และคู่แข่ง', low.join() === '' && high.join() === 'renown_ask,renown_visit,renown_challenge' && !rival && !grudge && shamed.join() === 'renown_fear', `${low} | ${high} | ${rival} ${grudge} | ${shamed}`);
+  const ties = card('renown_challenge').choices.map((c) => {
+    delete peer.tie;
+    delete peer.feud;
+    E.applyFamily(st, c);
+    return `${peer.tie ?? '-'}/${peer.feud ?? '-'}`;
+  });
+  check('ใบ 51 รับคำท้าหรือชวนทำด้วยกัน = คู่แข่ง · อีกสองทางไม่เป็น', ties.join() === 'rival/rival,rival/honor,-/-,-/-', ties.join());
 }
 
 if (fails.length) {

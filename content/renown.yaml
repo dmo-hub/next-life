@@ -1,0 +1,66 @@
+# ขั้นชื่อเสียงคิดสด (tld 51 · decisions 1326–1331) · เงื่อนไข renown คิดใน src/engine/renown.mjs
+# ผู้ท้าชิง (renown_challenge) = ที่มาอีกทางของคู่แข่งคนเดียว ใช้เพื่อนรุ่นคนเดิม (decisions 75 1161)
+events:
+  - id: renown_ask
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {renown: {min: 2}, shamed: false, in_office: false}
+    title: "ซอยที่ท่วมทุกปี"
+    text: "เช้านี้มีคนนั่งรออยู่หน้าบ้านห้าหกคน ถือรูปน้ำท่วมกับกระดาษลงชื่อมาด้วย คนแก่สุดบอกว่า 'ร้องมาสามปีแล้ว ถ้าคุณพาไป เขาคงยอมฟัง'"
+    choices:
+      - {id: lead, text: "พาไปยื่นเรื่องด้วยตัวเอง", effects: {health: -1, network: 1}, result: "คุณนั่งรอหน้าห้องเจ้าหน้าที่ครึ่งวัน คนที่ตามมาแบ่งข้าวห่อให้", merit: [{cat: help_others, level: 2}]}
+      - {id: pass, text: "แนะคนที่ทำงานนี้ได้กว่า", effects: {relations: 1}, result: "คนที่คุณเอ่ยชื่อถามซ้ำว่าแน่ใจหรือ แล้วเดินไปหยิบรองเท้า", merit: [{cat: neutral}]}
+      - {id: sand, text: "ช่วยออกเงินซื้อกระสอบทราย", effects: {money: {unit: income_x, amount: -0.2}, happiness: 1}, result: "หน้าฝนนั้นกระสอบวางเรียงถึงปากซอย มีคนเอาชอล์กเขียนชื่อคุณไว้ใบหนึ่ง", merit: [{cat: dana, level: 2}]}
+      - {id: wait, text: "ขอคิดดูก่อน", effects: {relations: -1}, result: "กระดาษลงชื่อวางค้างอยู่บนโต๊ะ เว้นบรรทัดบนสุดไว้", merit: [{cat: neutral}]}
+
+  - id: renown_fear
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    weight: 3
+    when: {renown: {min: 1, before_shame: true}, shamed: true}
+    title: "ร้านชำที่เงียบลง"
+    text: "คุณเดินเข้าร้านชำ วงคุยเรื่องราคาหมูหยุดกลางคำ เจ้าของร้านหยิบของใส่ถุงให้ก่อนคุณจะบอก คนที่ยืนรออยู่ก่อนถอยให้ แล้วก้มมองพื้น"
+    choices:
+      - {id: greet, text: "ทักคนในร้านก่อน", effects: {relations: 1, happiness: -1}, result: "มีคนรับคำคนเดียว อีกคนรับหลังจากคุณหันหลังแล้ว", merit: [{cat: neutral}]}
+      - {id: leave, text: "จ่ายเงินแล้วรีบออก", effects: {relations: -1}, result: "ยังไม่พ้นชายคา เสียงคุยก็กลับมาดังเท่าเดิม", merit: [{cat: neutral}]}
+      - {id: queue, text: "ให้เจ้าของร้านคิดเงินตามคิว", effects: {happiness: -1, network: 1}, result: "คุณต่อท้ายแถว คนข้างหน้าหันมามองสองครั้ง แล้วเลื่อนตะกร้าให้มีที่วาง", merit: [{cat: sila, level: 1}]}
+      - {id: free, text: "รับของไปโดยไม่ถามราคา", effects: {money: {unit: income_x, amount: 0.1}, relations: -1}, result: "เจ้าของร้านบอกว่าไว้ค่อยคิด แล้วไม่ได้จดลงสมุด", merit: [{cat: greed_harm, level: 1}]}
+
+  - id: renown_visit
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {renown: {min: 2}, shamed: false}
+    title: "รถตู้จากต่างจังหวัด"
+    text: "รถตู้ทะเบียนต่างจังหวัดจอดหน้าบ้าน คนลงมาสิบกว่าคน หัวหน้าคณะบอกว่ามาดูงาน ได้ยินเรื่องคุณตั้งแต่ปั๊มน้ำมันก่อนเข้าอำเภอ แล้วขอถ่ายรูปคู่"
+    choices:
+      - {id: pose, text: "ยืนให้ถ่ายหน้าบ้าน", effects: {happiness: 1, network: 1}, result: "ถ่ายครบทุกคนกินเวลาเกือบชั่วโมง รองเท้าแตะคู่เก่าติดอยู่ในทุกรูป", merit: [{cat: neutral}]}
+      - {id: credit, text: "พาไปหาคนที่ลงแรงจริง", effects: {relations: 2}, result: "ป้าที่ขุดลอกคลองอยู่รีบล้างมือ แล้วถามว่าต้องยิ้มไหม", merit: [{cat: sila, level: 1}]}
+      - {id: feast, text: "ชวนเพื่อนบ้านมาเลี้ยงข้าว", effects: {money: {unit: income_x, amount: -0.2}, relations: 1}, result: "หม้อแกงสามบ้านมาวางรวมกันบนแคร่ คณะอยู่จนเย็น", merit: [{cat: dana, level: 1}]}
+      - {id: work, text: "ขอตัวไปทำงานต่อ", effects: {knowledge: 1}, result: "เด็กข้างบ้านเอาเรื่องวันนั้นไปเขียนเรียงความ จบตรงที่คุณหิ้วปิ่นโตเดินออกไป", merit: [{cat: neutral}]}
+
+  - id: renown_challenge
+    away_block: [abroad, monk]
+    type: A
+    category: society
+    stage: กลางคน
+    years: [2500, 2650]
+    weight: 3
+    when: {renown: {min: 2}, family: [{role: peer, alive: true, feud: none}], not: {family: [{role: peer, tie: rival}]}}
+    title: "ได้ยินแต่ชื่อคุณ"
+    text: "{ชื่อเพื่อนรุ่น}มาหาถึงบ้าน บอกว่าไปตลาดไหนก็ได้ยินแต่ชื่อคุณ นั่งดื่มน้ำจนหมดแก้ว แล้วถามว่า 'ยังจำได้ไหม ตอนเด็กใครเก่งกว่าใคร'"
+    choices:
+      - {id: accept, text: "รับคำท้า", effects: {knowledge: 1}, family: [{tie: rival}, {feud: rival}], result: "{ชื่อเพื่อนรุ่น}ยิ้มกว้าง ขอเติมน้ำอีกแก้วก่อนกลับ", merit: [{cat: neutral}]}
+      - {id: join, text: "ชวนทำด้วยกันแทน", effects: {relations: 1}, family: [{tie: rival}, {feud: honor}], result: "เขานิ่งคิดอยู่นาน บอกว่าได้ แต่ของใครของมันต้องนับแยก", merit: [{cat: neutral}]}
+      - {id: yield, text: "บอกว่าเขาเก่งกว่า", effects: {relations: 1, happiness: -1}, result: "เขามองหน้าคุณ ถามว่าพูดเอาใจใช่ไหม แล้วก็ยังนั่งต่อ", merit: [{cat: neutral}]}
+      - {id: laugh, text: "หัวเราะแล้วเปลี่ยนเรื่อง", effects: {happiness: 1}, result: "คุยกันเรื่องเข่ากับเรื่องหลานจนฟ้ามืด คำถามนั้นไม่ได้วนกลับมา", merit: [{cat: neutral}]}
