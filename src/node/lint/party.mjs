@@ -22,4 +22,12 @@ export const rules = [
       for (const { path, s } of strings(e)) for (const hit of realParties(s, ctx.parties)) r(path, `ชื่อพรรคจริง "${hit}" · ใช้ชื่อใน data/parties.json แทน`);
     },
   },
+  {
+    id: 'drift-words',
+    desc: 'การ์ดเหตุแต่ง (drift_) ห้ามคำ รัฐประหาร และ นายกฯ (world-drift 53) · การ์ดอื่นใช้ได้',
+    event(e, ctx, r) {
+      if (!e.id.startsWith('drift_')) return;
+      for (const { path, s } of strings(e)) for (const hit of s.match(/รัฐประหาร|นายกฯ/g) ?? []) r(path, `คำ "${hit}" ใช้ในการ์ดเหตุแต่งไม่ได้`);
+    },
+  },
 ];

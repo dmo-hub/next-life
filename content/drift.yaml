@@ -221,3 +221,191 @@ events:
         text: "ยืนกันของให้แม่ค้าจากมือดี"
         effects: {relations: 1}
         merit: [{cat: neutral}]
+
+  # เหตุการเมืองแต่งสองพรรค (world-drift 224 · ข้อความตามที่เคาะ decisions 46–53) · ผู้ถือตำแหน่งและคนในพรรคนั้นไม่เจอ
+  - id: drift_party_trucks_01
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [20, 60], in_office: false, not: {party: [chaonakaona, khonbanrao]}}
+    title: "รถแห่สองคันหน้าตลาด"
+    text: "รถแห่ของชาวนาก้าวหน้ากับรถแห่ของคนบ้านเรามาจอดประชันกันหน้าตลาดตั้งแต่เช้า ต่างคนต่างเร่งลำโพง แม่ค้าแผงปลาตะโกนสั่งลูกค้าไม่ได้ยิน สุดท้ายต้องเขียนราคาใส่ฝาลังกระดาษชูให้ดู"
+    choices:
+      - id: sign
+        text: "ช่วยแม่ค้าชูป้ายราคา"
+        effects: {relations: 1}
+        result: "ได้ปลาติดมือกลับบ้านถุงหนึ่ง ไม่มีใครถามว่าคุณเลือกใคร"
+        merit: [{cat: neutral}]
+      - id: listen
+        text: "ยืนฟังให้ครบทั้งสองคัน"
+        effects: {knowledge: 1}
+        result: "ฟังจบแล้วจำได้แม่นแค่เพลง สองคันใช้ทำนองเดียวกัน"
+        merit: [{cat: neutral}]
+      - id: leaflets
+        text: "รับใบปลิวทั้งสองฝั่ง"
+        effects: {happiness: 1}
+        result: "ได้กระดาษเนื้อดีไว้รองถังขยะไปอีกเดือน"
+        merit: [{cat: neutral}]
+      - id: detour
+        text: "อ้อมไปซื้อของตลาดอื่น"
+        effects: {happiness: 1}
+        result: "ตลาดโน้นเงียบจนได้ยินเสียงแม่ค้าทอนเหรียญ"
+        merit: [{cat: neutral}]
+  - id: drift_party_seed_01
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [20, 65], in_office: false, not: {party: [chaonakaona]}}
+    title: "เมล็ดพันธุ์พร้อมเสื้อ"
+    text: "คนจากชาวนาก้าวหน้าแบกกระสอบพันธุ์ข้าวมาแจกถึงหน้าบ้าน แถมเสื้อสกรีนชื่อพรรคคนละตัว บอกว่าพันธุ์นี้ปลูกได้ปีละสามรอบ ลุงข้างบ้านถามว่าแล้วคนปลูกได้พักรอบไหน"
+    choices:
+      - id: keep
+        text: "รับไว้ทั้งข้าวทั้งเสื้อ"
+        effects: {happiness: 1}
+        result: "เสื้อผ้าดีกว่าที่คิด ใส่ได้ตลอดหน้าฝน"
+        merit: [{cat: neutral}]
+      - id: ask
+        text: "ถามว่าถ้าไม่งอกใครรับผิดชอบ"
+        effects: {knowledge: 1}
+        result: "คนแจกจดคำถามลงหลังมือ สัญญาว่าจะกลับมาตอบ"
+        merit: [{cat: neutral}]
+      - id: pass
+        text: "ฝากให้บ้านที่ทำนาจริง"
+        effects: {relations: 1}
+        result: "บ้านท้ายซอยยกมือไหว้ รับไปหว่านวันนั้นเลย"
+        merit: [{cat: neutral}]
+      - id: weigh
+        text: "ชั่งกระสอบว่าครบน้ำหนักไหม"
+        effects: {knowledge: 1}
+        result: "ขาดไปสองกำมือ คนแจกเติมให้จากกระเป๋าตัวเอง"
+        merit: [{cat: neutral}]
+  - id: drift_party_stage_01
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [18, 60], in_office: false, not: {party: [khonbanrao]}}
+    title: "เวทีคนบ้านเรา"
+    text: "คนบ้านเราตั้งเวทีกลางหมู่บ้าน แจกพัดสกรีนชื่อพรรคคนละอัน ผู้สมัครลงมาเดินกอดคนทีละคนจนครบทุกแถว สัญญาว่าทุกบ้านจะได้ม้านั่งหน้าบ้านไว้คุยกัน ป้าแถวหน้าเรียนว่าบ้านป้ายังไม่มีรั้ว"
+    choices:
+      - id: hug
+        text: "ยอมให้กอดแต่โดยดี"
+        effects: {happiness: 1}
+        result: "กลิ่นยาหม่องติดเสื้อกลับบ้าน ถึงบ้านแล้วยังยิ้มค้างอยู่"
+        merit: [{cat: neutral}]
+      - id: drain
+        text: "ถามเรื่องท่อระบายน้ำแทน"
+        effects: {network: 1}
+        result: "ผู้สมัครหยุดกอด ควักสมุดมาจด คนข้างหลังเริ่มถามต่อกันเป็นแถว"
+        merit: [{cat: neutral}]
+      - id: shaved_ice
+        text: "นั่งกินน้ำแข็งไสหลังเวที"
+        effects: {happiness: 1}
+        result: "คนขายบอกว่างานแบบนี้ขายดีทุกพรรค"
+        merit: [{cat: neutral}]
+      - id: fans
+        text: "ขอพัดไปฝากบ้านข้าง ๆ"
+        effects: {relations: 1}
+        result: "ได้มาห้าอัน บ้านข้าง ๆ เอาไปพัดเตาถ่านทั้งห้า"
+        merit: [{cat: neutral}]
+  - id: drift_party_sticker_01
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [22, 70], in_office: false, not: {party: [chaonakaona, khonbanrao]}}
+    title: "กระดาษแปะทับ"
+    text: "ป้ายผู้สมัครปากซอยรูปเดิม ยิ้มเดิม มีแต่ชื่อพรรคที่เป็นกระดาษแปะทับ จากคนบ้านเราเป็นชาวนาก้าวหน้า ป้ายถัดไปเป็นน้องชายของเขา ย้ายสวนทางกันพอดี"
+    choices:
+      - id: peel
+        text: "ลอกมุมกระดาษดูข้างใต้"
+        effects: {knowledge: 1}
+        result: "ข้างใต้ยังมีกระดาษอีกชั้น คุณเลิกลอก"
+        merit: [{cat: neutral}]
+      - id: ask
+        text: "ถามเจ้าตัวตอนเขามาเดินหาเสียง"
+        effects: {network: 1}
+        result: "เขาตอบยาวสิบนาที ได้ความว่าบ้านเขายังกินข้าวหม้อเดียวกัน"
+        merit: [{cat: neutral}]
+      - id: laugh
+        text: "หัวเราะแล้วเดินผ่าน"
+        effects: {happiness: 1}
+        result: "เย็นนั้นเล่าให้ที่บ้านฟัง หัวเราะกันอีกรอบ"
+        merit: [{cat: neutral}]
+      - id: count
+        text: "นับป้ายแปะทับทั้งซอย"
+        effects: {knowledge: 1}
+        result: "ย้ายไปสี่ ย้ายมาสาม ป้ายที่เหลือกระดาษยังไม่แห้ง"
+        merit: [{cat: neutral}]
+  - id: drift_party_dinner_01
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ทำงาน
+    years: [2500, 2650]
+    when: {age: [20, 60], in_office: false, not: {party: [chaonakaona, khonbanrao]}, family: [{role: parent, sex: ชาย, alive: true}]}
+    title: "วงข้าวสองพรรค"
+    text: "พ่อบอกว่าชาวนาก้าวหน้าพูดเรื่องน้ำเข้านาตรงจุด อาบอกว่าคนบ้านเราดูแลคนแก่ดีกว่า แกงในหม้อยังเต็ม แต่สองคนวางช้อนมาครึ่งชั่วโมงแล้ว"
+    choices:
+      - id: curry
+        text: "ตักแกงเติมให้ทั้งสองคน"
+        effects: {relations: 1}
+        result: "ช้อนกลับมาทำงาน เรื่องเลื่อนไปเป็นว่าใครใส่มะเขือเยอะไป"
+        merit: [{cat: neutral}]
+      - id: policy
+        text: "เปิดใบนโยบายอ่านออกเสียง"
+        effects: {knowledge: 1}
+        result: "สองพรรคเขียนย่อหน้าที่สามเหมือนกันทุกคำ ทั้งวงเงียบไปพักหนึ่ง"
+        merit: [{cat: neutral}]
+      - id: porch
+        text: "ยกจานไปกินหน้าบ้าน"
+        effects: {happiness: 1, relations: -1}
+        result: "หมาข้างบ้านดีใจที่มีเพื่อนกินข้าว"
+        merit: [{cat: neutral}]
+      - id: lottery
+        text: "ชวนคุยเรื่องหวยแทน"
+        effects: {happiness: 1}
+        result: "สองคนเห็นตรงกันครั้งแรกของวัน ว่างวดที่แล้วเฉียดมาก"
+        merit: [{cat: neutral}]
+  - id: drift_party_promise_01
+    proto_year: 2551
+    away_block: [abroad]
+    type: A
+    category: society
+    stage: ชรา
+    years: [2500, 2650]
+    when: {age: [60, 70], in_office: false, not: {party: [chaonakaona, khonbanrao]}}
+    title: "สัญญาแข่งกัน"
+    text: "เช้านี้ชาวนาก้าวหน้าสัญญาว่าจะแจกรองเท้าบูตคนละคู่ ตกบ่ายคนบ้านเราสัญญาสองคู่ เด็กข้างบ้านนั่งนับว่า ถ้ารอถึงพรุ่งนี้ คุณจะมีบูตเกินเท้าอยู่กี่ข้าง"
+    choices:
+      - id: teach
+        text: "สอนเด็กว่าได้ของก่อนค่อยนับ"
+        effects: {relations: 1}
+        result: "เด็กพยักหน้า แล้วนับต่อ"
+        merit: [{cat: neutral}]
+      - id: calendar
+        text: "จดสัญญาทุกข้อลงปฏิทิน"
+        effects: {knowledge: 1}
+        result: "ครบปีคุณเป็นคนเดียวในซอยที่จำได้ว่าใครพูดอะไร"
+        merit: [{cat: neutral}]
+      - id: boots
+        text: "ใส่บูตคู่เก่าออกไปซื้อของ"
+        effects: {happiness: 1}
+        result: "ยังไม่รั่ว"
+        merit: [{cat: neutral}]
+      - id: dry
+        text: "ถามว่าแจกหน้าแล้งด้วยไหม"
+        effects: {knowledge: 1}
+        result: "คนหาเสียงทั้งสองฝั่งพลิกสมุดหาคำตอบ ยังไม่มีใครเจอ"
+        merit: [{cat: neutral}]

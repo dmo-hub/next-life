@@ -12956,6 +12956,24 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   const before = JSON.stringify(old);
   check('ใบ 488 เซฟไม่มี st.paths ยังเห็นขั้น และการอ่านไม่เขียน state', E.pathReach(old).find((p) => p.id === 'learn').got === 3 && JSON.stringify(old) === before);
 }
+// world-drift 224: เหตุการเมืองแต่งสองพรรค · ผู้ถือตำแหน่งกับคนในพรรคนั้นไม่เจอ · ค่าผลเล็กตามที่เคาะ
+{
+  const content = loadContent();
+  const cards = content.events.filter((e) => e.id.startsWith('drift_party_'));
+  check('wd224 หกใบ ยืมปีการเมือง 2551 สี่ปุ่มมีผลหลังเลือก', cards.length === 6 && cards.every((e) => e.proto_year === 2551 && e.choices.length === 4 && e.choices.every((c) => c.result)), `${cards.length}`);
+  const fx = cards.flatMap((e) => e.choices.map((c) => c.effects));
+  check('wd224 ค่าผลเล็ก ±1 ไม่มีเงิน ไม่แตะสุขภาพนอกที่เคาะ', fx.every((x) => !x.money && Object.values(x).every((v) => Math.abs(v) === 1)) && cards.find((e) => e.id === 'drift_party_promise_01').choices.find((c) => c.id === 'boots').effects.happiness === 1 && !fx.some((x) => x.health));
+  const st = playLife(mixSeed(224, 1), content, BOTS.สุ่ม).state;
+  const kid = { ...st, age: 45, office: null, party: null };
+  const open = (e, patch) => whenOk({ ...kid, ...patch }, { ...e.when, family: undefined });
+  const byId = (s) => cards.find((e) => e.id === `drift_party_${s}_01`);
+  const inParty = (id) => ({ party: { id } });
+  check('wd224 ชาวบ้านเปิดได้ · ถือตำแหน่งไม่เจอสักใบ', ['trucks', 'seed', 'stage', 'sticker', 'dinner'].every((s) => open(byId(s), {})) && open(byId('promise'), { age: 65 }) && cards.every((e) => !open(e, { age: e.when.age[0], office: { rank: 1 } })));
+  check('wd224 คนในพรรคไม่เจอใบของพรรคตัวเอง', !open(byId('seed'), inParty('chaonakaona')) && open(byId('seed'), inParty('khonbanrao')) && !open(byId('stage'), inParty('khonbanrao')) && open(byId('stage'), inParty('chaonakaona'))
+    && ['trucks', 'sticker', 'dinner'].every((s) => !open(byId(s), inParty('chaonakaona')) && !open(byId(s), inParty('khonbanrao'))));
+  check('wd224 วงข้าวต้องมีพ่อที่ยังอยู่', JSON.stringify(byId('dinner').when.family) === JSON.stringify([{ role: 'parent', sex: 'ชาย', alive: true }]));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
