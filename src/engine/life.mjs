@@ -2974,7 +2974,8 @@ export function takeYearQuota(st, n = 1) {
 // ตอนใหม่ของสายใดก็ตามห่างตอนล่าสุดของทุกสาย ≥ gap ปี (ปีละไม่เกินตอนเดียวมาด้วย) · คนเดิม (สายเดียวกัน) ห่าง ≥ same ปี
 // คูลดาวน์รายคนข้อนี้คือ reigns-2 ของการ์ดคนมีชื่อ · ใบกองทั่วไปใช้ repeat.gap เดิม · เนื้อหาไม่มี arc = ไม่แตะเลขสุ่ม/สถานะเลย
 export const ARC = { gap: 2, same: 4 };
-const arcLast = (st) => Math.max(-Infinity, ...Object.values(st.arcs ?? {}).map((a) => a.age));
+// สายเพื่อนรุ่นเป็นนัดตามวัยที่ผู้เล่นไม่ได้เปิดเอง ไม่ดันสายอื่นให้พ้นปีที่นัด (เจ้าของเคาะ) · ตัวมันเองยังเว้นจากสายอื่น
+const arcLast = (st) => Math.max(-Infinity, ...Object.entries(st.arcs ?? {}).filter(([key]) => key !== 'cohort').map(([, a]) => a.age));
 export const arcFrom = (st, key) => Math.max(arcLast(st) + ARC.gap, (st.arcs?.[key]?.age ?? -Infinity) + ARC.same);
 // กองสุ่มไม่หยิบสายที่ปิดแล้ว · นัด/เรื่องต่อที่ผู้เขียนผูกไว้ยังออกได้หลังปิด (เล่าผลที่ตามมา)
 const arcPoolOk = (st, e) => !e.arc || (!st.arcs?.[e.arc]?.end && st.age >= arcFrom(st, e.arc));
