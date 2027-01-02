@@ -1,5 +1,5 @@
 // ตัวคุมสายเรื่องรายคน (krung-1): เนื้อจริง + สายตัวอย่าง 2 สายใน content-fixtures/harness/arcs/ · บอททุกบุคลิกเล่นชีวิตชุดเดียวกัน
-// ด่าน: ตอนของทุกสายรวมกันปีละ ≤1 · ตอนติดกันห่าง ≥ ARC.gap · คนเดิมห่าง ≥ ARC.same · เลขตอน/ระยะบนการ์ดตรงที่เกิดจริง
+// ด่าน: ตอนของทุกสายรวมกันปีละ ≤1 · ตอนติดกันห่าง ≥ ARC.gap (ทั้งสองข้อเว้นคู่เดียว: สายอื่นที่ตามหลังเพื่อนรุ่น) · คนเดิมห่าง ≥ ARC.same · เลขตอน/ระยะบนการ์ดตรงที่เกิดจริง
 // · หน้าจบ (arcSummary) มีทุกสายที่เปิด เลขตอนตรง · นัดของสายไม่หาย (ออก หรือยังรออยู่ตอนตาย) · กองไม่หยิบสายที่ปิดแล้ว
 // · ชีวิตไม่ยาวขึ้น: การ์ดต่อชีวิตเทียบเนื้อจริงอย่างเดียว ชุด seed เดียวกัน
 // เรื่องต่อสายเดียวกันปีเดียวกันเป็นตอนเดียวกัน (การ์ด 2 ใบ ตอนเดียว) — นับปีละตอน ไม่ใช่ปีละใบ
@@ -51,7 +51,9 @@ for (const [name, bot] of Object.entries(BOTS)) {
         return;
       }
       const last = eps.at(-1);
-      if (last && st.age - last.age < ARC.gap) bad('gap', `${name}#${i} ${last.key}@${last.age} → ${key}@${st.age}`);
+      // สายเพื่อนรุ่นไม่ดันสายอื่น (เจ้าของเคาะ) ⇒ สายอื่นตามหลังได้ แม้ปีเดียวกัน · สายอื่นแล้วตามด้วยเพื่อนรุ่นยังต้องเว้น
+      const afterBorn = last?.key === BORN_ARC && key !== BORN_ARC;
+      if (last && !afterBorn && st.age - last.age < ARC.gap) bad('gap', `${name}#${i} ${last.key}@${last.age} → ${key}@${st.age}`);
       if (prev && st.age - prev.age < ARC.same) bad('same', `${name}#${i} ${key} ${prev.age} → ${st.age}`);
       if (k !== (prev?.n ?? 0) + 1) bad('n', `${name}#${i} ${key} ตอน ${k} หลังตอน ${prev?.n ?? 0}`);
       if (prev ? gap !== st.age - prev.age : gap !== undefined) bad('label-gap', `${name}#${i} ${key} gap ${gap}`);
