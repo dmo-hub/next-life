@@ -1,5 +1,5 @@
 {
- "version": "v0.6.236",
+ "version": "v0.6.237",
  "snapV": 1,
  "titles": [
   "hard_worker",
@@ -512,6 +512,11 @@
   "after_realm_human_02",
   "after_realm_deva_01",
   "after_realm_deva_02",
+  "after_realm_raid_hell_01",
+  "after_realm_raid_peta_01",
+  "after_realm_raid_beast_01",
+  "after_realm_raid_deva_01",
+  "after_realm_raid_deva_02",
   "after_ancestor_watch_01",
   "after_ancestor_school_01",
   "after_ancestor_far_01",
@@ -1662,6 +1667,7 @@
   "kinghost_haunt_01",
   "kinghost_warn_01",
   "overlap_ancestor_01",
+  "overlap_medium_01",
   "pageant_school_01",
   "pageant_fair_01",
   "pageant_temple_01",
@@ -2071,6 +2077,10 @@
   "gov_transfer_01",
   "gov_budget_rush_01",
   "gov_hire_nephew_01",
+  "world_end_01",
+  "world_end_02",
+  "world_end_03",
+  "world_end_04",
   "young_scholarship_01",
   "young_first_boss_01",
   "young_wedding_poor_01",
@@ -2230,6 +2240,36 @@
    "#76a22e1a",
    "#9f93bcaa",
    "#e466b5b9"
+  ],
+  "after_realm_raid_hell_01": [
+   "#51955553",
+   "#aa3246f1",
+   "#9287ea47",
+   "#1036cf78"
+  ],
+  "after_realm_raid_peta_01": [
+   "#10e90c79",
+   "#07a2c06f",
+   "#341355ea",
+   "#476733ef"
+  ],
+  "after_realm_raid_beast_01": [
+   "#ccaabc72",
+   "#0a71a5b5",
+   "#1bbc472b",
+   "#9430e48a"
+  ],
+  "after_realm_raid_deva_01": [
+   "#ea5ea1f2",
+   "#8979752a",
+   "#8cf32e26",
+   "#e09eb034"
+  ],
+  "after_realm_raid_deva_02": [
+   "#b5917e46",
+   "#5ab75a5c",
+   "#156c8a1c",
+   "#d1aaf657"
   ],
   "after_ancestor_watch_01": [
    "#97e0663c",
@@ -5093,28 +5133,32 @@
    "pulled",
    "pass",
    "evacuate",
-   "remembered"
+   "remembered",
+   "flare"
   ],
   "overlap_dungeon_02": [
    "hunt",
    "pulled",
    "pass",
    "evacuate",
-   "remembered"
+   "remembered",
+   "flare"
   ],
   "overlap_dungeon_03": [
    "hunt",
    "pulled",
    "pass",
    "evacuate",
-   "remembered"
+   "remembered",
+   "flare"
   ],
   "overlap_dungeon_04": [
    "hunt",
    "pulled",
    "pass",
    "evacuate",
-   "remembered"
+   "remembered",
+   "flare"
   ],
   "dungeon_hunt_mid_01": [
    "push_on",
@@ -5126,7 +5170,8 @@
    "all_in",
    "weak_spot",
    "decoy",
-   "back_off"
+   "back_off",
+   "potion"
   ],
   "dungeon_pull_mid_01": [
    "follow_light",
@@ -9509,6 +9554,13 @@
    "look_away",
    "tell_home"
   ],
+  "overlap_medium_01": [
+   "accept",
+   "send_temple",
+   "once_more",
+   "deny",
+   "see_doctor"
+  ],
   "pageant_school_01": [
    "accept",
    "shy",
@@ -12062,6 +12114,30 @@
    "step_down",
    "trade_favor"
   ],
+  "world_end_01": [
+   "call_home",
+   "stock_up",
+   "watch_sky",
+   "carry_on"
+  ],
+  "world_end_02": [
+   "take_in",
+   "find_family",
+   "grab",
+   "shut_door"
+  ],
+  "world_end_03": [
+   "share_rice",
+   "ask_forgive",
+   "pray",
+   "follow"
+  ],
+  "world_end_04": [
+   "hold_hand",
+   "sweep",
+   "walk_in",
+   "sleep"
+  ],
   "young_scholarship_01": [
    "take_scholarship",
    "take_job",
@@ -12202,6 +12278,11 @@
   "after_realm_human_02": "36ed0650",
   "after_realm_deva_01": "c819a92f",
   "after_realm_deva_02": "f2f7c8d6",
+  "after_realm_raid_hell_01": "46b99355",
+  "after_realm_raid_peta_01": "94b89822",
+  "after_realm_raid_beast_01": "c90df349",
+  "after_realm_raid_deva_01": "2b41e34b",
+  "after_realm_raid_deva_02": "e831d730",
   "after_ancestor_watch_01": "b7a5fe55",
   "after_ancestor_school_01": "ee423dda",
   "after_ancestor_far_01": "b6ffbeb5",
@@ -12660,13 +12741,13 @@
   "pupil_pass_01": "5fab3fb8",
   "pupil_pass_02": "34376fe1",
   "drift_bridge_sink_01": "869ce833",
-  "overlap_dungeon_01": "d9c4fb52",
-  "overlap_dungeon_02": "d9c4fb52",
-  "overlap_dungeon_03": "d9c4fb52",
-  "overlap_dungeon_04": "d9c4fb52",
-  "dungeon_hunt_mid_01": "bda3e625",
-  "dungeon_hunt_boss_01": "685f3b43",
-  "dungeon_pull_mid_01": "09258ae8",
+  "overlap_dungeon_01": "42c38d8d",
+  "overlap_dungeon_02": "42c38d8d",
+  "overlap_dungeon_03": "42c38d8d",
+  "overlap_dungeon_04": "42c38d8d",
+  "dungeon_hunt_mid_01": "fcf50e7d",
+  "dungeon_hunt_boss_01": "1b1ec6a2",
+  "dungeon_pull_mid_01": "ba80ab44",
   "dungeon_pull_out_01": "c4d56d9e",
   "dungeon_breach_01": "88c2902e",
   "echo_lent_friend_01": "b7d1eb10",
@@ -13352,6 +13433,7 @@
   "kinghost_haunt_01": "5026883f",
   "kinghost_warn_01": "ae124dea",
   "overlap_ancestor_01": "e60a198b",
+  "overlap_medium_01": "782336d0",
   "pageant_school_01": "4ab4876f",
   "pageant_fair_01": "bda5f3cc",
   "pageant_temple_01": "d0154a02",
@@ -13761,6 +13843,10 @@
   "gov_transfer_01": "dad41c02",
   "gov_budget_rush_01": "42758a03",
   "gov_hire_nephew_01": "87a03b23",
+  "world_end_01": "0717ebfe",
+  "world_end_02": "6aa44211",
+  "world_end_03": "a72ec5d3",
+  "world_end_04": "6028c4d1",
   "young_scholarship_01": "da5130fa",
   "young_first_boss_01": "093e04b3",
   "young_wedding_poor_01": "417862f3",
@@ -13787,12 +13873,14 @@
   "next-life-memorial-v1",
   "next-life-notes-seen-v1",
   "next-life-pics-v1",
+  "next-life-save-rev-v1",
   "next-life-save-v1",
   "next-life-save-v2",
   "next-life-skills-v1",
   "next-life-soul-v1",
   "next-life-textsize-v1",
   "next-life-turning-v1",
-  "next-life-whisper-v1"
+  "next-life-whisper-v1",
+  "next-life-worlds-v1"
  ]
 }
