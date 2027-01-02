@@ -155,7 +155,7 @@ events:
     title: "วันประลองฝีมือ"
     text: "เวทีกลางตลาดมีสองชื่อบนกระดาน ของคุณกับ{ชื่อเพื่อนรุ่น} วันนี้วัดกันเรื่อง{เรื่องประลอง} เขายืนหมุนข้อมืออยู่อีกฝั่ง ไม่มองมาเลย {ใบ้ท่า}"
     choices:
-      - {id: force, duel: force, text: "ใส่เต็มแรงตั้งแต่ต้น", outcomes: [{ok: true, weight: 1, text: "คุณรุกตั้งแต่เสียงแรก เขาตั้งตัวไม่ทัน กรรมการชูมือคุณ", effects: {happiness: 1}}, {weight: 1, text: "แรงหมดก่อนจบยก เขายังยืนหายใจเป็นจังหวะ แล้วเก็บเอาไปง่าย ๆ", effects: {happiness: -1}}], merit: [{cat: neutral}]}
+      - {id: force, duel: force, text: "ใส่เต็มแรงตั้งแต่ต้น", outcomes: [{ok: true, weight: 1, text: "คุณใส่หมดตั้งแต่นาทีแรก เขาตั้งตัวไม่ทัน กรรมการขานชื่อคุณ", effects: {happiness: 1}}, {weight: 1, text: "คุณใส่จนหมดมุกกลางทาง เขาค่อย ๆ ทำของเขาไป แล้วเก็บเอาไปง่าย ๆ", effects: {happiness: -1}}], merit: [{cat: neutral}]}
       - {id: guard, duel: guard, text: "ตั้งรับ รอเขาพลาด", outcomes: [{ok: true, weight: 1, text: "คุณรอจนเขาใจร้อน พลาดครั้งเดียวก็พอ", effects: {happiness: 1}}, {weight: 1, text: "คุณรอจังหวะอยู่จนหมดเวลา คะแนนเป็นของคนที่ลงมือ", effects: {happiness: -1}}], merit: [{cat: neutral}]}
-      - {id: trick, duel: trick, text: "ใช้ลูกล่อลูกชน", outcomes: [{ok: true, weight: 1, text: "เขาหันไปรับทางซ้าย กว่าจะรู้ว่าของจริงอยู่ข้างขวาก็จบแล้ว", effects: {happiness: 1}}, {weight: 1, text: "เขาไม่หันตามสักครั้ง ท่าที่ซ้อมมาเสียเปล่าต่อหน้าคนทั้งตลาด", effects: {happiness: -1}}], merit: [{cat: neutral}]}
+      - {id: trick, duel: trick, text: "ใช้ลูกล่อลูกชน", outcomes: [{ok: true, weight: 1, text: "เขามัวแก้ทางที่คุณทำให้ดู กว่าจะรู้ว่าของจริงเป็นอีกอย่างก็จบแล้ว", effects: {happiness: 1}}, {weight: 1, text: "เขาไม่หันตามสักครั้ง ท่าที่ซ้อมมาเสียเปล่าต่อหน้าคนทั้งตลาด", effects: {happiness: -1}}], merit: [{cat: neutral}]}
       - {id: skip, text: "ไม่ลงแข่ง", result: "ชื่อคุณถูกลบออกจากกระดาน {ชื่อเพื่อนรุ่น}ยืนรออยู่พักหนึ่งแล้วเก็บของกลับ", merit: [{cat: neutral}]}
