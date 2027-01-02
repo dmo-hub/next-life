@@ -12754,6 +12754,20 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 156 การ์ดส่งต่อมีบรรทัดขาขึ้นกับขาลงที่ยังเหลือขั้น', hand(1, 2).includes('คนเริ่มพูดถึงบ้านนี้ว่า "ตระกูลมีบารมีในถิ่น"') && hand(3, 1).includes('ชื่อบ้านนี้เบาลง เหลือแค่ "มีหน้ามีตา"') && !hand(2, 2).some((t) => t.includes('บ้านนี้')), JSON.stringify([hand(1, 2), hand(3, 1), hand(2, 2)]));
 }
 
+// ขบวน 19: สายเพื่อนรุ่นไม่กินระยะห่างของสายอื่น
+{
+  const E = await import('../src/engine/index.mjs');
+  const content = loadContent();
+  const st = (arcs) => ({ arcs: Object.fromEntries(Object.entries(arcs).map(([k, age]) => [k, { n: 1, age }])) });
+  check('ขบวน 19 การ์ดเพื่อนรุ่นไม่ดันสายอาชีพ', E.arcFrom(st({ cohort: 40 }), 'job_factory') === -Infinity && E.arcFrom(st({ job_factory: 38, cohort: 40 }), 'job_factory') === 42);
+  check('ขบวน 19 สายอื่นยังเว้นระยะกันตามเดิม', E.arcFrom(st({ job_farmer: 40 }), 'job_factory') === 40 + E.ARC.gap && E.arcFrom(st({ job_factory: 40 }), 'job_factory') === 40 + E.ARC.same);
+  check('ขบวน 19 สายเพื่อนรุ่นยังเว้นจากสายอื่นและจากตัวเอง', E.arcFrom(st({ job_factory: 40 }), 'cohort') === 40 + E.ARC.gap && E.arcFrom(st({ cohort: 40 }), 'cohort') === 40 + E.ARC.same);
+  const booked = Object.assign(newLife(19, content), { age: 40, advance: true, health: 100, due: [], queue: [], arcs: { cohort: { n: 3, age: 40 } } });
+  booked.scheduled = [{ event: 'arc_factory_02', age: 41 }];
+  booked.flags.story_factory = true;
+  const card = E.nextCard(booked);
+  check('ขบวน 19 นัดอาชีพปีถัดจากการ์ดเพื่อนรุ่นออกตรงปี', card.id === 'arc_factory_02' && booked.age === 41, JSON.stringify([card.id, booked.age, booked.scheduled]));
+}
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
