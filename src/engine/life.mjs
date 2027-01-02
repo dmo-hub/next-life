@@ -571,7 +571,8 @@ export function newLife(seed, content, heir = null) {
   // พ่อ/แม่ที่จากไปก่อนเราเกิด (ทางในตระกูล) เป็นประวัติครอบครัวตั้งแต่แรก
   for (const p of st.parents) if (!p.alive) inherit(st, p.cause);
   // สืบสายเลือดหรือเกิดเป็นลูกหลานไม่สุ่ม · เกิดใหม่บ้านอื่นกับเล่นต่อเป็นศิษย์สุ่มได้ (decisions 1414 1448)
-  if ((!heir || heir.freshHome) && debtBondAtBirth(seed, cls)) st.flags[DEBT_BOND] = true;
+  // ลูกของคนที่ตายทั้งยังขัดหนี้รับหนี้ต่อ (decisions 1415 1416) — ไม่ทอย
+  if (heir?.parentFlags?.[DEBT_BOND] || ((!heir || heir.freshHome) && debtBondAtBirth(seed, cls))) st.flags[DEBT_BOND] = true;
   petsAtBirth(st, heir, CLASSES.indexOf(cls));
   sibsAtBirth(st, heir);
   cohortAtBirth(st);
@@ -2051,6 +2052,8 @@ function quietReview(st, stage) {
 // การ์ดชนชั้นที่แกนส่งเอง (ใบ 43) เรียงตามลำดับชนะ · ปีละใบเดียว ใบที่แพ้ลำดับรอปีถัดไป · ชีวิตที่ไม่มีธงและไม่ถึงเกณฑ์ไม่ถูกแตะ
 const CLASS_CARDS = [
   ['class_th_born_debt', (st) => !!st.flags[DEBT_BOND]],
+  // ทายาทที่เริ่มเล่นพ้นวัยการ์ดเปิดเรื่อง (decisions 1450)
+  ['class_th_heir_book', (st) => !!st.flags[DEBT_BOND] && !!st.parentFlags?.[DEBT_BOND] && !st.done.class_th_born_debt],
   ['class_th_first_pay', (st) => !!st.flags[DEBT_BOND] && isWorking(st) && eduRank(st.edu) >= eduRank('อาชีวะ')],
   ['class_th_rise', (st) => thaiStanding(st, isWorking(st)) === 'influential'],
   ['class_th_desk', (st) => !!st.flags[DEBT_BOND] && deskYear(st)],

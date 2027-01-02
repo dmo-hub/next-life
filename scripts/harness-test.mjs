@@ -13717,6 +13717,72 @@ import { newDebt as newDebt62, lendingRate as lendingRate62 } from '../src/engin
   check('ใบ 168 ตัวควบคุม: ตัวคูณ 1 = ชีวิตเดิมทุกคน', lives({ ask: 'par_young', x: 1 }).every((s, i) => face(s) === face(plain[i])));
 }
 
+// ใบ 46: ลูกรับหนี้ขัดดอกต่อ ไม่เจอการ์ดเจ้าหนี้ · ทายาทที่เริ่มตอนโตได้การ์ดชื่อในสมุด
+{
+  const content = loadContent();
+  const E = await import('../src/engine/index.mjs');
+  const card = (id) => content.events.find((e) => e.id === id);
+  const collectors = ['kid_collector_door_01', 'blood_collector_01', 'blood_collector_again_01'];
+  const nextGen = (pathId, flags, { role = 'child', age = 20, seed = 2525 } = {}) => {
+    const { state: p } = playLife(mixSeed(1, seed), content, BOTS.สุ่ม);
+    const kin = addMember(p, role, { born: p.birthYear + p.age - age });
+    p.flags.has_kids = true;
+    delete p.flags.debt_bond;
+    delete p.flags.loan_shark;
+    Object.assign(p.flags, flags);
+    const af = E.startAfterlife(p);
+    const P = E.PATHS.findIndex((x) => x.id === pathId);
+    for (let c = E.nextAfterCard(af); !c.done; c = E.nextAfterCard(af)) {
+      if (c.kind === 'path') E.chooseAfter(af, P, kin.id);
+      else if (c.choices?.length) E.chooseAfter(af, Math.max(0, (c.locked ?? []).findIndex((x) => !x)));
+    }
+    return { heir: af.heir, st: nextLife(af) };
+  };
+  const both = { debt_bond: true, loan_shark: true };
+  // ทาง "กลับมาเกิด" สุ่มชั้น ลูก/หลาน/เหลน — หาชีวิตที่ได้ชั้นลูก
+  let seed = 2525;
+  while (seed < 2560 && nextGen('child', both, { seed }).heir.tier !== 1) seed++;
+  const kid = nextGen('child', both, { seed }), blood = nextGen('blood', both), freed = nextGen('child', { loan_shark: true }, { seed }), grand = nextGen('blood', both, { role: 'grandchild', age: 17 });
+  const bonded = (r) => !!r.st.flags.debt_bond;
+  check('ใบ 46 ลูกและสายเลือดรับหนี้ต่อ · หลานไม่รับ · พ่อแม่หลุดแล้วลูกไม่ติด', bonded(kid) && bonded(blood) && !bonded(grand) && !bonded(freed), [kid, blood, grand, freed].map(bonded).join());
+  // ถามแต่เงื่อนไขธงบ้าน: ตัดอายุกับ blood_heir ออกจากคำถาม
+  const opens = (r, id) => whenOk(r.st, { parent_flags: card(id).when.parent_flags });
+  check('ใบ 46 ลูกที่ตกทอดไม่เจอการ์ดเจ้าหนี้สามใบ · ลูกของคนหนี้ค้างเฉย ๆ ยังเจอ', collectors.every((id) => !opens(kid, id) && !opens(blood, id) && opens(freed, id)), collectors.map((id) => [kid, blood, freed].map((r) => +opens(r, id)).join('')).join(' '));
+
+  const walk = (st, n) => {
+    const got = [];
+    for (let i = 0; i < n && !st.dead; i++) {
+      st.due = [];
+      st.health = 90;
+      stepYear(st);
+      got.push(...st.due.filter((d) => /^class_th_(born_debt|heir_book)$/.test(d.ev?.id ?? '')).map((d) => `${d.ev.id.slice(9)}@${st.age}`));
+    }
+    return got.join(' ');
+  };
+  const adult = walk(blood.st, 5);
+  check('ใบ 46 สายเลือดที่เริ่มตอนโตได้ชื่อในสมุดครั้งเดียว', adult === 'heir_book@21', adult);
+  const child = walk(kid.st, 25);
+  check('ใบ 46 ลูกที่เกิดใหม่ได้สมุดของเถ้าแก่ ไม่ได้ชื่อในสมุด', child === 'born_debt@7', child);
+  const teen = walk(nextGen('blood', both, { age: 16 }).st, 6);
+  check('ใบ 46 สายเลือดเริ่มก่อน 18 ได้ชื่อในสมุดตอนอายุ 18', teen === 'heir_book@18', teen);
+  const again = nextGen('blood', kid.st.flags.debt_bond ? both : {});
+  check('ใบ 46 ส่งต่อเป็นทอด', bonded(again), String(again.st.flags.debt_bond));
+
+  // ทายาทที่รับหนี้ใช้โต๊ะรับเรื่องได้เท่าคนรุ่นแรก: เจอแล้วกลับมาอีกครั้งเดียว
+  const desks = (st) => {
+    const got = [];
+    for (let i = 0; i < 40 && !st.dead; i++) {
+      st.due = [];
+      st.health = 90;
+      stepYear(st);
+      got.push(...st.due.filter((d) => d.ev?.id === 'class_th_desk').map(() => st.age));
+    }
+    return got;
+  };
+  const heirs = [nextGen('blood', both), nextGen('child', both, { seed })].map((r) => desks(r.st));
+  check('ใบ 46 ทายาทรับหนี้เจอโต๊ะรับเรื่อง กลับมาครั้งเดียว ไม่มีครั้งที่สาม', heirs.every((l) => l.length === 2 && l[1] - l[0] >= 3 && l[1] - l[0] <= 5), JSON.stringify(heirs));
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f}`);
   console.log(`ไม่ผ่าน ${fails.length} ข้อ`);
